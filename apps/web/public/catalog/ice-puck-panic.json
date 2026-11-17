@@ -1,0 +1,46 @@
+{
+  "id": "ice-puck-panic",
+  "template": "flick",
+  "version": "1.0.0",
+  "title": "Ice Puck Panic",
+  "creator": "Mina",
+  "source": "engine",
+  "tags": [
+    "physics",
+    "hard",
+    "tilt"
+  ],
+  "length": "short",
+  "assets": {
+    "puck": "/catalog/assets/ice-puck-panic/puck.svg",
+    "goal": "/catalog/assets/ice-puck-panic/goal.svg",
+    "wall": "/catalog/assets/ice-puck-panic/wall.svg",
+    "score": "/catalog/assets/ice-puck-panic/score.wav"
+  },
+  "params": {
+    "friction": 0.03,
+    "power": 3.5,
+    "walls": 3,
+    "tilt-assist": true,
+    "table": "ice"
+  },
+  "texts": {
+    "title": "Ice Puck Panic",
+    "win": "Goal!"
+  },
+  "levels": [
+    {
+      "pattern": "corridor",
+      "seed": 1001
+    },
+    {
+      "pattern": "corridor",
+      "seed": 1002,
+      "speed": 1.2
+    },
+    {
+      "pattern": "maze",
+      "seed": 1003
+    }
+  ]
+}

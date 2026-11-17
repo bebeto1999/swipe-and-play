@@ -1,0 +1,48 @@
+{
+  "id": "pinball-alley",
+  "template": "flick",
+  "version": "1.0.0",
+  "title": "Pinball Alley",
+  "creator": "Ada",
+  "source": "engine",
+  "tags": [
+    "physics",
+    "retro",
+    "hard"
+  ],
+  "length": "medium",
+  "assets": {
+    "puck": "/catalog/assets/pinball-alley/puck.svg",
+    "goal": "/catalog/assets/pinball-alley/goal.svg",
+    "wall": "/catalog/assets/pinball-alley/wall.svg",
+    "bounce": "/catalog/assets/pinball-alley/bounce.wav",
+    "score": "/catalog/assets/pinball-alley/score.wav"
+  },
+  "params": {
+    "friction": 0.02,
+    "power": 2.5,
+    "walls": 5,
+    "tilt-assist": false,
+    "table": "felt"
+  },
+  "texts": {
+    "title": "Pinball Alley",
+    "win": "Jackpot!"
+  },
+  "levels": [
+    {
+      "pattern": "maze",
+      "seed": 1201
+    },
+    {
+      "pattern": "maze",
+      "seed": 1202,
+      "speed": 1.2
+    },
+    {
+      "pattern": "maze",
+      "seed": 1203,
+      "speed": 1.4
+    }
+  ]
+}

@@ -21,6 +21,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test -c tests/e2e/playwright.config.ts",
     "e2e:report": "playwright show-report playwright-report",
+    "catalog": "npm run write -w @sap/catalog-form",
+    "catalog:check": "npm run check -w @sap/catalog-form",
     "lint:design": "node scripts/lint-design.mjs"
   },
   "devDependencies": {

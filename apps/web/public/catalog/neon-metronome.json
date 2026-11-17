@@ -1,0 +1,46 @@
+{
+  "id": "neon-metronome",
+  "template": "tap-timing",
+  "version": "1.0.0",
+  "title": "Neon Metronome",
+  "creator": "Studio SAP",
+  "source": "engine",
+  "tags": [
+    "timing",
+    "rhythm",
+    "neon"
+  ],
+  "length": "short",
+  "assets": {
+    "hero": "/catalog/assets/neon-metronome/hero.svg",
+    "target": "/catalog/assets/neon-metronome/target.svg",
+    "backdrop": "/catalog/assets/neon-metronome/backdrop.svg",
+    "hit": "/catalog/assets/neon-metronome/hit.wav",
+    "miss": "/catalog/assets/neon-metronome/miss.wav"
+  },
+  "params": {
+    "bpm": 100,
+    "hit-window": 130,
+    "lives": 3,
+    "mirror": false,
+    "beat": "pulse"
+  },
+  "texts": {
+    "title": "Neon Metronome",
+    "cheer": "Perfect!"
+  },
+  "levels": [
+    {
+      "pattern": "steady",
+      "seed": 101
+    },
+    {
+      "pattern": "syncopated",
+      "seed": 102
+    },
+    {
+      "pattern": "accelerating",
+      "seed": 103
+    }
+  ]
+}

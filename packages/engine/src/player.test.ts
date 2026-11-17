@@ -4,7 +4,7 @@ import { MANIFESTS, getManifest, randomGame } from '@sap/templates';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameMessage } from './bridge';
 import { resolveGame } from './loader';
-import { getTemplate } from './placeholders/index';
+import { getTemplate } from './templates/index';
 import { Player, type PlayerOptions } from './player';
 import type { GameInput, Template } from './template';
 
@@ -180,19 +180,23 @@ describe('Player', () => {
   });
 });
 
-describe('placeholder templates', () => {
+describe('first-party templates', () => {
   it('exist for every manifest and run 600 frames in play and preview without throwing', () => {
     for (const manifest of MANIFESTS) {
       const template = getTemplate(manifest.id);
       expect(template, manifest.id).toBeDefined();
       for (const mode of ['play', 'preview'] as const) {
-        const { player, c, canvas } = setup(manifest.id, template);
+        const { player, c, canvas, sent } = setup(manifest.id, template);
         player.start(mode);
         c.frames(600);
         expect(['playing', 'over']).toContain(player.state);
         press(canvas, 'pointerdown');
         press(canvas, 'pointerup');
         c.frames(10);
+        if (mode === 'preview') {
+          expect(player.state, `${manifest.id} preview keeps playing`).toBe('playing');
+          expect(sent.filter((m) => m.type === 'sap:score' || m.type === 'sap:over'), `${manifest.id} preview is silent`).toEqual([]);
+        }
         player.destroy();
       }
     }

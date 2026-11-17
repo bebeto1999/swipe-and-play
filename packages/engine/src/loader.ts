@@ -20,7 +20,11 @@ export class GameLoadError extends Error {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-/** Checks a parsed game JSON against its template's manifest. Pure; no network. */
+/**
+ * Checks a parsed game JSON against its template's manifest. Pure; no network. With `url`, the
+ * game's asset URLs are made absolute against it (`/catalog/assets/x.svg` in a game fetched from
+ * the feed origin points at the feed origin, not at the player's), like links in an HTML page.
+ */
 export function resolveGame(input: unknown, url: string | null = null): LoadedGame {
   const template = isRecord(input) && typeof input.template === 'string' ? input.template : null;
   if (template === null) throw new GameLoadError('The game JSON names no template', [{ path: 'template', message: 'missing' }], url);
@@ -28,7 +32,26 @@ export function resolveGame(input: unknown, url: string | null = null): LoadedGa
   if (!manifest) throw new GameLoadError(`Unknown template "${template}"`, [{ path: 'template', message: `unknown template "${template}"` }], url);
   const checked = validateGame(manifest, input);
   if (!checked.ok) throw new GameLoadError(`The game does not fit template "${template}"`, checked.issues, url);
-  return { game: checked.value, manifest };
+  return { game: url ? withAbsoluteAssets(checked.value, url) : checked.value, manifest };
+}
+
+/** Asset URLs resolved against the game JSON's URL; a URL that cannot be resolved is kept as written. */
+export function withAbsoluteAssets(game: Game, url: string): Game {
+  let base: URL;
+  try {
+    base = new URL(url, typeof location === 'undefined' ? undefined : location.href);
+  } catch {
+    return game;
+  }
+  const assets: Record<string, string> = {};
+  for (const [slot, href] of Object.entries(game.assets)) {
+    try {
+      assets[slot] = new URL(href, base).href;
+    } catch {
+      assets[slot] = href;
+    }
+  }
+  return { ...game, assets };
 }
 
 /** Fetches a game JSON by URL and checks it. Rejects with a GameLoadError. */

@@ -1,0 +1,42 @@
+{
+  "id": "ring-of-fire",
+  "template": "tap-timing",
+  "version": "1.0.0",
+  "title": "Ring Of Fire",
+  "creator": "Mina",
+  "source": "engine",
+  "tags": [
+    "timing",
+    "hard",
+    "rhythm"
+  ],
+  "length": "short",
+  "assets": {
+    "hero": "/catalog/assets/ring-of-fire/hero.svg",
+    "target": "/catalog/assets/ring-of-fire/target.svg",
+    "backdrop": "/catalog/assets/ring-of-fire/backdrop.svg",
+    "hit": "/catalog/assets/ring-of-fire/hit.wav"
+  },
+  "params": {
+    "bpm": 120,
+    "hit-window": 100,
+    "lives": 3,
+    "mirror": true,
+    "beat": "ring"
+  },
+  "texts": {
+    "title": "Ring Of Fire",
+    "cheer": "Blazing!"
+  },
+  "levels": [
+    {
+      "pattern": "steady",
+      "seed": 201
+    },
+    {
+      "pattern": "accelerating",
+      "seed": 202,
+      "speed": 1.2
+    }
+  ]
+}

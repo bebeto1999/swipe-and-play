@@ -1,0 +1,30 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DEFINITIONS } from './definitions';
+import { buildCatalog, checkCatalog, writeCatalog } from './form';
+
+// The internal catalog form's command line. `npm run catalog` (root) or `npm run write -w
+// @sap/catalog-form` writes apps/web/public/catalog from src/definitions.ts; `--check` only
+// reports how the disk differs from the definitions and exits 1 when it does (for CI).
+export const CATALOG_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'web', 'public', 'catalog');
+
+const check = process.argv.includes('--check') || process.env.CATALOG_CHECK === '1';
+const built = buildCatalog(DEFINITIONS);
+const perTemplate = new Map<string, number>();
+for (const game of built.games) perTemplate.set(game.template, (perTemplate.get(game.template) ?? 0) + 1);
+const summary = [...perTemplate.entries()].map(([id, n]) => `${id} ${n}`).join(', ');
+
+if (check) {
+  const problems = checkCatalog(CATALOG_DIR, built);
+  if (problems.length === 0) console.log(`catalog up to date: ${built.games.length} games (${summary}), ${built.files.length} files`);
+  else {
+    console.error(`catalog out of date (${problems.length}):\n${problems.join('\n')}\nrun: npm run catalog`);
+    process.exitCode = 1;
+  }
+} else {
+  const report = writeCatalog(CATALOG_DIR, built);
+  console.log(`catalog: ${built.games.length} games (${summary}) in ${CATALOG_DIR}`);
+  console.log(`written ${report.written.length}, unchanged ${report.unchanged.length}, removed ${report.removed.length}`);
+  for (const path of report.written) console.log(`  + ${path}`);
+  for (const path of report.removed) console.log(`  - ${path}`);
+}

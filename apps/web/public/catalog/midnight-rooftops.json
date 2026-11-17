@@ -1,0 +1,43 @@
+{
+  "id": "midnight-rooftops",
+  "template": "runner",
+  "version": "1.0.0",
+  "title": "Midnight Rooftops",
+  "creator": "Mina",
+  "source": "engine",
+  "tags": [
+    "runner",
+    "hard",
+    "night"
+  ],
+  "length": "short",
+  "assets": {
+    "runner": "/catalog/assets/midnight-rooftops/runner.svg",
+    "obstacle": "/catalog/assets/midnight-rooftops/obstacle.svg",
+    "coin": "/catalog/assets/midnight-rooftops/coin.svg",
+    "ground": "/catalog/assets/midnight-rooftops/ground.svg",
+    "jump": "/catalog/assets/midnight-rooftops/jump.wav",
+    "crash": "/catalog/assets/midnight-rooftops/crash.wav"
+  },
+  "params": {
+    "speed": 7.5,
+    "gravity": 1.2,
+    "coins": true,
+    "theme": "night"
+  },
+  "texts": {
+    "title": "Midnight Rooftops",
+    "gameover": "Long way down."
+  },
+  "levels": [
+    {
+      "pattern": "gaps",
+      "seed": 601
+    },
+    {
+      "pattern": "gaps",
+      "seed": 602,
+      "speed": 1.3
+    }
+  ]
+}

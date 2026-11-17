@@ -1,0 +1,38 @@
+{
+  "id": "disco-drops",
+  "template": "tap-timing",
+  "version": "1.0.0",
+  "title": "Disco Drops",
+  "creator": "Ada",
+  "source": "engine",
+  "tags": [
+    "timing",
+    "hard",
+    "disco"
+  ],
+  "length": "short",
+  "assets": {
+    "hero": "/catalog/assets/disco-drops/hero.svg",
+    "target": "/catalog/assets/disco-drops/target.svg",
+    "hit": "/catalog/assets/disco-drops/hit.wav",
+    "miss": "/catalog/assets/disco-drops/miss.wav"
+  },
+  "params": {
+    "bpm": 140,
+    "hit-window": 90,
+    "lives": 2,
+    "mirror": true,
+    "beat": "pulse"
+  },
+  "texts": {
+    "title": "Disco Drops",
+    "cheer": "Groovy!"
+  },
+  "levels": [
+    {
+      "pattern": "accelerating",
+      "seed": 401,
+      "speed": 1.1
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 // jsdom has no canvas: give every HTMLCanvasElement a 2D context whose methods are no-ops and
-// whose properties accept any value, so the player and the placeholder templates can run.
+// whose properties accept any value, so the player and the templates can run (a method that
+// should return something, such as createLinearGradient, returns undefined: templates cope).
 function stubContext(): CanvasRenderingContext2D {
   const store: Record<PropertyKey, unknown> = {};
   return new Proxy(store, {

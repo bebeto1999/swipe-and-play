@@ -1,0 +1,103 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { GAMES_ORIGIN, WEB_ORIGIN } from './playwright.config';
+
+// The first-party catalog, end to end: every game JSON under apps/web/public/catalog is served
+// by the feed origin with CORS, loads in the player page on the game origin (a cross-origin
+// fetch), says `sap:ready`, and reaches `playing`. The state list is recorded from the first
+// paint, so a game that ends quickly without input (tap-timing loses its lives, the runner
+// crashes) still proves it was playing; nothing here depends on a game's pacing.
+
+interface IndexEntry {
+  id: string;
+  template: string;
+  title: string;
+  url: string;
+}
+type Seen = { type: string; at: number; [key: string]: unknown };
+declare global {
+  interface Window {
+    __sap: Seen[];
+    __sapStates: string[];
+  }
+}
+
+const CATALOG_DIR = path.resolve(__dirname, '../../apps/web/public/catalog');
+const index = JSON.parse(readFileSync(path.join(CATALOG_DIR, 'index.json'), 'utf8')) as { games: IndexEntry[] };
+const gameUrl = (entry: IndexEntry) => `${WEB_ORIGIN}${entry.url}`;
+const playUrl = (entry: IndexEntry, extra = '&mode=play') => `${GAMES_ORIGIN}/play/?game=${encodeURIComponent(gameUrl(entry))}${extra}`;
+
+async function record(page: Page) {
+  await page.addInitScript(() => {
+    window.__sap = [];
+    window.__sapStates = [];
+    window.addEventListener('message', (event) => {
+      const data = event.data as { type?: unknown };
+      if (typeof data?.type === 'string' && data.type.startsWith('sap:')) {
+        window.__sap.push({ ...(event.data as Record<string, unknown>), type: data.type, at: performance.now() });
+      }
+    });
+    const watch = () => {
+      const body = document.body;
+      if (!body) return;
+      const push = () => {
+        const state = body.dataset.state ?? '';
+        if (state && window.__sapStates[window.__sapStates.length - 1] !== state) window.__sapStates.push(state);
+      };
+      push();
+      new MutationObserver(push).observe(body, { attributes: true, attributeFilter: ['data-state'] });
+    };
+    if (document.body) watch();
+    else document.addEventListener('DOMContentLoaded', watch, { once: true });
+  });
+}
+
+test('the catalog index is served by the feed origin with CORS and names 12 or more games, 3 or more per template', async ({ request }) => {
+  const response = await request.get(`${WEB_ORIGIN}/catalog/index.json`, { headers: { Origin: GAMES_ORIGIN } });
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['access-control-allow-origin']).toBe('*');
+  const body = (await response.json()) as { games: IndexEntry[] };
+  expect(body.games.map((g) => g.id).sort()).toEqual(index.games.map((g) => g.id).sort());
+  expect(body.games.length).toBeGreaterThanOrEqual(12);
+  for (const template of ['tap-timing', 'runner', 'flick']) {
+    expect(body.games.filter((g) => g.template === template).length, template).toBeGreaterThanOrEqual(3);
+  }
+});
+
+for (const entry of index.games) {
+  test(`${entry.id} (${entry.template}) loads from the feed origin and plays`, async ({ page, request }) => {
+    await record(page);
+    const started = Date.now();
+    await page.goto(playUrl(entry));
+    await expect.poll(() => page.evaluate(() => window.__sapStates), { message: `${entry.id} reaches playing` }).toContain('playing');
+    const seen = await page.evaluate(() => window.__sap);
+    const ready = seen.find((m) => m.type === 'sap:ready');
+    expect(ready, `${entry.id} sends sap:ready`).toBeDefined();
+    expect(ready?.needsVerticalInput).toBe(false);
+    test.info().annotations.push({ type: `time-to-ready-ms-${entry.id}`, description: String(Math.round(ready?.at ?? -1)) });
+    test.info().annotations.push({ type: `time-to-playing-ms-${entry.id}`, description: String(Date.now() - started) });
+    await expect(page).toHaveTitle(`${entry.title} · Swipe And Play`);
+    await expect(page.getByRole('alert')).toBeHidden();
+
+    // Every asset the game names is reachable on the feed origin, cross-origin.
+    const game = (await (await request.get(gameUrl(entry))).json()) as { assets: Record<string, string> };
+    for (const [slot, url] of Object.entries(game.assets)) {
+      const asset = await request.get(`${WEB_ORIGIN}${url}`, { headers: { Origin: GAMES_ORIGIN } });
+      expect(asset.ok(), `${entry.id}.${slot} ${url}`).toBe(true);
+      expect(asset.headers()['access-control-allow-origin'], `${entry.id}.${slot} CORS`).toBe('*');
+    }
+  });
+}
+
+test('a catalog game previews itself from the feed origin without ending', async ({ page }) => {
+  const entry = index.games.find((g) => g.template === 'runner') ?? index.games[0];
+  if (!entry) throw new Error('empty catalog');
+  await record(page);
+  await page.goto(playUrl(entry, '&mode=preview'));
+  await expect(page.getByTestId('status')).toHaveText('playing');
+  await page.waitForTimeout(2000);
+  await expect(page.getByTestId('status')).toHaveText('playing');
+  const seen = await page.evaluate(() => window.__sap);
+  expect(seen.filter((m) => m.type === 'sap:over' || m.type === 'sap:score')).toHaveLength(0);
+});

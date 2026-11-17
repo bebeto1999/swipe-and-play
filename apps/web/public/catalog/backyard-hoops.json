@@ -1,0 +1,46 @@
+{
+  "id": "backyard-hoops",
+  "template": "flick",
+  "version": "1.0.0",
+  "title": "Backyard Hoops",
+  "creator": "Studio SAP",
+  "source": "engine",
+  "tags": [
+    "physics",
+    "sport",
+    "hoops"
+  ],
+  "length": "short",
+  "assets": {
+    "puck": "/catalog/assets/backyard-hoops/puck.svg",
+    "goal": "/catalog/assets/backyard-hoops/goal.svg",
+    "wall": "/catalog/assets/backyard-hoops/wall.svg",
+    "bounce": "/catalog/assets/backyard-hoops/bounce.wav",
+    "score": "/catalog/assets/backyard-hoops/score.wav"
+  },
+  "params": {
+    "friction": 0.05,
+    "power": 3,
+    "walls": 1,
+    "tilt-assist": false,
+    "table": "felt"
+  },
+  "texts": {
+    "title": "Backyard Hoops",
+    "win": "Swish!"
+  },
+  "levels": [
+    {
+      "pattern": "open",
+      "seed": 901
+    },
+    {
+      "pattern": "corridor",
+      "seed": 902
+    },
+    {
+      "pattern": "maze",
+      "seed": 903
+    }
+  ]
+}

@@ -1,10 +1,38 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+
+/**
+ * The catalog (`/catalog/*`: game JSON, index and assets) is public data read by the game
+ * origin's player page, another origin: it needs CORS. Dev and preview servers add the headers
+ * here; the production host (Cloudflare, step 42) must set the same ones for that path.
+ */
+function catalogCors(): Plugin {
+  const headers: Connect.NextHandleFunction = (req, res, next) => {
+    if (req.url?.startsWith('/catalog/')) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('Vary', 'Origin');
+      if (req.method === 'OPTIONS') {
+        res.statusCode = 204;
+        res.end();
+        return;
+      }
+    }
+    next();
+  };
+  return {
+    name: 'sap:catalog-cors',
+    configureServer: (server) => void server.middlewares.use(headers),
+    configurePreviewServer: (server) => void server.middlewares.use(headers),
+  };
+}
 
 // The feed PWA. The game origin (apps/games) runs on 5174 so iframes stay cross-origin.
 export default defineConfig({
   plugins: [
+    catalogCors(),
     react(),
     VitePWA({
       registerType: 'autoUpdate',
@@ -28,13 +56,18 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        // The catalog (game JSON and stand-in assets) is game data, fetched by the game origin's
+        // player: not part of the shell, not precached (the feed will cache what it prefetches).
+        globIgnores: ['**/node_modules/**', 'catalog/**'],
         navigateFallback: '/index.html',
         // Games live on another origin and are never cached by the shell's service worker.
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//],
       },
       devOptions: { enabled: true, type: 'module' },
     }),
   ],
-  server: { port: 5173, strictPort: true },
-  preview: { port: 5173, strictPort: true },
+  // Vite's own CORS (any localhost origin may read any dev file) is off: only /catalog/* is
+  // meant to be read cross-origin, and catalogCors() answers for it.
+  server: { port: 5173, strictPort: true, cors: false },
+  preview: { port: 5173, strictPort: true, cors: false },
 });

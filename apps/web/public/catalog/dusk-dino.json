@@ -1,0 +1,45 @@
+{
+  "id": "dusk-dino",
+  "template": "runner",
+  "version": "1.0.0",
+  "title": "Dusk Dino",
+  "creator": "Kofi",
+  "source": "engine",
+  "tags": [
+    "runner",
+    "cute",
+    "chill"
+  ],
+  "length": "medium",
+  "assets": {
+    "runner": "/catalog/assets/dusk-dino/runner.svg",
+    "obstacle": "/catalog/assets/dusk-dino/obstacle.svg",
+    "jump": "/catalog/assets/dusk-dino/jump.wav",
+    "crash": "/catalog/assets/dusk-dino/crash.wav"
+  },
+  "params": {
+    "speed": 5,
+    "gravity": 0.8,
+    "coins": false,
+    "theme": "dusk"
+  },
+  "texts": {
+    "title": "Dusk Dino",
+    "gameover": "Roar... ouch."
+  },
+  "levels": [
+    {
+      "pattern": "flat",
+      "seed": 701,
+      "speed": 0.8
+    },
+    {
+      "pattern": "hills",
+      "seed": 702
+    },
+    {
+      "pattern": "gaps",
+      "seed": 703
+    }
+  ]
+}

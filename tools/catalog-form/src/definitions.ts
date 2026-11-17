@@ -1,0 +1,218 @@
+import type { Palette } from './assets';
+
+/**
+ * The first-party catalog, hand-written: what the internal form "fills in" for each game. The
+ * form (`form.ts`) turns each entry into a validated game JSON with stand-in assets. Add a game
+ * here and run `npm run catalog`; the tests check that what is on disk matches this file.
+ */
+export interface GameDefinition {
+  id: string;
+  template: 'tap-timing' | 'runner' | 'flick';
+  title: string;
+  creator: string;
+  tags: string[];
+  length: 'short' | 'medium';
+  params: Record<string, number | boolean | string>;
+  texts: Record<string, string>;
+  levels: Array<{ pattern: string; seed?: number; speed?: number }>;
+  palette: Palette;
+  /** Leave optional slots empty to exercise the stand-in path; default: every slot gets a file. */
+  skipSlots?: string[];
+}
+
+export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
+  // tap-timing: three beat styles, three tempos, three palettes.
+  {
+    id: 'neon-metronome',
+    template: 'tap-timing',
+    title: 'Neon Metronome',
+    creator: 'Studio SAP',
+    tags: ['timing', 'rhythm', 'neon'],
+    length: 'short',
+    params: { bpm: 100, 'hit-window': 130, lives: 3, mirror: false, beat: 'pulse' },
+    texts: { title: 'Neon Metronome', cheer: 'Perfect!' },
+    levels: [
+      { pattern: 'steady', seed: 101 },
+      { pattern: 'syncopated', seed: 102 },
+      { pattern: 'accelerating', seed: 103 },
+    ],
+    palette: { bg: '#1b1033', bg2: '#2d1b5e', primary: '#ff4fa3', secondary: '#43e0ff', accent: '#b6f542', ink: '#101418' },
+  },
+  {
+    id: 'ring-of-fire',
+    template: 'tap-timing',
+    title: 'Ring Of Fire',
+    creator: 'Mina',
+    tags: ['timing', 'hard', 'rhythm'],
+    length: 'short',
+    params: { bpm: 120, 'hit-window': 100, lives: 3, mirror: true, beat: 'ring' },
+    texts: { title: 'Ring Of Fire', cheer: 'Blazing!' },
+    levels: [
+      { pattern: 'steady', seed: 201 },
+      { pattern: 'accelerating', seed: 202, speed: 1.2 },
+    ],
+    palette: { bg: '#2a0a0a', bg2: '#5a1a05', primary: '#ffb347', secondary: '#ff5a5a', accent: '#ffe66d', ink: '#1a0a05' },
+    skipSlots: ['miss'],
+  },
+  {
+    id: 'bouncy-bongo',
+    template: 'tap-timing',
+    title: 'Bouncy Bongo',
+    creator: 'Kofi',
+    tags: ['timing', 'cute', 'chill'],
+    length: 'medium',
+    params: { bpm: 90, 'hit-window': 160, lives: 4, mirror: false, beat: 'bounce' },
+    texts: { title: 'Bouncy Bongo', cheer: 'Boing!' },
+    levels: [
+      { pattern: 'syncopated', seed: 301, speed: 0.9 },
+      { pattern: 'syncopated', seed: 302 },
+      { pattern: 'steady', seed: 303, speed: 1.2 },
+    ],
+    palette: { bg: '#0f3d2e', bg2: '#1f6b3a', primary: '#f7c873', secondary: '#ff8c5a', accent: '#b6f542', ink: '#0b2a1f' },
+  },
+  {
+    id: 'disco-drops',
+    template: 'tap-timing',
+    title: 'Disco Drops',
+    creator: 'Ada',
+    tags: ['timing', 'hard', 'disco'],
+    length: 'short',
+    params: { bpm: 140, 'hit-window': 90, lives: 2, mirror: true, beat: 'pulse' },
+    texts: { title: 'Disco Drops', cheer: 'Groovy!' },
+    levels: [{ pattern: 'accelerating', seed: 401, speed: 1.1 }],
+    palette: { bg: '#120a2e', bg2: '#3a0a5e', primary: '#ff4fa3', secondary: '#ffe66d', accent: '#43e0ff', ink: '#0a0518' },
+    skipSlots: ['backdrop'],
+  },
+
+  // runner: three times of day, three gravities, three ground shapes.
+  {
+    id: 'dune-dash',
+    template: 'runner',
+    title: 'Dune Dash',
+    creator: 'Studio SAP',
+    tags: ['runner', 'arcade', 'desert'],
+    length: 'short',
+    params: { speed: 6, gravity: 1, coins: true, theme: 'day' },
+    texts: { title: 'Dune Dash', gameover: 'Sand in your shoes!' },
+    levels: [
+      { pattern: 'flat', seed: 501 },
+      { pattern: 'hills', seed: 502, speed: 1.2 },
+    ],
+    palette: { bg: '#5cc1ff', bg2: '#c98a3e', primary: '#ff8c5a', secondary: '#8a5a2b', accent: '#ffe66d', ink: '#2a1a0a' },
+  },
+  {
+    id: 'midnight-rooftops',
+    template: 'runner',
+    title: 'Midnight Rooftops',
+    creator: 'Mina',
+    tags: ['runner', 'hard', 'night'],
+    length: 'short',
+    params: { speed: 7.5, gravity: 1.2, coins: true, theme: 'night' },
+    texts: { title: 'Midnight Rooftops', gameover: 'Long way down.' },
+    levels: [
+      { pattern: 'gaps', seed: 601 },
+      { pattern: 'gaps', seed: 602, speed: 1.3 },
+    ],
+    palette: { bg: '#0b1020', bg2: '#2a2f4a', primary: '#43e0ff', secondary: '#4a4f6a', accent: '#ffe66d', ink: '#05070f' },
+  },
+  {
+    id: 'dusk-dino',
+    template: 'runner',
+    title: 'Dusk Dino',
+    creator: 'Kofi',
+    tags: ['runner', 'cute', 'chill'],
+    length: 'medium',
+    params: { speed: 5, gravity: 0.8, coins: false, theme: 'dusk' },
+    texts: { title: 'Dusk Dino', gameover: 'Roar... ouch.' },
+    levels: [
+      { pattern: 'flat', seed: 701, speed: 0.8 },
+      { pattern: 'hills', seed: 702 },
+      { pattern: 'gaps', seed: 703 },
+    ],
+    palette: { bg: '#3a2850', bg2: '#5a3a3a', primary: '#b6f542', secondary: '#8a4a6a', accent: '#ff8c5a', ink: '#1a0f20' },
+    skipSlots: ['coin', 'ground'],
+  },
+  {
+    id: 'moon-hop',
+    template: 'runner',
+    title: 'Moon Hop',
+    creator: 'Ada',
+    tags: ['runner', 'space', 'floaty'],
+    length: 'medium',
+    params: { speed: 4.5, gravity: 0.5, coins: true, theme: 'night' },
+    texts: { title: 'Moon Hop', gameover: 'Lost in space' },
+    levels: [
+      { pattern: 'hills', seed: 801 },
+      { pattern: 'hills', seed: 802, speed: 1.3 },
+    ],
+    palette: { bg: '#0b1020', bg2: '#8d8d99', primary: '#f4f1ea', secondary: '#5e5e70', accent: '#43e0ff', ink: '#0b0b14' },
+  },
+
+  // flick: three tables, three powers, three wall densities.
+  {
+    id: 'backyard-hoops',
+    template: 'flick',
+    title: 'Backyard Hoops',
+    creator: 'Studio SAP',
+    tags: ['physics', 'sport', 'hoops'],
+    length: 'short',
+    params: { friction: 0.05, power: 3, walls: 1, 'tilt-assist': false, table: 'felt' },
+    texts: { title: 'Backyard Hoops', win: 'Swish!' },
+    levels: [
+      { pattern: 'open', seed: 901 },
+      { pattern: 'corridor', seed: 902 },
+      { pattern: 'maze', seed: 903 },
+    ],
+    palette: { bg: '#2f8a52', bg2: '#1f5e38', primary: '#ff8c5a', secondary: '#f4f1ea', accent: '#ff4fa3', ink: '#101418' },
+  },
+  {
+    id: 'ice-puck-panic',
+    template: 'flick',
+    title: 'Ice Puck Panic',
+    creator: 'Mina',
+    tags: ['physics', 'hard', 'tilt'],
+    length: 'short',
+    params: { friction: 0.03, power: 3.5, walls: 3, 'tilt-assist': true, table: 'ice' },
+    texts: { title: 'Ice Puck Panic', win: 'Goal!' },
+    levels: [
+      { pattern: 'corridor', seed: 1001 },
+      { pattern: 'corridor', seed: 1002, speed: 1.2 },
+      { pattern: 'maze', seed: 1003 },
+    ],
+    palette: { bg: '#7fc4e8', bg2: '#3f86b8', primary: '#101418', secondary: '#1b2a4a', accent: '#ff5a5a', ink: '#f4f1ea' },
+    skipSlots: ['bounce'],
+  },
+  {
+    id: 'sandcastle-siege',
+    template: 'flick',
+    title: 'Sandcastle Siege',
+    creator: 'Kofi',
+    tags: ['physics', 'chill', 'beach'],
+    length: 'medium',
+    params: { friction: 0.08, power: 4, walls: 2, 'tilt-assist': false, table: 'sand' },
+    texts: { title: 'Sandcastle Siege', win: 'Splash!' },
+    levels: [
+      { pattern: 'open', seed: 1101, speed: 0.8 },
+      { pattern: 'open', seed: 1102 },
+      { pattern: 'maze', seed: 1103 },
+    ],
+    palette: { bg: '#e3b878', bg2: '#b98646', primary: '#ff5a5a', secondary: '#5a3a1a', accent: '#43e0ff', ink: '#2a1a0a' },
+    skipSlots: ['wall'],
+  },
+  {
+    id: 'pinball-alley',
+    template: 'flick',
+    title: 'Pinball Alley',
+    creator: 'Ada',
+    tags: ['physics', 'retro', 'hard'],
+    length: 'medium',
+    params: { friction: 0.02, power: 2.5, walls: 5, 'tilt-assist': false, table: 'felt' },
+    texts: { title: 'Pinball Alley', win: 'Jackpot!' },
+    levels: [
+      { pattern: 'maze', seed: 1201 },
+      { pattern: 'maze', seed: 1202, speed: 1.2 },
+      { pattern: 'maze', seed: 1203, speed: 1.4 },
+    ],
+    palette: { bg: '#101418', bg2: '#2a2f3a', primary: '#c0c4cc', secondary: '#ff4fa3', accent: '#b6f542', ink: '#05070a' },
+  },
+];

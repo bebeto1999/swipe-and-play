@@ -1,0 +1,209 @@
+import { rng } from '@sap/templates';
+
+/**
+ * Stand-in assets for the first-party catalog, generated from a game's palette and seed: SVG
+ * pictures for every image slot of the three templates and tiny WAV tones for the sound slots.
+ * Pure functions of their inputs (the same game writes the same bytes), legally clean, and gone
+ * when the built-in asset library (step 19) replaces them.
+ */
+export interface Palette {
+  /** Scene background and a second tone for gradients. */
+  bg: string;
+  bg2: string;
+  /** The hero / puck / runner colour. */
+  primary: string;
+  /** Targets, crates, walls. */
+  secondary: string;
+  /** Highlights: coins, hoops, grass. */
+  accent: string;
+  ink: string;
+}
+
+export interface Size {
+  w: number;
+  h: number;
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
+
+function svg(size: Size, body: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.w} ${size.h}" width="${size.w}" height="${size.h}">${body}</svg>\n`;
+}
+
+const f2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The picture for one image slot, or null when the slot is unknown (the form then fails loudly). */
+export function svgFor(template: string, slot: string, size: Size, palette: Palette, seed: number): string | null {
+  const r = rng(seed);
+  const { w, h } = size;
+  const cx = w / 2;
+  const cy = h / 2;
+  const p = palette;
+  switch (`${template}/${slot}`) {
+    case 'tap-timing/hero': {
+      const eye = 8 + Math.floor(r() * 8);
+      const hat = r() < 0.5;
+      return svg(size, [
+        `<circle cx="${cx}" cy="${cy + 10}" r="${w * 0.38}" fill="${p.primary}"/>`,
+        `<circle cx="${cx}" cy="${cy + 10}" r="${w * 0.38}" fill="none" stroke="${p.ink}" stroke-width="6" opacity="0.25"/>`,
+        hat
+          ? `<polygon points="${cx - 50},${cy - 70} ${cx + 50},${cy - 70} ${cx},${cy - 125}" fill="${p.accent}"/>`
+          : `<line x1="${cx}" y1="${cy - 80}" x2="${cx + 30}" y2="${cy - 115}" stroke="${p.ink}" stroke-width="8" stroke-linecap="round"/><circle cx="${cx + 30}" cy="${cy - 115}" r="12" fill="${p.accent}"/>`,
+        `<circle cx="${cx - 34}" cy="${cy - 6}" r="${eye}" fill="${p.ink}"/><circle cx="${cx + 34}" cy="${cy - 6}" r="${eye}" fill="${p.ink}"/>`,
+        `<circle cx="${cx - 30}" cy="${cy - 10}" r="${eye / 3}" fill="#fff"/><circle cx="${cx + 38}" cy="${cy - 10}" r="${eye / 3}" fill="#fff"/>`,
+        `<path d="M ${cx - 36} ${cy + 36} Q ${cx} ${cy + 72} ${cx + 36} ${cy + 36}" fill="none" stroke="${p.ink}" stroke-width="9" stroke-linecap="round"/>`,
+        `<circle cx="${cx - 66}" cy="${cy + 26}" r="12" fill="${p.accent}" opacity="0.7"/><circle cx="${cx + 66}" cy="${cy + 26}" r="12" fill="${p.accent}" opacity="0.7"/>`,
+      ].join(''));
+    }
+    case 'tap-timing/target':
+      return svg(size, [
+        `<circle cx="${cx}" cy="${cy}" r="${w * 0.46}" fill="${p.secondary}"/>`,
+        `<circle cx="${cx}" cy="${cy}" r="${w * 0.33}" fill="${p.bg}"/>`,
+        `<circle cx="${cx}" cy="${cy}" r="${w * 0.2}" fill="${p.secondary}"/>`,
+        `<circle cx="${cx}" cy="${cy}" r="${w * 0.08}" fill="${p.accent}"/>`,
+        `<circle cx="${cx - w * 0.15}" cy="${cy - w * 0.17}" r="${w * 0.07}" fill="#fff" opacity="0.55"/>`,
+      ].join(''));
+    case 'tap-timing/backdrop': {
+      const kind = Math.floor(r() * 3);
+      const marks: string[] = [];
+      for (let i = 0; i < 40; i += 1) {
+        const x = f2(r() * w);
+        const y = f2(r() * h);
+        if (kind === 0) marks.push(`<circle cx="${x}" cy="${y}" r="${f2(6 + r() * 30)}" fill="${p.primary}" opacity="${f2(0.08 + r() * 0.12)}"/>`);
+        else if (kind === 1) marks.push(`<rect x="${x}" y="${y}" width="${f2(20 + r() * 60)}" height="8" rx="4" fill="${p.accent}" opacity="${f2(0.1 + r() * 0.15)}" transform="rotate(-25 ${x} ${y})"/>`);
+        else marks.push(`<polygon points="${x},${y - 14} ${x + 12},${y + 8} ${x - 12},${y + 8}" fill="${p.secondary}" opacity="${f2(0.1 + r() * 0.15)}"/>`);
+      }
+      return svg(size, [
+        `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.bg}"/><stop offset="1" stop-color="${p.bg2}"/></linearGradient></defs>`,
+        `<rect width="${w}" height="${h}" fill="url(#g)"/>`,
+        ...marks,
+        `<ellipse cx="${cx}" cy="${h * 0.62}" rx="${w * 0.7}" ry="${h * 0.05}" fill="${p.ink}" opacity="0.08"/>`,
+      ].join(''));
+    }
+    case 'runner/runner': {
+      const cap = r() < 0.5;
+      return svg(size, [
+        `<rect x="${cx - 36}" y="${cy - 52}" width="72" height="80" rx="18" fill="${p.primary}"/>`,
+        cap ? `<path d="M ${cx - 40} ${cy - 40} h 80 a 40 40 0 0 0 -80 0 z" fill="${p.accent}"/><rect x="${cx - 48}" y="${cy - 44}" width="60" height="10" rx="5" fill="${p.accent}"/>` : `<rect x="${cx - 30}" y="${cy - 62}" width="60" height="18" rx="9" fill="${p.secondary}"/>`,
+        `<circle cx="${cx + 14}" cy="${cy - 20}" r="7" fill="${p.ink}"/><circle cx="${cx + 16}" cy="${cy - 22}" r="2.5" fill="#fff"/>`,
+        `<rect x="${cx + 4}" y="${cy - 2}" width="22" height="5" rx="2.5" fill="${p.ink}"/>`,
+        `<rect x="${cx - 30}" y="${cy + 26}" width="20" height="30" rx="8" fill="${p.ink}"/><rect x="${cx + 10}" y="${cy + 22}" width="20" height="34" rx="8" fill="${p.ink}"/>`,
+        `<rect x="${cx - 34}" y="${cy + 48}" width="28" height="10" rx="5" fill="${p.accent}"/><rect x="${cx + 8}" y="${cy + 48}" width="28" height="10" rx="5" fill="${p.accent}"/>`,
+      ].join(''));
+    }
+    case 'runner/obstacle': {
+      const spike = r() < 0.4;
+      if (spike) {
+        return svg(size, [
+          `<polygon points="4,${h - 4} ${w / 2},6 ${w - 4},${h - 4}" fill="${p.secondary}"/>`,
+          `<polygon points="${w * 0.3},${h - 4} ${w / 2},${h * 0.35} ${w * 0.7},${h - 4}" fill="${p.bg2}" opacity="0.6"/>`,
+          `<rect x="0" y="${h - 10}" width="${w}" height="10" rx="3" fill="${p.ink}" opacity="0.5"/>`,
+        ].join(''));
+      }
+      return svg(size, [
+        `<rect x="4" y="4" width="${w - 8}" height="${h - 8}" rx="10" fill="${p.secondary}"/>`,
+        `<rect x="14" y="14" width="${w - 28}" height="${h - 28}" rx="6" fill="none" stroke="${p.ink}" stroke-width="5" opacity="0.4"/>`,
+        `<line x1="14" y1="14" x2="${w - 14}" y2="${h - 14}" stroke="${p.ink}" stroke-width="5" opacity="0.4"/><line x1="${w - 14}" y1="14" x2="14" y2="${h - 14}" stroke="${p.ink}" stroke-width="5" opacity="0.4"/>`,
+      ].join(''));
+    }
+    case 'runner/coin':
+      return svg(size, [
+        `<circle cx="${cx}" cy="${cy}" r="${w * 0.46}" fill="${p.accent}"/>`,
+        `<circle cx="${cx}" cy="${cy}" r="${w * 0.33}" fill="none" stroke="${p.ink}" stroke-width="3" opacity="0.35"/>`,
+        `<polygon points="${cx},${cy - 14} ${cx + 4},${cy - 4} ${cx + 14},${cy - 3} ${cx + 6},${cy + 4} ${cx + 8},${cy + 14} ${cx},${cy + 9} ${cx - 8},${cy + 14} ${cx - 6},${cy + 4} ${cx - 14},${cy - 3} ${cx - 4},${cy - 4}" fill="${p.ink}" opacity="0.5"/>`,
+        `<circle cx="${cx - 10}" cy="${cy - 11}" r="5" fill="#fff" opacity="0.6"/>`,
+      ].join(''));
+    case 'runner/ground': {
+      const pebbles: string[] = [];
+      for (let i = 0; i < 30; i += 1) pebbles.push(`<ellipse cx="${f2(r() * w)}" cy="${f2(40 + r() * (h - 50))}" rx="${f2(4 + r() * 8)}" ry="${f2(3 + r() * 4)}" fill="${p.ink}" opacity="0.18"/>`);
+      const blades: string[] = [];
+      for (let i = 0; i < 40; i += 1) {
+        const x = f2(r() * w);
+        blades.push(`<path d="M ${x} 22 q ${f2(r() * 8 - 4)} -14 ${f2(r() * 10 - 5)} -20" stroke="${p.accent}" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+      }
+      return svg(size, [`<rect width="${w}" height="${h}" fill="${p.bg2}"/>`, `<rect width="${w}" height="26" fill="${p.accent}"/>`, ...blades, ...pebbles].join(''));
+    }
+    case 'flick/puck': {
+      const stripes = r() < 0.5;
+      return svg(size, [
+        `<circle cx="${cx}" cy="${cy}" r="${w * 0.46}" fill="${p.primary}"/>`,
+        stripes
+          ? `<path d="M ${cx - w * 0.46} ${cy} A ${w * 0.46} ${w * 0.46} 0 0 1 ${cx + w * 0.46} ${cy}" fill="none" stroke="${p.ink}" stroke-width="7" opacity="0.5"/><path d="M ${cx} ${cy - w * 0.46} A ${w * 0.46} ${w * 0.46} 0 0 0 ${cx} ${cy + w * 0.46}" fill="none" stroke="${p.ink}" stroke-width="7" opacity="0.5"/>`
+          : `<circle cx="${cx}" cy="${cy}" r="${w * 0.22}" fill="${p.ink}" opacity="0.35"/>`,
+        `<circle cx="${cx - w * 0.16}" cy="${cy - w * 0.18}" r="${w * 0.09}" fill="#fff" opacity="0.6"/>`,
+      ].join(''));
+    }
+    case 'flick/goal':
+      return svg(size, [
+        `<rect x="${cx - 10}" y="8" width="20" height="60" rx="6" fill="${p.secondary}"/>`,
+        `<rect x="${w * 0.2}" y="${h * 0.42}" width="${w * 0.6}" height="10" rx="5" fill="${p.secondary}"/>`,
+        `<ellipse cx="${cx}" cy="${h * 0.55}" rx="${w * 0.42}" ry="${h * 0.1}" fill="none" stroke="${p.accent}" stroke-width="10"/>`,
+        ...[0.25, 0.4, 0.5, 0.6, 0.75].map((k) => `<line x1="${w * k}" y1="${h * 0.6}" x2="${cx + (w * k - cx) * 0.6}" y2="${h * 0.92}" stroke="${p.ink}" stroke-width="3" opacity="0.5"/>`),
+        `<path d="M ${w * 0.17} ${h * 0.92} Q ${cx} ${h} ${w * 0.83} ${h * 0.92}" fill="none" stroke="${p.ink}" stroke-width="3" opacity="0.5"/>`,
+      ].join(''));
+    case 'flick/wall': {
+      const rows: string[] = [];
+      const bh = 32;
+      for (let y = 0; y < h; y += bh) {
+        const offset = (y / bh) % 2 === 0 ? 0 : -w / 2;
+        for (let x = offset; x < w; x += w) rows.push(`<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${bh - 4}" rx="3" fill="${p.secondary}" opacity="${f2(0.8 + r() * 0.2)}"/>`);
+      }
+      return svg(size, [`<rect width="${w}" height="${h}" fill="${p.bg2}"/>`, ...rows].join(''));
+    }
+    default:
+      return null;
+  }
+}
+
+/** The sound of one slot as a short 16 kHz 8-bit mono WAV, or null when the slot is unknown. */
+export function wavFor(slot: string, seed: number): Uint8Array | null {
+  const r = rng(seed);
+  switch (slot) {
+    case 'hit':
+      return wav(0.12, (t) => Math.sin(2 * Math.PI * 880 * t) * Math.exp(-t * 30));
+    case 'miss':
+      return wav(0.2, (t) => Math.sign(Math.sin(2 * Math.PI * 110 * t)) * 0.5 * Math.exp(-t * 12));
+    case 'jump':
+      return wav(0.16, (t) => Math.sin(2 * Math.PI * (300 + 1400 * t) * t) * Math.exp(-t * 14));
+    case 'crash':
+      return wav(0.3, (t) => (r() * 2 - 1) * Math.exp(-t * 10));
+    case 'bounce':
+      return wav(0.08, (t) => Math.sin(2 * Math.PI * 240 * t) * Math.exp(-t * 50));
+    case 'score':
+      return wav(0.3, (t) => (Math.sin(2 * Math.PI * 660 * t) + Math.sin(2 * Math.PI * (t < 0.15 ? 660 : 990) * t)) * 0.5 * Math.exp(-t * 8));
+    default:
+      return null;
+  }
+}
+
+const RATE = 16000;
+
+/** PCM 8-bit unsigned mono WAV of `seconds`, samples from `f(t)` in -1..1. */
+export function wav(seconds: number, f: (t: number) => number): Uint8Array {
+  const n = Math.round(seconds * RATE);
+  const bytes = new Uint8Array(44 + n);
+  const view = new DataView(bytes.buffer);
+  const ascii = (offset: number, s: string) => {
+    for (let i = 0; i < s.length; i += 1) bytes[offset + i] = s.charCodeAt(i);
+  };
+  ascii(0, 'RIFF');
+  view.setUint32(4, 36 + n, true);
+  ascii(8, 'WAVE');
+  ascii(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, RATE, true);
+  view.setUint32(28, RATE, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  ascii(36, 'data');
+  view.setUint32(40, n, true);
+  for (let i = 0; i < n; i += 1) {
+    const v = Math.max(-1, Math.min(1, f(i / RATE)));
+    bytes[44 + i] = Math.round(128 + v * 127);
+  }
+  return bytes;
+}
+
+export const escapeXml = esc;

@@ -7,4 +7,4 @@ export * from './input';
 export * from './rules';
 export * from './loader';
 export * from './player';
-export * from './placeholders/index';
+export * from './templates/index';

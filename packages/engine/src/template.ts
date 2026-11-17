@@ -41,6 +41,8 @@ export interface TemplateInstance {
   tick(dt: number, t: number): void;
   input?(event: GameInput): void;
   destroy?(): void;
+  /** A flat snapshot of the game's state for tests and the editor's debug panel; the player never calls it. */
+  inspect?(): Record<string, number | boolean | string>;
 }
 
 /** A template implementation: the code behind one manifest id. Added by the team, never by creators. */

@@ -1,0 +1,43 @@
+{
+  "id": "dune-dash",
+  "template": "runner",
+  "version": "1.0.0",
+  "title": "Dune Dash",
+  "creator": "Studio SAP",
+  "source": "engine",
+  "tags": [
+    "runner",
+    "arcade",
+    "desert"
+  ],
+  "length": "short",
+  "assets": {
+    "runner": "/catalog/assets/dune-dash/runner.svg",
+    "obstacle": "/catalog/assets/dune-dash/obstacle.svg",
+    "coin": "/catalog/assets/dune-dash/coin.svg",
+    "ground": "/catalog/assets/dune-dash/ground.svg",
+    "jump": "/catalog/assets/dune-dash/jump.wav",
+    "crash": "/catalog/assets/dune-dash/crash.wav"
+  },
+  "params": {
+    "speed": 6,
+    "gravity": 1,
+    "coins": true,
+    "theme": "day"
+  },
+  "texts": {
+    "title": "Dune Dash",
+    "gameover": "Sand in your shoes!"
+  },
+  "levels": [
+    {
+      "pattern": "flat",
+      "seed": 501
+    },
+    {
+      "pattern": "hills",
+      "seed": 502,
+      "speed": 1.2
+    }
+  ]
+}

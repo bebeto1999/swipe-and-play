@@ -1,0 +1,48 @@
+{
+  "id": "bouncy-bongo",
+  "template": "tap-timing",
+  "version": "1.0.0",
+  "title": "Bouncy Bongo",
+  "creator": "Kofi",
+  "source": "engine",
+  "tags": [
+    "timing",
+    "cute",
+    "chill"
+  ],
+  "length": "medium",
+  "assets": {
+    "hero": "/catalog/assets/bouncy-bongo/hero.svg",
+    "target": "/catalog/assets/bouncy-bongo/target.svg",
+    "backdrop": "/catalog/assets/bouncy-bongo/backdrop.svg",
+    "hit": "/catalog/assets/bouncy-bongo/hit.wav",
+    "miss": "/catalog/assets/bouncy-bongo/miss.wav"
+  },
+  "params": {
+    "bpm": 90,
+    "hit-window": 160,
+    "lives": 4,
+    "mirror": false,
+    "beat": "bounce"
+  },
+  "texts": {
+    "title": "Bouncy Bongo",
+    "cheer": "Boing!"
+  },
+  "levels": [
+    {
+      "pattern": "syncopated",
+      "seed": 301,
+      "speed": 0.9
+    },
+    {
+      "pattern": "syncopated",
+      "seed": 302
+    },
+    {
+      "pattern": "steady",
+      "seed": 303,
+      "speed": 1.2
+    }
+  ]
+}

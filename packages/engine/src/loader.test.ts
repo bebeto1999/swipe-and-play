@@ -1,6 +1,6 @@
 import { describeIssues, randomGame, tapTiming } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
-import { GameLoadError, loadGame, resolveGame } from './loader';
+import { GameLoadError, loadGame, resolveGame, withAbsoluteAssets } from './loader';
 
 const fetchJson = (status: number, body: unknown): typeof fetch =>
   (async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })) as typeof fetch;
@@ -33,6 +33,16 @@ describe('resolveGame', () => {
   it('rejects a missing or unknown template', () => {
     expect(() => resolveGame({ id: 'x' })).toThrowError(/names no template/);
     expect(() => resolveGame({ template: 'chess' })).toThrowError(/Unknown template "chess"/);
+  });
+
+  it('resolves asset URLs against the game JSON URL, so a catalog game fetched cross-origin keeps its origin', () => {
+    const game = randomGame(tapTiming, 1, { overrides: { assets: { hero: '/catalog/assets/x/hero.svg', target: 'target.svg', hit: 'https://cdn.example/hit.wav' } } });
+    const loaded = resolveGame(game, 'http://localhost:5173/catalog/x.json');
+    expect(loaded.game.assets).toEqual({ hero: 'http://localhost:5173/catalog/assets/x/hero.svg', target: 'http://localhost:5173/catalog/target.svg', hit: 'https://cdn.example/hit.wav' });
+    // Without a URL the assets stay as written.
+    expect(resolveGame(game).game.assets).toEqual(game.assets);
+    // In a page, a relative game URL resolves against the page, like fetch does.
+    expect(withAbsoluteAssets(game, '/dev/x.json').assets.hero).toBe(`${location.origin}/catalog/assets/x/hero.svg`);
   });
 });
 

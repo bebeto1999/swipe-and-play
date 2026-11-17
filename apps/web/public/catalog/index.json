@@ -1,0 +1,160 @@
+{
+  "games": [
+    {
+      "id": "neon-metronome",
+      "template": "tap-timing",
+      "title": "Neon Metronome",
+      "creator": "Studio SAP",
+      "tags": [
+        "timing",
+        "rhythm",
+        "neon"
+      ],
+      "length": "short",
+      "url": "/catalog/neon-metronome.json"
+    },
+    {
+      "id": "ring-of-fire",
+      "template": "tap-timing",
+      "title": "Ring Of Fire",
+      "creator": "Mina",
+      "tags": [
+        "timing",
+        "hard",
+        "rhythm"
+      ],
+      "length": "short",
+      "url": "/catalog/ring-of-fire.json"
+    },
+    {
+      "id": "bouncy-bongo",
+      "template": "tap-timing",
+      "title": "Bouncy Bongo",
+      "creator": "Kofi",
+      "tags": [
+        "timing",
+        "cute",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/bouncy-bongo.json"
+    },
+    {
+      "id": "disco-drops",
+      "template": "tap-timing",
+      "title": "Disco Drops",
+      "creator": "Ada",
+      "tags": [
+        "timing",
+        "hard",
+        "disco"
+      ],
+      "length": "short",
+      "url": "/catalog/disco-drops.json"
+    },
+    {
+      "id": "dune-dash",
+      "template": "runner",
+      "title": "Dune Dash",
+      "creator": "Studio SAP",
+      "tags": [
+        "runner",
+        "arcade",
+        "desert"
+      ],
+      "length": "short",
+      "url": "/catalog/dune-dash.json"
+    },
+    {
+      "id": "midnight-rooftops",
+      "template": "runner",
+      "title": "Midnight Rooftops",
+      "creator": "Mina",
+      "tags": [
+        "runner",
+        "hard",
+        "night"
+      ],
+      "length": "short",
+      "url": "/catalog/midnight-rooftops.json"
+    },
+    {
+      "id": "dusk-dino",
+      "template": "runner",
+      "title": "Dusk Dino",
+      "creator": "Kofi",
+      "tags": [
+        "runner",
+        "cute",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/dusk-dino.json"
+    },
+    {
+      "id": "moon-hop",
+      "template": "runner",
+      "title": "Moon Hop",
+      "creator": "Ada",
+      "tags": [
+        "runner",
+        "space",
+        "floaty"
+      ],
+      "length": "medium",
+      "url": "/catalog/moon-hop.json"
+    },
+    {
+      "id": "backyard-hoops",
+      "template": "flick",
+      "title": "Backyard Hoops",
+      "creator": "Studio SAP",
+      "tags": [
+        "physics",
+        "sport",
+        "hoops"
+      ],
+      "length": "short",
+      "url": "/catalog/backyard-hoops.json"
+    },
+    {
+      "id": "ice-puck-panic",
+      "template": "flick",
+      "title": "Ice Puck Panic",
+      "creator": "Mina",
+      "tags": [
+        "physics",
+        "hard",
+        "tilt"
+      ],
+      "length": "short",
+      "url": "/catalog/ice-puck-panic.json"
+    },
+    {
+      "id": "sandcastle-siege",
+      "template": "flick",
+      "title": "Sandcastle Siege",
+      "creator": "Kofi",
+      "tags": [
+        "physics",
+        "chill",
+        "beach"
+      ],
+      "length": "medium",
+      "url": "/catalog/sandcastle-siege.json"
+    },
+    {
+      "id": "pinball-alley",
+      "template": "flick",
+      "title": "Pinball Alley",
+      "creator": "Ada",
+      "tags": [
+        "physics",
+        "retro",
+        "hard"
+      ],
+      "length": "medium",
+      "url": "/catalog/pinball-alley.json"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "moon-hop",
+  "template": "runner",
+  "version": "1.0.0",
+  "title": "Moon Hop",
+  "creator": "Ada",
+  "source": "engine",
+  "tags": [
+    "runner",
+    "space",
+    "floaty"
+  ],
+  "length": "medium",
+  "assets": {
+    "runner": "/catalog/assets/moon-hop/runner.svg",
+    "obstacle": "/catalog/assets/moon-hop/obstacle.svg",
+    "coin": "/catalog/assets/moon-hop/coin.svg",
+    "ground": "/catalog/assets/moon-hop/ground.svg",
+    "jump": "/catalog/assets/moon-hop/jump.wav",
+    "crash": "/catalog/assets/moon-hop/crash.wav"
+  },
+  "params": {
+    "speed": 4.5,
+    "gravity": 0.5,
+    "coins": true,
+    "theme": "night"
+  },
+  "texts": {
+    "title": "Moon Hop",
+    "gameover": "Lost in space"
+  },
+  "levels": [
+    {
+      "pattern": "hills",
+      "seed": 801
+    },
+    {
+      "pattern": "hills",
+      "seed": 802,
+      "speed": 1.3
+    }
+  ]
+}

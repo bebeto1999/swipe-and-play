@@ -1,0 +1,46 @@
+{
+  "id": "sandcastle-siege",
+  "template": "flick",
+  "version": "1.0.0",
+  "title": "Sandcastle Siege",
+  "creator": "Kofi",
+  "source": "engine",
+  "tags": [
+    "physics",
+    "chill",
+    "beach"
+  ],
+  "length": "medium",
+  "assets": {
+    "puck": "/catalog/assets/sandcastle-siege/puck.svg",
+    "goal": "/catalog/assets/sandcastle-siege/goal.svg",
+    "bounce": "/catalog/assets/sandcastle-siege/bounce.wav",
+    "score": "/catalog/assets/sandcastle-siege/score.wav"
+  },
+  "params": {
+    "friction": 0.08,
+    "power": 4,
+    "walls": 2,
+    "tilt-assist": false,
+    "table": "sand"
+  },
+  "texts": {
+    "title": "Sandcastle Siege",
+    "win": "Splash!"
+  },
+  "levels": [
+    {
+      "pattern": "open",
+      "seed": 1101,
+      "speed": 0.8
+    },
+    {
+      "pattern": "open",
+      "seed": 1102
+    },
+    {
+      "pattern": "maze",
+      "seed": 1103
+    }
+  ]
+}
