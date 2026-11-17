@@ -1,0 +1,130 @@
+# Swipe And Play · Build plan
+
+Board: https://claude.ai/artifact/CxqgeiXBJ4p5pxwsfhYwhc#swipe-and-play-o3gv (project id `swipe-and-play-o3gv`)
+Written 2026-11-17 by the planning chat. The board's build record (`builds/swipe-and-play-o3gv`) is the live copy of this plan.
+
+> Tagline: Swipe. Play. No more choosing.
+> A mobile-first web app with a TikTok-style vertical feed where each card is a short game preview that becomes a playable HTML5 game in one tap. A built-in template engine lets casual creators make and publish games that feed the feed.
+
+## Setup (checklist on the board; a step is only needed from the milestone named)
+
+| # | Who | What | Needed from |
+|---|-----|------|-------------|
+| 1 | done | Hallmark design skill installed (`~/.claude/skills/hallmark`) | M0 step 3 |
+| 2 | you | Free Supabase project `swipeandplay-dev`: Project URL + anon key into `apps/web/.env.local`; turn on Anonymous sign-ins | M3 step 23 |
+| 3 | you | Google sign-in enabled in Supabase Auth (Google Cloud OAuth client) | M3 step 24 |
+| 4 | you | Cloudflare account, R2 bucket `swipeandplay-media` on a custom domain; `VITE_MEDIA_BASE` in `.env.local` | M3 step 28, M6 step 42 |
+| 5 | you | Anthropic API key as a Supabase Edge Function secret `ANTHROPIC_API_KEY` (never in the web app) | M5 step 38 |
+| 6 | you | Apply to an ad network for HTML5 game ads (approval takes weeks; start now) | M4 step 34 |
+
+Secrets go in `.env.local` files (git-ignored) or Supabase secrets, never in the chat, the board or git.
+
+## Stack and layout (decided in the planning chat)
+
+- Vite + React 19 + TypeScript, client-side PWA (`vite-plugin-pwa`), served as static files on Cloudflare. npm workspaces, Node 24.
+- Supabase (Postgres, Auth, Edge Functions) for data and auth; Cloudflare R2 behind the CDN for media; third-party games and the engine player on a separate origin so the iframe sandbox stays cross-origin.
+- Playwright (phone viewport) + Vitest test harness from day one; Hallmark's `sloplint` on every HTML screen.
+- Design: Hallmark, one theme locked in `design.md` (Sticker, the loud print-shop material; Squeeze is the calmer fallback), tokens in `apps/web/src/styles/tokens.css`. Game canvases and template art are the engine's own.
+
+```
+C:\SwipeAndPlay
+  apps/web          the feed PWA (port 5173)
+  apps/games        the game origin: engine player page + third-party games (port 5174)
+  packages/engine   runtime: canvas player, game JSON schema, bridge
+  packages/templates template manifests + implementations (tap-timing, runner, flick)
+  packages/sdk      @sap/sdk, the postMessage bridge for third-party games
+  packages/shared   shared types, event schema
+  tools/            preview recorder, checker CLI, internal catalog form
+  supabase/         migrations, edge functions
+  tests/e2e         Playwright
+  design.md  PLAN.md  HANDOFF.md
+```
+
+## How to run
+
+```bash
+npm install
+npm run dev        # web on http://localhost:5173, game origin on http://localhost:5174
+npm test           # vitest (unit) + playwright (e2e, Pixel 7 viewport)
+npm run e2e        # playwright only
+npm run lint:design  # Hallmark sloplint over apps/web screens
+```
+
+## Milestones and steps (build order)
+
+Scores are the board's. "Done" = tests pass, the step's own check below holds, board item set to `done` (or `review` when you must try it).
+
+### M0 · Foundations
+1. `jztj5jg` Next.js or React with PWA support → Vite + React + TS monorepo scaffold, PWA manifest + service worker, two dev origins. Done: `npm run dev` serves both, Lighthouse PWA installable.
+2. `qa7hrns` Test harness from day one → Vitest, Playwright phone project, `npm test`, a smoke e2e that loads the shell. Done: harness green, documented in HANDOFF.
+3. `hlmrk01` Design system: Hallmark → `design.md` (Sticker theme locked), `tokens.css`, app shell in it, `lint:design` script. Done: sloplint clean on the shell.
+
+### M1 · Engine and swipe prototype (v0.1)
+4. `engmani` Template manifest → zod schema for manifests (asset slots, text slots, params with ranges, level patterns, allowed inputs: tap, hold, hdrag, tilt), validator, random valid-game generator for tests.
+5. `engrunt` Engine runtime → canvas player, game JSON (template, assets, params, texts, levels), bridge (ready, mode preview/play, pause, resume, restart, score, over), loads in < 1 s cached.
+6. `vswp7rl` Engine input rule → runtime input layer offers tap, hold, horizontal drag, tilt only; vertical gestures are never consumed and reach the shell. Done: e2e proves a vertical drag over a running game reaches the feed.
+7. `engfrst` First-party catalog → templates tap-timing, runner, flick physics; internal form (`tools/catalog-form`) writing game JSON; 12+ games, 3 visibly different per template, in `apps/web/public/catalog`.
+8. `sgisdr3` Sandboxed iframes → game host component: separate origin, `sandbox="allow-scripts"` (+ same-origin only for the engine player if required), CSP, bridge handshake, kill on exit.
+9. `1yv0p7x` Full-screen card with clear play button → one card per screen, title, creator, tags, a single Play action, side actions placeholder.
+10. `im8sgdd` Vertical swipe feed → snap feed, 10-card window, back to previous card, works with touch and keyboard.
+11. `7b6pbv5` Fast load with preloaded next game → prefetch next game JSON + assets, warm iframe for the next card; measured time-to-play in e2e (< 1 s engine games).
+12. `4n43956` Short video preview before each game → muted looping clip (or live engine preview mode until clips exist), poster fallback, watch ratio logged.
+13. `eanykym` Vertical swipe belongs to the feed → long drag with peek + snap back during play, game state kept alive a few seconds for swipe-back resume; handle mode (edge handle, chevron) behind a per-game flag for licensed games.
+14. `2n3sp2t` Swipe-to-skip from inside a game → the exit path, pause on leave, result screen, next card.
+15. `zvhfnhb` Guest play before signup → welcome screen, play as guest by default, local guest id, signup optional and reachable later.
+16. `6pamex3` Event analytics from day one → event schema (impression, preview watch, skip, play, hold 20 s, exit second, score, replay, like, save, share, return), local queue (IndexedDB) with a pluggable sink (Supabase in M3).
+17. `vjnli5q` Recommendation feed v0.1 → logged shuffle of the hand-ordered catalog, five different templates first for new players; the v0.2 scored feed lands in step 25.
+18. `fznq864` Swipe vs grid test → grid variant behind an A/B switch, time to first play and games per session computed from events, a local results page.
+
+### M2 · Catalog and previews
+19. `englibr` Built-in asset library per template → code-generated SVG sprites and synthesized sounds, legally clean, named slots per manifest.
+20. `k7tucep` Tags, categories, session length → in the game schema and the catalog form; a short mood-and-session onboarding that seeds the first feed.
+21. `eng3way` Three ways a game enters the feed → `source: engine | submitted | licensed` in one game format, one loader, one card shape.
+22. `glo8hkq` Auto-generated preview clips → Playwright-driven capture of the runtime's preview mode to WebM/MP4 + poster, run for the whole catalog.
+
+### M3 · Accounts and ranked feed (v0.2) — needs setup 2 and 3
+23. `b8nb7q2` Supabase schema and hosting config → migrations (profiles, games, events, likes, saves, follows, reports), RLS, `.env.example`, hourly event aggregation, 14-day raw retention.
+24. `uk5ydpn` Account creation with social login → anonymous session upgraded to Google sign-in, age gate basics, guest progress carried over.
+25. `rankpip` Feed ranking pipeline → events to Postgres, scoring job (Edge Function on cron), feed API returning the next 10 cards (quality × taste × freshness, diversity, exploration slot every 5th to 8th card), client preload.
+26. `clkbait` Rank on hold and return → quality score from hold rate and return, Bayesian smoothing, penalty for high play / low hold.
+27. `65346l7` Metrics: time to first play, D1/D7 → SQL views and a small internal dashboard page.
+28. `um0od3s` Preview clips on R2 → upload script, `VITE_MEDIA_BASE`, local fallback in dev. Needs setup 4 (else `blocked`).
+
+### M4 · Social and safety
+29. `c5gw135` Like, save and share → side-rail actions, saves list, events.
+30. `w6i926t` Profiles with scores and play history → private history by default, high scores from the bridge.
+31. `zfhkcvs` Friend challenges via shareable links → challenge link opens the game as guest with the target score.
+32. `wuu4zho` Moderation and minors → report flow, safe defaults, "not personalized" toggle, limited social for under-16.
+33. `crqual9` Safety floor → first report pulls a game pending review, new users see proven games not the trial pool.
+34. `wdgd3nc` Ads between games → interstitial and rewarded slots with placeholders, frequency cap, real network once approved. Needs setup 6 (else `review`).
+
+### M5 · Creator engine (v0.5)
+35. `engmakr` Built-in game engine for creators → editor page built from the manifest, live preview, test on phone, publish to the feed with the creator's name.
+36. `engphot` Photo or picture as asset → upload or camera, client-side background removal, crop to the slot, place in the game.
+37. `engpimg` Image screening before publish → classifier pass (nudity, violence, hate symbols), consent rule, under-16 limited to library assets.
+38. `engagnt` Describe your game, press Enter → Edge Function calling Claude to fill a manifest (never free code), shown as a draft with the chosen template, quota per user. Needs setup 5 (else `blocked`).
+39. `crstats` Creator analytics per game → impressions, play rate, hold rate, replays, exit-second histogram.
+
+### M6 · Developers and launch (v1.0)
+40. `dvtl9kq` Developer onboarding tool → `@sap/sdk` v1, checker CLI (sandbox, portrait, touch, load budget, external calls, autoplay audio, vertical-swipe use), wrap + package, handle-mode tagging.
+41. `u70s587` Creator and developer submissions → upload a build, run the checker, wrap, publish behind a flag.
+42. `7xeoepr` Web-first, no download required → deploy the PWA and the game origin to Cloudflare as static assets, install prompt, offline shell. Needs setup 4.
+
+## Not in this build
+
+- **Not a build task** (skipped on the board): 2pitfxb, n3s0xjh, 57nxwj0, 1w1gua1 (audience), z0rjtbr (curation), ucfp4py (licensing talks), 4my60u0 (revenue share), ovz1viy, n1xm489, engrisk (risks), oo0mjrc, rxah1ki, mt933sq, p94gv8x, df2js2z, ttlr8wq, engroad (roadmap).
+- **Left for the next build** (after launch per the roadmap): v2c37dx premium subscription, tjchxp8 promoted games, engbizz paid asset store and AI draft perks.
+
+## Decisions
+
+- The prototype's **Use as the build's UI spec** box is off: the feature boxes decide the UI. The prototype is used for screen names and the main flow only: welcome, signup, taste, feed, play, handle, result, challenge, saved, profile, settings, report, create, editor, photo, publish, stats. Its "Swipe Night" colours are not binding; Hallmark's locked theme is.
+- **Weak reviews**: the owner decided in the planning chat to build all 26 weak-review steps without pausing. Each gets the note "Built despite a weak review, approved in the planning chat". The build record lists them under `approvedWeak`.
+- The build runs as a relay: one new chat per step, scheduled from this computer; `HANDOFF.md` is the memory between chats.
+
+## End-to-end checks from the prototype's test tasks
+
+1. From welcome, start playing as a guest without an account (reach play).
+2. From play, leave the game and reach the next game in the feed as fast as possible.
+3. From feed, play, finish, and send a challenge link to a friend (reach challenge).
+4. From create, make a game starring your dog from a description, add the photo, publish (reach publish).
+5. From profile, find at which second players leave "Dog Dash" (reach stats).
