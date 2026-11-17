@@ -6,12 +6,15 @@ import { describeIssues } from '@sap/templates';
 // (the feed) and otherwise waits for `sap:mode`. `?mode=play|preview` starts it at once, for
 // development and tests. `?debug=1` fills `window.__sapInputs` with every input the engine
 // produces for the game (before the player's playing-state gate, so the log does not depend on
-// the game's pacing; the input-rule e2e reads it). The host origins come from VITE_HOST_ORIGINS
-// (comma-separated) in production; the dev feed origin and this page's own origin are always allowed.
+// the game's pacing; the input-rule e2e reads it) and counts the loop's frames in
+// `window.__sapTicks` (a held frame in the feed must stay at 0). The host origins come from
+// VITE_HOST_ORIGINS (comma-separated) in production; the dev feed origin and this page's own origin
+// are always allowed.
 
 declare global {
   interface Window {
     __sapInputs?: GameInput[];
+    __sapTicks?: number;
   }
 }
 
@@ -23,6 +26,7 @@ const autoMode = query.get('mode');
 const debug = query.get('debug') === '1';
 if (debug) {
   window.__sapInputs = [];
+  window.__sapTicks = 0;
   document.body.dataset.debug = '1';
 }
 const canvas = document.querySelector<HTMLCanvasElement>('#stage');
@@ -61,6 +65,11 @@ async function boot(): Promise<void> {
     template,
     send: (message) => bridge.send(message),
     onInput: debug ? (event) => window.__sapInputs?.push(event) : undefined,
+    onFrame: debug
+      ? () => {
+          window.__sapTicks = (window.__sapTicks ?? 0) + 1;
+        }
+      : undefined,
   });
   player.onChange((state) => setState(state));
   setState(player.state);

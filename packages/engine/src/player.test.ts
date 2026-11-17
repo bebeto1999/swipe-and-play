@@ -105,6 +105,30 @@ describe('Player', () => {
     expect(player.score).toBe(0);
   });
 
+  it('announces the first frame of every run once, with its mode, and lets an observer count frames', () => {
+    const frames: number[] = [];
+    const fake: Template = { id: 'runner', create: () => ({ start: () => undefined, tick: () => undefined }) };
+    const { player, sent, c } = setup('runner', fake, { onFrame: (t) => frames.push(t) });
+    const firstFrames = () => sent.filter((m) => m.type === 'sap:event' && m.name === 'first-frame');
+    expect(firstFrames()).toEqual([]);
+    player.start('preview');
+    expect(firstFrames(), 'not before a frame is drawn').toEqual([]);
+    c.frames(1);
+    expect(firstFrames()).toEqual([{ type: 'sap:event', name: 'first-frame', data: { mode: 'preview' } }]);
+    c.frames(5);
+    expect(firstFrames()).toHaveLength(1);
+    expect(frames).toHaveLength(6);
+    player.pause();
+    c.frames(2);
+    player.resume();
+    c.frames(1);
+    expect(firstFrames(), 'a pause is not a new run').toHaveLength(1);
+    player.start('play');
+    c.frames(1);
+    expect(firstFrames().at(-1)).toEqual({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } });
+    expect(firstFrames()).toHaveLength(2);
+  });
+
   it('caps a long frame so a background tab does not teleport the game', () => {
     const dts: number[] = [];
     const fake: Template = { id: 'runner', create: () => ({ start: () => undefined, tick: (dt) => dts.push(dt) }) };

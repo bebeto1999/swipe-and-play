@@ -19,6 +19,8 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
  */
 const DEV_WEB_ORIGIN = 'http://localhost:5173'; // DEV_ORIGINS.web in @sap/shared (this file runs in Node)
 const DEV_SELF_ORIGIN = 'http://localhost:5174';
+/** The built runtime bundle (`/assets/*`, hashed file names from Vite): cached for a year, immutable (step 11). */
+export const ASSETS_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 interface CspOptions {
   feedOrigins: string[];
@@ -64,10 +66,12 @@ function csp(feedOrigins: string[]): Plugin {
   const development = { feedOrigins, dev: true };
   const middleware =
     (options: CspOptions): Connect.NextHandleFunction =>
-    (_req, res, next) => {
+    (req, res, next) => {
       res.setHeader('Content-Security-Policy', cspHeader(options));
       res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      // The built bundle is content-hashed: the preview server caches it like production does.
+      if (!options.dev && req.url?.startsWith('/assets/')) res.setHeader('Cache-Control', ASSETS_CACHE_CONTROL);
       next();
     };
   return {
@@ -88,6 +92,10 @@ function csp(feedOrigins: string[]): Plugin {
         `  Content-Security-Policy: ${cspHeader(production)}`,
         '  Cross-Origin-Resource-Policy: cross-origin',
         '  X-Content-Type-Options: nosniff',
+        '',
+        '# The runtime bundle: hashed file names, so it is cached for a year (the feed caches it once for every engine game).',
+        '/assets/*',
+        `  Cache-Control: ${ASSETS_CACHE_CONTROL}`,
         '',
       ];
       this.emitFile({ type: 'asset', fileName: '_headers', source: lines.join('\n') });

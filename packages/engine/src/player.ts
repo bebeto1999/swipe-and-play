@@ -18,6 +18,12 @@ export interface PlayerOptions {
    * display and the player page's `?debug=1` hook; never needed to run a game.
    */
   onInput?: (event: GameInput) => void;
+  /**
+   * Sees every frame the loop runs (the frame's timestamp). For the player page's `?debug=1`
+   * tick counter, which the feed's e2e reads to prove a held frame never runs; never needed to
+   * run a game.
+   */
+  onFrame?: (t: number) => void;
   /** Frame scheduling, injectable for tests. */
   raf?: (callback: (t: number) => void) => number;
   caf?: (handle: number) => void;
@@ -60,6 +66,7 @@ export class Player {
   private readonly g: CanvasRenderingContext2D;
   private readonly send: (message: GameMessage) => void;
   private readonly observe: ((event: GameInput) => void) | null;
+  private readonly observeFrame: ((t: number) => void) | null;
   private readonly raf: (callback: (t: number) => void) => number;
   private readonly caf: (handle: number) => void;
   private readonly dpr: number;
@@ -74,6 +81,8 @@ export class Player {
   private _state: PlayerState = 'ready';
   private _mode: Mode | null = null;
   private _score = 0;
+  /** True from `start()` until the first frame of that run has been drawn and announced. */
+  private firstFramePending = false;
 
   constructor(options: PlayerOptions) {
     this.canvas = options.canvas;
@@ -81,6 +90,7 @@ export class Player {
     this.manifest = options.manifest;
     this.send = options.send ?? (() => undefined);
     this.observe = options.onInput ?? null;
+    this.observeFrame = options.onFrame ?? null;
     this.raf = options.raf ?? defaultRaf;
     this.caf = options.caf ?? defaultCaf;
     this.dpr = options.devicePixelRatio ?? (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
@@ -160,6 +170,7 @@ export class Player {
     this._mode = mode;
     this._score = 0;
     this.elapsed = 0;
+    this.firstFramePending = true;
     this.instance.start(mode);
     this.setState('playing');
     this.runLoop();
@@ -255,6 +266,13 @@ export class Player {
     this.lastFrameAt = t;
     this.elapsed += dt;
     this.instance.tick(dt, this.elapsed);
+    this.observeFrame?.(t);
+    if (this.firstFramePending) {
+      // The first frame of a run, in either mode: the host measures its time-to-play from it
+      // (`sap:mode` is a wish; this is the game on screen). Sent once per `start()`.
+      this.firstFramePending = false;
+      this.send({ type: 'sap:event', name: 'first-frame', data: { mode: this._mode } });
+    }
     if (this._state === 'playing') this.frame = this.raf(this.tick);
   };
 }

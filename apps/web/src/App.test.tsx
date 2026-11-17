@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_NAME } from '@sap/shared';
 import { App } from './App';
@@ -38,8 +38,10 @@ describe('App shell', () => {
     const card = active[0] as HTMLElement;
     expect(within(card).getByRole('heading', { level: 2, name: 'Neon Metronome' })).toBeDefined();
     expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
-    expect(document.querySelectorAll('iframe[sandbox]')).toHaveLength(1);
-    expect(new URLSearchParams(window.location.search).get('g')).toBe('neon-metronome');
+    expect(document.querySelectorAll('iframe[sandbox]'), 'the active frame and the warm next one').toHaveLength(2);
+    expect(document.querySelectorAll('[data-testid="game-host"][data-held="true"]')).toHaveLength(1);
+    // The URL is written by an effect after the list renders: wait for it (a loaded machine runs it late).
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get('g')).toBe('neon-metronome'));
   });
 
   it('sets the Play pill as the one pink fill of the screen (design.md: Sticker): the other cards are inert, off-screen', async () => {
@@ -82,7 +84,7 @@ describe('App shell', () => {
     render(<App />);
     await screen.findByTestId('feed');
     expect(document.querySelector('iframe')?.getAttribute('src')).toContain('debug=1');
-    expect(window.location.search).toBe('?debug=1&g=neon-metronome');
+    await waitFor(() => expect(window.location.search).toBe('?debug=1&g=neon-metronome'));
   });
 
   it('opens on the game /?g=<id> names', async () => {

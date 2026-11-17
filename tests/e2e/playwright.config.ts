@@ -15,7 +15,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 2 : undefined,
+  // Every page runs a canvas game at 60 fps on the CPU and, since step 11, holds a second frame:
+  // more than four workers on this PC starve the finger gestures (a 40 ms tap arrives as a hold).
+  workers: process.env.CI ? 2 : 4,
   reporter: [['list'], ['html', { open: 'never', outputFolder: path.join(ROOT, 'playwright-report') }]],
   outputDir: path.join(ROOT, 'test-results'),
   use: {

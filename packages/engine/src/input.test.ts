@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { attachInput } from './input';
+import { attachInput, requestTiltPermission } from './input';
 import type { GameInput } from './template';
 
 /** Fires a pointer event on `el` and reports whether anything called preventDefault. */
@@ -102,5 +102,30 @@ describe('attachInput', () => {
     pointer(el, 'pointerdown', 0, 0, 0);
     pointer(el, 'pointerup', 0, 0, 10);
     expect(seen).toHaveLength(1);
+  });
+
+  it('asks iOS for the orientation permission on the first press of a tilt game, once, and only there', async () => {
+    const requestPermission = vi.fn(async () => 'granted' as const);
+    const ios = { DeviceOrientationEvent: { requestPermission } };
+    detach = attachInput({ element: el, kinds: ['tap'], onInput: (e) => seen.push(e), permissionScope: ios });
+    pointer(el, 'pointerdown', 0, 0, 0);
+    pointer(el, 'pointerup', 0, 0, 10);
+    expect(requestPermission, 'a game without tilt never asks').not.toHaveBeenCalled();
+    detach();
+    seen.length = 0;
+    detach = attachInput({ element: el, kinds: ['tilt', 'hdrag'], onInput: (e) => seen.push(e), permissionScope: ios });
+    expect(requestPermission, 'not before a gesture').not.toHaveBeenCalled();
+    pointer(el, 'pointerdown', 0, 0, 0);
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    pointer(el, 'pointerup', 0, 0, 10);
+    pointer(el, 'pointerdown', 0, 0, 20);
+    pointer(el, 'pointerup', 0, 0, 30);
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    expect(seen, 'the prompt is not an input').toEqual([]);
+    await expect(requestTiltPermission(ios)).resolves.toBe('granted');
+    await expect(requestTiltPermission({ DeviceOrientationEvent: { requestPermission: async () => 'denied' as const } })).resolves.toBe('denied');
+    await expect(requestTiltPermission({ DeviceOrientationEvent: { requestPermission: () => Promise.reject(new Error('no gesture')) } })).resolves.toBe('denied');
+    await expect(requestTiltPermission({ DeviceOrientationEvent: {} })).resolves.toBe('unsupported');
+    await expect(requestTiltPermission({})).resolves.toBe('unsupported');
   });
 });

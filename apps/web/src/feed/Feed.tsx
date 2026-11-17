@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { absoluteGameUrl, loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
 import { GameCard } from './GameCard';
+import { gamePrefetcher, type Prefetcher } from './prefetch';
 
 /**
  * Feed: the home screen, a vertical snap scroller of GameCards over the catalog (TikTok's one card
@@ -10,9 +13,12 @@ import { GameCard } from './GameCard';
  * `preventDefault`, so the input rule (a vertical swipe is the feed's, even over a game) holds by
  * construction. The feed adds what the browser cannot know:
  * - the active card: the item the scroller has settled on (`scrollend`, or a short settle timer
- *   where `scrollend` is missing), the only card that mounts a GameHost, so one game runs at a time;
+ *   where `scrollend` is missing), the only card whose game runs, so one game runs at a time;
+ * - the next card warm (step 11): its GameHost mounted held (loaded and ready, never ticking) so the
+ *   swipe lands on a game that starts at once; the game JSON and assets of the cards on either side
+ *   prefetched into the HTTP cache (`prefetch.ts`); load times in `perf.ts` (`window.__sapPerf`);
  * - a window of cards in the DOM around it (`FEED_WINDOW`, about ten), the rest as blank items of
- *   the same height so the scroll length stays honest (the next card's warm frame is step 11);
+ *   the same height so the scroll length stays honest;
  * - keyboard paging (ArrowDown / PageDown / j, ArrowUp / PageUp / k, Home, End), a polite live
  *   region naming the active card, `inert` on the other items so Tab stays on the card in view;
  * - the active game's id in the URL (`?g=<id>`, replaceState): a reload returns to it and a link
@@ -23,6 +29,13 @@ export const FEED_WINDOW = { before: 1, after: 8 } as const;
 export const GAME_PARAM = 'g';
 /** Without `scrollend`, the scroller counts as settled this long after its last scroll event. */
 export const FEED_SETTLE_MS = 150;
+/**
+ * After a key move or Next (the index changes at once, the scroll follows), a settle elsewhere
+ * within this window is the previous animation ending, not the user: it is ignored, or it would
+ * flip the active card back and re-snap the scroller mid-move. A finger cannot settle a snap this
+ * fast after a key press.
+ */
+export const FEED_MOVE_GRACE_MS = 200;
 export const END_TITLE = 'You’ve played them all';
 
 export interface FeedProps {
@@ -32,6 +45,10 @@ export interface FeedProps {
   gamesOrigin?: string;
   /** The games to page through (tests). Without it the feed loads `/catalog/index.json`. */
   games?: CatalogEntry[];
+  /** Prefetches the neighbouring cards' game JSON and assets; the app's one by default (tests). */
+  prefetcher?: Prefetcher;
+  /** Where load times go; the app's ring by default (tests). */
+  perf?: Perf;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -40,7 +57,7 @@ function found(games: CatalogEntry[]): Lookup {
   return games.length ? { status: 'found', games } : { status: 'empty' };
 }
 
-export function Feed({ debug = false, gamesOrigin, games }: FeedProps) {
+export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
 
   useEffect(() => {
@@ -73,7 +90,7 @@ export function Feed({ debug = false, gamesOrigin, games }: FeedProps) {
       </p>
     );
   }
-  return <FeedList games={lookup.games} debug={debug} gamesOrigin={gamesOrigin} />;
+  return <FeedList games={lookup.games} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} />;
 }
 
 /** The index the scroller has settled on: items are one scroller height each. */
@@ -130,10 +147,17 @@ export interface FeedListProps {
   games: CatalogEntry[];
   debug?: boolean;
   gamesOrigin?: string;
+  prefetcher?: Prefetcher;
+  perf?: Perf;
+}
+
+/** The cards whose game JSON and assets are prefetched around `index`: the next and the previous. */
+export function prefetchTargets(index: number, total: number): number[] {
+  return [index + 1, index - 1].filter((i) => i >= 0 && i < total);
 }
 
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
-export function FeedList({ games, debug = false, gamesOrigin }: FeedListProps) {
+export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf }: FeedListProps) {
   const endId = useId();
   const scroller = useRef<HTMLOListElement>(null);
   const total = games.length;
@@ -144,6 +168,33 @@ export function FeedList({ games, debug = false, gamesOrigin }: FeedListProps) {
   indexRef.current = index;
   // A keyboard move or Next wants focus on the new card's control once it has rendered.
   const focusWanted = useRef<number | null>(null);
+  // The last programmatic move: a stale settle right after it is not the user (FEED_MOVE_GRACE_MS).
+  const lastMove = useRef<{ target: number; at: number } | null>(null);
+  // The moment a card becomes the active one, for the load-time measurements: here, before the
+  // index changes, so the host's `sap:mode` (an effect of that change) comes after the mark.
+  const settle = useCallback(
+    (next: number) => {
+      if (next === indexRef.current) return;
+      perf.settle(games[next]?.id ?? null, next === indexRef.current + 1);
+    },
+    [games, perf],
+  );
+
+  // The start card counts as settled when the feed first renders (its game is a cold load).
+  useEffect(() => {
+    perf.settle(games[indexRef.current]?.id ?? null, false);
+    if (debug || import.meta.env.DEV) exposePerf();
+    // Once per feed: the first card's settle mark.
+  }, []);
+
+  // The cards on either side: their JSON and assets into the HTTP cache (once per URL), so the warm
+  // next frame loads from it and a swipe back finds the previous game's files already there.
+  useEffect(() => {
+    for (const i of prefetchTargets(index, total)) {
+      const entry = games[i];
+      if (entry) void prefetcher.prefetch(absoluteGameUrl(entry));
+    }
+  }, [index, total, games, prefetcher]);
 
   // The start card from the URL, in place before the first paint (no smooth scroll on load).
   useLayoutEffect(() => {
@@ -158,7 +209,17 @@ export function FeedList({ games, debug = false, gamesOrigin }: FeedListProps) {
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const commit = () => setIndex((current) => indexAt(el.scrollTop, el.clientHeight, count, current));
+    // Synchronous: `scrollend` is not a React event, so its update would otherwise wait for the
+    // scheduler and its effects for the next paint; flushed here, the new card's host sends
+    // `sap:mode` inside this handler (the warm card starts about a frame sooner).
+    const commit = () => {
+      const next = indexAt(el.scrollTop, el.clientHeight, count, indexRef.current);
+      if (next === indexRef.current) return;
+      const move = lastMove.current;
+      if (move && next !== move.target && performance.now() - move.at < FEED_MOVE_GRACE_MS) return;
+      settle(next);
+      flushSync(() => setIndex(next));
+    };
     if ('onscrollend' in window) {
       el.addEventListener('scrollend', commit);
       return () => el.removeEventListener('scrollend', commit);
@@ -176,18 +237,24 @@ export function FeedList({ games, debug = false, gamesOrigin }: FeedListProps) {
       el.removeEventListener('scroll', onScroll);
       if (timer !== null) clearTimeout(timer);
     };
-  }, [count]);
+  }, [count, settle]);
 
   const goTo = useCallback(
     (next: number, focus = false) => {
       const target = Math.max(0, Math.min(count - 1, next));
       if (focus) focusWanted.current = target;
+      lastMove.current = { target, at: performance.now() };
+      settle(target);
       setIndex(target);
       const el = scroller.current;
       if (el) scrollFeedTo(el, target * el.clientHeight);
     },
-    [count],
+    [count, settle],
   );
+
+  // One stable Next handler per card, so a memoised GameCard whose `active`/`warm` did not change
+  // skips its render when the index moves.
+  const nextHandlers = useMemo(() => games.map((_, i) => () => goTo(i + 1, true)), [games, goTo]);
 
   // The URL names the active game so a reload returns to it and a link can open one.
   useEffect(() => {
@@ -228,10 +295,13 @@ export function FeedList({ games, debug = false, gamesOrigin }: FeedListProps) {
       <ol className="feed" ref={scroller} role="list" aria-label="Games" data-testid="feed" data-active-index={index}>
         {games.map((entry, i) => {
           const isActive = i === index;
+          // Only the next card is warm: one held frame beside the running one (a swipe back gets a
+          // cold host on a hot cache; step 13's grace period covers the quick return).
+          const isWarm = i === index + 1;
           return (
             <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-active={isActive ? 'true' : 'false'} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
               {i >= first && i <= last ? (
-                <GameCard entry={entry} active={isActive} debug={debug} gamesOrigin={gamesOrigin} onNext={() => goTo(i + 1, true)} />
+                <GameCard entry={entry} active={isActive} warm={isWarm} perf={perf} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} />
               ) : (
                 <div className="card card--blank" aria-hidden="true" />
               )}

@@ -5,27 +5,49 @@ import { VitePWA } from 'vite-plugin-pwa';
 /**
  * The catalog (`/catalog/*`: game JSON, index and assets) is public data read by the game
  * origin's player page, another origin: it needs CORS. Dev and preview servers add the headers
- * here; the production host (Cloudflare, step 42) must set the same ones for that path.
+ * here; `public/_headers` carries the same for the production host (Cloudflare Pages, step 42).
+ *
+ * Caching (step 11): the feed prefetches the next card's JSON and assets so the player's own
+ * requests hit the HTTP cache. For one cached copy to serve both origins the response must not
+ * `Vary: Origin` (the allow-origin is `*`, not an echo, so nothing varies) and must be cacheable:
+ * `CATALOG_CACHE_CONTROL` gives it a short freshness with revalidation (the catalog changes when
+ * creators publish). The built shell's hashed `/assets/*` are immutable (`ASSETS_CACHE_CONTROL`,
+ * preview and production; dev serves source modules with its own no-cache + ETag).
  */
-function catalogCors(): Plugin {
-  const headers: Connect.NextHandleFunction = (req, res, next) => {
-    if (req.url?.startsWith('/catalog/')) {
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-      res.setHeader('Vary', 'Origin');
-      if (req.method === 'OPTIONS') {
-        res.statusCode = 204;
-        res.end();
-        return;
-      }
-    }
-    next();
+export const CATALOG_CACHE_CONTROL = 'public, max-age=300, stale-while-revalidate=86400';
+export const ASSETS_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
+export function catalogHeaders(): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+    'Cache-Control': CATALOG_CACHE_CONTROL,
+    // Public data: the player page may read its resource timings (the e2e proves the cache hits).
+    'Timing-Allow-Origin': '*',
   };
+}
+
+function catalogCors(): Plugin {
+  const headers =
+    (built: boolean): Connect.NextHandleFunction =>
+    (req, res, next) => {
+      if (req.url?.startsWith('/catalog/')) {
+        for (const [name, value] of Object.entries(catalogHeaders())) res.setHeader(name, value);
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204;
+          res.end();
+          return;
+        }
+      } else if (built && req.url?.startsWith('/assets/')) {
+        res.setHeader('Cache-Control', ASSETS_CACHE_CONTROL);
+      }
+      next();
+    };
   return {
     name: 'sap:catalog-cors',
-    configureServer: (server) => void server.middlewares.use(headers),
-    configurePreviewServer: (server) => void server.middlewares.use(headers),
+    configureServer: (server) => void server.middlewares.use(headers(false)),
+    configurePreviewServer: (server) => void server.middlewares.use(headers(true)),
   };
 }
 
@@ -62,6 +84,17 @@ export default defineConfig({
         navigateFallback: '/index.html',
         // Games live on another origin and are never cached by the shell's service worker.
         navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//],
+        // What the feed itself reads from the catalog (the index, the prefetched JSON and assets)
+        // is kept stale-while-revalidate, so a revisit opens the feed offline. The player's own
+        // requests come from the game origin and never pass through this worker; they rely on the
+        // HTTP cache the prefetch fills.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/catalog/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'sap-catalog', expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600 } },
+          },
+        ],
       },
       devOptions: { enabled: true, type: 'module' },
     }),

@@ -24,7 +24,7 @@ declare global {
 
 const READY_BUDGET_MS = 10_000;
 const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-const first = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { title: string; creator: string; tags: string[] }[] }).games[0];
+const first = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string; creator: string; tags: string[] }[] }).games[0];
 if (!first) throw new Error('the catalog index has no games');
 
 /** In every frame: bridge messages, the player page's state list and the touch events. */
@@ -56,9 +56,11 @@ async function record(page: Page) {
 }
 
 const messagesOf = (where: Page | Frame) => where.evaluate(() => window.__cardMessages);
-const gameFrame = (page: Page) => page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`));
+/** The first game's frame (the next card's held frame shares the page since step 11). */
+const gameFrame = (page: Page) => page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`) && f.url().includes(encodeURIComponent(`/catalog/${first.id}.json`)));
 /** The card on screen: the feed keeps a window of cards in the DOM, one of them active. */
 const activeCard = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
+const activeHost = (page: Page) => page.locator('[data-active="true"] [data-testid="game-host"]');
 
 async function centreOf(page: Page, selector: string) {
   const box = await page.locator(selector).boundingBox();
@@ -67,7 +69,7 @@ async function centreOf(page: Page, selector: string) {
 }
 
 async function previewing(page: Page) {
-  const host = page.getByTestId('game-host');
+  const host = activeHost(page);
   await expect(host).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
   const frame = gameFrame(page);
   if (!frame) throw new Error('the game frame is missing');
@@ -130,7 +132,7 @@ test('one card fills the phone screen under the top bar: the first game behind i
   }
 
   // The game runs behind the chrome, in preview.
-  await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
   await expect(card).toHaveAttribute('data-phase', 'preview');
   await expect(card.locator('iframe')).toHaveAttribute('loading', 'eager');
 });
@@ -218,6 +220,6 @@ test('a vertical swipe over the card is left to the browser and tells the game n
   expect(touches.filter((t) => t.type === 'touchstart').length, 'the swipes landed').toBeGreaterThanOrEqual(2);
   expect(touches.every((t) => !t.defaultPrevented), 'no touch event was prevented').toBe(true);
   expect(await frame.evaluate(() => window.__sapInputs ?? [])).toEqual([]);
-  await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing'); // preview keeps playing
+  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing'); // preview keeps playing
   await expect(activeCard(page)).toHaveAttribute('data-phase', 'preview');
 });

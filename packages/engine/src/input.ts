@@ -18,6 +18,8 @@ export interface InputLayerOptions {
   dragPx?: number;
   /** Where `deviceorientation` arrives; `window` by default. */
   orientationSource?: EventTarget;
+  /** Where `DeviceOrientationEvent.requestPermission` is looked up; `globalThis` by default (tests). */
+  permissionScope?: unknown;
 }
 
 interface Press {
@@ -34,6 +36,31 @@ interface Press {
 }
 
 const clamp = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
+
+export type TiltPermission = 'granted' | 'denied' | 'unsupported';
+
+interface OrientationEventWithPermission {
+  requestPermission?: () => Promise<'granted' | 'denied'>;
+}
+
+/**
+ * iOS 13+ delivers `deviceorientation` only after `DeviceOrientationEvent.requestPermission()`,
+ * which must be called from inside a user gesture; the input layer calls this on the first press
+ * on a tilt game. Browsers without the function (Android, desktop) report `unsupported` and tilt
+ * simply works or does not exist there. Never throws.
+ */
+export function requestTiltPermission(scope: unknown = globalThis): Promise<TiltPermission> {
+  const ctor = (scope as { DeviceOrientationEvent?: OrientationEventWithPermission }).DeviceOrientationEvent;
+  if (typeof ctor?.requestPermission !== 'function') return Promise.resolve('unsupported');
+  try {
+    return ctor.requestPermission().then(
+      (answer) => (answer === 'granted' ? 'granted' : 'denied'),
+      () => 'denied' as const,
+    );
+  } catch {
+    return Promise.resolve('denied');
+  }
+}
 
 /** Attaches the layer; the returned function detaches it. */
 export function attachInput(options: InputLayerOptions): () => void {
@@ -148,6 +175,11 @@ export function attachInput(options: InputLayerOptions): () => void {
     };
     source.addEventListener('deviceorientation', tilt);
     detach.push(() => source.removeEventListener('deviceorientation', tilt));
+    // The one-tap permission prompt iOS needs, asked from the first press on the game itself
+    // (a gesture inside the game page, where the sensor is used); a no-op elsewhere.
+    const ask = () => void requestTiltPermission(options.permissionScope);
+    element.addEventListener('pointerdown', ask, { once: true, passive: true });
+    detach.push(() => element.removeEventListener('pointerdown', ask));
   }
 
   return () => {

@@ -21,8 +21,16 @@ import { GAMES_ORIGIN } from './origin';
  * - `loading`: eager for the current card, lazy for the others (the feed decides).
  * - Kill on exit: unmounting removes the element (the document unloads, the player destroys itself
  *   on `pagehide`); the bridge, the timer and the listeners are dropped in the effect cleanup.
+ * - Held (`mode="hold"`, step 11): the frame loads and the handshake completes, but no `sap:mode`
+ *   goes out, so the player sits at `ready` and never runs a frame. The feed warms the next card
+ *   this way; when the card becomes active the mode turns to `preview` and the same frame (no
+ *   remount, no reload) starts at once. A game that was running when the mode turns to `hold` is
+ *   paused (the card decides whether to keep or replace it).
  */
 export type GameHostState = 'loading' | 'ready' | 'playing' | 'paused' | 'over' | 'error';
+
+/** What the host may be asked for: a bridge mode, or `hold` (loaded and ready, not running). */
+export type HostMode = Mode | 'hold';
 
 export interface GameHostError {
   kind: 'ready-timeout' | 'load-error';
@@ -47,8 +55,11 @@ export interface GameHostHandle {
 export interface GameHostProps {
   /** The game JSON's URL; a relative one resolves against the feed page. */
   gameUrl: string;
-  /** Sent on `sap:ready` and whenever it changes: `preview` on the card, `play` after the Play tap. */
-  mode?: Mode;
+  /**
+   * Sent on `sap:ready` and whenever it changes: `preview` on the card, `play` after the Play tap.
+   * `hold` sends nothing: the frame is loaded and ready for the mode that follows (the warm next card).
+   */
+  mode?: HostMode;
   /** `sap:pause` while true, `sap:resume` when it turns false again. */
   paused?: boolean;
   /** `eager` for the current card, `lazy` for the rest. */
@@ -125,11 +136,16 @@ export function GameHost(props: GameHostProps) {
     setState('paused');
   };
   const resumeNow = () => {
-    if (stateRef.current !== 'paused') return;
+    if (stateRef.current !== 'paused' || latest.current.mode === 'hold') return;
     send({ type: 'sap:resume' });
     setState('playing');
   };
-  const startMode = (next: Mode) => {
+  const startMode = (next: HostMode) => {
+    if (next === 'hold') {
+      // Held: nothing goes out. A game already running stops where it is.
+      if (stateRef.current === 'playing') pauseNow();
+      return;
+    }
     send({ type: 'sap:mode', mode: next });
     sentModeRef.current = next;
     setState('playing');
@@ -226,8 +242,10 @@ export function GameHost(props: GameHostProps) {
     // The handlers read the latest props through `latest`; only the page identity restarts this.
   }, [src, gamesOrigin, readyTimeoutMs, loading]);
 
-  // A mode change after the handshake: the player restarts in the new mode.
+  // A mode change after the handshake: the player restarts in the new mode (`hold`: it waits).
+  // `sentModeRef` is reset when the hold begins so the mode that follows always goes out.
   useEffect(() => {
+    if (mode === 'hold') sentModeRef.current = null;
     if (!readyRef.current || sentModeRef.current === mode) return;
     startMode(mode);
   }, [mode]);
@@ -245,7 +263,7 @@ export function GameHost(props: GameHostProps) {
         return stateRef.current;
       },
       restart: () => {
-        if (!readyRef.current) return;
+        if (!readyRef.current || latest.current.mode === 'hold') return;
         send({ type: 'sap:restart' });
         setState('playing');
         if (latest.current.paused) pauseNow();
@@ -257,7 +275,7 @@ export function GameHost(props: GameHostProps) {
   );
 
   return (
-    <div className={className ? `game-host ${className}` : 'game-host'} data-state={state} data-testid="game-host" aria-busy={state === 'loading'}>
+    <div className={className ? `game-host ${className}` : 'game-host'} data-state={state} data-held={mode === 'hold' ? 'true' : undefined} data-testid="game-host" aria-busy={state === 'loading'}>
       <iframe
         ref={iframeRef}
         className="game-host__frame"

@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState, type ComponentType } from 'react';
+import { memo, useEffect, useId, useRef, useState, type ComponentType } from 'react';
 import type { Mode } from '@sap/engine/bridge';
 import { absoluteGameUrl, type CatalogEntry } from '../catalog/catalog';
-import { GameHost, type GameHostError, type GameHostHandle, type GameHostState, type GameOverResult } from '../game/GameHost';
+import { GameHost, type GameHostError, type GameHostHandle, type GameHostState, type GameOverResult, type HostMode } from '../game/GameHost';
+import { perf as appPerf, type Perf } from '../perf/perf';
 import { FlagIcon, HeartIcon, SaveIcon, ShareIcon } from './icons';
 
 /**
@@ -13,9 +14,12 @@ import { FlagIcon, HeartIcon, SaveIcon, ShareIcon } from './icons';
  * is `inert`; when the game ends the result comes back as a paper sticker with Play again and Next.
  *
  * Only the active card runs a game: `active={false}` mounts no GameHost (the feed stacks cards and
- * keeps one active). A card that leaves the screen forgets its run and comes back in preview (step 13
- * will keep the host alive a few seconds after leaving so a quick swipe back resumes). The loading
- * and error covers belong to the card, not to GameHost.
+ * keeps one active), unless the card is `warm` (step 11): the feed's next card mounts its host held
+ * (`mode="hold"`: the frame loads and says ready, nothing runs) so that becoming active is one
+ * `sap:mode preview` on the same frame, not a load. A card that leaves the screen forgets its run
+ * and comes back in preview (step 13 will keep the host alive a few seconds after leaving so a quick
+ * swipe back resumes); if it is the next card again it re-warms with a fresh held frame. The
+ * loading and error covers belong to the card, not to GameHost.
  */
 export type CardPhase = 'loading' | 'preview' | 'playing' | 'over' | 'error';
 
@@ -23,6 +27,13 @@ export interface GameCardProps {
   entry: CatalogEntry;
   /** The card on screen. Only the active card mounts GameHost (eager). Default true. */
   active?: boolean;
+  /**
+   * The next card (step 11): while not active, mount GameHost held (loaded, ready, not running) so
+   * activation is instant. Ignored while active.
+   */
+  warm?: boolean;
+  /** Where load times are recorded; the app's ring by default (tests pass their own). */
+  perf?: Perf;
   /** Adds `debug=1` to the player page (`window.__sapInputs` for tests). */
   debug?: boolean;
   /** Passed through to GameHost (tests). */
@@ -51,16 +62,22 @@ export const SIDE_ACTIONS: readonly SideAction[] = [
   { id: 'report', label: 'Report', Icon: FlagIcon },
 ];
 
-function phaseOf(active: boolean, mode: Mode, state: GameHostState): CardPhase {
-  if (!active) return 'preview';
+function phaseOf(active: boolean, warm: boolean, mode: Mode, state: GameHostState): CardPhase {
+  if (!active && !warm) return 'preview';
   if (state === 'error') return 'error';
   if (state === 'loading') return 'loading';
+  if (!active) return 'preview'; // warm and ready: the chrome as it will be seen, the frame waiting behind it
   if (mode === 'play' && (state === 'playing' || state === 'paused')) return 'playing';
   if (mode === 'play' && state === 'over') return 'over';
   return 'preview';
 }
 
-export function GameCard({ entry, active = true, debug = false, gamesOrigin, onNext, className }: GameCardProps) {
+/**
+ * Memoised: when the feed's active index changes, only the cards whose `active` or `warm` changed
+ * re-render (the feed hands every card stable callbacks), which keeps the synchronous commit on
+ * `scrollend` short, so the warm card's `sap:mode` goes out sooner.
+ */
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, perf = appPerf, debug = false, gamesOrigin, onNext, className }: GameCardProps) {
   const titleId = useId();
   const soonId = useId();
   const host = useRef<GameHostHandle>(null);
@@ -69,20 +86,38 @@ export function GameCard({ entry, active = true, debug = false, gamesOrigin, onN
   const [score, setScore] = useState<number | null>(null);
   const [result, setResult] = useState<GameOverResult | null>(null);
   const [error, setError] = useState<GameHostError | null>(null);
+  // Bumped when the card leaves the screen: the host that ran there is replaced by a fresh one
+  // (held, if the card is the next one again), never kept mid-run.
+  const [generation, setGeneration] = useState(0);
+  const wasActive = useRef(active);
 
-  const phase = phaseOf(active, mode, hostState);
+  const held = !active && warm;
+  const phase = phaseOf(active, held, mode, hostState);
   const hidden = phase === 'playing';
+  const hostMode: HostMode = active ? mode : 'hold';
 
-  // Leaving the screen kills the game (GameHost unmounts with `active`); the card starts over in
-  // preview when it is back, with the Play pill and no stale result.
+  // Leaving the screen kills the game (GameHost unmounts, or remounts held); the card starts over
+  // in preview when it is back, with the Play pill and no stale result. A card that has never been
+  // active (warming up from the start) has nothing to forget.
   useEffect(() => {
-    if (active) return;
+    if (active) {
+      wasActive.current = true;
+      return;
+    }
+    if (!wasActive.current) return;
+    wasActive.current = false;
     setMode('preview');
     setHostState('loading');
     setScore(null);
     setResult(null);
     setError(null);
+    setGeneration((g) => g + 1);
   }, [active]);
+
+  // The held frame's load time (mount to ready), the cost the warm card hides.
+  useEffect(() => {
+    if (held) perf.warmMounted(entry.id);
+  }, [held, generation, entry.id, perf]);
 
   // Play and Play again: the first tap switches the preview to a real run (`sap:mode play` goes out
   // through GameHost); later taps restart the run (`sap:restart`). A tap while the game still loads
@@ -90,6 +125,7 @@ export function GameCard({ entry, active = true, debug = false, gamesOrigin, onN
   const play = () => {
     setResult(null);
     setScore(0);
+    perf.playTapped(entry.id);
     if (mode === 'play' && active) host.current?.restart();
     else setMode('play');
   };
@@ -98,13 +134,14 @@ export function GameCard({ entry, active = true, debug = false, gamesOrigin, onN
   if (className) classes.push(className);
 
   return (
-    <article className={classes.join(' ')} data-testid="game-card" data-phase={phase} data-active={active ? 'true' : 'false'} aria-labelledby={titleId} aria-busy={phase === 'loading'}>
+    <article className={classes.join(' ')} data-testid="game-card" data-phase={phase} data-active={active ? 'true' : 'false'} data-warm={held ? 'true' : undefined} aria-labelledby={titleId} aria-busy={phase === 'loading'}>
       <div className="card__screen">
-        {active ? (
+        {active || warm ? (
           <GameHost
+            key={`${entry.id}:${generation}`}
             ref={host}
             gameUrl={absoluteGameUrl(entry)}
-            mode={mode}
+            mode={hostMode}
             loading="eager"
             title={entry.title}
             debug={debug}
@@ -112,11 +149,15 @@ export function GameCard({ entry, active = true, debug = false, gamesOrigin, onN
             onStateChange={(next) => {
               setHostState(next);
               if (next !== 'error') setError(null);
+              if (next === 'ready' && held) perf.warmReady(entry.id);
             }}
             onScore={setScore}
             onOver={(over) => {
               setResult(over);
               setScore(over.score);
+            }}
+            onEvent={(name, data) => {
+              if (name === 'first-frame') perf.firstFrame(entry.id, (data as { mode?: unknown } | undefined)?.mode);
             }}
             onError={setError}
           />
@@ -194,4 +235,4 @@ export function GameCard({ entry, active = true, debug = false, gamesOrigin, onN
       </div>
     </article>
   );
-}
+});

@@ -187,3 +187,54 @@ describe('GameCard: the game behind it', () => {
     expect(phase()).toBe('playing');
   });
 });
+
+describe('GameCard: the warm next card (step 11)', () => {
+  it('mounts the host held and eager while inactive, covers it while it loads, sends nothing on ready, and starts the same frame on activation', () => {
+    const { card, iframe, posted, ready, phase, rerender } = mount({ active: false, warm: true, debug: true });
+    expect(iframe).not.toBeNull();
+    expect(iframe?.getAttribute('loading')).toBe('eager');
+    expect(iframe?.getAttribute('src')).toContain('debug=1');
+    expect(card.getAttribute('data-active')).toBe('false');
+    expect(card.getAttribute('data-warm')).toBe('true');
+    expect(card.querySelector('[data-testid="game-host"]')?.getAttribute('data-held')).toBe('true');
+    expect(phase()).toBe('loading');
+    expect(within(card).getByText('Loading the game')).toBeDefined();
+    ready();
+    expect(posted, 'held: no mode goes out').toEqual([]);
+    expect(phase()).toBe('preview');
+    expect(within(card).queryByText('Loading the game')).toBeNull();
+    expect(card.querySelector('[data-testid="game-host"]')?.getAttribute('data-state')).toBe('ready');
+
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} debug active warm={false} />);
+    expect(document.querySelector('iframe'), 'the same frame').toBe(iframe);
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
+    expect(phase()).toBe('preview');
+    expect(card.getAttribute('data-warm')).toBeNull();
+    expect(card.querySelector('[data-testid="game-host"]')?.getAttribute('data-state')).toBe('playing');
+  });
+
+  it('ignores warm while active, and a card that leaves the screen as the next one re-warms with a fresh held frame', () => {
+    const { card, iframe, ready, fromGame, phase, rerender } = mount({ warm: true });
+    expect(card.getAttribute('data-warm')).toBeNull();
+    ready();
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    fromGame({ type: 'sap:over', score: 3, seconds: 1 });
+    expect(phase()).toBe('over');
+
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} active={false} warm />);
+    const fresh = document.querySelector('iframe');
+    expect(fresh).not.toBeNull();
+    expect(fresh, 'the run is not kept: a fresh frame, held').not.toBe(iframe);
+    expect(card.querySelector('[data-testid="game-host"]')?.getAttribute('data-held')).toBe('true');
+    expect(phase()).toBe('loading');
+    expect(within(card).queryByTestId('over')).toBeNull();
+    const win = (fresh as HTMLIFrameElement).contentWindow;
+    if (!win) throw new Error('no new frame');
+    const posted: unknown[] = [];
+    vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
+    act(() => void window.dispatchEvent(new MessageEvent('message', { data: { type: 'sap:ready', needsVerticalInput: false }, origin: GAMES, source: win })));
+    expect(posted).toEqual([]);
+    expect(phase()).toBe('preview');
+    expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
+  });
+});

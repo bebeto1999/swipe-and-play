@@ -205,6 +205,66 @@ describe('GameHost: while the game runs', () => {
   });
 });
 
+describe('GameHost: held (the warm next card)', () => {
+  const held = (mode: 'hold' | 'preview' | 'play', extra: Partial<GameHostProps> = {}) => <GameHost gameUrl={GAME} gamesOrigin={GAMES} title={TITLE} mode={mode} {...extra} />;
+
+  it('loads the frame and completes the handshake but sends no mode; activation sends preview once, on the same frame', () => {
+    const onReady = vi.fn();
+    const { host, iframe, posted, ready, state, states, rerender } = mount({ mode: 'hold', onReady });
+    expect(iframe.getAttribute('loading')).toBe('eager');
+    expect(host.getAttribute('data-held')).toBe('true');
+    ready();
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(posted, 'nothing goes out while held').toEqual([]);
+    expect(state()).toBe('ready');
+    expect(states).toEqual(['ready']);
+
+    rerender(held('preview'));
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
+    expect(state()).toBe('playing');
+    expect(host.getAttribute('data-held')).toBeNull();
+    expect(document.querySelector('iframe'), 'the same frame, not a reload').toBe(iframe);
+    expect(document.querySelectorAll('iframe')).toHaveLength(1);
+    rerender(held('preview'));
+    expect(posted, 'preview is sent once').toHaveLength(1);
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a mode wished before ready: hold then preview while loading sends preview on ready', () => {
+    const { posted, ready, state, rerender } = mount({ mode: 'hold' });
+    rerender(held('preview'));
+    expect(posted).toEqual([]);
+    ready();
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
+    expect(state()).toBe('playing');
+  });
+
+  it('pauses a running game when told to hold, and the handle, the paused prop and visibility leave a held frame alone', () => {
+    const ref = createRef<GameHostHandle>();
+    const { posted, ready, state, rerender } = mount({ mode: 'preview', ref });
+    ready();
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
+    rerender(held('hold', { ref }));
+    expect(posted.at(-1)).toEqual({ type: 'sap:pause' });
+    expect(state()).toBe('paused');
+    const before = posted.length;
+    act(() => ref.current?.restart());
+    act(() => ref.current?.resume());
+    rerender(held('hold', { ref, paused: true }));
+    rerender(held('hold', { ref, paused: false }));
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('hidden');
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    visibility.mockReturnValue('visible');
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(posted.slice(before), 'nothing more while held').toEqual([]);
+    expect(state()).toBe('paused');
+    rerender(held('preview', { ref }));
+    expect(posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'preview' });
+    expect(state()).toBe('playing');
+  });
+});
+
 describe('GameHost: kill on exit', () => {
   it('drops the frame, the bridge, the listeners and the timer on unmount', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
