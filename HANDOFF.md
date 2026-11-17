@@ -1,5 +1,5 @@
 # Handoff: Swipe And Play
-Updated 2026-11-17T18:35:00Z by relay chat 5
+Updated 2026-11-17T19:10:00Z by the driving chat (sub-agent mode)
 
 Board: https://claude.ai/artifact/CxqgeiXBJ4p5pxwsfhYwhc#swipe-and-play-o3gv · project id `swipe-and-play-o3gv` · build record `builds/swipe-and-play-o3gv`.
 Use THIS artifact URL for every ArtifactData call: the bluep-build skill's default board URL is not reachable from this account.
@@ -31,12 +31,11 @@ Use THIS artifact URL for every ArtifactData call: the bluep-build skill's defau
 - Dev data until M3: catalog JSON in `apps/web/public/catalog/`, events in an IndexedDB queue behind a sink interface.
 - Secrets only in `.env.local` (git-ignored) or Supabase secrets. Never on the board or in chat.
 
-## Relay mechanics (this computer)
-- Scheduled task id `blueprint-build-swipe-and-play` (title "Blueprint build · Swipe And Play"). This app has no create_trigger/fire_trigger; the equivalents are `mcp__scheduled-tasks__update_scheduled_task` (`fireAt` = ISO with `+00:00`, this PC runs on Greenwich time; it re-arms and re-enables the task) and `run_scheduled_task` (refused while a run is in progress or the task is disabled). Load with ToolSearch `select:ArtifactData,mcp__scheduled-tasks__update_scheduled_task,mcp__scheduled-tasks__list_scheduled_tasks`.
-- A scheduled, unattended chat is refused both calls on this PC. Hand-over rule: try `update_scheduled_task` with `fireAt` now + 2 min once. If it goes through, fine. If it is refused, do NOT pause the build: leave `status: "building"`, set `relay.state: "stopped"`, `relay.lease: null`, message "Step N done; waiting for the conductor chat to start chat N+1", and end. An attended conductor chat (chat 4, where the owner typed the command) is subscribed to this task's run completions and starts the next run with `fireAt`; the owner can also press Run now on the task or paste `/bluep-build Swipe And Play` in a new chat.
-- Never use AskUserQuestion in a relay chat; questions go on the board (`question` in the build record).
-- The relay runs only while the Claude desktop app is open on this computer.
-- Board documents saved with ArtifactData `out_dir` are bare documents (no `data` wrapper). `update` deep-merges nested objects, so `items.<id>` can be written alone; arrays (`plan`, `log`) replace wholesale. Record the box's `title` AND `why` in `items.<id>` when a step starts, or the board flags it "Edited since built" (chat 3 left `why` empty on hlmrk01; chat 4 fixed it).
+## How the build runs now (since 2026-11-17 19:10Z)
+- The relay of scheduled chats is retired on this PC: an unattended scheduled chat cannot start the next one, and the conductor's wake-up did not fire. The scheduled task `blueprint-build-swipe-and-play` stays disabled.
+- The owner's attended chat (the planning chat, where `/bluep-build Swipe And Play` was typed again) drives the build: one fresh sub-agent per step, this file as its memory. The sub-agent builds, tests, commits and rewrites "Last task" / "Next" here; it never touches the board and never asks questions (decide, and record the decision under "Decisions to keep"). The driving chat writes the board (states, notes, log) from the sub-agent's report.
+- If this file is ever read by a chat started from the command again: the same pattern applies; do not re-enable the scheduled task.
+- Board documents saved with ArtifactData `out_dir` are bare documents (no `data` wrapper). `update` deep-merges nested objects, so `items.<id>` can be written alone; arrays (`plan`, `log`) replace wholesale. Record the box's `title` AND `why` in `items.<id>` when a step starts, or the board flags it "Edited since built".
 
 ## Decisions to keep
 - All 26 weak-review steps are pre-approved by the owner in the planning chat: do not pause for them; note "Built despite a weak review, approved in the planning chat".
