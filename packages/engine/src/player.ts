@@ -12,6 +12,12 @@ export interface PlayerOptions {
   template: Template;
   /** Where game messages go, normally `bridge.send`. */
   send?: (message: GameMessage) => void;
+  /**
+   * Sees every input the input layer produces for this game, before the playing-state gate
+   * (the game itself only hears inputs while playing in play mode). For the editor's input
+   * display and the player page's `?debug=1` hook; never needed to run a game.
+   */
+  onInput?: (event: GameInput) => void;
   /** Frame scheduling, injectable for tests. */
   raf?: (callback: (t: number) => void) => number;
   caf?: (handle: number) => void;
@@ -53,6 +59,7 @@ export class Player {
   private readonly canvas: HTMLCanvasElement;
   private readonly g: CanvasRenderingContext2D;
   private readonly send: (message: GameMessage) => void;
+  private readonly observe: ((event: GameInput) => void) | null;
   private readonly raf: (callback: (t: number) => void) => number;
   private readonly caf: (handle: number) => void;
   private readonly dpr: number;
@@ -73,6 +80,7 @@ export class Player {
     this.game = options.game;
     this.manifest = options.manifest;
     this.send = options.send ?? (() => undefined);
+    this.observe = options.onInput ?? null;
     this.raf = options.raf ?? defaultRaf;
     this.caf = options.caf ?? defaultCaf;
     this.dpr = options.devicePixelRatio ?? (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
@@ -203,6 +211,7 @@ export class Player {
   }
 
   private onInput(event: GameInput): void {
+    this.observe?.(event);
     if (this._state !== 'playing' || this._mode !== 'play') return;
     this.instance.input?.(event);
   }

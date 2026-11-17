@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameMessage } from './bridge';
 import { resolveGame } from './loader';
 import { getTemplate } from './placeholders/index';
-import { Player } from './player';
-import type { Template } from './template';
+import { Player, type PlayerOptions } from './player';
+import type { GameInput, Template } from './template';
 
 /** A frame clock the test advances by hand. */
 function clock() {
@@ -35,7 +35,7 @@ function clock() {
   };
 }
 
-function setup(templateId = 'tap-timing', template?: Template) {
+function setup(templateId = 'tap-timing', template?: Template, extra: Partial<PlayerOptions> = {}) {
   const manifest = getManifest(templateId);
   const impl = template ?? getTemplate(templateId);
   if (!manifest || !impl) throw new Error(templateId);
@@ -43,7 +43,7 @@ function setup(templateId = 'tap-timing', template?: Template) {
   const canvas = document.createElement('canvas');
   const sent: GameMessage[] = [];
   const c = clock();
-  const player = new Player({ canvas, game, manifest, template: impl, send: (m) => sent.push(m), raf: c.raf, caf: c.caf, devicePixelRatio: 2 });
+  const player = new Player({ canvas, game, manifest, template: impl, send: (m) => sent.push(m), raf: c.raf, caf: c.caf, devicePixelRatio: 2, ...extra });
   return { player, sent, c, canvas, game };
 }
 
@@ -132,6 +132,28 @@ describe('Player', () => {
     press(canvas, 'pointermove', 160, 300);
     press(canvas, 'pointerup', 160, 300);
     expect(inputs).toEqual([]);
+  });
+
+  it('lets an observer see every input before the playing-state gate', () => {
+    const delivered: GameInput[] = [];
+    const observed: GameInput[] = [];
+    const fake: Template = {
+      id: 'flick',
+      create: () => ({ start: () => undefined, tick: () => undefined, input: (e) => delivered.push(e) }),
+    };
+    const { player, canvas } = setup('flick', fake, { onInput: (e) => observed.push(e) });
+    const drag = () => {
+      press(canvas, 'pointerdown');
+      press(canvas, 'pointermove', 160, 300);
+      press(canvas, 'pointerup', 160, 300);
+    };
+    drag();
+    expect(delivered).toEqual([]);
+    expect(observed.map((e) => `${e.kind}:${'phase' in e ? e.phase : ''}`)).toEqual(['hdrag:start', 'hdrag:end']);
+    player.start('play');
+    drag();
+    expect(delivered).toHaveLength(2);
+    expect(observed).toHaveLength(4);
   });
 
   it('gives templates typed params, texts and tolerant image loading', async () => {

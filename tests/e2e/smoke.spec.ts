@@ -41,23 +41,23 @@ test('the game origin answers and is not the feed origin', async ({ page, baseUR
   expect(new URL(page.url()).origin).not.toBe(new URL(baseURL ?? '').origin);
 });
 
+declare global {
+  interface Window {
+    __touchTypes: string[];
+  }
+}
+
 test('a vertical finger swipe reaches the page as touch events', async ({ page }) => {
   await page.goto('/');
-  const seen = page.evaluate(
-    () =>
-      new Promise<string[]>((resolve) => {
-        const types: string[] = [];
-        const onTouch = (event: Event) => {
-          types.push(event.type);
-          if (event.type === 'touchend') resolve(types);
-        };
-        for (const type of ['touchstart', 'touchmove', 'touchend']) {
-          window.addEventListener(type, onTouch, { passive: true });
-        }
-        setTimeout(() => resolve(types), 5_000);
-      }),
-  );
+  // Install the listeners and wait for that before the first CDP touch event: the two travel
+  // different paths and a touchstart can otherwise land before the listener exists.
+  await page.evaluate(() => {
+    window.__touchTypes = [];
+    for (const type of ['touchstart', 'touchmove', 'touchend']) {
+      window.addEventListener(type, (event) => window.__touchTypes.push(event.type), { passive: true });
+    }
+  });
   await swipe(page, 'up');
-  expect(await seen).toEqual(expect.arrayContaining(['touchstart', 'touchmove', 'touchend']));
+  await expect.poll(() => page.evaluate(() => window.__touchTypes)).toEqual(expect.arrayContaining(['touchstart', 'touchmove', 'touchend']));
   await expect(page.getByTestId('shell')).toBeVisible();
 });

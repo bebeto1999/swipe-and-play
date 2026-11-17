@@ -1,17 +1,27 @@
-import { GameBridge, GameLoadError, Player, getTemplate, loadGame, type Mode, type PlayerState } from '@sap/engine';
+import { GameBridge, GameLoadError, Player, getTemplate, loadGame, type GameInput, type Mode, type PlayerState } from '@sap/engine';
 import { DEV_ORIGINS } from '@sap/shared';
 import { describeIssues } from '@sap/templates';
 
 // The engine player page. Boots one game from `?game=<url>`, speaks the bridge with the host
 // (the feed) and otherwise waits for `sap:mode`. `?mode=play|preview` starts it at once, for
-// development and tests. The host origins come from VITE_HOST_ORIGINS (comma-separated) in
-// production; the dev feed origin and this page's own origin are always allowed.
+// development and tests. `?debug=1` fills `window.__sapInputs` with every input the engine
+// produces for the game (before the player's playing-state gate, so the log does not depend on
+// the game's pacing; the input-rule e2e reads it). The host origins come from VITE_HOST_ORIGINS
+// (comma-separated) in production; the dev feed origin and this page's own origin are always allowed.
+
+declare global {
+  interface Window {
+    __sapInputs?: GameInput[];
+  }
+}
 
 type PageState = 'loading' | 'error' | PlayerState;
 
 const query = new URLSearchParams(location.search);
 const gameUrl = query.get('game');
 const autoMode = query.get('mode');
+const debug = query.get('debug') === '1';
+if (debug) window.__sapInputs = [];
 const canvas = document.querySelector<HTMLCanvasElement>('#stage');
 const status = document.querySelector<HTMLElement>('#status');
 const errorBox = document.querySelector<HTMLElement>('#error');
@@ -41,7 +51,14 @@ async function boot(): Promise<void> {
     showError(`No implementation for template "${game.template}"`, '');
     return;
   }
-  const player = new Player({ canvas, game, manifest, template, send: (message) => bridge.send(message) });
+  const player = new Player({
+    canvas,
+    game,
+    manifest,
+    template,
+    send: (message) => bridge.send(message),
+    onInput: debug ? (event) => window.__sapInputs?.push(event) : undefined,
+  });
   player.onChange((state) => setState(state));
   setState(player.state);
   document.title = `${game.title} · Swipe And Play`;

@@ -1,3 +1,4 @@
+import { INPUT_KINDS as SHARED_INPUT_KINDS, isInputKind } from '@sap/shared';
 import { describe, expect, it } from 'vitest';
 import { INPUT_KINDS, type TemplateManifest } from './manifest';
 import { MANIFESTS, tapTiming } from './manifests/index';
@@ -23,8 +24,15 @@ describe('template manifests', () => {
     for (const bad of ['vswipe', 'swipe', 'vdrag', 'scroll']) {
       const m = clone(tapTiming);
       (m.inputs as string[]).push(bad);
-      expect(issuesOf(m).map((i) => i.path), bad).toContain('inputs[1]');
+      const issues = issuesOf(m);
+      expect(issues.map((i) => i.path), bad).toContain('inputs[1]');
+      expect(issues[0]?.message, bad).toMatch(/vertical swipe and vertical drag are the feed's/);
     }
+  });
+
+  it('takes its list of inputs from the shared input rule (one source of truth)', () => {
+    expect(INPUT_KINDS).toBe(SHARED_INPUT_KINDS);
+    expect([...MANIFESTS.flatMap((m) => m.inputs)].every(isInputKind)).toBe(true);
   });
 
   it('names the duplicate when two slots share an id', () => {

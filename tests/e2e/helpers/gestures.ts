@@ -2,6 +2,11 @@ import type { Page } from '@playwright/test';
 
 export type SwipeDirection = 'up' | 'down' | 'left' | 'right';
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
 export interface SwipeOptions {
   /** Pixels travelled. Default: half the shorter viewport side. */
   distance?: number;
@@ -10,7 +15,7 @@ export interface SwipeOptions {
   /** Total finger time in ms. Default 180 (a flick). */
   durationMs?: number;
   /** Where the finger lands first. Default: the viewport centre. */
-  from?: { x: number; y: number };
+  from?: Point;
 }
 
 const VECTORS: Record<SwipeDirection, readonly [number, number]> = {
@@ -20,10 +25,31 @@ const VECTORS: Record<SwipeDirection, readonly [number, number]> = {
   right: [1, 0],
 };
 
+type TouchType = 'touchStart' | 'touchMove' | 'touchEnd';
+
+/** One finger on the glass, sent through CDP as real touch events (Chromium only). */
+async function finger(page: Page, run: (touch: (type: TouchType, at?: Point) => Promise<void>) => Promise<void>) {
+  const cdp = await page.context().newCDPSession(page);
+  const touch = async (type: TouchType, at?: Point) => {
+    const touchPoints = at ? [{ x: at.x, y: at.y, radiusX: 2.5, radiusY: 2.5, force: 1, id: 1 }] : [];
+    await cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  };
+  try {
+    await run(touch);
+  } finally {
+    await cdp.detach();
+  }
+}
+
+function centre(page: Page): Point {
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('a gesture needs a page with a viewport');
+  return { x: Math.round(viewport.width / 2), y: Math.round(viewport.height / 2) };
+}
+
 /**
- * A finger swipe sent through CDP as real touch events (touchstart, touchmove..., touchend),
- * the way a phone sends them. Playwright's own touchscreen only taps. Chromium only.
- * Later steps use it to prove that vertical swipes always reach the feed, even over a game.
+ * A finger swipe (touchstart, touchmove..., touchend), the way a phone sends it. Playwright's own
+ * touchscreen only taps. Used to prove that vertical swipes always reach the feed, even over a game.
  */
 export async function swipe(page: Page, direction: SwipeDirection, options: SwipeOptions = {}) {
   const viewport = page.viewportSize();
@@ -32,21 +58,31 @@ export async function swipe(page: Page, direction: SwipeDirection, options: Swip
   const distance = options.distance ?? Math.round(Math.min(viewport.width, viewport.height) / 2);
   const steps = options.steps ?? 12;
   const durationMs = options.durationMs ?? 180;
-  const from = options.from ?? { x: Math.round(viewport.width / 2), y: Math.round(viewport.height / 2) };
+  const from = options.from ?? centre(page);
   const [dx, dy] = VECTORS[direction];
 
-  const cdp = await page.context().newCDPSession(page);
-  const finger = (x: number, y: number) => [{ x, y, radiusX: 2.5, radiusY: 2.5, force: 1, id: 1 }];
-  try {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(from.x, from.y) });
+  await finger(page, async (touch) => {
+    await touch('touchStart', from);
     for (let i = 1; i <= steps; i += 1) {
       const x = Math.round(from.x + (dx * distance * i) / steps);
       const y = Math.round(from.y + (dy * distance * i) / steps);
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: finger(x, y) });
+      await touch('touchMove', { x, y });
       await page.waitForTimeout(durationMs / steps);
     }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  } finally {
-    await cdp.detach();
-  }
+    await touch('touchEnd');
+  });
+}
+
+/** A finger held still for `ms` and lifted: a hold to the engine when `ms` passes its hold time. */
+export async function press(page: Page, ms: number, at: Point = centre(page)) {
+  await finger(page, async (touch) => {
+    await touch('touchStart', at);
+    await page.waitForTimeout(ms);
+    await touch('touchEnd');
+  });
+}
+
+/** A quick finger tap. */
+export async function tap(page: Page, at: Point = centre(page)) {
+  await press(page, 40, at);
 }

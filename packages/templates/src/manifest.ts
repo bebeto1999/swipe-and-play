@@ -1,11 +1,17 @@
+import { INPUT_KINDS } from '@sap/shared';
 import { z } from 'zod';
 
 /**
- * Inputs a template may ask of the player. Vertical gestures are left out on purpose:
- * the feed owns vertical swipe in every state (board rule vswp7rl, decision eanykym).
+ * Inputs a template may ask of the player: the input rule's list, defined once in `@sap/shared`
+ * and re-exported here so the schema, the engine and the editor agree. Vertical gestures are left
+ * out on purpose: the feed owns vertical swipe in every state (board rule vswp7rl, decision eanykym).
  */
-export const INPUT_KINDS = ['tap', 'hold', 'hdrag', 'tilt'] as const;
-export const InputKindSchema = z.enum(INPUT_KINDS);
+export { INPUT_KINDS };
+export const InputKindSchema = z.enum(INPUT_KINDS, {
+  error: (issue) =>
+    `${typeof issue.input === 'string' ? `"${issue.input}"` : 'that'} is not an input a game may use; ` +
+    `vertical swipe and vertical drag are the feed's (allowed: ${INPUT_KINDS.join(', ')})`,
+});
 export type InputKind = z.infer<typeof InputKindSchema>;
 
 export const IdSchema = z

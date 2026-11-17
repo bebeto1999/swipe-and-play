@@ -11,6 +11,13 @@ export type HostMessage =
   | { type: 'sap:resume' }
   | { type: 'sap:restart' };
 
+/**
+ * `sap:ready.needsVerticalInput` is the input rule's one escape hatch. Engine games always send
+ * `false` (a manifest cannot ask for vertical input). A licensed game the checker (step 40) has
+ * tagged as needing a vertical swipe or drag says `true`, and the host runs it in handle mode
+ * (an edge handle to leave, step 13) instead of letting the game fight the feed for the swipe.
+ * Missing means `false`.
+ */
 export type GameMessage =
   | { type: 'sap:ready'; needsVerticalInput?: boolean }
   | { type: 'sap:score'; score: number }
