@@ -1,0 +1,251 @@
+import type { Game, TemplateManifest } from '@sap/templates';
+import type { GameMessage, Mode } from './bridge';
+import { attachInput } from './input';
+import type { GameInput, Template, TemplateContext, TemplateInstance } from './template';
+
+export type PlayerState = 'ready' | 'playing' | 'paused' | 'over';
+
+export interface PlayerOptions {
+  canvas: HTMLCanvasElement;
+  game: Game;
+  manifest: TemplateManifest;
+  template: Template;
+  /** Where game messages go, normally `bridge.send`. */
+  send?: (message: GameMessage) => void;
+  /** Frame scheduling, injectable for tests. */
+  raf?: (callback: (t: number) => void) => number;
+  caf?: (handle: number) => void;
+  devicePixelRatio?: number;
+  /** Image loading, injectable for tests; the default uses an <img>. */
+  loadImage?: (url: string) => Promise<HTMLImageElement | null>;
+}
+
+const MAX_DT = 0.05;
+const FALLBACK_SIZE = { w: 360, h: 640 };
+
+function defaultLoadImage(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+function defaultRaf(callback: (t: number) => void): number {
+  if (typeof requestAnimationFrame === 'function') return requestAnimationFrame(callback);
+  return setTimeout(() => callback(performance.now()), 16) as unknown as number;
+}
+
+function defaultCaf(handle: number): void {
+  if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(handle);
+  else clearTimeout(handle);
+}
+
+/**
+ * One canvas player for every engine game. It validates nothing (the loader did), builds the
+ * template's context, forwards only the manifest's inputs, runs the frame loop and reports
+ * ready, score and over through `send`. Preview mode plays itself and restarts when it ends.
+ */
+export class Player {
+  readonly game: Game;
+  readonly manifest: TemplateManifest;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly g: CanvasRenderingContext2D;
+  private readonly send: (message: GameMessage) => void;
+  private readonly raf: (callback: (t: number) => void) => number;
+  private readonly caf: (handle: number) => void;
+  private readonly dpr: number;
+  private readonly instance: TemplateInstance;
+  private readonly detachInput: () => void;
+  private readonly listeners = new Set<(state: PlayerState, player: Player) => void>();
+  private readonly images = new Map<string, Promise<HTMLImageElement | null>>();
+  private readonly resizeObserver: ResizeObserver | null = null;
+  private frame: number | null = null;
+  private lastFrameAt: number | null = null;
+  private elapsed = 0;
+  private _state: PlayerState = 'ready';
+  private _mode: Mode | null = null;
+  private _score = 0;
+
+  constructor(options: PlayerOptions) {
+    this.canvas = options.canvas;
+    this.game = options.game;
+    this.manifest = options.manifest;
+    this.send = options.send ?? (() => undefined);
+    this.raf = options.raf ?? defaultRaf;
+    this.caf = options.caf ?? defaultCaf;
+    this.dpr = options.devicePixelRatio ?? (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
+    const loadImage = options.loadImage ?? defaultLoadImage;
+
+    const g = this.canvas.getContext('2d');
+    if (!g) throw new Error('The canvas has no 2D context');
+    this.g = g;
+    this.resize();
+    if (typeof ResizeObserver === 'function') {
+      this.resizeObserver = new ResizeObserver(() => this.resize());
+      this.resizeObserver.observe(this.canvas);
+    }
+
+    const { game, manifest } = this;
+    const ctx: TemplateContext = {
+      canvas: this.canvas,
+      g,
+      size: () => this.size(),
+      game,
+      manifest,
+      num: (id) => {
+        const v = game.params[id];
+        return typeof v === 'number' ? v : 0;
+      },
+      bool: (id) => game.params[id] === true,
+      choice: (id) => {
+        const v = game.params[id];
+        return typeof v === 'string' ? v : '';
+      },
+      text: (id) => game.texts[id] ?? '',
+      emit: {
+        score: (score) => this.onScore(score),
+        over: (score) => this.onOver(score),
+        event: (name, data) => this.send({ type: 'sap:event', name, data }),
+      },
+      assets: {
+        image: (slot) => {
+          const url = game.assets[slot];
+          if (!url) return Promise.resolve(null);
+          let pending = this.images.get(slot);
+          if (!pending) {
+            pending = loadImage(url);
+            this.images.set(slot, pending);
+          }
+          return pending;
+        },
+      },
+    };
+    this.instance = options.template.create(ctx);
+    this.detachInput = attachInput({ element: this.canvas, kinds: manifest.inputs, onInput: (event) => this.onInput(event) });
+    // Engine games never need vertical input: the manifest cannot even ask for it.
+    this.send({ type: 'sap:ready', needsVerticalInput: false });
+  }
+
+  get state(): PlayerState {
+    return this._state;
+  }
+  get mode(): Mode | null {
+    return this._mode;
+  }
+  get score(): number {
+    return this._score;
+  }
+  /** Seconds of play since the last start, pauses excluded. */
+  get seconds(): number {
+    return this.elapsed;
+  }
+
+  onChange(listener: (state: PlayerState, player: Player) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  start(mode: Mode): void {
+    this.stopLoop();
+    this._mode = mode;
+    this._score = 0;
+    this.elapsed = 0;
+    this.instance.start(mode);
+    this.setState('playing');
+    this.runLoop();
+  }
+
+  pause(): void {
+    if (this._state !== 'playing') return;
+    this.stopLoop();
+    this.setState('paused');
+  }
+
+  resume(): void {
+    if (this._state !== 'paused') return;
+    this.setState('playing');
+    this.runLoop();
+  }
+
+  restart(): void {
+    this.start(this._mode ?? 'play');
+  }
+
+  destroy(): void {
+    this.stopLoop();
+    this.detachInput();
+    this.resizeObserver?.disconnect();
+    this.instance.destroy?.();
+    this.listeners.clear();
+  }
+
+  size(): { w: number; h: number } {
+    const w = this.canvas.clientWidth || FALLBACK_SIZE.w;
+    const h = this.canvas.clientHeight || FALLBACK_SIZE.h;
+    return { w, h };
+  }
+
+  private resize(): void {
+    const { w, h } = this.size();
+    const pw = Math.round(w * this.dpr);
+    const ph = Math.round(h * this.dpr);
+    if (this.canvas.width !== pw) this.canvas.width = pw;
+    if (this.canvas.height !== ph) this.canvas.height = ph;
+    this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+  }
+
+  private setState(state: PlayerState): void {
+    if (this._state === state) return;
+    this._state = state;
+    for (const listener of this.listeners) listener(state, this);
+  }
+
+  private onInput(event: GameInput): void {
+    if (this._state !== 'playing' || this._mode !== 'play') return;
+    this.instance.input?.(event);
+  }
+
+  private onScore(score: number): void {
+    if (this._state !== 'playing') return;
+    this._score = score;
+    if (this._mode === 'play') this.send({ type: 'sap:score', score });
+  }
+
+  private onOver(score: number): void {
+    if (this._state !== 'playing') return;
+    this._score = score;
+    if (this._mode === 'preview') {
+      // A preview loops: start again without telling the host.
+      this.instance.start('preview');
+      this.elapsed = 0;
+      return;
+    }
+    this.stopLoop();
+    this.setState('over');
+    this.send({ type: 'sap:over', score, seconds: Math.round(this.elapsed * 10) / 10 });
+  }
+
+  private runLoop(): void {
+    if (this.frame !== null) return;
+    this.lastFrameAt = null;
+    this.frame = this.raf(this.tick);
+  }
+
+  private stopLoop(): void {
+    if (this.frame !== null) this.caf(this.frame);
+    this.frame = null;
+    this.lastFrameAt = null;
+  }
+
+  private readonly tick = (t: number): void => {
+    this.frame = null;
+    if (this._state !== 'playing') return;
+    const dt = this.lastFrameAt === null ? 0 : Math.min(MAX_DT, Math.max(0, (t - this.lastFrameAt) / 1000));
+    this.lastFrameAt = t;
+    this.elapsed += dt;
+    this.instance.tick(dt, this.elapsed);
+    if (this._state === 'playing') this.frame = this.raf(this.tick);
+  };
+}

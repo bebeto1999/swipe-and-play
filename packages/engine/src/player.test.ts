@@ -1,0 +1,191 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { MANIFESTS, getManifest, randomGame } from '@sap/templates';
+import { describe, expect, it, vi } from 'vitest';
+import type { GameMessage } from './bridge';
+import { resolveGame } from './loader';
+import { getTemplate } from './placeholders/index';
+import { Player } from './player';
+import type { Template } from './template';
+
+/** A frame clock the test advances by hand. */
+function clock() {
+  const queue = new Map<number, (t: number) => void>();
+  let id = 0;
+  let t = 0;
+  return {
+    raf: (cb: (t: number) => void) => {
+      id += 1;
+      queue.set(id, cb);
+      return id;
+    },
+    caf: (handle: number) => void queue.delete(handle),
+    /** Run `n` frames of `ms` each. */
+    frames(n: number, ms = 16) {
+      for (let i = 0; i < n; i += 1) {
+        t += ms;
+        const pending = [...queue.entries()];
+        queue.clear();
+        for (const [, cb] of pending) cb(t);
+      }
+    },
+    get pending() {
+      return queue.size;
+    },
+  };
+}
+
+function setup(templateId = 'tap-timing', template?: Template) {
+  const manifest = getManifest(templateId);
+  const impl = template ?? getTemplate(templateId);
+  if (!manifest || !impl) throw new Error(templateId);
+  const game = randomGame(manifest, 3);
+  const canvas = document.createElement('canvas');
+  const sent: GameMessage[] = [];
+  const c = clock();
+  const player = new Player({ canvas, game, manifest, template: impl, send: (m) => sent.push(m), raf: c.raf, caf: c.caf, devicePixelRatio: 2 });
+  return { player, sent, c, canvas, game };
+}
+
+function press(canvas: HTMLCanvasElement, type: string, x = 100, y = 300) {
+  const e = new MouseEvent(type, { clientX: x, clientY: y });
+  Object.defineProperty(e, 'isPrimary', { value: true });
+  Object.defineProperty(e, 'pointerId', { value: 1 });
+  canvas.dispatchEvent(e);
+}
+
+describe('Player', () => {
+  it('reports ready at once, with no need for vertical input', () => {
+    const { player, sent, canvas } = setup();
+    expect(sent).toEqual([{ type: 'sap:ready', needsVerticalInput: false }]);
+    expect(player.state).toBe('ready');
+    expect(canvas.width).toBe(720);
+    expect(canvas.style.touchAction).toBe('pan-y pinch-zoom');
+  });
+
+  it('runs the loop while playing, holds it while paused, and reports score and over', () => {
+    const ticks: number[] = [];
+    const fake: Template = {
+      id: 'tap-timing',
+      create(ctx) {
+        let n = 0;
+        return {
+          start: () => void (n = 0),
+          tick: (dt) => {
+            ticks.push(dt);
+            n += 1;
+            if (n === 3) ctx.emit.score(10);
+            if (n === 5) ctx.emit.over(10);
+          },
+        };
+      },
+    };
+    const { player, sent, c } = setup('tap-timing', fake);
+    const states: string[] = [];
+    player.onChange((s) => states.push(s));
+    player.start('play');
+    expect(player.state).toBe('playing');
+    c.frames(2);
+    expect(ticks).toEqual([0, 0.016]);
+    player.pause();
+    expect(c.pending).toBe(0);
+    c.frames(3);
+    expect(ticks).toHaveLength(2);
+    player.resume();
+    c.frames(1);
+    expect(ticks[2]).toBe(0);
+    expect(sent.at(-1)).toEqual({ type: 'sap:score', score: 10 });
+    c.frames(2);
+    expect(player.state).toBe('over');
+    expect(sent.at(-1)).toMatchObject({ type: 'sap:over', score: 10 });
+    expect(c.pending).toBe(0);
+    expect(states).toEqual(['playing', 'paused', 'playing', 'over']);
+    player.restart();
+    expect(player.state).toBe('playing');
+    expect(player.score).toBe(0);
+  });
+
+  it('caps a long frame so a background tab does not teleport the game', () => {
+    const dts: number[] = [];
+    const fake: Template = { id: 'runner', create: () => ({ start: () => undefined, tick: (dt) => dts.push(dt) }) };
+    const { player, c } = setup('runner', fake);
+    player.start('play');
+    c.frames(1, 16);
+    c.frames(1, 5000);
+    expect(dts[1]).toBe(0.05);
+  });
+
+  it('loops a preview quietly and ignores input in it', () => {
+    const inputs: unknown[] = [];
+    const fake: Template = {
+      id: 'flick',
+      create(ctx) {
+        return { start: () => undefined, tick: () => ctx.emit.over(4), input: (e) => inputs.push(e) };
+      },
+    };
+    const { player, sent, c, canvas } = setup('flick', fake);
+    player.start('preview');
+    c.frames(3);
+    expect(player.state).toBe('playing');
+    expect(sent.filter((m) => m.type === 'sap:over')).toHaveLength(0);
+    press(canvas, 'pointerdown');
+    press(canvas, 'pointermove', 160, 300);
+    press(canvas, 'pointerup', 160, 300);
+    expect(inputs).toEqual([]);
+  });
+
+  it('gives templates typed params, texts and tolerant image loading', async () => {
+    let seen: Record<string, unknown> = {};
+    const fake: Template = {
+      id: 'tap-timing',
+      create(ctx) {
+        seen = { bpm: ctx.num('bpm'), mirror: ctx.bool('mirror'), beat: ctx.choice('beat'), cheer: ctx.text('cheer'), none: ctx.num('nope') };
+        void ctx.assets.image('hero').then((img) => (seen.hero = img));
+        void ctx.assets.image('backdrop').then((img) => (seen.backdrop = img));
+        return { start: () => undefined, tick: () => undefined };
+      },
+    };
+    const manifest = getManifest('tap-timing');
+    if (!manifest) throw new Error('manifest');
+    const game = randomGame(manifest, 3, { overrides: { params: { bpm: 120, beat: 'ring' }, texts: { title: 'T' }, assets: { hero: '/x.svg', target: '/y.svg', hit: '/h.wav' } } });
+    const loaded = resolveGame(game);
+    const loadImage = vi.fn(async (url: string) => (url === '/x.svg' ? ({ src: url } as HTMLImageElement) : null));
+    new Player({ canvas: document.createElement('canvas'), game: loaded.game, manifest, template: fake, loadImage });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(seen).toMatchObject({ bpm: 120, mirror: false, beat: 'ring', cheer: 'Nice!', none: 0, hero: { src: '/x.svg' }, backdrop: null });
+    expect(loadImage).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('placeholder templates', () => {
+  it('exist for every manifest and run 600 frames in play and preview without throwing', () => {
+    for (const manifest of MANIFESTS) {
+      const template = getTemplate(manifest.id);
+      expect(template, manifest.id).toBeDefined();
+      for (const mode of ['play', 'preview'] as const) {
+        const { player, c, canvas } = setup(manifest.id, template);
+        player.start(mode);
+        c.frames(600);
+        expect(['playing', 'over']).toContain(player.state);
+        press(canvas, 'pointerdown');
+        press(canvas, 'pointerup');
+        c.frames(10);
+        player.destroy();
+      }
+    }
+  });
+});
+
+describe('dev games', () => {
+  it('in apps/games/public/dev validate, except broken.json', () => {
+    const dir = join(__dirname, '../../../apps/games/public/dev');
+    const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
+    expect(files.length).toBeGreaterThanOrEqual(MANIFESTS.length + 1);
+    for (const file of files) {
+      const json: unknown = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+      if (file === 'broken.json') expect(() => resolveGame(json)).toThrow();
+      else expect(() => resolveGame(json), file).not.toThrow();
+    }
+  });
+});

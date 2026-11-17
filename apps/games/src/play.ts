@@ -1,0 +1,78 @@
+import { GameBridge, GameLoadError, Player, getTemplate, loadGame, type Mode, type PlayerState } from '@sap/engine';
+import { DEV_ORIGINS } from '@sap/shared';
+import { describeIssues } from '@sap/templates';
+
+// The engine player page. Boots one game from `?game=<url>`, speaks the bridge with the host
+// (the feed) and otherwise waits for `sap:mode`. `?mode=play|preview` starts it at once, for
+// development and tests. The host origins come from VITE_HOST_ORIGINS (comma-separated) in
+// production; the dev feed origin and this page's own origin are always allowed.
+
+type PageState = 'loading' | 'error' | PlayerState;
+
+const query = new URLSearchParams(location.search);
+const gameUrl = query.get('game');
+const autoMode = query.get('mode');
+const canvas = document.querySelector<HTMLCanvasElement>('#stage');
+const status = document.querySelector<HTMLElement>('#status');
+const errorBox = document.querySelector<HTMLElement>('#error');
+
+function setState(state: PageState): void {
+  document.body.dataset.state = state;
+  if (status) status.textContent = state;
+}
+
+function showError(title: string, detail: string): void {
+  if (errorBox) errorBox.textContent = detail ? `${title}\n${detail}` : title;
+  setState('error');
+}
+
+const envOrigins = (import.meta.env.VITE_HOST_ORIGINS as string | undefined)?.split(',').map((s) => s.trim()).filter(Boolean) ?? [];
+const bridge = new GameBridge({ hostOrigins: [...envOrigins, DEV_ORIGINS.web, location.origin] });
+
+async function boot(): Promise<void> {
+  if (!canvas) throw new Error('No canvas on the page');
+  if (!gameUrl) {
+    showError('No game given', 'Open this page as /play/?game=<url of a game JSON>');
+    return;
+  }
+  const { game, manifest } = await loadGame(gameUrl);
+  const template = getTemplate(game.template);
+  if (!template) {
+    showError(`No implementation for template "${game.template}"`, '');
+    return;
+  }
+  const player = new Player({ canvas, game, manifest, template, send: (message) => bridge.send(message) });
+  player.onChange((state) => setState(state));
+  setState(player.state);
+  document.title = `${game.title} · Swipe And Play`;
+
+  bridge.on((message) => {
+    switch (message.type) {
+      case 'sap:mode':
+        player.start(message.mode);
+        break;
+      case 'sap:pause':
+        player.pause();
+        break;
+      case 'sap:resume':
+        player.resume();
+        break;
+      case 'sap:restart':
+        player.restart();
+        break;
+    }
+  });
+  window.addEventListener('pagehide', () => player.destroy(), { once: true });
+
+  if (autoMode === 'play' || autoMode === 'preview') player.start(autoMode as Mode);
+}
+
+boot().catch((error: unknown) => {
+  if (error instanceof GameLoadError) {
+    showError(error.message, describeIssues(error.issues));
+    bridge.send({ type: 'sap:event', name: 'load-error', data: { url: error.url, issues: error.issues } });
+  } else {
+    showError('The player could not start', error instanceof Error ? error.message : String(error));
+    bridge.send({ type: 'sap:event', name: 'load-error', data: { url: gameUrl, issues: [{ path: '', message: String(error) }] } });
+  }
+});

@@ -6,7 +6,13 @@
   "scripts": {
     "dev": "vite --port 5174 --strictPort",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --port 5174 --strictPort"
+    "preview": "vite preview --port 5174 --strictPort",
+    "make:dev-games": "vite-node scripts/make-dev-games.ts"
+  },
+  "dependencies": {
+    "@sap/engine": "*",
+    "@sap/shared": "*",
+    "@sap/templates": "*"
   },
   "devDependencies": {
     "vite": "^6.1.0"

@@ -1,0 +1,52 @@
+{
+  "id": "dev-flick",
+  "template": "flick",
+  "version": "1.0.0",
+  "title": "Dev Flick",
+  "creator": "dev",
+  "source": "engine",
+  "tags": [
+    "hard",
+    "retro",
+    "chill"
+  ],
+  "length": "medium",
+  "assets": {
+    "puck": "/catalog/assets/flick/puck-7.svg",
+    "goal": "/catalog/assets/flick/goal-7.svg",
+    "bounce": "/catalog/assets/flick/bounce-1.wav",
+    "score": "/catalog/assets/flick/score-6.wav"
+  },
+  "params": {
+    "friction": 0.16,
+    "power": 2,
+    "tilt-assist": true,
+    "table": "felt"
+  },
+  "texts": {
+    "title": "robot disco robot",
+    "win": "dash moon"
+  },
+  "levels": [
+    {
+      "pattern": "maze",
+      "seed": 2454
+    },
+    {
+      "pattern": "open",
+      "seed": 8485
+    },
+    {
+      "pattern": "open",
+      "seed": 4075
+    },
+    {
+      "pattern": "maze",
+      "seed": 2719
+    },
+    {
+      "pattern": "corridor",
+      "seed": 2172
+    }
+  ]
+}

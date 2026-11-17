@@ -61,7 +61,7 @@ Scores are the board's. "Done" = tests pass, the step's own check below holds, b
 
 ### M1 · Engine and swipe prototype (v0.1)
 4. ✅ `engmani` Template manifest (chat 4, 2026-11-17) → zod schema for manifests (asset slots, text slots, params with ranges, level patterns, allowed inputs: tap, hold, hdrag, tilt), validator, random valid-game generator for tests.
-5. `engrunt` Engine runtime → canvas player, game JSON (template, assets, params, texts, levels), bridge (ready, mode preview/play, pause, resume, restart, score, over), loads in < 1 s cached.
+5. ✅ `engrunt` Engine runtime (chat 5, 2026-11-17) → `@sap/engine`: canvas `Player`, `GameBridge`/`HostBridge` (origin-checked postMessage: ready, mode preview/play, pause, resume, restart, score, over, event), input layer (tap, hold, hdrag, tilt; vertical never consumed), loader with issues by path, placeholder templates; `/play/?game=<url>` on the game origin; ready in < 1 s warm (e2e-measured).
 6. `vswp7rl` Engine input rule → runtime input layer offers tap, hold, horizontal drag, tilt only; vertical gestures are never consumed and reach the shell. Done: e2e proves a vertical drag over a running game reaches the feed.
 7. `engfrst` First-party catalog → templates tap-timing, runner, flick physics; internal form (`tools/catalog-form`) writing game JSON; 12+ games, 3 visibly different per template, in `apps/web/public/catalog`.
 8. `sgisdr3` Sandboxed iframes → game host component: separate origin, `sandbox="allow-scripts"` (+ same-origin only for the engine player if required), CSP, bridge handshake, kill on exit.

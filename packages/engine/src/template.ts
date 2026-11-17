@@ -1,0 +1,50 @@
+import type { Game, TemplateManifest } from '@sap/templates';
+import type { Mode } from './bridge';
+
+/**
+ * What the input layer hands a template. Only the kinds the manifest lists arrive; a vertical
+ * gesture never does (the feed owns it). Coordinates are CSS pixels inside the canvas.
+ */
+export type GameInput =
+  | { kind: 'tap'; x: number; y: number }
+  | { kind: 'hold'; phase: 'start' | 'end'; x: number; y: number; ms: number }
+  | { kind: 'hdrag'; phase: 'start' | 'move' | 'end'; x: number; y: number; dx: number; total: number }
+  | { kind: 'tilt'; x: number; y: number };
+
+export interface TemplateContext {
+  canvas: HTMLCanvasElement;
+  g: CanvasRenderingContext2D;
+  /** Live canvas size in CSS pixels. */
+  size(): { w: number; h: number };
+  game: Game;
+  manifest: TemplateManifest;
+  /** Typed access to the game's params and texts (defaults are already filled in). */
+  num(id: string): number;
+  bool(id: string): boolean;
+  choice(id: string): string;
+  text(id: string): string;
+  emit: {
+    score(score: number): void;
+    over(score: number): void;
+    event(name: string, data?: unknown): void;
+  };
+  assets: {
+    /** Resolves to null when the slot is empty or the picture fails to load; never throws. */
+    image(slot: string): Promise<HTMLImageElement | null>;
+  };
+}
+
+export interface TemplateInstance {
+  /** (Re)start from the first level. Preview mode plays itself and must never need input. */
+  start(mode: Mode): void;
+  /** Advance by `dt` seconds (capped by the player) and draw one frame. `t` is seconds since start. */
+  tick(dt: number, t: number): void;
+  input?(event: GameInput): void;
+  destroy?(): void;
+}
+
+/** A template implementation: the code behind one manifest id. Added by the team, never by creators. */
+export interface Template {
+  id: string;
+  create(ctx: TemplateContext): TemplateInstance;
+}

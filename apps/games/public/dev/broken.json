@@ -1,0 +1,47 @@
+{
+  "id": "dev-broken",
+  "template": "tap-timing",
+  "version": "1.0.0",
+  "title": "Broken on purpose",
+  "creator": "dev",
+  "source": "engine",
+  "tags": [
+    "runner",
+    "physics",
+    "timing"
+  ],
+  "length": "short",
+  "assets": {
+    "target": "/catalog/assets/tap-timing/target-7.svg",
+    "hit": "/catalog/assets/tap-timing/hit-6.wav"
+  },
+  "params": {
+    "bpm": 999
+  },
+  "texts": {
+    "title": "comet",
+    "cheer": "disco robot"
+  },
+  "levels": [
+    {
+      "pattern": "steady",
+      "seed": 2726
+    },
+    {
+      "pattern": "steady",
+      "seed": 4700
+    },
+    {
+      "pattern": "accelerating",
+      "seed": 2454
+    },
+    {
+      "pattern": "steady",
+      "seed": 8485
+    },
+    {
+      "pattern": "steady",
+      "seed": 4075
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "dev-tap-timing",
+  "template": "tap-timing",
+  "version": "1.0.0",
+  "title": "Dev Tap Timing",
+  "creator": "dev",
+  "source": "engine",
+  "tags": [
+    "runner",
+    "physics",
+    "timing"
+  ],
+  "length": "short",
+  "assets": {
+    "hero": "/catalog/assets/tap-timing/hero-7.svg",
+    "target": "/catalog/assets/tap-timing/target-7.svg",
+    "hit": "/catalog/assets/tap-timing/hit-6.wav"
+  },
+  "params": {
+    "bpm": 60,
+    "hit-window": 110,
+    "lives": 2,
+    "mirror": false,
+    "beat": "pulse"
+  },
+  "texts": {
+    "title": "comet",
+    "cheer": "disco robot"
+  },
+  "levels": [
+    {
+      "pattern": "steady",
+      "seed": 2726
+    },
+    {
+      "pattern": "steady",
+      "seed": 4700
+    },
+    {
+      "pattern": "accelerating",
+      "seed": 2454
+    },
+    {
+      "pattern": "steady",
+      "seed": 8485
+    },
+    {
+      "pattern": "steady",
+      "seed": 4075
+    }
+  ]
+}

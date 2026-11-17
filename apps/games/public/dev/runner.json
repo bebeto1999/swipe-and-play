@@ -1,0 +1,60 @@
+{
+  "id": "dev-runner",
+  "template": "runner",
+  "version": "1.0.0",
+  "title": "Dev Runner",
+  "creator": "dev",
+  "source": "engine",
+  "tags": [
+    "runner",
+    "physics",
+    "timing"
+  ],
+  "length": "short",
+  "assets": {
+    "runner": "/catalog/assets/runner/runner-7.svg",
+    "obstacle": "/catalog/assets/runner/obstacle-7.svg",
+    "ground": "/catalog/assets/runner/ground-1.svg",
+    "jump": "/catalog/assets/runner/jump-6.wav",
+    "crash": "/catalog/assets/runner/crash-7.wav"
+  },
+  "params": {
+    "speed": 10,
+    "gravity": 0.5,
+    "coins": true,
+    "theme": "day"
+  },
+  "texts": {
+    "title": "wobble"
+  },
+  "levels": [
+    {
+      "pattern": "gaps",
+      "seed": 2535
+    },
+    {
+      "pattern": "flat",
+      "seed": 7935
+    },
+    {
+      "pattern": "flat",
+      "seed": 2726
+    },
+    {
+      "pattern": "flat",
+      "seed": 4700
+    },
+    {
+      "pattern": "gaps",
+      "seed": 2454
+    },
+    {
+      "pattern": "flat",
+      "seed": 8485
+    },
+    {
+      "pattern": "flat",
+      "seed": 4075
+    }
+  ]
+}

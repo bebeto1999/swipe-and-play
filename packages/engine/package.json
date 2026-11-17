@@ -1,0 +1,16 @@
+{
+  "name": "@sap/engine",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The Swipe And Play engine runtime: one canvas player for every engine game, the postMessage bridge shared with third-party games, and the input layer (tap, hold, horizontal drag, tilt).",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@sap/shared": "*",
+    "@sap/templates": "*"
+  }
+}
