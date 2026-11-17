@@ -1,0 +1,24 @@
+{
+  "name": "swipe-and-play",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Swipe. Play. No more choosing. A vertical feed of playable HTML5 games.",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "tools/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently -n web,games -c cyan,magenta \"npm run dev -w @sap/web\" \"npm run dev -w @sap/games\"",
+    "build": "npm run build --workspaces --if-present",
+    "preview": "concurrently -n web,games -c cyan,magenta \"npm run preview -w @sap/web\" \"npm run preview -w @sap/games\"",
+    "typecheck": "tsc -b"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}

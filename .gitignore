@@ -14,3 +14,6 @@ blob-report/
 Thumbs.db
 supabase/.temp/
 supabase/.branches/
+dev-dist/
+dist-types/
+*.tsbuildinfo

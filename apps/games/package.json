@@ -1,0 +1,14 @@
+{
+  "name": "@sap/games",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5174 --strictPort",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --port 5174 --strictPort"
+  },
+  "devDependencies": {
+    "vite": "^6.1.0"
+  }
+}

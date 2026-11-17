@@ -55,7 +55,7 @@ npm run lint:design  # Hallmark sloplint over apps/web screens
 Scores are the board's. "Done" = tests pass, the step's own check below holds, board item set to `done` (or `review` when you must try it).
 
 ### M0 · Foundations
-1. `jztj5jg` Next.js or React with PWA support → Vite + React + TS monorepo scaffold, PWA manifest + service worker, two dev origins. Done: `npm run dev` serves both, Lighthouse PWA installable.
+1. ✅ `jztj5jg` Next.js or React with PWA support (chat 1, 2026-11-17) → Vite + React + TS monorepo scaffold, PWA manifest + service worker, two dev origins. Done: `npm run dev` serves both, Lighthouse PWA installable.
 2. `qa7hrns` Test harness from day one → Vitest, Playwright phone project, `npm test`, a smoke e2e that loads the shell. Done: harness green, documented in HANDOFF.
 3. `hlmrk01` Design system: Hallmark → `design.md` (Sticker theme locked), `tokens.css`, app shell in it, `lint:design` script. Done: sloplint clean on the shell.
 

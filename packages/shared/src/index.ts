@@ -1,0 +1,10 @@
+// Shared constants and types used by the web app, the game origin and the engine.
+
+export const APP_NAME = 'Swipe And Play';
+export const TAGLINE = 'Swipe. Play. No more choosing.';
+
+/** Dev origins. Production values come from env in later steps. */
+export const DEV_ORIGINS = {
+  web: 'http://localhost:5173',
+  games: 'http://localhost:5174',
+} as const;
