@@ -1,8 +1,17 @@
 {
   "files": [],
   "references": [
-    { "path": "apps/web" },
-    { "path": "apps/games" },
-    { "path": "packages/shared" }
+    {
+      "path": "apps/web"
+    },
+    {
+      "path": "apps/games"
+    },
+    {
+      "path": "packages/shared"
+    },
+    {
+      "path": "packages/templates"
+    }
   ]
 }

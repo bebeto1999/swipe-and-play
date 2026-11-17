@@ -60,7 +60,7 @@ Scores are the board's. "Done" = tests pass, the step's own check below holds, b
 3. ✅ `hlmrk01` Design system: Hallmark (chat 3, 2026-11-17) → `design.md` (Sticker, colourway sheet, app scope), `tokens.css` + `base.css` + stamped `app.css`, shell restyled (top bar, tilted pink tagline fill, lime offline tag), fonts self-hosted, `npm run lint:design` (builds, serves, sloplint --render in Playwright's headless shell): 0 FAIL, 0 REFLEX, 1 waived, 1 dismissed.
 
 ### M1 · Engine and swipe prototype (v0.1)
-4. `engmani` Template manifest → zod schema for manifests (asset slots, text slots, params with ranges, level patterns, allowed inputs: tap, hold, hdrag, tilt), validator, random valid-game generator for tests.
+4. ✅ `engmani` Template manifest (chat 4, 2026-11-17) → zod schema for manifests (asset slots, text slots, params with ranges, level patterns, allowed inputs: tap, hold, hdrag, tilt), validator, random valid-game generator for tests.
 5. `engrunt` Engine runtime → canvas player, game JSON (template, assets, params, texts, levels), bridge (ready, mode preview/play, pause, resume, restart, score, over), loads in < 1 s cached.
 6. `vswp7rl` Engine input rule → runtime input layer offers tap, hold, horizontal drag, tilt only; vertical gestures are never consumed and reach the shell. Done: e2e proves a vertical drag over a running game reaches the feed.
 7. `engfrst` First-party catalog → templates tap-timing, runner, flick physics; internal form (`tools/catalog-form`) writing game JSON; 12+ games, 3 visibly different per template, in `apps/web/public/catalog`.

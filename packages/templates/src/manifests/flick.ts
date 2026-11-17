@@ -1,0 +1,44 @@
+import type { TemplateManifest } from '../manifest';
+
+/** Flick physics: drag sideways to aim and let go; tilt nudges the puck. */
+export const flick: TemplateManifest = {
+  id: 'flick',
+  name: 'Flick',
+  version: '1.0.0',
+  description: 'Drag left or right to aim, release to flick the puck into the goal past walls. Tilt nudges it.',
+  inputs: ['hdrag', 'tilt'],
+  assetSlots: [
+    { id: 'puck', kind: 'image', label: 'Puck', size: { w: 128, h: 128 } },
+    { id: 'goal', kind: 'image', label: 'Goal', size: { w: 160, h: 160 } },
+    { id: 'wall', kind: 'image', label: 'Wall', size: { w: 64, h: 256 }, optional: true },
+    { id: 'bounce', kind: 'sound', label: 'Bounce sound', optional: true },
+    { id: 'score', kind: 'sound', label: 'Score sound' },
+  ],
+  textSlots: [
+    { id: 'title', label: 'Title on the start card', max: 24 },
+    { id: 'win', label: 'Line when the puck goes in', max: 20, default: 'Goal!' },
+  ],
+  params: [
+    { id: 'friction', label: 'Table friction', type: 'number', min: 0.01, max: 0.2, step: 0.01, default: 0.05 },
+    { id: 'power', label: 'Flick power', type: 'number', min: 1, max: 5, step: 0.5, default: 3 },
+    { id: 'walls', label: 'Walls per level', type: 'number', min: 0, max: 6, step: 1, default: 2 },
+    { id: 'tilt-assist', label: 'Tilt steers the puck', type: 'boolean', default: false },
+    {
+      id: 'table',
+      label: 'Table surface',
+      type: 'choice',
+      choices: [
+        { id: 'felt', label: 'Felt' },
+        { id: 'ice', label: 'Ice' },
+        { id: 'sand', label: 'Sand' },
+      ],
+      default: 'felt',
+    },
+  ],
+  levelPatterns: [
+    { id: 'open', label: 'Open table', seconds: 15 },
+    { id: 'corridor', label: 'Corridor', seconds: 20 },
+    { id: 'maze', label: 'Maze', seconds: 30 },
+  ],
+  levels: { min: 1, max: 10 },
+};
