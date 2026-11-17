@@ -37,6 +37,7 @@ Use THIS artifact URL for every ArtifactData call: the bluep-build skill's defau
 - Steps needing setup the owner has not done (`needs` on the board): mark `blocked` with the reason and move to the next step that does not depend on it.
 
 ## Known issues
+- Relay hand-over: in chat 1 (unattended, nobody had the run open) `update_scheduled_task` (fireAt) and `run_scheduled_task` were both refused: "needs a person approval". The build was set to paused with the instructions on the board. Until the owner turns on automatic approval for the task "Blueprint build · Swipe And Play", each step must be started by pressing Run now on the task or by pasting `/bluep-build Swipe And Play` in a new chat. If a later chat finds the schedule call approved, resume the normal hand-over and remove this note.
 - Dev mode logs a vite-plugin-pwa warning that the precache glob matches nothing in `dev-dist`: harmless, dev only.
 - `concurrently` is called through npm; on Windows the smoke run used `taskkill /T` to stop both servers.
 
