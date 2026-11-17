@@ -1,5 +1,5 @@
 # Handoff: Swipe And Play
-Updated 2026-11-17T17:45:00Z by relay chat 3
+Updated 2026-11-17T17:52:00Z by relay chat 3
 
 Board: https://claude.ai/artifact/CxqgeiXBJ4p5pxwsfhYwhc#swipe-and-play-o3gv · project id `swipe-and-play-o3gv` · build record `builds/swipe-and-play-o3gv`.
 Use THIS artifact URL for every ArtifactData call: the bluep-build skill's default board URL is not reachable from this account.
@@ -42,7 +42,7 @@ Use THIS artifact URL for every ArtifactData call: the bluep-build skill's defau
 - Test harness at the root (not per workspace) so one command covers everything; Pixel 7 is the reference phone; the Hallmark checker is wired in step 3 as `lint:design`, outside the e2e run.
 
 ## Known issues
-- Relay hand-over: chat 1 (unattended) could not call `update_scheduled_task` ("needs a person approval"). The owner answered on the board that auto-approve is now on for the task, and chat 2 (a pasted-command chat) scheduled chat 3 with `fireAt`. Chat 3: if your own `fireAt` call goes through, delete this note; if it is refused again, set the build to paused with the board message "Turn on automatic approval for the task 'Blueprint build · Swipe And Play', then press Run now" and stop.
+- Relay hand-over on this PC: chat 1 (scheduled, unattended) and chat 3 (scheduled, unattended, after the owner turned on auto-approve) were both refused `update_scheduled_task` and `run_scheduled_task` with "needs a person's approval, and nobody has opened this scheduled run". Chat 2, a chat where the owner pasted `/bluep-build Swipe And Play`, could schedule chat 3 with `fireAt`. So: a pasted-command chat can hand over to a scheduled chat, but a scheduled chat cannot hand over to the next one until the owner approves those two tools for the task (open a run of the task while it asks, choose always allow). Chat 3 paused the build with a blocking board question saying so. Next chat: try `update_scheduled_task` with `fireAt` once; if it goes through, delete this note and clear the question; if it is refused, set the build to paused with the same question (`id` new) and stop.
 - Playwright's full `chrome.exe` (chromium-1255) does not start on this PC (Windows side-by-side configuration error); Playwright's own tests use the headless shell and are fine, and `lint:design` points puppeteer-core at that shell too (`CHROME_PATH` overrides).
 - Dev mode logs a vite-plugin-pwa warning that the precache glob matches nothing in `dev-dist`: harmless, dev only (also shows in the Playwright webServer output).
 - Shell commands over ~6 KB are cut short on this PC: write big files in parts (one heredoc per command) and check the tail.
