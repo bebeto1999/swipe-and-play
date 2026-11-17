@@ -20,6 +20,10 @@ Nothing is scaffolded yet. After step 1: `npm install`, `npm run dev` (web 5173,
 - Dev data until M3: catalog JSON in `apps/web/public/catalog/`, events in an IndexedDB queue behind a sink interface.
 - Secrets only in `.env.local` (git-ignored) or Supabase secrets. Never on the board or in chat.
 
+## Relay mechanics (this computer)
+- Scheduled task id `blueprint-build-swipe-and-play` (title "Blueprint build · Swipe And Play"). This app has no create_trigger/fire_trigger: fire the next chat with `mcp__scheduled-tasks__run_scheduled_task`, schedule a check-back with `mcp__scheduled-tasks__update_scheduled_task` + `fireAt`. Load them with ToolSearch `select:...`; ArtifactData with `select:ArtifactData`.
+- The relay runs only while the Claude desktop app is open on this computer.
+
 ## Decisions to keep
 - All 26 weak-review steps are pre-approved by the owner in the planning chat: do not pause for them; note "Built despite a weak review, approved in the planning chat".
 - Framework: Vite + React, not Next.js (static PWA on Cloudflare).
