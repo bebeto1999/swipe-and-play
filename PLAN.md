@@ -47,7 +47,7 @@ npm install
 npm run dev        # web on http://localhost:5173, game origin on http://localhost:5174
 npm test           # vitest (unit) + playwright (e2e, Pixel 7 viewport)
 npm run e2e        # playwright only
-npm run lint:design  # Hallmark sloplint over apps/web screens
+npm run lint:design  # Hallmark sloplint over apps/web (static + rendered); fails on FAIL or unwaived REFLEX
 ```
 
 ## Milestones and steps (build order)
@@ -57,7 +57,7 @@ Scores are the board's. "Done" = tests pass, the step's own check below holds, b
 ### M0 · Foundations
 1. ✅ `jztj5jg` Next.js or React with PWA support (chat 1, 2026-11-17) → Vite + React + TS monorepo scaffold, PWA manifest + service worker, two dev origins. Done: `npm run dev` serves both, Lighthouse PWA installable.
 2. ✅ `qa7hrns` Test harness from day one (chat 2, 2026-11-17) → Vitest, Playwright phone project, `npm test`, a smoke e2e that loads the shell. Done: harness green, documented in HANDOFF.
-3. `hlmrk01` Design system: Hallmark → `design.md` (Sticker theme locked), `tokens.css`, app shell in it, `lint:design` script. Done: sloplint clean on the shell.
+3. ✅ `hlmrk01` Design system: Hallmark (chat 3, 2026-11-17) → `design.md` (Sticker, colourway sheet, app scope), `tokens.css` + `base.css` + stamped `app.css`, shell restyled (top bar, tilted pink tagline fill, lime offline tag), fonts self-hosted, `npm run lint:design` (builds, serves, sloplint --render in Playwright's headless shell): 0 FAIL, 0 REFLEX, 1 waived, 1 dismissed.
 
 ### M1 · Engine and swipe prototype (v0.1)
 4. `engmani` Template manifest → zod schema for manifests (asset slots, text slots, params with ranges, level patterns, allowed inputs: tap, hold, hdrag, tilt), validator, random valid-game generator for tests.

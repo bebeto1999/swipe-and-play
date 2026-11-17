@@ -1,0 +1,108 @@
+// Hallmark's checker over the web app: `npm run lint:design`.
+// Builds apps/web, serves the build, runs sloplint (static tier over the sources, render tier over the
+// live page in Playwright's Chromium) with the app scope of design.md, and fails on any FAIL.
+// Env: HALLMARK_DIR (default ~/.claude/skills/hallmark), CHROME_PATH (default Playwright's Chromium),
+// LINT_DESIGN_PORT (default 4173), LINT_DESIGN_SKIP_BUILD=1 to reuse apps/web/dist.
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const WEB = path.join(ROOT, 'apps', 'web');
+const PORT = Number(process.env.LINT_DESIGN_PORT ?? 4173);
+const URL_ = `http://localhost:${PORT}/`;
+const HALLMARK = process.env.HALLMARK_DIR ?? path.join(homedir(), '.claude', 'skills', 'hallmark');
+const SLOPLINT = path.join(HALLMARK, 'scripts', 'sloplint.mjs');
+const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+
+function fail(message) {
+  console.error(`lint:design: ${message}`);
+  process.exit(2);
+}
+
+if (!existsSync(SLOPLINT)) {
+  fail(`Hallmark not found at ${HALLMARK}. Install it: npx skills add nutlope/hallmark -g --agent claude-code`);
+}
+
+if (process.env.LINT_DESIGN_SKIP_BUILD !== '1' || !existsSync(path.join(WEB, 'dist', 'index.html'))) {
+  const build = spawnSync(`${NPX} vite build`, { cwd: WEB, stdio: 'inherit', shell: true });
+  if (build.status !== 0) fail('the web build failed');
+}
+
+// Playwright's headless shell is the browser: the full chrome.exe of the same revision fails to start on
+// some Windows installs (a side-by-side configuration error), the shell always does.
+function headlessShell(full) {
+  const browsers = path.dirname(path.dirname(path.dirname(full)));
+  const rev = path.basename(path.dirname(path.dirname(full))).replace(/^chromium-/, '');
+  const dir = path.join(browsers, `chromium_headless_shell-${rev}`);
+  if (!existsSync(dir)) return null;
+  const hit = readdirSync(dir, { recursive: true, withFileTypes: true }).find(
+    (e) => e.isFile() && /^chrome-headless-shell(\.exe)?$/.test(e.name),
+  );
+  return hit ? path.join(hit.parentPath ?? hit.path, hit.name) : null;
+}
+const full = chromium.executablePath();
+const chrome = process.env.CHROME_PATH ?? headlessShell(full) ?? full;
+if (!existsSync(chrome)) fail(`no Chromium at ${chrome}; run: npx playwright install chromium`);
+
+const preview = spawn(`${NPX} vite preview --port ${PORT} --strictPort`, {
+  cwd: WEB,
+  stdio: ['ignore', 'pipe', 'pipe'],
+  shell: true,
+});
+let previewLog = '';
+preview.stdout.on('data', (d) => (previewLog += d));
+preview.stderr.on('data', (d) => (previewLog += d));
+
+const stopPreview = () => {
+  if (preview.exitCode !== null) return;
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(preview.pid), '/T', '/F'], { stdio: 'ignore' });
+  else preview.kill('SIGTERM');
+};
+process.on('exit', stopPreview);
+
+async function waitForServer(url, ms) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch {}
+    if (preview.exitCode !== null) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  stopPreview();
+  fail(`the preview server did not answer on ${url}\n${previewLog}`);
+}
+await waitForServer(URL_, 20_000);
+
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const run = spawnSync(process.execPath, args, {
+  cwd: ROOT,
+  encoding: 'utf8',
+  env: { ...process.env, CHROME_PATH: chrome },
+  maxBuffer: 64 * 1024 * 1024,
+});
+stopPreview();
+if (run.stderr) process.stderr.write(run.stderr);
+if (run.status !== 0) fail(`sloplint exited with ${run.status}\n${run.stdout}`);
+
+let report;
+try {
+  report = JSON.parse(run.stdout.slice(run.stdout.indexOf('{')));
+} catch {
+  fail(`could not read sloplint's JSON output\n${run.stdout}`);
+}
+
+const rel = (f) => (path.isAbsolute(f) ? path.relative(ROOT, f) : f);
+for (const f of report.findings ?? []) {
+  console.log(`  ${f.grade} ${f.gate} ${rel(f.file)}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ''}`);
+}
+const s = report.summary ?? {};
+console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web and ${URL_}`);
+if (typeof s.render === 'string' && s.render.startsWith('not run')) fail(`the render tier did not run: ${s.render}`);
+if ((s.fails ?? 0) > 0) fail('fix every FAIL before the step is marked done (design.md)');
+if ((s.reflex ?? 0) > 0) fail('fix or waive every REFLEX (a waiver line in apps/web/src/styles/app.css with a reason)');

@@ -20,7 +20,8 @@
     "test:unit": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test -c tests/e2e/playwright.config.ts",
-    "e2e:report": "playwright show-report playwright-report"
+    "e2e:report": "playwright show-report playwright-report",
+    "lint:design": "node scripts/lint-design.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -29,6 +30,7 @@
     "@types/node": "^26.6.6",
     "concurrently": "^9.1.2",
     "jsdom": "^31.0.1",
+    "puppeteer-core": "^25.18.1",
     "typescript": "^5.7.3",
     "vitest": "^3.2.7"
   }

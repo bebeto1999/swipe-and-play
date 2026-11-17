@@ -1,0 +1,92 @@
+/* Hallmark · shape: app screen · genre: playful · theme: Sticker (by request)
+ * nav: top bar, the wordmark alone · signature: the feed card (M1; until then the tagline on one pink fill) · states: offline-ready · sticker: sheet
+ * axes: light/display-heavy/chromatic-magenta · posture: full-palette · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P3 H4 E4 S3 R4 V3 · weakest: S, a shell with one fill could open any playful app; the feed card in M1 is what makes it this one, so nothing else was added */
+/* Hallmark · waive 26b · no button, link or input in the shell yet · the stage holds the tagline fill alone until the feed card and its Play control land in step 9, which brings all eight states */
+/* Hallmark · dismissed 23 · the one pink fill is Sticker's full-palette posture: the tagline set as the screen's lone figure, under 8% of a desktop fold and capped at phone size */
+@import url("./tokens.css");
+@import url("./base.css");
+
+/* The shell: a top bar and a stage. The feed replaces the stage's contents in M1 (steps 9 and 10). */
+.app {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: calc(var(--space-xs) + env(safe-area-inset-top, 0px)) var(--gutter) var(--space-xs);
+  border-bottom: var(--rule-bar) dashed var(--color-rule);
+  background: var(--color-paper);
+}
+
+.wordmark {
+  font-size: var(--text-xl);
+  line-height: 1;
+  max-width: none;
+}
+
+.stage {
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: var(--space-xl) var(--gutter) calc(var(--space-xl) + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-lg);
+}
+
+/* A raised surface: white die-cut on a hard offset shadow (never blurred). */
+.diecut {
+  border: 6px solid var(--color-white);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.fill {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.fill--tilt {
+  rotate: -2deg;
+  margin-inline: var(--space-xs);
+}
+
+.tagline {
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.02;
+  font-size: var(--text-3xl);
+  max-width: 11ch;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+/* Lime marks a state. Sofia 700 a step smaller, sentence case, untracked. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: var(--space-2xs) var(--space-sm);
+  line-height: 1.3;
+  border: 4px solid var(--color-white);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-press);
+  background: var(--color-accent-2);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* Pink stays under a twelfth of any viewport: the fill does not grow past the phone size on wider screens. */
+@media (min-width: 40rem) {
+  .fill--tilt { margin-inline: var(--space-md); }
+}

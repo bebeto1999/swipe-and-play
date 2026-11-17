@@ -1,0 +1,26 @@
+[
+ {
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "sticker",
+  "axes": "light/display-heavy/chromatic-magenta",
+  "hero": "none",
+  "nav": "top bar, wordmark alone",
+  "footer": "none",
+  "imagery": "none",
+  "photos": [],
+  "entry": "tagline fill",
+  "fingerprint": "swipe-and-play-shell",
+  "sections": [
+   "topbar",
+   "stage"
+  ],
+  "signature": "the feed card (M1); tagline fill until then",
+  "waived": [
+   "26b"
+  ],
+  "prompt": "Swipe And Play app shell in the locked Sticker theme (design.md, step 3)",
+  "date": "2026-11-17",
+  "mode": "build"
+ }
+]

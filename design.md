@@ -1,0 +1,44 @@
+# Design: Swipe And Play
+
+The locked system. Every Hallmark run reads this first and pages share it. Change it on purpose; the file is the rule.
+Locked 2026-11-17 in build step 3 (`hlmrk01`). Scope: HTML pages and app chrome (the feed shell, the creator editor, the landing page). Game canvases and template art are the engine's own and never read this file.
+
+## System
+- Genre: playful
+- Shape of the first page: app screen (the feed shell: a top bar, one full-screen card at a time)
+- Theme: Sticker (`references/themes/sticker.md`), colourway `sheet`. Squeeze was the fallback and was not needed.
+- Axes: light/display-heavy/chromatic-magenta · posture: full-palette
+
+## Tokens
+`apps/web/src/styles/tokens.css` is the source of truth. The roles:
+```css
+:root {
+  --color-paper: oklch(95.7% 0.013 82);  --color-paper-2: oklch(92.8% 0.021 79);  --color-paper-3: oklch(99.4% 0.007 89);
+  --color-ink: oklch(21% 0.011 81);  --color-ink-2: oklch(30% 0.013 78);  --color-muted: oklch(50% 0.017 64);  --color-rule: oklch(89.7% 0.02 80);
+  --color-accent: oklch(56% 0.225 2);  --color-accent-ink: oklch(99.5% 0.003 82);  --color-focus: oklch(56% 0.225 2);
+  --color-accent-2: oklch(87.6% 0.179 119);  --color-white: oklch(99.5% 0.003 82);
+  --font-display: "Bowlby One SC", "Arial Black", sans-serif;  --font-body: "Sofia Sans", ui-sans-serif, system-ui, sans-serif;  --font-outlier: "Sofia Sans", ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 18px;  --radius-pill: 999px;  --rule-hair: 1px;  --shadow-card: 5px 6px 0 var(--color-ink);
+}
+```
+The spacing scale, the type scale (app ratio 1.2, no fluid heads), the easings and the durations are the scaffold's and live in `tokens.css`. Fonts are self-hosted from Fontsource (latin subsets) so the PWA keeps its faces offline.
+
+## Material
+- Warm off-white sheet, warm black ink. Pink is a fill that acts (primary, price, the one loud figure), lime is a fill that marks (tag, count, state), ink carries type. Never pink text on the paper.
+- Raised surfaces (cards, fills, tags, the primary control) wear a white die-cut border, 4 to 6px, on a hard offset shadow; no blur, no gradient behind type, no texture. A raised surface may tilt between -6 and 6 degrees, never all one way; tables and inputs stay square.
+- Display: Bowlby One SC 400 (capitals by design) for heads and the one figure a screen; never on labels, buttons or data. Body and everything else: Sofia Sans 400 / 600, labels 700 a step smaller, sentence case, untracked.
+- Dividers: a 2px dashed `--color-rule`. Bands: paper-2, ink with paper type, or one lime field; two a screen at most.
+
+## Controls
+- Primary: pink fill, white 5px ring, `--shadow-card` · pill · 40px in app chrome (52px on the landing page), 44px hit target. Press pushes it onto `--shadow-press`.
+- Secondary: ghost pill, inset 2px ink border · same radius and height. Chips: pills with a 2px inset rule, the chosen one ink-filled.
+- Inputs: 2px ink edge at `--radius-card`, focus by outline, 16px on phones.
+
+## Motion
+- Character: still. Hover lifts a clickable raised surface 2px and a degree; a press pushes it onto its shadow (`--dur-micro`, `--ease-out`). Nothing on scroll, no reveal on load; under reduced motion everything ends at once.
+
+## Checker
+`npm run lint:design` builds the web app, serves it and runs Hallmark's `sloplint --render --scope app --genre playful` over the sources and the live page; it fails on any FAIL. Every new screen runs it before its step is marked done. A REFLEX is waived with a reason in the stamp block of `apps/web/src/styles/app.css`.
+
+## Exports
+`tokens.css` in this project. Tailwind, DTCG or shadcn blocks are added here on request, per `export-formats.md`.

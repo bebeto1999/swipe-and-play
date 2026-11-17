@@ -17,3 +17,10 @@ supabase/.branches/
 dev-dist/
 dist-types/
 *.tsbuildinfo
+
+# Hallmark checker output (screenshots and before/after records)
+.hallmark/shots/
+.hallmark/before/
+.hallmark/before.json
+.hallmark/before.txt
+.hallmark/compare.html
