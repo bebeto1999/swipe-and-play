@@ -1,0 +1,3 @@
+/* The game origin's landing page. A file, not a <style> block, so the CSP keeps style-src to 'self'. */
+html, body { height: 100%; margin: 0; background: #000; color: #ddd; font: 14px system-ui, sans-serif; }
+main { height: 100%; display: grid; place-content: center; text-align: center; }

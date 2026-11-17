@@ -1,11 +1,11 @@
 /* Hallmark · shape: app screen · genre: playful · theme: Sticker (by request)
- * nav: top bar, the wordmark alone · signature: the feed card (M1; until then the tagline on one pink fill) · states: offline-ready · sticker: sheet
+ * nav: top bar, the wordmark alone · signature: the feed card (M1; until then the tagline on one pink fill) · states: offline-ready; host demo loading / ready / playing / paused / over / error · sticker: sheet
  * axes: light/display-heavy/chromatic-magenta · posture: full-palette · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P3 H4 E4 S3 R4 V3 · weakest: S, a shell with one fill could open any playful app; the feed card in M1 is what makes it this one, so nothing else was added */
-/* Hallmark · waive 26b · no button, link or input in the shell yet · the stage holds the tagline fill alone until the feed card and its Play control land in step 9, which brings all eight states */
 /* Hallmark · dismissed 23 · the one pink fill is Sticker's full-palette posture: the tagline set as the screen's lone figure, under 8% of a desktop fold and capped at phone size */
 @import url("./tokens.css");
 @import url("./base.css");
+@import url("./game-host.css");
 
 /* The shell: a top bar and a stage. The feed replaces the stage's contents in M1 (steps 9 and 10). */
 .app {

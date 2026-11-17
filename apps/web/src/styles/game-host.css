@@ -1,0 +1,172 @@
+/* The game host (one sandboxed iframe) and the host demo screen (`/?host=<catalog id>`, dev route
+   until the feed card lands in step 9). Tokens only; motion on transform and opacity only. */
+
+.game-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--color-ink);
+  overflow: hidden;
+}
+
+.game-host__frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--color-ink);
+}
+
+/* The demo screen: a title, the frame in a die-cut, a control bar, a state tag and the score. */
+.host-demo {
+  justify-self: stretch;
+  width: 100%;
+  display: grid;
+  gap: var(--space-md);
+}
+
+.host-demo__head {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.host-demo__meta {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.host-demo__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.host-demo__stage {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  max-height: 72dvh;
+  margin-inline: auto;
+  width: 100%;
+  overflow: hidden;
+  background: var(--color-ink);
+}
+
+.host-demo__cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: var(--space-xs);
+  padding: var(--space-lg);
+  text-align: center;
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  pointer-events: none;
+}
+
+.host-demo__cover--error {
+  background: var(--color-paper-2);
+}
+
+.host-demo__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.host-demo__score {
+  margin-inline-start: auto;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.host-demo__hint {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  max-width: 45ch;
+  margin-bottom: var(--space-3xl);
+}
+
+.host-demo__alert {
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-bar) solid var(--color-error);
+  border-radius: var(--radius-card);
+  color: var(--color-ink);
+}
+
+/* Controls (design.md): pills, 40px in app chrome with a 44px hit target.
+   Primary: pink fill, white 5px ring, hard shadow; a press pushes it onto its shadow.
+   Secondary: ghost pill with an inset 2px ink rule. Hover lifts a raised surface 2px and a degree. */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 var(--space-lg);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: translate var(--dur-micro) var(--ease-out), rotate var(--dur-micro) var(--ease-out);
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.btn--primary {
+  min-height: 44px;
+  padding: 0 var(--space-xl);
+  border: 5px solid var(--color-white);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: var(--shadow-card);
+}
+
+.btn--primary:hover:not(:disabled) {
+  translate: 0 -2px;
+  rotate: -1deg;
+}
+
+.btn--primary:active:not(:disabled) {
+  translate: 4px 5px;
+  rotate: 0deg;
+  box-shadow: var(--shadow-press);
+}
+
+.btn--ghost {
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.btn--ghost:active:not(:disabled) {
+  translate: 0 1px;
+  background: var(--color-paper-2);
+}
