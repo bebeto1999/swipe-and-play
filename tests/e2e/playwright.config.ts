@@ -1,0 +1,44 @@
+import path from 'node:path';
+import { defineConfig, devices } from '@playwright/test';
+
+// End-to-end tests run on a phone viewport (Pixel 7, touch on) against the two dev origins.
+// `npm run e2e` starts both servers itself; a server already running on its port is reused.
+const ROOT = path.resolve(__dirname, '../..');
+export const WEB_ORIGIN = 'http://localhost:5173';
+export const GAMES_ORIGIN = 'http://localhost:5174';
+
+export default defineConfig({
+  testDir: __dirname,
+  testMatch: /.*\.spec\.ts$/,
+  timeout: 30_000,
+  expect: { timeout: 5_000 },
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 2 : undefined,
+  reporter: [['list'], ['html', { open: 'never', outputFolder: path.join(ROOT, 'playwright-report') }]],
+  outputDir: path.join(ROOT, 'test-results'),
+  use: {
+    baseURL: WEB_ORIGIN,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: 'off',
+  },
+  projects: [{ name: 'phone', use: { ...devices['Pixel 7'] } }],
+  webServer: [
+    {
+      command: 'npm run dev -w @sap/web',
+      url: WEB_ORIGIN,
+      cwd: ROOT,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: 'npm run dev -w @sap/games',
+      url: GAMES_ORIGIN,
+      cwd: ROOT,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
+});

@@ -1,0 +1,63 @@
+import { expect, test } from '@playwright/test';
+import { swipe } from './helpers/gestures';
+import { GAMES_ORIGIN } from './playwright.config';
+
+// Smoke: the two origins answer on a phone, the PWA pieces are wired, and the touch helper works.
+// Feed, cards and games get their own specs from step 6 on.
+
+test('the feed shell loads on a phone', async ({ page }) => {
+  const started = Date.now();
+  await page.goto('/');
+  await expect(page.getByTestId('shell')).toBeVisible();
+  await expect(page).toHaveTitle(/Swipe And Play/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Swipe And Play');
+  test.info().annotations.push({ type: 'time-to-shell-ms', description: String(Date.now() - started) });
+});
+
+test('the web manifest is served and a service worker takes over', async ({ page, request }) => {
+  await page.goto('/');
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  expect(href, 'index.html links a manifest').toBeTruthy();
+  const manifest = await request.get(new URL(href ?? '', page.url()).toString());
+  expect(manifest.ok()).toBe(true);
+  const body = (await manifest.json()) as { name?: string; display?: string; icons?: unknown[] };
+  expect(body.name).toBe('Swipe And Play');
+  expect(body.display).toBe('standalone');
+  expect(body.icons?.length ?? 0).toBeGreaterThan(0);
+
+  const state = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return 'unsupported';
+    const ready = navigator.serviceWorker.ready.then((reg) => (reg.active ? 'active' : 'registered'));
+    const late = new Promise<string>((resolve) => setTimeout(() => resolve('timeout'), 15_000));
+    return Promise.race([ready, late]);
+  });
+  expect(state).toBe('active');
+});
+
+test('the game origin answers and is not the feed origin', async ({ page, baseURL }) => {
+  const response = await page.goto(GAMES_ORIGIN);
+  expect(response?.ok()).toBe(true);
+  await expect(page.getByText('game origin')).toBeVisible();
+  expect(new URL(page.url()).origin).not.toBe(new URL(baseURL ?? '').origin);
+});
+
+test('a vertical finger swipe reaches the page as touch events', async ({ page }) => {
+  await page.goto('/');
+  const seen = page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const types: string[] = [];
+        const onTouch = (event: Event) => {
+          types.push(event.type);
+          if (event.type === 'touchend') resolve(types);
+        };
+        for (const type of ['touchstart', 'touchmove', 'touchend']) {
+          window.addEventListener(type, onTouch, { passive: true });
+        }
+        setTimeout(() => resolve(types), 5_000);
+      }),
+  );
+  await swipe(page, 'up');
+  expect(await seen).toEqual(expect.arrayContaining(['touchstart', 'touchmove', 'touchend']));
+  await expect(page.getByTestId('shell')).toBeVisible();
+});
