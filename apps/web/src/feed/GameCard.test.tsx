@@ -154,6 +154,30 @@ describe('GameCard: the game behind it', () => {
     expect(card.classList.contains('card--error')).toBe(true);
   });
 
+  it('forgets its run when it leaves the screen and comes back in preview with a fresh host', () => {
+    const { card, ready, fromGame, phase, rerender } = mount();
+    ready();
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    fromGame({ type: 'sap:over', score: 3, seconds: 1 });
+    expect(phase()).toBe('over');
+
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} active={false} />);
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(phase()).toBe('preview');
+    expect(within(card).queryByTestId('over')).toBeNull();
+    expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
+
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} active />);
+    expect(phase()).toBe('loading'); // not the stale result, not a game already in play mode
+    const win = document.querySelector('iframe')?.contentWindow;
+    if (!win) throw new Error('no new frame');
+    const posted: unknown[] = [];
+    vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
+    act(() => void window.dispatchEvent(new MessageEvent('message', { data: { type: 'sap:ready', needsVerticalInput: false }, origin: GAMES, source: win })));
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
+    expect(phase()).toBe('preview');
+  });
+
   it('plays a play wish made while loading as soon as the game is ready', () => {
     const { card, posted, ready, phase } = mount();
     act(() => within(card).getByRole('button', { name: 'Play' }).click());

@@ -4,13 +4,13 @@ import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
 
-// The full-screen game card on `/`, on a phone: one card fills the viewport under the top bar with
-// no page scroll either way, the game runs behind it in preview, the single Play pill is in the
-// thumb zone and 48px or taller, a finger tap on it switches the embedded game to play mode in
-// place (the chrome fades and goes inert), the result comes back when the game ends on its own
-// (tap-timing loses its lives without input: nothing here asserts "still playing" in play mode),
-// Enter on the focused Play plays and focus is visible, and a vertical swipe over the card is left
-// to the browser (the input rule).
+// The full-screen game card on `/`, on a phone: the active card of the feed (feed.spec has the
+// paging) fills the viewport under the top bar with no page scroll either way, the game runs behind
+// it in preview, the single Play pill is in the thumb zone and 48px or taller, a finger tap on it
+// switches the embedded game to play mode in place (the chrome fades and goes inert), the result
+// comes back when the game ends on its own (tap-timing loses its lives without input: nothing here
+// asserts "still playing" in play mode), Enter on the focused Play plays and focus is visible, and a
+// vertical swipe over the card is left to the browser (the input rule).
 
 type CardSeen = { type: string; [key: string]: unknown };
 type CardTouch = { type: string; defaultPrevented: boolean };
@@ -57,6 +57,8 @@ async function record(page: Page) {
 
 const messagesOf = (where: Page | Frame) => where.evaluate(() => window.__cardMessages);
 const gameFrame = (page: Page) => page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`));
+/** The card on screen: the feed keeps a window of cards in the DOM, one of them active. */
+const activeCard = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
 
 async function centreOf(page: Page, selector: string) {
   const box = await page.locator(selector).boundingBox();
@@ -75,7 +77,7 @@ async function previewing(page: Page) {
 
 test('one card fills the phone screen under the top bar: the first game behind it, Play in the thumb zone', async ({ page }) => {
   await page.goto('/');
-  const card = page.getByTestId('game-card');
+  const card = activeCard(page);
   await expect(card).toBeVisible();
   await expect(card).toHaveCount(1);
   const viewport = page.viewportSize();
@@ -109,7 +111,15 @@ test('one card fills the phone screen under the top bar: the first game behind i
   expect(pbox.width).toBeGreaterThanOrEqual(48);
   expect(pbox.y).toBeGreaterThanOrEqual(viewport.height * 0.6);
   expect(pbox.y + pbox.height).toBeLessThanOrEqual(viewport.height);
-  await expect(page.locator('.btn--primary')).toHaveCount(1);
+  await expect(card.locator('.btn--primary')).toHaveCount(1);
+  // The one pink fill on screen: the other cards' pills sit off-screen in inert snap stops.
+  const pinkOnScreen = await page.evaluate(() =>
+    [...document.querySelectorAll('.btn--primary')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+    }).length,
+  );
+  expect(pinkOnScreen).toBe(1);
 
   // The rail: four labelled placeholders, present and focusable.
   const rail = card.getByRole('list', { name: 'Actions' });
@@ -128,11 +138,11 @@ test('one card fills the phone screen under the top bar: the first game behind i
 test('a finger tap on Play plays the game in place; the chrome fades; the result comes back when the game ends', async ({ page }) => {
   await record(page);
   await page.goto('/?debug=1');
-  const card = page.getByTestId('game-card');
+  const card = activeCard(page);
   const frame = await previewing(page);
   expect((await messagesOf(page)).filter((m) => m.type === 'sap:score' || m.type === 'sap:over')).toHaveLength(0);
 
-  await tap(page, await centreOf(page, '.card__play'));
+  await tap(page, await centreOf(page, '[data-active="true"] .card__play'));
   await expect(card).toHaveAttribute('data-phase', 'playing');
   await expect.poll(() => messagesOf(frame)).toContainEqual(expect.objectContaining({ type: 'sap:mode', mode: 'play' }));
   await expect.poll(() => frame.evaluate(() => window.__cardStates)).toContain('playing');
@@ -149,7 +159,7 @@ test('a finger tap on Play plays the game in place; the chrome fades; the result
   expect(reported).toMatchObject({ score: expect.any(Number), seconds: expect.any(Number) });
   await expect(over).toContainText(`${String(reported?.score)} points in ${String(reported?.seconds)} s`);
   await expect(chrome).not.toHaveAttribute('inert', '');
-  await expect(over.getByRole('button', { name: 'Next' })).toHaveAttribute('aria-disabled', 'true');
+  await expect(over.getByRole('button', { name: 'Next' })).not.toHaveAttribute('aria-disabled', 'true'); // live since the feed (feed.spec pages with it)
   await expect(card.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0);
 
   // Play again restarts through the bridge.
@@ -189,23 +199,25 @@ test('Enter on the focused Play plays; Play and the rail show their focus', asyn
   expect((await focused())?.text).toBe('Play');
   await page.keyboard.press('Enter');
   await expect.poll(() => messagesOf(frame)).toContainEqual(expect.objectContaining({ type: 'sap:mode', mode: 'play' }));
-  await expect(page.getByTestId('game-card')).toHaveAttribute('data-phase', 'playing');
+  await expect(activeCard(page)).toHaveAttribute('data-phase', 'playing');
 });
 
 test('a vertical swipe over the card is left to the browser and tells the game nothing', async ({ page }) => {
   await record(page);
   await page.goto('/?debug=1');
   const frame = await previewing(page);
-  const box = await page.getByTestId('game-card').boundingBox();
+  const box = await activeCard(page).boundingBox();
   if (!box) throw new Error('the card has no box');
+  // Swipes down at the first card: the feed has nowhere to go, so the card and its frame stay to be
+  // read (a swipe up pages on; feed.spec proves that one, unprevented too).
   const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * 0.4) };
-  await swipe(page, 'up', { from });
   await swipe(page, 'down', { from });
+  await swipe(page, 'down', { from, durationMs: 500 });
 
   const touches = [...(await page.evaluate(() => window.__cardTouches)), ...(await frame.evaluate(() => window.__cardTouches))];
   expect(touches.filter((t) => t.type === 'touchstart').length, 'the swipes landed').toBeGreaterThanOrEqual(2);
   expect(touches.every((t) => !t.defaultPrevented), 'no touch event was prevented').toBe(true);
   expect(await frame.evaluate(() => window.__sapInputs ?? [])).toEqual([]);
   await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing'); // preview keeps playing
-  await expect(page.getByTestId('game-card')).toHaveAttribute('data-phase', 'preview');
+  await expect(activeCard(page)).toHaveAttribute('data-phase', 'preview');
 });

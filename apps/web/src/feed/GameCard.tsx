@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentType } from 'react';
 import type { Mode } from '@sap/engine/bridge';
 import { absoluteGameUrl, type CatalogEntry } from '../catalog/catalog';
 import { GameHost, type GameHostError, type GameHostHandle, type GameHostState, type GameOverResult } from '../game/GameHost';
@@ -12,8 +12,10 @@ import { FlagIcon, HeartIcon, SaveIcon, ShareIcon } from './icons';
  * and 32: focusable, labelled, `aria-disabled`). While playing the chrome fades out of the way and
  * is `inert`; when the game ends the result comes back as a paper sticker with Play again and Next.
  *
- * Only the active card runs a game: `active={false}` mounts no GameHost (the feed in step 10 stacks
- * cards and keeps one active). The loading and error covers belong to the card, not to GameHost.
+ * Only the active card runs a game: `active={false}` mounts no GameHost (the feed stacks cards and
+ * keeps one active). A card that leaves the screen forgets its run and comes back in preview (step 13
+ * will keep the host alive a few seconds after leaving so a quick swipe back resumes). The loading
+ * and error covers belong to the card, not to GameHost.
  */
 export type CardPhase = 'loading' | 'preview' | 'playing' | 'over' | 'error';
 
@@ -71,9 +73,20 @@ export function GameCard({ entry, active = true, debug = false, gamesOrigin, onN
   const phase = phaseOf(active, mode, hostState);
   const hidden = phase === 'playing';
 
+  // Leaving the screen kills the game (GameHost unmounts with `active`); the card starts over in
+  // preview when it is back, with the Play pill and no stale result.
+  useEffect(() => {
+    if (active) return;
+    setMode('preview');
+    setHostState('loading');
+    setScore(null);
+    setResult(null);
+    setError(null);
+  }, [active]);
+
   // Play and Play again: the first tap switches the preview to a real run (`sap:mode play` goes out
-  // through GameHost); later taps restart the run (`sap:restart`). An inactive card remembers the
-  // wish: when it becomes active its host starts in play mode.
+  // through GameHost); later taps restart the run (`sap:restart`). A tap while the game still loads
+  // is kept as a wish: GameHost sends `play` on ready.
   const play = () => {
     setResult(null);
     setScore(0);

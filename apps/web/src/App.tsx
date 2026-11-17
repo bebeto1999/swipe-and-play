@@ -1,12 +1,12 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { APP_NAME } from '@sap/shared';
-import { FirstCard } from './feed/FirstCard';
+import { Feed } from './feed/Feed';
 import { HostDemo } from './game/HostDemo';
 
 // The app shell in the locked Sticker theme (design.md): a top bar with the wordmark and a stage.
-// The stage holds one full-screen game card (the first catalog game until the swipe feed pages
-// through the rest in step 10). `/?host=<catalog id>` keeps the game host demo (a dev route) on a
-// scrolling stage; `/?debug=1` adds the player's input log to the card's game for the e2e proofs.
+// On `/` the stage is the feed, a vertical snap scroller of full-screen game cards over the catalog
+// (`/?g=<id>` opens on a game; `/?debug=1` adds the player's input log to the games for the e2e
+// proofs). `/?host=<catalog id>` keeps the game host demo (a dev route) on a scrolling stage.
 export function App() {
   const { offlineReady } = useRegisterSW();
   const search = window.location.search;
@@ -24,7 +24,7 @@ export function App() {
           </p>
         ) : null}
       </header>
-      <main className={hostDemo ? 'stage' : 'stage stage--feed'}>{hostDemo ? <HostDemo search={search} /> : <FirstCard debug={debug} />}</main>
+      <main className={hostDemo ? 'stage' : 'stage stage--feed'}>{hostDemo ? <HostDemo search={search} /> : <Feed debug={debug} />}</main>
     </div>
   );
 }

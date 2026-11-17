@@ -6,14 +6,14 @@ import { expect, test } from '@playwright/test';
 test('the shell wears the locked theme on a phone', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByTestId('game-card')).toBeVisible();
+  await expect(page.locator('[data-testid="game-card"][data-active="true"]')).toBeVisible();
   // Load both faces explicitly: a face nobody has drawn yet (Sofia, before the first body text) stays unloaded.
   await page.evaluate(() => Promise.all([document.fonts.ready, document.fonts.load('16px "Bowlby One SC"'), document.fonts.load('16px "Sofia Sans"')]));
 
   const probe = await page.evaluate(() => {
     const root = getComputedStyle(document.documentElement);
     const h1 = document.querySelector('h1');
-    const title = document.querySelector('.card__title');
+    const title = document.querySelector('[data-active="true"] .card__title');
     const want = document.createElement('div');
     want.style.background = 'var(--color-paper)';
     want.style.color = 'var(--color-ink)';
@@ -52,8 +52,8 @@ test('the shell wears the locked theme on a phone', async ({ page }) => {
 
 test('the tilted card panel stays inside the phone screen', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('game-card')).toBeVisible();
-  const box = await page.locator('.card__panel').boundingBox();
+  await expect(page.locator('[data-testid="game-card"][data-active="true"]')).toBeVisible();
+  const box = await page.locator('[data-active="true"] .card__panel').boundingBox();
   const width = page.viewportSize()?.width ?? 0;
   expect(box).not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(0);

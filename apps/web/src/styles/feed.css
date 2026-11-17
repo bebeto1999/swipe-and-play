@@ -1,9 +1,10 @@
-/* The feed card (step 9): one game per screen. The game runs full-bleed behind the card's chrome:
-   a tilted paper panel (title, byline, tags), one pink Play pill at the bottom and a rail of white
-   side-action stickers. While playing, the chrome fades out of the way on opacity alone (reduced
-   motion ends it at once, base.css); the result comes back as a paper sticker. Tokens only. */
+/* The feed (step 10) and its card (step 9): one game per screen. The stage holds a vertical snap
+   scroller of cards; the game runs full-bleed behind each card's chrome: a tilted paper panel
+   (title, byline, tags), one pink Play pill at the bottom and a rail of white side-action stickers.
+   While playing, the chrome fades out of the way on opacity alone (reduced motion ends it at once,
+   base.css); the result comes back as a paper sticker. Tokens only. */
 
-/* The shell in feed form: exactly one screen tall, the stage is the card's frame. Compound
+/* The shell in feed form: exactly one screen tall, the stage is the scroller's frame. Compound
    selectors: app.css declares .app and .stage after its imports, so a bare modifier would lose. */
 .app.app--feed {
   height: 100dvh;
@@ -26,6 +27,67 @@
   padding: var(--space-md) var(--gutter);
   color: var(--color-muted);
   text-align: center;
+}
+
+/* The scroller: the browser's own vertical scroll (touch, wheel, keys), snapping one card per
+   screen and never skipping one; nothing in the app listens to touch. Overscroll stays inside it
+   (no pull-to-refresh under a game), the scrollbar is hidden like a feed's, keyboard moves are
+   smooth (reduced motion: at once, base.css). */
+.feed {
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: clip;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+/* One item is one screen: a snap stop the scroller's full height, the card centred in it. */
+.feed__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* The closing card after the last game: a paper sticker on the ink, the one control a ghost pill. */
+.card--end {
+  display: grid;
+  place-content: center;
+  padding: var(--space-lg);
+}
+
+.feed__end {
+  display: grid;
+  gap: var(--space-sm);
+  max-width: 24rem;
+  padding: var(--space-lg);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  rotate: -1.5deg;
+}
+
+.feed__end-title {
+  max-width: none;
+  font-size: var(--text-2xl);
+  line-height: 1.05;
+}
+
+.feed__end-line {
+  max-width: 32ch;
+  color: var(--color-ink-2);
+}
+
+.feed__end .btn {
+  justify-self: start;
+  min-height: 48px;
 }
 
 /* The card: a phone-shaped column, full width on a phone, capped and centred on wider screens. */

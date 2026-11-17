@@ -1,0 +1,276 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { swipe, tap } from './helpers/gestures';
+import { GAMES_ORIGIN } from './playwright.config';
+
+// The vertical swipe feed on a phone: `/` is a snap scroller of full-screen cards over the catalog,
+// one card per screen, the first game active. A finger swipe up (over the game, the way a thumb
+// does it) moves to the second card: its title is the active one, the URL names it, the first
+// card's game frame is gone and the second's runs. A swipe down comes back. The keyboard pages too.
+// Swiping through every game reaches the closing card, where nothing runs. A swipe is never
+// prevented, over the game or over the chrome, and nothing overflows sideways at 375 px. Nothing
+// here asserts "still playing" in play mode: the games end on their own.
+
+type FeedTouch = { type: string; defaultPrevented: boolean };
+declare global {
+  interface Window {
+    __feedTouches: FeedTouch[];
+  }
+}
+
+const READY_BUDGET_MS = 10_000;
+const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
+const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string }[] }).games;
+if (games.length < 4) throw new Error('the feed proofs need at least four catalog games');
+const game = (i: number) => {
+  const entry = games[i];
+  if (!entry) throw new Error(`no catalog game at ${i}`);
+  return entry;
+};
+const jsonOf = (i: number) => encodeURIComponent(`/catalog/${game(i).id}.json`);
+
+const active = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
+const activeTitle = (page: Page) => active(page).getByRole('heading', { level: 2 });
+const gameParam = (page: Page) => new URL(page.url()).searchParams.get('g');
+const playFrames = (page: Page) => page.frames().filter((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`));
+/** Where the scroller sits, in items (1 = the second card exactly). */
+const position = (page: Page) => page.getByTestId('feed').evaluate((el) => Math.round((el.scrollTop / el.clientHeight) * 100) / 100);
+
+async function recordTouches(page: Page) {
+  await page.addInitScript(() => {
+    window.__feedTouches = [];
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+      window.addEventListener(type, (event) => window.__feedTouches.push({ type: event.type, defaultPrevented: event.defaultPrevented }), { passive: true });
+    }
+  });
+}
+
+/** A thumb swipe over the feed (its middle is the active game's frame), far enough past the snap's halfway mark. */
+async function swipeFeed(page: Page, direction: 'up' | 'down') {
+  const box = await page.getByTestId('feed').boundingBox();
+  if (!box) throw new Error('the feed has no box');
+  const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * (direction === 'up' ? 0.65 : 0.2)) };
+  await swipe(page, direction, { from, distance: Math.round(box.height * 0.6), steps: 16, durationMs: 240 });
+}
+
+test('/ is a snap feed of full-screen cards over the catalog, the first game active, one game running', async ({ page }) => {
+  await page.goto('/');
+  const feed = page.getByTestId('feed');
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect(active(page)).toHaveCount(1);
+  await expect(feed.locator(':scope > li')).toHaveCount(games.length + 1); // every game and the closing card
+  const cards = await page.getByTestId('game-card').count();
+  expect(cards, 'a window of about ten cards in the DOM').toBeGreaterThanOrEqual(Math.min(games.length, 9));
+  expect(cards).toBeLessThanOrEqual(10);
+  await expect(page.locator('iframe')).toHaveCount(1);
+  await expect.poll(() => gameParam(page)).toBe(game(0).id);
+  await expect(feed.locator(':scope > li[inert]')).toHaveCount(games.length);
+  await expect(feed.locator(':scope > li[aria-current="true"]')).toHaveAttribute('aria-label', game(0).title);
+  await expect(page.getByTestId('feed-live')).toHaveText(`${game(0).title}, 1 of ${games.length}`);
+
+  const metrics = await feed.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      snap: style.scrollSnapType,
+      overflowY: style.overflowY,
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      items: [...el.children].map((li) => Math.round(li.getBoundingClientRect().height)),
+      docScroll: document.documentElement.scrollHeight <= window.innerHeight,
+    };
+  });
+  expect(metrics.snap).toMatch(/^y mandatory/);
+  expect(metrics.overflowY).toBe('auto');
+  expect(metrics.scrollWidth, 'no horizontal scroll in the feed').toBeLessThanOrEqual(metrics.clientWidth);
+  expect(metrics.scrollHeight).toBeGreaterThanOrEqual(metrics.clientHeight * (games.length + 1) - 2);
+  for (const height of metrics.items) expect(Math.abs(height - metrics.clientHeight), 'one card per screen').toBeLessThanOrEqual(1);
+  expect(metrics.docScroll, 'the document itself does not scroll').toBe(true);
+  await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+});
+
+test('a finger swipe up moves to the second card, whose game is the one running; a swipe down comes back', async ({ page }) => {
+  await page.goto('/?debug=1');
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  const firstFrame = playFrames(page)[0];
+  expect(firstFrame?.url()).toContain(jsonOf(0));
+
+  await swipeFeed(page, 'up');
+  await expect(activeTitle(page)).toHaveText(game(1).title);
+  await expect(active(page)).toHaveCount(1);
+  await expect.poll(() => gameParam(page)).toBe(game(1).id);
+  await expect(page.locator('iframe'), 'exactly one game frame at a time').toHaveCount(1);
+  await expect.poll(() => playFrames(page).map((f) => f.url())).toEqual([expect.stringContaining(jsonOf(1))]);
+  expect(firstFrame?.isDetached(), 'the first card’s host is unmounted').toBe(true);
+  await expect.poll(() => position(page)).toBe(1);
+  await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  await expect(active(page)).toHaveAttribute('data-phase', 'preview');
+  await expect(page.getByTestId('feed-live')).toHaveText(`${game(1).title}, 2 of ${games.length}`);
+
+  await swipeFeed(page, 'down');
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect.poll(() => gameParam(page)).toBe(game(0).id);
+  await expect.poll(() => position(page)).toBe(0);
+  await expect(page.locator('iframe')).toHaveCount(1);
+  await expect.poll(() => playFrames(page).map((f) => f.url())).toEqual([expect.stringContaining(jsonOf(0))]);
+  await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+});
+
+test('the keyboard pages: ArrowDown / j / PageDown on, ArrowUp / k back, Home first, End to the closing card; focus follows', async ({ page }) => {
+  await page.goto('/');
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+
+  await page.keyboard.press('ArrowDown');
+  await expect(activeTitle(page)).toHaveText(game(1).title);
+  await expect.poll(() => gameParam(page)).toBe(game(1).id);
+  await expect.poll(() => position(page)).toBe(1);
+  const focused = await page.evaluate(() => {
+    const el = document.activeElement;
+    return { text: el?.textContent?.trim(), active: el?.closest('[data-testid="game-card"]')?.getAttribute('data-active') };
+  });
+  expect(focused).toEqual({ text: 'Play', active: 'true' });
+
+  await page.keyboard.press('j');
+  await expect(activeTitle(page)).toHaveText(game(2).title);
+  await page.keyboard.press('k');
+  await expect(activeTitle(page)).toHaveText(game(1).title);
+  await page.keyboard.press('PageDown');
+  await expect(activeTitle(page)).toHaveText(game(2).title);
+  await page.keyboard.press('ArrowUp');
+  await expect(activeTitle(page)).toHaveText(game(1).title);
+  await page.keyboard.press('Home');
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect.poll(() => position(page)).toBe(0);
+
+  await page.keyboard.press('End');
+  const end = page.getByTestId('feed-end');
+  await expect(end.locator('..')).toHaveAttribute('data-active', 'true');
+  await expect(active(page)).toHaveCount(0);
+  await expect(page.locator('iframe'), 'no game runs on the closing card').toHaveCount(0);
+  await expect.poll(() => gameParam(page)).toBeNull();
+  await expect.poll(() => position(page)).toBe(games.length);
+  await expect(page.getByTestId('feed-live')).toHaveText(/played them all/);
+
+  await page.keyboard.press('Home');
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect(page.locator('iframe')).toHaveCount(1);
+});
+
+test('swiping through the whole catalog reaches the closing card; its button goes back to the first game', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  for (let i = 1; i < games.length; i += 1) {
+    await swipeFeed(page, 'up');
+    await expect(activeTitle(page)).toHaveText(game(i).title);
+    await expect(page.locator('iframe')).toHaveCount(1);
+    expect(await page.getByTestId('game-card').count()).toBeLessThanOrEqual(10);
+  }
+  await swipeFeed(page, 'up');
+  const end = page.getByTestId('feed-end');
+  await expect(end.locator('..')).toHaveAttribute('data-active', 'true');
+  await expect(end.getByRole('heading', { level: 2 })).toHaveText(/played them all/i);
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await expect.poll(() => gameParam(page)).toBeNull();
+  await expect.poll(() => position(page)).toBe(games.length);
+
+  // One more swipe up goes nowhere; the way back is the button (or a swipe down).
+  await swipeFeed(page, 'up');
+  await expect.poll(() => position(page)).toBe(games.length);
+  await end.getByRole('button', { name: 'Back to the first game' }).click();
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect.poll(() => gameParam(page)).toBe(game(0).id);
+  await expect.poll(() => position(page)).toBe(0);
+});
+
+test('/?g=<id> opens on that game, a reload returns to the card in view, and /?host= still works', async ({ page }) => {
+  await page.goto(`/?g=${game(2).id}`);
+  await expect(activeTitle(page)).toHaveText(game(2).title);
+  await expect.poll(() => position(page)).toBe(2);
+  await expect(page.locator('iframe')).toHaveCount(1);
+  await expect.poll(() => playFrames(page).map((f) => f.url())).toEqual([expect.stringContaining(jsonOf(2))]);
+
+  await page.keyboard.press('ArrowDown');
+  await expect(activeTitle(page)).toHaveText(game(3).title);
+  await expect.poll(() => gameParam(page)).toBe(game(3).id);
+  await page.reload();
+  await expect(activeTitle(page)).toHaveText(game(3).title);
+  await expect.poll(() => position(page)).toBe(3);
+
+  await page.goto('/?host=dune-dash');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Dune Dash');
+  await expect(page.getByTestId('game-card')).toHaveCount(0);
+  await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+});
+
+test('a swipe is never prevented, over the game or over the chrome, and nothing overflows sideways at 375 px', async ({ page }) => {
+  await recordTouches(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/?debug=1');
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  const frame = playFrames(page)[0];
+  if (!frame) throw new Error('the game frame is missing');
+  const feed = await page.getByTestId('feed').boundingBox();
+  if (!feed) throw new Error('the feed has no box');
+
+  // Over the game at the first card: a swipe down has nowhere to go. The touch reaches the game's
+  // document unprevented and the engine makes nothing of it (the input rule).
+  await swipe(page, 'down', { from: { x: Math.round(feed.x + feed.width / 2), y: Math.round(feed.y + feed.height * 0.4) } });
+  const frameTouches = await frame.evaluate(() => window.__feedTouches);
+  expect(frameTouches.filter((t) => t.type === 'touchstart').length, 'the swipe went over the game').toBeGreaterThanOrEqual(1);
+  expect(frameTouches.every((t) => !t.defaultPrevented), 'no touch event was prevented in the game').toBe(true);
+  expect(await frame.evaluate(() => window.__sapInputs ?? [])).toEqual([]);
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect.poll(() => position(page)).toBe(0);
+
+  // Over the chrome (the panel sticker, the feed's own document): a swipe up pages on, unprevented.
+  const panel = await page.locator('[data-active="true"] .card__panel').boundingBox();
+  if (!panel) throw new Error('the panel has no box');
+  await swipe(page, 'up', { from: { x: Math.round(panel.x + panel.width / 2), y: Math.round(panel.y + panel.height / 2) }, distance: Math.round(feed.height * 0.6), steps: 16, durationMs: 240 });
+  await expect(activeTitle(page)).toHaveText(game(1).title);
+  const pageTouches = await page.evaluate(() => window.__feedTouches);
+  expect(pageTouches.filter((t) => t.type === 'touchstart').length, 'the swipe went over the chrome').toBeGreaterThanOrEqual(1);
+  expect(pageTouches.every((t) => !t.defaultPrevented), 'no touch event was prevented in the feed').toBe(true);
+
+  const widths = await page.evaluate(() => {
+    const scroller = document.querySelector('[data-testid="feed"]');
+    if (!scroller) throw new Error('no feed');
+    return {
+      document: document.documentElement.scrollWidth,
+      inner: window.innerWidth,
+      feed: scroller.scrollWidth,
+      feedClient: scroller.clientWidth,
+      rights: [...document.querySelectorAll('[data-testid="game-card"], .card__panel, .card__rail, .card__play')].map((el) => Math.round(el.getBoundingClientRect().right)),
+    };
+  });
+  expect(widths.document, 'no horizontal overflow of the page').toBeLessThanOrEqual(widths.inner);
+  expect(widths.feed, 'no horizontal overflow of the feed').toBeLessThanOrEqual(widths.feedClient);
+  for (const right of widths.rights) expect(right).toBeLessThanOrEqual(375 + 1);
+});
+
+test('Next on the result sticker pages to the next card', async ({ page }) => {
+  await page.goto('/');
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  const play = await page.locator('[data-active="true"] .card__play').boundingBox();
+  if (!play) throw new Error('Play has no box');
+  await tap(page, { x: Math.round(play.x + play.width / 2), y: Math.round(play.y + play.height / 2) });
+  await expect(active(page)).toHaveAttribute('data-phase', 'playing');
+
+  // The first game (tap-timing) loses its lives on its own: the result sticker, Next now live.
+  const over = active(page).getByTestId('over');
+  await expect(over).toBeVisible({ timeout: 20_000 });
+  const next = over.getByRole('button', { name: 'Next' });
+  await expect(next).not.toHaveAttribute('aria-disabled', 'true');
+  await next.click();
+  await expect(activeTitle(page)).toHaveText(game(1).title);
+  await expect.poll(() => gameParam(page)).toBe(game(1).id);
+  await expect.poll(() => position(page)).toBe(1);
+  await expect(page.locator('iframe')).toHaveCount(1);
+  await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  await expect(active(page)).toHaveAttribute('data-phase', 'preview');
+});

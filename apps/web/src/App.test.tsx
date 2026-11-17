@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 describe('App shell', () => {
-  it('renders a top bar with the wordmark and a stage with the first catalog game as a full-screen card', async () => {
+  it('renders a top bar with the wordmark and a stage with the feed: the catalog as cards, the first one active', async () => {
     render(<App />);
     const shell = screen.getByTestId('shell');
     expect(shell.className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--feed']));
@@ -29,23 +29,33 @@ describe('App shell', () => {
     expect(within(topbar).getByRole('heading', { level: 1, name: APP_NAME })).toBeDefined();
     const stage = within(shell).getByRole('main');
     expect(stage.classList.contains('stage--feed')).toBe(true);
-    const card = await within(stage).findByTestId('game-card');
+    const feed = await within(stage).findByRole('list', { name: 'Games' });
+    expect(feed.querySelectorAll(':scope > li')).toHaveLength(3); // two games and the closing card
+    const cards = screen.getAllByTestId('game-card');
+    expect(cards).toHaveLength(2);
+    const active = document.querySelectorAll('[data-testid="game-card"][data-active="true"]');
+    expect(active).toHaveLength(1);
+    const card = active[0] as HTMLElement;
     expect(within(card).getByRole('heading', { level: 2, name: 'Neon Metronome' })).toBeDefined();
     expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
-    expect(screen.getAllByTestId('game-card')).toHaveLength(1);
-    expect(document.querySelector('iframe[sandbox]')).not.toBeNull();
+    expect(document.querySelectorAll('iframe[sandbox]')).toHaveLength(1);
+    expect(new URLSearchParams(window.location.search).get('g')).toBe('neon-metronome');
   });
 
-  it('sets the Play pill as the one pink fill of the screen (design.md: Sticker)', async () => {
+  it('sets the Play pill as the one pink fill of the screen (design.md: Sticker): the other cards are inert, off-screen', async () => {
     render(<App />);
-    await screen.findByTestId('game-card');
-    expect(document.querySelectorAll('.btn--primary, .fill')).toHaveLength(1);
+    await screen.findByTestId('feed');
+    expect(document.querySelectorAll('[data-active="true"] .btn--primary, .fill')).toHaveLength(1);
+    for (const pill of document.querySelectorAll('.btn--primary')) {
+      const item = pill.closest('li');
+      if (item?.getAttribute('data-active') !== 'true') expect(item?.hasAttribute('inert')).toBe(true);
+    }
     expect(document.querySelector('.tagline')).toBeNull();
   });
 
   it('does not claim offline readiness before the service worker reports it', async () => {
     render(<App />);
-    await screen.findByTestId('game-card');
+    await screen.findByTestId('feed');
     expect(screen.queryByText(/offline/i)).toBeNull();
     expect(screen.queryByRole('status')).toBeNull();
   });
@@ -67,10 +77,20 @@ describe('App shell', () => {
     expect(document.querySelector('iframe[sandbox]')).not.toBeNull();
   });
 
-  it('passes /?debug=1 to the card’s game', async () => {
+  it('passes /?debug=1 to the card’s game and keeps it in the URL beside the game id', async () => {
     window.history.replaceState({}, '', '/?debug=1');
     render(<App />);
-    await screen.findByTestId('game-card');
+    await screen.findByTestId('feed');
     expect(document.querySelector('iframe')?.getAttribute('src')).toContain('debug=1');
+    expect(window.location.search).toBe('?debug=1&g=neon-metronome');
+  });
+
+  it('opens on the game /?g=<id> names', async () => {
+    window.history.replaceState({}, '', '/?g=dune-dash');
+    render(<App />);
+    await screen.findByTestId('feed');
+    const active = document.querySelector('[data-testid="game-card"][data-active="true"]') as HTMLElement;
+    expect(within(active).getByRole('heading', { level: 2, name: 'Dune Dash' })).toBeDefined();
+    expect(document.querySelector('iframe')?.getAttribute('src')).toContain(encodeURIComponent('/catalog/dune-dash.json'));
   });
 });
