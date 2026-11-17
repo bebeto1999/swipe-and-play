@@ -21,7 +21,8 @@ Nothing is scaffolded yet. After step 1: `npm install`, `npm run dev` (web 5173,
 - Secrets only in `.env.local` (git-ignored) or Supabase secrets. Never on the board or in chat.
 
 ## Relay mechanics (this computer)
-- Scheduled task id `blueprint-build-swipe-and-play` (title "Blueprint build · Swipe And Play"). This app has no create_trigger/fire_trigger: fire the next chat with `mcp__scheduled-tasks__run_scheduled_task`, schedule a check-back with `mcp__scheduled-tasks__update_scheduled_task` + `fireAt`. Load them with ToolSearch `select:...`; ArtifactData with `select:ArtifactData`.
+- Scheduled task id `blueprint-build-swipe-and-play` (title "Blueprint build · Swipe And Play"). This app has no create_trigger/fire_trigger. Start the next chat (and any check-back) with `mcp__scheduled-tasks__update_scheduled_task`, taskId above, `fireAt` = now + 2 minutes (or the check-back time) as an ISO timestamp with `+00:00` (this PC runs on Greenwich time). `run_scheduled_task` is refused while your own run is in progress. Load tools with ToolSearch `select:ArtifactData,mcp__scheduled-tasks__update_scheduled_task,mcp__scheduled-tasks__list_scheduled_tasks`.
+- Never use AskUserQuestion in a relay chat; questions go on the board (`question` in the build record).
 - The relay runs only while the Claude desktop app is open on this computer.
 
 ## Decisions to keep
