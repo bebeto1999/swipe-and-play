@@ -17,6 +17,12 @@
   background: var(--color-ink);
 }
 
+/* Keyboard focus moving into the game shows on the frame's own edge. */
+.game-host__frame:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
 /* The demo screen: a title, the frame in a die-cut, a control bar, a state tag and the score. */
 .host-demo {
   justify-self: stretch;
@@ -115,6 +121,7 @@
   color: var(--color-ink);
   font-weight: 600;
   line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
@@ -136,6 +143,12 @@
 .btn:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+
+/* A placeholder that must stay focusable (the feed's Next until step 10) is disabled by aria. */
+.btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .btn--primary {

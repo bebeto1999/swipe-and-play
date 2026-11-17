@@ -1,13 +1,14 @@
 /* Hallmark · shape: app screen · genre: playful · theme: Sticker (by request)
- * nav: top bar, the wordmark alone · signature: the feed card (M1; until then the tagline on one pink fill) · states: offline-ready; host demo loading / ready / playing / paused / over / error · sticker: sheet
+ * nav: top bar, the wordmark alone (a lime tag when the app is ready offline) · signature: the game card, one per screen: the game runs full-bleed behind a tilted white sticker (title, byline, lime tags) and one pink Play pill at the bottom; a rail of white side-action stickers on the right · states: card loading / preview / playing (chrome fades, lime score) / over (result sticker) / error; offline-ready; host demo (dev route) · sticker: sheet
  * axes: light/display-heavy/chromatic-magenta · posture: full-palette · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P3 H4 E4 S3 R4 V3 · weakest: S, a shell with one fill could open any playful app; the feed card in M1 is what makes it this one, so nothing else was added */
-/* Hallmark · dismissed 23 · the one pink fill is Sticker's full-palette posture: the tagline set as the screen's lone figure, under 8% of a desktop fold and capped at phone size */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: V, the chrome must read over any game canvas: every piece of type sits on its own white sticker, never on the picture, and the pink pill keeps its white ring */
+/* Hallmark · dismissed 23 · the one pink fill is the Play pill, Sticker's full-palette posture: the screen's single action, the width of a phone and 56px tall, capped at phone width on wider screens, under 8% of any viewport; lime is the tag colour on small pills */
 @import url("./tokens.css");
 @import url("./base.css");
 @import url("./game-host.css");
+@import url("./feed.css");
 
-/* The shell: a top bar and a stage. The feed replaces the stage's contents in M1 (steps 9 and 10). */
+/* The shell: a top bar and a stage. The feed card fills the stage (feed.css); the dev route keeps a scrolling stage. */
 .app {
   min-height: 100dvh;
   display: grid;
@@ -16,7 +17,10 @@
 
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-sm);
   min-height: 56px;
   padding: calc(var(--space-xs) + env(safe-area-inset-top, 0px)) var(--gutter) var(--space-xs);
   border-bottom: var(--rule-bar) dashed var(--color-rule);
@@ -27,6 +31,7 @@
   font-size: var(--text-xl);
   line-height: 1;
   max-width: none;
+  white-space: nowrap;
 }
 
 .stage {
@@ -47,30 +52,7 @@
   box-shadow: var(--shadow-card);
 }
 
-.fill {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-}
-
-.fill--tilt {
-  rotate: -2deg;
-  margin-inline: var(--space-xs);
-}
-
-.tagline {
-  padding: var(--space-md) var(--space-lg) var(--space-lg);
-  font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  letter-spacing: var(--tracking-display);
-  line-height: 1.02;
-  font-size: var(--text-3xl);
-  max-width: 11ch;
-  overflow-wrap: break-word;
-  min-width: 0;
-  text-wrap: balance;
-}
-
-/* Lime marks a state. Sofia 700 a step smaller, sentence case, untracked. */
+/* Lime marks a state or a tag. Sofia 700 a step smaller, sentence case, untracked. */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -84,9 +66,5 @@
   color: var(--color-ink);
   font-size: var(--text-sm);
   font-weight: 700;
-}
-
-/* Pink stays under a twelfth of any viewport: the fill does not grow past the phone size on wider screens. */
-@media (min-width: 40rem) {
-  .fill--tilt { margin-inline: var(--space-md); }
+  white-space: nowrap;
 }

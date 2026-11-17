@@ -1,0 +1,278 @@
+/* The feed card (step 9): one game per screen. The game runs full-bleed behind the card's chrome:
+   a tilted paper panel (title, byline, tags), one pink Play pill at the bottom and a rail of white
+   side-action stickers. While playing, the chrome fades out of the way on opacity alone (reduced
+   motion ends it at once, base.css); the result comes back as a paper sticker. Tokens only. */
+
+/* The shell in feed form: exactly one screen tall, the stage is the card's frame. Compound
+   selectors: app.css declares .app and .stage after its imports, so a bare modifier would lose. */
+.app.app--feed {
+  height: 100dvh;
+  min-height: 0;
+}
+
+.stage.stage--feed {
+  min-height: 0;
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+  justify-items: stretch;
+  gap: 0;
+}
+
+.feed__note {
+  align-self: center;
+  justify-self: center;
+  padding: var(--space-md) var(--gutter);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+/* The card: a phone-shaped column, full width on a phone, capped and centred on wider screens. */
+.card {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  min-height: 0;
+  justify-self: center;
+  overflow: clip;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.card__screen {
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+/* Loading and error covers sit over the frame, under the chrome, on the same ink as the canvas. */
+.card__cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: var(--space-lg);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  pointer-events: none;
+}
+
+.card__note {
+  padding: var(--space-xs) var(--space-md);
+  border: 4px solid var(--color-white);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-press);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-weight: 600;
+  text-align: center;
+}
+
+.card__note--error {
+  color: var(--color-error);
+}
+
+/* The live score while playing: a lime tag top-right, clear of the canvas HUD (score top centre, lives top left). */
+.card__score {
+  position: absolute;
+  top: var(--space-md);
+  right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
+  min-width: 44px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The chrome: a grid over the game. Panel bottom-left, rail bottom-right, the Play row across.
+   Empty areas let touches through to the game; the pieces catch their own. */
+.card__chrome {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: var(--space-sm);
+  padding: var(--space-md) calc(var(--space-md) + env(safe-area-inset-right, 0px)) calc(var(--space-md) + env(safe-area-inset-bottom, 0px)) calc(var(--space-md) + env(safe-area-inset-left, 0px));
+  pointer-events: none;
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+
+.card__chrome > * {
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.card--playing .card__chrome {
+  opacity: 0;
+}
+
+/* The panel: a white sticker holding the facts, tilted a degree and a half. */
+.card__panel {
+  grid-area: 2 / 1 / 3 / 2;
+  align-self: end;
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  margin-inline: var(--space-2xs);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  rotate: -1.5deg;
+}
+
+.card__title {
+  max-width: none;
+  font-size: var(--text-2xl);
+  line-height: 1.05;
+}
+
+.card__by {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A chip that states (the length): a pill with the 2px inset rule, beside the lime tags that mark. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: var(--space-2xs) var(--space-sm);
+  line-height: 1.3;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* The rail: four white stickers, icon over label, 52px tall (design.md's ceiling), 60px wide. */
+.card__rail {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: end;
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rail__btn {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3xs);
+  width: 60px;
+  min-height: 52px;
+  padding: var(--space-3xs);
+  border: 4px solid var(--color-white);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-press);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.rail__btn:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.rail__btn:active:not(:disabled) {
+  translate: 1px 1px;
+  box-shadow: none;
+}
+
+/* The ring sits inside the white die-cut, so it reads on the sticker whatever the game behind. */
+.rail__btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.rail__btn:disabled,
+.rail__btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+/* The Play row: one pink pill the width of the card, the thumb's spot, 52px (design.md's landing size). */
+.card__actions {
+  grid-area: 3 / 1 / 4 / 3;
+  display: grid;
+}
+
+.card__play {
+  width: 100%;
+  min-height: 52px;
+  font-size: var(--text-lg);
+}
+
+/* Over the game the ring needs its own ground: a white halo under the pink outline. */
+.card__play:focus-visible {
+  outline-width: 3px;
+  box-shadow: 0 0 0 3px var(--color-white), var(--shadow-card);
+}
+
+/* The result: a paper sticker tilted the other way, the score as the screen's one figure. */
+.card__result {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  margin-inline: var(--space-2xs);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  rotate: 1deg;
+}
+
+.card__result-title {
+  max-width: none;
+  font-size: var(--text-lg);
+}
+
+.card__result-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  font-weight: 600;
+}
+
+.card__figure {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-display);
+  font-size: var(--text-3xl);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.card__result-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-sm);
+  margin-top: var(--space-2xs);
+}
+
+.card__result-actions .btn {
+  min-height: 48px;
+}
+
+/* Wider screens: the card keeps its phone shape, the title grows a step. */
+@media (min-width: 60rem) {
+  .card__title {
+    font-size: var(--text-3xl);
+  }
+}

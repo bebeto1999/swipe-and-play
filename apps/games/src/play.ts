@@ -21,7 +21,10 @@ const query = new URLSearchParams(location.search);
 const gameUrl = query.get('game');
 const autoMode = query.get('mode');
 const debug = query.get('debug') === '1';
-if (debug) window.__sapInputs = [];
+if (debug) {
+  window.__sapInputs = [];
+  document.body.dataset.debug = '1';
+}
 const canvas = document.querySelector<HTMLCanvasElement>('#stage');
 const status = document.querySelector<HTMLElement>('#status');
 const errorBox = document.querySelector<HTMLElement>('#error');

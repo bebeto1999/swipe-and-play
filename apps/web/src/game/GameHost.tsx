@@ -267,6 +267,9 @@ export function GameHost(props: GameHostProps) {
         allow={ENGINE_ALLOW}
         referrerPolicy="no-referrer"
         loading={loading}
+        // Out of the Tab order: the engine takes pointer and tilt input only, so a keyboard has
+        // nothing to do inside the frame, and a cross-origin frame shows no focus ring of its own.
+        tabIndex={-1}
       />
     </div>
   );

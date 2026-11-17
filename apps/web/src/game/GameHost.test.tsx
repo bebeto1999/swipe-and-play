@@ -54,6 +54,7 @@ describe('GameHost: the sandboxed frame', () => {
     expect(ENGINE_ALLOW).not.toMatch(/camera|microphone|payment|fullscreen|geolocation/);
     expect(iframe.getAttribute('referrerpolicy')).toBe('no-referrer');
     expect(iframe.getAttribute('loading')).toBe('eager');
+    expect(iframe.getAttribute('tabindex')).toBe('-1');
     expect(state()).toBe('loading');
     expect(document.querySelectorAll('iframe')).toHaveLength(1);
   });

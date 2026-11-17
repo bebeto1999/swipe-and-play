@@ -6,13 +6,14 @@ import { expect, test } from '@playwright/test';
 test('the shell wears the locked theme on a phone', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByTestId('game-card')).toBeVisible();
   // Load both faces explicitly: a face nobody has drawn yet (Sofia, before the first body text) stays unloaded.
   await page.evaluate(() => Promise.all([document.fonts.ready, document.fonts.load('16px "Bowlby One SC"'), document.fonts.load('16px "Sofia Sans"')]));
 
   const probe = await page.evaluate(() => {
     const root = getComputedStyle(document.documentElement);
     const h1 = document.querySelector('h1');
-    const tagline = document.querySelector('.tagline');
+    const title = document.querySelector('.card__title');
     const want = document.createElement('div');
     want.style.background = 'var(--color-paper)';
     want.style.color = 'var(--color-ink)';
@@ -27,7 +28,7 @@ test('the shell wears the locked theme on a phone', async ({ page }) => {
       bodyColor: getComputedStyle(document.body).color,
       wantColor: wantStyle.color,
       h1Font: h1 ? getComputedStyle(h1).fontFamily : '',
-      taglineFont: tagline ? getComputedStyle(tagline).fontFamily : '',
+      titleFont: title ? getComputedStyle(title).fontFamily : '',
       bowlby: loaded('Bowlby One SC'),
       sofia: loaded('Sofia Sans'),
       overflowX: root.overflowX,
@@ -42,16 +43,17 @@ test('the shell wears the locked theme on a phone', async ({ page }) => {
   expect(probe.bodyBg).toBe(probe.wantBg);
   expect(probe.bodyColor).toBe(probe.wantColor);
   expect(probe.h1Font).toMatch(/Bowlby One SC/);
-  expect(probe.taglineFont).toMatch(/Bowlby One SC/);
+  expect(probe.titleFont).toMatch(/Bowlby One SC/);
   expect(probe.bowlby, 'Bowlby One SC is self-hosted and loaded').toBe(true);
   expect(probe.sofia, 'Sofia Sans is self-hosted and loaded').toBe(true);
   expect(probe.overflowX).toBe('clip');
   expect(probe.scrollWidth).toBeLessThanOrEqual(probe.innerWidth);
 });
 
-test('the tilted fill stays inside the phone screen', async ({ page }) => {
+test('the tilted card panel stays inside the phone screen', async ({ page }) => {
   await page.goto('/');
-  const box = await page.locator('.tagline').boundingBox();
+  await expect(page.getByTestId('game-card')).toBeVisible();
+  const box = await page.locator('.card__panel').boundingBox();
   const width = page.viewportSize()?.width ?? 0;
   expect(box).not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(0);

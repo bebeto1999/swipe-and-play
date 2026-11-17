@@ -30,7 +30,7 @@ The spacing scale, the type scale (app ratio 1.2, no fluid heads), the easings a
 - Dividers: a 2px dashed `--color-rule`. Bands: paper-2, ink with paper type, or one lime field; two a screen at most.
 
 ## Controls
-- Primary: pink fill, white 5px ring, `--shadow-card` · pill · 40px in app chrome (52px on the landing page), 44px hit target. Press pushes it onto `--shadow-press`.
+- Primary: pink fill, white 5px ring, `--shadow-card` · pill · 40px in app chrome (52px on the landing page and for the feed card's Play pill, the screen's one action, the width of the card), 44px hit target. Press pushes it onto `--shadow-press`. Nothing taller than 52px (gate 39b).
 - Secondary: ghost pill, inset 2px ink border · same radius and height. Chips: pills with a 2px inset rule, the chosen one ink-filled.
 - Inputs: 2px ink edge at `--radius-card`, focus by outline, 16px on phones.
 
