@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { tap } from './helpers/gestures';
+import { handOrder } from './helpers/order';
 import { GUEST_KEY, WELCOME_KEY, skipWelcome } from './helpers/welcome';
 
 // Guest play before signup (step 15), on a phone. A first open shows the welcome: the tagline, one
@@ -60,6 +61,9 @@ async function expectAboveTheFold(page: Page) {
   expect(seen.scrollWidth, 'no horizontal overflow').toBeLessThanOrEqual(seen.width);
   expect(seen.words, 'about 80 words at most on the screen').toBeLessThanOrEqual(80);
 }
+
+// The catalog in hand order (step 17): the first card is the catalog's first (order.spec proves the shuffle).
+test.beforeEach(({ page }) => handOrder(page));
 
 test('a first open shows the welcome: the promise, Play as guest and Sign in above the fold at phone and desktop sizes, no game loading', async ({ page }) => {
   await page.goto('/');

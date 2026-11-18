@@ -1,0 +1,208 @@
+import type { FeedAlgo, FeedModeName, FeedOpeningName } from '@sap/shared';
+import type { CatalogEntry } from '../catalog/catalog';
+
+/**
+ * The feed's order, stage v0.1 of the recommendation feed (step 17, `vjnli5q`): no algorithm, the
+ * hand-made catalog shuffled with a seed, everything logged (`feed-order`, see `session.ts`). Pure
+ * and deterministic: the same games, seed and options give the same order on any device, so the
+ * server can recompute what a session saw from the logged seed (step 25 compares its scored feed
+ * against it).
+ *
+ * - The base is the catalog sorted by id (code units), never the order it arrived in: the order is a
+ *   function of the set of games, and applying it twice changes nothing.
+ * - New players get the variety opening: the first `OPENING_SIZE` cards round-robin over the
+ *   templates (in the order the shuffle meets them), so the first cards cover every template before
+ *   any repeats (all three of today's within the first three cards) and no two neighbours share
+ *   one; within a template the pick prefers a game not seen before, then one without handle mode (a
+ *   new player meets the swipe before its exception), then the fewest tags already shown.
+ * - The rest (everything for a returning player): the shuffle, with the games seen in an earlier
+ *   session moved after the unseen ones (never removed), each group spread so that no two
+ *   neighbours share a template wherever the games allow it (`spreadTemplates`).
+ * - A deep link's game goes first; the rest keep the order the seed gave them.
+ *
+ * Nothing here is personalised: the seen games move later on the device that saw them (a
+ * freshness rule, not a taste inferred), so this order is the feed's non-personalized mode
+ * (`NON_PERSONALIZED`); step 25 adds a `personalized` mode beside it and keeps this one available.
+ */
+export const SHUFFLE_ALGO = 'shuffle-v1' satisfies FeedAlgo;
+/** The catalog's hand order, unchanged: the deterministic switch (`?order=hand`) for the e2e and the design lint. */
+export const HAND_ALGO = 'hand' satisfies FeedAlgo;
+/** v0.1 personalises nothing; step 25 adds `'personalized'` beside it (the EU DSA and UK Children's Code want this one kept). */
+export const NON_PERSONALIZED = 'non-personalized' satisfies FeedModeName;
+/** How many cards the variety opening deals before the plain shuffle takes over. */
+export const OPENING_SIZE = 5;
+/** A player who has seen fewer catalog games than this (in earlier sessions) still gets the variety opening. */
+export const NEW_PLAYER_SEEN = 5;
+
+export type { FeedAlgo, FeedModeName, FeedOpeningName };
+
+/** What the order reads of a game: the id and template, and when present its tags and handle mode. */
+export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode'>>;
+
+export interface OrderOptions {
+  /** The session's seed (an unsigned 32-bit integer). */
+  seed: number;
+  /** Deals the variety opening first. */
+  isNewPlayer: boolean;
+  /** Games seen in earlier sessions: they come after the unseen ones. */
+  seen?: Iterable<string>;
+  /** A deep link's game: first, the rest in the seed's order. Ignored when it is not among the games. */
+  first?: string;
+}
+
+/** mulberry32: a tiny seeded PRNG (32-bit state), uniform in [0, 1). The same seed gives the same sequence everywhere. */
+export function mulberry32(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+/** A Fisher-Yates shuffle of a copy of `items`, drawing from `random`. */
+export function shuffle<T>(items: readonly T[], random: () => number): T[] {
+  const out = items.slice();
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    const held = out[i] as T;
+    out[i] = out[j] as T;
+    out[j] = held;
+  }
+  return out;
+}
+
+/** After placing one of `template`, can the `rest` items still follow with no two neighbours alike? */
+function canFollow(counts: ReadonlyMap<string, number>, template: string, rest: number): boolean {
+  for (const [t, n] of counts) {
+    // The rest must not start with `template` either: it gets one slot fewer.
+    if (t === template ? n - 1 > Math.floor(rest / 2) : n > Math.ceil(rest / 2)) return false;
+  }
+  return true;
+}
+
+/**
+ * Reorders `items` so that no two neighbours share a template (and the first differs from
+ * `previous`) wherever the counts allow it, keeping the given order as the preference: each place
+ * takes the first item that differs from the last one and still leaves an arrangement without
+ * repeats. Where none exists (one template dominates), it places the most frequent other template,
+ * which keeps the repeats to the minimum.
+ */
+export function spreadTemplates<T extends { template: string }>(items: readonly T[], previous?: string): T[] {
+  const left = items.slice();
+  const counts = new Map<string, number>();
+  for (const item of left) counts.set(item.template, (counts.get(item.template) ?? 0) + 1);
+  const out: T[] = [];
+  let last = previous;
+  while (left.length) {
+    const rest = left.length - 1;
+    let pick = left.findIndex((item) => item.template !== last && canFollow(counts, item.template, rest));
+    if (pick < 0) {
+      let best = -1;
+      for (let i = 0; i < left.length; i += 1) {
+        const t = (left[i] as T).template;
+        if (t === last) continue;
+        if (best < 0 || (counts.get(t) ?? 0) > (counts.get((left[best] as T).template) ?? 0)) best = i;
+      }
+      pick = Math.max(0, best);
+    }
+    const item = left.splice(pick, 1)[0] as T;
+    counts.set(item.template, (counts.get(item.template) ?? 1) - 1);
+    out.push(item);
+    last = item.template;
+  }
+  return out;
+}
+
+/**
+ * The variety opening: up to `size` games from `pool` (in preference order), one per template per
+ * round, the templates in the order the pool first names them; no two neighbours share a template.
+ * Within a template: unseen before seen, then no handle mode, then the fewest tags already shown.
+ */
+export function varietyOpening<T extends OrderEntry>(pool: readonly T[], size: number = OPENING_SIZE, seen: ReadonlySet<string> = new Set()): T[] {
+  const byTemplate = new Map<string, T[]>();
+  for (const game of pool) {
+    const list = byTemplate.get(game.template);
+    if (list) list.push(game);
+    else byTemplate.set(game.template, [game]);
+  }
+  const opening: T[] = [];
+  const shown = new Set<string>();
+  const cost = (game: T) => (seen.has(game.id) ? 1_000_000 : 0) + (game.handleMode ? 1_000 : 0) + (game.tags ?? []).filter((tag) => shown.has(tag)).length;
+  while (opening.length < size) {
+    let added = false;
+    for (const [template, games] of byTemplate) {
+      if (opening.length >= size) break;
+      if (!games.length || opening[opening.length - 1]?.template === template) continue;
+      let best = 0;
+      for (let i = 1; i < games.length; i += 1) if (cost(games[i] as T) < cost(games[best] as T)) best = i;
+      const game = games.splice(best, 1)[0] as T;
+      opening.push(game);
+      for (const tag of game.tags ?? []) shown.add(tag);
+      added = true;
+    }
+    if (!added) break;
+  }
+  return opening;
+}
+
+const byId = (a: OrderEntry, b: OrderEntry) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/** The games once each, sorted by id: the shuffle's base, whatever order they came in. */
+function baseOf<T extends OrderEntry>(games: readonly T[]): T[] {
+  const ids = new Set<string>();
+  return games.filter((game) => (ids.has(game.id) ? false : (ids.add(game.id), true))).sort(byId);
+}
+
+/** `order` with the game `id` moved to the front (unchanged when it is not there). */
+export function linkFirst<T extends OrderEntry>(order: readonly T[], id: string): T[] {
+  const at = order.findIndex((game) => game.id === id);
+  if (at <= 0) return order.slice();
+  return [order[at] as T, ...order.slice(0, at), ...order.slice(at + 1)];
+}
+
+/** The feed order for a session: see the module comment. Every game exactly once. */
+export function orderFeed<T extends OrderEntry>(games: readonly T[], options: OrderOptions): T[] {
+  const shuffled = shuffle(baseOf(games), mulberry32(options.seed));
+  const seen = new Set(options.seen ?? []);
+  const opening = options.isNewPlayer ? varietyOpening(shuffled, OPENING_SIZE, seen) : [];
+  const taken = new Set(opening.map((game) => game.id));
+  const fresh = spreadTemplates(
+    shuffled.filter((game) => !taken.has(game.id) && !seen.has(game.id)),
+    opening[opening.length - 1]?.template,
+  );
+  const before = fresh.length ? fresh : opening;
+  const old = spreadTemplates(
+    shuffled.filter((game) => !taken.has(game.id) && seen.has(game.id)),
+    before[before.length - 1]?.template,
+  );
+  const order = [...opening, ...fresh, ...old];
+  return options.first ? linkFirst(order, options.first) : order;
+}
+
+/** Which opening a player gets: `variety` while fewer than `NEW_PLAYER_SEEN` of these games were seen in earlier sessions. */
+export function openingFor(games: readonly OrderEntry[], seen: Iterable<string>): FeedOpeningName {
+  return seenAmong(games, seen) < NEW_PLAYER_SEEN ? 'variety' : 'returning';
+}
+
+/** How many of `games` are among the `seen` ids. */
+export function seenAmong(games: readonly OrderEntry[], seen: Iterable<string>): number {
+  const ids = new Set(seen);
+  return new Set(games.filter((game) => ids.has(game.id)).map((game) => game.id)).size;
+}
+
+/**
+ * A short fingerprint of the catalog as published (its ids in index order): FNV-1a 32-bit, 8 hex
+ * characters. It names the catalog version an order was drawn from in `feed-order`.
+ */
+export function catalogHash(games: readonly Pick<OrderEntry, 'id'>[]): string {
+  const text = games.map((game) => game.id).join('\n');
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}

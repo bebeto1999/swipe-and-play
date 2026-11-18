@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
+import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 
 // Leaving a game (step 13), on a phone. The vertical swipe is the feed's in every state, but during
@@ -128,7 +129,11 @@ async function play(page: Page) {
 }
 
 // A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
-test.beforeEach(({ page }) => skipWelcome(page));
+// The catalog in hand order (step 17): these proofs name cards by their place in it.
+test.beforeEach(async ({ page }) => {
+  await skipWelcome(page);
+  await handOrder(page);
+});
 
 test('during play a short swipe peeks and glides back: the card stays active, the game held still for the peek goes on', async ({ page }) => {
   await record(page);

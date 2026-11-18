@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { KeyValueStore } from '../identity/guest';
 import { labels, named, testTracker } from '../test/events';
-import { DAY_MS, SEEN_KEY, VISIT_KEY, createSeenGames, createVisitSignals, daysBetween, trackAppOpen } from './visits';
+import { DAY_MS, SEEN_KEY, VISIT_KEY, createSeenGames, createVisitSignals, daysBetween, readSeenGames, trackAppOpen } from './visits';
 
 function memoryStorage(): KeyValueStore & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -120,5 +120,24 @@ describe('the card visits: impression, skip, return', () => {
     later.visits.settle(A, 3, false);
     expect(labels(later.events.recent())).toEqual(['impression:neon-metronome', 'return:neon-metronome']);
     expect(named(later.events.recent(), 'return')[0]?.data).toEqual({ daysSince: 1, played: true });
+  });
+});
+
+describe('the seen games for the feed order (step 17)', () => {
+  it('lists the games this device has seen, least recently seen first; nothing without a readable record', () => {
+    const storage = memoryStorage();
+    expect(readSeenGames(storage)).toEqual([]);
+    const seen = createSeenGames({ since: DAY0, storage, now: () => DAY0 + 10 });
+    seen.visit(B.id);
+    const later = createSeenGames({ since: DAY0, storage, now: () => DAY0 + 20 });
+    later.visit(A.id);
+    expect(readSeenGames(storage)).toEqual([B.id, A.id]);
+    storage.setItem(SEEN_KEY, JSON.stringify({ x: [3, 0], y: 'broken', z: [1, 1] }));
+    expect(readSeenGames(storage)).toEqual(['z', 'x']);
+    storage.setItem(SEEN_KEY, '[1,2]');
+    expect(readSeenGames(storage)).toEqual([]);
+    storage.setItem(SEEN_KEY, '{nope');
+    expect(readSeenGames(storage)).toEqual([]);
+    expect(readSeenGames(null)).toEqual([]);
   });
 });

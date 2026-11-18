@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
+import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 
 // Fast load with a preloaded next game (step 11), on a phone: while the first card's game runs,
@@ -99,7 +100,11 @@ async function firstCardWithWarmNext(page: Page) {
 }
 
 // A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
-test.beforeEach(({ page }) => skipWelcome(page));
+// The catalog in hand order (step 17): these proofs name cards by their place in it.
+test.beforeEach(async ({ page }) => {
+  await skipWelcome(page);
+  await handOrder(page);
+});
 
 test('while the first game runs, the next card is warm: its frame is loaded and ready, told nothing, never ticking; one game runs', async ({ page }) => {
   await record(page);

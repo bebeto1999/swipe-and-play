@@ -2,7 +2,9 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_NAME } from '@sap/shared';
 import { App } from './App';
-import type { CatalogIndex } from './catalog/catalog';
+import type { CatalogEntry, CatalogIndex } from './catalog/catalog';
+import { catalogHash, orderFeed } from './feed/order';
+import { FEED_SESSION_KEY } from './feed/session';
 import { TEST_WHO, labels, named, testTracker } from './test/events';
 import { WELCOME_KEY } from './welcome/Welcome';
 
@@ -12,15 +14,27 @@ const INDEX: CatalogIndex = {
     { id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'Studio SAP', tags: [], length: 'short', url: '/catalog/dune-dash.json' },
   ],
 };
+const sixth = (id: string, template: string): CatalogEntry => ({ id, template, title: id, creator: 'Studio SAP', tags: [], length: 'short', url: `/catalog/${id}.json` });
+/** Six games, two per template, in hand order: enough for the shuffle to show (step 17). */
+const SIX: CatalogIndex = { games: [sixth('tap-1', 'tap-timing'), sixth('tap-2', 'tap-timing'), sixth('run-1', 'runner'), sixth('run-2', 'runner'), sixth('flick-1', 'flick'), sixth('flick-2', 'flick')] };
+/** The feed's games in the order it deals them. */
+const dealt = () => [...document.querySelectorAll('li[data-game]')].map((li) => li.getAttribute('data-game'));
+
+const answer = (index: CatalogIndex) => vi.fn(async () => new Response(JSON.stringify(index), { status: 200, headers: { 'content-type': 'application/json' } }));
 
 beforeEach(() => {
   // A returning visitor: the welcome (step 15, welcome/Welcome.test.tsx) is behind them, `/` opens on the feed.
   window.localStorage.setItem(WELCOME_KEY, '1');
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(INDEX), { status: 200, headers: { 'content-type': 'application/json' } })));
+  // The catalog's hand order (step 17's dev hook, as the e2e's `handOrder`): these tests name the first card.
+  window.__sapFeedOrder = 'hand';
+  vi.stubGlobal('fetch', answer(INDEX));
 });
 
 afterEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  delete window.__sapFeedOrder;
+  delete window.__sapFeedSeed;
   window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
 });
@@ -96,9 +110,10 @@ describe('App shell', () => {
     const events = testTracker();
     const first = render(<App events={events} />);
     await screen.findByTestId('feed');
-    await waitFor(() => expect(labels(events.recent()).slice(0, 2)).toEqual(['app-open', 'impression:neon-metronome']));
+    await waitFor(() => expect(labels(events.recent()).slice(0, 3)).toEqual(['app-open', 'feed-order', 'impression:neon-metronome']));
     expect(events.recent()[0]).toMatchObject({ who: TEST_WHO, data: { visit: 'first' } });
-    expect(events.recent()[1]).toMatchObject({ template: 'tap-timing', data: { position: 0 } });
+    expect(events.recent()[1]).toMatchObject({ data: { algo: 'hand', mode: 'non-personalized' } });
+    expect(events.recent()[2]).toMatchObject({ template: 'tap-timing', data: { position: 0 } });
     first.unmount();
 
     const reopened = testTracker();
@@ -127,6 +142,45 @@ describe('App shell', () => {
     render(<App events={events} />);
     await screen.findByRole('heading', { level: 2, name: 'Dune Dash' });
     expect(events.recent()).toEqual([]);
+  });
+
+  it('deals the session’s shuffle (step 17): the plan’s order, logged once as feed-order before the first impression', async () => {
+    delete window.__sapFeedOrder;
+    window.__sapFeedSeed = 7;
+    vi.stubGlobal('fetch', answer(SIX));
+    const events = testTracker();
+    render(<App events={events} />);
+    await screen.findByTestId('feed');
+    const expected = orderFeed(SIX.games, { seed: 7, isNewPlayer: true }).map((g) => g.id);
+    expect(expected, 'the seed changes the hand order').not.toEqual(SIX.games.map((g) => g.id));
+    expect(dealt()).toEqual(expected);
+    await waitFor(() => expect(labels(events.recent()).slice(0, 3)).toEqual(['app-open', 'feed-order', `impression:${expected[0]}`]));
+    expect(named(events.recent(), 'feed-order')[0]?.data).toEqual({ algo: 'shuffle-v1', mode: 'non-personalized', seed: 7, catalog: catalogHash(SIX.games), opening: 'variety' });
+    expect(new Set(SIX.games.filter((g) => expected.slice(0, 3).includes(g.id)).map((g) => g.template)).size, 'three templates first').toBe(3);
+    expect(JSON.parse(window.sessionStorage.getItem(FEED_SESSION_KEY) ?? '{}')).toMatchObject({ seed: 7 });
+  });
+
+  it('keeps the tab session’s order on the next app open, and a deep link’s game comes first with the rest in that order', async () => {
+    delete window.__sapFeedOrder;
+    vi.stubGlobal('fetch', answer(SIX));
+    const first = render(<App events={testTracker()} />);
+    await screen.findByTestId('feed');
+    const order = dealt();
+    first.unmount();
+    window.history.replaceState({}, '', '/');
+    const again = render(<App events={testTracker()} />);
+    await screen.findByTestId('feed');
+    expect(dealt(), 'the same seed from sessionStorage').toEqual(order);
+    again.unmount();
+
+    const last = order[order.length - 1] ?? '';
+    window.history.replaceState({}, '', `/?g=${last}`);
+    const events = testTracker();
+    render(<App events={events} />);
+    await screen.findByTestId('feed');
+    expect(dealt()).toEqual([last, ...order.filter((id) => id !== last)]);
+    expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe(last);
+    await waitFor(() => expect(named(events.recent(), 'feed-order')[0]?.data).toMatchObject({ linked: true }));
   });
 
   it('opens on the game /?g=<id> names', async () => {

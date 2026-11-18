@@ -75,6 +75,20 @@ export interface SeenGamesOptions {
   max?: number;
 }
 
+/**
+ * The ids of the games this device has seen (`SEEN_KEY`), least recently seen first; empty without
+ * storage or a readable record. Step 17's feed order reads it once per session: those games move later.
+ */
+export function readSeenGames(storage: KeyValueStore | null = safeLocalStorage()): string[] {
+  const stored = readJson(storage, SEEN_KEY);
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return [];
+  const games: [string, number][] = [];
+  for (const [id, value] of Object.entries(stored as Record<string, unknown>)) {
+    if (Array.isArray(value) && typeof value[0] === 'number') games.push([id, value[0]]);
+  }
+  return games.sort((a, b) => a[1] - b[1]).map(([id]) => id);
+}
+
 /** The games this device has seen: `{ [gameId]: [lastSeenAt, played 0 | 1] }` in `SEEN_KEY`, the newest `max`. */
 export function createSeenGames(options: SeenGamesOptions): SeenGames {
   const storage = options.storage === undefined ? safeLocalStorage() : options.storage;

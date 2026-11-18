@@ -31,6 +31,7 @@ export const SESSION_ID_LENGTH = 8;
 export const EVENT_NAMES = [
   'app-open',
   'welcome-play',
+  'feed-order',
   'impression',
   'preview-watch',
   'skip',
@@ -57,13 +58,35 @@ export type ExitReasonName = 'swipe' | 'handle' | 'escape' | 'next' | 'over';
 export type ShareRoute = 'native' | 'link';
 type NoData = Record<string, never>;
 
+/**
+ * The feed's ordering rules (step 17): `shuffle-v1` is v0.1's seeded shuffle of the hand-made
+ * catalog (`apps/web/src/feed/order.ts`); `hand` is the catalog's hand order, the deterministic
+ * switch for the e2e and the design lint (`?order=hand`). A changed rule gets a new version.
+ */
+export const FEED_ALGOS = ['shuffle-v1', 'hand'] as const;
+export type FeedAlgo = (typeof FEED_ALGOS)[number];
+/** Whether the order is personalised: v0.1 is not; step 25 adds `personalized` and keeps this one available (EU DSA, UK Children's Code). */
+export const FEED_MODES = ['non-personalized'] as const;
+export type FeedModeName = (typeof FEED_MODES)[number];
+/** Which opening the order dealt: `variety` (a new player: the templates round-robin first) or `returning`. */
+export const FEED_OPENINGS = ['variety', 'returning'] as const;
+export type FeedOpeningName = (typeof FEED_OPENINGS)[number];
+
 /** The data each event carries. A flag (`?: true`) is present only when true. */
 export interface EventDataMap {
   /** The app opened: a first visit on this device, or a return `daysSince` whole days after the last open (absent when unknown). */
   'app-open': { visit: 'first' | 'return'; daysSince?: number };
   /** Play as guest on the welcome: the visitor chose to play. */
   'welcome-play': NoData;
-  /** A card settled on screen at `position` in the feed (0 = the first card); `warm` when it was preloaded. */
+  /**
+   * The feed's order for this session (step 17), once per app open before the first impression: the
+   * rule (`algo`), whether it is personalised (`mode`), the `seed`, the catalog version it was drawn
+   * from (`catalog`, a short hash), the opening; `seen`: how many catalog games moved later as seen
+   * in an earlier session; `linked`: a deep link put its game first (the impression at position 0).
+   * The order itself is not listed (the byte budget): `orderFeed` recomputes it from these.
+   */
+  'feed-order': { algo: FeedAlgo; mode: FeedModeName; seed: number; catalog: string; opening: FeedOpeningName; seen?: number; linked?: true };
+  /** A card settled on screen at `position` in the feed's order (0 = the first card); `warm` when it was preloaded. */
   impression: { position: number; warm?: true };
   /** The preview ended: `seconds` watched (tenths), `ratio` of its length (0 to 1), what it was, and whether the card was `left` or Play started the game. */
   'preview-watch': { kind: PreviewKindName; seconds: number; ratio: number; ended: PreviewEndName };
@@ -119,7 +142,11 @@ export const flag = (on: boolean): true | undefined => (on ? true : undefined);
 
 export const isEventName = (value: unknown): value is EventName => typeof value === 'string' && (EVENT_NAMES as readonly string[]).includes(value);
 
-type Field = { kind: 'number'; min: number; max: number; integer?: boolean; optional?: boolean } | { kind: 'enum'; values: readonly string[]; optional?: boolean } | { kind: 'flag' };
+type Field =
+  | { kind: 'number'; min: number; max: number; integer?: boolean; optional?: boolean }
+  | { kind: 'enum'; values: readonly string[]; optional?: boolean }
+  | { kind: 'text'; pattern: RegExp; min: number; max: number; optional?: boolean }
+  | { kind: 'flag' };
 
 const DAYS: Field = { kind: 'number', min: 0, max: 100_000, integer: true };
 const SECONDS: Field = { kind: 'number', min: 0, max: 86_400 };
@@ -130,6 +157,15 @@ const VIA: Field = { kind: 'enum', values: ['native', 'link'], optional: true };
 const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> } = {
   'app-open': { visit: { kind: 'enum', values: ['first', 'return'] }, daysSince: { ...DAYS, optional: true } },
   'welcome-play': {},
+  'feed-order': {
+    algo: { kind: 'enum', values: FEED_ALGOS },
+    mode: { kind: 'enum', values: FEED_MODES },
+    seed: { kind: 'number', min: 0, max: 4_294_967_295, integer: true },
+    catalog: { kind: 'text', pattern: /^[A-Za-z0-9_.-]+$/, min: 1, max: 16 },
+    opening: { kind: 'enum', values: FEED_OPENINGS },
+    seen: { kind: 'number', min: 0, max: 100_000, integer: true, optional: true },
+    linked: { kind: 'flag' },
+  },
   impression: { position: { kind: 'number', min: 0, max: 100_000, integer: true }, warm: { kind: 'flag' } },
   'preview-watch': { kind: { kind: 'enum', values: ['clip', 'live', 'poster'] }, seconds: SECONDS, ratio: { kind: 'number', min: 0, max: 1 }, ended: { kind: 'enum', values: ['left', 'play'] } },
   skip: { seconds: SECONDS, under1s: { kind: 'flag' } },
@@ -169,6 +205,9 @@ function checkField(path: string, field: Field, value: unknown, issues: string[]
       return;
     case 'enum':
       if (typeof value !== 'string' || !field.values.includes(value)) issues.push(`${path}: one of ${field.values.join(', ')}`);
+      return;
+    case 'text':
+      if (typeof value !== 'string' || value.length < field.min || value.length > field.max || !field.pattern.test(value)) issues.push(`${path}: ${field.min} to ${field.max} characters of ${field.pattern.source}`);
       return;
     case 'number':
       if (typeof value !== 'number' || !Number.isFinite(value)) issues.push(`${path}: a finite number`);

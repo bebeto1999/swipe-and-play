@@ -1,0 +1,187 @@
+import { flag, type EventDataMap, type FeedAlgo, type FeedModeName, type SapEvent } from '@sap/shared';
+import type { Tracker } from '../events/track';
+import { readSeenGames } from '../events/visits';
+import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
+import { HAND_ALGO, NON_PERSONALIZED, SHUFFLE_ALGO, catalogHash, openingFor, orderFeed, seenAmong, type OrderEntry } from './order';
+
+/**
+ * The feed's order for a session (step 17): the plan that `order.ts` turns into an order, made once
+ * per app open by the app (`planFeed`), applied by the feed (`applyPlan`) and logged once per app
+ * open as `feed-order` (`trackFeedOrder`) before the first impression.
+ *
+ * The session here is the tab's: the plan is kept in `sessionStorage` (`FEED_SESSION_KEY`), so a
+ * reload (or Back into the app) deals the same order and lands on the same card, while a new tab or
+ * a reopened browser draws a new seed and reshuffles. The plan freezes what the order depends on:
+ * the seed, the games seen in earlier sessions (read once from the visit memory, `sap:seen`, so the
+ * games seen during this session do not reshuffle it on a reload) and a deep link's game.
+ *
+ * A deep link (`/?g=<id>` opened as a new navigation, not a reload) puts that game first and keeps
+ * the rest in the session's order. The URL carries `?g=<the card in view>` all the time (the feed
+ * writes it), so a reload is told apart by the navigation type and keeps the session's first game.
+ *
+ * The deterministic switch: `?order=hand` (any build; harmless, it is the catalog's own curated
+ * order) or, in dev builds, `window.__sapFeedOrder = 'hand'` set before the app loads (the e2e's
+ * `handOrder(page)`) keeps the hand order; `window.__sapFeedSeed` (dev builds) fixes the seed.
+ */
+export const ORDER_PARAM = 'order';
+export const HAND_ORDER = 'hand';
+/** The query parameter that names the active game: `/?g=<id>` (`Feed` exports it too). */
+export const GAME_PARAM = 'g';
+/** The tab session's plan: `{seed, seen, first?}` JSON in `sessionStorage`. */
+export const FEED_SESSION_KEY = 'sap:feed';
+
+declare global {
+  interface Window {
+    /** Dev builds only, set before the app loads (an e2e init script): `'hand'` keeps the hand order, as `?order=hand` does. */
+    __sapFeedOrder?: string;
+    /** Dev builds only, set before the app loads: the seed of a new session instead of a random one. */
+    __sapFeedSeed?: number;
+  }
+}
+
+/** What a session's order depends on besides the catalog. */
+export interface FeedSession {
+  /** An unsigned 32-bit seed, drawn when the tab session began. */
+  seed: number;
+  /** The games seen in earlier sessions, as they were when the tab session began. */
+  seen: string[];
+  /** A deep link's game: first in the order. */
+  first?: string;
+}
+
+/** The session plus the rule and the mode: what the feed applies and logs. */
+export interface FeedPlan extends FeedSession {
+  algo: FeedAlgo;
+  mode: FeedModeName;
+}
+
+export type NavigationKind = 'navigate' | 'reload' | 'back_forward' | 'prerender';
+
+/** How this page was reached (Navigation Timing); `navigate` where the browser cannot say (jsdom). */
+export function navigationKind(perf: Pick<Performance, 'getEntriesByType'> | undefined = globalThis.performance): NavigationKind {
+  try {
+    const type = (perf?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+    return type === 'reload' || type === 'back_forward' || type === 'prerender' ? type : 'navigate';
+  } catch {
+    return 'navigate';
+  }
+}
+
+const UINT32_MAX = 0xffff_ffff;
+const isSeed = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= UINT32_MAX;
+
+/** A random unsigned 32-bit seed (`crypto.getRandomValues`, else `Math.random`). */
+export function randomSeed(cryptoImpl: Pick<Crypto, 'getRandomValues'> | undefined = globalThis.crypto): number {
+  if (typeof cryptoImpl?.getRandomValues === 'function') {
+    const word = new Uint32Array(1);
+    cryptoImpl.getRandomValues(word);
+    return word[0] ?? 0;
+  }
+  return Math.floor(Math.random() * (UINT32_MAX + 1)) >>> 0;
+}
+
+/** The page's `sessionStorage`, or null where it is missing or reading it throws. */
+export function safeSessionStorage(): KeyValueStore | null {
+  try {
+    return typeof window !== 'undefined' && window.sessionStorage ? window.sessionStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The tab session's plan, or null when there is none or it cannot be read. */
+export function readFeedSession(storage: KeyValueStore | null): FeedSession | null {
+  try {
+    const raw = storage?.getItem(FEED_SESSION_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Partial<FeedSession> | null;
+    if (!value || !isSeed(value.seed) || !Array.isArray(value.seen) || !value.seen.every((id) => typeof id === 'string')) return null;
+    return { seed: value.seed, seen: value.seen, ...(typeof value.first === 'string' && value.first ? { first: value.first } : {}) };
+  } catch {
+    return null;
+  }
+}
+
+function writeFeedSession(storage: KeyValueStore | null, session: FeedSession) {
+  try {
+    storage?.setItem(FEED_SESSION_KEY, JSON.stringify(session));
+  } catch {
+    // Refused storage: the plan lives for this page only (a reload reshuffles).
+  }
+}
+
+/** The dev hooks, read in dev builds only. */
+function devHooks(): { order?: string; seed?: number } | null {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null;
+  return { order: window.__sapFeedOrder, seed: window.__sapFeedSeed };
+}
+
+export interface PlanOptions {
+  /** The page's query string at load (`?g=`, `?order=`). */
+  search: string;
+  /** Where the tab session's plan is kept: the page's `sessionStorage` by default, null for none. */
+  session?: KeyValueStore | null;
+  /** Where the visit memory is read (`sap:seen`): the page's `localStorage` by default. */
+  local?: KeyValueStore | null;
+  /** How the page was reached; read from the browser by default. */
+  navigation?: NavigationKind;
+  /** Draws the seed of a new session; `randomSeed` by default. */
+  seed?: () => number;
+  /** The dev hooks (`window.__sapFeedOrder`, `window.__sapFeedSeed`); read from the window in dev builds by default. */
+  hooks?: { order?: string; seed?: number } | null;
+}
+
+/**
+ * The plan for this app open: the tab session's (a reload, Back) or a new one (a new tab: a fresh
+ * seed and the visit memory as it stands). Writes the session back. Call it once per page load.
+ */
+export function planFeed(options: PlanOptions): FeedPlan {
+  const query = new URLSearchParams(options.search);
+  const hooks = options.hooks === undefined ? devHooks() : options.hooks;
+  const hand = query.get(ORDER_PARAM) === HAND_ORDER || hooks?.order === HAND_ORDER;
+  const storage = options.session === undefined ? safeSessionStorage() : options.session;
+  const stored = readFeedSession(storage);
+  const navigation = options.navigation ?? navigationKind();
+  const link = query.get(GAME_PARAM) || undefined;
+  const hookSeed = hooks?.seed;
+  const forced = isSeed(hookSeed) ? hookSeed : undefined;
+  let session: FeedSession;
+  if (stored) {
+    // The same tab session: a reload or Back keeps its first game; a new navigation names its own.
+    const first = navigation === 'reload' || navigation === 'back_forward' ? stored.first : link;
+    session = { seed: forced ?? stored.seed, seen: stored.seen, ...(first ? { first } : {}) };
+  } else {
+    const local = options.local === undefined ? safeLocalStorage() : options.local;
+    session = { seed: forced ?? (options.seed ?? randomSeed)() >>> 0, seen: readSeenGames(local), ...(link ? { first: link } : {}) };
+  }
+  writeFeedSession(storage, session);
+  return { algo: hand ? HAND_ALGO : SHUFFLE_ALGO, mode: NON_PERSONALIZED, ...session };
+}
+
+/** The games in the plan's order (`hand`: as given). */
+export function applyPlan<T extends OrderEntry>(games: readonly T[], plan: FeedPlan): T[] {
+  if (plan.algo === HAND_ALGO) return games.slice();
+  return orderFeed(games, { seed: plan.seed, isNewPlayer: openingFor(games, plan.seen) === 'variety', seen: plan.seen, first: plan.first });
+}
+
+/**
+ * The `feed-order` data for a plan over the catalog as published (`games` in index order): the
+ * rule, the mode, the seed, the catalog's hash and the opening; for the shuffle also how many games
+ * moved later as seen (absent when none) and whether a deep link put its game first. Under `hand`
+ * the opening records the player's state (new or returning) only.
+ */
+export function feedOrderData(games: readonly OrderEntry[], plan: FeedPlan): EventDataMap['feed-order'] {
+  const shuffled = plan.algo !== HAND_ALGO;
+  const seen = shuffled ? seenAmong(games, plan.seen) : 0;
+  const linked = shuffled && plan.first !== undefined && games.some((game) => game.id === plan.first);
+  return { algo: plan.algo, mode: plan.mode, seed: plan.seed, catalog: catalogHash(games), opening: openingFor(games, plan.seen), seen: seen > 0 ? seen : undefined, linked: flag(linked) };
+}
+
+const logged = new WeakSet<object>();
+
+/** Tracks `feed-order` once for this tracker (one tracker per app open: a feed mounted again, or React's development re-run, logs nothing). */
+export function trackFeedOrder(tracker: Pick<Tracker, 'track'>, data: EventDataMap['feed-order']): SapEvent | null {
+  if (logged.has(tracker)) return null;
+  logged.add(tracker);
+  return tracker.track('feed-order', data);
+}

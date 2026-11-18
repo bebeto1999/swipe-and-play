@@ -1,8 +1,9 @@
 // Hallmark's checker over the web app: `npm run lint:design`.
 // Builds apps/web, serves the build, runs sloplint (static tier over the sources, render tier over the
 // live pages in Playwright's Chromium) with the app scope of design.md, and fails on any FAIL. The render
-// tier opens two pages: `/` (a fresh browser: the welcome, step 15) and `/?g=<first catalog game>` (a
-// game link skips the welcome: the feed).
+// tier opens two pages: `/` (a fresh browser: the welcome, step 15) and `/?g=<first catalog game>&order=hand`
+// (a game link skips the welcome: the feed; `order=hand` keeps the catalog's hand order, step 17, so the
+// cards around the first are the same on every run).
 // Env: HALLMARK_DIR (default ~/.claude/skills/hallmark), CHROME_PATH (default Playwright's Chromium),
 // LINT_DESIGN_PORT (default 4173), LINT_DESIGN_SKIP_BUILD=1 to reuse apps/web/dist.
 import { spawn, spawnSync } from 'node:child_process';
@@ -17,7 +18,7 @@ const WEB = path.join(ROOT, 'apps', 'web');
 const PORT = Number(process.env.LINT_DESIGN_PORT ?? 4173);
 const URL_ = `http://localhost:${PORT}/`;
 const FIRST_GAME = JSON.parse(readFileSync(path.join(WEB, 'public', 'catalog', 'index.json'), 'utf8')).games?.[0]?.id ?? 'first';
-const FEED_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}`;
+const FEED_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&order=hand`;
 const HALLMARK = process.env.HALLMARK_DIR ?? path.join(homedir(), '.claude', 'skills', 'hallmark');
 const SLOPLINT = path.join(HALLMARK, 'scripts', 'sloplint.mjs');
 const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';

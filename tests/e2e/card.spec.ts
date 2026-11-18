@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
+import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 
 // The full-screen game card on `/`, on a phone: the active card of the feed (feed.spec has the
@@ -79,7 +80,11 @@ async function previewing(page: Page) {
 }
 
 // A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
-test.beforeEach(({ page }) => skipWelcome(page));
+// The catalog in hand order (step 17): these proofs name cards by their place in it.
+test.beforeEach(async ({ page }) => {
+  await skipWelcome(page);
+  await handOrder(page);
+});
 
 test('one card fills the phone screen under the top bar: the first game behind it, Play in the thumb zone', async ({ page }) => {
   await page.goto('/');

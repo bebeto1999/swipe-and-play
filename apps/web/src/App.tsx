@@ -7,6 +7,7 @@ import type { Tracker } from './events/track';
 import { trackAppOpen } from './events/visits';
 import { Feed, initialIndex } from './feed/Feed';
 import { gamePrefetcher } from './feed/prefetch';
+import { applyPlan, planFeed, type FeedPlan } from './feed/session';
 import { HostDemo } from './game/HostDemo';
 import { getGuest, isNewGuest } from './identity/guest';
 import { SignInSheet } from './identity/SignInSheet';
@@ -36,7 +37,9 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // the e2e proofs). `/?host=<catalog id>` keeps the game host demo (a dev route) on a scrolling stage.
 // Sign in opens a placeholder sheet over either screen (accounts arrive with step 24). Every app open
 // on the welcome or the feed tracks `app-open` (step 16: a first visit or a return); the dev page
-// `/?events=1` (dev builds only) lists what was tracked.
+// `/?events=1` (dev builds only) lists what was tracked. The feed's order is planned once per app
+// open (step 17, `feed/session.ts`: the tab session's seed, kept across reloads) and handed to the
+// feed, which deals the catalog in that order and logs it as `feed-order`.
 export function App({ events: eventsProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   const { offlineReady } = useRegisterSW();
@@ -48,7 +51,10 @@ export function App({ events: eventsProp }: AppProps = {}) {
   const debug = query.get('debug') === '1';
   const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search));
   const [signIn, setSignIn] = useState(false);
-  // The catalog, loaded while the welcome is up so Play lands on a ready first card.
+  // The session's order plan, read or drawn once per app open from the URL it opened on (the feed
+  // rewrites `?g=` later). The dev routes deal no feed.
+  const [plan] = useState<FeedPlan | null>(() => (devRoute ? null : planFeed({ search })));
+  // The catalog (as published), loaded while the welcome is up so Play lands on a ready first card.
   const [catalog, setCatalog] = useState<CatalogEntry[]>();
   // Play as guest asked for focus on the first card's Play once the feed shows.
   const focusPlay = useRef(false);
@@ -72,7 +78,8 @@ export function App({ events: eventsProp }: AppProps = {}) {
     loadCatalogIndex(controller.signal)
       .then((index) => {
         if (controller.signal.aborted) return;
-        const first = index.games[initialIndex(index.games, window.location.search)];
+        const ordered = plan ? applyPlan(index.games, plan) : index.games;
+        const first = ordered[initialIndex(ordered, window.location.search)];
         if (first) void gamePrefetcher.prefetch(absoluteGameUrl(first));
         setCatalog(index.games);
       })
@@ -80,7 +87,7 @@ export function App({ events: eventsProp }: AppProps = {}) {
         // The feed loads the catalog itself and says so when it cannot.
       });
     return () => controller.abort();
-  }, [welcome, catalog]);
+  }, [welcome, catalog, plan]);
 
   // Back and forward between the feed and the welcome the wordmark opened.
   useEffect(() => {
@@ -131,7 +138,7 @@ export function App({ events: eventsProp }: AppProps = {}) {
     );
   } else if (hostDemo) stage = <HostDemo search={search} />;
   else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} />;
-  else stage = <Feed debug={debug} games={catalog} paused={signIn} events={events} />;
+  else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} />;
 
   return (
     <div className={shellClass} data-testid="shell">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import type { EventDataMap } from '@sap/shared';
 import { absoluteGameUrl, loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
@@ -7,11 +8,13 @@ import { createVisitSignals } from '../events/visits';
 import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
 import { GameCard, type CardStatus } from './GameCard';
 import { gamePrefetcher, type Prefetcher } from './prefetch';
+import { GAME_PARAM, applyPlan, feedOrderData, trackFeedOrder, type FeedPlan } from './session';
 import { createSettleTracker, type SettleTracker } from './settle';
 
 /**
  * Feed: the home screen, a vertical snap scroller of GameCards over the catalog (TikTok's one card
- * per screen; the order is the catalog's hand order until the logged shuffle of step 17). The
+ * per screen; the order is the session's logged shuffle when the app hands over its plan, step 17:
+ * `order.ts`, `session.ts`; without a plan, the games in the order given). The
  * scroll is the browser's own in every state: touch, wheel, trackpad and the scrollbar move the
  * stage with `scroll-snap-type: y mandatory`, and nothing here listens to touch or calls
  * `preventDefault`, so the input rule (a vertical swipe is the feed's, even over a game) holds by
@@ -43,6 +46,9 @@ import { createSettleTracker, type SettleTracker } from './settle';
  * - the card visits as events (step 16, `events/visits.ts`): `impression` when a card settles (with
  *   its position and whether it was warm), `skip` when it is left without Play (`under1s`), `return`
  *   when its game was seen in an earlier session; the cards' own signals come from their perf ring.
+ * - the order (step 17): with the app's plan (`order`), the catalog in the session's order and one
+ *   `feed-order` event per app open before the first impression; `impression.position` is then the
+ *   card's place in that order.
  */
 export const FEED_WINDOW = { before: 1, after: 8 } as const;
 /**
@@ -53,8 +59,8 @@ export const FEED_WINDOW = { before: 1, after: 8 } as const;
 export const PLAY_EXIT_FRACTION = 0.5;
 /** During play, a scroll offset beyond this many pixels is a peek: the game holds still until the scroller settles. */
 export const PEEK_PAUSE_PX = 8;
-/** The query parameter that names the active game: `/?g=<id>`. */
-export const GAME_PARAM = 'g';
+/** The query parameter that names the active game: `/?g=<id>` (defined beside the session's order, which reads it too). */
+export { GAME_PARAM };
 /** Without `scrollend`, the scroller counts as settled this long after its last scroll event. */
 export const FEED_SETTLE_MS = 150;
 /** Without `scrollend`, a finger that rests on the glass defers the settle this long at most (a lift the page never saw cannot stall the feed). */
@@ -77,8 +83,10 @@ export interface FeedProps {
   debug?: boolean;
   /** Passed through to every GameCard (tests). */
   gamesOrigin?: string;
-  /** The games to page through (tests, or the catalog the app loaded behind the welcome). Without it the feed loads `/catalog/index.json`. */
+  /** The games to page through (tests, or the catalog the app loaded behind the welcome), in the catalog's order. Without it the feed loads `/catalog/index.json`. */
   games?: CatalogEntry[];
+  /** The session's order plan (step 17, `session.ts` `planFeed`, made by the app once per app open): the games in its order, logged once as `feed-order`. Without it the games keep the order given and nothing is logged (tests). */
+  order?: FeedPlan;
   /** Prefetches the neighbouring cards' game JSON and assets; the app's one by default (tests). */
   prefetcher?: Prefetcher;
   /** Where load times go; the app's ring by default (tests). */
@@ -97,8 +105,17 @@ function found(games: CatalogEntry[]): Lookup {
   return games.length ? { status: 'found', games } : { status: 'empty' };
 }
 
-export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf, settle, paused, events }: FeedProps) {
+/** The games in the plan's order, and the plan's record over the catalog as published. */
+function arrange(games: CatalogEntry[], plan: FeedPlan | undefined): { games: CatalogEntry[]; feedOrder?: EventDataMap['feed-order'] } {
+  return plan ? { games: applyPlan(games, plan), feedOrder: feedOrderData(games, plan) } : { games };
+}
+
+export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
+  // Keyed on the list itself (a repeat `found` of the same games keeps the same order object, so
+  // the memoised cards and the feed's handlers keep their identity).
+  const listed = lookup.status === 'found' ? lookup.games : null;
+  const arranged = useMemo(() => (listed ? arrange(listed, order) : null), [listed, order]);
 
   useEffect(() => {
     if (games) {
@@ -130,7 +147,8 @@ export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf, sett
       </p>
     );
   }
-  return <FeedList games={lookup.games} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} events={events} />;
+  if (!arranged) return null; // found, so always arranged
+  return <FeedList games={arranged.games} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} events={events} />;
 }
 
 /** The index the scroller has settled on: items are one scroller height each. */
@@ -207,6 +225,8 @@ export interface FeedListProps {
   paused?: boolean;
   /** Where the visits are tracked (see `FeedProps.events`). */
   events?: Tracker;
+  /** The order's record (step 17): tracked once per app open as `feed-order`, before the first impression. */
+  feedOrder?: EventDataMap['feed-order'];
 }
 
 /** The cards whose game JSON and assets are prefetched around `index`: the next and the previous. */
@@ -218,7 +238,7 @@ const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false };
 const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode;
 
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
-export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp }: FeedListProps) {
+export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder }: FeedListProps) {
   const events = eventsProp ?? appEvents();
   // The card visits (impression, skip, return), one set per pipeline.
   const visits = useMemo(() => createVisitSignals(events), [events]);
@@ -279,8 +299,10 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   // The visits learn of Play (a played card is no skip) from the pipeline's `play-start`.
   useEffect(() => visits.listen(), [visits]);
 
-  // The start card counts as settled when the feed first renders (its game is a cold load).
+  // The start card counts as settled when the feed first renders (its game is a cold load). The
+  // order is logged first (once per app open), so every impression follows the order it belongs to.
   useEffect(() => {
+    if (feedOrder) trackFeedOrder(events, feedOrder);
     perf.settle(games[indexRef.current]?.id ?? null, false);
     visits.settle(games[indexRef.current] ?? null, indexRef.current, false);
     if (debug || import.meta.env.DEV) exposePerf();
@@ -472,7 +494,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
           // cold host on a hot cache; the grace period covers the quick return to a game mid-run).
           const isWarm = i === index + 1;
           return (
-            <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-active={isActive ? 'true' : 'false'} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
+            <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-game={entry.id} data-active={isActive ? 'true' : 'false'} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
               {i >= first && i <= last ? (
                 <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} />
               ) : (

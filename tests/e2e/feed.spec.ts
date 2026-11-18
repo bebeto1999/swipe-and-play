@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
+import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 
 // The vertical swipe feed on a phone: `/` is a snap scroller of full-screen cards over the catalog,
@@ -64,7 +65,11 @@ async function swipeFeed(page: Page, direction: 'up' | 'down') {
 }
 
 // A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
-test.beforeEach(({ page }) => skipWelcome(page));
+// The catalog in hand order (step 17): these proofs name cards by their place in it.
+test.beforeEach(async ({ page }) => {
+  await skipWelcome(page);
+  await handOrder(page);
+});
 
 test('/ is a snap feed of full-screen cards over the catalog, the first game active, one game running', async ({ page }) => {
   await page.goto('/');

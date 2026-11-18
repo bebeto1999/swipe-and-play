@@ -4,7 +4,10 @@ import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
 import { END_TITLE, FEED_MOVE_GRACE_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, indexAt, initialIndex, keyTarget, prefetchTargets, supportsScrollEnd, windowAround, type FeedProps } from './Feed';
 import { GRACE_MS, HANDLE_LABEL, PAUSED_CUE } from './GameCard';
+import { catalogHash } from './order';
 import type { Prefetcher } from './prefetch';
+import { applyPlan, type FeedPlan } from './session';
+import { labels, named, testTracker } from '../test/events';
 
 // The feed in jsdom: the scroller has no layout here, so its height is stubbed (`clientHeight`),
 // `Element.scrollTo` (missing in jsdom) is installed as a spy that moves `scrollTop`, and a settled
@@ -738,5 +741,70 @@ describe('Feed: the catalog', () => {
     const { unmount } = render(<Feed gamesOrigin={GAMES} games={[]} />);
     expect(screen.getAllByRole('alert').at(-1)?.textContent).toMatch(/no games yet/);
     unmount();
+  });
+});
+
+describe('Feed: the session order (step 17)', () => {
+  const plan = (extra: Partial<FeedPlan> = {}): FeedPlan => ({ algo: 'shuffle-v1', mode: 'non-personalized', seed: 2024, seen: [], ...extra });
+  const dealt = (feed: HTMLElement) => [...feed.querySelectorAll('li[data-game]')].map((li) => li.getAttribute('data-game'));
+  const ORDER = applyPlan(CATALOG, plan()).map((g) => g.id);
+  // The visit memory (`sap:seen`) the earlier tests of this file wrote would add `return` events.
+  beforeEach(() => window.localStorage.clear());
+  afterEach(() => window.localStorage.clear());
+
+  it('deals the games in the plan’s order and logs feed-order once, before the first impression; each impression carries its place in that order', () => {
+    const events = testTracker();
+    const { feed, settleAt, key } = mount('/', { order: plan(), events });
+    expect(ORDER, 'the seed reorders the catalog').not.toEqual(CATALOG.map((g) => g.id));
+    expect(dealt(feed)).toEqual(ORDER);
+    expect(labels(events.recent())).toEqual(['feed-order', `impression:${ORDER[0]}`]);
+    expect(named(events.recent(), 'feed-order')[0]?.data).toEqual({ algo: 'shuffle-v1', mode: 'non-personalized', seed: 2024, catalog: catalogHash(CATALOG), opening: 'variety' });
+    settleAt(1);
+    key('ArrowDown');
+    expect(named(events.recent(), 'impression').map((e) => [e.game, e.data.position])).toEqual([
+      [ORDER[0], 0],
+      [ORDER[1], 1],
+      [ORDER[2], 2],
+    ]);
+  });
+
+  it('logs nothing more when the feed mounts again in the same app open (the About round trip)', () => {
+    const events = testTracker();
+    mount('/', { order: plan(), events }).unmount();
+    const { feed } = mount('/', { order: plan(), events });
+    expect(dealt(feed), 'the same order').toEqual(ORDER);
+    expect(named(events.recent(), 'feed-order')).toHaveLength(1);
+  });
+
+  it('opens a deep link’s plan on its game, first, the rest in the session’s order', () => {
+    const events = testTracker();
+    const { feed, activeTitle } = mount('/?g=game-7', { order: plan({ first: 'game-7' }), events });
+    expect(dealt(feed)).toEqual(['game-7', ...ORDER.filter((id) => id !== 'game-7')]);
+    expect(feed.getAttribute('data-active-index')).toBe('0');
+    expect(activeTitle()).toBe('Game 7');
+    expect(named(events.recent(), 'feed-order')[0]?.data.linked).toBe(true);
+    expect(named(events.recent(), 'impression')[0]).toMatchObject({ game: 'game-7', data: { position: 0 } });
+  });
+
+  it('keeps the catalog order under the hand plan (logged as hand), and without a plan logs no order at all', () => {
+    const events = testTracker();
+    const hand = mount('/', { order: plan({ algo: 'hand' }), events });
+    expect(dealt(hand.feed)).toEqual(CATALOG.map((g) => g.id));
+    expect(named(events.recent(), 'feed-order')[0]?.data).toMatchObject({ algo: 'hand', seed: 2024 });
+    hand.unmount();
+    window.localStorage.clear(); // a new device: no return for game-1
+    const bare = testTracker();
+    const { feed } = mount('/', { events: bare });
+    expect(dealt(feed)).toEqual(CATALOG.map((g) => g.id));
+    expect(labels(bare.recent())).toEqual(['impression:game-1']);
+  });
+
+  it('applies the plan to the catalog it loads itself', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ games: CATALOG }), { status: 200 })));
+    const events = testTracker();
+    render(<Feed gamesOrigin={GAMES} order={plan()} events={events} prefetcher={fakePrefetcher().prefetcher} perf={createPerf({ timeline: null })} />);
+    const feed = await screen.findByRole('list', { name: 'Games' });
+    expect(dealt(feed)).toEqual(ORDER);
+    expect(labels(events.recent()).slice(0, 2)).toEqual(['feed-order', `impression:${ORDER[0]}`]);
   });
 });

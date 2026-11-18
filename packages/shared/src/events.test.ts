@@ -17,6 +17,7 @@ const ENVELOPE = {
 const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
   'app-open': { visit: 'return', daysSince: 365 },
   'welcome-play': {},
+  'feed-order': { algo: 'shuffle-v1', mode: 'non-personalized', seed: 4_294_967_295, catalog: 'ffffffff', opening: 'returning', seen: 300, linked: true },
   impression: { position: 12_345, warm: true },
   'preview-watch': { kind: 'poster', seconds: 1234.5, ratio: 0.987, ended: 'left' },
   skip: { seconds: 12_345.6, under1s: true },
@@ -32,7 +33,10 @@ const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
   challenge: { via: 'native' },
 };
 
-const event = <N extends EventName>(name: N, data: EventDataMap[N] = SAMPLES[name], extra: Record<string, unknown> = {}) => ({ ...ENVELOPE, name, data, ...extra });
+/** The app-level events: they never carry a game (and `feed-order` would not fit the budget with one). */
+const APP_LEVEL: readonly EventName[] = ['app-open', 'welcome-play', 'feed-order'];
+const { game: _game, template: _template, ...APP_ENVELOPE } = ENVELOPE;
+const event = <N extends EventName>(name: N, data: EventDataMap[N] = SAMPLES[name], extra: Record<string, unknown> = {}) => ({ ...(APP_LEVEL.includes(name) ? APP_ENVELOPE : ENVELOPE), name, data, ...extra });
 const issuesOf = (value: unknown) => {
   const check = validateEvent(value);
   return check.ok ? [] : check.issues;
@@ -61,6 +65,23 @@ describe('events: the schema (step 16)', () => {
     expect(Math.max(...Object.values(sizes))).toBe(sizes['play-exit']);
     // An app-level event has no game: still valid.
     expect(issuesOf({ ...event('app-open', { visit: 'first' }), game: undefined, template: undefined })).toEqual([]);
+  });
+
+  it('feed-order (step 17): the rule, the mode, the seed, the catalog version and the opening; nothing else', () => {
+    expect(issuesOf(event('feed-order', { algo: 'hand', mode: 'non-personalized', seed: 0, catalog: '0a1b2c3d', opening: 'variety' }))).toEqual([]);
+    expect(eventBytes(event('feed-order')), 'the largest realistic feed-order').toBeLessThanOrEqual(EVENT_MAX_BYTES - 20);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], algo: 'ranked' } as never))).toEqual(['data.algo: one of shuffle-v1, hand']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], mode: 'personalized' } as never)), 'not until step 25').toEqual(['data.mode: one of non-personalized']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], seed: -1 }))).toEqual(['data.seed: between 0 and 4294967295']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], seed: 2 ** 32 }))).toEqual(['data.seed: between 0 and 4294967295']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], seed: 1.5 }))).toEqual(['data.seed: a whole number']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], catalog: '' }))).toEqual([expect.stringMatching(/^data\.catalog: 1 to 16 characters/)]);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], catalog: 'has space' }))).toEqual([expect.stringMatching(/^data\.catalog:/)]);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], catalog: 'x'.repeat(17) }))).toEqual([expect.stringMatching(/^data\.catalog:/)]);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], opening: 'first' } as never))).toEqual(['data.opening: one of variety, returning']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], ids: ['a', 'b'] } as never)), 'the order is never listed').toEqual(['data.ids: not a field of feed-order']);
+    const { seed: _seed, ...noSeed } = SAMPLES['feed-order'];
+    expect(issuesOf(event('feed-order', noSeed as never))).toEqual(['data.seed: required']);
   });
 
   it('measures UTF-8 bytes, not characters', () => {

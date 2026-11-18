@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_NAME, TAGLINE } from '@sap/shared';
 import { App } from '../App';
 import type { CatalogIndex } from '../catalog/catalog';
+import { orderFeed } from '../feed/order';
+import { gamePrefetcher } from '../feed/prefetch';
 import { GUEST_KEY, type KeyValueStore } from '../identity/guest';
 import { SIGN_IN_BACK, SIGN_IN_GIVES, SIGN_IN_TITLE } from '../identity/SignInSheet';
 import { TEST_WHO, labels, testTracker } from '../test/events';
@@ -20,10 +22,15 @@ let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   fetchMock = vi.fn(async () => new Response(JSON.stringify(INDEX), { status: 200, headers: { 'content-type': 'application/json' } }));
   vi.stubGlobal('fetch', fetchMock);
+  // The catalog's hand order (step 17's dev hook, as the e2e's `handOrder`): these tests name the first card.
+  window.__sapFeedOrder = 'hand';
 });
 
 afterEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  delete window.__sapFeedOrder;
+  delete window.__sapFeedSeed;
   window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
 });
@@ -123,6 +130,21 @@ describe('the welcome in the app', () => {
     expect(window.localStorage.getItem(WELCOME_KEY)).toBe('1');
     expect(within(banner()).getByRole('button', { name: SIGN_IN })).toBeDefined();
     expect(within(banner()).getByRole('link', { name: APP_NAME }).hasAttribute('aria-current')).toBe(false);
+  });
+
+  it('with the session’s shuffle (step 17), the game prefetched behind the welcome is the first card the feed deals', async () => {
+    delete window.__sapFeedOrder;
+    const seed = Array.from({ length: 50 }, (_, i) => i + 1).find((s) => orderFeed(INDEX.games, { seed: s, isNewPlayer: true })[0]?.id === 'dune-dash') ?? 0;
+    window.__sapFeedSeed = seed;
+    // The app's prefetcher is a page-wide singleton (one fetch per URL): read what it was asked for.
+    const prefetch = vi.spyOn(gamePrefetcher, 'prefetch');
+    render(<App />);
+    await waitFor(() => expect(prefetch).toHaveBeenCalled());
+    expect(prefetch.mock.calls[0]?.[0]).toContain('/catalog/dune-dash.json');
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: PLAY_AS_GUEST }));
+    expect(within(activeCard()!).getByRole('heading', { level: 2, name: 'Dune Dash' })).toBeDefined();
+    prefetch.mockRestore();
   });
 
   it('a reload after Play as guest goes straight to the feed', async () => {
