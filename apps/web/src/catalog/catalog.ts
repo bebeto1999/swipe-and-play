@@ -23,6 +23,12 @@ export interface CatalogEntry {
   length: 'short' | 'medium';
   url: string;
   preview?: CatalogPreview;
+  /**
+   * Handle mode (step 13): the game needs vertical input of its own, so during play the feed
+   * leaves the swipe to it and shows an edge handle to leave. The game also says so in `sap:ready`;
+   * the index copy lets the card know before the game has loaded.
+   */
+  handleMode?: boolean;
 }
 
 export interface CatalogIndex {

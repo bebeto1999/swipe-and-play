@@ -20,7 +20,13 @@ If a game idea needs an up-or-down gesture, turn it sideways (drag left/right in
 - The runtime never claims a vertical movement: the input layer listens passively, never calls `preventDefault`, sets `touch-action: pan-y pinch-zoom` on the canvas and emits nothing once a touch moves vertically. The feed, scrolling behind the game, keeps the gesture.
 - A template manifest cannot list a vertical input (`@sap/templates` rejects it with a message that says why), so an engine game cannot need one.
 - Submitted games are checked before they go live (checker CLI, step 40): a game that needs a vertical swipe or drag is flagged.
-- **Licensed games cannot be changed.** They are not rejected: the checker tags them as needing vertical input, they say `sap:ready { needsVerticalInput: true }` over the bridge, and the feed runs them in **handle mode** (step 13): the game keeps the whole screen, and the player leaves with the edge handle (a chevron) instead of a swipe. Engine games always send `needsVerticalInput: false`.
+- **Licensed games cannot be changed.** They are not rejected: the checker tags them as needing vertical input (`handleMode: true` in the game JSON and the catalog index), they say `sap:ready { needsVerticalInput: true }` over the bridge, and the feed runs them in **handle mode** (step 13): while such a game plays the feed's scroller is locked (`overflow-y: hidden`, the one state in which a vertical swipe over a game does not move the feed), the swipe reaches the game's document untouched, and the player leaves with the slim white handle on the right edge (drag it up or down 48px, or tap its chevron), with Escape, or with the keyboard. A one-line hint says so the first time in a session. The two behaviours never mix inside one game. Engine games send `needsVerticalInput: false` unless their JSON carries `handleMode` (the catalog's `rope-drop` is such a stand-in, so handle mode can be felt and tested end to end; no template offers vertical input).
+
+## Leaving a game (step 13)
+
+The swipe stays the feed's during play, but leaving is deliberate: the snap is off while a game plays, so a drag shows the next card as a peek and holds the game still; lift the finger short of half a screen and the feed glides back and the game goes on, past it and the feed glides on to the next card. The card that was left keeps its game paused for five seconds ("Paused, swipe back to resume"): a swipe back within them resumes the same run, after them the card resets. `apps/web/src/feed/Feed.tsx` (`PLAY_EXIT_FRACTION`, `PEEK_PAUSE_PX`) and `GameCard.tsx` (`GRACE_MS`, `HANDLE_DRAG_PX`, `HINT_MS`) hold the numbers; `design.md` records them.
+
+The one `touch-action: none` in the app is the edge handle's own 44px strip, in handle mode, during play: a drag on it is the handle's. Nothing anywhere calls `preventDefault` on a touch.
 
 ## Where the rule lives in the code
 

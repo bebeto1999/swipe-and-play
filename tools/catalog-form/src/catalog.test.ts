@@ -39,7 +39,7 @@ describe('the catalog on disk', () => {
     expect([...index.games.map((g) => g.id)].sort()).toEqual(gameFiles().map((f) => f.replace(/\.json$/, '')).sort());
     for (const entry of index.games) {
       const game = readJson<Game>(join(DIR, `${entry.id}.json`));
-      expect(entry).toEqual({ id: game.id, template: game.template, title: game.title, creator: game.creator, tags: game.tags, length: game.length, url: `/catalog/${game.id}.json`, preview: game.preview });
+      expect(entry).toEqual({ id: game.id, template: game.template, title: game.title, creator: game.creator, tags: game.tags, length: game.length, url: `/catalog/${game.id}.json`, preview: game.preview, ...(game.handleMode ? { handleMode: true } : {}) });
     }
   });
 

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
-import { GameCard, LENGTH_LABEL, REVEAL_FALLBACK_MS, SIDE_ACTIONS, detectPreviewEnv, previewKind, type GameCardProps, type PreviewEnv } from './GameCard';
+import { GRACE_MS, GameCard, HANDLE_DRAG_PX, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // GameCard in jsdom: the game side is played by dispatching MessageEvents with the iframe's own
 // window as `source` (the GameHost.test pattern); what the card sends is read from a spy on that
@@ -466,5 +466,203 @@ describe('GameCard: the preview before the game (step 12)', () => {
     act(() => within(live.card).getByRole('button', { name: 'Play again' }).click());
     live.rerender(<GameCard entry={POSTERED} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} active={false} />);
     expect(perf.samples().filter((s) => s.metric === 'preview-watch'), 'one sample per visit, ended once').toHaveLength(3);
+  });
+});
+
+describe('GameCard: leaving a game (step 13)', () => {
+  const PAUSE = { type: 'sap:pause' };
+  const RESUME = { type: 'sap:resume' };
+  const host = (card: HTMLElement) => card.querySelector('[data-testid="game-host"]');
+  /** The card active and ready, its game in play mode. */
+  const playing = (props: Partial<GameCardProps> = {}) => {
+    const utils = mount(props);
+    utils.ready();
+    act(() => within(utils.card).getByRole('button', { name: 'Play' }).click());
+    expect(utils.phase()).toBe('playing');
+    return utils;
+  };
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  it('holds the game still while the feed peeks (paused) and lets it go on when the peek ends; the card stays in play', () => {
+    const onStatus = vi.fn<(status: CardStatus) => void>();
+    const { card, posted, phase, chrome, rerender } = playing({ onStatus });
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} onStatus={onStatus} paused />);
+    expect(posted.at(-1)).toEqual(PAUSE);
+    expect(host(card)?.getAttribute('data-state')).toBe('paused');
+    expect(phase(), 'a peek is not an exit: the chrome stays out of the way').toBe('playing');
+    expect(chrome.hasAttribute('inert')).toBe(true);
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} onStatus={onStatus} paused={false} />);
+    expect(posted.at(-1)).toEqual(RESUME);
+    expect(host(card)?.getAttribute('data-state')).toBe('playing');
+    expect(onStatus).toHaveBeenLastCalledWith({ phase: 'playing', handleMode: false });
+  });
+
+  it('keeps its host paused for the grace when it leaves mid-run, with the cue over the dimmed game, and resumes the same frame on a return within it', () => {
+    const onStatus = vi.fn<(status: CardStatus) => void>();
+    const { card, iframe, posted, phase, chrome, rerender } = playing({ onStatus });
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} onStatus={onStatus} active={false} />);
+    expect(document.querySelector('iframe'), 'the host stays').toBe(iframe);
+    expect(posted.at(-1)).toEqual(PAUSE);
+    expect(host(card)?.getAttribute('data-state')).toBe('paused');
+    expect(host(card)?.getAttribute('data-held'), 'paused, not held').toBeNull();
+    expect(phase()).toBe('paused');
+    expect(card.getAttribute('data-grace')).toBe('true');
+    expect(card.getAttribute('data-warm')).toBeNull();
+    expect(within(card).getByTestId('dim').textContent).toBe(PAUSED_CUE);
+    expect(chrome.hasAttribute('inert'), 'the chrome is out of the way in the grace').toBe(true);
+    expect(within(card).queryByTestId('score')).toBeNull();
+    expect(onStatus).toHaveBeenLastCalledWith({ phase: 'paused', handleMode: false });
+
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} onStatus={onStatus} active />);
+    expect(document.querySelector('iframe')).toBe(iframe);
+    expect(posted.at(-1)).toEqual(RESUME);
+    expect(host(card)?.getAttribute('data-state')).toBe('playing');
+    expect(phase()).toBe('playing');
+    expect(card.getAttribute('data-grace')).toBeNull();
+    expect(within(card).queryByTestId('dim')).toBeNull();
+    expect(posted.filter((m) => (m as { type: string }).type === 'sap:mode'), 'no restart: the run that began on Play goes on').toEqual([
+      { type: 'sap:mode', mode: 'preview' },
+      { type: 'sap:mode', mode: 'play' },
+    ]);
+  });
+
+  it('resets after the grace: the host is gone (or held afresh when the card is the next one), the card back in preview with Play', () => {
+    vi.useFakeTimers();
+    try {
+      const gone = playing();
+      gone.rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} active={false} />);
+      act(() => void vi.advanceTimersByTime(GRACE_MS - 1));
+      expect(document.querySelector('iframe')).toBe(gone.iframe);
+      expect(gone.phase()).toBe('paused');
+      act(() => void vi.advanceTimersByTime(1));
+      expect(document.querySelector('iframe'), 'neither active nor warm: no host').toBeNull();
+      expect(gone.phase()).toBe('preview');
+      expect(gone.card.getAttribute('data-grace')).toBeNull();
+      expect(within(gone.card).getByRole('button', { name: 'Play' })).toBeDefined();
+      gone.unmount();
+
+      const next = playing({ warm: true });
+      next.rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} active={false} warm />);
+      expect(document.querySelector('iframe'), 'in the grace the run is kept, even as the next card').toBe(next.iframe);
+      expect(host(next.card)?.getAttribute('data-held')).toBeNull();
+      act(() => void vi.advanceTimersByTime(GRACE_MS));
+      const fresh = document.querySelector('iframe');
+      expect(fresh, 'after the grace: a fresh held frame').not.toBe(next.iframe);
+      expect(fresh).not.toBeNull();
+      expect(host(next.card)?.getAttribute('data-held')).toBe('true');
+      expect(next.card.getAttribute('data-warm')).toBe('true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a card that leaves in preview or over has no grace: it resets at once', () => {
+    const over = playing();
+    over.fromGame({ type: 'sap:over', score: 2, seconds: 1 });
+    over.rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} active={false} />);
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(over.phase()).toBe('preview');
+    over.unmount();
+    const preview = mount();
+    preview.ready();
+    preview.rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} active={false} />);
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(preview.posted.some((m) => (m as { type: string }).type === 'sap:pause')).toBe(false);
+  });
+
+  it('Escape leaves the game: paused under the dim, the chrome back with Resume, which goes on with the same run', () => {
+    const { card, posted, phase, chrome, unmount } = playing();
+    act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
+    expect(phase()).toBe('paused');
+    expect(posted.at(-1)).toEqual(PAUSE);
+    expect(chrome.hasAttribute('inert')).toBe(false);
+    expect(card.classList.contains('card--paused')).toBe(true);
+    expect(within(card).getByTestId('dim').textContent, 'no swipe-back cue on screen').toBe('');
+    expect(within(card).queryByRole('button', { name: 'Play' })).toBeNull();
+    act(() => within(card).getByRole('button', { name: 'Resume' }).click());
+    expect(posted.at(-1)).toEqual(RESUME);
+    expect(phase()).toBe('playing');
+    expect(chrome.hasAttribute('inert')).toBe(true);
+    unmount();
+    // Escape in preview is nothing to the card.
+    const idle = mount();
+    idle.ready();
+    act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
+    expect(idle.phase()).toBe('preview');
+    expect(idle.posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
+  });
+
+  it('runs in handle mode when the game asks for vertical input: the edge handle leaves by tap or drag, the hint shows once per session', () => {
+    vi.useFakeTimers();
+    try {
+      const onStatus = vi.fn<(status: CardStatus) => void>();
+      const { card, posted, phase, fromGame } = mount({ onStatus });
+      expect(card.getAttribute('data-handle')).toBeNull();
+      fromGame({ type: 'sap:ready', needsVerticalInput: true });
+      expect(card.getAttribute('data-handle')).toBe('true');
+      expect(onStatus).toHaveBeenLastCalledWith({ phase: 'preview', handleMode: true });
+      expect(within(card).queryByRole('button', { name: HANDLE_LABEL }), 'no handle before play').toBeNull();
+      expect(handleHintSeen()).toBe(false);
+
+      act(() => within(card).getByRole('button', { name: 'Play' }).click());
+      expect(phase()).toBe('playing');
+      expect(onStatus).toHaveBeenLastCalledWith({ phase: 'playing', handleMode: true });
+      const handle = within(card).getByRole('button', { name: HANDLE_LABEL });
+      expect(handle.className).toBe('card__handle');
+      expect(handle.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+      const hint = within(card).getByRole('status');
+      expect(hint.textContent).toBe(HANDLE_HINT);
+      expect(handleHintSeen()).toBe(true);
+      expect(window.sessionStorage.getItem(HINT_SESSION_KEY)).toBe('1');
+      act(() => void vi.advanceTimersByTime(HINT_MS));
+      expect(within(card).queryByTestId('handle-hint'), 'the hint goes on its own').toBeNull();
+
+      // A tap on the handle leaves: paused, the chrome back, the handle gone.
+      act(() => handle.click());
+      expect(phase()).toBe('paused');
+      expect(posted.at(-1)).toEqual(PAUSE);
+      expect(within(card).queryByRole('button', { name: HANDLE_LABEL })).toBeNull();
+      expect(onStatus).toHaveBeenLastCalledWith({ phase: 'paused', handleMode: true });
+
+      // Resume: the handle is back, the hint is not (once per session).
+      act(() => within(card).getByRole('button', { name: 'Resume' }).click());
+      expect(posted.at(-1)).toEqual(RESUME);
+      expect(phase()).toBe('playing');
+      expect(within(card).queryByTestId('handle-hint')).toBeNull();
+      const again = within(card).getByRole('button', { name: HANDLE_LABEL });
+
+      // A drag on the handle: short of HANDLE_DRAG_PX nothing, past it the game is left.
+      act(() => void fireEvent.pointerDown(again, { pointerId: 1, clientY: 400, isPrimary: true }));
+      act(() => void fireEvent.pointerMove(again, { pointerId: 1, clientY: 400 + HANDLE_DRAG_PX - 1 }));
+      expect(phase()).toBe('playing');
+      act(() => void fireEvent.pointerMove(again, { pointerId: 1, clientY: 400 + HANDLE_DRAG_PX }));
+      expect(phase()).toBe('paused');
+      expect(posted.filter((m) => (m as { type: string }).type === 'sap:pause')).toHaveLength(2);
+      // A drag the other way leaves too.
+      act(() => within(card).getByRole('button', { name: 'Resume' }).click());
+      const third = within(card).getByRole('button', { name: HANDLE_LABEL });
+      act(() => void fireEvent.pointerDown(third, { pointerId: 2, clientY: 400, isPrimary: true }));
+      act(() => void fireEvent.pointerMove(third, { pointerId: 2, clientY: 400 - HANDLE_DRAG_PX }));
+      expect(phase()).toBe('paused');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('knows handle mode from the catalog entry before the game loads, and keeps it for the run whatever ready says', () => {
+    const { card, ready, phase, unmount } = mount({ entry: { ...ENTRY, handleMode: true } });
+    expect(card.getAttribute('data-handle')).toBe('true');
+    ready(); // the stand-in's player still says false
+    expect(card.getAttribute('data-handle')).toBe('true');
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(phase()).toBe('playing');
+    expect(within(card).getByRole('button', { name: HANDLE_LABEL })).toBeDefined();
+    unmount();
+    // A plain game shows no handle and no hint while playing.
+    const plain = playing();
+    expect(within(plain.card).queryByRole('button', { name: HANDLE_LABEL })).toBeNull();
+    expect(within(plain.card).queryByTestId('handle-hint')).toBeNull();
   });
 });

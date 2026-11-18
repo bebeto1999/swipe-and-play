@@ -32,6 +32,8 @@ export interface CatalogIndexEntry {
   url: string;
   /** The card's preview (step 12): poster, clip and its length, root-relative like `url`. */
   preview?: GamePreview;
+  /** Handle mode (step 13): the game keeps vertical swipes; the feed shows an edge handle to leave. */
+  handleMode?: boolean;
 }
 
 export interface CatalogIndex {
@@ -119,6 +121,7 @@ export function buildGame(def: GameDefinition): { game: Game; files: CatalogFile
     texts: def.texts,
     levels: def.levels,
     preview,
+    ...(def.handleMode ? { handleMode: true } : {}),
   };
   const checked = validateGame(manifest, game);
   if (!checked.ok) throw new CatalogFormError(`does not fit template "${def.template}":\n${describeIssues(checked.issues)}`, def.id);
@@ -152,6 +155,7 @@ export function buildCatalog(definitions: ReadonlyArray<GameDefinition>): BuiltC
       length: g.length,
       url: `${CATALOG_URL_BASE}/${g.id}.json`,
       ...(g.preview ? { preview: g.preview } : {}),
+      ...(g.handleMode ? { handleMode: true } : {}),
     })),
   };
   files.push({ path: INDEX_FILE, content: json(index) });

@@ -1,0 +1,47 @@
+{
+  "id": "rope-drop",
+  "template": "flick",
+  "version": "1.0.0",
+  "title": "Rope Drop",
+  "creator": "Orbit Arcade",
+  "source": "engine",
+  "tags": [
+    "licensed",
+    "physics",
+    "demo"
+  ],
+  "length": "short",
+  "assets": {
+    "puck": "/catalog/assets/rope-drop/puck.svg",
+    "goal": "/catalog/assets/rope-drop/goal.svg",
+    "wall": "/catalog/assets/rope-drop/wall.svg",
+    "bounce": "/catalog/assets/rope-drop/bounce.wav",
+    "score": "/catalog/assets/rope-drop/score.wav"
+  },
+  "params": {
+    "friction": 0.05,
+    "power": 3,
+    "walls": 4,
+    "tilt-assist": false,
+    "table": "ice"
+  },
+  "texts": {
+    "title": "Rope Drop",
+    "win": "Down the hatch!"
+  },
+  "levels": [
+    {
+      "pattern": "corridor",
+      "seed": 1301
+    },
+    {
+      "pattern": "open",
+      "seed": 1302,
+      "speed": 1.1
+    }
+  ],
+  "preview": {
+    "poster": "/catalog/assets/rope-drop/poster.svg"
+  },
+  "handleMode": true
+}

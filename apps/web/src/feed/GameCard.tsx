@@ -1,9 +1,9 @@
-import { memo, useEffect, useId, useRef, useState, type ComponentType } from 'react';
+import { memo, useCallback, useEffect, useId, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
 import { absoluteGameUrl, previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
 import { GameHost, type GameHostError, type GameHostHandle, type GameHostState, type GameOverResult, type HostMode } from '../game/GameHost';
 import { perf as appPerf, type Perf, type PreviewKind } from '../perf/perf';
-import { FlagIcon, HeartIcon, SaveIcon, ShareIcon } from './icons';
+import { ChevronIcon, FlagIcon, HeartIcon, SaveIcon, ShareIcon } from './icons';
 
 /**
  * GameCard: one game, one screen (the feed's unit, TikTok's one-item-per-screen). The game runs
@@ -27,12 +27,43 @@ import { FlagIcon, HeartIcon, SaveIcon, ShareIcon } from './icons';
  * Only the active card runs a game: `active={false}` mounts no GameHost (the feed stacks cards and
  * keeps one active), unless the card is `warm` (step 11): the feed's next card mounts its host held
  * (`mode="hold"`: the frame loads and says ready, nothing runs) so that becoming active is one
- * `sap:mode preview` on the same frame, not a load. A card that leaves the screen forgets its run
- * and comes back in preview (step 13 will keep the host alive a few seconds after leaving so a quick
- * swipe back resumes); if it is the next card again it re-warms with a fresh held frame. The
- * loading and error covers belong to the card, not to GameHost.
+ * `sap:mode preview` on the same frame, not a load. A card that leaves the screen in preview or
+ * over forgets its run and comes back in preview; if it is the next card again it re-warms with a
+ * fresh held frame. The loading and error covers belong to the card, not to GameHost.
+ *
+ * Leaving a game (step 13): the vertical swipe is the feed's in every state, so a card can be
+ * swiped away mid-run. It then keeps its host mounted and PAUSED for `GRACE_MS` (the grace: the
+ * card is `data-grace`, the game dimmed under "Paused, swipe back to resume", the chrome hidden);
+ * a swipe back within it sends `sap:resume` and the game goes on where it was, after it the card
+ * resets as a card that left in preview does. A paused game is not running: one game runs at a
+ * time. The feed's `paused` prop holds the game still while the scroller is off the card mid-drag
+ * (the peek). Escape leaves the game too: the host pauses, the chrome comes back with Resume.
+ *
+ * Handle mode (step 13): a licensed game that needs vertical input of its own (`handleMode` in the
+ * catalog index, or `sap:ready { needsVerticalInput: true }`) keeps the whole play area; the feed
+ * locks its scroller while such a game plays, and the slim white handle on the right edge (drag it
+ * up or down past `HANDLE_DRAG_PX`, or tap it) leaves the game the way Escape does. The first time
+ * in a session such a game starts, a one-line hint says so for `HINT_MS`. The two behaviours never
+ * mix inside one game: once a game is in handle mode it stays so for its run.
  */
-export type CardPhase = 'loading' | 'preview' | 'playing' | 'over' | 'error';
+export type CardPhase = 'loading' | 'preview' | 'playing' | 'paused' | 'over' | 'error';
+
+/** What the feed needs to know about a card: its phase, and whether its game runs in handle mode. */
+export interface CardStatus {
+  phase: CardPhase;
+  handleMode: boolean;
+}
+
+/** A card that leaves mid-run keeps its game alive, paused, this long: a swipe back within it resumes. */
+export const GRACE_MS = 5000;
+/** Dragging the edge handle this far, up or down, leaves the game (a tap on it does too). */
+export const HANDLE_DRAG_PX = 48;
+/** How long the handle hint stays, the one time per session it shows. */
+export const HINT_MS = 4000;
+export const HINT_SESSION_KEY = 'sap:handle-hint';
+export const HANDLE_HINT = 'Vertical swipes belong to this game. Use the edge handle to leave.';
+export const HANDLE_LABEL = 'Leave the game';
+export const PAUSED_CUE = 'Paused, swipe back to resume';
 
 /** The two page hints that keep a clip from moving. */
 export interface PreviewEnv {
@@ -67,6 +98,31 @@ export function previewKind(preview: CatalogPreview | undefined, env: PreviewEnv
 /** A game that never sends `first-frame` (a third-party game may not) is revealed this long after it starts. */
 export const REVEAL_FALLBACK_MS = 1000;
 
+/** Whether this session has already shown the handle hint. Storage may be unavailable (then the hint shows again, no harm). */
+export function handleHintSeen(storage: Storage | null = sessionStore()): boolean {
+  try {
+    return storage?.getItem(HINT_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markHandleHintSeen(storage: Storage | null = sessionStore()): void {
+  try {
+    storage?.setItem(HINT_SESSION_KEY, '1');
+  } catch {
+    // Private mode or a full store: the hint may show once more.
+  }
+}
+
+function sessionStore(): Storage | null {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface GameCardProps {
   entry: CatalogEntry;
   /** The card on screen. Only the active card mounts GameHost (eager). Default true. */
@@ -76,6 +132,11 @@ export interface GameCardProps {
    * activation is instant. Ignored while active.
    */
   warm?: boolean;
+  /**
+   * The feed's peek (step 13): the scroller is off the card mid-drag. A game in play holds still
+   * (`sap:pause`) until it turns false again (the scroller settled back on the card: `sap:resume`).
+   */
+  paused?: boolean;
   /** Where load times and watch samples are recorded; the app's ring by default (tests pass their own). */
   perf?: Perf;
   /** The motion and data hints; read from the page by default (tests pass their own). */
@@ -86,6 +147,8 @@ export interface GameCardProps {
   gamesOrigin?: string;
   /** The feed's next-card action (step 10). Without it, Next is a labelled placeholder. */
   onNext?: () => void;
+  /** The card's phase and handle mode, whenever either changes (the feed's deliberate exit and its lock, step 13). */
+  onStatus?: (status: CardStatus) => void;
   className?: string;
 }
 
@@ -108,12 +171,15 @@ export const SIDE_ACTIONS: readonly SideAction[] = [
   { id: 'report', label: 'Report', Icon: FlagIcon },
 ];
 
-function phaseOf(active: boolean, warm: boolean, mode: Mode, state: GameHostState): CardPhase {
-  if (!active && !warm) return 'preview';
+const midRun = (mode: Mode, state: GameHostState) => mode === 'play' && (state === 'playing' || state === 'paused');
+
+function phaseOf(active: boolean, held: boolean, inGrace: boolean, exited: boolean, mode: Mode, state: GameHostState): CardPhase {
+  if (!active && !held && !inGrace) return 'preview';
   if (state === 'error') return 'error';
   if (state === 'loading') return 'loading';
+  if (inGrace) return 'paused'; // off screen, the run kept alive for the swipe back
   if (!active) return 'preview'; // warm and ready: the chrome as it will be seen, the frame waiting behind it
-  if (mode === 'play' && (state === 'playing' || state === 'paused')) return 'playing';
+  if (midRun(mode, state)) return exited ? 'paused' : 'playing';
   if (mode === 'play' && state === 'over') return 'over';
   return 'preview';
 }
@@ -132,11 +198,11 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
 }
 
 /**
- * Memoised: when the feed's active index changes, only the cards whose `active` or `warm` changed
- * re-render (the feed hands every card stable callbacks), which keeps the synchronous commit on
- * `scrollend` short, so the warm card's `sap:mode` goes out sooner.
+ * Memoised: when the feed's active index changes, only the cards whose `active`, `warm` or `paused`
+ * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
+ * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, perf = appPerf, previewEnv, debug = false, gamesOrigin, onNext, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, previewEnv, debug = false, gamesOrigin, onNext, onStatus, className }: GameCardProps) {
   const titleId = useId();
   const soonId = useId();
   const host = useRef<GameHostHandle>(null);
@@ -150,10 +216,18 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const [revealed, setRevealed] = useState(false);
   const [clipFailed, setClipFailed] = useState(false);
   const [posterFailed, setPosterFailed] = useState(false);
-  // Bumped when the card leaves the screen: the host that ran there is replaced by a fresh one
-  // (held, if the card is the next one again), never kept mid-run.
+  // Bumped when the card leaves the screen (after the grace, if it had one): the host that ran
+  // there is replaced by a fresh one (held, if the card is the next one again), never kept mid-run.
   const [generation, setGeneration] = useState(0);
-  const wasActive = useRef(active);
+  // Handle mode: known from the index before the game loads, or from its `sap:ready`.
+  const [handleMode, setHandleMode] = useState(entry.handleMode === true);
+  // The user left the game by the handle or Escape: paused, the chrome back with Resume.
+  const [exited, setExited] = useState(false);
+  // The card left the screen mid-run: the host stays, paused, until the grace timer or a return.
+  const [inGrace, setInGrace] = useState(false);
+  const [hint, setHint] = useState(false);
+  // The `active` value the run state was last derived from (React's previous-props pattern).
+  const [seenActive, setSeenActive] = useState(active);
 
   const env = usePreviewEnv(previewEnv);
   const wanted = previewKind(entry.preview, env);
@@ -163,11 +237,43 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const posterUrl = posterFailed ? undefined : previewUrl(entry, entry.preview?.poster);
   const clipUrl = previewUrl(entry, entry.preview?.clip);
 
-  const held = !active && warm;
-  const phase = phaseOf(active, held, mode, hostState);
-  const hidden = phase === 'playing';
+  /** The card as it was before any run: preview, the Play pill, a fresh host. */
+  const reset = () => {
+    setMode('preview');
+    setHostState('loading');
+    setScore(null);
+    setResult(null);
+    setError(null);
+    setRevealed(false);
+    setExited(false);
+    setInGrace(false);
+    setHint(false);
+    setGeneration((g) => g + 1);
+  };
+
+  // Leaving the screen, decided in the same render that sees `active` turn (an effect would be a
+  // render too late: the host would unmount for a frame and come back fresh). A card in preview
+  // or over forgets its run at once (GameHost unmounts, or remounts held) and starts over in
+  // preview when it is back, with the Play pill and no stale result. A card mid-run keeps its host
+  // paused for the grace, so a swipe back resumes; the reset follows when the grace runs out. A
+  // card that has never been active has nothing to forget.
+  if (active !== seenActive) {
+    setSeenActive(active);
+    if (active) setInGrace(false);
+    else if (midRun(mode, hostState)) setInGrace(true);
+    else reset();
+  }
+
+  const held = !active && warm && !inGrace;
+  const phase = phaseOf(active, held, inGrace, exited, mode, hostState);
+  const playing = phase === 'playing';
+  // The chrome is out of the way while the game plays, and while the card waits off screen in its grace.
+  const hidden = playing || inGrace;
+  const hostMounted = active || warm || inGrace;
   // A clip (or a still) game keeps its host held until Play: the clip is the preview, the game loop is not running.
-  const hostMode: HostMode = !active ? 'hold' : kind === 'live' || mode === 'play' ? mode : 'hold';
+  // A card in its grace keeps the mode it ran in (`play`), paused, so the swipe back resumes instead of restarting.
+  const hostMode: HostMode = !active ? (inGrace ? mode : 'hold') : kind === 'live' || mode === 'play' ? mode : 'hold';
+  const hostPaused = paused || exited || inGrace;
   // The clip plays while the card is active and the game has not taken over (its first play frame hides it).
   const clipOn = kind === 'clip' && active && phase !== 'error' && !(mode === 'play' && revealed);
   const clipMounted = kind === 'clip' && (active || warm) && clipUrl !== undefined;
@@ -178,24 +284,14 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     return typeof duration === 'number' && Number.isFinite(duration) && duration > 0 ? duration : entry.preview?.seconds;
   };
 
-  // Leaving the screen kills the game (GameHost unmounts, or remounts held); the card starts over
-  // in preview when it is back, with the Play pill and no stale result. A card that has never been
-  // active (warming up from the start) has nothing to forget.
+  // The grace runs out: the card forgets its run. A return within it (`inGrace` back to false) cancels.
   useEffect(() => {
-    if (active) {
-      wasActive.current = true;
-      return;
-    }
-    if (!wasActive.current) return;
-    wasActive.current = false;
-    setMode('preview');
-    setHostState('loading');
-    setScore(null);
-    setResult(null);
-    setError(null);
-    setRevealed(false);
-    setGeneration((g) => g + 1);
-  }, [active]);
+    if (!inGrace) return;
+    const timer = setTimeout(reset, GRACE_MS);
+    return () => clearTimeout(timer);
+    // `reset` only calls stable setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inGrace]);
 
   // The held frame's load time (mount to ready), the cost the warm card hides.
   useEffect(() => {
@@ -243,6 +339,59 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     return () => clearTimeout(timer);
   }, [revealed, active, hostState]);
 
+  // The feed follows the card's phase and handle mode (the deliberate exit, the lock).
+  useEffect(() => {
+    onStatus?.({ phase, handleMode });
+  }, [phase, handleMode, onStatus]);
+
+  /** Leaves the game without leaving the card: the host pauses, the chrome comes back with Resume. */
+  const leave = useCallback(() => setExited(true), []);
+
+  // Escape leaves the game in both modes (the game frame never has focus: it is out of the Tab order).
+  useEffect(() => {
+    if (!active || !playing) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      leave();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active, playing, leave]);
+
+  // The handle hint, the first time in a session a handle-mode game starts playing.
+  useEffect(() => {
+    if (!active || !handleMode || !playing || handleHintSeen()) return;
+    markHandleHintSeen();
+    setHint(true);
+    const timer = setTimeout(() => setHint(false), HINT_MS);
+    return () => {
+      clearTimeout(timer);
+      setHint(false);
+    };
+  }, [active, handleMode, playing]);
+
+  // The edge handle: a drag past HANDLE_DRAG_PX either way leaves; a tap (the click) leaves too.
+  const drag = useRef<{ id: number; y0: number } | null>(null);
+  const onHandleDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    drag.current = { id: event.pointerId, y0: event.clientY };
+    try {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    } catch {
+      // No pointer capture (jsdom): the drag still works while the finger stays on the handle.
+    }
+  };
+  const onHandleMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    if (Math.abs(event.clientY - d.y0) >= HANDLE_DRAG_PX) {
+      drag.current = null;
+      leave();
+    }
+  };
+  const onHandleEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (drag.current?.id === event.pointerId) drag.current = null;
+  };
+
   // Play and Play again: the first tap switches the preview to a real run (`sap:mode play` goes out
   // through GameHost); later taps restart the run (`sap:restart`). A tap while the game still loads
   // is kept as a wish: GameHost sends `play` on ready.
@@ -254,6 +403,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     if (mode === 'play' && active) host.current?.restart();
     else setMode('play');
   };
+  /** Resume after the handle or Escape: the same run goes on (`sap:resume`). */
+  const resume = () => setExited(false);
 
   const classes = ['card', `card--${phase}`];
   // Covered: the poster stands in for a frame that has not drawn yet (the frame is transparent).
@@ -267,6 +418,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
       data-phase={phase}
       data-active={active ? 'true' : 'false'}
       data-warm={held ? 'true' : undefined}
+      data-grace={inGrace ? 'true' : undefined}
+      data-handle={handleMode ? 'true' : undefined}
       data-preview={kind}
       data-poster={posterUrl ? 'true' : undefined}
       data-revealed={revealed ? 'true' : undefined}
@@ -276,12 +429,13 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     >
       <div className="card__screen">
         {posterUrl ? <img className="card__poster" src={posterUrl} alt="" aria-hidden="true" decoding="async" loading={active || warm ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed(true)} /> : null}
-        {active || warm ? (
+        {hostMounted ? (
           <GameHost
             key={`${entry.id}:${generation}`}
             ref={host}
             gameUrl={absoluteGameUrl(entry)}
             mode={hostMode}
+            paused={hostPaused}
             loading="eager"
             title={entry.title}
             debug={debug}
@@ -290,6 +444,10 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               setHostState(next);
               if (next !== 'error') setError(null);
               if (next === 'ready' && held) perf.warmReady(entry.id);
+            }}
+            onReady={({ needsVerticalInput }) => {
+              // A game that asks for vertical input runs in handle mode for its whole run; the index may have said so already.
+              if (needsVerticalInput) setHandleMode(true);
             }}
             onScore={setScore}
             onOver={(over) => {
@@ -319,11 +477,29 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             <p className="card__note card__note--error">{error?.kind === 'ready-timeout' ? 'The game did not answer.' : 'The game could not load.'}</p>
           </div>
         ) : null}
+        {phase === 'paused' ? (
+          // The game dimmed under the pause; in the grace, the cue that a swipe back resumes it.
+          <div className="card__dim" aria-hidden="true" data-testid="dim">
+            {inGrace ? <p className="card__note card__paused">{PAUSED_CUE}</p> : null}
+          </div>
+        ) : null}
       </div>
 
-      {hidden && score !== null ? (
+      {playing && score !== null ? (
         <p className="tag card__score" data-testid="score" aria-label="Score">
           {score}
+        </p>
+      ) : null}
+
+      {handleMode && playing && active ? (
+        // Handle mode: the one way out while the game keeps the swipes. A drag on the 44px strip is the handle's (touch-action: none), never a scroll.
+        <button type="button" className="card__handle" aria-label={HANDLE_LABEL} data-testid="handle" onClick={leave} onPointerDown={onHandleDown} onPointerMove={onHandleMove} onPointerUp={onHandleEnd} onPointerCancel={onHandleEnd}>
+          <ChevronIcon />
+        </button>
+      ) : null}
+      {hint ? (
+        <p className="card__hint" role="status" data-testid="handle-hint">
+          <span className="card__note">{HANDLE_HINT}</span>
         </p>
       ) : null}
 
@@ -360,8 +536,9 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               </div>
             </div>
           ) : (
-            <button type="button" className="btn btn--primary card__play" onClick={play} disabled={phase === 'error'}>
-              Play
+            // The one pill: Play, or Resume for a game left by the handle or Escape (the same run goes on).
+            <button type="button" className="btn btn--primary card__play" onClick={phase === 'paused' ? resume : play} disabled={phase === 'error'}>
+              {phase === 'paused' ? 'Resume' : 'Play'}
             </button>
           )}
         </div>

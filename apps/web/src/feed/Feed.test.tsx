@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
-import { END_TITLE, FEED_MOVE_GRACE_MS, FEED_WINDOW, Feed, indexAt, initialIndex, keyTarget, prefetchTargets, windowAround } from './Feed';
+import { END_TITLE, FEED_MOVE_GRACE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, indexAt, initialIndex, keyTarget, prefetchTargets, windowAround } from './Feed';
+import { GRACE_MS, HANDLE_LABEL, PAUSED_CUE } from './GameCard';
 import type { Prefetcher } from './prefetch';
 
 // The feed in jsdom: the scroller has no layout here, so its height is stubbed (`clientHeight`),
@@ -372,6 +373,167 @@ describe('Feed: the warm next card (step 11)', () => {
     first.firstFrame('preview');
     expect(perf.last('preview-ready')).toMatchObject({ gameId: 'game-1', ms: 700, warm: false });
     expect(window.__sapPerf, 'exposed for the e2e and the console').toBeDefined();
+  });
+});
+
+describe('Feed: leaving a game (step 13)', () => {
+  const PAUSE = { type: 'sap:pause' };
+  const RESUME = { type: 'sap:resume' };
+  const running = () => document.querySelectorAll('[data-testid="game-host"][data-state="playing"]').length;
+  /** The browser scrolled to `top` (a finger mid-drag, or a fling come to rest), then reported the end of the scroll. */
+  const dragTo = (feed: HTMLElement, top: number) => {
+    feed.scrollTop = top;
+    act(() => void fireEvent.scroll(feed));
+  };
+  const settleAtTop = (feed: HTMLElement, top: number) => {
+    feed.scrollTop = top;
+    act(() => void feed.dispatchEvent(new Event('scrollend')));
+  };
+  /** The first card ready and in play, the second card held and ready. */
+  const playFirst = () => {
+    const m = mount();
+    const first = gameIn(m.frameAt(0));
+    const second = gameIn(m.frameAt(1));
+    first.ready();
+    second.ready();
+    act(() => within(m.activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
+    expect(first.posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+    expect(m.feed.getAttribute('data-play'), 'the snap is off while the game plays').toBe('true');
+    return { ...m, first, second };
+  };
+
+  it('decides where a swipe during play ends from where the scroller rests: half a screen past the card moves on, less glides back', () => {
+    expect(PLAY_EXIT_FRACTION).toBe(0.5);
+    expect(exitTarget(0, 800)).toBe(0);
+    expect(exitTarget(399, 800)).toBe(0);
+    expect(exitTarget(400, 800)).toBe(1);
+    expect(exitTarget(1300, 800)).toBe(1);
+    expect(exitTarget(-399, 800)).toBe(0);
+    expect(exitTarget(-400, 800)).toBe(-1);
+    expect(exitTarget(300, 800, 0.25)).toBe(1);
+    expect(exitTarget(500, 0), 'no height: stay').toBe(0);
+  });
+
+  it('in preview the snap is on and a settle commits as before', () => {
+    const { feed, settleAt, activeTitle } = mount();
+    expect(feed.getAttribute('data-play')).toBeNull();
+    expect(feed.getAttribute('data-lock')).toBeNull();
+    settleAt(1);
+    expect(activeTitle()).toBe('Game 2');
+  });
+
+  it('during play a drag off the card holds the game still (the peek), and a settle short of half a screen glides back and lets it go on', () => {
+    const { feed, first, activeTitle, hostAt } = playFirst();
+    dragTo(feed, PEEK_PAUSE_PX); // a hair: no peek yet
+    expect(first.posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+    dragTo(feed, 200);
+    expect(first.posted.at(-1), 'the peek pauses the game').toEqual(PAUSE);
+    expect(hostAt(0)?.getAttribute('data-state')).toBe('paused');
+    expect(activeTitle(), 'still the playing card').toBe('Game 1');
+    expect(feed.getAttribute('data-play')).toBe('true');
+
+    settleAtTop(feed, 300); // the finger lifted short of half a screen
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 0 });
+    expect(activeTitle()).toBe('Game 1');
+    settleAtTop(feed, 0); // the glide back ended
+    expect(first.posted.at(-1), 'back on the card: the game goes on').toEqual(RESUME);
+    expect(hostAt(0)?.getAttribute('data-state')).toBe('playing');
+    expect(running()).toBe(1);
+    expect(document.querySelectorAll('iframe')).toHaveLength(2);
+  });
+
+  it('a settle half a screen past the card glides on and commits there; the card that left keeps its game paused in its grace, one game running', () => {
+    const { feed, first, second, activeTitle, frameAt, hostAt, param } = playFirst();
+    const ran = frameAt(0);
+    dragTo(feed, 450);
+    expect(first.posted.at(-1)).toEqual(PAUSE);
+    settleAtTop(feed, 450);
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: HEIGHT });
+    expect(activeTitle(), 'not committed until the glide ends').toBe('Game 1');
+    settleAtTop(feed, HEIGHT);
+    expect(activeTitle()).toBe('Game 2');
+    expect(param()).toBe('game-2');
+    expect(feed.getAttribute('data-play'), 'the new card is in preview: the snap is back').toBeNull();
+    expect(second.posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
+    expect(hostAt(1)?.getAttribute('data-state')).toBe('playing');
+
+    const left = feed.querySelector('[data-index="0"] [data-testid="game-card"]');
+    expect(frameAt(0), 'the card that left keeps its frame').toBe(ran);
+    expect(hostAt(0)?.getAttribute('data-state')).toBe('paused');
+    expect(first.posted.at(-1)).toEqual(PAUSE);
+    expect(left?.getAttribute('data-phase')).toBe('paused');
+    expect(left?.getAttribute('data-grace')).toBe('true');
+    expect(left?.textContent).toContain(PAUSED_CUE);
+    expect(document.querySelectorAll('iframe'), 'the paused one, the running one, the warm one').toHaveLength(3);
+    expect(running(), 'a paused game is not running').toBe(1);
+    expect(hostAt(2)?.getAttribute('data-held')).toBe('true');
+
+    // Back within the grace: the same frame resumes where it was, no mode sent, the other card re-warms afresh.
+    const wasWarm = frameAt(1);
+    settleAtTop(feed, 0);
+    expect(activeTitle()).toBe('Game 1');
+    expect(frameAt(0)).toBe(ran);
+    expect(first.posted.at(-1)).toEqual(RESUME);
+    expect(first.posted.filter((m) => (m as { type: string }).type === 'sap:mode')).toHaveLength(2);
+    expect(hostAt(0)?.getAttribute('data-state')).toBe('playing');
+    expect(left?.getAttribute('data-grace')).toBeNull();
+    expect(left?.getAttribute('data-phase')).toBe('playing');
+    expect(feed.getAttribute('data-play')).toBe('true');
+    expect(frameAt(1)).not.toBe(wasWarm);
+    expect(hostAt(1)?.getAttribute('data-held')).toBe('true');
+    expect(document.querySelectorAll('iframe')).toHaveLength(2);
+    expect(running()).toBe(1);
+  });
+
+  it('after the grace the card that left is gone from the game: no host, back in preview', () => {
+    vi.useFakeTimers();
+    try {
+      const { feed, settleAt, frameAt, activeTitle } = playFirst();
+      settleAt(1);
+      expect(activeTitle()).toBe('Game 2');
+      expect(frameAt(0)).not.toBeNull();
+      act(() => void vi.advanceTimersByTime(GRACE_MS - 1));
+      expect(frameAt(0)).not.toBeNull();
+      act(() => void vi.advanceTimersByTime(1));
+      expect(frameAt(0), 'the grace is over').toBeNull();
+      const left = feed.querySelector('[data-index="0"] [data-testid="game-card"]');
+      expect(left?.getAttribute('data-phase')).toBe('preview');
+      expect(left?.getAttribute('data-grace')).toBeNull();
+      expect(document.querySelectorAll('iframe')).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a key move during play leaves at once (the game paused in its grace), and the snap comes back', () => {
+    const { feed, first, key, activeTitle, hostAt } = playFirst();
+    key('ArrowDown');
+    expect(activeTitle()).toBe('Game 2');
+    expect(first.posted.at(-1)).toEqual(PAUSE);
+    expect(hostAt(0)?.getAttribute('data-state')).toBe('paused');
+    expect(feed.getAttribute('data-play')).toBeNull();
+  });
+
+  it('locks the scroller while a handle-mode game plays, and the handle (or Escape) unlocks it', () => {
+    const { feed, frameAt, activeCard } = mount();
+    const first = gameIn(frameAt(0));
+    first.say({ type: 'sap:ready', needsVerticalInput: true });
+    gameIn(frameAt(1)).ready();
+    const card = activeCard() as HTMLElement;
+    expect(card.getAttribute('data-handle')).toBe('true');
+    expect(feed.getAttribute('data-lock'), 'not locked in preview').toBeNull();
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(feed.getAttribute('data-lock')).toBe('true');
+    expect(feed.getAttribute('data-play')).toBe('true');
+    act(() => within(card).getByRole('button', { name: HANDLE_LABEL }).click());
+    expect(feed.getAttribute('data-lock')).toBeNull();
+    expect(feed.getAttribute('data-play')).toBeNull();
+    expect(first.posted.at(-1)).toEqual(PAUSE);
+    act(() => within(card).getByRole('button', { name: 'Resume' }).click());
+    expect(feed.getAttribute('data-lock')).toBe('true');
+    act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
+    expect(feed.getAttribute('data-lock')).toBeNull();
+    expect(card.getAttribute('data-phase')).toBe('paused');
   });
 });
 

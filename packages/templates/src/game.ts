@@ -61,6 +61,14 @@ export const GameSchema = z.strictObject({
   texts: z.record(IdSchema, z.string()),
   levels: z.array(GameLevelSchema).max(32),
   preview: GamePreviewSchema.optional(),
+  /**
+   * Handle mode (step 13): the game needs a vertical swipe or drag of its own, so the feed must not
+   * take that gesture while it plays and offers an edge handle to leave instead. The onboarding
+   * checker (step 40) sets it for licensed games that were not built under the input rule; the
+   * player forwards it as `sap:ready { needsVerticalInput }`. No template offers vertical input, so
+   * an engine game carries it only as a stand-in (the catalog's handle-mode demo). Missing: false.
+   */
+  handleMode: z.boolean().optional(),
 });
 export type Game = z.infer<typeof GameSchema>;
 export type GameLevel = z.infer<typeof GameLevelSchema>;

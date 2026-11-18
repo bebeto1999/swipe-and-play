@@ -46,3 +46,12 @@ export function FlagIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** The edge handle's chevron (step 13): points into the card, away from the edge it hangs on. */
+export function ChevronIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M14 6l-6 6 6 6" />
+    </Icon>
+  );
+}

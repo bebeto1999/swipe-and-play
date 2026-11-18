@@ -197,6 +197,23 @@
       "preview": {
         "poster": "/catalog/assets/pinball-alley/poster.svg"
       }
+    },
+    {
+      "id": "rope-drop",
+      "template": "flick",
+      "title": "Rope Drop",
+      "creator": "Orbit Arcade",
+      "tags": [
+        "licensed",
+        "physics",
+        "demo"
+      ],
+      "length": "short",
+      "url": "/catalog/rope-drop.json",
+      "preview": {
+        "poster": "/catalog/assets/rope-drop/poster.svg"
+      },
+      "handleMode": true
     }
   ]
 }

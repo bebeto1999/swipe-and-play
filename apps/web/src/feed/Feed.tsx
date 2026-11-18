@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { flushSync } from 'react-dom';
 import { absoluteGameUrl, loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
-import { GameCard } from './GameCard';
+import { GameCard, type CardStatus } from './GameCard';
 import { gamePrefetcher, type Prefetcher } from './prefetch';
 
 /**
@@ -22,9 +22,24 @@ import { gamePrefetcher, type Prefetcher } from './prefetch';
  * - keyboard paging (ArrowDown / PageDown / j, ArrowUp / PageUp / k, Home, End), a polite live
  *   region naming the active card, `inert` on the other items so Tab stays on the card in view;
  * - the active game's id in the URL (`?g=<id>`, replaceState): a reload returns to it and a link
- *   opens a game; a closing card after the last game (the ranked, endless feed comes with step 25).
+ *   opens a game; a closing card after the last game (the ranked, endless feed comes with step 25);
+ * - a deliberate exit during play (step 13): while the active card's game is in play the snap is
+ *   off (`data-play`), so a drag shows the next card as a peek and the game holds still (the card's
+ *   `paused`); where the scroller comes to rest decides: short of `PLAY_EXIT_FRACTION` of a screen
+ *   the feed glides back to the playing card and the game resumes, past it the feed glides on to
+ *   the next card and commits there (the card that left keeps its game paused for its grace). In
+ *   handle mode (`data-lock`, a game that needs vertical input) the scroller is locked while the
+ *   game plays: the card's edge handle, Escape and the keys are the way out.
  */
 export const FEED_WINDOW = { before: 1, after: 8 } as const;
+/**
+ * During play, the scroller must rest at least this fraction of a screen past the playing card for
+ * the swipe to leave it; short of that the feed glides back. Half a screen: the next card pulled
+ * to the middle, a thumb's full swipe, never a twitch (in preview a flick of a quarter screen pages).
+ */
+export const PLAY_EXIT_FRACTION = 0.5;
+/** During play, a scroll offset beyond this many pixels is a peek: the game holds still until the scroller settles. */
+export const PEEK_PAUSE_PX = 8;
 /** The query parameter that names the active game: `/?g=<id>`. */
 export const GAME_PARAM = 'g';
 /** Without `scrollend`, the scroller counts as settled this long after its last scroll event. */
@@ -99,6 +114,19 @@ export function indexAt(scrollTop: number, height: number, count: number, fallba
   return Math.max(0, Math.min(count - 1, Math.round(scrollTop / height)));
 }
 
+/**
+ * Where a swipe during play ends up, from where the scroller came to rest relative to the playing
+ * card's top (`offset`, positive downwards): 1 on to the next card, -1 back to the previous, 0 back
+ * to the playing card. The rest position includes the fling, so a hard flick carries while a
+ * twitch does not.
+ */
+export function exitTarget(offset: number, height: number, fraction: number = PLAY_EXIT_FRACTION): -1 | 0 | 1 {
+  if (!(height > 0)) return 0;
+  if (offset >= fraction * height) return 1;
+  if (offset <= -fraction * height) return -1;
+  return 0;
+}
+
 /** The cards kept in the DOM around the active index: `[index - before, index + after]`, clamped. */
 export function windowAround(index: number, total: number, window: { before: number; after: number } = FEED_WINDOW): { first: number; last: number } {
   return { first: Math.max(0, index - window.before), last: Math.min(total - 1, index + window.after) };
@@ -156,6 +184,9 @@ export function prefetchTargets(index: number, total: number): number[] {
   return [index + 1, index - 1].filter((i) => i >= 0 && i < total);
 }
 
+const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false };
+const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode;
+
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
 export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf }: FeedListProps) {
   const endId = useId();
@@ -166,6 +197,28 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   const [index, setIndex] = useState(() => Math.min(initialIndex(games, window.location.search), endIndex));
   const indexRef = useRef(index);
   indexRef.current = index;
+  // What each card last reported (phase, handle mode); the active card's copy drives the scroller's regime.
+  const statuses = useRef<Map<number, CardStatus>>(new Map());
+  const [activeStatus, setActiveStatus] = useState<CardStatus>(IDLE_STATUS);
+  const playing = activeStatus.phase === 'playing';
+  const locked = playing && activeStatus.handleMode;
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
+  // The scroller is off the playing card mid-drag: its game holds still until the settle.
+  const [peeking, setPeeking] = useState(false);
+  const peekingRef = useRef(false);
+  const endPeek = () => {
+    if (!peekingRef.current) return;
+    peekingRef.current = false;
+    setPeeking(false);
+  };
+  /** The active card changes to `next`: the index, the status that drives the scroller, no peek. */
+  const moveIndex = (next: number) => {
+    setIndex(next);
+    setActiveStatus(statuses.current.get(next) ?? IDLE_STATUS);
+    peekingRef.current = false;
+    setPeeking(false);
+  };
   // A keyboard move or Next wants focus on the new card's control once it has rendered.
   const focusWanted = useRef<number | null>(null);
   // The last programmatic move: a stale settle right after it is not the user (FEED_MOVE_GRACE_MS).
@@ -213,12 +266,29 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
     // scheduler and its effects for the next paint; flushed here, the new card's host sends
     // `sap:mode` inside this handler (the warm card starts about a frame sooner).
     const commit = () => {
-      const next = indexAt(el.scrollTop, el.clientHeight, count, indexRef.current);
-      if (next === indexRef.current) return;
+      const height = el.clientHeight;
+      const top = el.scrollTop;
+      if (playingRef.current) {
+        // The active game is in play, the snap is off: the rest position decides. Short of the
+        // exit fraction the feed glides back to the playing card, past it on to the neighbour; the
+        // scrollend at the end of that glide is the one that commits (or finds nothing to commit).
+        const from = indexRef.current;
+        const dest = Math.max(0, Math.min(count - 1, from + exitTarget(top - from * height, height)));
+        const destTop = dest * height;
+        if (Math.abs(top - destTop) > 1) {
+          scrollFeedTo(el, destTop);
+          return;
+        }
+      }
+      const next = indexAt(top, height, count, indexRef.current);
+      if (next === indexRef.current) {
+        endPeek(); // settled back on the card: a game held still for the peek goes on
+        return;
+      }
       const move = lastMove.current;
       if (move && next !== move.target && performance.now() - move.at < FEED_MOVE_GRACE_MS) return;
       settle(next);
-      flushSync(() => setIndex(next));
+      flushSync(() => moveIndex(next));
     };
     if ('onscrollend' in window) {
       el.addEventListener('scrollend', commit);
@@ -239,22 +309,51 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
     };
   }, [count, settle]);
 
+  // The peek (step 13): during play, a scroll offset past PEEK_PAUSE_PX holds the game still until
+  // the scroller settles (back on the card: it resumes; on the next card: its grace keeps it paused).
+  // Passive, read-only: the scroll itself stays the browser's.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const onScroll = () => {
+      if (!playingRef.current) return;
+      const offset = Math.abs(el.scrollTop - indexRef.current * el.clientHeight);
+      const peek = offset > PEEK_PAUSE_PX;
+      if (peek === peekingRef.current) return;
+      peekingRef.current = peek;
+      setPeeking(peek);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
+
   const goTo = useCallback(
     (next: number, focus = false) => {
       const target = Math.max(0, Math.min(count - 1, next));
       if (focus) focusWanted.current = target;
       lastMove.current = { target, at: performance.now() };
       settle(target);
-      setIndex(target);
+      moveIndex(target);
       const el = scroller.current;
       if (el) scrollFeedTo(el, target * el.clientHeight);
     },
+    // moveIndex only touches state setters and refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [count, settle],
   );
 
   // One stable Next handler per card, so a memoised GameCard whose `active`/`warm` did not change
   // skips its render when the index moves.
   const nextHandlers = useMemo(() => games.map((_, i) => () => goTo(i + 1, true)), [games, goTo]);
+  // One stable status handler per card: the active card's report drives the scroller's regime.
+  const statusHandlers = useMemo(
+    () =>
+      games.map((_, i) => (status: CardStatus) => {
+        statuses.current.set(i, status);
+        if (i === indexRef.current) setActiveStatus((current) => (sameStatus(current, status) ? current : status));
+      }),
+    [games],
+  );
 
   // The URL names the active game so a reload returns to it and a link can open one.
   useEffect(() => {
@@ -292,16 +391,16 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
 
   return (
     <>
-      <ol className="feed" ref={scroller} role="list" aria-label="Games" data-testid="feed" data-active-index={index}>
+      <ol className="feed" ref={scroller} role="list" aria-label="Games" data-testid="feed" data-active-index={index} data-play={playing ? 'true' : undefined} data-lock={locked ? 'true' : undefined}>
         {games.map((entry, i) => {
           const isActive = i === index;
           // Only the next card is warm: one held frame beside the running one (a swipe back gets a
-          // cold host on a hot cache; step 13's grace period covers the quick return).
+          // cold host on a hot cache; the grace period covers the quick return to a game mid-run).
           const isWarm = i === index + 1;
           return (
             <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-active={isActive ? 'true' : 'false'} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
               {i >= first && i <= last ? (
-                <GameCard entry={entry} active={isActive} warm={isWarm} perf={perf} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} />
+                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && peeking} perf={perf} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} />
               ) : (
                 <div className="card card--blank" aria-hidden="true" />
               )}

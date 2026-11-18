@@ -74,7 +74,9 @@ for (const entry of index.games) {
     const seen = await page.evaluate(() => window.__sap);
     const ready = seen.find((m) => m.type === 'sap:ready');
     expect(ready, `${entry.id} sends sap:ready`).toBeDefined();
-    expect(ready?.needsVerticalInput).toBe(false);
+    // Engine games never need vertical input; the one stand-in that declares `handleMode` says so (step 13).
+    const declared = (await (await request.get(gameUrl(entry))).json()) as { handleMode?: boolean };
+    expect(ready?.needsVerticalInput).toBe(declared.handleMode === true);
     test.info().annotations.push({ type: `time-to-ready-ms-${entry.id}`, description: String(Math.round(ready?.at ?? -1)) });
     test.info().annotations.push({ type: `time-to-playing-ms-${entry.id}`, description: String(Date.now() - started) });
     await expect(page).toHaveTitle(`${entry.title} · Swipe And Play`);

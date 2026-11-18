@@ -47,6 +47,20 @@
   scrollbar-width: none;
 }
 
+/* Leaving a game is deliberate (step 13): while the active card's game is in play the snap is off,
+   so a drag shows the next card as a peek and the scroller rests where the finger left it; the feed
+   then glides back to the playing card, or on to the next one once the rest is half a screen past it
+   (PLAY_EXIT_FRACTION in Feed.tsx). The scroll stays the browser's own. */
+.feed[data-play="true"] {
+  scroll-snap-type: none;
+}
+
+/* Handle mode during play: the game owns the vertical swipe, so the scroller is locked. Hidden, not
+   clip: it stays a scroll container and keeps its position for the keys and the handle's exit. */
+.feed[data-lock="true"] {
+  overflow-y: hidden;
+}
+
 /* One item is one screen: a snap stop the scroller's full height, the card centred in it. */
 .feed__item {
   display: grid;
@@ -160,6 +174,109 @@
 
 .card__note--error {
   color: var(--color-error);
+}
+
+/* Paused (step 13): the game dimmed under its pause, for a card left by the handle or Escape and for
+   a card off screen in its grace, where the cue sticker says a swipe back resumes it. */
+.card__dim {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: var(--space-lg);
+  pointer-events: none;
+}
+
+.card__dim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink);
+  opacity: 0.6;
+}
+
+.card__paused {
+  position: relative;
+}
+
+/* In the grace the chrome is out of the way too: the dimmed game and the cue are the whole card. */
+.card[data-grace="true"] .card__chrome {
+  opacity: 0;
+}
+
+/* The edge handle (handle mode, step 13): a white tab hanging off the right edge at mid-height with a
+   chevron, a 44px strip to grab, 52px tall (design.md's ceiling). Dragging it up or down, or a tap,
+   leaves the game. `touch-action: none` makes a drag on it the handle's and never a scroll: the one
+   place in the app that claims a vertical gesture, only this strip, only while a handle-mode game plays. */
+.card__handle {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 52px;
+  padding: 0 0 0 var(--space-xs);
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  translate: 0 -50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.card__handle::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 var(--space-xs);
+  border: 4px solid var(--color-white);
+  border-right: 0;
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
+  box-shadow: var(--shadow-press);
+  background: var(--color-paper-3);
+}
+
+.card__handle > svg {
+  position: relative;
+}
+
+.card__handle:hover:not(:disabled) {
+  translate: -2px -50%;
+}
+
+.card__handle:active:not(:disabled) {
+  translate: 1px -50%;
+  cursor: grabbing;
+}
+
+/* The ring inside the tab, so it reads on the white whatever the game behind. */
+.card__handle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -4px;
+}
+
+.card__handle:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* The handle hint: one line on a white sticker under the score, clear of the handle's strip. */
+.card__hint {
+  position: absolute;
+  top: calc(var(--space-md) + 44px);
+  left: calc(var(--space-md) + env(safe-area-inset-left, 0px));
+  right: calc(var(--space-md) + 44px + env(safe-area-inset-right, 0px));
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  max-width: none;
+  pointer-events: none;
+}
+
+.card__hint .card__note {
+  max-width: 32ch;
 }
 
 /* The live score while playing: a lime tag top-right, clear of the canvas HUD (score top centre, lives top left). */

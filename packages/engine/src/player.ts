@@ -142,8 +142,10 @@ export class Player {
     };
     this.instance = options.template.create(ctx);
     this.detachInput = attachInput({ element: this.canvas, kinds: manifest.inputs, onInput: (event) => this.onInput(event) });
-    // Engine games never need vertical input: the manifest cannot even ask for it.
-    this.send({ type: 'sap:ready', needsVerticalInput: false });
+    // Engine games never need vertical input: the manifest cannot even ask for it. The game JSON's
+    // `handleMode` (step 13) is forwarded all the same, so a stand-in for a licensed game can put
+    // the feed into handle mode end to end; it changes nothing in the input layer.
+    this.send({ type: 'sap:ready', needsVerticalInput: game.handleMode === true });
   }
 
   get state(): PlayerState {

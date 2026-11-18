@@ -24,6 +24,12 @@ export interface GameDefinition {
    * the check only asks that it exists) and `seconds` is the length the recorder is asked for.
    */
   preview?: { clip?: string; seconds?: number };
+  /**
+   * Handle mode (step 13): the game keeps vertical swipes and the feed shows an edge handle to
+   * leave. Meant for licensed games the checker tags; the one engine game that carries it is a
+   * stand-in so the feed's handle mode can be felt and tested end to end.
+   */
+  handleMode?: boolean;
 }
 
 /** The clip the recorder writes for a game that asks for one: WebM until step 22 transcodes to MP4. */
@@ -227,5 +233,26 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'maze', seed: 1203, speed: 1.4 },
     ],
     palette: { bg: '#101418', bg2: '#2a2f3a', primary: '#c0c4cc', secondary: '#ff4fa3', accent: '#b6f542', ink: '#05070a' },
+  },
+
+  // Handle mode (step 13): a stand-in for a licensed game that needs vertical input. It plays like
+  // the other flick games (no template offers vertical drag), but the feed runs it in handle mode:
+  // swipes over the play area stay with the game and the edge handle leaves. Last in hand order so
+  // the proofs that count frames on the first cards are untouched.
+  {
+    id: 'rope-drop',
+    template: 'flick',
+    title: 'Rope Drop',
+    creator: 'Orbit Arcade',
+    tags: ['licensed', 'physics', 'demo'],
+    length: 'short',
+    params: { friction: 0.05, power: 3, walls: 4, 'tilt-assist': false, table: 'ice' },
+    texts: { title: 'Rope Drop', win: 'Down the hatch!' },
+    levels: [
+      { pattern: 'corridor', seed: 1301 },
+      { pattern: 'open', seed: 1302, speed: 1.1 },
+    ],
+    palette: { bg: '#1a2a3a', bg2: '#0f1a26', primary: '#ffe66d', secondary: '#43e0ff', accent: '#ff4fa3', ink: '#0a1018' },
+    handleMode: true,
   },
 ];

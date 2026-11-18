@@ -63,6 +63,17 @@ describe('Player', () => {
     expect(canvas.style.touchAction).toBe('pan-y pinch-zoom');
   });
 
+  it('forwards a game JSON’s handleMode as needsVerticalInput, and nothing else changes', () => {
+    const manifest = getManifest('flick');
+    const template = getTemplate('flick');
+    if (!manifest || !template) throw new Error('flick');
+    const game = { ...randomGame(manifest, 5), handleMode: true };
+    const sent: GameMessage[] = [];
+    const c = clock();
+    new Player({ canvas: document.createElement('canvas'), game, manifest, template, send: (m) => sent.push(m), raf: c.raf, caf: c.caf, devicePixelRatio: 1 });
+    expect(sent).toEqual([{ type: 'sap:ready', needsVerticalInput: true }]);
+  });
+
   it('runs the loop while playing, holds it while paused, and reports score and over', () => {
     const ticks: number[] = [];
     const fake: Template = {

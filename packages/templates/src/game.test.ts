@@ -154,3 +154,16 @@ describe('the preview block (step 12)', () => {
     expect(validateGame(runner, game).ok).toBe(true);
   });
 });
+
+describe('handleMode (step 13)', () => {
+  it('is an optional boolean: missing means no vertical input, true marks a handle-mode game', () => {
+    const none = validateGame(tapTiming, base());
+    expect(none.ok && 'handleMode' in none.value).toBe(false);
+    const handled = validateGame(tapTiming, { ...base(), handleMode: true });
+    expect(handled.ok && handled.value.handleMode).toBe(true);
+    const plain = validateGame(tapTiming, { ...base(), handleMode: false });
+    expect(plain.ok && plain.value.handleMode).toBe(false);
+    expect(paths(tapTiming, { ...base(), handleMode: 'yes' })).toEqual(['handleMode']);
+    expect(paths(tapTiming, { ...base(), handleMode: 1 })).toEqual(['handleMode']);
+  });
+});

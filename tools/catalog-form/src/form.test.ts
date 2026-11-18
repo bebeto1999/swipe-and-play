@@ -92,6 +92,23 @@ describe('buildCatalog', () => {
     expect(() => buildGame(nested)).toThrow(/file name/);
   });
 
+  it('carries handleMode into the game JSON and the index for the one stand-in, and for nothing else (step 13)', () => {
+    const handled = DEFINITIONS.filter((d) => d.handleMode);
+    expect(handled.map((d) => d.id)).toEqual(['rope-drop']);
+    expect(DEFINITIONS.at(-1)?.id, 'last in hand order: the first cards stay as the proofs expect').toBe('rope-drop');
+    for (const game of built.games) {
+      const def = DEFINITIONS.find((d) => d.id === game.id)!;
+      const entry = built.index.games.find((g) => g.id === game.id)!;
+      if (def.handleMode) {
+        expect(game.handleMode).toBe(true);
+        expect(entry.handleMode).toBe(true);
+      } else {
+        expect('handleMode' in game).toBe(false);
+        expect('handleMode' in entry).toBe(false);
+      }
+    }
+  });
+
   it('is deterministic: building twice gives identical bytes', () => {
     const again = buildCatalog(DEFINITIONS);
     expect(again.files.map((f) => f.path)).toEqual(built.files.map((f) => f.path));

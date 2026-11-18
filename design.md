@@ -37,6 +37,12 @@ The spacing scale, the type scale (app ratio 1.2, no fluid heads), the easings a
 ## Motion
 - Character: still. Hover lifts a clickable raised surface 2px and a degree; a press pushes it onto its shadow (`--dur-micro`, `--ease-out`). Nothing on scroll, no reveal on load; under reduced motion everything ends at once.
 
+## Feed gestures (step 13)
+- The vertical swipe is the feed's in every state; games get tap, hold, horizontal drag and tilt. The scroll is the browser's own (no touch handler, no `preventDefault`).
+- In preview a swipe pages at the browser's snap (a flick of a quarter screen moves on). During play the snap is off and leaving is deliberate: the drag peeks the next card and holds the game still past `PEEK_PAUSE_PX` 8px; the rest position decides at `PLAY_EXIT_FRACTION` 0.5 of the stage height (half a screen: glide back and resume under it, glide on past it).
+- A card left mid-run keeps its game paused for `GRACE_MS` 5 s under a dim (60% ink) and the cue sticker "Paused, swipe back to resume"; a swipe back resumes, after the grace the card resets.
+- Handle mode (a game that needs vertical input): the scroller is locked while it plays; the edge handle is a white tab 44×52 on the right edge at mid-height with a chevron, `HANDLE_DRAG_PX` 48 up or down or a tap leaves; Escape leaves in both modes; the hint sticker shows once per session for `HINT_MS` 4 s. The handle's strip is the one `touch-action: none` in the app.
+
 ## Checker
 `npm run lint:design` builds the web app, serves it and runs Hallmark's `sloplint --render --scope app --genre playful` over the sources and the live page; it fails on any FAIL. Every new screen runs it before its step is marked done. A REFLEX is waived with a reason in the stamp block of `apps/web/src/styles/app.css`.
 
