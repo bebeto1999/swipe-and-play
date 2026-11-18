@@ -1,6 +1,6 @@
 import { MANIFESTS } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
-import { svgFor, wav, wavFor, type Palette } from './assets';
+import { POSTER_SIZE, posterFor, svgFor, wav, wavFor, type Palette } from './assets';
 
 const palette: Palette = { bg: '#101418', bg2: '#202830', primary: '#ff4fa3', secondary: '#43e0ff', accent: '#b6f542', ink: '#101418' };
 
@@ -35,6 +35,22 @@ describe('stand-in assets', () => {
     expect(a).toBe(b);
     expect(a).not.toBe(c);
     expect(Buffer.from(wavFor('crash', 5)!).equals(Buffer.from(wavFor('crash', 5)!))).toBe(true);
+  });
+
+  it('draws a phone-shaped poster for every template from the palette, deterministically (step 12)', () => {
+    expect(POSTER_SIZE.h / POSTER_SIZE.w).toBeCloseTo(16 / 9, 1);
+    for (const manifest of MANIFESTS) {
+      const out = posterFor(manifest.id, palette, 11);
+      expect(out, manifest.id).toMatch(new RegExp(`^<svg xmlns="http://www\\.w3\\.org/2000/svg" viewBox="0 0 ${POSTER_SIZE.w} ${POSTER_SIZE.h}"`));
+      expect(out?.trimEnd().endsWith('</svg>')).toBe(true);
+      expect(out).toContain(palette.primary);
+      expect(out).toContain(palette.bg);
+      expect(out).not.toContain('<text');
+      expect(posterFor(manifest.id, palette, 11)).toBe(out);
+      expect(posterFor(manifest.id, palette, 12)).not.toBe(out);
+    }
+    expect(posterFor('sudoku', palette, 1)).toBeNull();
+    expect(posterFor('runner', palette, 1, { w: 90, h: 160 })).toContain('viewBox="0 0 90 160"');
   });
 
   it('writes a well-formed 8-bit mono WAV header', () => {

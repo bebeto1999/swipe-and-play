@@ -44,6 +44,16 @@ describe('resolveGame', () => {
     // In a page, a relative game URL resolves against the page, like fetch does.
     expect(withAbsoluteAssets(game, '/dev/x.json').assets.hero).toBe(`${location.origin}/catalog/assets/x/hero.svg`);
   });
+
+  it('resolves the preview clip and poster the same way (step 12)', () => {
+    const game = { ...randomGame(tapTiming, 1), preview: { clip: 'preview.webm', poster: '/catalog/assets/x/poster.svg', seconds: 7 } };
+    const loaded = resolveGame(game, 'http://localhost:5173/catalog/x.json');
+    expect(loaded.game.preview).toEqual({ clip: 'http://localhost:5173/catalog/preview.webm', poster: 'http://localhost:5173/catalog/assets/x/poster.svg', seconds: 7 });
+    expect(resolveGame(game).game.preview).toEqual(game.preview);
+    const bare = resolveGame({ ...randomGame(tapTiming, 1), preview: { clip: 'c.mp4' } }, 'http://localhost:5173/catalog/x.json');
+    expect(bare.game.preview).toEqual({ clip: 'http://localhost:5173/catalog/c.mp4', seconds: 8 });
+    expect('preview' in resolveGame(randomGame(tapTiming, 1), 'http://localhost:5173/catalog/x.json').game).toBe(false);
+  });
 });
 
 describe('loadGame', () => {

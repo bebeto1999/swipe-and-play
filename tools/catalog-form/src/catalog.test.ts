@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MANIFESTS, describeIssues, getManifest, validateGame, type Game } from '@sap/templates';
@@ -39,20 +39,33 @@ describe('the catalog on disk', () => {
     expect([...index.games.map((g) => g.id)].sort()).toEqual(gameFiles().map((f) => f.replace(/\.json$/, '')).sort());
     for (const entry of index.games) {
       const game = readJson<Game>(join(DIR, `${entry.id}.json`));
-      expect(entry).toEqual({ id: game.id, template: game.template, title: game.title, creator: game.creator, tags: game.tags, length: game.length, url: `/catalog/${game.id}.json` });
+      expect(entry).toEqual({ id: game.id, template: game.template, title: game.title, creator: game.creator, tags: game.tags, length: game.length, url: `/catalog/${game.id}.json`, preview: game.preview });
     }
   });
 
-  it('has a file on disk for every asset URL a game names', () => {
+  it('has a file on disk for every asset URL a game names, and for its poster and clip', () => {
+    let clips = 0;
     for (const file of gameFiles()) {
       const game = readJson<Game>(join(DIR, file));
-      for (const [slot, url] of Object.entries(game.assets)) {
+      const urls = Object.entries(game.assets);
+      expect(game.preview?.poster, `${file} has a poster`).toBeDefined();
+      if (game.preview?.poster) urls.push(['preview.poster', game.preview.poster]);
+      if (game.preview?.clip) {
+        urls.push(['preview.clip', game.preview.clip]);
+        clips += 1;
+        expect(game.preview.clip).toMatch(/\.(webm|mp4)$/);
+        expect(game.preview.seconds).toBeGreaterThanOrEqual(5);
+        // The card's background: short, muted, small (the board's one small file per game behind the CDN).
+        expect(statSync(join(DIR, game.preview.clip.slice('/catalog/'.length))).size).toBeLessThan(1024 * 1024);
+      }
+      for (const [slot, url] of urls) {
         expect(url.startsWith('/catalog/'), `${file} ${slot}`).toBe(true);
         const path = join(DIR, url.slice('/catalog/'.length));
         expect(existsSync(path), `${file} ${slot} -> ${url}`).toBe(true);
         expect(readFileSync(path).length).toBeGreaterThan(40);
       }
     }
+    expect(clips, 'two or three games carry a recorded clip').toBeGreaterThanOrEqual(2);
   });
 
   it('is exactly what the definitions build (run `npm run catalog` after editing definitions.ts)', () => {

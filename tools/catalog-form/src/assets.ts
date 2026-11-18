@@ -155,6 +155,94 @@ export function svgFor(template: string, slot: string, size: Size, palette: Pale
   }
 }
 
+/** The poster's box: a phone-shaped still, the card's aspect on a Pixel-class phone. */
+export const POSTER_SIZE: Size = { w: 540, h: 960 };
+
+/**
+ * The preview poster (step 12): a still of the game's scene drawn from its palette, the picture
+ * the card shows from its first paint until the clip or the live preview takes over. Deterministic
+ * like the other stand-ins; step 22's recorder replaces it with the clip's first frame. Null for
+ * an unknown template (the form fails loudly).
+ */
+export function posterFor(template: string, palette: Palette, seed: number, size: Size = POSTER_SIZE): string | null {
+  const r = rng(seed);
+  const { w, h } = size;
+  const cx = w / 2;
+  const p = palette;
+  const gradient = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.bg}"/><stop offset="1" stop-color="${p.bg2}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/>`;
+  switch (template) {
+    case 'tap-timing': {
+      const marks: string[] = [];
+      for (let i = 0; i < 28; i += 1) marks.push(`<circle cx="${f2(r() * w)}" cy="${f2(r() * h)}" r="${f2(8 + r() * 34)}" fill="${p.primary}" opacity="${f2(0.06 + r() * 0.1)}"/>`);
+      const zoneY = h * 0.72;
+      const notes = [0.12, 0.3, 0.48].map((k) => {
+        const y = h * k + (r() - 0.5) * 30;
+        return `<circle cx="${cx}" cy="${f2(y)}" r="46" fill="${p.secondary}"/><circle cx="${cx}" cy="${f2(y)}" r="30" fill="${p.bg}"/><circle cx="${cx}" cy="${f2(y)}" r="16" fill="${p.secondary}"/><circle cx="${cx}" cy="${f2(y)}" r="6" fill="${p.accent}"/>`;
+      });
+      return svg(size, [
+        gradient,
+        ...marks,
+        `<rect x="${cx - 4}" y="0" width="8" height="${h}" fill="${p.ink}" opacity="0.18"/>`,
+        `<circle cx="${cx}" cy="${zoneY}" r="92" fill="none" stroke="${p.accent}" stroke-width="10" opacity="0.9"/>`,
+        ...notes,
+        `<circle cx="${cx}" cy="${zoneY}" r="64" fill="${p.primary}"/>`,
+        `<circle cx="${cx}" cy="${zoneY}" r="64" fill="none" stroke="${p.ink}" stroke-width="6" opacity="0.25"/>`,
+        `<circle cx="${cx - 22}" cy="${zoneY - 8}" r="9" fill="${p.ink}"/><circle cx="${cx + 22}" cy="${zoneY - 8}" r="9" fill="${p.ink}"/>`,
+        `<path d="M ${cx - 24} ${zoneY + 18} Q ${cx} ${zoneY + 44} ${cx + 24} ${zoneY + 18}" fill="none" stroke="${p.ink}" stroke-width="7" stroke-linecap="round"/>`,
+        `<ellipse cx="${cx}" cy="${h * 0.9}" rx="${w * 0.42}" ry="${h * 0.03}" fill="${p.ink}" opacity="0.1"/>`,
+      ].join(''));
+    }
+    case 'runner': {
+      const groundY = h * 0.74;
+      const hills: string[] = [];
+      for (let i = 0; i < 5; i += 1) {
+        const x = f2(i * (w / 4) + (r() - 0.5) * 60);
+        hills.push(`<ellipse cx="${x}" cy="${groundY}" rx="${f2(120 + r() * 90)}" ry="${f2(60 + r() * 70)}" fill="${p.bg2}" opacity="0.7"/>`);
+      }
+      const coins = [0.46, 0.4, 0.37, 0.4, 0.46].map((k, i) => `<circle cx="${f2(w * (0.52 + i * 0.09))}" cy="${f2(h * k)}" r="16" fill="${p.accent}"/>`);
+      const rx = w * 0.3;
+      return svg(size, [
+        gradient,
+        `<circle cx="${f2(w * 0.78)}" cy="${f2(h * 0.16)}" r="58" fill="${p.accent}" opacity="0.85"/>`,
+        ...hills,
+        `<rect x="0" y="${groundY}" width="${w}" height="${h - groundY}" fill="${p.bg2}"/>`,
+        `<rect x="0" y="${groundY}" width="${w}" height="22" fill="${p.accent}"/>`,
+        `<rect x="0" y="${groundY + 22}" width="${w}" height="6" fill="${p.ink}" opacity="0.25"/>`,
+        ...coins,
+        `<rect x="${f2(w * 0.68)}" y="${groundY - 88}" width="88" height="88" rx="12" fill="${p.secondary}"/>`,
+        `<line x1="${f2(w * 0.68 + 14)}" y1="${groundY - 74}" x2="${f2(w * 0.68 + 74)}" y2="${groundY - 14}" stroke="${p.ink}" stroke-width="6" opacity="0.4"/>`,
+        `<rect x="${rx - 36}" y="${groundY - 136}" width="72" height="84" rx="18" fill="${p.primary}"/>`,
+        `<circle cx="${rx + 14}" cy="${groundY - 104}" r="7" fill="${p.ink}"/>`,
+        `<rect x="${rx - 30}" y="${groundY - 54}" width="20" height="34" rx="8" fill="${p.ink}"/><rect x="${rx + 10}" y="${groundY - 58}" width="20" height="38" rx="8" fill="${p.ink}"/>`,
+        `<ellipse cx="${rx}" cy="${groundY + 10}" rx="52" ry="8" fill="${p.ink}" opacity="0.2"/>`,
+      ].join(''));
+    }
+    case 'flick': {
+      const walls: string[] = [];
+      for (let i = 0; i < 3; i += 1) {
+        const x = f2(w * (0.2 + i * 0.3) + (r() - 0.5) * 40);
+        const y = f2(h * (0.34 + r() * 0.2));
+        walls.push(`<rect x="${x - 20}" y="${y}" width="40" height="${f2(120 + r() * 80)}" rx="8" fill="${p.secondary}"/>`);
+      }
+      const puckY = h * 0.82;
+      const goalY = h * 0.16;
+      return svg(size, [
+        gradient,
+        `<rect x="18" y="18" width="${w - 36}" height="${h - 36}" rx="28" fill="none" stroke="${p.bg2}" stroke-width="18"/>`,
+        `<rect x="${cx - 10}" y="${goalY - 70}" width="20" height="60" rx="6" fill="${p.secondary}"/>`,
+        `<ellipse cx="${cx}" cy="${goalY}" rx="78" ry="26" fill="none" stroke="${p.accent}" stroke-width="12"/>`,
+        ...walls,
+        `<line x1="${cx}" y1="${puckY - 60}" x2="${cx}" y2="${goalY + 60}" stroke="${p.ink}" stroke-width="6" stroke-dasharray="14 18" opacity="0.4" stroke-linecap="round"/>`,
+        `<circle cx="${cx}" cy="${puckY}" r="48" fill="${p.primary}"/>`,
+        `<circle cx="${cx}" cy="${puckY}" r="22" fill="${p.ink}" opacity="0.35"/>`,
+        `<circle cx="${cx - 16}" cy="${puckY - 18}" r="9" fill="#fff" opacity="0.6"/>`,
+      ].join(''));
+    }
+    default:
+      return null;
+  }
+}
+
 /** The sound of one slot as a short 16 kHz 8-bit mono WAV, or null when the slot is unknown. */
 export function wavFor(slot: string, seed: number): Uint8Array | null {
   const r = rng(seed);

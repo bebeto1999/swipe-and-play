@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MANIFESTS, getManifest, validateGame } from '@sap/templates';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFINITIONS, type GameDefinition } from './definitions';
-import { CatalogFormError, buildCatalog, buildGame, checkCatalog, seedOf, strayFiles, writeCatalog } from './form';
+import { CLIP_FILE, DEFINITIONS, type GameDefinition } from './definitions';
+import { CatalogFormError, POSTER_FILE, buildCatalog, buildGame, checkCatalog, missingRecorded, seedOf, strayFiles, writeCatalog } from './form';
 
 const first = (): GameDefinition => structuredClone(DEFINITIONS[0]!);
 const bytes = (content: string | Uint8Array) => (typeof content === 'string' ? Buffer.from(content) : Buffer.from(content));
@@ -55,15 +55,41 @@ describe('buildCatalog', () => {
     }
   });
 
-  it('lists every game in index.json in definition order with its URL', () => {
+  it('lists every game in index.json in definition order with its URL and its preview', () => {
     expect(built.index.games.map((g) => g.id)).toEqual(DEFINITIONS.map((d) => d.id));
     for (const entry of built.index.games) {
       expect(entry.url).toBe(`/catalog/${entry.id}.json`);
       expect(entry).toMatchObject({ template: expect.any(String), title: expect.any(String), creator: expect.any(String), length: expect.stringMatching(/^(short|medium)$/) });
+      expect(entry.preview).toEqual(built.games.find((g) => g.id === entry.id)?.preview);
     }
     const indexFile = built.files.find((f) => f.path === 'index.json');
     expect(indexFile).toBeDefined();
     expect(JSON.parse(String(indexFile!.content))).toEqual(built.index);
+  });
+
+  it('gives every game a poster and names a recorded clip for the games that ask for one (step 12)', () => {
+    const paths = new Set(built.files.map((f) => f.path));
+    const withClips = DEFINITIONS.filter((d) => d.preview?.clip);
+    expect(withClips.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(withClips.map((d) => d.template)).size, 'clips across templates').toBeGreaterThanOrEqual(2);
+    for (const game of built.games) {
+      const def = DEFINITIONS.find((d) => d.id === game.id)!;
+      expect(game.preview?.poster).toBe(`/catalog/assets/${game.id}/${POSTER_FILE}`);
+      expect(paths.has(`assets/${game.id}/${POSTER_FILE}`), `${game.id} poster written`).toBe(true);
+      if (def.preview?.clip) {
+        expect(game.preview?.clip).toBe(`/catalog/assets/${game.id}/${def.preview.clip}`);
+        expect(game.preview?.seconds).toBe(def.preview.seconds);
+        expect(built.recorded).toContain(`assets/${game.id}/${def.preview.clip}`);
+        expect(paths.has(`assets/${game.id}/${def.preview.clip}`), 'a clip is recorded, not written').toBe(false);
+      } else {
+        expect(game.preview?.clip).toBeUndefined();
+        expect(game.preview?.seconds).toBeUndefined();
+      }
+    }
+    expect(built.recorded).toHaveLength(withClips.length);
+    const nested = first();
+    nested.preview = { clip: 'clips/preview.webm' };
+    expect(() => buildGame(nested)).toThrow(/file name/);
   });
 
   it('is deterministic: building twice gives identical bytes', () => {
@@ -119,5 +145,32 @@ describe('writeCatalog and checkCatalog', () => {
     writeCatalog(dir, fewer);
     expect(checkCatalog(dir, fewer)).toEqual([]);
     expect(checkCatalog(dir, built).filter((p) => p.startsWith('missing:')).length).toBeGreaterThan(0);
+  });
+
+  it('leaves a recorded clip alone, never calls it a stray, and reports it missing or empty until it is recorded', () => {
+    dir = mkdtempSync(join(tmpdir(), 'sap-catalog-'));
+    const def = first();
+    def.preview = { clip: CLIP_FILE, seconds: 7 };
+    const built = buildCatalog([def]);
+    const clip = `assets/${def.id}/${CLIP_FILE}`;
+    expect(built.recorded).toEqual([clip]);
+
+    const report = writeCatalog(dir, built);
+    expect(report.missing).toEqual([clip]);
+    expect(missingRecorded(dir, built)).toEqual([clip]);
+    expect(checkCatalog(dir, built)).toEqual([`missing: ${clip} (recorded by npm run catalog:clips)`]);
+
+    writeFileSync(join(dir, clip), '');
+    expect(checkCatalog(dir, built), 'an empty clip is still missing').toHaveLength(1);
+    writeFileSync(join(dir, clip), 'webm bytes');
+    expect(strayFiles(dir, built)).toEqual([]);
+    expect(checkCatalog(dir, built)).toEqual([]);
+    const again = writeCatalog(dir, built);
+    expect(again.missing).toEqual([]);
+    expect(again.removed).toEqual([]);
+    expect(readFileSync(join(dir, clip), 'utf8'), 'the write never touches a recording').toBe('webm bytes');
+
+    const without = buildCatalog([{ ...def, preview: undefined }]);
+    expect(strayFiles(dir, without), 'a clip the definitions no longer name is a stray').toEqual([clip]);
   });
 });

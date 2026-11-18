@@ -42,5 +42,8 @@
       "pattern": "maze",
       "seed": 1103
     }
-  ]
+  ],
+  "preview": {
+    "poster": "/catalog/assets/sandcastle-siege/poster.svg"
+  }
 }

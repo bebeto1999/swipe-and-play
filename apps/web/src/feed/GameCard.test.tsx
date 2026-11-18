@@ -1,7 +1,8 @@
-import { act, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
-import { GameCard, LENGTH_LABEL, SIDE_ACTIONS, type GameCardProps } from './GameCard';
+import { createPerf } from '../perf/perf';
+import { GameCard, LENGTH_LABEL, REVEAL_FALLBACK_MS, SIDE_ACTIONS, detectPreviewEnv, previewKind, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // GameCard in jsdom: the game side is played by dispatching MessageEvents with the iframe's own
 // window as `source` (the GameHost.test pattern); what the card sends is read from a spy on that
@@ -18,8 +19,23 @@ const ENTRY: CatalogEntry = {
   url: '/catalog/neon-metronome.json',
 };
 
+/** The same game with a poster (step 12): the live preview over a picture. */
+const POSTERED: CatalogEntry = { ...ENTRY, preview: { poster: '/catalog/assets/neon-metronome/poster.svg' } };
+/** A game with a recorded clip: the clip is the preview, the host waits for Play. */
+const CLIPPED: CatalogEntry = {
+  id: 'dune-dash',
+  template: 'runner',
+  title: 'Dune Dash',
+  creator: 'Studio SAP',
+  tags: ['runner'],
+  length: 'short',
+  url: '/catalog/dune-dash.json',
+  preview: { clip: '/catalog/assets/dune-dash/preview.webm', poster: '/catalog/assets/dune-dash/poster.svg', seconds: 7 },
+};
+const MOVING: PreviewEnv = { reducedMotion: false, saveData: false };
+
 function mount(props: Partial<GameCardProps> = {}) {
-  const utils = render(<GameCard entry={ENTRY} gamesOrigin={GAMES} {...props} />);
+  const utils = render(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} {...props} />);
   const card = screen.getByTestId('game-card');
   const iframe = document.querySelector('iframe');
   const win = iframe?.contentWindow ?? null;
@@ -236,5 +252,219 @@ describe('GameCard: the warm next card (step 11)', () => {
     expect(posted).toEqual([]);
     expect(phase()).toBe('preview');
     expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
+  });
+});
+
+describe('GameCard: the preview before the game (step 12)', () => {
+  let play: ReturnType<typeof vi.fn>;
+  let pause: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    // jsdom has no media pipeline: playback is a pair of spies.
+    play = vi.fn(() => Promise.resolve());
+    pause = vi.fn();
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(play as unknown as HTMLMediaElement['play']);
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(pause as unknown as HTMLMediaElement['pause']);
+  });
+  const video = (card: HTMLElement) => card.querySelector('video') as HTMLVideoElement | null;
+  const firstFrame = (fromGame: (data: unknown) => void, mode: string) => fromGame({ type: 'sap:event', name: 'first-frame', data: { mode } });
+
+  it('decides the kind: live without a clip, the clip when it may move, the poster alone under reduced motion or data saver', () => {
+    expect(previewKind(undefined, MOVING)).toBe('live');
+    expect(previewKind({ poster: 'p.svg' }, { reducedMotion: true, saveData: true })).toBe('live');
+    expect(previewKind(CLIPPED.preview, MOVING)).toBe('clip');
+    expect(previewKind(CLIPPED.preview, { reducedMotion: true, saveData: false })).toBe('poster');
+    expect(previewKind(CLIPPED.preview, { reducedMotion: false, saveData: true })).toBe('poster');
+  });
+
+  it('reads the page hints: matchMedia for reduced motion, navigator.connection.saveData for data saver', () => {
+    expect(detectPreviewEnv()).toEqual({ reducedMotion: false, saveData: false }); // jsdom: no matchMedia, no connection
+    const win = { matchMedia: vi.fn(() => ({ matches: true })), navigator: { connection: { saveData: true } } } as unknown as Window;
+    expect(detectPreviewEnv(win)).toEqual({ reducedMotion: true, saveData: true });
+    expect(win.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
+    const throwing = { matchMedia: () => { throw new Error('no'); }, navigator: {} } as unknown as Window;
+    expect(detectPreviewEnv(throwing)).toEqual({ reducedMotion: false, saveData: false });
+  });
+
+  it('shows the poster from the first paint, keeps the loading sticker off it, and reveals the frame only once it has drawn', () => {
+    const { card, posted, ready, fromGame, phase, rerender } = mount({ entry: POSTERED });
+    const poster = card.querySelector('img.card__poster') as HTMLImageElement;
+    expect(poster.getAttribute('src')).toContain('/catalog/assets/neon-metronome/poster.svg');
+    expect(poster.getAttribute('alt')).toBe('');
+    expect(poster.getAttribute('aria-hidden')).toBe('true');
+    expect(poster.getAttribute('loading')).toBe('eager');
+    expect(card.getAttribute('data-poster')).toBe('true');
+    expect(card.getAttribute('data-preview')).toBe('live');
+    expect(card.getAttribute('data-revealed')).toBeNull();
+    expect(phase()).toBe('loading');
+    expect(card.getAttribute('aria-busy')).toBe('true');
+    expect(within(card).queryByText('Loading the game'), 'the poster is the loading picture').toBeNull();
+    expect(video(card)).toBeNull();
+    ready();
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]); // the live preview runs as before
+    expect(phase()).toBe('preview');
+    expect(card.getAttribute('data-revealed'), 'started, not yet drawn: still the poster').toBeNull();
+    expect(card.classList.contains('card--covered')).toBe(true);
+    firstFrame(fromGame, 'preview');
+    expect(card.getAttribute('data-revealed')).toBe('true');
+    expect(card.classList.contains('card--covered')).toBe(false);
+    expect(card.querySelector('img.card__poster'), 'the poster stays under the frame').not.toBeNull();
+
+    // Leaving forgets the reveal: the fresh frame hides behind the poster again.
+    rerender(<GameCard entry={POSTERED} gamesOrigin={GAMES} previewEnv={MOVING} active={false} />);
+    expect(card.getAttribute('data-revealed')).toBeNull();
+    rerender(<GameCard entry={POSTERED} gamesOrigin={GAMES} previewEnv={MOVING} active />);
+    expect(card.getAttribute('data-revealed')).toBeNull();
+    expect(card.querySelector('img.card__poster')).not.toBeNull();
+  });
+
+  it('reveals a game that never says first-frame after the fallback, and a poster that fails to load gives way to the frame', () => {
+    vi.useFakeTimers();
+    try {
+      const { card, ready, unmount } = mount({ entry: POSTERED });
+      ready();
+      act(() => void vi.advanceTimersByTime(REVEAL_FALLBACK_MS - 1));
+      expect(card.getAttribute('data-revealed')).toBeNull();
+      act(() => void vi.advanceTimersByTime(1));
+      expect(card.getAttribute('data-revealed')).toBe('true');
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+    const { card } = mount({ entry: POSTERED });
+    fireEvent.error(card.querySelector('img.card__poster') as HTMLImageElement);
+    expect(card.querySelector('img.card__poster')).toBeNull();
+    expect(card.getAttribute('data-poster')).toBeNull();
+    expect(within(card).getByText('Loading the game'), 'no picture: the loading sticker is back').toBeDefined();
+  });
+
+  it('a clip game plays a muted looping inline video while active and keeps the host held until Play; the first play frame swaps them', () => {
+    const { card, iframe, posted, ready, fromGame, phase } = mount({ entry: CLIPPED, debug: true });
+    expect(card.getAttribute('data-preview')).toBe('clip');
+    const clip = video(card);
+    if (!clip) throw new Error('no clip video');
+    expect(clip.getAttribute('src')).toContain('/catalog/assets/dune-dash/preview.webm');
+    expect(clip.getAttribute('poster')).toContain('/catalog/assets/dune-dash/poster.svg');
+    expect(clip.muted).toBe(true);
+    expect(clip.loop).toBe(true);
+    expect(clip.playsInline).toBe(true);
+    expect(clip.getAttribute('preload')).toBe('metadata');
+    expect(clip.getAttribute('aria-hidden')).toBe('true');
+    expect(clip.hidden).toBe(false);
+    expect(card.getAttribute('data-clip')).toBe('playing');
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(card.querySelector('img.card__poster')).not.toBeNull();
+    expect(within(card).queryByText('Loading the game')).toBeNull();
+
+    // The host loads and says ready, but is held: no mode goes out, the game loop is not running.
+    expect(iframe).not.toBeNull();
+    expect(card.querySelector('[data-testid="game-host"]')?.getAttribute('data-held')).toBe('true');
+    ready();
+    expect(posted, 'a clip game is told nothing until Play').toEqual([]);
+    expect(phase()).toBe('preview');
+    expect(card.querySelector('[data-testid="game-host"]')?.getAttribute('data-state')).toBe('ready');
+    expect(card.getAttribute('data-revealed')).toBeNull();
+
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
+    expect(phase()).toBe('playing');
+    expect(clip.hidden, 'the clip covers the gap until the game has drawn').toBe(false);
+    expect(pause).not.toHaveBeenCalled();
+    firstFrame(fromGame, 'play');
+    expect(card.getAttribute('data-revealed')).toBe('true');
+    expect(clip.hidden).toBe(true);
+    expect(card.getAttribute('data-clip')).toBe('paused');
+    expect(pause).toHaveBeenCalledTimes(1);
+    fromGame({ type: 'sap:over', score: 4, seconds: 2 });
+    expect(phase()).toBe('over');
+    expect(clip.hidden, 'the result shows over the game, not over the clip').toBe(true);
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('never autoplays a warm card’s clip, starts it on activation and pauses it when the card leaves', () => {
+    const { card, rerender } = mount({ entry: CLIPPED, active: false, warm: true });
+    const clip = video(card);
+    if (!clip) throw new Error('the warm card mounts its clip for the metadata');
+    expect(clip.hidden).toBe(true);
+    expect(clip.getAttribute('preload')).toBe('metadata');
+    expect(play).not.toHaveBeenCalled();
+    expect(card.getAttribute('data-clip')).toBe('paused');
+
+    rerender(<GameCard entry={CLIPPED} gamesOrigin={GAMES} previewEnv={MOVING} active warm={false} />);
+    expect(video(card)).toBe(clip);
+    expect(clip.hidden).toBe(false);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(card.getAttribute('data-clip')).toBe('playing');
+
+    rerender(<GameCard entry={CLIPPED} gamesOrigin={GAMES} previewEnv={MOVING} active={false} warm={false} />);
+    expect(pause).toHaveBeenCalled();
+    expect(video(card), 'neither active nor warm: no video at all').toBeNull();
+    expect(card.querySelector('img.card__poster'), 'the poster stays for the swipe back').not.toBeNull();
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a clip game still under reduced motion or data saver: the poster and the Play pill, no video, the host held until Play', () => {
+    for (const previewEnv of [{ reducedMotion: true, saveData: false }, { reducedMotion: false, saveData: true }]) {
+      const { card, posted, ready, phase, unmount } = mount({ entry: CLIPPED, previewEnv });
+      expect(card.getAttribute('data-preview')).toBe('poster');
+      expect(video(card)).toBeNull();
+      expect(card.getAttribute('data-clip')).toBeNull();
+      expect(card.querySelector('img.card__poster')).not.toBeNull();
+      expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
+      expect(card.querySelector('[data-testid="game-host"]')?.getAttribute('data-held')).toBe('true');
+      ready();
+      expect(posted).toEqual([]);
+      expect(phase()).toBe('preview');
+      act(() => within(card).getByRole('button', { name: 'Play' }).click());
+      expect(posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
+      expect(phase()).toBe('playing');
+      unmount();
+    }
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the poster when the clip cannot load or is refused, but not when a pause merely interrupted it', async () => {
+    const broken = mount({ entry: CLIPPED });
+    fireEvent.error(video(broken.card) as HTMLVideoElement);
+    expect(broken.card.getAttribute('data-preview')).toBe('poster');
+    expect(video(broken.card)).toBeNull();
+    expect(broken.card.querySelector('img.card__poster')).not.toBeNull();
+    broken.unmount();
+
+    play.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('interrupted'), { name: 'AbortError' })));
+    const interrupted = mount({ entry: CLIPPED });
+    await act(async () => void (await Promise.resolve()));
+    expect(interrupted.card.getAttribute('data-preview')).toBe('clip');
+    interrupted.unmount();
+
+    play.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('no autoplay'), { name: 'NotAllowedError' })));
+    const refused = mount({ entry: CLIPPED });
+    await act(async () => void (await Promise.resolve()));
+    expect(refused.card.getAttribute('data-preview')).toBe('poster');
+    expect(video(refused.card)).toBeNull();
+  });
+
+  it('records how much of the preview was watched: on leaving, or when Play ends it', () => {
+    let t = 50_000;
+    const perf = createPerf({ now: () => t, timeline: null });
+    const { rerender, unmount } = mount({ entry: CLIPPED, perf });
+    t += 3500;
+    rerender(<GameCard entry={CLIPPED} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} active={false} />);
+    expect(perf.last('preview-watch')).toMatchObject({ gameId: 'dune-dash', ms: 3500, watch: { kind: 'clip', seconds: 7, ratio: 0.5, skipped: false, ended: 'left' } });
+    rerender(<GameCard entry={CLIPPED} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} active />);
+    t += 200;
+    rerender(<GameCard entry={CLIPPED} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} active={false} />);
+    expect(perf.last('preview-watch')).toMatchObject({ ms: 200, watch: { skipped: true, ended: 'left' } });
+    expect(perf.samples().filter((s) => s.metric === 'preview-watch')).toHaveLength(2);
+    unmount();
+
+    const live = mount({ entry: POSTERED, perf });
+    live.ready();
+    t += 1500;
+    act(() => within(live.card).getByRole('button', { name: 'Play' }).click());
+    expect(perf.last('preview-watch')).toMatchObject({ gameId: 'neon-metronome', ms: 1500, watch: { kind: 'live', seconds: 10, ratio: 0.15, skipped: false, ended: 'play' } });
+    live.fromGame({ type: 'sap:over', score: 1, seconds: 1 });
+    act(() => within(live.card).getByRole('button', { name: 'Play again' }).click());
+    live.rerender(<GameCard entry={POSTERED} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} active={false} />);
+    expect(perf.samples().filter((s) => s.metric === 'preview-watch'), 'one sample per visit, ended once').toHaveLength(3);
   });
 });

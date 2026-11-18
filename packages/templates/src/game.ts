@@ -11,6 +11,40 @@ export const GameLevelSchema = z.strictObject({
 export const ParamValueSchema = z.union([z.number(), z.boolean(), z.string()]);
 export type ParamValue = z.infer<typeof ParamValueSchema>;
 
+/** The file types a preview clip may be: one small MP4 (or WebM) per game, no HLS. */
+export const CLIP_EXTENSIONS = ['mp4', 'webm'] as const;
+/** A clip's length in seconds: the recorder (step 22) aims at 6 to 8; `default` stands in when a clip names none. */
+export const PREVIEW_SECONDS = { min: 1, max: 30, default: 8 } as const;
+
+/** The lower-case extension of a URL's path (`clip.mp4?v=2` → `mp4`), or null when it has none. */
+export function clipExtension(url: string): string | null {
+  const path = url.split(/[?#]/, 1)[0] ?? '';
+  const dot = path.lastIndexOf('.');
+  if (dot < 0 || dot < path.lastIndexOf('/')) return null;
+  return path.slice(dot + 1).toLowerCase() || null;
+}
+
+export const isClipUrl = (url: string): boolean => (CLIP_EXTENSIONS as ReadonlyArray<string>).includes(clipExtension(url) ?? '');
+
+/**
+ * The card's preview slot (step 12): what the feed shows before the game runs. URLs are relative
+ * to the game JSON like `assets`. Every field is optional: without a clip the feed plays the live
+ * engine preview; the poster covers the first paint either way.
+ */
+export const GamePreviewSchema = z.strictObject({
+  /** A short muted gameplay clip, `.mp4` or `.webm`, looped as the card's background. */
+  clip: z
+    .string()
+    .min(1)
+    .refine(isClipUrl, { message: `a clip is a ${CLIP_EXTENSIONS.map((e) => `.${e}`).join(' or ')} file` })
+    .optional(),
+  /** A still of the game shown from the first paint, under the clip or the live preview. */
+  poster: z.string().min(1).optional(),
+  /** The clip's length; the watch ratio divides by it (`PREVIEW_SECONDS.default` when a clip names none). */
+  seconds: z.number().min(PREVIEW_SECONDS.min).max(PREVIEW_SECONDS.max).optional(),
+});
+export type GamePreview = z.infer<typeof GamePreviewSchema>;
+
 /** A game JSON: one template plus the values that make this game. Every loader shares this shape. */
 export const GameSchema = z.strictObject({
   id: IdSchema,
@@ -26,6 +60,7 @@ export const GameSchema = z.strictObject({
   params: z.record(IdSchema, ParamValueSchema),
   texts: z.record(IdSchema, z.string()),
   levels: z.array(GameLevelSchema).max(32),
+  preview: GamePreviewSchema.optional(),
 });
 export type Game = z.infer<typeof GameSchema>;
 export type GameLevel = z.infer<typeof GameLevelSchema>;
@@ -89,11 +124,15 @@ export function validateGame(manifest: TemplateManifest, input: unknown): Valida
   return issues.length > 0 ? fail(issues) : { ok: true, value: withDefaults(manifest, game) };
 }
 
-/** The game with every missing param and defaulted text filled from the manifest. Does not validate. */
+/**
+ * The game with every missing param and defaulted text filled from the manifest, and a clip's
+ * missing `seconds` filled with `PREVIEW_SECONDS.default`. Does not validate.
+ */
 export function withDefaults(manifest: TemplateManifest, game: Game): Game {
   const params: Record<string, ParamValue> = { ...game.params };
   for (const p of manifest.params) if (params[p.id] === undefined) params[p.id] = p.default;
   const texts: Record<string, string> = { ...game.texts };
   for (const t of manifest.textSlots) if (texts[t.id] === undefined && t.default !== undefined) texts[t.id] = t.default;
-  return { ...game, params, texts };
+  const preview = game.preview?.clip && game.preview.seconds === undefined ? { ...game.preview, seconds: PREVIEW_SECONDS.default } : game.preview;
+  return preview === undefined ? { ...game, params, texts } : { ...game, params, texts, preview };
 }

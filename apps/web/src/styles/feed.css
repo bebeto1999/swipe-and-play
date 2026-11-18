@@ -109,6 +109,32 @@
   color: var(--color-paper);
 }
 
+/* The preview under the chrome (step 12): the poster is the picture from the first paint, the clip
+   plays over it while the card is active, and the game frame is revealed over both once it has
+   drawn a frame, so a held or loading frame never shows its plain ink. Both are pictures, never
+   type: the chrome keeps its stickers. */
+.card__poster,
+.card__clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+.card__screen > .game-host {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--dur-micro) var(--ease-out);
+}
+
+/* Covered (set by the card while its frame has not drawn and a poster stands in): the frame is transparent. */
+.card--covered .card__screen > .game-host {
+  opacity: 0;
+}
+
 /* Loading and error covers sit over the frame, under the chrome, on the same ink as the canvas. */
 .card__cover {
   position: absolute;

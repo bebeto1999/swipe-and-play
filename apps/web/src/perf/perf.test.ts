@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PERF_RING_SIZE, createPerf, exposePerf, perf } from './perf';
+import { PERF_RING_SIZE, PREVIEW_DEFAULT_SECONDS, SKIP_UNDER_MS, WATCH_CAP_SECONDS, createPerf, exposePerf, perf, previewWatch } from './perf';
 
 function ticking(start = 1_000) {
   let t = start;
@@ -83,6 +83,51 @@ describe('perf: the load-time ring', () => {
     expect(PERF_RING_SIZE).toBeGreaterThanOrEqual(32);
     ring.clear();
     expect(ring.samples()).toEqual([]);
+  });
+
+  it('measures a preview visit (step 12): watched time over the clip length or the cap, the skip flag, how it ended', () => {
+    const clock = ticking();
+    const measure = vi.fn();
+    const ring = createPerf({ now: clock.now, timeline: { measure } });
+
+    ring.previewShown('a', 'clip');
+    clock.advance(1000);
+    ring.previewShown('a', 'clip'); // the same visit: the clock keeps its start
+    clock.advance(2500);
+    ring.previewEnded('a', 'left', 7);
+    expect(ring.last('preview-watch')).toMatchObject({ metric: 'preview-watch', gameId: 'a', ms: 3500, warm: false, watch: { kind: 'clip', seconds: 7, ratio: 0.5, skipped: false, ended: 'left' } });
+    expect(measure).toHaveBeenLastCalledWith('sap:preview-watch', expect.objectContaining({ detail: expect.objectContaining({ gameId: 'a', watch: expect.objectContaining({ ratio: 0.5 }) }) }));
+
+    ring.previewShown('b', 'live');
+    clock.advance(12_000);
+    ring.previewEnded('b', 'play');
+    expect(ring.last('preview-watch')?.watch).toEqual({ kind: 'live', seconds: WATCH_CAP_SECONDS, ratio: 1, skipped: false, ended: 'play' });
+
+    ring.previewShown('c', 'poster');
+    clock.advance(400);
+    ring.previewEnded('c', 'left', 7); // the clip length is ignored unless the kind is clip
+    expect(ring.last('preview-watch')?.watch).toEqual({ kind: 'poster', seconds: WATCH_CAP_SECONDS, ratio: 0.04, skipped: true, ended: 'left' });
+
+    ring.previewShown('d', 'clip');
+    clock.advance(4000);
+    ring.previewEnded('d', 'left', Infinity); // a clip whose length never arrived counts as the default
+    expect(ring.last('preview-watch')?.watch).toMatchObject({ seconds: PREVIEW_DEFAULT_SECONDS, ratio: 0.5 });
+
+    // An end without a visit, or for another game, records nothing; a visit ends once.
+    ring.previewEnded('zzz', 'left');
+    ring.previewEnded('d', 'play');
+    ring.previewShown('e', 'live');
+    ring.previewEnded('f', 'left');
+    expect(ring.samples().filter((s) => s.metric === 'preview-watch')).toHaveLength(4);
+    ring.previewEnded('e', 'left');
+    expect(ring.samples().filter((s) => s.metric === 'preview-watch')).toHaveLength(5);
+    ring.previewEnded('e', 'left');
+    expect(ring.samples()).toHaveLength(5);
+
+    expect(previewWatch(999, 'clip', 'left', 7)).toMatchObject({ skipped: true, ratio: 0.143 });
+    expect(previewWatch(SKIP_UNDER_MS, 'clip', 'left', 7).skipped).toBe(false);
+    expect(previewWatch(-5, 'live', 'left')).toMatchObject({ ratio: 0, skipped: true });
+    expect(previewWatch(8000, 'clip', 'play', 0)).toMatchObject({ seconds: PREVIEW_DEFAULT_SECONDS, ratio: 1 });
   });
 
   it('is exposed on the window on request', () => {

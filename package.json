@@ -23,6 +23,7 @@
     "e2e:report": "playwright show-report playwright-report",
     "catalog": "npm run write -w @sap/catalog-form",
     "catalog:check": "npm run check -w @sap/catalog-form",
+    "catalog:clips": "node scripts/record-clips.mjs",
     "lint:design": "node scripts/lint-design.mjs"
   },
   "devDependencies": {

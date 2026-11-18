@@ -35,7 +35,10 @@ export function resolveGame(input: unknown, url: string | null = null): LoadedGa
   return { game: url ? withAbsoluteAssets(checked.value, url) : checked.value, manifest };
 }
 
-/** Asset URLs resolved against the game JSON's URL; a URL that cannot be resolved is kept as written. */
+/**
+ * Asset URLs (and the preview's clip and poster, step 12) resolved against the game JSON's URL;
+ * a URL that cannot be resolved is kept as written.
+ */
 export function withAbsoluteAssets(game: Game, url: string): Game {
   let base: URL;
   try {
@@ -43,15 +46,20 @@ export function withAbsoluteAssets(game: Game, url: string): Game {
   } catch {
     return game;
   }
-  const assets: Record<string, string> = {};
-  for (const [slot, href] of Object.entries(game.assets)) {
+  const absolute = (href: string) => {
     try {
-      assets[slot] = new URL(href, base).href;
+      return new URL(href, base).href;
     } catch {
-      assets[slot] = href;
+      return href;
     }
-  }
-  return { ...game, assets };
+  };
+  const assets: Record<string, string> = {};
+  for (const [slot, href] of Object.entries(game.assets)) assets[slot] = absolute(href);
+  if (!game.preview) return { ...game, assets };
+  const preview = { ...game.preview };
+  if (preview.clip !== undefined) preview.clip = absolute(preview.clip);
+  if (preview.poster !== undefined) preview.poster = absolute(preview.poster);
+  return { ...game, assets, preview };
 }
 
 /** Fetches a game JSON by URL and checks it. Rejects with a GameLoadError. */

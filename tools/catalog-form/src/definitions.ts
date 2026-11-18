@@ -18,7 +18,17 @@ export interface GameDefinition {
   palette: Palette;
   /** Leave optional slots empty to exercise the stand-in path; default: every slot gets a file. */
   skipSlots?: string[];
+  /**
+   * The card's preview (step 12). Every game gets a poster drawn by the form; a `clip` names a
+   * recorded file under `assets/<id>/` (written by `npm run catalog:clips`, not by the form, so
+   * the check only asks that it exists) and `seconds` is the length the recorder is asked for.
+   */
+  preview?: { clip?: string; seconds?: number };
 }
+
+/** The clip the recorder writes for a game that asks for one: WebM until step 22 transcodes to MP4. */
+export const CLIP_FILE = 'preview.webm';
+export const CLIP_SECONDS = 7;
 
 export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
   // tap-timing: three beat styles, three tempos, three palettes.
@@ -82,6 +92,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     levels: [{ pattern: 'accelerating', seed: 401, speed: 1.1 }],
     palette: { bg: '#120a2e', bg2: '#3a0a5e', primary: '#ff4fa3', secondary: '#ffe66d', accent: '#43e0ff', ink: '#0a0518' },
     skipSlots: ['backdrop'],
+    preview: { clip: CLIP_FILE, seconds: CLIP_SECONDS },
   },
 
   // runner: three times of day, three gravities, three ground shapes.
@@ -99,6 +110,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'hills', seed: 502, speed: 1.2 },
     ],
     palette: { bg: '#5cc1ff', bg2: '#c98a3e', primary: '#ff8c5a', secondary: '#8a5a2b', accent: '#ffe66d', ink: '#2a1a0a' },
+    preview: { clip: CLIP_FILE, seconds: CLIP_SECONDS },
   },
   {
     id: 'midnight-rooftops',
@@ -164,6 +176,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'maze', seed: 903 },
     ],
     palette: { bg: '#2f8a52', bg2: '#1f5e38', primary: '#ff8c5a', secondary: '#f4f1ea', accent: '#ff4fa3', ink: '#101418' },
+    preview: { clip: CLIP_FILE, seconds: CLIP_SECONDS },
   },
   {
     id: 'ice-puck-panic',

@@ -42,5 +42,8 @@
       "pattern": "accelerating",
       "seed": 103
     }
-  ]
+  ],
+  "preview": {
+    "poster": "/catalog/assets/neon-metronome/poster.svg"
+  }
 }

@@ -34,5 +34,10 @@
       "seed": 401,
       "speed": 1.1
     }
-  ]
+  ],
+  "preview": {
+    "poster": "/catalog/assets/disco-drops/poster.svg",
+    "clip": "/catalog/assets/disco-drops/preview.webm",
+    "seconds": 7
+  }
 }

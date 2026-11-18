@@ -11,7 +11,10 @@
         "neon"
       ],
       "length": "short",
-      "url": "/catalog/neon-metronome.json"
+      "url": "/catalog/neon-metronome.json",
+      "preview": {
+        "poster": "/catalog/assets/neon-metronome/poster.svg"
+      }
     },
     {
       "id": "ring-of-fire",
@@ -24,7 +27,10 @@
         "rhythm"
       ],
       "length": "short",
-      "url": "/catalog/ring-of-fire.json"
+      "url": "/catalog/ring-of-fire.json",
+      "preview": {
+        "poster": "/catalog/assets/ring-of-fire/poster.svg"
+      }
     },
     {
       "id": "bouncy-bongo",
@@ -37,7 +43,10 @@
         "chill"
       ],
       "length": "medium",
-      "url": "/catalog/bouncy-bongo.json"
+      "url": "/catalog/bouncy-bongo.json",
+      "preview": {
+        "poster": "/catalog/assets/bouncy-bongo/poster.svg"
+      }
     },
     {
       "id": "disco-drops",
@@ -50,7 +59,12 @@
         "disco"
       ],
       "length": "short",
-      "url": "/catalog/disco-drops.json"
+      "url": "/catalog/disco-drops.json",
+      "preview": {
+        "poster": "/catalog/assets/disco-drops/poster.svg",
+        "clip": "/catalog/assets/disco-drops/preview.webm",
+        "seconds": 7
+      }
     },
     {
       "id": "dune-dash",
@@ -63,7 +77,12 @@
         "desert"
       ],
       "length": "short",
-      "url": "/catalog/dune-dash.json"
+      "url": "/catalog/dune-dash.json",
+      "preview": {
+        "poster": "/catalog/assets/dune-dash/poster.svg",
+        "clip": "/catalog/assets/dune-dash/preview.webm",
+        "seconds": 7
+      }
     },
     {
       "id": "midnight-rooftops",
@@ -76,7 +95,10 @@
         "night"
       ],
       "length": "short",
-      "url": "/catalog/midnight-rooftops.json"
+      "url": "/catalog/midnight-rooftops.json",
+      "preview": {
+        "poster": "/catalog/assets/midnight-rooftops/poster.svg"
+      }
     },
     {
       "id": "dusk-dino",
@@ -89,7 +111,10 @@
         "chill"
       ],
       "length": "medium",
-      "url": "/catalog/dusk-dino.json"
+      "url": "/catalog/dusk-dino.json",
+      "preview": {
+        "poster": "/catalog/assets/dusk-dino/poster.svg"
+      }
     },
     {
       "id": "moon-hop",
@@ -102,7 +127,10 @@
         "floaty"
       ],
       "length": "medium",
-      "url": "/catalog/moon-hop.json"
+      "url": "/catalog/moon-hop.json",
+      "preview": {
+        "poster": "/catalog/assets/moon-hop/poster.svg"
+      }
     },
     {
       "id": "backyard-hoops",
@@ -115,7 +143,12 @@
         "hoops"
       ],
       "length": "short",
-      "url": "/catalog/backyard-hoops.json"
+      "url": "/catalog/backyard-hoops.json",
+      "preview": {
+        "poster": "/catalog/assets/backyard-hoops/poster.svg",
+        "clip": "/catalog/assets/backyard-hoops/preview.webm",
+        "seconds": 7
+      }
     },
     {
       "id": "ice-puck-panic",
@@ -128,7 +161,10 @@
         "tilt"
       ],
       "length": "short",
-      "url": "/catalog/ice-puck-panic.json"
+      "url": "/catalog/ice-puck-panic.json",
+      "preview": {
+        "poster": "/catalog/assets/ice-puck-panic/poster.svg"
+      }
     },
     {
       "id": "sandcastle-siege",
@@ -141,7 +177,10 @@
         "beach"
       ],
       "length": "medium",
-      "url": "/catalog/sandcastle-siege.json"
+      "url": "/catalog/sandcastle-siege.json",
+      "preview": {
+        "poster": "/catalog/assets/sandcastle-siege/poster.svg"
+      }
     },
     {
       "id": "pinball-alley",
@@ -154,7 +193,10 @@
         "hard"
       ],
       "length": "medium",
-      "url": "/catalog/pinball-alley.json"
+      "url": "/catalog/pinball-alley.json",
+      "preview": {
+        "poster": "/catalog/assets/pinball-alley/poster.svg"
+      }
     }
   ]
 }

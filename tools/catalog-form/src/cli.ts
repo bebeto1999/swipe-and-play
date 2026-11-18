@@ -5,7 +5,8 @@ import { buildCatalog, checkCatalog, writeCatalog } from './form';
 
 // The internal catalog form's command line. `npm run catalog` (root) or `npm run write -w
 // @sap/catalog-form` writes apps/web/public/catalog from src/definitions.ts; `--check` only
-// reports how the disk differs from the definitions and exits 1 when it does (for CI).
+// reports how the disk differs from the definitions and exits 1 when it does (for CI). The
+// preview clips are recorded by `npm run catalog:clips` (scripts/record-clips.mjs), not here.
 export const CATALOG_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'web', 'public', 'catalog');
 
 const check = process.argv.includes('--check') || process.env.CATALOG_CHECK === '1';
@@ -27,4 +28,8 @@ if (check) {
   console.log(`written ${report.written.length}, unchanged ${report.unchanged.length}, removed ${report.removed.length}`);
   for (const path of report.written) console.log(`  + ${path}`);
   for (const path of report.removed) console.log(`  - ${path}`);
+  if (report.missing.length) {
+    console.log(`clips to record (${report.missing.length}), run: npm run catalog:clips`);
+    for (const path of report.missing) console.log(`  ? ${path}`);
+  }
 }

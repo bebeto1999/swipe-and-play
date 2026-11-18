@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateGame, withDefaults, type Game } from './game';
+import { PREVIEW_SECONDS, clipExtension, isClipUrl, validateGame, withDefaults, type Game } from './game';
 import type { TemplateManifest } from './manifest';
 import { MANIFESTS, runner, tapTiming } from './manifests/index';
 import { randomGame } from './random';
@@ -107,5 +107,50 @@ describe('validateGame', () => {
     const g = withDefaults(tapTiming, base());
     expect(g.params['bpm']).toBe(120);
     expect(g.texts['title']).toBe('Beat It');
+  });
+});
+
+describe('the preview block (step 12)', () => {
+  it('is optional, and every field in it is optional', () => {
+    expect(validateGame(tapTiming, base()).ok).toBe(true);
+    expect(validateGame(tapTiming, { ...base(), preview: {} }).ok).toBe(true);
+    expect(validateGame(tapTiming, { ...base(), preview: { poster: 'poster.svg' } }).ok).toBe(true);
+    expect(validateGame(tapTiming, { ...base(), preview: { clip: '/catalog/assets/x/preview.webm', poster: 'poster.svg', seconds: 7 } }).ok).toBe(true);
+  });
+
+  it('takes only MP4 and WebM clips, by the path extension, ignoring a query string', () => {
+    expect(clipExtension('clip.MP4?v=2#t')).toBe('mp4');
+    expect(clipExtension('/a.b/clip')).toBeNull();
+    expect(clipExtension('')).toBeNull();
+    expect(isClipUrl('https://cdn.example/x/preview.webm?v=3')).toBe(true);
+    expect(isClipUrl('preview.gif')).toBe(false);
+    expect(isClipUrl('preview.m3u8')).toBe(false);
+    const issues = issuesOf(tapTiming, { ...base(), preview: { clip: 'preview.m3u8' } });
+    expect(issues).toEqual([{ path: 'preview.clip', message: 'a clip is a .mp4 or .webm file' }]);
+  });
+
+  it('keeps seconds between 1 and 30 and refuses unknown fields', () => {
+    expect(paths(tapTiming, { ...base(), preview: { seconds: 0 } })).toEqual(['preview.seconds']);
+    expect(paths(tapTiming, { ...base(), preview: { seconds: 31 } })).toEqual(['preview.seconds']);
+    const unknown = issuesOf(tapTiming, { ...base(), preview: { thumbnail: 'x.png' } });
+    expect(unknown).toEqual([{ path: 'preview', message: expect.stringMatching(/thumbnail/) }]);
+    expect([...new Set(paths(tapTiming, { ...base(), preview: { clip: '' } }))]).toEqual(['preview.clip']);
+  });
+
+  it('fills a clip’s missing seconds with the default and leaves the rest alone', () => {
+    expect(PREVIEW_SECONDS.default).toBeGreaterThanOrEqual(PREVIEW_SECONDS.min);
+    const clip = validateGame(tapTiming, { ...base(), preview: { clip: 'preview.mp4' } });
+    expect(clip.ok && clip.value.preview).toEqual({ clip: 'preview.mp4', seconds: PREVIEW_SECONDS.default });
+    const timed = validateGame(tapTiming, { ...base(), preview: { clip: 'preview.mp4', seconds: 6.5 } });
+    expect(timed.ok && timed.value.preview).toEqual({ clip: 'preview.mp4', seconds: 6.5 });
+    const posterOnly = validateGame(tapTiming, { ...base(), preview: { poster: 'p.svg' } });
+    expect(posterOnly.ok && posterOnly.value.preview).toEqual({ poster: 'p.svg' }); // no clip: no seconds to default
+    const none = validateGame(tapTiming, base());
+    expect(none.ok && 'preview' in none.value).toBe(false);
+  });
+
+  it('survives a JSON round trip with a preview', () => {
+    const game: unknown = JSON.parse(JSON.stringify({ ...randomGame(runner, 3), preview: { clip: 'c.webm', poster: 'p.svg', seconds: 8 } }));
+    expect(validateGame(runner, game).ok).toBe(true);
   });
 });

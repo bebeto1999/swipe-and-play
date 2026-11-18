@@ -42,5 +42,10 @@
       "pattern": "maze",
       "seed": 903
     }
-  ]
+  ],
+  "preview": {
+    "poster": "/catalog/assets/backyard-hoops/poster.svg",
+    "clip": "/catalog/assets/backyard-hoops/preview.webm",
+    "seconds": 7
+  }
 }

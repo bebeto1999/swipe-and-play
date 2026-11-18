@@ -4,6 +4,16 @@
  * JSON, root-relative to the feed origin. The game origin's player fetches it cross-origin, so the
  * feed always hands it over as an absolute URL (see `GameHost`).
  */
+/**
+ * The card's preview (step 12), as the game JSON and the index carry it: a short muted clip
+ * (MP4 or WebM) and a poster, URLs relative to the game JSON like its assets, and the clip's length.
+ */
+export interface CatalogPreview {
+  clip?: string;
+  poster?: string;
+  seconds?: number;
+}
+
 export interface CatalogEntry {
   id: string;
   template: string;
@@ -12,6 +22,7 @@ export interface CatalogEntry {
   tags: string[];
   length: 'short' | 'medium';
   url: string;
+  preview?: CatalogPreview;
 }
 
 export interface CatalogIndex {
@@ -30,4 +41,14 @@ export async function loadCatalogIndex(signal?: AbortSignal): Promise<CatalogInd
 /** The absolute URL of a catalog game's JSON, the form the game origin needs. */
 export function absoluteGameUrl(entry: Pick<CatalogEntry, 'url'>): string {
   return new URL(entry.url, window.location.href).toString();
+}
+
+/** The absolute URL of a preview file (clip or poster) named by an entry: relative to its game JSON, like the game's assets. */
+export function previewUrl(entry: Pick<CatalogEntry, 'url'>, href: string | undefined): string | undefined {
+  if (!href) return undefined;
+  try {
+    return new URL(href, absoluteGameUrl(entry)).toString();
+  } catch {
+    return undefined;
+  }
 }

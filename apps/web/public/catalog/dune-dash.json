@@ -39,5 +39,10 @@
       "seed": 502,
       "speed": 1.2
     }
-  ]
+  ],
+  "preview": {
+    "poster": "/catalog/assets/dune-dash/poster.svg",
+    "clip": "/catalog/assets/dune-dash/preview.webm",
+    "seconds": 7
+  }
 }
