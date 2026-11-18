@@ -7,6 +7,7 @@ import { createScoreReporter } from '../events/score';
 import type { Tracker } from '../events/track';
 import { GameHost, type GameHostError, type GameHostHandle, type GameHostState, type GameOverResult, type HostMode } from '../game/GameHost';
 import { perf as appPerf, type ExitReason, type Perf, type PreviewKind } from '../perf/perf';
+import { appHistory, type HistoryStore, type RunOutcome } from '../profile/history';
 import { ActionRail } from '../social/ActionRail';
 import { appReactions, type ReactionsStore } from '../social/reactions';
 import type { ShareEnv } from '../social/share';
@@ -101,6 +102,8 @@ export const HINT_SESSION_KEY = 'sap:handle-hint';
 export const HANDLE_HINT = 'Vertical swipes belong to this game. Use the edge handle to leave.';
 export const HANDLE_LABEL = 'Leave the game';
 export const PAUSED_CUE = 'Paused, swipe back to resume';
+/** The result sticker's tag when the run beat the player's best on this game (step 30). */
+export const NEW_BEST = 'New best';
 
 /** The two page hints that keep a clip from moving. */
 export interface PreviewEnv {
@@ -246,6 +249,8 @@ export interface GameCardProps {
   reactions?: ReactionsStore;
   /** The browser's share and copy abilities for the rail's Share (step 29); the page's own by default (tests). */
   share?: ShareEnv;
+  /** Where the card records its runs (step 30: the player's play history and bests); the app's store by default (tests pass their own). */
+  history?: HistoryStore;
   className?: string;
 }
 
@@ -285,8 +290,9 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
+  const history = historyProp ?? appHistory();
   const reactions = reactionsProp ?? appReactions();
   const titleId = useId();
   const soonId = useId();
@@ -296,6 +302,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const [hostState, setHostState] = useState<GameHostState>('loading');
   const [score, setScore] = useState<number | null>(null);
   const [result, setResult] = useState<GameOverResult | null>(null);
+  // The run that just ended beat the player's best on this game (step 30): the best it beat, for the result sticker.
+  const [beaten, setBeaten] = useState<number | null>(null);
   const [error, setError] = useState<GameHostError | null>(null);
   // The game frame has drawn (first-frame, or the fallback): it may show over the poster.
   const [revealed, setRevealed] = useState(false);
@@ -321,8 +329,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   // a swipe away in its grace). Written to the ring when the run is final; cleared by a resume.
   const pendingExit = useRef<ExitReason | null>(null);
   // The latest props and run state, for the cleanups that outlive a render.
-  const latest = useRef({ perf, events, entry, onNext, onFinger, onBack, mode, hostState });
-  latest.current = { perf, events, entry, onNext, onFinger, onBack, mode, hostState };
+  const latest = useRef({ perf, events, history, entry, onNext, onFinger, onBack, mode, hostState });
+  latest.current = { perf, events, history, entry, onNext, onFinger, onBack, mode, hostState };
   // Standalone (the grid's player, step 18): Back instead of Next, and an open run closes as `back`.
   const standalone = onBack !== undefined;
   // The run's last reported score (step 16: every exit carries it), and its debounced `score` events.
@@ -352,6 +360,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setHostState('loading');
     setScore(null);
     setResult(null);
+    setBeaten(null);
     setError(null);
     setRevealed(false);
     setExited(false);
@@ -361,13 +370,22 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   };
   /**
    * The run is final: its exit goes to the ring once (`playExited` ignores a closed session), with the
-   * run's last score; a debounced score still pending is tracked first.
+   * run's last score; a debounced score still pending is tracked first. Step 30: the exit the ring
+   * returns (time played without pauses, the last score, the hold) goes into the player's history,
+   * once, since a closed session returns none; a run that beat an earlier best is tracked as `best`.
+   * Returns what the run did to the history (null when the session was already closed).
    */
-  const finish = (reason: ExitReason, options: { score?: number; replayed?: boolean } = {}) => {
+  const finish = (reason: ExitReason, options: { score?: number; replayed?: boolean } = {}): RunOutcome | null => {
     pendingExit.current = null;
     scores.flush();
     const score = options.score ?? runScore.current;
-    latest.current.perf.playExited(latest.current.entry.id, reason, score === undefined ? options : { ...options, score });
+    const { perf: ring, history: played, events: tracker, entry: game } = latest.current;
+    const exit = ring.playExited(game.id, reason, score === undefined ? options : { ...options, score });
+    if (!exit) return null;
+    const outcome = played.ended(game.id, { seconds: exit.secondsPlayed, score: exit.score, held: exit.heldPast20s });
+    const best = outcome?.record.best;
+    if (outcome?.newBest && best && outcome.prev !== undefined) tracker.track('best', { score: best.score, prev: outcome.prev }, { game: game.id, template: game.template });
+    return outcome;
   };
   /** The grace ran out: the exit it held is written and the card forgets its run. */
   const expire = () => {
@@ -612,6 +630,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     const replay = mode === 'play';
     if (pendingExit.current) finish(pendingExit.current, { replayed: true });
     setResult(null);
+    setBeaten(null);
     setScore(0);
     setExited(false);
     runScore.current = undefined;
@@ -623,6 +642,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     }
     if (replay) perf.replay(entry.id);
     perf.playStarted(entry.id);
+    // Step 30: one more play in the player's history (the time and the score follow at the exit).
+    history.started(entry.id);
     if (replay && active) setRestartTick((t) => t + 1);
     else setMode('play');
   };
@@ -695,7 +716,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                 runScore.current = over.score;
                 scores.report(over.score);
               }
-              finish('over', { score: over.score });
+              const outcome = finish('over', { score: over.score });
+              setBeaten(outcome?.newBest && outcome.prev !== undefined ? outcome.prev : null);
             }}
             onEvent={(name, data) => {
               if (name === 'first-frame') {
@@ -813,7 +835,15 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             </div>
           ) : phase === 'over' && result ? (
             <div className="card__result diecut" role="status" data-testid="over">
-              <h3 className="card__result-title">Game over</h3>
+              <div className="card__result-head">
+                <h3 className="card__result-title">Game over</h3>
+                {beaten !== null ? (
+                  // Step 30: the run beat the player's own best on this game (never on a first score).
+                  <p className="tag card__best" data-testid="new-best">
+                    {NEW_BEST}
+                  </p>
+                ) : null}
+              </div>
               <p className="card__result-line">
                 <strong className="card__figure">{result.score}</strong> points in {result.seconds} s
               </p>

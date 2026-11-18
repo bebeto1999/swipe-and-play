@@ -47,6 +47,16 @@ export function FlagIcon(props: IconProps) {
   );
 }
 
+/** The top bar's Profile entry (step 30): a head and shoulders. */
+export function PersonIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+    </Icon>
+  );
+}
+
 /** The edge handle's chevron (step 13): points into the card, away from the edge it hangs on. */
 export function ChevronIcon(props: IconProps) {
   return (

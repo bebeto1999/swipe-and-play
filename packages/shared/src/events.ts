@@ -49,6 +49,7 @@ export const EVENT_NAMES = [
   'save',
   'share',
   'challenge',
+  'best',
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
@@ -159,6 +160,12 @@ export interface EventDataMap {
   share: { via?: ShareRoute; cancelled?: true };
   /** Placeholder (step 32): a friend was challenged to beat the player's score. */
   challenge: { via?: ShareRoute };
+  /**
+   * Step 30: a finished run beat the player's own best on this game (`prev`, the best before it; the
+   * game's first score is never a best). Kept on the device in the play history; not a ranking signal
+   * by itself.
+   */
+  best: { score: number; prev: number };
 }
 
 export type EventData<N extends EventName> = EventDataMap[N];
@@ -237,6 +244,7 @@ const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> 
   save: { undo: { kind: 'flag' } },
   share: { via: VIA, cancelled: { kind: 'flag' } },
   challenge: { via: VIA },
+  best: { score: SCORE, prev: SCORE },
 };
 
 const TOKEN = /^[A-Za-z0-9_-]+$/;

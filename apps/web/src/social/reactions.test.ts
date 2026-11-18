@@ -287,4 +287,31 @@ describe('reactions (step 29): the account seam for steps 23 and 24', () => {
     // The guest's own record stays (a sign-out could fall back to it).
     expect(storage.data.has('sap:reactions:guest-1')).toBe(true);
   });
+
+  it('clear (step 30, the profile’s Clear my history) removes every like and save of the owner from the device, and pushes each as turned off', async () => {
+    const storage = memoryStorage();
+    let owner = 'guest-1';
+    const { sync, calls } = fakeSync();
+    const store = createReactionsStore({ storage, owner: () => owner, now: () => 100, sync });
+    store.set('save', 'a', true);
+    store.set('like', 'b', true);
+    owner = 'guest-2';
+    store.set('like', 'c', true);
+    await store.flush();
+    calls.length = 0;
+    owner = 'guest-1';
+    const seen = vi.fn();
+    store.subscribe(seen);
+    expect(store.clear()).toBe(2);
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(store.list('save')).toEqual([]);
+    expect(store.list('like')).toEqual([]);
+    expect(JSON.parse(storage.data.get('sap:reactions:guest-1') ?? '{}')).toEqual({ v: 1, like: {}, save: {} });
+    expect(createReactionsStore({ storage, owner: () => 'guest-1' }).list('like'), 'a reload finds nothing').toEqual([]);
+    await store.flush();
+    expect(calls.flatMap((c) => c.changes.map((ch) => `${c.owner}:${ch.kind}:${ch.game}:${ch.on}`)).sort()).toEqual(['guest-1:like:b:false', 'guest-1:save:a:false']);
+    expect(store.clear(), 'nothing left').toBe(0);
+    owner = 'guest-2';
+    expect(store.has('like', 'c'), 'another owner keeps theirs').toBe(true);
+  });
 });

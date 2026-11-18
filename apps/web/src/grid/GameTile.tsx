@@ -1,9 +1,9 @@
-import { useState, type MouseEvent } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { previewUrl, type CatalogEntry } from '../catalog/catalog';
 import { GAME_PARAM } from '../feed/session';
 
 /**
- * A game tile (step 18, shared since step 29 by the grid and the Saved screen): a paper sticker with
+ * A game tile (step 18, shared since step 29 by the grid and the Saved screen, and step 30 by the profile): a paper sticker with
  * the game's poster across its top (an ink block when it fails), the title and "by <creator>"
  * beneath. The whole tile is a link to the game (a new tab opens it); a plain click opens it in place
  * through `onOpen`. Styles: `styles/grid.css` (`.tile`).
@@ -16,6 +16,8 @@ export interface GameTileProps {
   eager?: boolean;
   /** A plain click: open the game here. */
   onOpen: (entry: CatalogEntry, tile: HTMLAnchorElement) => void;
+  /** Lines under the byline (step 30: the profile's best score and when it was set). */
+  detail?: ReactNode;
 }
 
 export const isPlainClick = (event: MouseEvent) =>
@@ -33,7 +35,7 @@ export function gameHref(id: string): string {
   return `/?${new URLSearchParams({ [GAME_PARAM]: id }).toString()}`;
 }
 
-export function GameTile({ entry, href, eager = false, onOpen }: GameTileProps) {
+export function GameTile({ entry, href, eager = false, onOpen, detail }: GameTileProps) {
   const [posterFailed, setPosterFailed] = useState(false);
   const poster = posterFailed ? undefined : previewUrl(entry, entry.preview?.poster);
   return (
@@ -62,6 +64,7 @@ export function GameTile({ entry, href, eager = false, onOpen }: GameTileProps) 
       )}
       <span className="tile__title">{entry.title}</span>
       <span className="tile__by">by {entry.creator}</span>
+      {detail ? <span className="tile__detail">{detail}</span> : null}
     </a>
   );
 }

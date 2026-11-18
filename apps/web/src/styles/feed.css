@@ -499,6 +499,19 @@
   font-size: var(--text-lg);
 }
 
+/* The sticker's head: the title, and (step 30) the lime "New best" tag beside it when the run beat the
+   player's best on this game. The score stays the one figure; the tag is a state, so lime. */
+.card__result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-sm);
+}
+
+.card__best {
+  rotate: -2deg;
+}
+
 .card__result-line {
   display: flex;
   align-items: baseline;

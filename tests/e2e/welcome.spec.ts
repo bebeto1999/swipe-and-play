@@ -147,8 +147,8 @@ test('?welcome=1 shows it again to a returning visitor; the wordmark opens it fr
   await expect(activeTitle(page)).toHaveText(game(0).title);
 });
 
-test('the Sign in sheet opens and closes, on the welcome and over the feed, where it holds the game still', async ({ page }) => {
-  await livePreviews(page); // step 22: a running preview to hold still (a clip card holds its frame anyway)
+test('the Sign in sheet opens and closes, on the welcome and (step 30) on the profile, where the top bar’s Profile entry took Sign in’s place', async ({ page }) => {
+  await livePreviews(page); // step 22: a running preview on the feed (a clip card holds its frame anyway)
   await page.goto('/');
   const signIn = welcome(page).getByRole('button', { name: 'Sign in' });
   await signIn.click();
@@ -167,16 +167,18 @@ test('the Sign in sheet opens and closes, on the welcome and over the feed, wher
 
   await playAsGuest(page).click();
   await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
-  const barSignIn = page.getByRole('banner').getByRole('button', { name: 'Sign in' });
-  await barSignIn.click();
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' }), 'the bar carries Profile instead').toHaveCount(0);
+  await page.getByRole('banner').getByRole('link', { name: 'Profile' }).click();
+  await expect(page.locator('iframe'), 'the profile replaces the feed: no game runs under the sheet').toHaveCount(0);
+  const profileSignIn = page.getByTestId('profile').getByRole('button', { name: 'Sign in' });
+  await profileSignIn.click();
   await expect(sheet(page)).toBeVisible();
-  await expect(activeHost(page), 'the preview holds still under the sheet').toHaveAttribute('data-state', 'paused');
-  await page.keyboard.press('ArrowDown');
-  await expect(page.getByTestId('feed'), 'the feed takes no keys under the sheet').toHaveAttribute('data-active-index', '0');
+  await expect(page.getByRole('main')).toHaveAttribute('inert', '');
   await sheet(page).getByRole('button', { name: 'Back' }).click();
   await expect(sheet(page)).toHaveCount(0);
-  await expect(barSignIn).toBeFocused();
-  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing');
+  await expect(profileSignIn).toBeFocused();
+  await page.getByRole('button', { name: 'Back to the feed' }).click();
+  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
 });
 
 test('the prototype’s first task: you just opened the app and want to play right now without an account; start playing', async ({ page }) => {

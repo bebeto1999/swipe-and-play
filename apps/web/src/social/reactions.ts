@@ -91,6 +91,12 @@ export interface ReactionsStore {
   merge(snapshot: ReactionSnapshot): void;
   /** Step 24, after `upgrade()`: the reactions kept for `formerOwner` (the guest id) are merged into the current owner's (the account). Returns how many games were added. */
   adopt(formerOwner: string): number;
+  /**
+   * Step 30, the profile's "Clear my history": every like and save of the owner goes from this
+   * device; with a sync each one is pushed as turned off (a delete on the server, like an un-like).
+   * Returns how many reactions were removed.
+   */
+  clear(): number;
   /** Whether the record is in storage (false: memory only, gone on reload). */
   persisted(): boolean;
   /** The changes the sync has not taken yet (empty without a sync). */
@@ -318,6 +324,23 @@ export function createReactionsStore(options: ReactionsStoreOptions = {}): React
           if (next[kind][game] === at) enqueue(who, { kind, game, on: true, at });
       notify();
       return added;
+    },
+    clear() {
+      const state = load();
+      const who = owner();
+      const at = now();
+      let removed = 0;
+      for (const kind of REACTION_KINDS)
+        for (const game of Object.keys(state[kind])) {
+          removed += 1;
+          enqueue(who, { kind, game, on: false, at });
+        }
+      if (removed === 0) return 0;
+      memory.delete(who);
+      write(who, empty());
+      loaded = { owner: who, state: empty() };
+      notify();
+      return removed;
     },
     persisted: () => {
       load();

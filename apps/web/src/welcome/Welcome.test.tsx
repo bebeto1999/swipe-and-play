@@ -138,7 +138,9 @@ describe('the welcome in the app', () => {
     expect(within(card!).getByRole('heading', { level: 2, name: 'Neon Metronome' })).toBeDefined();
     expect(document.activeElement, 'focus on the first card’s Play').toBe(within(card!).getByRole('button', { name: 'Play' }));
     expect(window.localStorage.getItem(WELCOME_KEY)).toBe('1');
-    expect(within(banner()).getByRole('button', { name: SIGN_IN })).toBeDefined();
+    // Step 30: the bar's right end is the Saved and Profile entries; Sign in lives on the profile (and here).
+    expect(within(banner()).getAllByRole('link').map((l) => l.textContent)).toEqual([APP_NAME, 'Saved', 'Profile']);
+    expect(within(banner()).queryByRole('button', { name: SIGN_IN })).toBeNull();
     expect(within(banner()).getByRole('link', { name: APP_NAME }).hasAttribute('aria-current')).toBe(false);
   });
 
@@ -246,21 +248,27 @@ describe('the welcome in the app', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('on the feed, Sign in sits in the top bar; while its sheet is up the feed takes no keys', async () => {
+  it('past the welcome, Sign in sits on the profile (step 30: the bar’s Profile entry took its place); its sheet takes every key and gives focus back', async () => {
     window.localStorage.setItem(WELCOME_KEY, '1');
     render(<App />);
-    const feed = await screen.findByTestId('feed');
-    const signIn = within(banner()).getByRole('button', { name: SIGN_IN });
+    await screen.findByTestId('feed');
+    expect(within(banner()).queryByRole('button', { name: SIGN_IN })).toBeNull();
+    act(() => within(banner()).getByRole('link', { name: 'Profile' }).click());
+    const profile = await screen.findByTestId('profile');
+    const signIn = within(profile).getByRole('button', { name: SIGN_IN });
+    expect(signIn.getAttribute('aria-haspopup')).toBe('dialog');
     signIn.focus();
     fireEvent.click(signIn);
     expect(screen.getByRole('dialog', { name: SIGN_IN_TITLE })).toBeDefined();
+    expect(screen.getByRole('main').hasAttribute('inert')).toBe(true);
+    const keys = vi.fn();
+    window.addEventListener('keydown', keys);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'ArrowDown' });
-    expect(feed.getAttribute('data-active-index'), 'the feed did not page under the sheet').toBe('0');
+    expect(keys, 'the sheet stops every key').not.toHaveBeenCalled();
+    window.removeEventListener('keydown', keys);
 
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(signIn);
-    fireEvent.keyDown(document.body, { key: 'ArrowDown' });
-    expect(feed.getAttribute('data-active-index')).toBe('1');
   });
 });

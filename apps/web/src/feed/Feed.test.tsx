@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
@@ -805,6 +805,7 @@ describe('Feed: the session order (step 17)', () => {
     render(<Feed gamesOrigin={GAMES} order={plan()} events={events} prefetcher={fakePrefetcher().prefetcher} perf={createPerf({ timeline: null })} />);
     const feed = await screen.findByRole('list', { name: 'Games' });
     expect(dealt(feed)).toEqual(ORDER);
-    expect(labels(events.recent()).slice(0, 2)).toEqual(['feed-order', `impression:${ORDER[0]}`]);
+    // The list's mount effects log the order and the first impression: wait for them (a loaded machine runs them late).
+    await waitFor(() => expect(labels(events.recent()).slice(0, 2)).toEqual(['feed-order', `impression:${ORDER[0]}`]));
   });
 });

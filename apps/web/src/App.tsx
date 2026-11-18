@@ -9,17 +9,19 @@ import { trackAppOpen } from './events/visits';
 import { Feed, initialIndex } from './feed/Feed';
 import { gamePrefetcher, prefetchEntry } from './feed/prefetch';
 import { applyPlan, planFeed, planWithTaste, type FeedPlan } from './feed/session';
-import { SaveIcon } from './feed/icons';
+import { PersonIcon, SaveIcon } from './feed/icons';
 import { HostDemo } from './game/HostDemo';
 import { BACK_TO_GRID, Grid } from './grid/Grid';
 import { getGuest, getGuestId, isNewGuest } from './identity/guest';
 import { SignInSheet } from './identity/SignInSheet';
+import { appHistory, type HistoryStore } from './profile/history';
+import { PROFILE_ENTRY, PROFILE_HREF, PROFILE_PARAM, PROFILE_SEED_PARAM, Profile, profileWanted } from './profile/Profile';
 import { BACK_TO_FEED, SAVED_ENTRY, SAVED_HREF, SAVED_PARAM, SAVED_SEED_PARAM, Saved, savedWanted } from './saved/Saved';
 import { appReactions, type ReactionsStore } from './social/reactions';
 import { ARRIVAL_PARAM, arrivalOf } from './social/share';
 import { Taste } from './taste/Taste';
 import { TASTE_PARAM, readTaste, saveTaste, tasteOf, tasteWanted, type TasteAnswer } from './taste/answer';
-import { SIGN_IN, WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './welcome/Welcome';
+import { WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './welcome/Welcome';
 
 /** Where the wordmark goes: the welcome again (the About entry). */
 export const ABOUT_HREF = `/?${WELCOME_PARAM}=1`;
@@ -47,9 +49,20 @@ export interface AppProps {
   events?: Tracker;
   /** The player's likes and saves (step 29); the app's store by default (tests pass theirs). */
   reactions?: ReactionsStore;
+  /** The player's play history and bests (step 30); the app's store by default (tests pass theirs). */
+  history?: HistoryStore;
 }
 
-/** The Saved screen's seed (`?saved=1&seed=<id>`) works in dev builds and the design lint's build (`vite build --mode lint`), never in production. */
+/** The two screens the top bar opens in place of the home: Saved (step 29) and the profile (step 30). */
+type Panel = 'saved' | 'profile';
+
+/** The screen the URL asks for, if any. */
+const panelOf = (search: string): Panel | null => (profileWanted(search) ? 'profile' : savedWanted(search) ? 'saved' : null);
+
+/** A run recorded for the design lint's profile (`?profile=1&seed=<id>`): a best, held past 20 s. */
+const SEED_RUN = { seconds: 42, score: 120, held: true } as const;
+
+/** The Saved screen's and the profile's seed (`?saved=1&seed=<id>`, `?profile=1&seed=<id>`) works in dev builds and the design lint's build (`vite build --mode lint`), never in production. */
 const SEED_ALLOWED = import.meta.env.DEV || import.meta.env.MODE === 'lint';
 
 const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
@@ -76,10 +89,13 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // entry (beside Sign in, on the feed, the grid and the screen itself) opens the Saved screen
 // (`saved/Saved.tsx`, `/?saved=1`, a history entry like About) in place of the home, so one game runs
 // at a time; a link shared from a card's rail (`/?g=<id>&s=share`) logs `app-open` with `from: 'share'`
-// and the `s` parameter is dropped from the address bar.
-export function App({ events: eventsProp, reactions: reactionsProp }: AppProps = {}) {
+// and the `s` parameter is dropped from the address bar. Step 30: the top bar's Profile entry, in Sign
+// in's place (Sign in moved onto the profile; the welcome keeps its own), opens the profile
+// (`profile/Profile.tsx`, `/?profile=1`: the device's private play history and bests) the same way.
+export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   const reactions = reactionsProp ?? appReactions();
+  const history = historyProp ?? appHistory();
   const { offlineReady } = useRegisterSW();
   const search = window.location.search;
   const query = new URLSearchParams(search);
@@ -93,14 +109,16 @@ export function App({ events: eventsProp, reactions: reactionsProp }: AppProps =
   const debug = query.get('debug') === '1';
   // The welcome: asked for, or a visitor who has not chosen to play yet, unless the URL asks for the
   // mood-and-session screen (step 20: `?taste=1` wins over that default; `?welcome=1` wins over it)
-  // or the Saved screen (step 29: `?saved=1`, the same way).
-  const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search) && (query.get(WELCOME_PARAM) === '1' || (!tasteWanted(search) && !savedWanted(search))));
+  // or the Saved screen (step 29: `?saved=1`, the same way) or the profile (step 30: `?profile=1`).
+  const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search) && (query.get(WELCOME_PARAM) === '1' || (!tasteWanted(search) && !panelOf(search))));
   // The mood-and-session screen (step 20): asked for by `?taste=1`, or reached by Play as guest.
   const [tasteOpen, setTasteOpen] = useState(() => !devRoute && !welcome && tasteWanted(search));
-  // The Saved screen (step 29): `?saved=1`, or the top bar's entry.
-  const [savedOpen, setSavedOpen] = useState(() => !devRoute && !welcome && !tasteOpen && savedWanted(search));
-  // Whether the Saved screen is a history entry this page pushed (its Back then pops it).
-  const savedPushed = useRef(false);
+  // The Saved screen (step 29: `?saved=1`) or the profile (step 30: `?profile=1`), or the top bar's entries.
+  const [panel, setPanel] = useState<Panel | null>(() => (!devRoute && !welcome && !tasteOpen ? panelOf(search) : null));
+  const savedOpen = panel === 'saved';
+  const profileOpen = panel === 'profile';
+  // Whether the screen is a history entry this page pushed (its Back then pops it).
+  const panelPushed = useRef(false);
   // How the visitor arrived, read once from the URL the app opened on (step 29: `?s=share`).
   const [arrival] = useState(() => (devRoute ? undefined : arrivalOf(search)));
   // The answer kept on this device (null until the screen was answered once).
@@ -132,9 +150,14 @@ export function App({ events: eventsProp, reactions: reactionsProp }: AppProps =
       url.searchParams.delete(ARRIVAL_PARAM);
       window.history.replaceState(window.history.state, '', url);
     }
-    // Dev and design-lint builds: `?saved=1&seed=<id>` saves a game, so the screen shows a tile.
-    const seed = SEED_ALLOWED && savedOpen ? query.get(SAVED_SEED_PARAM) : null;
-    if (seed) reactions.set('save', seed, true);
+    // Dev and design-lint builds: `?saved=1&seed=<id>` saves a game, so the screen shows a tile;
+    // `?profile=1&seed=<id>` records a run of it with a best (once), so the profile shows its lists.
+    const seed = SEED_ALLOWED && panel ? query.get(panel === 'saved' ? SAVED_SEED_PARAM : PROFILE_SEED_PARAM) : null;
+    if (seed && panel === 'saved') reactions.set('save', seed, true);
+    if (seed && panel === 'profile' && !history.get(seed)) {
+      history.started(seed);
+      history.ended(seed, SEED_RUN);
+    }
     // Once per page load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -167,11 +190,11 @@ export function App({ events: eventsProp, reactions: reactionsProp }: AppProps =
       const query = new URLSearchParams(window.location.search);
       const back = query.get(WELCOME_PARAM) === '1';
       const taste = !back && tasteWanted(window.location.search);
-      const saved = !back && !taste && savedWanted(window.location.search);
-      if (!saved) savedPushed.current = false;
+      const next = !back && !taste ? panelOf(window.location.search) : null;
+      if (!next) panelPushed.current = false;
       setWelcome(back);
       setTasteOpen(taste);
-      setSavedOpen(saved);
+      setPanel(next);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -243,43 +266,54 @@ export function App({ events: eventsProp, reactions: reactionsProp }: AppProps =
     const url = new URL(window.location.href);
     url.searchParams.delete(TASTE_PARAM);
     url.searchParams.delete(SAVED_PARAM);
+    url.searchParams.delete(PROFILE_PARAM);
     url.searchParams.set(WELCOME_PARAM, '1');
     window.history.pushState(window.history.state, '', url);
     setTasteOpen(false);
-    setSavedOpen(false);
+    setPanel(null);
     setWelcome(true);
   };
 
-  // The top bar's Saved entry: the screen in place of the home, as a history entry (the phone's back
-  // returns to the home; the URL keeps the home's `?g=`, so the feed comes back on the same card).
-  const openSaved = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!isPlainClick(event)) return; // a new tab or window opens the link itself
-    event.preventDefault();
-    if (savedOpen) return;
+  /** The URL without the two screens' parameters (and the lint's seed). */
+  const homeUrl = () => {
     const url = new URL(window.location.href);
-    url.searchParams.set(SAVED_PARAM, '1');
+    url.searchParams.delete(SAVED_PARAM);
+    url.searchParams.delete(PROFILE_PARAM);
     url.searchParams.delete(SAVED_SEED_PARAM);
-    window.history.pushState(window.history.state, '', url);
-    savedPushed.current = true;
-    setSavedOpen(true);
+    return url;
   };
 
-  // The Saved screen's Back: our history entry pops (the popstate shows the home), or, on a page that
-  // opened on `?saved=1`, the parameter goes in place.
-  const leaveSaved = () => {
-    if (savedPushed.current) {
+  // The top bar's Saved and Profile entries: the screen in place of the home, as a history entry (the
+  // phone's back returns to the home; the URL keeps the home's `?g=`, so the feed comes back on the
+  // same card). From one of the two screens to the other the entry is replaced, so Back still goes home.
+  const openPanel = (which: Panel) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!isPlainClick(event)) return; // a new tab or window opens the link itself
+    event.preventDefault();
+    if (panel === which) return;
+    const url = homeUrl();
+    url.searchParams.set(which === 'saved' ? SAVED_PARAM : PROFILE_PARAM, '1');
+    if (panel) window.history.replaceState(window.history.state, '', url);
+    else {
+      window.history.pushState(window.history.state, '', url);
+      panelPushed.current = true;
+    }
+    setPanel(which);
+  };
+
+  // The screen's Back: our history entry pops (the popstate shows the home), or, on a page that opened
+  // on `?saved=1` or `?profile=1`, the parameter goes in place.
+  const leavePanel = () => {
+    if (panelPushed.current) {
       window.history.back();
       return;
     }
-    const url = new URL(window.location.href);
-    url.searchParams.delete(SAVED_PARAM);
-    url.searchParams.delete(SAVED_SEED_PARAM);
-    window.history.replaceState(window.history.state, '', url);
-    setSavedOpen(false);
+    window.history.replaceState(window.history.state, '', homeUrl());
+    setPanel(null);
   };
 
   const home = grid ? 'grid' : 'feed';
-  const screen = welcome ? 'welcome' : tasteOpen ? 'taste' : savedOpen ? 'saved' : home;
+  const screen = welcome ? 'welcome' : tasteOpen ? 'taste' : (panel ?? home);
+  const backHome = grid ? BACK_TO_GRID : BACK_TO_FEED;
   const shellClass = devRoute ? 'app' : `app app--${screen}`;
   const stageClass = devRoute ? 'stage' : `stage stage--${screen}`;
   let stage: ReactNode;
@@ -304,7 +338,8 @@ export function App({ events: eventsProp, reactions: reactionsProp }: AppProps =
   } else if (hostDemo) stage = <HostDemo search={search} />;
   else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} onTaste={answer ? openTaste : undefined} />;
   else if (tasteOpen) stage = <Taste initial={answer} onDone={finishTaste} onChange={warmTaste} events={events} />;
-  else if (savedOpen) stage = <Saved games={catalog} backLabel={grid ? BACK_TO_GRID : BACK_TO_FEED} onBack={leaveSaved} paused={signIn} events={events} reactions={reactions} debug={debug} />;
+  else if (savedOpen) stage = <Saved games={catalog} backLabel={backHome} onBack={leavePanel} paused={signIn} events={events} reactions={reactions} debug={debug} />;
+  else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} paused={signIn} events={events} reactions={reactions} history={history} debug={debug} />;
   else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} reactions={reactions} />;
   else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} />;
 
@@ -332,15 +367,17 @@ export function App({ events: eventsProp, reactions: reactionsProp }: AppProps =
             </p>
           ) : null}
           {onboarding || devRoute ? null : (
-            <a className="btn btn--ghost topbar__saved" href={SAVED_HREF} aria-current={savedOpen ? 'page' : undefined} onClick={openSaved}>
+            <a className="btn btn--ghost topbar__saved" href={SAVED_HREF} aria-current={savedOpen ? 'page' : undefined} onClick={openPanel('saved')}>
               <SaveIcon width={20} height={20} />
               <span className="topbar__saved-label">{SAVED_ENTRY}</span>
             </a>
           )}
           {onboarding || devRoute ? null : (
-            <button type="button" className="btn btn--ghost topbar__sign-in" aria-haspopup="dialog" onClick={() => setSignIn(true)}>
-              {SIGN_IN}
-            </button>
+            // Step 30: the Profile entry takes Sign in's place (Sign in lives on the profile and the welcome).
+            <a className="btn btn--ghost topbar__profile" href={PROFILE_HREF} aria-current={profileOpen ? 'page' : undefined} onClick={openPanel('profile')}>
+              <PersonIcon width={20} height={20} />
+              <span className="topbar__profile-label">{PROFILE_ENTRY}</span>
+            </a>
           )}
         </div>
       </header>

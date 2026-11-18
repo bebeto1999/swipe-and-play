@@ -5,13 +5,15 @@
    list. A tile opens the game over the list in the grid's player (Back to Saved). Tokens only; motion
    on translate only. */
 
-/* The shell in Saved form: one screen tall like the feed and the grid; the list scrolls inside the stage. */
-.app.app--saved {
+/* The shell in Saved form (and, step 30, the profile's: the same frame, see profile.css): one screen tall like the feed and the grid; the list scrolls inside the stage. */
+.app.app--saved,
+.app.app--profile {
   height: 100dvh;
   min-height: 0;
 }
 
-.stage.stage--saved {
+.stage.stage--saved,
+.stage.stage--profile {
   max-width: none;
   min-height: 0;
   padding: 0;
@@ -22,7 +24,8 @@
   gap: 0;
 }
 
-.saved-home {
+.saved-home,
+.profile-home {
   position: relative;
   min-height: 0;
   display: grid;
@@ -31,18 +34,21 @@
 }
 
 /* The bar over the scrolling list; both stay laid out (unseen, inert) behind an open game. */
-.saved__screen {
+.saved__screen,
+.profile__screen {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.saved__screen.saved__screen--behind {
+.saved__screen.saved__screen--behind,
+.profile__screen.profile__screen--behind {
   visibility: hidden;
 }
 
-.saved__body {
+.saved__body,
+.profile__body {
   max-width: 76rem;
   margin-inline: auto;
 }
@@ -98,7 +104,8 @@
 }
 
 /* The empty list: a paper sticker tilted a degree and a half, what to do in one line, no button that pushes. */
-.saved__empty {
+.saved__empty,
+.profile__empty {
   display: grid;
   gap: var(--space-xs);
   max-width: 26rem;
@@ -109,12 +116,14 @@
   rotate: -1.5deg;
 }
 
-.saved__empty-title {
+.saved__empty-title,
+.profile__empty-title {
   max-width: none;
   font-size: var(--text-lg);
 }
 
-.saved__empty-line {
+.saved__empty-line,
+.profile__empty-line {
   max-width: 34ch;
   color: var(--color-ink-2);
   line-height: 1.45;

@@ -3,10 +3,11 @@ import type { Tracker } from '../events/track';
 import { GameCard } from '../feed/GameCard';
 import { ChevronIcon } from '../feed/icons';
 import type { Perf } from '../perf/perf';
+import type { HistoryStore } from '../profile/history';
 import type { ReactionsStore } from '../social/reactions';
 
 /**
- * A game opened from a list (step 18's grid, step 29's Saved screen): a 56px bar with the ghost way
+ * A game opened from a list (step 18's grid, step 29's Saved screen, step 30's profile): a 56px bar with the ghost way
  * back and a chevron, then the feed's own card standalone (the same preview, Play pill, rail, result
  * and Paused stickers, the same GameHost; Escape goes back, no Next). Styles: `styles/grid.css`
  * (`.grid-player`).
@@ -21,6 +22,8 @@ export interface GamePlayerProps {
   perf?: Perf;
   events?: Tracker;
   reactions?: ReactionsStore;
+  /** Where the card records its runs (step 30); the app's history by default. */
+  history?: HistoryStore;
   debug?: boolean;
   gamesOrigin?: string;
   /** The app holds the game still (the Sign in sheet is over it). */
@@ -35,6 +38,7 @@ export function GamePlayer({
   perf,
   events,
   reactions,
+  history,
   debug,
   gamesOrigin,
   paused,
@@ -54,6 +58,7 @@ export function GamePlayer({
         perf={perf}
         events={events}
         reactions={reactions}
+        history={history}
         debug={debug}
         gamesOrigin={gamesOrigin}
         paused={paused}

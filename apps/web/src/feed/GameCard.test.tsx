@@ -2,9 +2,10 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
+import { createHistoryStore } from '../profile/history';
 import { createReactionsStore } from '../social/reactions';
 import { named, testTracker } from '../test/events';
-import { GRACE_MS, GameCard, HANDLE_DRAG_PX, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
+import { GRACE_MS, GameCard, HANDLE_DRAG_PX, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, NEW_BEST, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // GameCard in jsdom: the game side is played by dispatching MessageEvents with the iframe's own
 // window as `source` (the GameHost.test pattern); what the card sends is read from a spy on that
@@ -999,5 +1000,73 @@ describe('GameCard: the landing rule and the play signals (step 14)', () => {
     rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} onFinger={onFinger} active={false} />);
     expect(document.querySelector('iframe')).toBeNull();
     expect(onFinger, 'the frame went: its finger with it').toHaveBeenCalledWith(false);
+  });
+});
+
+describe('GameCard: the play history and New best (step 30)', () => {
+  function recorded(props: Partial<GameCardProps> = {}) {
+    let t = 1_700_000_000_000;
+    const perf = createPerf({ now: () => t, timeline: null, timers: { set: () => 0, clear: () => {} } });
+    const events = testTracker({ now: () => t });
+    const history = createHistoryStore({ storage: null, owner: () => 'guest-1', now: () => t });
+    const utils = mount({ perf, events, history, ...props });
+    const playOn = (label: 'Play' | 'Play again') => act(() => within(utils.card).getByRole('button', { name: label }).click());
+    return { ...utils, perf, events, history, playOn, tick: (ms: number) => void (t += ms) };
+  }
+
+  it('records every run (plays, time, the best) and says New best only when a run beats an earlier best: never on the first score', () => {
+    const { card, ready, fromGame, history, events, playOn, tick } = recorded();
+    ready();
+    playOn('Play');
+    fromGame({ type: 'sap:score', score: 3 });
+    tick(4000);
+    fromGame({ type: 'sap:over', score: 3, seconds: 4 });
+    expect(within(card).getByTestId('over').textContent).toContain('3 points');
+    expect(within(card).queryByTestId('new-best'), 'the game’s first score is not a new best').toBeNull();
+    expect(history.get(ENTRY.id)).toMatchObject({ plays: 1, seconds: 4, best: { score: 3, held: false } });
+    expect(named(events.recent(), 'best')).toEqual([]);
+
+    playOn('Play again');
+    tick(25_000);
+    fromGame({ type: 'sap:over', score: 5, seconds: 25 });
+    const tag = within(within(card).getByTestId('over')).getByTestId('new-best');
+    expect(tag.textContent).toBe(NEW_BEST);
+    expect(tag.classList.contains('tag'), 'a lime tag: the score stays the one figure').toBe(true);
+    expect(named(events.recent(), 'best').map((e) => [e.game, e.template, e.data])).toEqual([[ENTRY.id, 'tap-timing', { score: 5, prev: 3 }]]);
+    expect(history.get(ENTRY.id)).toMatchObject({ plays: 2, seconds: 29, best: { score: 5, held: true } });
+
+    playOn('Play again');
+    expect(within(card).queryByTestId('new-best'), 'gone with the result').toBeNull();
+    tick(2000);
+    fromGame({ type: 'sap:over', score: 4, seconds: 2 });
+    expect(within(card).queryByTestId('new-best')).toBeNull();
+    expect(named(events.recent(), 'best')).toHaveLength(1);
+    expect(history.get(ENTRY.id)).toMatchObject({ plays: 3, best: { score: 5 } });
+  });
+
+  it('a run stopped in place and dropped by Next keeps its last sap:score as the best; the best event follows its play-exit', () => {
+    const onNext = vi.fn();
+    const { card, ready, fromGame, history, events, playOn, tick } = recorded({ onNext });
+    history.started(ENTRY.id);
+    history.ended(ENTRY.id, { seconds: 1, score: 2, held: false });
+    ready();
+    playOn('Play');
+    fromGame({ type: 'sap:score', score: 7 });
+    tick(3000);
+    act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
+    act(() => within(within(card).getByTestId('paused')).getByRole('button', { name: 'Next' }).click());
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(history.get(ENTRY.id)).toMatchObject({ plays: 2, seconds: 4, best: { score: 7 } });
+    const names = events.recent().map((e) => e.name);
+    expect(names.indexOf('best')).toBeGreaterThan(names.indexOf('play-exit'));
+    expect(named(events.recent(), 'best')[0]?.data).toEqual({ score: 7, prev: 2 });
+  });
+
+  it('a preview is not a run: its demo scores never reach the history', () => {
+    const { ready, fromGame, history } = recorded();
+    ready();
+    fromGame({ type: 'sap:score', score: 40 });
+    fromGame({ type: 'sap:over', score: 40, seconds: 9 });
+    expect(history.list()).toEqual([]);
   });
 });

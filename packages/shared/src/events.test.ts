@@ -33,6 +33,7 @@ const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
   save: { undo: true },
   share: { via: 'native', cancelled: true },
   challenge: { via: 'native' },
+  best: { score: 999_999_999, prev: -999_999_999 },
 };
 
 /** The app-level events: they never carry a game (and `feed-order` would not fit the budget with one). */
@@ -138,6 +139,16 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('app-open', { visit: 'first', from: 'share' }))).toEqual([]);
     expect(issuesOf(event('app-open', { visit: 'first', from: 'email' } as never))).toEqual(['data.from: one of share']);
     expect(eventBytes(event('app-open')), 'the largest app-open, from a share').toBeLessThanOrEqual(EVENT_MAX_BYTES - 80);
+  });
+
+  it('best (step 30): a new personal best with the one before it, both required, well under the budget', () => {
+    expect(EVENT_NAMES).toContain('best');
+    expect(PLACEHOLDER_EVENT_NAMES).not.toContain('best');
+    expect(issuesOf(event('best', { score: 12, prev: 9 }))).toEqual([]);
+    expect(issuesOf(event('best', { score: 12 } as never)), 'a first score is not a best').toEqual(['data.prev: required']);
+    expect(issuesOf(event('best', { score: 12, prev: 9, held: true } as never))).toEqual(['data.held: not a field of best']);
+    expect(issuesOf(event('best', { score: '12', prev: 9 } as never))).toHaveLength(1);
+    expect(eventBytes(event('best')), 'the largest best').toBeLessThanOrEqual(EVENT_MAX_BYTES - 40);
   });
 
   it('play-exit takes the reason back (step 18: the grid’s Back), and still no unknown reason', () => {
