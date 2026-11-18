@@ -4,6 +4,7 @@
  * JSON, root-relative to the feed origin. The game origin's player fetches it cross-origin, so the
  * feed always hands it over as an absolute URL (see `GameHost`).
  */
+import { ENGINE_SOURCE, isThirdPartySource, type GameSource } from '@sap/shared';
 /**
  * The card's preview (step 12), as the game JSON and the index carry it: a short muted clip
  * (MP4 or WebM) and a poster, URLs relative to the game JSON like its assets, and the clip's length.
@@ -16,6 +17,14 @@ export interface CatalogPreview {
 
 export interface CatalogEntry {
   id: string;
+  /**
+   * Where the game comes from (step 21): absent or `engine` for a game made in the built-in engine
+   * (`url` is its game JSON, run by the engine player); `submitted` or `licensed` for a third-party
+   * HTML5 build (`build` is its page on the game origin; `url` is its entry JSON, which nothing at
+   * runtime needs). The card, the grid, the order and the events treat both alike.
+   */
+  source?: GameSource;
+  /** A third-party game's template is `THIRD_PARTY_TEMPLATE` (`html5`): the form writes it, the order groups by it. */
   template: string;
   /** The template's category (step 20: `timing`, `runner`, `physics`), written by the form from the manifest. */
   category?: string;
@@ -32,6 +41,21 @@ export interface CatalogEntry {
    * the index copy lets the card know before the game has loaded.
    */
   handleMode?: boolean;
+  /**
+   * A third-party build's page (step 21): a root-relative path on the game origin (`/builds/<id>/`),
+   * framed by GameHost with `sandbox="allow-scripts"` alone. Absent for engine games.
+   */
+  build?: string;
+}
+
+/** A submitted or licensed build (step 21), not an engine game. */
+export function isThirdParty(entry: Pick<CatalogEntry, 'source'>): boolean {
+  return isThirdPartySource(entry.source);
+}
+
+/** Where a game comes from: `engine` when the index says nothing. */
+export function sourceOf(entry: Pick<CatalogEntry, 'source'>): GameSource {
+  return entry.source ?? ENGINE_SOURCE;
 }
 
 export interface CatalogIndex {

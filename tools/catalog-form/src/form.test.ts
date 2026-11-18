@@ -2,11 +2,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { builtLibrary, imageFor, svgBody } from '@sap/assets';
-import { MOODS } from '@sap/shared';
-import { MANIFESTS, categoryOf, checkLength, findLibraryEntry, getManifest, isLibraryUrl, validateGame } from '@sap/templates';
+import { MOODS, THIRD_PARTY_TEMPLATE } from '@sap/shared';
+import { MANIFESTS, categoryOf, checkLength, findLibraryEntry, getManifest, isLibraryUrl, validateEntry, validateGame } from '@sap/templates';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CLIP_FILE, DEFINITIONS, type GameDefinition } from './definitions';
-import { CatalogFormError, POSTER_FILE, buildCatalog, buildGame, checkCatalog, lookFor, missingRecorded, seedOf, strayFiles, writeCatalog } from './form';
+import { buildPosterFor } from './assets';
+import { CATALOG_DEFINITIONS, CLIP_FILE, DEFINITIONS, EXTERNAL_DEFINITIONS, isExternalDefinition, type ExternalDefinition, type GameDefinition } from './definitions';
+import { CatalogFormError, POSTER_FILE, buildCatalog, buildExternal, buildGame, checkCatalog, lookFor, missingRecorded, seedOf, strayFiles, writeCatalog } from './form';
 
 const first = (): GameDefinition => structuredClone(DEFINITIONS[0]!);
 const bytes = (content: string | Uint8Array) => (typeof content === 'string' ? Buffer.from(content) : Buffer.from(content));
@@ -204,6 +205,67 @@ describe('buildCatalog', () => {
     expect(() => buildGame(fast)).toThrow(/params\.bpm/);
     const twice = [first(), first()];
     expect(() => buildCatalog(twice)).toThrow(/duplicate id/);
+  });
+});
+
+describe('the external kind: third-party builds (step 21)', () => {
+  const fixture = (): ExternalDefinition => structuredClone(EXTERNAL_DEFINITIONS[0]!);
+  const built = buildCatalog(CATALOG_DEFINITIONS);
+
+  it('lists the fixture build in the hand order outside places 0 to 2, the handle-mode stand-in still last', () => {
+    expect(EXTERNAL_DEFINITIONS.map((d) => [d.id, d.source])).toEqual([['pop-parade', 'submitted']]);
+    expect(CATALOG_DEFINITIONS).toHaveLength(DEFINITIONS.length + EXTERNAL_DEFINITIONS.length);
+    const at = CATALOG_DEFINITIONS.findIndex(isExternalDefinition);
+    expect(at, 'the frame census proofs read places 0 to 2').toBeGreaterThan(2);
+    expect(CATALOG_DEFINITIONS.slice(0, 3).every((d) => !isExternalDefinition(d))).toBe(true);
+    expect(CATALOG_DEFINITIONS.at(-1)?.id).toBe('rope-drop');
+    expect(CATALOG_DEFINITIONS.filter((d) => !isExternalDefinition(d)).map((d) => d.id), 'the engine games keep their order').toEqual(DEFINITIONS.map((d) => d.id));
+  });
+
+  it('writes a validated entry JSON and a stand-in poster, no assets, levels or library files', () => {
+    const { entry, files, recorded } = buildExternal(fixture());
+    expect(validateEntry(entry)).toEqual({ ok: true, value: entry });
+    expect(entry).toEqual({ id: 'pop-parade', source: 'submitted', title: 'Pop Parade', creator: 'Kite Lab', category: 'timing', tags: ['quick-reflex', 'silly'], length: 'short', build: '/builds/pop-parade/', preview: { poster: `/catalog/assets/pop-parade/${POSTER_FILE}` } });
+    expect('assets' in entry || 'levels' in entry || 'template' in entry).toBe(false);
+    expect(files.map((f) => f.path)).toEqual([`assets/pop-parade/${POSTER_FILE}`, 'pop-parade.json']);
+    expect(JSON.parse(String(files[1]!.content))).toEqual(entry);
+    expect(recorded).toEqual([]);
+    const poster = String(files[0]!.content);
+    expect(poster).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 540 960"/);
+    expect(poster).not.toMatch(/<text|href=/);
+    expect(poster).toBe(buildPosterFor(fixture().palette, seedOf('pop-parade/poster')));
+  });
+
+  it('indexes the build with its source, the shared html5 key as its template, its category and its build path, beside the engine games', () => {
+    const line = built.index.games.find((g) => g.id === 'pop-parade');
+    expect(line).toEqual({ id: 'pop-parade', source: 'submitted', template: THIRD_PARTY_TEMPLATE, category: 'timing', title: 'Pop Parade', creator: 'Kite Lab', tags: ['quick-reflex', 'silly'], length: 'short', url: '/catalog/pop-parade.json', build: '/builds/pop-parade/', preview: { poster: `/catalog/assets/pop-parade/${POSTER_FILE}` } });
+    expect(built.index.games.map((g) => g.id)).toEqual(CATALOG_DEFINITIONS.map((d) => d.id));
+    expect(built.games.map((g) => g.id), 'games: the engine games only').toEqual(DEFINITIONS.map((d) => d.id));
+    expect(built.external.map((g) => g.id)).toEqual(['pop-parade']);
+    expect(built.entries.map((g) => g.id)).toEqual(CATALOG_DEFINITIONS.map((d) => d.id));
+    for (const engine of built.index.games.filter((g) => g.id !== 'pop-parade')) expect('source' in engine || 'build' in engine, engine.id).toBe(false);
+    // The engine part of the index is byte for byte what an engine-only catalog writes.
+    const engineOnly = buildCatalog(DEFINITIONS);
+    expect(built.index.games.filter((g) => !g.source)).toEqual(engineOnly.index.games);
+  });
+
+  it('is deterministic and carries a clip and handle mode when a build asks for them', () => {
+    const again = buildCatalog(CATALOG_DEFINITIONS);
+    for (const [i, file] of built.files.entries()) expect(bytes(again.files[i]!.content).equals(bytes(file.content)), file.path).toBe(true);
+    const licensed = { ...fixture(), source: 'licensed' as const, handleMode: true, preview: { clip: CLIP_FILE, seconds: 7 } };
+    const { entry, recorded } = buildExternal(licensed);
+    expect(entry).toMatchObject({ source: 'licensed', handleMode: true, preview: { clip: `/catalog/assets/pop-parade/${CLIP_FILE}`, seconds: 7 } });
+    expect(recorded).toEqual([`assets/pop-parade/${CLIP_FILE}`]);
+    expect(buildCatalog([licensed]).index.games[0]).toMatchObject({ source: 'licensed', template: THIRD_PARTY_TEMPLATE, handleMode: true });
+  });
+
+  it('refuses a build off the game origin, a free tag, and an id or title an engine game already has', () => {
+    expect(() => buildExternal({ ...fixture(), build: 'https://portal.example/game/' })).toThrow(/build: a path on the game origin/);
+    expect(() => buildExternal({ ...fixture(), build: '/play/' })).toThrow(CatalogFormError);
+    expect(() => buildExternal({ ...fixture(), tags: ['balloons' as never] })).toThrow(/tags\[0\]/);
+    expect(() => buildExternal({ ...fixture(), preview: { clip: 'clips/a.webm' } })).toThrow(/file name/);
+    expect(() => buildCatalog([...DEFINITIONS, { ...fixture(), id: DEFINITIONS[0]!.id }])).toThrow(/duplicate id/);
+    expect(() => buildCatalog([...DEFINITIONS, { ...fixture(), title: DEFINITIONS[0]!.title }])).toThrow(/duplicate title/);
   });
 });
 

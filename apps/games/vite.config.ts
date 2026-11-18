@@ -1,8 +1,9 @@
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 
 /**
- * The game origin: the engine player page (/play/) and third-party games. It is a separate origin
- * from the feed (5173) so the iframe sandbox stays cross-origin.
+ * The game origin: the engine player page (/play/) and third-party builds (/builds/<id>/, step 21;
+ * the feed frames them with `sandbox="allow-scripts"` alone). It is a separate origin from the feed
+ * (5173) so the iframe sandbox stays cross-origin.
  *
  * Every page here carries a Content-Security-Policy (docs/game-host.md): scripts, styles and fonts
  * from this origin only, images and fetches from this origin and the feed origins (the catalog
@@ -70,8 +71,12 @@ function csp(feedOrigins: string[]): Plugin {
       res.setHeader('Content-Security-Policy', cspHeader(options));
       res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      // The built bundle is content-hashed: the preview server caches it like production does.
-      if (!options.dev && req.url?.startsWith('/assets/')) res.setHeader('Cache-Control', ASSETS_CACHE_CONTROL);
+      // The built bundle is content-hashed: the preview server caches it like production does, and
+      // lets an opaque-origin build page (step 21) load it (module scripts are CORS requests).
+      if (!options.dev && req.url?.startsWith('/assets/')) {
+        res.setHeader('Cache-Control', ASSETS_CACHE_CONTROL);
+        res.setHeader('Access-Control-Allow-Origin', '*');
+      }
       next();
     };
   return {
@@ -94,8 +99,10 @@ function csp(feedOrigins: string[]): Plugin {
         '  X-Content-Type-Options: nosniff',
         '',
         '# The runtime bundle: hashed file names, so it is cached for a year (the feed caches it once for every engine game).',
+        '# Readable from any origin: a third-party build page runs sandboxed (opaque origin "null") and loads its module scripts with CORS.',
         '/assets/*',
         `  Cache-Control: ${ASSETS_CACHE_CONTROL}`,
+        '  Access-Control-Allow-Origin: *',
         '',
       ];
       this.emitFile({ type: 'asset', fileName: '_headers', source: lines.join('\n') });
@@ -103,12 +110,27 @@ function csp(feedOrigins: string[]): Plugin {
   };
 }
 
+/**
+ * Third-party builds (step 21): pages on this origin under `/builds/<id>/`, each its own entry. The
+ * feed frames them with `sandbox="allow-scripts"` alone, so their documents have an opaque origin and
+ * every module script or stylesheet they load is a CORS request with `Origin: null`.
+ */
+export const BUILD_PAGES: Record<string, string> = { 'pop-parade': 'builds/pop-parade/index.html' };
+
+/**
+ * CORS for the opaque-origin build pages (step 21): Vite's default dev allow-list (localhost
+ * origins) plus `null`, the origin of a sandboxed document, so a build's module scripts load in its
+ * sandboxed frame. Production sends `Access-Control-Allow-Origin: *` on `/assets/*` (public,
+ * hashed, immutable code) from `_headers` and the preview server.
+ */
+export const DEV_CORS = { origin: [/^https?:\/\/(?:(?:[^:]+\.)?localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/, 'null'] };
+
 export default defineConfig(({ mode }) => {
   const feedOrigins = feedOriginsFrom(loadEnv(mode, process.cwd(), 'VITE_'));
   return {
     plugins: [csp(feedOrigins)],
-    server: { port: 5174, strictPort: true },
-    preview: { port: 5174, strictPort: true },
-    build: { rollupOptions: { input: { index: 'index.html', play: 'play/index.html' } } },
+    server: { port: 5174, strictPort: true, cors: DEV_CORS },
+    preview: { port: 5174, strictPort: true, cors: DEV_CORS },
+    build: { rollupOptions: { input: { index: 'index.html', play: 'play/index.html', ...BUILD_PAGES } } },
   };
 });

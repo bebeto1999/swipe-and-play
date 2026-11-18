@@ -1,3 +1,4 @@
+import { isThirdPartySource } from '@sap/shared';
 import { getManifest, validateGame, type Game, type Issue, type TemplateManifest } from '@sap/templates';
 
 export interface LoadedGame {
@@ -26,6 +27,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
  * the feed origin points at the feed origin, not at the player's), like links in an HTML page.
  */
 export function resolveGame(input: unknown, url: string | null = null): LoadedGame {
+  // Step 21: a submitted or licensed game is its own page on the game origin (its entry's `build`);
+  // the feed frames that page, never this player. Say so instead of "names no template".
+  if (isRecord(input) && isThirdPartySource(input.source)) {
+    const where = typeof input.build === 'string' ? ` (${input.build})` : '';
+    throw new GameLoadError(`A ${input.source} game runs its own build${where}, not the engine player`, [{ path: 'source', message: `${input.source}: open its build page, not /play/` }], url);
+  }
   const template = isRecord(input) && typeof input.template === 'string' ? input.template : null;
   if (template === null) throw new GameLoadError('The game JSON names no template', [{ path: 'template', message: 'missing' }], url);
   const manifest = getManifest(template);

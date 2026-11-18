@@ -8,3 +8,4 @@ export * from './random';
 export * from './manifests/index';
 export * from './library';
 export * from './vocabulary';
+export * from './entry';

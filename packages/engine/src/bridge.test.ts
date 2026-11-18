@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GameBridge, HostBridge, isGameMessage, isHostMessage, type GameMessage, type HostMessage } from './bridge';
+import { GameBridge, HostBridge, OPAQUE_ORIGIN, isGameMessage, isHostMessage, type GameMessage, type HostMessage } from './bridge';
 
 const FEED = 'http://feed.test';
 const GAMES = 'http://games.test';
@@ -78,6 +78,75 @@ describe('GameBridge and HostBridge', () => {
     expect(hostSaw).not.toHaveBeenCalled();
     expect(gameSaw).toHaveBeenCalledTimes(1);
     expect(gameSaw).toHaveBeenCalledWith({ type: 'sap:pause' });
+  });
+
+  it('round-trip with a sandboxed third-party frame (step 21): its opaque origin "null" is accepted from its own window, and the host posts with "*" to that window only', () => {
+    const feedWindow = new EventTarget();
+    const gameWindow = new EventTarget();
+    // The browser: the game document's origin is opaque, so what it posts arrives as 'null'; the
+    // feed must post with '*' (an opaque origin cannot be named as a target).
+    const targets: string[] = [];
+    const iframeWindow = {
+      postMessage: (message: unknown, targetOrigin: string) => {
+        targets.push(targetOrigin);
+        if (targetOrigin === '*') gameWindow.dispatchEvent(new MessageEvent('message', { data: message, origin: FEED, source: feedWindow as unknown as Window }));
+      },
+    };
+    const parentWindow = { postMessage: (message: unknown, targetOrigin: string) => targetOrigin === FEED && feedWindow.dispatchEvent(new MessageEvent('message', { data: message, origin: 'null', source: gameWindow as unknown as Window })) };
+    const host = new HostBridge({ gameOrigin: GAMES, target: iframeWindow, source: gameWindow, listen: feedWindow, opaque: true });
+    const game = new GameBridge({ hostOrigins: [FEED], target: parentWindow, listen: gameWindow });
+    const fromGame: GameMessage[] = [];
+    const fromHost: HostMessage[] = [];
+    host.on((m) => fromGame.push(m));
+    game.on((m) => fromHost.push(m));
+    expect(host.opaque).toBe(true);
+
+    game.send({ type: 'sap:ready', needsVerticalInput: false });
+    host.send({ type: 'sap:mode', mode: 'play' });
+    game.send({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } });
+    game.send({ type: 'sap:score', score: 3 });
+    game.send({ type: 'sap:over', score: 3, seconds: 4.2 });
+    host.send({ type: 'sap:pause' });
+
+    expect(fromGame.map((m) => m.type)).toEqual(['sap:ready', 'sap:event', 'sap:score', 'sap:over']);
+    expect(fromHost).toEqual([{ type: 'sap:mode', mode: 'play' }, { type: 'sap:pause' }]);
+    expect(targets).toEqual(['*', '*']);
+    host.close();
+    game.close();
+  });
+
+  it('never takes the opaque origin from anywhere but the frame’s own window, and never without opaque mode', () => {
+    const feedWindow = new EventTarget();
+    const gameWindow = new EventTarget();
+    const otherSandbox = new EventTarget();
+    const target = { postMessage: vi.fn() };
+    const third = new HostBridge({ gameOrigin: GAMES, target, source: gameWindow, listen: feedWindow, opaque: true });
+    const engine = new HostBridge({ gameOrigin: GAMES, target, source: gameWindow, listen: feedWindow });
+    const thirdSaw = vi.fn();
+    const engineSaw = vi.fn();
+    third.on(thirdSaw);
+    engine.on(engineSaw);
+    const post = (origin: string, source: unknown) => feedWindow.dispatchEvent(new MessageEvent('message', { data: { type: 'sap:score', score: 9 }, origin, source: source as Window | null }));
+
+    post('null', otherSandbox); // another sandboxed document (any site can make one): refused
+    post('null', null); // no sender: refused
+    post(GAMES, gameWindow); // the game origin itself: an opaque frame never posts with it
+    expect(thirdSaw).not.toHaveBeenCalled();
+    expect(engineSaw, 'the engine bridge takes its own origin').toHaveBeenCalledTimes(1);
+
+    post('null', gameWindow); // the frame's own window, opaque: the third-party bridge only
+    expect(thirdSaw).toHaveBeenCalledTimes(1);
+    expect(engineSaw, 'an engine bridge never takes "null"').toHaveBeenCalledTimes(1);
+
+    third.send({ type: 'sap:resume' });
+    engine.send({ type: 'sap:resume' });
+    expect(target.postMessage.mock.calls.map((c) => c[1])).toEqual(['*', GAMES]);
+
+    expect(() => new HostBridge({ gameOrigin: GAMES, target, listen: feedWindow, opaque: true }), 'opaque needs the frame’s window').toThrow(/source/);
+    expect(() => new HostBridge({ gameOrigin: GAMES, target, source: null, listen: feedWindow, opaque: true })).toThrow(/source/);
+    expect(() => new HostBridge({ gameOrigin: OPAQUE_ORIGIN, target, source: gameWindow, listen: feedWindow }), '"null" as a plain game origin').toThrow(/opaque/);
+    third.close();
+    engine.close();
   });
 
   it('offers a message to every allowed origin until a host has spoken', () => {

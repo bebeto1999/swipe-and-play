@@ -608,6 +608,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             key={`${entry.id}:${generation}`}
             ref={host}
             gameUrl={absoluteGameUrl(entry)}
+            source={entry.source}
+            build={entry.build}
             mode={hostMode}
             paused={hostPaused}
             loading="eager"

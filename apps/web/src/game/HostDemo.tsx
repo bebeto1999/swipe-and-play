@@ -104,7 +104,7 @@ export function HostDemo({ search }: HostDemoProps) {
       <div className="host-demo__head">
         <h2>{entry.title}</h2>
         <p className="host-demo__meta">
-          by {entry.creator} · {entry.template}
+          by {entry.creator} · {entry.source && entry.source !== 'engine' ? `${entry.source} build` : entry.template}
         </p>
         {entry.tags.length ? (
           <ul className="host-demo__tags" aria-label="Tags">
@@ -122,6 +122,8 @@ export function HostDemo({ search }: HostDemoProps) {
           <GameHost
             ref={host}
             gameUrl={url}
+            source={entry.source}
+            build={entry.build}
             mode={mode}
             paused={paused}
             title={entry.title}

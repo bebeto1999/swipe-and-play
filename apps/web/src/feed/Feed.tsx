@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { EventDataMap } from '@sap/shared';
-import { absoluteGameUrl, loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { createVisitSignals } from '../events/visits';
 import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
 import { GameCard, type CardStatus } from './GameCard';
-import { gamePrefetcher, type Prefetcher } from './prefetch';
+import { gamePrefetcher, prefetchEntry, type Prefetcher } from './prefetch';
 import { GAME_PARAM, applyPlan, feedOrderData, trackFeedOrder, type FeedPlan } from './session';
 import { createSettleTracker, type SettleTracker } from './settle';
 
@@ -327,7 +327,8 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   useEffect(() => {
     for (const i of prefetchTargets(index, total)) {
       const entry = games[i];
-      if (entry) void prefetcher.prefetch(absoluteGameUrl(entry));
+      // A third-party build has no engine JSON to warm: its held frame is its prefetch (step 21).
+      if (entry) void prefetchEntry(prefetcher, entry);
     }
   }, [index, total, games, prefetcher]);
 

@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { builtLibrary, imageFor } from '@sap/assets';
-import type { CategoryId, GameLength, MoodId } from '@sap/shared';
-import { categoryOf, checkLength, describeIssues, findLibraryEntry, getManifest, validateGame, type Game, type GamePreview, type Library } from '@sap/templates';
-import { posterFor } from './assets';
-import type { GameDefinition } from './definitions';
+import { THIRD_PARTY_TEMPLATE, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
+import { categoryOf, checkLength, describeIssues, findLibraryEntry, getManifest, validateEntry, validateGame, type Game, type GameEntry, type GamePreview, type Library, type ThirdPartyGame } from '@sap/templates';
+import { buildPosterFor, posterFor } from './assets';
+import { isExternalDefinition, type CatalogDefinition, type ExternalDefinition, type GameDefinition } from './definitions';
 
 /**
  * The catalog form's engine. `buildCatalog` is pure: definitions in, a list of files out (game
@@ -18,6 +18,9 @@ import type { GameDefinition } from './definitions';
  * the play page), not by the form, and a video never encodes to the same bytes twice. The build
  * names such files in `recorded`; the write leaves them alone, the stray scan keeps them and the
  * check asks only that they exist and are not empty.
+ *
+ * Third-party builds (step 21, `ExternalDefinition`): an entry JSON validated by `validateEntry`, a
+ * stand-in poster and an index line with `source`, `template: "html5"` and `build`; no assets.
  */
 export interface CatalogFile {
   /** Relative to the catalog folder, posix separators (it doubles as the URL path). */
@@ -27,6 +30,9 @@ export interface CatalogFile {
 
 export interface CatalogIndexEntry {
   id: string;
+  /** A third-party build's source (step 21); absent for an engine game. */
+  source?: ThirdPartySource;
+  /** The engine template, or `html5` (`THIRD_PARTY_TEMPLATE`) for a build: the feed order's key. */
   template: string;
   /** The template's category (step 20): derived from its manifest, never typed per game. */
   category: CategoryId;
@@ -41,6 +47,8 @@ export interface CatalogIndexEntry {
   preview?: GamePreview;
   /** Handle mode (step 13): the game keeps vertical swipes; the feed shows an edge handle to leave. */
   handleMode?: boolean;
+  /** A third-party build's page on the game origin (step 21), root-relative; absent for an engine game. */
+  build?: string;
 }
 
 export interface CatalogIndex {
@@ -48,7 +56,12 @@ export interface CatalogIndex {
 }
 
 export interface BuiltCatalog {
+  /** The engine games (validated against their manifests). */
   games: Game[];
+  /** The third-party builds (step 21, validated by `validateEntry`). */
+  external: ThirdPartyGame[];
+  /** Every game in hand order, both kinds: what the index lists. */
+  entries: GameEntry[];
   index: CatalogIndex;
   files: CatalogFile[];
   /** Files the catalog needs that the form does not write (the recorded clips), relative like `files[].path`. */
@@ -149,10 +162,71 @@ export function buildGame(def: GameDefinition, library: Library = builtLibrary()
   return { game, files, recorded, warnings };
 }
 
-export function buildCatalog(definitions: ReadonlyArray<GameDefinition>): BuiltCatalog {
+/**
+ * A third-party build's catalog files (step 21): its entry JSON (validated by `validateEntry`: moods,
+ * a declared category, a length taken as declared, a build path on the game origin) and a stand-in
+ * poster. No assets, params or levels: the build brings its own. A clip is recorded, like an engine
+ * game's (step 22 records builds too).
+ */
+export function buildExternal(def: ExternalDefinition): { entry: ThirdPartyGame; files: CatalogFile[]; recorded: string[] } {
+  const files: CatalogFile[] = [];
+  const recorded: string[] = [];
+  const posterPath = posix.join('assets', def.id, POSTER_FILE);
+  files.push({ path: posterPath, content: buildPosterFor(def.palette, seedOf(`${def.id}/poster`)) });
+  const preview: GamePreview = { poster: posix.join(CATALOG_URL_BASE, posterPath) };
+  if (def.preview?.clip) {
+    if (/[/\\]/.test(def.preview.clip)) throw new CatalogFormError(`a clip is a file name under assets/${def.id}/, not a path: "${def.preview.clip}"`, def.id);
+    const clipPath = posix.join('assets', def.id, def.preview.clip);
+    recorded.push(clipPath);
+    preview.clip = posix.join(CATALOG_URL_BASE, clipPath);
+    if (def.preview.seconds !== undefined) preview.seconds = def.preview.seconds;
+  }
+  const entry: ThirdPartyGame = {
+    id: def.id,
+    source: def.source,
+    title: def.title,
+    creator: def.creator,
+    category: def.category,
+    tags: def.tags,
+    length: def.length,
+    build: def.build,
+    preview,
+    ...(def.handleMode ? { handleMode: true } : {}),
+  };
+  const checked = validateEntry(entry);
+  if (!checked.ok) throw new CatalogFormError(`is not a valid ${def.source} entry:\n${describeIssues(checked.issues)}`, def.id);
+  files.push({ path: `${def.id}.json`, content: json(entry) });
+  return { entry, files, recorded };
+}
+
+/** The index line of a third-party build: its source, the shared `html5` key as its template, and its build path. */
+function externalIndexEntry(entry: ThirdPartyGame): CatalogIndexEntry {
+  return {
+    id: entry.id,
+    source: entry.source,
+    template: THIRD_PARTY_TEMPLATE,
+    category: entry.category,
+    title: entry.title,
+    creator: entry.creator,
+    tags: entry.tags,
+    length: entry.length,
+    url: `${CATALOG_URL_BASE}/${entry.id}.json`,
+    build: entry.build,
+    ...(entry.preview ? { preview: entry.preview } : {}),
+    ...(entry.handleMode ? { handleMode: true } : {}),
+  };
+}
+
+/**
+ * The whole catalog from its definitions, in their order: engine games (`GameDefinition`) and, since
+ * step 21, third-party builds (`ExternalDefinition`). Ids and titles are unique across both.
+ */
+export function buildCatalog(definitions: ReadonlyArray<CatalogDefinition>): BuiltCatalog {
   const ids = new Set<string>();
   const titles = new Set<string>();
   const games: Game[] = [];
+  const external: ThirdPartyGame[] = [];
+  const entries: GameEntry[] = [];
   const files: CatalogFile[] = [];
   const recorded: string[] = [];
   const warnings: string[] = [];
@@ -161,8 +235,17 @@ export function buildCatalog(definitions: ReadonlyArray<GameDefinition>): BuiltC
     if (titles.has(def.title.toLowerCase())) throw new CatalogFormError(`duplicate title "${def.title}"`, def.id);
     ids.add(def.id);
     titles.add(def.title.toLowerCase());
+    if (isExternalDefinition(def)) {
+      const built = buildExternal(def);
+      external.push(built.entry);
+      entries.push(built.entry);
+      files.push(...built.files);
+      recorded.push(...built.recorded);
+      continue;
+    }
     const built = buildGame(def);
     games.push(built.game);
+    entries.push(built.game as GameEntry);
     files.push(...built.files);
     recorded.push(...built.recorded);
     warnings.push(...built.warnings);
@@ -173,21 +256,25 @@ export function buildCatalog(definitions: ReadonlyArray<GameDefinition>): BuiltC
     return categoryOf(manifest);
   };
   const index: CatalogIndex = {
-    games: games.map((g) => ({
-      id: g.id,
-      template: g.template,
-      category: category(g.template),
-      title: g.title,
-      creator: g.creator,
-      tags: g.tags,
-      length: g.length,
-      url: `${CATALOG_URL_BASE}/${g.id}.json`,
-      ...(g.preview ? { preview: g.preview } : {}),
-      ...(g.handleMode ? { handleMode: true } : {}),
-    })),
+    games: entries.map((g) =>
+      g.source !== 'engine'
+        ? externalIndexEntry(g)
+        : {
+            id: g.id,
+            template: g.template,
+            category: category(g.template),
+            title: g.title,
+            creator: g.creator,
+            tags: g.tags,
+            length: g.length,
+            url: `${CATALOG_URL_BASE}/${g.id}.json`,
+            ...(g.preview ? { preview: g.preview } : {}),
+            ...(g.handleMode ? { handleMode: true } : {}),
+          },
+    ),
   };
   files.push({ path: INDEX_FILE, content: json(index) });
-  return { games, index, files, recorded, warnings };
+  return { games, external, entries, index, files, recorded, warnings };
 }
 
 const toBytes = (content: string | Uint8Array) => (typeof content === 'string' ? Buffer.from(content, 'utf8') : Buffer.from(content));

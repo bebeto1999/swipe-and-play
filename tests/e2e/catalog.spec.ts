@@ -14,6 +14,9 @@ interface IndexEntry {
   template: string;
   title: string;
   url: string;
+  /** Step 21: a third-party build names its source and its page on the game origin. */
+  source?: string;
+  build?: string;
 }
 type Seen = { type: string; at: number; [key: string]: unknown };
 declare global {
@@ -26,7 +29,9 @@ declare global {
 const CATALOG_DIR = path.resolve(__dirname, '../../apps/web/public/catalog');
 const index = JSON.parse(readFileSync(path.join(CATALOG_DIR, 'index.json'), 'utf8')) as { games: IndexEntry[] };
 const gameUrl = (entry: IndexEntry) => `${WEB_ORIGIN}${entry.url}`;
-const playUrl = (entry: IndexEntry, extra = '&mode=play') => `${GAMES_ORIGIN}/play/?game=${encodeURIComponent(gameUrl(entry))}${extra}`;
+/** The page that runs a game: the engine player with its JSON, or (step 21) a build's own page; both take `mode`. */
+const playUrl = (entry: IndexEntry, extra = '&mode=play') =>
+  entry.build ? `${GAMES_ORIGIN}${entry.build}?${extra.slice(1)}` : `${GAMES_ORIGIN}/play/?game=${encodeURIComponent(gameUrl(entry))}${extra}`;
 
 async function record(page: Page) {
   await page.addInitScript(() => {
@@ -79,6 +84,11 @@ for (const entry of index.games) {
     expect(ready?.needsVerticalInput).toBe(declared.handleMode === true);
     test.info().annotations.push({ type: `time-to-ready-ms-${entry.id}`, description: String(Math.round(ready?.at ?? -1)) });
     test.info().annotations.push({ type: `time-to-playing-ms-${entry.id}`, description: String(Date.now() - started) });
+    if (entry.build) {
+      // A third-party build (step 21): its own page, its own title, no assets of the catalog's.
+      await expect(page).toHaveTitle(entry.title);
+      return;
+    }
     await expect(page).toHaveTitle(`${entry.title} · Swipe And Play`);
     await expect(page.getByRole('alert')).toBeHidden();
 

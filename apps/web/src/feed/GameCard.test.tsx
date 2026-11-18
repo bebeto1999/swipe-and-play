@@ -130,6 +130,23 @@ describe('GameCard: the game behind it', () => {
     expect(within(card).getByTestId('score').textContent).toBe('12');
   });
 
+  it('hosts a third-party build like an engine game: its page, sandbox="allow-scripts", the opaque bridge, the same phases (step 21)', () => {
+    const build: CatalogEntry = { ...POSTERED, id: 'pop-parade', source: 'submitted', template: 'html5', title: 'Pop Parade', url: '/catalog/pop-parade.json', build: '/builds/pop-parade/' };
+    const { card, iframe, posted, phase } = mount({ entry: build });
+    expect(iframe?.getAttribute('src')).toBe(`${GAMES}/builds/pop-parade/`);
+    expect(iframe?.getAttribute('sandbox')).toBe('allow-scripts');
+    const opaque = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: iframe!.contentWindow })));
+    opaque({ type: 'sap:ready', needsVerticalInput: false });
+    expect(phase()).toBe('preview');
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+    opaque({ type: 'sap:score', score: 3 });
+    expect(within(card).getByTestId('score').textContent).toBe('3');
+    opaque({ type: 'sap:over', score: 3, seconds: 5.2 });
+    expect(phase()).toBe('over');
+    expect(within(card).getByTestId('over').textContent).toContain('3 points in 5.2 s');
+  });
+
   it('shows the result on over, with Play again restarting and Next a placeholder', () => {
     const { card, posted, ready, fromGame, phase, chrome } = mount();
     ready();

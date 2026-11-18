@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="robots" content="noindex" />
+    <title>Pop Parade</title>
+    <link rel="stylesheet" href="./pop-parade.css" />
+  </head>
+  <!-- A third-party build (step 21): the dev fixture of a submitted game. Its own page on the game
+       origin, framed by the feed with sandbox="allow-scripts" alone; it speaks the bridge through the
+       game-side GameBridge. No inline script: the game origin's CSP is script-src 'self'. -->
+  <body data-state="loading">
+    <canvas id="stage" data-testid="stage" aria-label="Pop Parade"></canvas>
+    <script type="module" src="/src/builds/pop-parade.ts"></script>
+  </body>
+</html>

@@ -35,6 +35,18 @@ describe('resolveGame', () => {
     expect(() => resolveGame({ template: 'chess' })).toThrowError(/Unknown template "chess"/);
   });
 
+  it('sends a submitted or licensed game to its own build, never into the engine player (step 21)', () => {
+    const entry = { id: 'pop-parade', source: 'submitted', title: 'Pop Parade', build: '/builds/pop-parade/' };
+    expect(() => resolveGame(entry, '/catalog/pop-parade.json')).toThrowError(/submitted game runs its own build \(\/builds\/pop-parade\/\), not the engine player/);
+    try {
+      resolveGame({ ...entry, source: 'licensed' });
+      expect.unreachable('resolveGame should throw');
+    } catch (error) {
+      expect(error).toBeInstanceOf(GameLoadError);
+      expect((error as GameLoadError).issues).toEqual([{ path: 'source', message: expect.stringContaining('build page') }]);
+    }
+  });
+
   it('resolves asset URLs against the game JSON URL, so a catalog game fetched cross-origin keeps its origin', () => {
     const game = randomGame(tapTiming, 1, { overrides: { assets: { hero: '/catalog/assets/x/hero.svg', target: 'target.svg', hit: 'https://cdn.example/hit.wav' } } });
     const loaded = resolveGame(game, 'http://localhost:5173/catalog/x.json');

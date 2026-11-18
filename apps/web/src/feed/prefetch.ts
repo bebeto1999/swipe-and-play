@@ -7,6 +7,8 @@
  * page; bodies are read to the end so the cache keeps them. `<link rel="prefetch">` was the
  * fallback considered: `fetch` is universal and `priority: 'low'` is ignored where unsupported.
  */
+import { absoluteGameUrl, isThirdParty, type CatalogEntry } from '../catalog/catalog';
+
 export interface PrefetchResult {
   url: string;
   /** The asset URLs the game names, absolute. */
@@ -83,6 +85,20 @@ export function createPrefetcher(fetchImpl: FetchLike = (input, init) => fetch(i
       return pending.size;
     },
   };
+}
+
+/**
+ * What the feed warms for a catalog entry (step 21): an engine game's JSON and the assets it names;
+ * nothing for a third-party build. A build is a page with no engine JSON: its entry JSON is never
+ * read at runtime, and its page and scripts load in a sandboxed (opaque-origin) frame whose requests
+ * do not share the feed's HTTP cache partition (a page fetched by the feed is keyed apart from the
+ * same page navigated in a frame), so a fetch from here would cost bandwidth and save nothing. The
+ * warm next card's held frame is the build's prefetch: it loads the page and waits for its mode.
+ * Returns null when nothing is fetched.
+ */
+export function prefetchEntry(prefetcher: Prefetcher, entry: Pick<CatalogEntry, 'url' | 'source'>): Promise<PrefetchResult> | null {
+  if (isThirdParty(entry)) return null;
+  return prefetcher.prefetch(absoluteGameUrl(entry));
 }
 
 /** The app's one prefetcher: one fetch per URL for the page's life. */

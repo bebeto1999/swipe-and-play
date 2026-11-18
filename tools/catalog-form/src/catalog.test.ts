@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MOODS } from '@sap/shared';
-import { MANIFESTS, categoryOf, checkLength, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateGame, type Game, type Library } from '@sap/templates';
+import { MOODS, THIRD_PARTY_TEMPLATE, isThirdPartySource } from '@sap/shared';
+import { MANIFESTS, categoryOf, checkLength, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateEntry, validateGame, type Game, type Library, type ThirdPartyGame } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
-import { DEFINITIONS } from './definitions';
+import { CATALOG_DEFINITIONS } from './definitions';
 import { INDEX_FILE, buildCatalog, checkCatalog, type CatalogIndex } from './form';
 
 // The catalog as committed under apps/web/public/catalog: what the feed and the player serve.
@@ -14,6 +14,10 @@ const LIBRARY = join(DIR, '..', 'library');
 
 const gameFiles = () => readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== INDEX_FILE);
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
+/** A third-party build on disk (step 21): its `source` is submitted or licensed. */
+const isBuild = (game: { source: string }) => isThirdPartySource(game.source);
+/** The engine games' files: the manifest and library checks are about them. */
+const engineFiles = () => gameFiles().filter((f) => !isBuild(readJson<{ source: string }>(join(DIR, f))));
 
 describe('the catalog on disk', () => {
   it('exists with at least 12 games, at least 3 per template', () => {
@@ -23,8 +27,17 @@ describe('the catalog on disk', () => {
     for (const manifest of MANIFESTS) expect(games.filter((g) => g.template === manifest.id).length, manifest.id).toBeGreaterThanOrEqual(3);
   });
 
-  it('holds only game JSON that validates against its manifest, named by its id', () => {
+  it('holds only game JSON that validates as an entry (step 21), engine games against their manifest, each named by its id', () => {
+    let builds = 0;
     for (const file of gameFiles()) {
+      const entry = readJson<{ id: string; source: string }>(join(DIR, file));
+      const checked = validateEntry(entry);
+      expect(checked.ok, `${file}: ${checked.ok ? '' : describeIssues(checked.issues)}`).toBe(true);
+      expect(`${entry.id}.json`).toBe(file);
+      if (isBuild(entry)) builds += 1;
+    }
+    expect(builds, 'a third-party build at least: the source-agnostic proof').toBeGreaterThanOrEqual(1);
+    for (const file of engineFiles()) {
       const game = readJson<Game>(join(DIR, file));
       expect(`${game.id}.json`).toBe(file);
       const manifest = getManifest(game.template);
@@ -41,6 +54,12 @@ describe('the catalog on disk', () => {
     const index = readJson<CatalogIndex>(join(DIR, INDEX_FILE));
     expect([...index.games.map((g) => g.id)].sort()).toEqual(gameFiles().map((f) => f.replace(/\.json$/, '')).sort());
     for (const entry of index.games) {
+      if (entry.source) {
+        const build = readJson<ThirdPartyGame>(join(DIR, `${entry.id}.json`));
+        const line = { id: build.id, source: build.source, template: THIRD_PARTY_TEMPLATE, category: build.category, title: build.title, creator: build.creator, tags: build.tags, length: build.length, url: `/catalog/${build.id}.json`, build: build.build, preview: build.preview };
+        expect(entry, 'a build: its source, the html5 key, its build path').toEqual({ ...line, ...(build.handleMode ? { handleMode: true } : {}) });
+        continue;
+      }
       const game = readJson<Game>(join(DIR, `${entry.id}.json`));
       const category = categoryOf(getManifest(game.template)!);
       expect(entry).toEqual({ id: game.id, template: game.template, category, title: game.title, creator: game.creator, tags: game.tags, length: game.length, url: `/catalog/${game.id}.json`, preview: game.preview, ...(game.handleMode ? { handleMode: true } : {}) });
@@ -51,6 +70,8 @@ describe('the catalog on disk', () => {
     for (const file of gameFiles()) {
       const game = readJson<Game>(join(DIR, file));
       for (const tag of game.tags) expect(MOODS, `${file}: ${tag}`).toContain(tag);
+      // A build has no levels to pace: its declared length is trusted (step 40's checker measures it).
+      if (isBuild(game)) continue;
       expect(checkLength(getManifest(game.template)!, game).verdict, file).toBe('ok');
     }
   });
@@ -58,7 +79,7 @@ describe('the catalog on disk', () => {
   it('points every game asset into the built-in library, at an entry of its own template and slot whose file is on disk (step 19)', () => {
     const library = readJson<Library>(join(LIBRARY, 'library.json'));
     const byUrl = new Map(libraryEntries(library).map((e) => [e.url, e]));
-    for (const file of gameFiles()) {
+    for (const file of engineFiles()) {
       const game = readJson<Game>(join(DIR, file));
       expect(Object.keys(game.assets).length, file).toBeGreaterThan(0);
       for (const [slot, url] of Object.entries(game.assets)) {
@@ -100,7 +121,7 @@ describe('the catalog on disk', () => {
   });
 
   it('is exactly what the definitions build (run `npm run catalog` after editing definitions.ts)', () => {
-    const problems = checkCatalog(DIR, buildCatalog(DEFINITIONS));
+    const problems = checkCatalog(DIR, buildCatalog(CATALOG_DEFINITIONS));
     expect(problems).toEqual([]);
   });
 });

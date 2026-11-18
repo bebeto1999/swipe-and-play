@@ -1,0 +1,16 @@
+{
+  "id": "pop-parade",
+  "source": "submitted",
+  "title": "Pop Parade",
+  "creator": "Kite Lab",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "short",
+  "build": "/builds/pop-parade/",
+  "preview": {
+    "poster": "/catalog/assets/pop-parade/poster.svg"
+  }
+}

@@ -2,6 +2,7 @@
 export * from './input-rule';
 export * from './events';
 export * from './vocabulary';
+export * from './sources';
 
 export const APP_NAME = 'Swipe And Play';
 export const TAGLINE = 'Swipe. Play. No more choosing.';

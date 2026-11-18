@@ -1,11 +1,19 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { HostBridge, type GameMessage, type Mode } from '@sap/engine/bridge';
+import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isThirdPartySource, type GameSource } from '@sap/shared';
 import { GAMES_ORIGIN } from './origin';
 
 /**
  * GameHost: one game in one sandboxed iframe on the game origin, driven over the postMessage
  * bridge (`@sap/engine` `HostBridge`). The feed treats every game alike through it: engine games
- * today, third-party games later (step 40), same messages.
+ * and third-party builds (step 21), same messages, one loading path (`hostPage`) that picks the
+ * page and the sandbox by the game's `source`:
+ * - `engine` (the default): the engine player page with the game JSON, `ENGINE_SANDBOX`, the bridge
+ *   bound to the game origin and the frame's window.
+ * - `submitted` / `licensed`: the build's own page (`build`, a path on the game origin; anything that
+ *   resolves elsewhere is refused and the host shows the error state), `THIRD_PARTY_SANDBOX`
+ *   (`allow-scripts` alone: an opaque origin), the bridge in opaque mode: it accepts `'null'` only
+ *   from this frame's own window and posts to that window with `'*'`.
  *
  * Isolation (see docs/game-host.md):
  * - The player page lives on another origin (`GAMES_ORIGIN`), so the iframe is cross-origin.
@@ -53,8 +61,12 @@ export interface GameHostHandle {
 }
 
 export interface GameHostProps {
-  /** The game JSON's URL; a relative one resolves against the feed page. */
+  /** The game JSON's URL; a relative one resolves against the feed page. Unused for a third-party build (`source`, `build`). */
   gameUrl: string;
+  /** Where the game comes from (step 21): `engine` by default; `submitted` or `licensed` frames `build` instead of the engine player. */
+  source?: GameSource;
+  /** A third-party build's page: a root-relative path on the game origin (`/builds/<id>/`), from the catalog entry. */
+  build?: string;
   /**
    * Sent on `sap:ready` and whenever it changes: `preview` on the card, `play` after the Play tap.
    * `hold` sends nothing: the frame is loaded and ready for the mode that follows (the warm next card).
@@ -82,8 +94,19 @@ export interface GameHostProps {
 }
 
 export const DEFAULT_READY_TIMEOUT_MS = 10_000;
-/** What the engine player is allowed; third-party games (step 40) will drop `allow-same-origin`. */
+/** What the engine player is allowed: scripts, and its own (game) origin, still cross-origin to the feed. */
 export const ENGINE_SANDBOX = 'allow-scripts allow-same-origin';
+/**
+ * What a third-party build is allowed (step 21, decided in step 8): scripts and nothing else. No
+ * `allow-same-origin`, ever: the document gets an opaque origin (no storage, no cookies, no
+ * same-origin reach into the game origin), and it posts with origin `'null'`.
+ */
+export const THIRD_PARTY_SANDBOX = 'allow-scripts';
+
+/** The sandbox for a game's source: the engine player's, or the stricter third-party one. */
+export function sandboxFor(source: GameSource | undefined): string {
+  return isThirdPartySource(source) ? THIRD_PARTY_SANDBOX : ENGINE_SANDBOX;
+}
 /**
  * Sensors for tilt, and autoplay (step 19): the Play tap happens on the feed, not in the frame, so
  * the feed delegates its permission to start sound; the engine still starts none before `play`.
@@ -99,9 +122,48 @@ export function playPageUrl(gamesOrigin: string, gameUrl: string, options: { deb
   return url.toString();
 }
 
+/**
+ * A third-party build's page as an absolute URL on the game origin, or null when `build` is not a
+ * root-relative path (`isBuildPath`) or would resolve to any other origin: the feed never frames a
+ * page off the game origin, whatever the catalog says.
+ */
+export function buildPageUrl(gamesOrigin: string, build: string | undefined): string | null {
+  if (!isBuildPath(build)) return null;
+  try {
+    const origin = new URL(gamesOrigin).origin;
+    const url = new URL(build, origin);
+    return url.origin === origin ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What GameHost loads for a game: the page, its sandbox, whether the bridge is opaque, or why it refuses. */
+export interface HostPage {
+  source: GameSource;
+  /** The iframe's `src`; null when the game cannot be framed (`problem` says why). */
+  src: string | null;
+  sandbox: string;
+  /** The frame has an opaque origin (`'null'`): the bridge accepts it from the frame's own window only. */
+  opaque: boolean;
+  problem?: string;
+}
+
+/** The one loading path (step 21): the engine player for engine games, the build's own page for third-party ones. */
+export function hostPage(options: { gamesOrigin: string; gameUrl: string; source?: GameSource; build?: string; debug?: boolean }): HostPage {
+  const source = options.source ?? ENGINE_SOURCE;
+  if (!isThirdPartySource(source)) return { source, src: playPageUrl(options.gamesOrigin, options.gameUrl, { debug: options.debug }), sandbox: ENGINE_SANDBOX, opaque: false };
+  const src = buildPageUrl(options.gamesOrigin, options.build);
+  return src
+    ? { source, src, sandbox: THIRD_PARTY_SANDBOX, opaque: true }
+    : { source, src: null, sandbox: THIRD_PARTY_SANDBOX, opaque: true, problem: `The ${source} game names no build on the game origin (${BUILD_PATH_RULE})` };
+}
+
 export function GameHost(props: GameHostProps) {
   const {
     gameUrl,
+    source,
+    build,
     mode = 'preview',
     paused = false,
     loading = 'eager',
@@ -131,7 +193,8 @@ export function GameHost(props: GameHostProps) {
     latest.current.onStateChange?.(next);
   };
 
-  const src = useMemo(() => playPageUrl(gamesOrigin, gameUrl, { debug }), [gamesOrigin, gameUrl, debug]);
+  const page = useMemo(() => hostPage({ gamesOrigin, gameUrl, source, build, debug }), [gamesOrigin, gameUrl, source, build, debug]);
+  const { src, opaque } = page;
 
   const send = (message: Parameters<HostBridge['send']>[0]) => bridgeRef.current?.send(message);
   const pauseNow = () => {
@@ -166,7 +229,8 @@ export function GameHost(props: GameHostProps) {
     hiddenPausedRef.current = false;
     setState('loading');
 
-    const bridge = new HostBridge({ gameOrigin: gamesOrigin, target, source: target });
+    // A third-party frame is opaque: the bridge takes `'null'` from this frame's window and no other.
+    const bridge = new HostBridge({ gameOrigin: gamesOrigin, target, source: target, opaque });
     bridgeRef.current = bridge;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -244,7 +308,15 @@ export function GameHost(props: GameHostProps) {
       readyRef.current = false;
     };
     // The handlers read the latest props through `latest`; only the page identity restarts this.
-  }, [src, gamesOrigin, readyTimeoutMs, loading]);
+  }, [src, opaque, gamesOrigin, readyTimeoutMs, loading]);
+
+  // A game that cannot be framed (a third-party entry whose build is not on the game origin): no
+  // iframe at all, the error state at once.
+  useEffect(() => {
+    if (src !== null) return;
+    setState('error');
+    latest.current.onError?.({ kind: 'load-error', message: page.problem ?? 'The game cannot be framed', data: { source: page.source, build: latest.current.build } });
+  }, [src]);
 
   // A mode change after the handshake: the player restarts in the new mode (`hold`: it waits).
   // `sentModeRef` is reset when the hold begins so the mode that follows always goes out.
@@ -279,20 +351,30 @@ export function GameHost(props: GameHostProps) {
   );
 
   return (
-    <div className={className ? `game-host ${className}` : 'game-host'} data-state={state} data-held={mode === 'hold' ? 'true' : undefined} data-testid="game-host" aria-busy={state === 'loading'}>
-      <iframe
-        ref={iframeRef}
-        className="game-host__frame"
-        src={src}
-        title={title}
-        sandbox={ENGINE_SANDBOX}
-        allow={ENGINE_ALLOW}
-        referrerPolicy="no-referrer"
-        loading={loading}
-        // Out of the Tab order: the engine takes pointer and tilt input only, so a keyboard has
-        // nothing to do inside the frame, and a cross-origin frame shows no focus ring of its own.
-        tabIndex={-1}
-      />
+    <div
+      className={className ? `game-host ${className}` : 'game-host'}
+      data-state={state}
+      data-held={mode === 'hold' ? 'true' : undefined}
+      data-source={page.source}
+      data-testid="game-host"
+      aria-busy={state === 'loading'}
+    >
+      {src ? (
+        <iframe
+          ref={iframeRef}
+          className="game-host__frame"
+          src={src}
+          title={title}
+          // Per source (step 21): the engine player keeps its origin; a third-party build never does.
+          sandbox={page.sandbox}
+          allow={ENGINE_ALLOW}
+          referrerPolicy="no-referrer"
+          loading={loading}
+          // Out of the Tab order: games take pointer and tilt input only, so a keyboard has nothing to
+          // do inside the frame, and a cross-origin frame shows no focus ring of its own.
+          tabIndex={-1}
+        />
+      ) : null}
     </div>
   );
 }

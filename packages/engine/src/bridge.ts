@@ -123,7 +123,19 @@ export interface HostBridgeOptions {
   /** When given, only messages whose `source` is this window are accepted (the same iframe). */
   source?: unknown;
   listen?: EventTarget;
+  /**
+   * Step 21: the frame is sandboxed without `allow-same-origin` (a third-party build), so its
+   * document's origin is opaque and every message it posts arrives with origin `'null'`. With
+   * `opaque`, the bridge accepts `'null'` and nothing else, and ONLY from `source` (required: the
+   * constructor throws without one), so no other sandboxed document anywhere can speak for the game.
+   * Messages to the game go out with target origin `'*'` (an opaque origin cannot be named) and still
+   * only to `target`, that frame's window; they carry no data of the feed's (modes, pause, resume).
+   */
+  opaque?: boolean;
 }
+
+/** The origin a sandboxed document without `allow-same-origin` posts with. */
+export const OPAQUE_ORIGIN = 'null';
 
 /** The host side: owned by the feed's game host, one per iframe. */
 export class HostBridge {
@@ -132,13 +144,21 @@ export class HostBridge {
   private readonly handlers = new Set<(message: GameMessage) => void>();
 
   constructor(options: HostBridgeOptions) {
+    // The opaque origin names no one: it is accepted only with `opaque` and bound to one window.
+    if (options.opaque && (options.source === undefined || options.source === null)) throw new Error('HostBridge: an opaque (sandboxed) frame needs its window as `source`');
+    if (!options.opaque && options.gameOrigin === OPAQUE_ORIGIN) throw new Error('HostBridge: the origin "null" is accepted only with `opaque` and a `source` window');
     this.options = options;
     this.listen = options.listen ?? window;
     this.listen.addEventListener('message', this.onMessage);
   }
 
+  /** Whether this bridge talks to an opaque-origin (sandboxed third-party) frame. */
+  get opaque(): boolean {
+    return this.options.opaque === true;
+  }
+
   send(message: HostMessage): void {
-    this.options.target.postMessage(message, this.options.gameOrigin);
+    this.options.target.postMessage(message, this.options.opaque ? '*' : this.options.gameOrigin);
   }
 
   on(handler: (message: GameMessage) => void): Unsubscribe {
@@ -153,8 +173,11 @@ export class HostBridge {
 
   private readonly onMessage = (event: Event): void => {
     const { origin, data, source } = event as MessageEvent;
-    if (origin !== this.options.gameOrigin || !isGameMessage(data)) return;
+    const expected = this.options.opaque ? OPAQUE_ORIGIN : this.options.gameOrigin;
+    if (origin !== expected || !isGameMessage(data)) return;
     if (this.options.source !== undefined && source !== this.options.source) return;
+    // Belt and braces: an opaque origin is never accepted without the frame's own window as sender.
+    if (this.options.opaque && (source === null || source === undefined)) return;
     for (const handler of this.handlers) handler(data);
   };
 }

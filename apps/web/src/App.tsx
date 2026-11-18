@@ -2,12 +2,12 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, 
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { APP_NAME, type Taste as PlayerTaste } from '@sap/shared';
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
-import { absoluteGameUrl, loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
+import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
 import { appEvents, exposeEvents } from './events/app';
 import type { Tracker } from './events/track';
 import { trackAppOpen } from './events/visits';
 import { Feed, initialIndex } from './feed/Feed';
-import { gamePrefetcher } from './feed/prefetch';
+import { gamePrefetcher, prefetchEntry } from './feed/prefetch';
 import { applyPlan, planFeed, planWithTaste, type FeedPlan } from './feed/session';
 import { HostDemo } from './game/HostDemo';
 import { Grid } from './grid/Grid';
@@ -116,7 +116,7 @@ export function App({ events: eventsProp }: AppProps = {}) {
         if (controller.signal.aborted) return;
         const ordered = plan ? applyPlan(index.games, plan) : index.games;
         const first = ordered[initialIndex(ordered, window.location.search)];
-        if (first) void gamePrefetcher.prefetch(absoluteGameUrl(first));
+        if (first) void prefetchEntry(gamePrefetcher, first);
         setCatalog(index.games);
       })
       .catch(() => {
@@ -182,7 +182,7 @@ export function App({ events: eventsProp }: AppProps = {}) {
     if (!catalog || !basePlan) return;
     const ordered = applyPlan(catalog, planWithTaste(basePlan, draft));
     const first = ordered[initialIndex(ordered, window.location.search)];
-    if (first) void gamePrefetcher.prefetch(absoluteGameUrl(first));
+    if (first) void prefetchEntry(gamePrefetcher, first);
   };
 
   // The welcome's link to the screen (once answered): the screen in place of the welcome, same history entry.

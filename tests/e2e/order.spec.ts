@@ -8,7 +8,8 @@ import { skipWelcome } from './helpers/welcome';
 import { WEB_ORIGIN } from './playwright.config';
 
 // The recommendation feed v0.1 (step 17) on a phone: a logged shuffle of the hand-made catalog. A
-// fresh visitor's feed opens with the templates round-robin (all three within the first three cards),
+// fresh visitor's feed opens with the templates round-robin (every order key within the first four cards: the three
+// engine templates and, since step 21, `html5`, the one key of the third-party builds; three different in the first three),
 // never two of a template in a row; the order is seeded per tab session (kept across a reload,
 // reshuffled by a new session) and logged once per app open as `feed-order` (seed, rule, mode,
 // catalog hash, opening), each `impression` carrying the card's place in it. A deep link puts its
@@ -23,8 +24,14 @@ const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.jso
 const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: Entry[] }).games;
 const HAND = games.map((g) => g.id);
 const templateOf = new Map(games.map((g) => [g.id, g.template]));
+/** The order keys (step 21): the index writes `html5` as the template of every third-party build, the feed's key for them. */
 const TEMPLATES = new Set(games.map((g) => g.template));
-if (TEMPLATES.size !== 3) throw new Error('the opening proofs were written for three templates');
+if (TEMPLATES.size !== 4 || !TEMPLATES.has('html5')) throw new Error('the opening proofs were written for three engine templates and the html5 key');
+/** A new player meets every key within the first cards, and no two alike among the first three. */
+const expectOpening = (order: string[]) => {
+  expect(new Set(templatesOf(order.slice(0, TEMPLATES.size))), order.slice(0, TEMPLATES.size).join(', ')).toEqual(TEMPLATES);
+  expect(new Set(templatesOf(order.slice(0, 3))).size, order.slice(0, 3).join(', ')).toBe(3);
+};
 
 /** The feed's games in the order it deals them (every item carries its game id). */
 const dealt = (page: Page) => page.locator('li[data-game]').evaluateAll((items) => items.map((li) => li.getAttribute('data-game') ?? ''));
@@ -56,7 +63,7 @@ async function dealIn(browser: Browser, seed: number, url = '/') {
   }
 }
 
-test('a fresh visitor: all three templates in the first three cards, never two alike in a row, the order logged before the first impression and each impression at its place', async ({ page }) => {
+test('a fresh visitor: every template in the first cards, never two alike in a row, the order logged before the first impression and each impression at its place', async ({ page }) => {
   await swipeArm(page); // the feed arm of step 18's test (a fresh guest may draw the grid)
   await skipTaste(page); // step 20: answered (skipped): the opening is step 17's
   await page.goto('/');
@@ -65,7 +72,7 @@ test('a fresh visitor: all three templates in the first three cards, never two a
   const order = await dealt(page);
   expect([...order].sort(), 'every game exactly once').toEqual([...HAND].sort());
   expect(order, 'not the hand order (it has four of a template in a row)').not.toEqual(HAND);
-  expect(new Set(templatesOf(order.slice(0, 3))), order.slice(0, 3).join(', ')).toEqual(TEMPLATES);
+  expectOpening(order);
   expect(repeats(order), templatesOf(order).join(' > ')).toBe(0);
 
   // The first three cards, paged with the keyboard: the impressions name them at positions 0, 1, 2.
@@ -96,7 +103,7 @@ test('two sessions with different seeds deal different orders; the same seed dea
   expect(one.order).not.toEqual(two.order);
   expect(again.order, 'the order is a function of the seed and the catalog').toEqual(one.order);
   for (const run of [one, two]) {
-    expect(new Set(templatesOf(run.order.slice(0, 3)))).toEqual(TEMPLATES);
+    expectOpening(run.order);
     expect(repeats(run.order)).toBe(0);
     expect(run.active).toBe(run.order[0]);
   }

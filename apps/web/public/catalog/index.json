@@ -198,6 +198,24 @@
       }
     },
     {
+      "id": "pop-parade",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Pop Parade",
+      "creator": "Kite Lab",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "short",
+      "url": "/catalog/pop-parade.json",
+      "build": "/builds/pop-parade/",
+      "preview": {
+        "poster": "/catalog/assets/pop-parade/poster.svg"
+      }
+    },
+    {
       "id": "rope-drop",
       "template": "flick",
       "category": "physics",

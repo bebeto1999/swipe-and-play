@@ -1,4 +1,4 @@
-import { SHORT_TIME, TASTE_MOODS_MAX, tasteSteers, type FeedAlgo, type FeedModeName, type FeedOpeningName, type Taste } from '@sap/shared';
+import { SHORT_TIME, TASTE_MOODS_MAX, THIRD_PARTY_TEMPLATE, isThirdPartySource, tasteSteers, type FeedAlgo, type FeedModeName, type FeedOpeningName, type Taste } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 
 /**
@@ -27,6 +27,9 @@ import type { CatalogEntry } from '../catalog/catalog';
  *   returning player who picked something gets that opening too, over the games not seen before (the
  *   seen ones still come last). Without a taste nothing changes, for new and returning players alike.
  *
+ * "Template" above means the order key (`orderKey`, step 21): an engine game's template, and one
+ * shared key (`html5`) for every third-party build, so the rules hold whichever way a game entered.
+ *
  * Nothing here is inferred about the player: the seen games move later on the device that saw them
  * (a freshness rule) and the taste is what the player said, used as said; so this order stays the
  * feed's non-personalized mode (`NON_PERSONALIZED`); step 25 adds a `personalized` mode beside it and
@@ -45,7 +48,7 @@ export const NEW_PLAYER_SEEN = 5;
 export type { FeedAlgo, FeedModeName, FeedOpeningName };
 
 /** What the order reads of a game: the id and template, and when present its tags (moods), length and handle mode. */
-export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode' | 'length'>>;
+export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode' | 'length' | 'source'>>;
 
 export type { Taste };
 
@@ -61,6 +64,25 @@ export interface OrderOptions {
   /** The player's picks (step 20): they shape the opening when they steer (`tasteSteers`). */
   taste?: Taste;
 }
+
+/** What the variety rules group a game by: its template, and its source when it has one (step 21). */
+export type Keyed = { template: string; source?: string };
+
+/**
+ * The order key (step 21): the "template" the variety opening round-robins over and the spread keeps
+ * apart. An engine game's is its template (step 17's rule, unchanged). Every third-party build
+ * (`submitted` or `licensed`) shares one key, `THIRD_PARTY_TEMPLATE` (`html5`), whatever the entry's
+ * own `template` field says: a build has no template of ours, the key is stable (it never depends on
+ * the seed or the catalog's size) and it is the same value its events carry as `template`. So while
+ * builds are few they act as a fourth template: a new player meets one among the first cards, and
+ * two never sit side by side when the counts allow. Revisit (a key per category, say) once builds
+ * outnumber a template's games; step 25's scored feed replaces this order anyway.
+ */
+export function orderKey(game: Keyed): string {
+  return isThirdPartySource(game.source) ? THIRD_PARTY_TEMPLATE : game.template;
+}
+
+const keyOf = (game: Keyed | undefined): string | undefined => (game ? orderKey(game) : undefined);
 
 /** mulberry32: a tiny seeded PRNG (32-bit state), uniform in [0, 1). The same seed gives the same sequence everywhere. */
 export function mulberry32(seed: number): () => number {
@@ -102,28 +124,28 @@ function canFollow(counts: ReadonlyMap<string, number>, template: string, rest: 
  * repeats. Where none exists (one template dominates), it places the most frequent other template,
  * which keeps the repeats to the minimum.
  */
-export function spreadTemplates<T extends { template: string }>(items: readonly T[], previous?: string): T[] {
+export function spreadTemplates<T extends Keyed>(items: readonly T[], previous?: string): T[] {
   const left = items.slice();
   const counts = new Map<string, number>();
-  for (const item of left) counts.set(item.template, (counts.get(item.template) ?? 0) + 1);
+  for (const item of left) counts.set(orderKey(item), (counts.get(orderKey(item)) ?? 0) + 1);
   const out: T[] = [];
   let last = previous;
   while (left.length) {
     const rest = left.length - 1;
-    let pick = left.findIndex((item) => item.template !== last && canFollow(counts, item.template, rest));
+    let pick = left.findIndex((item) => orderKey(item) !== last && canFollow(counts, orderKey(item), rest));
     if (pick < 0) {
       let best = -1;
       for (let i = 0; i < left.length; i += 1) {
-        const t = (left[i] as T).template;
+        const t = orderKey(left[i] as T);
         if (t === last) continue;
-        if (best < 0 || (counts.get(t) ?? 0) > (counts.get((left[best] as T).template) ?? 0)) best = i;
+        if (best < 0 || (counts.get(t) ?? 0) > (counts.get(orderKey(left[best] as T)) ?? 0)) best = i;
       }
       pick = Math.max(0, best);
     }
     const item = left.splice(pick, 1)[0] as T;
-    counts.set(item.template, (counts.get(item.template) ?? 1) - 1);
+    counts.set(orderKey(item), (counts.get(orderKey(item)) ?? 1) - 1);
     out.push(item);
-    last = item.template;
+    last = orderKey(item);
   }
   return out;
 }
@@ -151,9 +173,9 @@ export function tasteCost(game: Pick<OrderEntry, 'tags' | 'length'>, taste: Tast
 export function varietyOpening<T extends OrderEntry>(pool: readonly T[], size: number = OPENING_SIZE, seen: ReadonlySet<string> = new Set(), taste?: Taste): T[] {
   const byTemplate = new Map<string, T[]>();
   for (const game of pool) {
-    const list = byTemplate.get(game.template);
+    const list = byTemplate.get(orderKey(game));
     if (list) list.push(game);
-    else byTemplate.set(game.template, [game]);
+    else byTemplate.set(orderKey(game), [game]);
   }
   const opening: T[] = [];
   const shown = new Set<string>();
@@ -170,7 +192,7 @@ export function varietyOpening<T extends OrderEntry>(pool: readonly T[], size: n
     let added = false;
     for (const [template, games] of byTemplate) {
       if (opening.length >= size) break;
-      if (!games.length || opening[opening.length - 1]?.template === template) continue;
+      if (!games.length || keyOf(opening[opening.length - 1]) === template) continue;
       let best = 0;
       for (let i = 1; i < games.length; i += 1) if (cost(games[i] as T) < cost(games[best] as T)) best = i;
       const game = games.splice(best, 1)[0] as T;
@@ -216,12 +238,12 @@ export function orderFeed<T extends OrderEntry>(games: readonly T[], options: Or
   const taken = new Set(opening.map((game) => game.id));
   const fresh = spreadTemplates(
     shuffled.filter((game) => !taken.has(game.id) && !seen.has(game.id)),
-    opening[opening.length - 1]?.template,
+    keyOf(opening[opening.length - 1]),
   );
   const before = fresh.length ? fresh : opening;
   const old = spreadTemplates(
     shuffled.filter((game) => !taken.has(game.id) && seen.has(game.id)),
-    before[before.length - 1]?.template,
+    keyOf(before[before.length - 1]),
   );
   const order = [...opening, ...fresh, ...old];
   return options.first ? linkFirst(order, options.first) : order;

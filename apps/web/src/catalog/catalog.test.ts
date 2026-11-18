@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { absoluteGameUrl, previewUrl, type CatalogEntry } from './catalog';
+import { absoluteGameUrl, isThirdParty, previewUrl, sourceOf, type CatalogEntry } from './catalog';
 
 const entry: Pick<CatalogEntry, 'url'> = { url: '/catalog/dune-dash.json' };
 
@@ -15,5 +15,17 @@ describe('catalog URLs', () => {
     expect(previewUrl(entry, undefined)).toBeUndefined();
     expect(previewUrl(entry, '')).toBeUndefined();
     expect(previewUrl({ url: 'http://[bad' }, 'poster.svg')).toBeUndefined();
+  });
+});
+
+describe('catalog sources (step 21)', () => {
+  it('reads an entry without a source as an engine game, and a submitted or licensed one as a third-party build', () => {
+    expect(sourceOf({})).toBe('engine');
+    expect(isThirdParty({})).toBe(false);
+    expect(isThirdParty({ source: 'engine' })).toBe(false);
+    for (const source of ['submitted', 'licensed'] as const) {
+      expect(sourceOf({ source })).toBe(source);
+      expect(isThirdParty({ source })).toBe(true);
+    }
   });
 });

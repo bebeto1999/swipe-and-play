@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { assetUrls, createPrefetcher, warmUrl } from './prefetch';
+import { assetUrls, createPrefetcher, prefetchEntry, warmUrl } from './prefetch';
 
 const GAME = 'http://feed.test/catalog/dune-dash.json';
 const JSON_BODY = { id: 'dune-dash', assets: { hero: '/catalog/assets/dune-dash/hero.svg', jump: 'assets/dune-dash/jump.wav', same: '/catalog/assets/dune-dash/hero.svg', none: '' } };
@@ -56,5 +56,22 @@ describe('prefetch: the next card’s game and assets', () => {
     expect(result.ok).toBe(false);
     expect(result.assets).toHaveLength(2);
     expect(await warmUrl('http://feed.test/x', vi.fn(async () => new Response('', { status: 500 })))).toBe(false);
+  });
+});
+
+describe('prefetchEntry (step 21): what the feed warms per source', () => {
+  it('warms an engine game’s JSON and assets, and nothing at all for a third-party build (a page with no engine JSON)', async () => {
+    const { fetchImpl, calls } = server();
+    const prefetcher = createPrefetcher(fetchImpl);
+    const engine = await prefetchEntry(prefetcher, { url: GAME });
+    expect(engine?.ok).toBe(true);
+    expect(calls.map((c) => c.url)[0]).toBe(GAME);
+    calls.length = 0;
+    for (const source of ['submitted', 'licensed'] as const) {
+      expect(prefetchEntry(prefetcher, { url: 'http://feed.test/catalog/pop-parade.json', source }), source).toBeNull();
+    }
+    expect(calls, 'no request for a build: its held frame loads the page').toEqual([]);
+    expect(prefetcher.has('http://feed.test/catalog/pop-parade.json')).toBe(false);
+    expect(await prefetchEntry(prefetcher, { url: GAME, source: 'engine' }), 'an engine entry that names its source, once per URL').toEqual(engine);
   });
 });

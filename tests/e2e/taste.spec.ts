@@ -118,7 +118,9 @@ test('picks and a time, then Start: the first card matches a pick and is short, 
   expect(first?.length, 'a couple of minutes: a short game').toBe('short');
   expect(first?.handleMode, 'the handle-mode stand-in stays out of the opening').toBeUndefined();
   expect(await activeId(page)).toBe(order[0]);
-  expect(new Set(order.slice(0, 3).map((id) => byId.get(id)?.template)), 'the variety rule still holds').toEqual(TEMPLATES);
+  // The variety rule still holds: every order key (the engine templates and the builds' html5, step 21) in the first cards.
+  expect(new Set(order.slice(0, TEMPLATES.size).map((id) => byId.get(id)?.template)), 'the variety rule still holds').toEqual(TEMPLATES);
+  expect(new Set(order.slice(0, 3).map((id) => byId.get(id)?.template)).size).toBe(3);
   const opening = order.slice(0, 5).map((id) => byId.get(id)!);
   for (const card of opening.slice(0, 3)) {
     const sameTemplate = games.filter((g) => g.template === card.template && !g.handleMode);

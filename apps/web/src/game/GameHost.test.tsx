@@ -1,7 +1,20 @@
 import { createRef } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_READY_TIMEOUT_MS, ENGINE_ALLOW, ENGINE_SANDBOX, GameHost, playPageUrl, type GameHostHandle, type GameHostProps, type GameHostState } from './GameHost';
+import {
+  DEFAULT_READY_TIMEOUT_MS,
+  ENGINE_ALLOW,
+  ENGINE_SANDBOX,
+  GameHost,
+  THIRD_PARTY_SANDBOX,
+  buildPageUrl,
+  hostPage,
+  playPageUrl,
+  sandboxFor,
+  type GameHostHandle,
+  type GameHostProps,
+  type GameHostState,
+} from './GameHost';
 
 // GameHost in jsdom: the iframe never loads (jsdom fetches nothing), so the game side is played by
 // dispatching MessageEvents on the window with the iframe's own window as `source`, and what the
@@ -65,6 +78,92 @@ describe('GameHost: the sandboxed frame', () => {
     const { iframe } = mount({ loading: 'lazy', debug: true });
     expect(iframe.getAttribute('loading')).toBe('lazy');
     expect(iframe.getAttribute('src')).toContain('debug=1');
+  });
+});
+
+describe('GameHost: a third-party build (step 21)', () => {
+  const BUILD = '/builds/pop-parade/';
+  const thirdParty = (props: Partial<GameHostProps> = {}) => mount({ source: 'submitted', build: BUILD, ...props });
+  const targetsOf = (win: Window) => (win.postMessage as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((call) => call[1]);
+
+  it('picks the page and the sandbox by source in one place: the engine player, or the build on the game origin with scripts alone', () => {
+    expect(hostPage({ gamesOrigin: GAMES, gameUrl: GAME })).toEqual({ source: 'engine', src: playPageUrl(GAMES, GAME), sandbox: ENGINE_SANDBOX, opaque: false });
+    expect(hostPage({ gamesOrigin: GAMES, gameUrl: GAME, source: 'engine', build: BUILD }).src, 'an engine game ignores a build').toBe(playPageUrl(GAMES, GAME));
+    for (const source of ['submitted', 'licensed'] as const) {
+      expect(hostPage({ gamesOrigin: GAMES, gameUrl: GAME, source, build: BUILD })).toEqual({ source, src: `${GAMES}${BUILD}`, sandbox: THIRD_PARTY_SANDBOX, opaque: true });
+    }
+    expect(THIRD_PARTY_SANDBOX.split(' '), 'never allow-same-origin').toEqual(['allow-scripts']);
+    expect(sandboxFor(undefined)).toBe(ENGINE_SANDBOX);
+    expect(sandboxFor('licensed')).toBe(THIRD_PARTY_SANDBOX);
+  });
+
+  it('frames a build only on the game origin: another site, a protocol-relative URL or the engine player are refused', () => {
+    expect(buildPageUrl(`${GAMES}/anything`, '/builds/x/index.html?v=2')).toBe(`${GAMES}/builds/x/index.html?v=2`);
+    for (const bad of ['https://evil.test/x/', '//evil.test/x/', 'builds/x/', '/play/?game=x', '', undefined]) expect(buildPageUrl(GAMES, bad), String(bad)).toBeNull();
+    const refused = hostPage({ gamesOrigin: GAMES, gameUrl: GAME, source: 'licensed', build: 'https://evil.test/' });
+    expect(refused).toMatchObject({ src: null, sandbox: THIRD_PARTY_SANDBOX, problem: expect.stringMatching(/game origin/) });
+  });
+
+  it('renders one iframe on the build page with sandbox="allow-scripts", the same allow list and no referrer', () => {
+    const { iframe, host } = thirdParty();
+    expect(iframe.getAttribute('src')).toBe(`${GAMES}${BUILD}`);
+    expect(iframe.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(iframe.getAttribute('sandbox')).not.toContain('allow-same-origin');
+    expect(iframe.getAttribute('allow')).toBe(ENGINE_ALLOW);
+    expect(iframe.getAttribute('referrerpolicy')).toBe('no-referrer');
+    expect(iframe.getAttribute('tabindex')).toBe('-1');
+    expect(host.getAttribute('data-source')).toBe('submitted');
+    expect(hostPage({ gamesOrigin: GAMES, gameUrl: GAME, source: 'submitted', build: BUILD, debug: true }).src, 'the build’s URL is its own: no player flags').toBe(`${GAMES}${BUILD}`);
+  });
+
+  it('accepts the opaque origin "null" from its own frame’s window only, and answers that window with "*"', () => {
+    const onScore = vi.fn();
+    const { fromGame, posted, state, win } = thirdParty({ onScore });
+    fromGame({ type: 'sap:ready' }, 'null', window); // a sandboxed document elsewhere on the page
+    fromGame({ type: 'sap:ready' }, 'null', null); // no sender at all
+    fromGame({ type: 'sap:ready' }, GAMES); // an opaque frame never posts with the game origin
+    fromGame({ type: 'sap:ready' }, 'http://evil.test');
+    expect(state()).toBe('loading');
+    expect(posted).toEqual([]);
+
+    fromGame({ type: 'sap:ready', needsVerticalInput: false }, 'null');
+    expect(state()).toBe('playing');
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
+    fromGame({ type: 'sap:score', score: 4 }, 'null');
+    fromGame({ type: 'sap:score', score: 99 }, 'null', window);
+    expect(onScore.mock.calls).toEqual([[4]]);
+    expect(targetsOf(win), 'an opaque origin cannot be named: "*", to this frame’s window only').toEqual(['*']);
+  });
+
+  it('plays a build through the same states and callbacks as an engine game', () => {
+    const onOver = vi.fn();
+    const onEvent = vi.fn();
+    const { fromGame, posted, state, states, rerender, onStateChange } = thirdParty({ mode: 'hold', onOver, onEvent });
+    fromGame({ type: 'sap:ready' }, 'null');
+    expect(posted, 'held: no mode yet').toEqual([]);
+    rerender(<GameHost gameUrl={GAME} source="submitted" build={BUILD} gamesOrigin={GAMES} title={TITLE} mode="play" onOver={onOver} onEvent={onEvent} onStateChange={onStateChange} />);
+    fromGame({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } }, 'null');
+    fromGame({ type: 'sap:over', score: 3, seconds: 4.2 }, 'null');
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
+    expect(onEvent).toHaveBeenCalledWith('first-frame', { mode: 'play' });
+    expect(onOver).toHaveBeenCalledWith({ score: 3, seconds: 4.2 });
+    expect(state()).toBe('over');
+    expect(states).toEqual(['ready', 'playing', 'over']);
+  });
+
+  it('keeps an engine frame deaf to "null", even from its own window', () => {
+    const { fromGame, posted, state } = mount();
+    fromGame({ type: 'sap:ready' }, 'null');
+    expect(state()).toBe('loading');
+    expect(posted).toEqual([]);
+  });
+
+  it('shows the error state and frames nothing when a build is not on the game origin', () => {
+    const onError = vi.fn();
+    render(<GameHost gameUrl={GAME} source="licensed" build="https://evil.test/game/" gamesOrigin={GAMES} title={TITLE} onError={onError} />);
+    expect(document.querySelectorAll('iframe')).toHaveLength(0);
+    expect(screen.getByTestId('game-host').getAttribute('data-state')).toBe('error');
+    expect(onError).toHaveBeenCalledWith({ kind: 'load-error', message: expect.stringMatching(/no build on the game origin/), data: { source: 'licensed', build: 'https://evil.test/game/' } });
   });
 });
 

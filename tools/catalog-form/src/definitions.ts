@@ -1,5 +1,5 @@
 import type { ImageLookId, SoundLookId } from '@sap/assets';
-import type { GameLength, MoodId } from '@sap/shared';
+import type { CategoryId, GameLength, MoodId, ThirdPartySource } from '@sap/shared';
 import type { Palette } from './assets';
 
 /**
@@ -9,6 +9,8 @@ import type { Palette } from './assets';
  * and run `npm run catalog`; the tests check that what is on disk matches this file.
  */
 export interface GameDefinition {
+  /** An engine game (the default; step 21 added `ExternalDefinition` beside it). */
+  kind?: 'engine';
   id: string;
   template: 'tap-timing' | 'runner' | 'flick';
   title: string;
@@ -303,3 +305,61 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     handleMode: true,
   },
 ];
+
+/**
+ * A third-party game (step 21): a submitted or licensed HTML5 build on the game origin, not a
+ * template. The form writes its entry JSON (validated by `@sap/templates` `validateEntry`), its index
+ * entry (template `html5`, the build path) and a stand-in poster; it writes no assets or levels (the
+ * build brings its own) and checks no pacing (the declared length is trusted until step 40's checker).
+ * The onboarding tool (step 40) will produce these from a developer's upload.
+ */
+export interface ExternalDefinition {
+  kind: 'external';
+  id: string;
+  source: ThirdPartySource;
+  title: string;
+  creator: string;
+  /** What kind of game it is: declared, since a build has no manifest. */
+  category: CategoryId;
+  tags: MoodId[];
+  length: GameLength;
+  /** The build's page, a root-relative path on the game origin (`/builds/<id>/`). */
+  build: string;
+  /** The stand-in poster's colours (`buildPosterFor`); a real submission brings its own poster (step 40). */
+  palette: Palette;
+  /** A recorded clip under `assets/<id>/` (step 22 records builds too), and its length. */
+  preview?: { clip?: string; seconds?: number };
+  /** The build needs vertical input: the feed runs it in handle mode. */
+  handleMode?: boolean;
+}
+
+export type CatalogDefinition = GameDefinition | ExternalDefinition;
+
+export const isExternalDefinition = (def: CatalogDefinition): def is ExternalDefinition => def.kind === 'external';
+
+/**
+ * The third-party games. `pop-parade` is the dev fixture that proves the platform is source-agnostic:
+ * `apps/games/builds/pop-parade/` (an `index.html` plus a script built on the game-side bridge,
+ * `@sap/engine/bridge`, the SDK until step 40's `@sap/sdk`), tap only, no vertical input.
+ */
+export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
+  {
+    kind: 'external',
+    id: 'pop-parade',
+    source: 'submitted',
+    title: 'Pop Parade',
+    creator: 'Kite Lab',
+    category: 'timing',
+    tags: ['quick-reflex', 'silly'],
+    length: 'short',
+    build: '/builds/pop-parade/',
+    palette: { bg: '#3b1d6e', bg2: '#ff8fb8', primary: '#ffe66d', secondary: '#43e0ff', accent: '#ff4fa3', ink: '#1a0f33' },
+  },
+];
+
+/**
+ * The whole catalog in hand order (what `npm run catalog` writes): the engine games with the
+ * third-party fixture just before the handle-mode stand-in. Positions 0 to 2 stay engine games (the
+ * preload and feed proofs count the engine player's frames there) and `rope-drop` stays last.
+ */
+export const CATALOG_DEFINITIONS: ReadonlyArray<CatalogDefinition> = [...DEFINITIONS.slice(0, -1), ...EXTERNAL_DEFINITIONS, ...DEFINITIONS.slice(-1)];

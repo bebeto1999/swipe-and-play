@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { NEW_PLAYER_SEEN, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, seenAmong, shuffle, spreadTemplates, tasteCost, varietyOpening, type OrderEntry, type Taste } from './order';
+import { THIRD_PARTY_TEMPLATE } from '@sap/shared';
+import { NEW_PLAYER_SEEN, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, orderKey, seenAmong, shuffle, spreadTemplates, tasteCost, varietyOpening, type OrderEntry, type Taste } from './order';
 
 // The feed order of step 17 (v0.1: a logged shuffle), with step 20's taste in the opening. The
 // catalog as of step 20 (13 games: 4 tap-timing, 4 runner, 5 flick, their moods and lengths,
@@ -290,6 +291,50 @@ describe('order: the taste in the opening (step 20)', () => {
       expect(seen).not.toContain(order[0]?.id);
       expect(repeats(templates(order.slice(0, CATALOG.length - seen.length))), `seed ${seed}`).toBe(0);
     }
+  });
+});
+
+describe('order: the key of a third-party build (step 21)', () => {
+  const build = (id: string, extra: Partial<OrderEntry> = {}): OrderEntry => ({ id, template: 'html5', source: 'submitted', tags: ['quick-reflex', 'silly'], length: 'short', ...extra });
+  const WITH_BUILD = [...CATALOG.slice(0, -1), build('pop-parade'), CATALOG[CATALOG.length - 1]!];
+  const keys = (games: readonly OrderEntry[]) => games.map(orderKey);
+
+  it('is the template for an engine game and one shared key, html5, for every submitted or licensed build, whatever its template field says', () => {
+    expect(orderKey({ template: 'runner' })).toBe('runner');
+    expect(orderKey({ template: 'runner', source: 'engine' })).toBe('runner');
+    expect(orderKey({ template: 'html5', source: 'submitted' })).toBe(THIRD_PARTY_TEMPLATE);
+    expect(orderKey({ template: 'tap-timing', source: 'licensed' }), 'a build never joins an engine template').toBe(THIRD_PARTY_TEMPLATE);
+    expect(THIRD_PARTY_TEMPLATE).toBe('html5');
+  });
+
+  it('leaves an engine-only catalog’s order exactly as before', () => {
+    const tagged = CATALOG.map((g) => ({ ...g, source: 'engine' as const }));
+    for (const seed of SEEDS.slice(0, 50)) expect(ids(orderFeed(tagged, { seed, isNewPlayer: true }))).toEqual(ids(orderFeed(CATALOG, { seed, isNewPlayer: true })));
+  });
+
+  it('treats the builds as one more template: a new player meets every key in the first four cards, never two alike in a row', () => {
+    const all = new Set(keys(WITH_BUILD));
+    expect(all).toEqual(new Set(['tap-timing', 'runner', 'flick', 'html5']));
+    let early = 0;
+    for (const seed of SEEDS) {
+      const order = orderFeed(WITH_BUILD, { seed, isNewPlayer: true });
+      expect([...ids(order)].sort(), `seed ${seed}`).toEqual([...ids(WITH_BUILD)].sort());
+      expect(new Set(keys(order.slice(0, all.size))), `seed ${seed}`).toEqual(all);
+      expect(new Set(keys(order.slice(0, 3))).size, `seed ${seed}: three different keys first`).toBe(3);
+      expect(repeats(keys(order)), `seed ${seed}`).toBe(0);
+      expect(repeats(keys(orderFeed(WITH_BUILD, { seed, isNewPlayer: false }))), `returning, seed ${seed}`).toBe(0);
+      if (order.slice(0, 3).some((g) => g.id === 'pop-parade')) early += 1;
+    }
+    expect(early, 'the build is dealt among the first three cards for some seeds, not all').toBeGreaterThan(0);
+    expect(early).toBeLessThan(SEEDS.length);
+  });
+
+  it('keeps two builds apart like two games of one template, submitted and licensed alike', () => {
+    const a = build('build-a');
+    const b = build('build-b', { source: 'licensed', template: 'tap-timing' });
+    const spread = spreadTemplates([a, b, game('e1', 'runner'), game('e2', 'flick')]);
+    expect(keys(spread)).toEqual(['html5', 'runner', 'html5', 'flick']);
+    expect(ids(varietyOpening([a, b, game('e1', 'runner')], 3))).toEqual(['build-a', 'e1', 'build-b']);
   });
 });
 
