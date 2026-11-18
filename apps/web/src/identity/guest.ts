@@ -34,6 +34,12 @@ export interface AccountIdentity {
   formerGuestId: string;
   /** Step 24: the account's first name as Google gave it, kept on this device only (the profile's greeting); absent when there is none. */
   name?: string;
+  /**
+   * Step 36: the account's age band as its profile on the server says (`profiles.age_band`: `teen` 13 to
+   * 15, `adult` 16 and over), kept here so the editor knows who may use their own pictures; absent until
+   * the device has read it (a sign-in writes it, the editor reads it again).
+   */
+  band?: 'teen' | 'adult';
   kind: 'account';
 }
 
@@ -41,7 +47,11 @@ export interface AccountIdentity {
 export interface AccountDetails {
   /** The first name to greet the player with (never the email). */
   name?: string;
+  /** Step 36: the age band the server keeps for the account. */
+  band?: 'teen' | 'adult';
 }
+
+const isBand = (value: unknown): value is 'teen' | 'adult' => value === 'teen' || value === 'adult';
 
 export type Identity = GuestIdentity | AccountIdentity;
 
@@ -137,7 +147,7 @@ export function cleanName(value: unknown): string | undefined {
 const parseAccount = (v: Record<string, unknown>): AccountIdentity | null => {
   if (!(isText(v.id) && isText(v.createdAt, 40) && isText(v.upgradedAt, 40) && isText(v.formerGuestId))) return null;
   const name = cleanName(v.name);
-  return { id: v.id, createdAt: v.createdAt, upgradedAt: v.upgradedAt, formerGuestId: v.formerGuestId, ...(name ? { name } : {}), kind: 'account' };
+  return { id: v.id, createdAt: v.createdAt, upgradedAt: v.upgradedAt, formerGuestId: v.formerGuestId, ...(name ? { name } : {}), ...(isBand(v.band) ? { band: v.band } : {}), kind: 'account' };
 };
 
 export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
@@ -189,17 +199,20 @@ export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
       const existing = current();
       const same = existing.kind === 'account' && existing.id === accountId ? existing : null;
       const name = cleanName(details.name) ?? same?.name;
-      if (same && same.name === name) return same;
+      // Step 36: the band the server keeps; an upgrade that does not say keeps the one known.
+      const band = isBand(details.band) ? details.band : same?.band;
+      if (same && same.name === name && same.band === band) return same;
       const next: AccountIdentity = {
         id: accountId,
         createdAt: from.createdAt,
         upgradedAt: same ? same.upgradedAt : new Date(now()).toISOString(),
         formerGuestId: existing.kind === 'account' ? existing.formerGuestId : from.id,
         ...(name ? { name } : {}),
+        ...(band ? { band } : {}),
         kind: 'account',
       };
       account = next;
-      write(storage, ACCOUNT_KEY, { id: next.id, createdAt: next.createdAt, upgradedAt: next.upgradedAt, formerGuestId: next.formerGuestId, ...(name ? { name } : {}) });
+      write(storage, ACCOUNT_KEY, { id: next.id, createdAt: next.createdAt, upgradedAt: next.upgradedAt, formerGuestId: next.formerGuestId, ...(name ? { name } : {}), ...(band ? { band } : {}) });
       return next;
     },
     persisted() {

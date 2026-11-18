@@ -1,4 +1,4 @@
-import { GAME_MOODS_MAX, MOODS, type MoodId } from '@sap/shared';
+import { GAME_MOODS_MAX, MOODS, PHOTOS_PER_GAME_MAX, isPhotoPath, type MoodId } from '@sap/shared';
 import { validateGame, type Game, type GameLevel, type ParamValue } from './game';
 import type { InputKind, Param, TemplateManifest } from './manifest';
 import { LIBRARY_EXTENSIONS, libraryUrl, slotEntries, type Library, type LibraryKind } from './library';
@@ -253,34 +253,60 @@ export function libraryPathParts(path: string): { template: string; slot: string
 export const gameBytes = (input: unknown): number => new TextEncoder().encode(JSON.stringify(input) ?? '').length;
 
 /**
+ * Step 36: what the creator rules let in beyond the library. `photos`: a picture slot may hold the
+ * creator's own picture by its LOCAL path (`photo:<id>`, `@sap/shared` photo.ts), which only this device
+ * can resolve: the editor passes it for a creator allowed to use pictures (a signed-in account of 16 and
+ * over), the game frame's inline route for a game whose pictures came with it. Never a sound slot, and
+ * never on the server: `submit_game` (and the app's games sync) accept library paths only until step 37
+ * screens pictures.
+ */
+export interface CreatorRuleOptions {
+  photos?: boolean;
+}
+
+/** Step 36: the photo rule, in the words the issues use. */
+export const CREATOR_PHOTO_RULE = 'a picture from this device (photo:<id>) plays only on this device until pictures are checked';
+
+/**
  * What a creator game obeys beyond `validateGame`: an engine game; no `preview` (a clip is recorded from
  * real play, never supplied: docs/supabase.md); no `handleMode` (no template offers vertical input, so a
  * creator game never needs it); every asset a library path of its own template, slot and kind (drafts and
- * submissions store paths, never R2 URLs: the media manifest resolves them at play time).
+ * submissions store paths, never R2 URLs: the media manifest resolves them at play time), or, with
+ * `options.photos` (step 36), a picture slot holding the creator's own picture by its `photo:` path.
  */
-export function creatorGameIssues(manifest: TemplateManifest, game: Game): Issue[] {
+export function creatorGameIssues(manifest: TemplateManifest, game: Game, options: CreatorRuleOptions = {}): Issue[] {
   const issues: Issue[] = [];
   if (game.source !== 'engine') issues.push({ path: 'source', message: 'a game made in the editor is an engine game' });
   if (game.preview !== undefined) issues.push({ path: 'preview', message: 'a creator never supplies a clip: the preview is recorded from real play' });
   if (game.handleMode !== undefined) issues.push({ path: 'handleMode', message: 'an engine game never needs vertical input' });
+  let photos = 0;
   for (const slot of manifest.assetSlots) {
     const path = game.assets[slot.id];
     if (path === undefined) continue;
+    if (isPhotoPath(path)) {
+      photos += 1;
+      if (!options.photos || slot.kind !== 'image') issues.push({ path: `assets.${slot.id}`, message: `is not ${CREATOR_ASSET_RULE} (${CREATOR_PHOTO_RULE})` });
+      continue;
+    }
     const parts = libraryPathParts(path);
     if (!parts || parts.template !== game.template || parts.slot !== slot.id || parts.ext !== LIBRARY_EXTENSIONS[slot.kind]) {
       issues.push({ path: `assets.${slot.id}`, message: `is not ${CREATOR_ASSET_RULE}` });
     }
   }
+  if (photos > PHOTOS_PER_GAME_MAX) issues.push({ path: 'assets', message: `at most ${PHOTOS_PER_GAME_MAX} pictures from this device` });
   return issues;
 }
 
-/** `validateGame`, the size cap and the creator rules: what the editor, the game frame and the server accept. */
-export function validateCreatorGame(manifest: TemplateManifest, input: unknown): Validation<Game> {
+/**
+ * `validateGame`, the size cap and the creator rules: what the editor, the game frame and the server
+ * accept. Step 36: `options.photos` lets a picture slot hold a `photo:` path (`CreatorRuleOptions`).
+ */
+export function validateCreatorGame(manifest: TemplateManifest, input: unknown, options: CreatorRuleOptions = {}): Validation<Game> {
   const bytes = gameBytes(input);
   if (bytes > CREATOR_GAME_MAX_BYTES) return fail([{ path: '', message: `the game is ${bytes} bytes, at most ${CREATOR_GAME_MAX_BYTES}` }]);
   const checked = validateGame(manifest, input);
   if (!checked.ok) return checked;
-  const issues = creatorGameIssues(manifest, checked.value);
+  const issues = creatorGameIssues(manifest, checked.value, options);
   return issues.length ? fail(issues) : checked;
 }
 

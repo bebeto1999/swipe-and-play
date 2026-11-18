@@ -5,8 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LibrarySchema, MANIFESTS, editorForm, flick, runner, starterGame, tapTiming, type Library, type TemplateManifest } from '@sap/templates';
 import { memoryKeyValue } from '../test/supabase';
 import { Create, STATE_WORDS } from './Create';
-import { createCreationsStore, type CreationsStore, type GameJson } from './creations';
+import { PHOTO_HELD_MESSAGE, createCreationsStore, type CreationsStore, type GameJson } from './creations';
 import { AUTOSAVE_MS, PREVIEW_DEBOUNCE_MS, PREVIEW_STALE, inputRuleLine, lengthLine } from './Editor';
+import { PHOTO_COPY, type PhotoAccess } from './photoRules';
+import { createMemoryPhotoStore, type PhotoRecord, type PhotoStore } from './photos';
+import { publishedNote } from './route';
 
 // The Create screens in jsdom: the library is the committed library.json; the game frames never load
 // (jsdom fetches nothing), so the frame's side of the inline route is played by dispatching messages
@@ -253,11 +256,119 @@ describe('Test on this phone and Publish', () => {
     expect(screen.getByTestId('create-missing')).toBeTruthy();
   });
 
+  it('step 36: a draft without a picture still hands the app only its id and title', async () => {
+    const { onPublished } = open('?create=1&draft=c-test1', withDraft());
+    await act(async () => void fireEvent.click(screen.getByTestId('publish')));
+    expect(onPublished.mock.calls[0]).toEqual(['c-test1', 'My runner game']);
+  });
+
   it('keeps the tap timing and flick drafts valid from their starters too', () => {
     for (const manifest of [tapTiming, flick]) {
       const { unmount } = open(`?create=1&draft=c-${manifest.id.replace('-', '')}`, withDraft(manifest, `c-${manifest.id.replace('-', '')}`));
       expect(screen.getByTestId('create-editor').getAttribute('data-valid')).toBe('true');
       unmount();
     }
+  });
+});
+
+describe('your own picture (step 36): who gets it, and a draft that has one', () => {
+  const PATH = 'photo:p-aaaaaaaaaa';
+  const PICTURE = `data:image/png;base64,${btoa(String.fromCharCode(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array(52).fill(0)))}`;
+  const record = (id = 'p-aaaaaaaaaa', creation = 'c-test1'): PhotoRecord => ({ v: 1, id, creation, slot: 'runner', type: 'image/png', data: PICTURE, bytes: 60, width: 256, height: 256 });
+
+  function openAs(access: PhotoAccess, store: CreationsStore = withDraft(), photoStore: PhotoStore = createMemoryPhotoStore()) {
+    window.history.replaceState(null, '', '/?create=1&draft=c-test1');
+    const onPublished = vi.fn();
+    const utils = render(<Create backLabel="Back to your profile" onBack={vi.fn()} onPublished={onPublished} store={store} library={LIBRARY} gamesOrigin={GAMES} playSound={() => undefined} photoAccess={access} photoStore={photoStore} />);
+    return { ...utils, store, onPublished, photoStore };
+  }
+
+  it('an adult account gets “Use your own picture” on every picture slot, never a sound; no sign-in line', async () => {
+    openAs('allowed');
+    await act(async () => {});
+    expect(screen.getAllByTestId('photo-open').map((b) => b.getAttribute('data-asset-slot'))).toEqual(['runner', 'obstacle', 'coin', 'ground']);
+    expect(screen.getAllByTestId('photo-open')[0]?.textContent).toBe(PHOTO_COPY.use);
+    expect(screen.queryByTestId('photo-sign-in')).toBeNull();
+  });
+
+  it('a teen sees the library only; a guest sees the library and one line inviting a sign-in', () => {
+    const teen = openAs('teen');
+    expect(screen.queryAllByTestId('photo-open')).toEqual([]);
+    expect(screen.queryByTestId('photo-sign-in')).toBeNull();
+    teen.unmount();
+    const unknown = openAs('unknown');
+    expect(screen.queryAllByTestId('photo-open')).toEqual([]);
+    unknown.unmount();
+    openAs('guest');
+    expect(screen.queryAllByTestId('photo-open')).toEqual([]);
+    expect(screen.getAllByTestId('photo-sign-in').map((p) => p.textContent)).toEqual([PHOTO_COPY.signIn]);
+  });
+
+  it('opens the photo tool for its slot (a lazy sheet over the editor) and Cancel closes it', async () => {
+    openAs('allowed');
+    await act(async () => {});
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    fireEvent.click(screen.getAllByTestId('photo-open')[1] as HTMLElement);
+    const sheetEl = await screen.findByTestId('photo-sheet');
+    expect(within(sheetEl).getByText(PHOTO_COPY.line('Obstacle'))).toBeTruthy();
+    fireEvent.click(within(sheetEl).getByTestId('photo-cancel'));
+    expect(screen.queryByTestId('photo-sheet')).toBeNull();
+  });
+
+  it('restores a draft with a picture from the device: its tile chosen, the preview gets the picture with the game; Publish keeps it on this device', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const photoStore = createMemoryPhotoStore();
+    await photoStore.put(record());
+    const store = withDraft(runner, 'c-test1');
+    store.save('c-test1', { ...(store.get('c-test1')?.draft as GameJson), assets: { ...((store.get('c-test1')?.draft as { assets: Record<string, string> }).assets), runner: PATH } });
+    const { onPublished } = openAs('allowed', store, photoStore);
+    await act(async () => {});
+    const tile = document.querySelector('[data-asset-slot="runner"][data-look="photo"]') as HTMLElement;
+    expect(tile.getAttribute('aria-pressed')).toBe('true');
+    expect(tile.getAttribute('aria-label')).toBe(PHOTO_COPY.yours);
+    expect(tile.querySelector('img')?.getAttribute('src')).toBe(PICTURE);
+    expect(screen.getByTestId('photo-held').textContent).toBe(PHOTO_COPY.held);
+    act(() => void vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS));
+    const frame = previewFrame();
+    frame.speak({ type: 'sap:event', name: 'game-wanted' });
+    const sent = frame.posted.filter((m) => m.type === 'sap:game') as Array<{ game: GameJson; photos?: Record<string, string> }>;
+    expect(sent.at(-1)?.photos).toEqual({ [PATH]: PICTURE });
+    expect((sent.at(-1)?.game.assets as Record<string, string>).runner).toBe(PATH);
+
+    await act(async () => void fireEvent.click(screen.getByTestId('publish')));
+    expect(onPublished).toHaveBeenCalledWith('c-test1', 'My runner game', { photos: true });
+    expect(store.get('c-test1')?.submission?.state).toBe('held');
+    expect(publishedNote('My runner game', { photos: true })).toBe('My runner game is in your feed on this device. Games with your own pictures stay here until pictures can be checked.');
+  });
+
+  it('a picture the device no longer has is said next to its field, and nothing plays the draft', async () => {
+    const store = withDraft(runner, 'c-test1');
+    store.save('c-test1', { ...(store.get('c-test1')?.draft as GameJson), assets: { ...((store.get('c-test1')?.draft as { assets: Record<string, string> }).assets), runner: PATH } });
+    openAs('allowed', store);
+    await act(async () => {});
+    expect(within(field('assets.runner')).getByTestId('field-error').textContent).toBe(PHOTO_COPY.missing('Runner'));
+    expect(screen.getByTestId('create-editor').getAttribute('data-valid')).toBe('false');
+  });
+
+  it('a teen’s draft that names a picture asks for one of the library’s (the rule holds on any draft)', async () => {
+    const photoStore = createMemoryPhotoStore();
+    await photoStore.put(record());
+    const store = withDraft(runner, 'c-test1');
+    store.save('c-test1', { ...(store.get('c-test1')?.draft as GameJson), assets: { ...((store.get('c-test1')?.draft as { assets: Record<string, string> }).assets), runner: PATH } });
+    openAs('teen', store, photoStore);
+    await act(async () => {});
+    expect(within(field('assets.runner')).getByTestId('field-error').textContent).toBe('Pick one of the library’s pictures for “Runner”.');
+    expect(screen.getByTestId('create-editor').getAttribute('data-valid')).toBe('false');
+    expect(document.querySelector('[data-look="photo"]')).toBeNull();
+  });
+
+  it('lists a published game with a picture as kept on this device, saying why', async () => {
+    const store = withDraft(runner, 'c-test1');
+    const draft = store.get('c-test1')?.draft as GameJson;
+    await store.publish('c-test1', { ...draft, assets: { ...(draft.assets as Record<string, string>), runner: PATH } });
+    window.history.replaceState(null, '', '/?create=1');
+    render(<Create backLabel="Back to your profile" onBack={vi.fn()} onPublished={vi.fn()} store={store} library={LIBRARY} gamesOrigin={GAMES} photoAccess="allowed" photoStore={createMemoryPhotoStore()} />);
+    expect(screen.getByTestId('creation-state').textContent).toBe(STATE_WORDS.held);
+    expect(screen.getByText(PHOTO_HELD_MESSAGE)).toBeTruthy();
   });
 });

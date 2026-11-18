@@ -1,4 +1,7 @@
+import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it } from 'vitest';
+import { PHOTOS_DB_NAME } from '../create/photoRefs';
+import { openPhotoStore } from '../create/photos';
 import { WELCOME_KEY } from '../welcome/Welcome';
 import { createMemoryStore } from '../events/store';
 import { GUEST_KEY, createGuestStore } from '../identity/guest';
@@ -80,6 +83,17 @@ describe('Clear everything on this device (step 32)', () => {
     reports.report('dune-dash', 'broken');
     await clearEverything({ local: null, session: null, stores: [reports] });
     expect(reports.hidden()).toEqual([]);
+  });
+
+  it('step 36: deletes the creator’s own pictures (their IndexedDB database), even while the store has it open', async () => {
+    const indexedDB = new IDBFactory();
+    const photos = await openPhotoStore({ indexedDB });
+    const data = `data:image/png;base64,${btoa(String.fromCharCode(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array(52).fill(0)))}`;
+    expect(await photos.put({ v: 1, id: 'p-aaaaaaaaaa', creation: 'c-x', slot: 'runner', type: 'image/png', data, bytes: 60, width: 8, height: 8 })).toBe(true);
+    await clearEverything({ local: null, session: null, databases: [PHOTOS_DB_NAME], indexedDB });
+    expect(await (await openPhotoStore({ indexedDB })).get('p-aaaaaaaaaa')).toBeNull();
+    // No IndexedDB at all: nothing to delete, nothing breaks.
+    await expect(clearEverything({ local: null, session: null, databases: [PHOTOS_DB_NAME], indexedDB: null })).resolves.toMatchObject({ keys: 0 });
   });
 
   it('lists only the app’s keys (the `sap:` prefix)', () => {

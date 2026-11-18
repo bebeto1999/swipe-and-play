@@ -209,6 +209,12 @@ describe('the inline route (step 35): a game handed over the bridge', () => {
     expect(isHostMessage({ type: 'sap:game', game: '{"id":"x"}' })).toBe(false);
     expect(isHostMessage({ type: 'sap:game', game: [1] })).toBe(false);
     expect(isHostMessage({ type: 'sap:game', game: null })).toBe(false);
+    // Step 36: the creator's own pictures may come with it, as a plain object of strings.
+    expect(isHostMessage({ type: 'sap:game', game, photos: { 'photo:p-abcdefghij': 'data:image/png;base64,AAAA' } })).toBe(true);
+    expect(isHostMessage({ type: 'sap:game', game, photos: {} })).toBe(true);
+    expect(isHostMessage({ type: 'sap:game', game, photos: ['data:image/png;base64,AAAA'] })).toBe(false);
+    expect(isHostMessage({ type: 'sap:game', game, photos: { 'photo:p-abcdefghij': 42 } })).toBe(false);
+    expect(isHostMessage({ type: 'sap:game', game, photos: 'data:image/png;base64,AAAA' })).toBe(false);
     expect(INLINE_GAME).toBe('inline');
     expect(INLINE_WANTED_EVENT).toBe('game-wanted');
   });

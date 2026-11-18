@@ -27,6 +27,13 @@ describe('creator games to the server (step 35): submit_game', () => {
     await expect(down.sync.submit(game)).rejects.toThrow(/timeout/);
   });
 
+  it('step 36: never sends a game with the creator’s own picture (a photo: path): refused before any request', async () => {
+    const { fake, sync } = signedIn(() => ({ data: { id: game.id, status: 'review' }, status: 200 }));
+    const withPhoto = { ...game, assets: { runner: 'photo:p-abcdefghij', obstacle: '/library/runner/obstacle/neon.svg' } };
+    expect(await sync.submit(withPhoto)).toEqual({ ok: false, message: SUBMIT_REFUSALS.photo });
+    expect(fake.callsTo(SUBMIT_GAME_RPC, 'rpc')).toEqual([]);
+  });
+
   it('maps the server’s codes', () => {
     expect(submitRefusal({ code: '42501', message: 'the game belongs to another player' })).toBe(SUBMIT_REFUSALS.owner);
     expect(submitRefusal({ code: '42501', message: 'the game was removed by the review' })).toBe(SUBMIT_REFUSALS.removed);

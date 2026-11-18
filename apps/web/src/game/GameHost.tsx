@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, type GameMessage, type Mode } from '@sap/engine/bridge';
-import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isThirdPartySource, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
+import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isThirdPartySource, photoPathsOf, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
+import { loadDevicePhotos, type PhotoLoader } from '../create/photoRefs';
 import { GAMES_ORIGIN } from './origin';
 
 /**
@@ -42,7 +43,9 @@ import { GAMES_ORIGIN } from './origin';
  *   published on this device) frames the engine player as `/play/?game=inline` (`inlinePlayPageUrl`) and
  *   hands it the game over the bridge (`sap:game`): on the frame's `load`, when the page asks for it
  *   (`sap:event game-wanted`) and whenever `game` changes (a new object: the live preview), on the SAME
- *   frame. The page checks it again and answers `sap:ready` with each new game, which sends the mode
+ *   frame. Step 36: the creator's own pictures the game names (`photo:` paths) go with it
+ *   (`sap:game.photos`), from `photos` or read from this device's photo store first.
+ *   The page checks it again and answers `sap:ready` with each new game, which sends the mode
  *   again. Same sandbox, same bridge, same origin checks; `gameUrl` is unused.
  */
 export type GameHostState = 'loading' | 'ready' | 'playing' | 'paused' | 'over' | 'error';
@@ -100,6 +103,15 @@ export interface GameHostProps {
    * object is sent again on the same frame (the editor's live preview). Engine games only.
    */
   game?: Record<string, unknown>;
+  /**
+   * Step 36: the creator's own pictures the inline `game` names by `photo:` path (`{path: data URL}`), sent
+   * with it in `sap:game.photos`. A path missing here is read from this device's photo store
+   * (`loadPhotos`) before the game goes out; one the device does not have goes without (the frame refuses
+   * the game: its error state).
+   */
+  photos?: Readonly<Record<string, string>>;
+  /** Step 36: reads pictures from this device (tests pass a fake); the app's photo store, loaded on first use, by default. */
+  loadPhotos?: PhotoLoader;
   /**
    * Sent on `sap:ready` and whenever it changes: `preview` on the card, `play` after the Play tap.
    * `hold` sends nothing: the frame is loaded and ready for the mode that follows (the warm next card).
@@ -255,12 +267,43 @@ export function GameHost(props: GameHostProps) {
   // Whether the frame's own page has spoken (until then its window is still the blank one: nothing goes out).
   const heardRef = useRef(false);
 
+  // Step 36: the pictures the inline game names (`photo:` paths): those given, then those read from the
+  // device (null: not on this device). The game waits until each one is known.
+  const wanted = useMemo(() => (props.game ? photoPathsOf(props.game.assets) : []), [props.game]);
+  const [read, setRead] = useState<Readonly<Record<string, string | null>>>({});
+  const given = props.photos;
+  const missing = wanted.filter((path) => !(given && Object.hasOwn(given, path)) && !Object.hasOwn(read, path));
+  const photosRef = useRef<{ ready: boolean; photos: Record<string, string> }>({ ready: true, photos: {} });
+  photosRef.current = {
+    ready: missing.length === 0,
+    photos: Object.fromEntries(wanted.flatMap((path) => {
+      const data = given && Object.hasOwn(given, path) ? given[path] : read[path];
+      return typeof data === 'string' ? [[path, data]] : [];
+    })),
+  };
+  const missingKey = missing.join(',');
+  useEffect(() => {
+    if (!missingKey) return;
+    const paths = missingKey.split(',');
+    let live = true;
+    const settle = (found: Record<string, string>) => {
+      if (live) setRead((was) => ({ ...was, ...Object.fromEntries(paths.map((path) => [path, typeof found[path] === 'string' ? found[path] : null])) }));
+    };
+    (latest.current.loadPhotos ?? loadDevicePhotos)(paths).then(settle, () => settle({}));
+    return () => {
+      live = false;
+    };
+  }, [missingKey]);
+
   const send = (message: Parameters<HostBridge['send']>[0]) => bridgeRef.current?.send(message);
   /** Step 35: hands the frame its game (the inline page asks, the frame loads, the game changes). */
   const sendGame = () => {
     const game = latest.current.game;
     if (!page.inline || !game) return;
-    send({ type: 'sap:game', game });
+    // Step 36: with its pictures, once each is known (an effect sends it when the last one is read).
+    const { ready, photos } = photosRef.current;
+    if (!ready) return;
+    send(Object.keys(photos).length ? { type: 'sap:game', game, photos } : { type: 'sap:game', game });
     sentGameRef.current = game;
   };
   const sendSound = (on: boolean) => {
@@ -401,10 +444,12 @@ export function GameHost(props: GameHostProps) {
 
   // Step 35: a new game object (the editor's live preview) goes to the same frame; the page answers
   // `sap:ready` with a new player and the mode goes out again.
+  // Step 36: also once the game's last picture is read from the device.
+  const photosReady = missing.length === 0;
   useEffect(() => {
-    if (!page.inline || !props.game || !bridgeRef.current || !heardRef.current || sentGameRef.current === props.game) return;
+    if (!page.inline || !props.game || !bridgeRef.current || !heardRef.current || sentGameRef.current === props.game || !photosReady) return;
     sendGame();
-  }, [props.game]);
+  }, [props.game, photosReady]);
 
   // A mode change after the handshake: the player restarts in the new mode (`hold`: it waits).
   // `sentModeRef` is reset when the hold begins so the mode that follows always goes out.

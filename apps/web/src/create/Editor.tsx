@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { INPUT_LABELS, MOOD_LABELS, type MoodId } from '@sap/shared';
+import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { INPUT_LABELS, MOOD_LABELS, isPhotoPath, photoPath, photoPathsOf, type MoodId } from '@sap/shared';
 import {
   addLevel,
   draftLength,
@@ -22,8 +22,15 @@ import {
 import { ArrowIcon, ChevronIcon, SoundIcon } from '../feed/icons';
 import { GameHost } from '../game/GameHost';
 import { mediaCrossOrigin, mediaUrl } from '../media/media';
-import { GUEST_CREATOR, creatorName, type Creation, type CreationsStore } from './creations';
+import { GUEST_CREATOR, creatorName, hasDevicePhotos, type Creation, type CreationsStore } from './creations';
 import { lookLabel, slotLooks } from './library';
+import { CameraIcon } from './photoIcons';
+import { PHOTO_COPY, type PhotoAccess } from './photoRules';
+import { appPhotos, type PhotoRecord, type PhotoStore } from './photos';
+import type { PublishedInfo } from './route';
+
+// Step 36: the photo tool and its cut-out code load only when a creator opens it.
+const PhotoSheet = lazy(() => import('./PhotoSheet').then((module) => ({ default: module.PhotoSheet })));
 
 /**
  * The game editor (step 35): one draft of one template, every control generated from the manifest
@@ -117,8 +124,8 @@ export interface EditorProps {
   onBack: () => void;
   /** The draft (saved) full-screen in play mode. */
   onTest: () => void;
-  /** Published on this device (and sent for review): the app opens the home on it. */
-  onPublished: (id: string, title: string) => void;
+  /** Published on this device (and sent for review): the app opens the home on it. Step 36: `info.photos`, it carries the creator's own picture (kept on this device). */
+  onPublished: (id: string, title: string, info?: PublishedInfo) => void;
   /** Deleted from this device. */
   onDeleted: () => void;
   debug?: boolean;
@@ -127,16 +134,67 @@ export interface EditorProps {
   paused?: boolean;
   /** Plays a sound of the picker (tests pass a spy). */
   playSound?: (url: string) => void;
+  /**
+   * Step 36: whether this creator may use their own pictures (`photoRules.ts` `photoAccess`): `allowed`
+   * (a signed-in account of 16 and over) gets "Use your own picture" on every picture slot; a guest gets
+   * one line inviting a sign-in; a teen, or an account whose age the device does not know, the library only.
+   */
+  photoAccess?: PhotoAccess;
+  /** Step 36: the device's photo store (the app's by default; tests pass a memory one). */
+  photoStore?: PhotoStore;
+  /** Step 36, dev and design-lint builds (`&photo=seed`): opens the photo tool on a drawn picture. */
+  seedPhoto?: boolean;
 }
 
-export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound }: EditorProps) {
+export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound, photoAccess = 'guest', photoStore: photoStoreProp, seedPhoto = false }: EditorProps) {
   const [draft, setDraft] = useState<Game>(() => withDerivedLength(manifest, asDraft(creation.draft, manifest)));
   const latest = useRef(draft);
   latest.current = draft;
   const form = useMemo(() => editorForm(manifest), [manifest]);
-  const checked = useMemo(() => validateCreatorGame(manifest, draft), [manifest, draft]);
-  const issues = useMemo(() => (checked.ok ? {} : fieldIssues(manifest, checked.issues, draft)), [checked, manifest, draft]);
-  const [preview, setPreview] = useState<Game | null>(() => (checked.ok ? checked.value : null));
+  const allowed = photoAccess === 'allowed';
+  const checked = useMemo(() => validateCreatorGame(manifest, draft, { photos: allowed }), [manifest, draft, allowed]);
+
+  // Step 36: the creator's own pictures for this draft, from the device's photo store: their data (for the
+  // tiles and the preview) and, per slot, the newest one made for it (the tile to pick it again).
+  const photoStore = useMemo(() => photoStoreProp ?? appPhotos(), [photoStoreProp]);
+  const [photoData, setPhotoData] = useState<Readonly<Record<string, string>>>({});
+  const [slotPhotos, setSlotPhotos] = useState<Readonly<Record<string, string>>>({});
+  // Read only when there can be any: the creator may use pictures, or the draft names one.
+  const [draftPhotos] = useState(() => photoPathsOf(creation.draft.assets).length > 0);
+  const needsPhotos = allowed || draftPhotos;
+  const [photosLoaded, setPhotosLoaded] = useState(!needsPhotos);
+  const [photoSlot, setPhotoSlot] = useState<string | null>(() => (seedPhoto && allowed ? (manifest.assetSlots.find((s) => s.kind === 'image')?.id ?? null) : null));
+  useEffect(() => {
+    if (!needsPhotos) return;
+    let live = true;
+    photoStore.ofCreation(creation.id).then(
+      (records) => {
+        if (!live) return;
+        const named = new Set(photoPathsOf(latest.current.assets));
+        const bySlot: Record<string, string> = {};
+        for (const record of records) if (!bySlot[record.slot] || named.has(photoPath(record.id))) bySlot[record.slot] = photoPath(record.id);
+        setPhotoData(Object.fromEntries(records.map((record) => [photoPath(record.id), record.data])));
+        setSlotPhotos(bySlot);
+        setPhotosLoaded(true);
+      },
+      () => live && setPhotosLoaded(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [photoStore, creation.id, needsPhotos]);
+  // A picture the draft names but the device no longer has: said next to its field, and nothing plays it.
+  const named = photoPathsOf(draft.assets);
+  const lostPhotos = photosLoaded ? manifest.assetSlots.filter((slot) => isPhotoPath(draft.assets[slot.id]) && !Object.hasOwn(photoData, draft.assets[slot.id] ?? '')) : [];
+  const ok = checked.ok && lostPhotos.length === 0 && (photosLoaded || named.length === 0);
+  const issues = useMemo(() => {
+    const out: Record<string, string[]> = checked.ok ? {} : fieldIssues(manifest, checked.issues, draft);
+    for (const slot of lostPhotos) out[`assets.${slot.id}`] = [PHOTO_COPY.missing(slot.label)];
+    return out;
+    // `lostPhotos` is derived from the draft and the loaded pictures.
+  }, [checked, manifest, draft, photoData, photosLoaded]);
+
+  const [preview, setPreview] = useState<Game | null>(() => (checked.ok && named.length === 0 ? checked.value : null));
   const [blocked, setBlocked] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const titleId = useId();
@@ -147,11 +205,11 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
 
   // The live preview: the last valid draft, a moment after the last change.
   useEffect(() => {
-    if (!checked.ok) return;
+    if (!checked.ok || !ok) return;
     const value = checked.value;
     const timer = setTimeout(() => setPreview(value), PREVIEW_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [checked]);
+  }, [checked, ok]);
 
   // Autosave a moment after the last change, and whenever the editor or the page goes.
   useEffect(() => {
@@ -164,8 +222,23 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
     return () => {
       window.removeEventListener('pagehide', save);
       save();
+      // Step 36: the pictures this draft (or its published copy) no longer names go from the device.
+      const kept = [...photoPathsOf(latest.current.assets), ...photoPathsOf(store.get(creation.id)?.published?.assets)];
+      void photoStore.prune(creation.id, kept).catch(() => undefined);
     };
-  }, [store, creation.id]);
+  }, [store, creation.id, photoStore]);
+
+  /** Step 36: the photo tool's picture, kept on the device, then placed in its slot. */
+  const placePhoto = (record: PhotoRecord) => {
+    void photoStore.put(record).then((saved) => {
+      if (!saved) return;
+      const path = photoPath(record.id);
+      setPhotoData((was) => ({ ...was, [path]: record.data }));
+      setSlotPhotos((was) => ({ ...was, [record.slot]: path }));
+      change({ ...latest.current, assets: { ...latest.current.assets, [record.slot]: path } });
+      setPhotoSlot(null);
+    });
+  };
 
   useEffect(() => {
     if (confirming) keep.current?.focus({ preventScroll: true });
@@ -187,17 +260,19 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   };
 
   const test = () => {
-    if (!checked.ok) return showFirstIssue();
+    if (!ok) return showFirstIssue();
     store.save(creation.id, latest.current);
     onTest();
   };
 
   const publish = () => {
-    if (!checked.ok) return showFirstIssue();
+    if (!ok || !checked.ok) return showFirstIssue();
     const game: Game = { ...checked.value, creator: creatorName() };
     store.save(creation.id, latest.current);
     void store.publish(creation.id, game);
-    onPublished(creation.id, game.title);
+    // Step 36: a game with the creator's own picture is published on this device only (`held`).
+    if (hasDevicePhotos(game as unknown as Record<string, unknown>)) onPublished(creation.id, game.title, { photos: true });
+    else onPublished(creation.id, game.title);
   };
 
   const cancelDelete = () => {
@@ -211,6 +286,8 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   };
   const deleteGame = () => {
     store.remove(creation.id);
+    // Step 36: its pictures go with it.
+    void photoStore.prune(creation.id, []).catch(() => undefined);
     onDeleted();
   };
 
@@ -218,7 +295,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   const errorOf = (path: string) => issues[path];
 
   return (
-    <div className="create__screen" data-testid="create-editor" data-template={manifest.id} data-valid={checked.ok ? 'true' : 'false'}>
+    <div className="create__screen" data-testid="create-editor" data-template={manifest.id} data-valid={ok ? 'true' : 'false'} data-photos={photoAccess}>
       <nav className="grid-player__bar" aria-label="Your games">
         <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
           <ChevronIcon width={20} height={20} />
@@ -239,23 +316,28 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
           <div className="create__preview" data-testid="create-preview">
             <div className="create__stage">
               {preview ? (
-                <GameHost key={creation.id} className="create__host" game={preview as unknown as Record<string, unknown>} mode="preview" paused={paused} title={`Preview of ${title}`} debug={debug} gamesOrigin={gamesOrigin} />
+                <GameHost key={creation.id} className="create__host" game={preview as unknown as Record<string, unknown>} photos={photoData} mode="preview" paused={paused || photoSlot !== null} title={`Preview of ${title}`} debug={debug} gamesOrigin={gamesOrigin} />
               ) : (
                 <p className="create__stage-note">{PREVIEW_STALE}</p>
               )}
             </div>
-            <p className="create__preview-note" aria-live="polite" data-testid="preview-note" data-state={checked.ok ? 'live' : 'stale'}>
-              {checked.ok ? PREVIEW_LIVE : PREVIEW_STALE}
+            <p className="create__preview-note" aria-live="polite" data-testid="preview-note" data-state={ok ? 'live' : 'stale'}>
+              {ok ? PREVIEW_LIVE : PREVIEW_STALE}
             </p>
             <div className="create__actions">
               <button type="button" className="btn btn--ghost" data-testid="test-draft" onClick={test}>
                 {TEST_ON_PHONE}
               </button>
-              <button type="button" className="btn btn--primary create__publish" data-testid="publish" aria-disabled={checked.ok ? undefined : 'true'} aria-describedby={blocked ? `${titleId}-blocked` : undefined} onClick={publish}>
+              <button type="button" className="btn btn--primary create__publish" data-testid="publish" aria-disabled={ok ? undefined : 'true'} aria-describedby={blocked ? `${titleId}-blocked` : named.length ? `${titleId}-held` : undefined} onClick={publish}>
                 {PUBLISH}
               </button>
+              {named.length ? (
+                <p className="create__held" id={`${titleId}-held`} data-testid="photo-held">
+                  {PHOTO_COPY.held}
+                </p>
+              ) : null}
             </div>
-            {blocked && !checked.ok ? (
+            {blocked && !ok ? (
               <p className="create__error" id={`${titleId}-blocked`} role="alert" data-testid="publish-blocked">
                 {FIX_FIRST}
               </p>
@@ -269,8 +351,24 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
                   {section.title}
                 </h3>
                 {section.id === 'rules' ? <p className="create__hint">{inputRuleLine(form.inputs)}</p> : null}
+                {section.id === 'pictures' && photoAccess === 'guest' ? (
+                  <p className="create__hint" data-testid="photo-sign-in">
+                    {PHOTO_COPY.signIn}
+                  </p>
+                ) : null}
                 {section.fields.map((field, index) => (
-                  <Field key={field.path} eager={section.id === 'pictures' && index === 0} field={field} draft={draft} manifest={manifest} library={library} errors={errorOf(field.path)} onChange={change} playSound={playSound} />
+                  <Field
+                    key={field.path}
+                    eager={section.id === 'pictures' && index === 0}
+                    field={field}
+                    draft={draft}
+                    manifest={manifest}
+                    library={library}
+                    errors={errorOf(field.path)}
+                    onChange={change}
+                    playSound={playSound}
+                    photo={allowed && field.kind === 'asset' && field.asset === 'image' ? { path: slotPhotos[field.id], data: photoData, onOpen: () => setPhotoSlot(field.id) } : undefined}
+                  />
                 ))}
               </section>
             ))}
@@ -305,7 +403,21 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
           </div>
         </div>
       </section>
+      {photoSlot && allowed ? <PhotoTool manifest={manifest} slotId={photoSlot} creation={creation.id} seed={seedPhoto} onUse={placePhoto} onCancel={() => setPhotoSlot(null)} /> : null}
     </div>
+  );
+}
+
+/** Step 36: the photo tool for one picture slot (its own lazy chunk; nothing shows while it loads). */
+function PhotoTool({ manifest, slotId, creation, seed, onUse, onCancel }: { manifest: TemplateManifest; slotId: string; creation: string; seed: boolean; onUse: (record: PhotoRecord) => void; onCancel: () => void }) {
+  const slot = manifest.assetSlots.find((s) => s.id === slotId && s.kind === 'image');
+  if (!slot) return null;
+  // A slot without a size in its manifest is framed square.
+  const size = slot.size ?? { w: 256, h: 256 };
+  return (
+    <Suspense fallback={null}>
+      <PhotoSheet slot={{ id: slot.id, label: slot.label, size }} creation={creation} seed={seed} onUse={onUse} onCancel={onCancel} />
+    </Suspense>
   );
 }
 
@@ -319,10 +431,15 @@ interface FieldProps {
   playSound: (url: string) => void;
   /** The first pictures load at once (the screen's first images); the rest as they near the view. */
   eager?: boolean;
+  /**
+   * Step 36, a picture slot of a creator allowed to use their own pictures: the newest picture made for
+   * the slot (its `photo:` path, a tile before the library's), the pictures' data, and the photo tool.
+   */
+  photo?: { path?: string; data: Readonly<Record<string, string>>; onOpen: () => void };
 }
 
 /** One generated field: its label, its control by kind, and what is wrong with it in plain words. */
-function Field({ field, draft, manifest, library, errors, onChange, playSound, eager = false }: FieldProps) {
+function Field({ field, draft, manifest, library, errors, onChange, playSound, eager = false, photo }: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
   const invalid = errors?.length ? true : undefined;
@@ -395,13 +512,21 @@ function Field({ field, draft, manifest, library, errors, onChange, playSound, e
         else assets[field.id] = url;
         onChange({ ...draft, assets });
       };
+      const own = photo?.path && photo.data[photo.path] ? { path: photo.path, data: photo.data[photo.path] as string } : null;
       control = (
+        <>
         <div className={`create__looks create__chips--${field.asset}`} role="group" aria-labelledby={`${id}-label`} aria-describedby={describedBy} data-invalid={invalid ? 'true' : undefined}>
           {field.required ? null : (
             <button type="button" className="create__chip create__chip--none" aria-pressed={chosen === undefined} data-testid="look" data-asset-slot={field.id} data-look="none" onClick={() => pick(undefined)}>
               {NONE_LOOK}
             </button>
           )}
+          {own ? (
+            // Step 36: the creator's own picture for this slot, first among the looks.
+            <button type="button" className="create__chip create__chip--image create__chip--photo" aria-pressed={chosen === own.path} aria-label={PHOTO_COPY.yours} title={PHOTO_COPY.yours} data-testid="look" data-asset-slot={field.id} data-look="photo" onClick={() => pick(own.path)}>
+              <img src={own.data} alt="" width={40} height={40} decoding="async" draggable={false} />
+            </button>
+          ) : null}
           {looks.length === 0 ? <span className="create__hint">{library ? 'No looks in the library for this slot.' : 'Finding the library'}</span> : null}
           {looks.map((entry) => {
             const label = lookLabel(library, entry.look);
@@ -430,6 +555,13 @@ function Field({ field, draft, manifest, library, errors, onChange, playSound, e
             );
           })}
         </div>
+        {photo ? (
+          <button type="button" className="btn btn--ghost create__photo" data-testid="photo-open" data-asset-slot={field.id} onClick={photo.onOpen}>
+            <CameraIcon width={20} height={20} />
+            {PHOTO_COPY.use}
+          </button>
+        ) : null}
+        </>
       );
       break;
     }

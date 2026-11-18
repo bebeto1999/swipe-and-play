@@ -1,7 +1,7 @@
-import { createMediaResolver } from '@sap/shared';
+import { PHOTO_MAX_BYTES, createMediaResolver } from '@sap/shared';
 import { describeIssues, randomGame, runner, starterGame, tapTiming } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
-import { GameLoadError, loadGame, resolveGame, resolveInlineGame, withAbsoluteAssets, withResolvedMedia } from './loader';
+import { GameLoadError, inlinePhotoIssues, loadGame, resolveGame, resolveInlineGame, withAbsoluteAssets, withPhotos, withResolvedMedia } from './loader';
 
 const fetchJson = (status: number, body: unknown): typeof fetch =>
   (async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })) as typeof fetch;
@@ -136,5 +136,53 @@ describe('resolveInlineGame (step 35: a game handed over the bridge is checked a
 
   it('refuses a host without an origin', () => {
     expect(() => resolveInlineGame(draft(), 'not an origin')).toThrowError(/origin/);
+  });
+});
+
+describe('a creator’s own picture (step 36): a photo: path resolves inline only, with its picture, size-capped', () => {
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  const png = (size: number) => `data:image/png;base64,${Buffer.concat([Buffer.from(PNG), Buffer.alloc(size - PNG.length)]).toString('base64')}`;
+  const PATH = 'photo:p-abcdefghij';
+  const draft = () => {
+    const game = starterGame(runner, { id: 'draft-1', creator: 'a guest' });
+    return { ...game, assets: { ...game.assets, runner: PATH } };
+  };
+  const issuesOf = (run: () => unknown): string[] => {
+    try {
+      run();
+    } catch (error) {
+      expect(error).toBeInstanceOf(GameLoadError);
+      return (error as GameLoadError).issues.map((i) => `${i.path}: ${i.message}`);
+    }
+    throw new Error('expected a refusal');
+  };
+
+  it('is accepted inline with its picture, which takes the path’s place (the library paths still resolve on the host)', () => {
+    const picture = png(2048);
+    const { game } = resolveInlineGame(draft(), 'http://localhost:5173', { [PATH]: picture, 'photo:p-unusedxxxx': 'whatever' });
+    expect(game.assets.runner).toBe(picture);
+    expect(game.assets.obstacle).toBe('http://localhost:5173/library/runner/obstacle/neon.svg');
+  });
+
+  it('is refused without its picture, with a picture that is not a PNG or WebP, and over the size caps', () => {
+    expect(issuesOf(() => resolveInlineGame(draft(), 'http://localhost:5173'))).toEqual([expect.stringMatching(/^assets\.runner: its picture did not come with the game/)]);
+    expect(issuesOf(() => resolveInlineGame(draft(), 'http://localhost:5173', { [PATH]: 'https://elsewhere.test/a.png' }))).toEqual([expect.stringMatching(/^assets\.runner: its picture is not a PNG or WebP/)]);
+    expect(issuesOf(() => resolveInlineGame(draft(), 'http://localhost:5173', { [PATH]: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=' }))).toEqual([expect.stringMatching(/PNG or WebP/)]);
+    expect(issuesOf(() => resolveInlineGame(draft(), 'http://localhost:5173', { [PATH]: png(PHOTO_MAX_BYTES + 1024) }))).toEqual([expect.stringMatching(/^assets\.runner: its picture is (larger than|\d+ bytes)/)]);
+    expect(inlinePhotoIssues({ assets: { a: PATH, b: 'photo:p-0123456789', c: 'photo:p-zzzzzzzzzz', d: 'photo:p-yyyyyyyyyy', e: 'photo:p-xxxxxxxxxx' } }, Object.fromEntries(['photo:p-abcdefghij', 'photo:p-0123456789', 'photo:p-zzzzzzzzzz', 'photo:p-yyyyyyyyyy', 'photo:p-xxxxxxxxxx'].map((p) => [p, png(PHOTO_MAX_BYTES)])))).toEqual([{ path: 'assets', message: expect.stringMatching(/together, at most/) }]);
+    // A sound slot never takes a picture, even inline.
+    const sound = { ...draft(), assets: { ...draft().assets, jump: PATH } };
+    expect(issuesOf(() => resolveInlineGame(sound, 'http://localhost:5173', { [PATH]: png(512) }))).toEqual([expect.stringMatching(/^assets\.jump: /)]);
+  });
+
+  it('is rejected from a URL, whatever comes with it', () => {
+    expect(issuesOf(() => resolveGame(draft(), 'https://feed.example/catalog/x.json'))).toEqual([expect.stringMatching(/^assets\.runner: a photo: path is taken over the inline route only/)]);
+    expect(issuesOf(() => resolveGame({ ...draft(), assets: { ...draft().assets, runner: 'PHOTO:p-abcdefghij' } }))).toHaveLength(1);
+  });
+
+  it('swaps only photo paths it has a picture for', () => {
+    const game = starterGame(runner, { id: 'draft-1', creator: 'a guest' });
+    expect(withPhotos({ ...game, assets: { ...game.assets, runner: PATH } }, { [PATH]: 'data:x' }).assets.runner).toBe('data:x');
+    expect(withPhotos(game, { [PATH]: 'data:x' }).assets).toEqual(game.assets);
   });
 });

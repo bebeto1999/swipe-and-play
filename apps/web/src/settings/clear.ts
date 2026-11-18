@@ -6,7 +6,8 @@ import type { GuestStore } from '../identity/guest';
  * lives under keys that start with `sap:` (`localStorage`: the guest id, the welcome flag, the visit
  * and seen-games memory, the test arm, the moods, likes and saves, the play history, challenges,
  * settings, hidden games and queued reports; `sessionStorage`: the feed's tab session and the handle
- * hint) plus the event queue in IndexedDB. All of it goes; the guest is forgotten (`forget()`: the
+ * hint) plus the event queue in IndexedDB and (step 36) the creator's own pictures (their IndexedDB
+ * database, `databases`). All of it goes; the guest is forgotten (`forget()`: the
  * next page load makes a new random guest, unlinked to the old one) and the app's stores re-read the
  * now empty storage. The caller then reloads the app (`/`), which opens on the welcome as for a first
  * visit. The service worker's copy of the public catalog is not the player's and stays.
@@ -31,6 +32,32 @@ export interface ClearOptions {
    * once the storage is empty.
    */
   stores?: ReadonlyArray<{ reload(): void; clear?(): unknown }>;
+  /** Step 36: IndexedDB databases deleted whole (the creator's own pictures, `sap-photos`). */
+  databases?: readonly string[];
+  /** The IndexedDB they live in (the page's by default; tests pass a fake). */
+  indexedDB?: IDBFactory | null;
+}
+
+/** How long a database deletion may take before the clear goes on (a blocked one finishes when the page reloads). */
+export const DELETE_DATABASE_MS = 2000;
+
+/** Deletes one IndexedDB database; true when it went (false: missing IndexedDB, an error or too slow). */
+export function deleteDatabase(factory: IDBFactory | null | undefined, name: string, timeoutMs: number = DELETE_DATABASE_MS): Promise<boolean> {
+  if (!factory) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), timeoutMs);
+    const end = (ok: boolean) => {
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    try {
+      const request = factory.deleteDatabase(name);
+      request.onsuccess = () => end(true);
+      request.onerror = () => end(false);
+    } catch {
+      end(false);
+    }
+  });
 }
 
 export interface ClearResult {
@@ -78,6 +105,8 @@ export async function clearEverything(options: ClearOptions): Promise<ClearResul
   } catch {
     // The queue could not be read: what is left of it goes with the browser's own site data.
   }
+  const factory = options.indexedDB === undefined ? (typeof indexedDB === 'undefined' ? null : indexedDB) : options.indexedDB;
+  for (const name of options.databases ?? []) await deleteDatabase(factory, name);
   for (const store of options.stores ?? []) store.reload();
   return { keys, events };
 }

@@ -142,7 +142,9 @@ describe('Continue with Google: linking the guest’s own user', () => {
     expect(fake.callsTo('push_challenges', 'rpc')).not.toHaveLength(0);
     expect(fake.tables.get('likes')?.map((row) => [row.user_id, row.game])).toEqual([[user, 'dune-dash']]);
     expect(local.getItem(LINK_KEY)).toBeNull();
-    expect(accounts.view()).toEqual({ kind: 'account', id: user, name: 'Ana' });
+    // Step 36: the band the profile keeps is known on the device too (the editor's photo rule reads it).
+    expect(accounts.view()).toEqual({ kind: 'account', id: user, name: 'Ana', band: 'adult' });
+    expect(JSON.parse(local.getItem(ACCOUNT_KEY) ?? '{}')).toMatchObject({ id: user, name: 'Ana', band: 'adult' });
     expect(accounts.note()).toBe(ACCOUNT_NOTES.linked);
     expect(accounts.status()).toBe('idle');
   });
@@ -197,6 +199,8 @@ describe('the conflict: the Google identity is another device’s account', () =
     expect(guest.current()).toMatchObject({ kind: 'account', id: 'acct-x', formerGuestId: 'guest-1' });
     // The younger band wins (this phone said 13 to 15), and no deletion mark.
     expect(fake.tables.get('profiles')?.find((row) => row.id === 'acct-x')).toMatchObject({ age_band: 'teen', deleted_at: null, former_guest_id: 'guest-of-the-tablet' });
+    // Step 36: and the device keeps that younger band (no pictures of its own in the editor).
+    expect(accounts.view()).toMatchObject({ kind: 'account', id: 'acct-x', band: 'teen' });
     // History: the phone's games are the account's; the server's numbers win where larger (merge), the phone's only game stays.
     expect(stores.history.get('neon-metronome')).toMatchObject({ plays: 5, seconds: 100, best: { score: 40 } });
     expect(stores.history.get('dune-dash')).toMatchObject({ plays: 1 });

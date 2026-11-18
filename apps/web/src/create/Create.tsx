@@ -14,10 +14,18 @@ import { createHistoryStore } from '../profile/history';
 import { dayLabel } from '../profile/Profile';
 import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
+import type { Accounts } from '../identity/account';
+import type { AgeBand } from '../identity/age';
+import { appAccounts } from '../identity/appAccounts';
+import { appGuestStore } from '../identity/guest';
+import { useAccount } from '../identity/useAccount';
+import { appCloud } from '../supabase/cloud';
 import { GUEST_CREATOR, appCreations, creatorName, newCreationId, type Creation, type CreationsStore, type SubmissionState } from './creations';
 import { Editor } from './Editor';
 import { loadLibrary } from './library';
-import { CREATE_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView } from './route';
+import { photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
+import type { PhotoStore } from './photos';
+import { CREATE_SEED_PARAM, PHOTO_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
 import { useCreations } from './useCreations';
 import '../styles/create.css';
 
@@ -58,13 +66,15 @@ export const STATE_WORDS: Readonly<Record<'draft' | SubmissionState, string>> = 
   review: 'In review',
   published: 'Published',
   refused: 'Not accepted',
+  // Step 36: a game with the creator's own picture, published on this device only.
+  held: 'On this device',
 };
 
 export const stateOf = (creation: Creation): 'draft' | SubmissionState => (creation.published ? (creation.submission?.state ?? 'local') : 'draft');
 
-/** The row's line: the template and when it was last edited (or, refused, why). */
+/** The row's line: the template and when it was last edited (or, refused or held on the device, why). */
 export function rowLine(creation: Creation, manifest: TemplateManifest | undefined, now: number): string {
-  if (creation.submission?.state === 'refused' && creation.submission.message) return creation.submission.message;
+  if ((creation.submission?.state === 'refused' || creation.submission?.state === 'held') && creation.submission.message) return creation.submission.message;
   const name = manifest?.name ?? creation.template;
   return `${name}, edited ${dayLabel(creation.updatedAt, now).toLowerCase()}`;
 }
@@ -84,9 +94,15 @@ export interface CreateProps {
   /** The Your games screen's Back ("Back to your profile"). */
   backLabel: string;
   onBack: () => void;
-  /** After Publish: the app opens the home on the game (and says so). */
-  onPublished: (id: string, title: string) => void;
+  /** After Publish: the app opens the home on the game (and says so; step 36: `info.photos`, it stays on this device). */
+  onPublished: (id: string, title: string, info?: PublishedInfo) => void;
   store?: CreationsStore;
+  /** Step 36: the accounts (the app's by default): who may use their own pictures follows the account's age band. */
+  accounts?: Accounts;
+  /** Step 36, tests: who may use their own pictures, instead of the account's view. */
+  photoAccess?: PhotoAccess;
+  /** Step 36: the device's photo store (the app's by default). */
+  photoStore?: PhotoStore;
   /** The library's manifest (tests pass one); loaded from `/library/library.json` without it. */
   library?: Library;
   debug?: boolean;
@@ -99,10 +115,36 @@ export interface CreateProps {
   playSound?: (url: string) => void;
 }
 
-export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound }: CreateProps) {
+export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore }: CreateProps) {
   const store = useCreations(storeProp ?? appCreations());
   const [view, setView] = useState<CreateView>(() => createViewOf(window.location.search));
   const [library, setLibrary] = useState<Library | null>(libraryProp ?? null);
+
+  // Step 36: who may use their own pictures: a signed-in account whose profile says 16 and over. The band
+  // the device keeps is read again from the server when Create opens (another device may have answered
+  // younger; the owner may have corrected it), and kept.
+  const accounts = useAccount(useMemo(() => accountsProp ?? appAccounts(), [accountsProp]));
+  const account = accounts.view();
+  const accountId = account.kind === 'account' ? account.id : null;
+  const [serverBand, setServerBand] = useState<AgeBand | null>(null);
+  useEffect(() => {
+    const cloud = appCloud();
+    if (!accountId || !cloud || accessProp) return;
+    let live = true;
+    void (async () => {
+      const user = await cloud.session.ready();
+      if (user.id !== accountId) return;
+      const band = await readAccountBand(await cloud.client(), accountId);
+      if (!live || !band) return;
+      appGuestStore().upgrade(accountId, { band });
+      setServerBand(band);
+    })().catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [accountId, accessProp]);
+  const access: PhotoAccess = accessProp ?? photoAccess(account.kind === 'account' && serverBand ? { ...account, band: serverBand } : account);
+  const seedPhoto = seedAllowed && new URLSearchParams(window.location.search).get(PHOTO_SEED_PARAM) === 'seed';
 
   // The lint's seed: a draft to list and edit (dev and lint builds only), once.
   useState(() => {
@@ -178,6 +220,9 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
           gamesOrigin={gamesOrigin}
           paused={paused}
           playSound={playSound}
+          photoAccess={access}
+          photoStore={photoStore}
+          seedPhoto={seedPhoto}
         />
       ) : null}
       {view.kind === 'test' && creation && manifest ? <TestPlay creation={creation} manifest={manifest} onBack={() => back({ kind: 'edit', id: creation.id })} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
@@ -317,7 +362,8 @@ function TemplatePick({ library, onBack, onPick, debug, gamesOrigin, paused }: {
 
 /** The draft full-screen in play mode: the feed's own card standalone, on throwaway stores. */
 function TestPlay({ creation, manifest, onBack, debug, gamesOrigin, paused }: { creation: Creation; manifest: TemplateManifest; onBack: () => void; debug?: boolean; gamesOrigin?: string; paused?: boolean }) {
-  const checked = useMemo(() => validateCreatorGame(manifest, creation.draft), [manifest, creation.draft]);
+  // Step 36: the creator's own pictures play here too (the card's frame reads them from the device).
+  const checked = useMemo(() => validateCreatorGame(manifest, creation.draft, { photos: true }), [manifest, creation.draft]);
   // Nothing a test run does is kept: its own play history, likes, challenges, events and load times.
   const [kit] = useState(() => ({
     history: createHistoryStore({ storage: null }),

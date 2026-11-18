@@ -29,6 +29,11 @@ export type { RewardKind };
  * (`resolveInlineGame`: the template's schema, the creator rules, the size cap), resolves its library
  * paths against the host's origin and starts a new player on the same canvas, which says `sap:ready`
  * again (the host then sends the mode). The sandbox, the CSP and every other message are unchanged.
+ *
+ * Step 36: `sap:game.photos` carries the creator's own pictures the game names by a local `photo:<id>`
+ * path (`@sap/shared` photo.ts): `{<path>: <PNG or WebP data URL>}`, only those the game uses. They never
+ * left the device; the frame checks each again (`resolveInlineGame`: the type, the signature, the size
+ * caps) and loads it as a `data:` image, which the game origin's CSP already allows (`img-src data:`).
  */
 export type HostMessage =
   | { type: 'sap:mode'; mode: Mode }
@@ -37,7 +42,7 @@ export type HostMessage =
   | { type: 'sap:restart' }
   | { type: 'sap:sound'; on: boolean }
   | { type: 'sap:reward'; reward: RewardKind }
-  | { type: 'sap:game'; game: Record<string, unknown> };
+  | { type: 'sap:game'; game: Record<string, unknown>; photos?: Record<string, string> };
 
 /** The player page's `game` parameter for a game handed over the bridge (`/play/?game=inline`, step 35). */
 export const INLINE_GAME = 'inline';
@@ -68,13 +73,15 @@ export const GAME_MESSAGE_TYPES = ['sap:ready', 'sap:score', 'sap:over', 'sap:ev
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 /** An optional list of reward names: absent, or an array of strings (unknown names are the host's to drop). */
 const isRewardList = (value: unknown): boolean => value === undefined || (Array.isArray(value) && value.every((item) => typeof item === 'string'));
+/** Step 36: `sap:game.photos`, a plain object of strings (path to data URL). */
+const isStringRecord = (value: unknown): boolean => isRecord(value) && !Array.isArray(value) && Object.values(value).every((item) => typeof item === 'string');
 
 export function isHostMessage(value: unknown): value is HostMessage {
   if (!isRecord(value) || typeof value.type !== 'string') return false;
   if (value.type === 'sap:mode') return value.mode === 'preview' || value.mode === 'play';
   if (value.type === 'sap:sound') return typeof value.on === 'boolean';
   if (value.type === 'sap:reward') return isRewardKind(value.reward);
-  if (value.type === 'sap:game') return isRecord(value.game) && !Array.isArray(value.game);
+  if (value.type === 'sap:game') return isRecord(value.game) && !Array.isArray(value.game) && (value.photos === undefined || isStringRecord(value.photos));
   return (HOST_MESSAGE_TYPES as ReadonlyArray<string>).includes(value.type);
 }
 

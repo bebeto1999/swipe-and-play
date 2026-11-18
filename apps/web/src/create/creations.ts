@@ -1,3 +1,4 @@
+import { photoPathsOf } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { currentIdentity, safeLocalStorage, who as currentWho, type KeyValueStore } from '../identity/guest';
 import { appCloud } from '../supabase/cloud';
@@ -38,9 +39,15 @@ export const creationsKey = (owner: string): string => `${CREATIONS_KEY_PREFIX}$
  * Where the server stands on a published game: `local` (this build has no server: tests, the e2e, the
  * lint), `sending`, `waiting` (not sent: offline or the server failed; it goes again at the next start),
  * `review` (stored, waiting for the review), `published` (the owner published it for everyone),
- * `refused` (the server said no, for good: `message` says why).
+ * `refused` (the server said no, for good: `message` says why). Step 36: `held`, a game with the creator's
+ * own picture (a `photo:` path): published on this device only and never sent, until step 37 checks
+ * pictures (`submit_game` accepts library paths only).
  */
-export const SUBMISSION_STATES = ['local', 'sending', 'waiting', 'review', 'published', 'refused'] as const;
+export const SUBMISSION_STATES = ['local', 'sending', 'waiting', 'review', 'published', 'refused', 'held'] as const;
+/** Step 36: why a game with the creator's own picture stays on the device (the row's line). */
+export const PHOTO_HELD_MESSAGE = 'Has your own picture: it stays on this device until pictures can be checked.';
+/** Step 36: whether a game names a picture from this device (a `photo:` path): it cannot be sent yet. */
+export const hasDevicePhotos = (game: GameJson): boolean => photoPathsOf(game.assets).length > 0;
 export type SubmissionState = (typeof SUBMISSION_STATES)[number];
 
 export interface Submission {
@@ -268,7 +275,8 @@ export function createCreationsStore(options: CreationsStoreOptions = {}): Creat
     if (pending) return pending;
     const whom = owner();
     const creation = load().find((c) => c.id === id);
-    if (!sync || !creation?.published) return Promise.resolve();
+    // Step 36: a game with the creator's own picture is never sent (the server takes library paths only).
+    if (!sync || !creation?.published || hasDevicePhotos(creation.published)) return Promise.resolve();
     const game = creation.published;
     setSubmission(whom, id, { state: 'sending', at: now() });
     const run = sync
@@ -315,7 +323,9 @@ export function createCreationsStore(options: CreationsStoreOptions = {}): Creat
     },
     async publish(id, game) {
       const at = now();
-      const published = update(id, (c) => ({ ...c, draft: { ...game, id }, published: { ...game, id }, publishedAt: at, updatedAt: at, submission: { state: sync ? 'sending' : 'local', at } }));
+      // Step 36: with the creator's own picture it is published here only (`held`), never sent.
+      const submission: Submission = hasDevicePhotos(game) ? { state: 'held', at, message: PHOTO_HELD_MESSAGE } : { state: sync ? 'sending' : 'local', at };
+      const published = update(id, (c) => ({ ...c, draft: { ...game, id }, published: { ...game, id }, publishedAt: at, updatedAt: at, submission }));
       if (!published) return undefined;
       await submit(id);
       return load().find((c) => c.id === id);

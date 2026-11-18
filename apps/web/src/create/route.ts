@@ -10,8 +10,10 @@ export const CREATE_DRAFT_PARAM = 'draft';
 export const CREATE_TEST_PARAM = 'test';
 /** Dev and design-lint builds only: `&seed=<template>` keeps a draft `seed-<template>` (the lint renders the list and the editor). */
 export const CREATE_SEED_PARAM = 'seed';
+/** Step 36, dev and design-lint builds only: `&photo=seed` opens the editor's photo tool on a drawn picture (an adult account's draft). */
+export const PHOTO_SEED_PARAM = 'photo';
 /** Every parameter the Create screens use (the app drops them all when it leaves). */
-export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM] as const;
+export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM] as const;
 
 export const CREATE_HREF = `/?${CREATE_PARAM}=1`;
 /** The profile's entry. */
@@ -42,5 +44,15 @@ export function createUrl(view: CreateView, href: string): URL {
   return url;
 }
 
-/** The note under the top bar after Publish. */
-export const publishedNote = (title: string): string => `${title} is in your feed on this device. Others see it once it passes review.`;
+/** What Publish tells the app beside the game (step 36). */
+export interface PublishedInfo {
+  /** The game carries the creator's own picture: published on this device only (it is not sent for review yet). */
+  photos?: boolean;
+}
+
+/**
+ * The note under the top bar after Publish. Step 36: a game with the creator's own picture says it stays
+ * on this device: sharing it opens once step 37 checks pictures.
+ */
+export const publishedNote = (title: string, info: PublishedInfo = {}): string =>
+  info.photos ? `${title} is in your feed on this device. Games with your own pictures stay here until pictures can be checked.` : `${title} is in your feed on this device. Others see it once it passes review.`;

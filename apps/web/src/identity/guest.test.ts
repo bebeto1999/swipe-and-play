@@ -106,6 +106,19 @@ describe('guest identity', () => {
     expect(store.upgrade('acct-1', { name: 'x'.repeat(60) }).name).toHaveLength(40);
   });
 
+  it('step 36: the account keeps its age band on this device; an upgrade that does not say keeps it; nothing else is a band', () => {
+    const { storage, map } = memoryStorage();
+    const store = createGuestStore({ storage, now: () => NOV_18, randomId: () => 'guest-1' });
+    const adult = store.upgrade('acct-1', { name: 'Ana', band: 'adult' });
+    expect(adult).toMatchObject({ id: 'acct-1', name: 'Ana', band: 'adult' });
+    expect(JSON.parse(map.get(ACCOUNT_KEY) ?? '{}')).toMatchObject({ band: 'adult' });
+    expect(store.upgrade('acct-1', { name: 'Ana' }), 'kept').toBe(adult);
+    expect(store.upgrade('acct-1', { band: 'teen' }).band).toBe('teen');
+    expect(createGuestStore({ storage }).current()).toMatchObject({ kind: 'account', id: 'acct-1', band: 'teen' });
+    map.set(ACCOUNT_KEY, JSON.stringify({ ...JSON.parse(map.get(ACCOUNT_KEY) ?? '{}'), band: 'child' }));
+    expect(createGuestStore({ storage }).current()).not.toHaveProperty('band');
+  });
+
   it('builds a version 4 UUID where crypto.randomUUID is missing (http on the LAN)', () => {
     expect(randomGuestId()).toMatch(UUID_V4);
     const zeros = { getRandomValues: <T extends ArrayBufferView | null>(array: T): T => array };

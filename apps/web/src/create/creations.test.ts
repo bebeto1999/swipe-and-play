@@ -5,7 +5,9 @@ import {
   CREATION_EVERY,
   CREATION_FIRST_AT,
   GUEST_CREATOR,
+  PHOTO_HELD_MESSAGE,
   createCreationsStore,
+  hasDevicePhotos,
   creationEntries,
   creationEntry,
   creationsKey,
@@ -131,6 +133,23 @@ describe('publishing on this device, and to the server', () => {
     expect(await store.flush()).toBe(true);
     expect(submit).toHaveBeenCalledTimes(4);
     expect(store.get('c-three')?.submission?.state).toBe('review');
+  });
+
+  it('step 36: a game with the creator’s own picture is published on this device only (held), never sent, not even at the next start', async () => {
+    const submit = vi.fn(async () => ({ ok: true as const, state: 'review' as const }));
+    const { store } = setup({ sync: { submit } });
+    store.create(draft('c-photo'));
+    const game = { ...draft('c-photo'), assets: { ...(draft('c-photo').assets as Record<string, string>), runner: 'photo:p-abcdefghij' } };
+    expect(hasDevicePhotos(game)).toBe(true);
+    expect(hasDevicePhotos(draft('c-photo'))).toBe(false);
+    const published = await store.publish('c-photo', game);
+    expect(published?.submission).toMatchObject({ state: 'held', message: PHOTO_HELD_MESSAGE });
+    expect(creationEntries(store)).toEqual([expect.objectContaining({ id: 'c-photo', game: expect.objectContaining({ assets: expect.objectContaining({ runner: 'photo:p-abcdefghij' }) }) })]);
+    expect(await store.flush()).toBe(true);
+    expect(submit).not.toHaveBeenCalled();
+    // Without the picture it goes for review as any game.
+    expect((await store.publish('c-photo', draft('c-photo')))?.submission?.state).toBe('review');
+    expect(submit).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -4,7 +4,8 @@ import { APP_NAME, createChallenge, type ReportReason, type Taste as PlayerTaste
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { AdsContext, appAds, type Ads } from './ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
-import { BACK_TO_PROFILE_FROM_CREATE, CREATE_PARAM, CREATE_PARAMS, createWanted, publishedNote } from './create/route';
+import { BACK_TO_PROFILE_FROM_CREATE, CREATE_PARAM, CREATE_PARAMS, createWanted, publishedNote, type PublishedInfo } from './create/route';
+import { PHOTOS_DB_NAME } from './create/photoRefs';
 import { appEvents, exposeEvents } from './events/app';
 import type { Tracker } from './events/track';
 import { trackAppOpen } from './events/visits';
@@ -105,8 +106,8 @@ export const ACCOUNT_NOTE_MS = 8000;
 export const SIGN_IN_SEED_PARAM = 'signin';
 /** Step 24, dev and design-lint builds without Supabase: `?account=seed` makes this device a signed-in account (the lint renders the signed-in profile). */
 export const ACCOUNT_SEED_PARAM = 'account';
-/** The seeded account (never a real user id) and its first name. */
-export const SEED_ACCOUNT = { id: 'seed-account', name: 'Sam' } as const;
+/** The seeded account (never a real user id), its first name and (step 36) its age band: 16 and over, so the lint renders the photo tool. */
+export const SEED_ACCOUNT = { id: 'seed-account', name: 'Sam', band: 'adult' } as const;
 /** Step 35: how long the note after Publish stays up. */
 export const PUBLISH_NOTE_MS = 6000;
 /** Step 25: how long focus waits for the home's first control after onboarding (the ranked feed's first page). */
@@ -224,7 +225,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const [answer, setAnswer] = useState<TasteAnswer | null>(() => (devRoute ? null : readTaste()));
   // Step 24, dev and design-lint builds without Supabase: `?account=seed` signs this device in to a stand-in account first (idempotent).
   useState(() => {
-    if (SEED_ALLOWED && !devRoute && query.get(ACCOUNT_SEED_PARAM) === 'seed' && !accounts.available()) appGuestStore().upgrade(SEED_ACCOUNT.id, { name: SEED_ACCOUNT.name });
+    if (SEED_ALLOWED && !devRoute && query.get(ACCOUNT_SEED_PARAM) === 'seed' && !accounts.available()) appGuestStore().upgrade(SEED_ACCOUNT.id, { name: SEED_ACCOUNT.name, band: SEED_ACCOUNT.band });
     return null;
   });
   // The Sign in screen (step 24; `?signin=1` opens it at load in dev and lint builds).
@@ -567,8 +568,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   };
 
   // Step 35: Publish puts the game in this device's feed: the home opens on it (`?g=<id>`: the feed and the
-  // grid put a linked creation first) and the note says where it stands.
-  const showPublished = (id: string, title: string) => {
+  // grid put a linked creation first) and the note says where it stands (step 36: a game with the
+  // creator's own picture stays on this device).
+  const showPublished = (id: string, title: string, info?: PublishedInfo) => {
     const url = homeUrl();
     url.searchParams.set('g', id);
     window.history.replaceState(null, '', url);
@@ -576,7 +578,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     settingsPushed.current = false;
     panelPushed.current = false;
     setPanel(null);
-    setPublishNote(publishedNote(title));
+    setPublishNote(publishedNote(title, info));
   };
 
   // Settings' Back: to the profile (our entry pops; a page that opened on `?settings=1` swaps it in place).
@@ -613,7 +615,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     const local_ = (store: { reload(): void }) => ({ reload: () => store.reload() });
     const signedIn = accounts.view().kind === 'account';
     const stores = signedIn ? [local_(history), local_(reactions), local_(challenges), reports, settingsStore] : [history, reactions, challenges, reports, settingsStore];
-    await clearEverything({ local, session, events, guest: { forget: forgetGuest }, stores });
+    // Step 36: the creator's own pictures are on this device only: their database goes too.
+    await clearEverything({ local, session, events, guest: { forget: forgetGuest }, stores, databases: [PHOTOS_DB_NAME] });
     navigate('/');
   };
 
@@ -662,7 +665,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   else if (createOpen) {
     stage = (
       <Suspense fallback={<p className="feed__note">Opening the editor</p>}>
-        <CreatePage backLabel={BACK_TO_PROFILE_FROM_CREATE} onBack={leaveCreate} onPublished={showPublished} debug={debug} paused={held} seedAllowed={SEED_ALLOWED} />
+        <CreatePage backLabel={BACK_TO_PROFILE_FROM_CREATE} onBack={leaveCreate} onPublished={showPublished} debug={debug} paused={held} seedAllowed={SEED_ALLOWED} accounts={accounts} />
       </Suspense>
     );
   } else if (settingsOpen) stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} />;

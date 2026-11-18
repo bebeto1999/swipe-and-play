@@ -544,6 +544,157 @@
   padding: 0 var(--space-md);
 }
 
+/* Step 36: the creator's own picture. In a picture field: the picture as the first tile of the looks
+   (the library tile's build) and, under the row, a ghost "Use your own picture" with a camera; under
+   Publish, one ink-2 line that a game with one stays on this device. */
+.create__chip--photo img {
+  object-fit: cover;
+  border-radius: var(--space-2xs);
+}
+
+.create__photo {
+  justify-self: start;
+  gap: var(--space-xs);
+  padding: 0 var(--space-md) 0 var(--space-sm);
+}
+
+.create__held {
+  max-width: 34ch;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+/* The photo tool: the Sign in sheet's paper sticker (welcome.css), LEVEL (its picture is an input: a tap
+   lands where the finger is), scrolling inside on a short phone. The frame is the slot's shape on a
+   checkerboard (drawn in the canvas from the paper tokens) with the 2px ink edge of an input; the box takes
+   every drag and pinch (`touch-action: none`: the editor, never the feed); then Move and Erase as the mood
+   chips, the Zoom slider in ink, the ghost tools, the consent on a dashed rule (the box in ink, 24px), the
+   pink "Use this picture" across the sticker (the sheet's one action) and a ghost Cancel. */
+.photo.sheet__panel {
+  gap: var(--space-sm);
+  max-width: 30rem;
+  max-height: calc(100dvh - var(--space-md) - var(--space-lg) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  rotate: 0deg;
+}
+
+.photo__line,
+.photo__hint {
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.photo__box {
+  justify-self: center;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(42dvh, 22rem);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.photo__box[data-mode="erase"] {
+  cursor: crosshair;
+}
+
+.photo__box:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.photo__tools {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.photo__modes,
+.photo__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.photo__zoom {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.photo__label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.photo__small {
+  padding: 0 var(--space-md);
+}
+
+.photo__consent {
+  display: grid;
+  gap: var(--space-xs);
+  padding-top: var(--space-sm);
+  border-top: var(--rule-bar) dashed var(--color-rule);
+}
+
+.photo__lead {
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.photo__check {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-sm);
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.photo__checkbox {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-ink);
+  cursor: pointer;
+}
+
+.photo__checkbox:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.photo__note {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.photo__sources,
+.photo__actions {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.photo__source,
+.photo__use {
+  width: 100%;
+}
+
+.photo__cancel {
+  justify-self: start;
+  padding: 0 var(--space-md);
+}
+
 /* Test on this phone: the grid player's frame, full-screen under the bar. */
 .create__test {
   min-height: 0;

@@ -1,4 +1,4 @@
-import { isThirdPartySource } from '@sap/shared';
+import { PHOTOS_MAX_BYTES, isPhotoPath, isThirdPartySource, looksLikePhotoPath, readPhotoData } from '@sap/shared';
 import { getManifest, validateCreatorGame, validateGame, type Game, type Issue, type TemplateManifest } from '@sap/templates';
 
 export interface LoadedGame {
@@ -37,9 +37,43 @@ export function resolveGame(input: unknown, url: string | null = null): LoadedGa
   if (template === null) throw new GameLoadError('The game JSON names no template', [{ path: 'template', message: 'missing' }], url);
   const manifest = getManifest(template);
   if (!manifest) throw new GameLoadError(`Unknown template "${template}"`, [{ path: 'template', message: `unknown template "${template}"` }], url);
+  // Step 36: a creator's own picture is named by a local `photo:` path that only its device resolves, and
+  // reaches a frame only over the inline route with its data; a game from a URL never takes one.
+  const local = isRecord(input) && isRecord(input.assets) ? Object.entries(input.assets).filter(([, href]) => looksLikePhotoPath(href)) : [];
+  if (local.length) throw new GameLoadError('A picture from a device plays only on that device, never from a URL', local.map(([slot]) => ({ path: `assets.${slot}`, message: 'a photo: path is taken over the inline route only, with its picture' })), url);
   const checked = validateGame(manifest, input);
   if (!checked.ok) throw new GameLoadError(`The game does not fit template "${template}"`, checked.issues, url);
   return { game: url ? withAbsoluteAssets(checked.value, url) : checked.value, manifest };
+}
+
+/**
+ * Step 36: the pictures an inline game names by `photo:` path, checked against what came with it: each
+ * one there and a PNG or WebP data URL within `PHOTO_MAX_BYTES` (`@sap/shared` `readPhotoData`: type,
+ * base64, signature, size), and all of them together within `PHOTOS_MAX_BYTES`. Returns the issues.
+ */
+export function inlinePhotoIssues(game: Pick<Game, 'assets'>, photos: Readonly<Record<string, unknown>> | undefined): Issue[] {
+  const issues: Issue[] = [];
+  let total = 0;
+  for (const [slot, href] of Object.entries(game.assets)) {
+    if (!isPhotoPath(href)) continue;
+    const data = photos && Object.hasOwn(photos, href) ? photos[href] : undefined;
+    if (data === undefined) {
+      issues.push({ path: `assets.${slot}`, message: 'its picture did not come with the game (it is not on this device any more?)' });
+      continue;
+    }
+    const read = readPhotoData(data);
+    if ('problem' in read) issues.push({ path: `assets.${slot}`, message: `its picture is ${read.problem}` });
+    else total += read.bytes;
+  }
+  if (total > PHOTOS_MAX_BYTES) issues.push({ path: 'assets', message: `the pictures are ${total} bytes together, at most ${PHOTOS_MAX_BYTES}` });
+  return issues;
+}
+
+/** Step 36: the game with each `photo:` asset replaced by its picture's data URL (anything else unchanged). */
+export function withPhotos(game: Game, photos: Readonly<Record<string, string>>): Game {
+  const assets: Record<string, string> = {};
+  for (const [slot, href] of Object.entries(game.assets)) assets[slot] = isPhotoPath(href) && Object.hasOwn(photos, href) ? (photos[href] ?? href) : href;
+  return { ...game, assets };
 }
 
 /**
@@ -50,22 +84,32 @@ export function resolveGame(input: unknown, url: string | null = null): LoadedGa
  * paths resolve against the HOST's origin (`hostOrigin`, the origin the message came from), which serves
  * `/library/`, exactly as a catalog game's resolve against its JSON's URL there. Throws a GameLoadError
  * (url `inline`) naming the issues.
+ *
+ * Step 36: `photos` are the creator's own pictures that came with the game (`sap:game.photos`): a picture
+ * slot may name one by its `photo:` path; each is checked here (`inlinePhotoIssues`: there, a PNG or WebP
+ * data URL, its signature, the size caps) and the game runs with the data URL in its place (the game
+ * origin's CSP allows `img-src data:`). A `photo:` path without its picture is refused.
  */
-export function resolveInlineGame(input: unknown, hostOrigin: string): LoadedGame {
+export function resolveInlineGame(input: unknown, hostOrigin: string, photos?: Readonly<Record<string, unknown>>): LoadedGame {
   const url = 'inline';
   const template = isRecord(input) && typeof input.template === 'string' ? input.template : null;
   if (template === null) throw new GameLoadError('The game names no template', [{ path: 'template', message: 'missing' }], url);
   const manifest = getManifest(template);
   if (!manifest) throw new GameLoadError(`Unknown template "${template}"`, [{ path: 'template', message: `unknown template "${template}"` }], url);
-  const checked = validateCreatorGame(manifest, input);
+  const checked = validateCreatorGame(manifest, input, { photos: true });
   if (!checked.ok) throw new GameLoadError(`The game does not fit template "${template}"`, checked.issues, url);
+  const photoIssues = inlinePhotoIssues(checked.value, photos);
+  if (photoIssues.length) throw new GameLoadError('A picture of the game cannot be used', photoIssues, url);
   let base: string;
   try {
     base = new URL('/', hostOrigin).href;
   } catch {
     throw new GameLoadError('The host has no origin to load the game’s pictures from', [{ path: '', message: `not an origin: ${hostOrigin}` }], url);
   }
-  return { game: withAbsoluteAssets(checked.value, base), manifest };
+  // Library paths resolve against the host's origin; a `photo:` path is absolute already and is then
+  // swapped for its checked picture.
+  const resolved = withAbsoluteAssets(checked.value, base);
+  return { game: photos ? withPhotos(resolved, photos as Record<string, string>) : resolved, manifest };
 }
 
 /**

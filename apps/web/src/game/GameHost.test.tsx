@@ -512,3 +512,45 @@ describe('GameHost: the inline route (step 35, a game with no URL)', () => {
     expect(state()).toBe('playing');
   });
 });
+
+describe('GameHost: the creator’s own pictures (step 36) go with an inline game', () => {
+  const PATH = 'photo:p-abcdefghij';
+  const PICTURE = 'data:image/png;base64,iVBORw0KGgoAAAAAAAAAAAAAAAAAAAAA';
+  const draft = { id: 'draft-1', template: 'runner', title: 'Mine', assets: { runner: PATH, obstacle: '/library/runner/obstacle/neon.svg' } };
+  const wanted = { type: 'sap:event', name: 'game-wanted' };
+  const gamesSent = (posted: unknown[]) => posted.filter((m) => (m as { type?: string }).type === 'sap:game');
+
+  it('sends the pictures it was given with the game, only those the game names', () => {
+    const { posted, fromGame } = mount({ game: draft, photos: { [PATH]: PICTURE, 'photo:p-unusedxxxx': PICTURE }, loadPhotos: vi.fn() });
+    fromGame(wanted);
+    expect(gamesSent(posted)).toEqual([{ type: 'sap:game', game: draft, photos: { [PATH]: PICTURE } }]);
+  });
+
+  it('reads a picture it was not given from the device first, then sends the game with it', async () => {
+    let answer: (found: Record<string, string>) => void = () => undefined;
+    const loadPhotos = vi.fn(() => new Promise<Record<string, string>>((resolve) => (answer = resolve)));
+    const { posted, fromGame } = mount({ game: draft, loadPhotos });
+    fromGame(wanted);
+    expect(loadPhotos).toHaveBeenCalledWith([PATH]);
+    expect(gamesSent(posted), 'the game waits for its picture').toEqual([]);
+    await act(async () => answer({ [PATH]: PICTURE }));
+    expect(gamesSent(posted)).toEqual([{ type: 'sap:game', game: draft, photos: { [PATH]: PICTURE } }]);
+  });
+
+  it('a picture the device does not have: the game goes without it (the frame refuses it: the error state)', async () => {
+    const loadPhotos = vi.fn(async () => ({}));
+    const { posted, fromGame } = mount({ game: draft, loadPhotos });
+    fromGame(wanted);
+    await act(async () => {});
+    expect(gamesSent(posted)).toEqual([{ type: 'sap:game', game: draft }]);
+  });
+
+  it('a game without pictures reads nothing and sends no pictures', () => {
+    const loadPhotos = vi.fn();
+    const plain = { id: 'draft-2', template: 'runner', assets: { runner: '/library/runner/runner/neon.svg' } };
+    const { posted, fromGame } = mount({ game: plain, loadPhotos });
+    fromGame(wanted);
+    expect(loadPhotos).not.toHaveBeenCalled();
+    expect(gamesSent(posted)).toEqual([{ type: 'sap:game', game: plain }]);
+  });
+});

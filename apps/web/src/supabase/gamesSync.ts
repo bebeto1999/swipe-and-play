@@ -1,3 +1,4 @@
+import { photoPathsOf } from '@sap/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CreationsSync, GameJson, SubmitAnswer } from '../create/creations';
 import { isPermanentError } from './rows';
@@ -24,6 +25,8 @@ export const SUBMIT_REFUSALS = {
   owner: 'This game was sent from another account, so it can’t be sent from here.',
   removed: 'This game was taken down by the review, so it can’t be sent again.',
   shape: 'The server could not take this game',
+  /** Step 36: a game with the creator's own picture is never sent until step 37 checks pictures. */
+  photo: 'A game with your own picture stays on this device until pictures can be checked.',
 } as const;
 
 /** A submitted game as `my_games()` lists it. */
@@ -61,6 +64,9 @@ export function submitRefusal(error: { code?: string; message?: string }): strin
 export function createSupabaseGamesSync(options: SupabaseGamesSyncOptions): SupabaseGamesSync {
   return {
     async submit(game: GameJson): Promise<SubmitAnswer> {
+      // Step 36: a picture from this device (a `photo:` path) never leaves it: refused before anything is
+      // sent (the server's `submit_game` refuses it too: library paths only).
+      if (photoPathsOf(game.assets).length) return { ok: false, message: SUBMIT_REFUSALS.photo };
       await options.ready();
       const client = await options.client();
       const { data, error, status } = await client.rpc(SUBMIT_GAME_RPC, { p_game: game });

@@ -21,7 +21,9 @@ import { describeIssues, type Game, type TemplateManifest } from '@sap/templates
 // checks it again (`resolveInlineGame`: the template's schema, the creator rules, the size cap), resolves
 // its library paths and media against the host's origin, and starts a new player on the same canvas for
 // every new game (the editor's live preview), which says `sap:ready` again. A game the page refuses is a
-// `load-error` like a URL's; the next good one clears it.
+// `load-error` like a URL's; the next good one clears it. Step 36: the creator's own pictures come with the
+// game (`sap:game.photos`, `photo:<id>` path to a PNG or WebP data URL), are checked again and drawn from
+// their data URL (the CSP's `img-src` has allowed `data:` since step 8); a game from a URL never takes one.
 
 declare global {
   interface Window {
@@ -167,14 +169,19 @@ const resolverFor = (origin: string): Promise<MediaResolver> => {
 let inlineText: string | null = null;
 let inlineTurn = 0;
 
-async function loadInline(input: Record<string, unknown>): Promise<void> {
-  const text = JSON.stringify(input);
+async function loadInline(input: Record<string, unknown>, photos?: Record<string, string>): Promise<void> {
+  // Step 36: a picture's id never changes with its bytes, so the game's text names its pictures; their
+  // sizes are added so a game sent again WITH a picture it lacked the first time still starts.
+  const text = `${JSON.stringify(input)}|${Object.entries(photos ?? {})
+    .map(([path, data]) => `${path}:${data.length}`)
+    .join(',')}`;
   if (text === inlineText) return;
   inlineText = text;
   const turn = ++inlineTurn;
   const host = bridge.host ?? location.origin;
   try {
-    const loaded = resolveInlineGame(input, host);
+    // Step 36: the creator's own pictures came with the game (`sap:game.photos`) and are checked again here.
+    const loaded = resolveInlineGame(input, host, photos);
     const media = await resolverFor(host);
     if (turn !== inlineTurn) return;
     const game = media.active ? withResolvedMedia(loaded.game, media.resolve) : loaded.game;
@@ -191,7 +198,7 @@ async function loadInline(input: Record<string, unknown>): Promise<void> {
 bridge.on((message) => {
   if (message.type === 'sap:game') {
     // Step 35: only the inline page takes a game over the bridge; a page opened on a URL ignores it.
-    if (gameUrl === INLINE_GAME) void loadInline(message.game);
+    if (gameUrl === INLINE_GAME) void loadInline(message.game, message.photos);
     return;
   }
   if (message.type === 'sap:sound') soundOff = !message.on;

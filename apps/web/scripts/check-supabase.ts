@@ -486,6 +486,22 @@ async function checkSubmit(client: SupabaseClient, config: NonNullable<ReturnTyp
     fail('refuse a clip', error instanceof Error ? error.message : String(error));
   }
 
+  // Step 36: a picture from the device (a `photo:` path) never leaves it: the app's sync refuses it before
+  // any request, and the server's submit_game refuses it too (library paths only, until step 37).
+  try {
+    const photo = { ...game, id: `${id}-p`, assets: { ...(game.assets as Record<string, string>), runner: 'photo:p-checkcheck' } };
+    const local = await sync.submit(photo);
+    if (local.ok) throw new Error('the app sent a game with a picture from the device');
+    const { error } = await client.rpc('submit_game', { p_game: photo });
+    if (!error) {
+      await sync.withdraw(photo.id);
+      throw new Error('submit_game took a photo: path');
+    }
+    pass(`a game with a picture from the device (photo:) is never sent by the app ("${local.message.slice(0, 48)}") and submit_game refuses it too (${error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('refuse a picture from the device', error instanceof Error ? error.message : String(error));
+  }
+
   try {
     if (!(await sync.withdraw(id))) throw new Error('withdraw_game said nothing was taken back');
     if ((await sync.mine()).length !== 0) throw new Error('my_games still lists it');

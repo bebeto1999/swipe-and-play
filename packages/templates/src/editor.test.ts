@@ -204,6 +204,21 @@ describe('the creator rules', () => {
     const game = starter(runner, { texts: { title: 'x', gameover: 'y'.repeat(CREATOR_GAME_MAX_BYTES) } });
     expect(issuesOf(runner, game)[0]?.message).toMatch(/at most 65536/);
   });
+
+  it('step 36: take a picture slot’s photo: path only when photos are allowed, never in a sound slot, never on the server', () => {
+    const game = starter(runner);
+    const withPhoto = { ...game, assets: { ...game.assets, runner: 'photo:p-abcdefghij', ground: 'photo:p-0123456789' } };
+    // Without the option (the server's rule, the app's sync): refused like any other non-library path.
+    expect(issuesOf(runner, withPhoto).map((i) => i.path)).toEqual(['assets.runner', 'assets.ground']);
+    expect(issuesOf(runner, withPhoto)[0]?.message).toMatch(/plays only on this device/);
+    // An allowed creator in the editor, or the frame with the pictures handed over: fine.
+    expect(validateCreatorGame(runner, withPhoto, { photos: true }).ok).toBe(true);
+    // A sound slot never takes a picture; a malformed photo id is not a photo path at all.
+    expect(creatorGameIssues(runner, { ...game, assets: { ...game.assets, jump: 'photo:p-abcdefghij' } } as Game, { photos: true }).map((i) => i.path)).toEqual(['assets.jump']);
+    expect(creatorGameIssues(runner, { ...game, assets: { ...game.assets, runner: 'photo:../../x' } } as Game, { photos: true }).map((i) => i.path)).toEqual(['assets.runner']);
+    // The plain words for a creator who may not use pictures (a teen's draft): the library's.
+    expect(fieldIssues(runner, issuesOf(runner, withPhoto))['assets.runner']).toEqual(['Pick one of the library’s pictures for “Runner”.']);
+  });
 });
 
 describe('issues in plain words, next to their field', () => {

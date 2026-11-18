@@ -98,8 +98,8 @@ export interface PendingLink {
   merged?: boolean;
 }
 
-/** What the screens show. */
-export type AccountView = { kind: 'guest' } | { kind: 'account'; id: string; name?: string };
+/** What the screens show. Step 36: an account's age band when the device knows it (the editor's photo rule). */
+export type AccountView = { kind: 'guest' } | { kind: 'account'; id: string; name?: string; band?: AgeBand };
 export type AccountStatus = 'idle' | 'leaving' | 'finishing' | 'signing-out' | 'deleting';
 
 export type StartResult =
@@ -298,15 +298,16 @@ export function createAccounts(options: AccountsOptions): Accounts {
 
   const view = (): AccountView => {
     const identity = options.guest.current();
-    return identity.kind === 'account' ? { kind: 'account', id: identity.id, ...(identity.name ? { name: identity.name } : {}) } : { kind: 'guest' };
+    return identity.kind === 'account' ? { kind: 'account', id: identity.id, ...(identity.name ? { name: identity.name } : {}), ...(identity.band ? { band: identity.band } : {}) } : { kind: 'guest' };
   };
 
   /**
    * The signed-in account's profile row: kind `account` (`former_guest_id` untouched), the younger of
    * its band and this answer (another device's account may have one), no deletion mark (an account
-   * that deleted its data and signs in again starts afresh). A missing row is made.
+   * that deleted its data and signs in again starts afresh). A missing row is made. Step 36: returns
+   * the band the profile now has (the device keeps it: the editor's photo rule reads it).
    */
-  async function completeProfile(client: SupabaseClient, pending: PendingLink, account: string): Promise<void> {
+  async function completeProfile(client: SupabaseClient, pending: PendingLink, account: string): Promise<AgeBand> {
     const read = await client.from('profiles').select('age_band').eq('id', account).maybeSingle();
     if (read.error) throw cloudError(read.error, read.status);
     if (!read.data) {
@@ -317,6 +318,7 @@ export function createAccounts(options: AccountsOptions): Accounts {
     const band = youngerBand(isAgeBand(had) ? had : null, pending.band) ?? pending.band;
     const { error, status: code } = await client.from('profiles').update({ kind: 'account', age_band: band, deleted_at: null }).eq('id', account);
     if (error) throw cloudError(error, code);
+    return band;
   }
 
   /** Forgets the session in the client (no refresh may write it back), then on the server when it can. */
@@ -470,7 +472,9 @@ export function createAccounts(options: AccountsOptions): Accounts {
       options.session?.reset();
       let profiled = true;
       try {
-        await completeProfile(client, pending, user.id);
+        const band = await completeProfile(client, pending, user.id);
+        // Step 36: the band the account's profile keeps, on the device too (the editor's photo rule).
+        options.guest.upgrade(user.id, { ...(name ? { name } : {}), band });
       } catch {
         profiled = false; // written at the next start (`resume`)
       }
@@ -497,8 +501,10 @@ export function createAccounts(options: AccountsOptions): Accounts {
         return;
       }
       try {
-        await completeProfile(await options.client(), pending, pending.account);
+        const band = await completeProfile(await options.client(), pending, pending.account);
+        options.guest.upgrade(pending.account, { ...(identity.name ? { name: identity.name } : {}), band });
         remove(storage, LINK_KEY);
+        notify();
       } catch {
         // Offline: tried again at the next start.
       }
