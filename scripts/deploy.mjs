@@ -8,7 +8,10 @@
 // - the output is checked (origins in the CSP and `_headers`, noindex, no dev fixtures) before anything goes up;
 // - step 28: `npm run catalog:check` must pass first (every clip, still, poster and library file in the R2
 //   bucket as on disk, `catalog/media.json`), and the media bucket's origin must be in both CSPs and the SW;
-// - the game origin goes up first, so the web build that names it is never live before it.
+// - the game origin goes up first, so the web build that names it is never live before it;
+// - step 37: the web app is deployed from apps/api, whose functions/ (POST /api/photos/check, DELETE
+//   /api/photos) and wrangler.toml (Workers AI and R2 bindings, the Supabase URL) go up with it; the two
+//   Pages secrets are set once with `npm run photo:secret` (their names are checked here, never values).
 // Wrangler must be signed in (`npx wrangler login`, once per PC). Flags: `--dry-run` builds and checks only,
 // `--skip-build` deploys the folders already built, `--only=web` or `--only=games` one site.
 import { spawnSync } from 'node:child_process';
@@ -19,6 +22,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = JSON.parse(readFileSync(path.join(ROOT, 'infra', 'deploy.json'), 'utf8'));
 const WEB_ENV_FILE = path.join(ROOT, 'apps', 'web', '.env.local');
+// Step 37: the web project's Pages Functions and their bindings live in apps/api (functions/, wrangler.toml):
+// the web app is deployed FROM there, so they go up with it; the game origin from the root (no functions).
+const API_DIR = path.join(ROOT, 'apps', 'api');
+const API_CONFIG = path.join(API_DIR, 'wrangler.toml');
+const PHOTO_SECRETS = ['SUPABASE_PUBLISHABLE_KEY', 'PHOTO_CHECK_SECRET'];
 const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const args = process.argv.slice(2);
@@ -140,6 +148,14 @@ for (const site of SITES) {
       const manifest = JSON.parse(read(site, 'catalog/media.json'));
       if (!manifest || manifest.version !== 1 || Object.keys(manifest.objects ?? {}).length === 0) fail(`${site.dist}/catalog/media.json is empty: run npm run media:upload`);
     }
+    // Step 37: the server function's config names this project, the Supabase project the build talks to and
+    // the media bucket (nothing secret in it: the secrets are Pages secrets).
+    if (!existsSync(path.join(API_DIR, 'functions', 'api', 'photos', 'check.ts'))) fail('apps/api/functions/api/photos/check.ts is missing');
+    const apiConfig = readFileSync(API_CONFIG, 'utf8');
+    expectIn(apiConfig, `name = "${CONFIG.web.project}"`, 'apps/api/wrangler.toml');
+    expectIn(apiConfig, `pages_build_output_dir = "${path.relative(API_DIR, path.join(ROOT, site.dist)).replaceAll('\\', '/')}"`, 'apps/api/wrangler.toml');
+    expectIn(apiConfig, `SUPABASE_URL = "${supabaseOrigin}"`, 'apps/api/wrangler.toml (the Supabase project of apps/web/.env.local)');
+    expectIn(apiConfig, `bucket_name = "${CONFIG.r2.bucket}"`, 'apps/api/wrangler.toml');
   } else {
     expectIn(headers, `frame-ancestors ${CONFIG.web.origin}`, `${site.dist}/_headers`);
     expectIn(headers, `connect-src 'self' ${CONFIG.web.origin} ${supabaseOrigin}`, `${site.dist}/_headers`);
@@ -170,9 +186,20 @@ try {
 for (const site of SITES) {
   if (!projects.includes(site.project)) fail(`the Pages project "${site.project}" does not exist on this account (docs/deploy.md "First time")`);
 }
+// Step 37: the photo check needs two Pages secrets (names listed, never values). Without them it answers
+// "not configured" and the app keeps pictures on the device: said loudly, not a failure.
+if (SITES.some((site) => site.name === 'web')) {
+  const secrets = spawnSync(`${NPX} wrangler pages secret list --project-name ${CONFIG.web.project}`, { cwd: API_DIR, shell: true, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const missing = PHOTO_SECRETS.filter((name) => !(secrets.stdout ?? '').includes(name));
+  if (missing.length) console.warn(`\ndeploy: WARNING the Pages secrets ${missing.join(', ')} are not set: the photo check will answer "not configured" (npm run photo:secret, docs/deploy.md)`);
+  else console.log(`\ndeploy: the Pages secrets ${PHOTO_SECRETS.join(', ')} are set`);
+}
 for (const site of SITES) {
   console.log(`\ndeploy: ${site.name} -> ${site.origin}`);
-  const command = `${NPX} wrangler pages deploy ${site.dist} --project-name ${site.project} --branch ${CONFIG.branch} --commit-dirty=true`;
-  if (!run(command)) fail(`the ${site.name} deploy failed (nothing after it was deployed)`);
+  // The web app goes up from apps/api, so its Pages Functions and bindings (wrangler.toml) go with it.
+  const cwd = site.name === 'web' ? API_DIR : ROOT;
+  const dist = path.relative(cwd, path.join(ROOT, site.dist)).replaceAll('\\', '/');
+  const command = `${NPX} wrangler pages deploy ${dist} --project-name ${site.project} --branch ${CONFIG.branch} --commit-dirty=true`;
+  if (!run(command, { cwd })) fail(`the ${site.name} deploy failed (nothing after it was deployed)`);
 }
 console.log(`\ndeploy: done. Live: ${CONFIG.web.origin} (games: ${CONFIG.games.origin}). Check it: npm run e2e:live`);

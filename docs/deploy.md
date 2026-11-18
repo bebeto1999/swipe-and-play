@@ -7,7 +7,7 @@ Step 42 (`7xeoepr`, "Web-first, no download required"). Players open a link and 
 | The web PWA (the feed) | https://swipeandplay.pages.dev | `swipeandplay` | `apps/web` into `apps/web/dist-deploy` |
 | The game origin (player and third-party builds) | https://swipeandplay-games.pages.dev | `swipeandplay-games` | `apps/games` into `apps/games/dist-deploy` |
 
-Both live in `infra/deploy.json` (public values, committed). First deployed on 2026-11-18.
+Both live in `infra/deploy.json` (public values, committed). First deployed on 2026-11-18. Since step 37 the web project also runs two small server functions on the same origin (Pages Functions, "The server function" below).
 
 ## Deploy again
 
@@ -24,7 +24,7 @@ npm run e2e:live         # the live smoke test (below)
 1. Reads `infra/deploy.json` and `apps/web/.env.local`. It prints names, never values. It refuses a secret key in the publishable slot (`sb_secret_...` or a `service_role` JWT).
 2. Runs `npm run catalog:check` (step 28): it refuses to build a catalog whose clips, stills, posters or library files are not in the R2 bucket as they are on disk (`npm run media:upload` fixes that). Then builds each app (type-check, then `vite build --outDir dist-deploy`) with the production env in the child process only: `VITE_GAMES_ORIGIN` = the game origin, `VITE_HOST_ORIGINS` = the web origin (no localhost: dev runs its own game origin), the Supabase URL and publishable key, `VITE_MEDIA_BASE`, and `VITE_SUPABASE_OFF` empty. The local `dist` folders stay localhost builds for `npm run preview`.
 3. Checks the output before anything goes up: each `_headers` has the noindex rule and the CORS detach, the web's CSP names the game origin and Supabase, the game origin's names the web origin, `robots.txt` disallows everything, `sw.js` and the manifest exist, the bundle names the game origin, and no dev fixture is in the game origin's build; with a media base, both CSPs name the bucket's origin in `img-src`, `media-src` and `connect-src`, the web's `index.html` repeats it, `sw.js` has the `sap-media` route, `catalog/media.json` is in the build and the player's bundle carries the base.
-4. Uploads with `wrangler pages deploy <dist> --project-name <project> --branch main` (the production branch), the game origin first, so a web build that names it is never live before it. Stdin is closed: Wrangler can never wait on a question.
+4. Uploads with `wrangler pages deploy <dist> --project-name <project> --branch main` (the production branch), the game origin first, so a web build that names it is never live before it. Stdin is closed: Wrangler can never wait on a question. Step 37: the web app is uploaded from `apps/api` (`--cwd` of the command), so its Pages Functions (`apps/api/functions/`) and their config (`apps/api/wrangler.toml`: the bindings, the Supabase URL) go up with it; the output checks also read that config (the project name, the output folder, the Supabase URL of `apps/web/.env.local`, the bucket) and the script lists the project's secret NAMES and warns when one is missing.
 
 Flags: `--dry-run` (build and check only), `--skip-build` (upload what `dist-deploy` holds), `--only=web` or `--only=games`.
 
@@ -104,6 +104,32 @@ The r2.dev address is rate-limited and meant for development: Cloudflare does no
 
 With the game origin on a subdomain of the same domain ("The two origins are two sites" above), the player's and the feed's requests share the browser cache again.
 
+## The server function (step 37)
+
+The picture check (`docs/safety.md` "Pictures are checked") runs as **Cloudflare Pages Functions of the `swipeandplay` project**, on the web origin itself: no CORS, no new CSP entry (`connect-src 'self'` covers it), no workers.dev subdomain, no new project. The code is the workspace `apps/api` (`@sap/api`):
+
+| Route | File | What |
+| --- | --- | --- |
+| `POST /api/photos/check` | `apps/api/functions/api/photos/check.ts` → `src/photoCheck.ts` | Screens a picture (body: the PNG or WebP, `Authorization: Bearer <the player's Supabase access token>`), stores an approved one in R2 at `photos/<user>/<sha256>.<ext>`, records every step in Supabase. Answers `{verdict: 'approved', key}` or `{verdict: 'refused'}`, else `{error}` with 401, 403, 405, 413, 415, 422, 429 or 503. |
+| `DELETE /api/photos` | `apps/api/functions/api/photos/index.ts` → `src/photoDelete.ts` | Deletes the caller's pictures under `photos/<user>/` (Delete my data calls it first). |
+
+Pages generates the routing (`_routes.json`) from `functions/`: only `/api/photos/check` and `/api/photos` invoke a function; every other path is served as static files under `_headers` as before (`_headers` does not apply to function responses, which set `Cache-Control: no-store` and `nosniff` themselves).
+
+**Config, committed** (`apps/api/wrangler.toml`, public values only): `name = "swipeandplay"`, `pages_build_output_dir = "../web/dist-deploy"`, `compatibility_date`, the Workers AI binding `AI` (`[ai]`), the R2 binding `MEDIA` on `swipeandplay-media` (written under `photos/` only), and `[vars] SUPABASE_URL` (the dev project; change it with the prod project). With a config file the project's bindings are managed from it, not the dashboard.
+
+**Secrets, never in git** (Pages secrets of the production environment, read at deploy):
+
+- `SUPABASE_PUBLISHABLE_KEY`: the browser key of `apps/web/.env.local` (every call to Supabase also carries the player's own token; there is no service key).
+- `PHOTO_CHECK_SECRET`: 32 random bytes that `public.record_photo_check` wants. Supabase keeps only its SHA-256, in `private.photo_check_secrets` (no client can read it), so the secret itself exists only in the Pages project.
+
+`npm run photo:secret` (`scripts/photo-secret.mjs`) sets both: it reads the publishable key from `apps/web/.env.local` (refusing a secret key), makes the new secret, pipes each value into `wrangler pages secret put` on stdin (never on a command line, never printed or written to a file) and prints the SQL that registers the new secret's hash. Set on 2026-11-18. `--key-only` sets the publishable key alone.
+
+**Rotating the secret:** `npm run photo:secret`; paste the printed `insert into private.photo_check_secrets ...` into the dev project's SQL editor (both the old and the new hash are now accepted); `npm run deploy` (Pages reads secrets at deploy); `npm run check:photos`; then paste the printed `delete from private.photo_check_secrets where hash <> '<new hash>';` so the old secret stops working. If the secret ever leaks, run the same steps at once: a leaked secret lets someone record verdicts only for their OWN account (the recorder records as the caller), never for another player.
+
+**Logs:** the check logs one line per screening with the model's scores and token count (no player, no key, no picture): `cd apps/api && npx wrangler pages deployment tail <deployment URL> --project-name swipeandplay --format json` (the URL Wrangler printed for the upload).
+
+**Checks:** `npm run test:unit` runs `apps/api`'s tests in Node (the bindings and Supabase faked); `npx wrangler pages functions build --outdir <scratch>` in `apps/api` compiles the bundle without deploying; `npm run check:photos` (step 37, NOT part of `npm test`) calls the DEPLOYED function as two throwaway anonymous players (refusals; the e2e fixture picture approved, stored, read back, deleted; one model call per run).
+
 ## Supabase Auth URLs (the owner, in the dashboard; added by the owner on 2026-11-18, not checked from here)
 
 Google sign-in (step 24) returns to a URL Supabase allows. In the project's dashboard, Authentication, URL Configuration:
@@ -130,6 +156,6 @@ A rollback never needs a cache purge: the HTML and the service worker are revali
 
 ## Costs
 
-$0. Cloudflare Pages' free plan: unlimited static requests and bandwidth, direct uploads from Wrangler, 20,000 files per site (the web app has about 225) and 25 MiB per file; R2's free tier (10 GB stored a month, 1 million Class A operations such as PUT and LIST, 10 million Class B operations such as GET and HEAD, no egress fees); Supabase's free plan (`docs/supabase.md` for its limits). No custom domain, Worker, route or paid feature was created. Check the providers' pricing pages before relying on a number.
+$0. Cloudflare Pages' free plan: unlimited static requests and bandwidth, direct uploads from Wrangler, 20,000 files per site (the web app has about 225) and 25 MiB per file; R2's free tier (10 GB stored a month, 1 million Class A operations such as PUT and LIST, 10 million Class B operations such as GET and HEAD, no egress fees); Supabase's free plan (`docs/supabase.md` for its limits). No custom domain, route or paid feature was created. Step 37 added Pages Functions to the existing web project (they count against the Workers free plan: 100,000 requests a day) with a Workers AI binding (10,000 neurons a day free on every plan, about 300 picture checks; past it, on the Free plan, checks fail until midnight UTC and pictures stay on their devices; a Workers Paid plan is the owner's decision, `docs/safety.md` "Pictures are checked") and the R2 binding (screened pictures, at most 200 KB each). Check the providers' pricing pages before relying on a number.
 
 The bucket holds 184 objects, 3,984,526 bytes (3.8 MB, about 0.04% of the free 10 GB) since step 28's first upload on 2026-11-18: 28 clips, 14 stills, 14 posters, 128 library files. A full upload is 184 PUTs plus a HEAD per object and one LIST per run. Every player's request for an object on r2.dev is a Class B read; behind a custom domain the CDN answers most of them from its cache.

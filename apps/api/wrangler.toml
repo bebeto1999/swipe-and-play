@@ -1,0 +1,25 @@
+# Step 37: the Cloudflare Pages project `swipeandplay` (the web app, https://swipeandplay.pages.dev) and its
+# Pages Functions (apps/api/functions: POST /api/photos/check, DELETE /api/photos). `npm run deploy` runs
+# `wrangler pages deploy` for the web app FROM THIS FOLDER, so these bindings and ./functions go up with
+# the built app (apps/web/dist-deploy). docs/deploy.md "The server function".
+#
+# Public values only. The secrets are Pages secrets, set with `wrangler pages secret put` (never in git):
+#   SUPABASE_PUBLISHABLE_KEY  the browser key of apps/web/.env.local (the function calls Supabase with it)
+#   PHOTO_CHECK_SECRET        the random secret record_photo_check wants (its SHA-256 is in Supabase)
+# `npm run photo:secret` sets both (scripts/photo-secret.mjs).
+name = "swipeandplay"
+pages_build_output_dir = "../web/dist-deploy"
+compatibility_date = "2026-11-01"
+
+# Workers AI: the picture screening (one AI binding per Pages project).
+[ai]
+binding = "AI"
+
+# The media bucket: screened pictures are written under photos/<user>/ only.
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "swipeandplay-media"
+
+[vars]
+# The Supabase project the app talks to (its ref is public: docs/supabase.md). Change with the prod project.
+SUPABASE_URL = "https://snlqgkthdmxovzfccoko.supabase.co"

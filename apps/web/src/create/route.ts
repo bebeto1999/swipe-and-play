@@ -46,13 +46,13 @@ export function createUrl(view: CreateView, href: string): URL {
 
 /** What Publish tells the app beside the game (step 36). */
 export interface PublishedInfo {
-  /** The game carries the creator's own picture: published on this device only (it is not sent for review yet). */
+  /** The game carries a picture that was not checked (a `photo:` path): published on this device only, never sent. */
   photos?: boolean;
 }
 
 /**
  * The note under the top bar after Publish. Step 36: a game with the creator's own picture says it stays
- * on this device: sharing it opens once step 37 checks pictures.
+ * on this device; since step 37 that means a picture the check could not reach (a checked one is sent).
  */
 export const publishedNote = (title: string, info: PublishedInfo = {}): string =>
-  info.photos ? `${title} is in your feed on this device. Games with your own pictures stay here until pictures can be checked.` : `${title} is in your feed on this device. Others see it once it passes review.`;
+  info.photos ? `${title} is in your feed on this device. Its picture wasn’t checked, so it stays here.` : `${title} is in your feed on this device. Others see it once it passes review.`;

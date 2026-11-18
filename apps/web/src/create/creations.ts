@@ -40,12 +40,13 @@ export const creationsKey = (owner: string): string => `${CREATIONS_KEY_PREFIX}$
  * lint), `sending`, `waiting` (not sent: offline or the server failed; it goes again at the next start),
  * `review` (stored, waiting for the review), `published` (the owner published it for everyone),
  * `refused` (the server said no, for good: `message` says why). Step 36: `held`, a game with the creator's
- * own picture (a `photo:` path): published on this device only and never sent, until step 37 checks
- * pictures (`submit_game` accepts library paths only).
+ * own picture by its local `photo:` path: published on this device only and never sent. Step 37: a picture
+ * that passed the check is named by its bucket key instead, and that game is sent like any other
+ * (`submit_game` checks the approval again).
  */
 export const SUBMISSION_STATES = ['local', 'sending', 'waiting', 'review', 'published', 'refused', 'held'] as const;
 /** Step 36: why a game with the creator's own picture stays on the device (the row's line). */
-export const PHOTO_HELD_MESSAGE = 'Has your own picture: it stays on this device until pictures can be checked.';
+export const PHOTO_HELD_MESSAGE = 'Has a picture that wasn’t checked, so it stays on this device.';
 /** Step 36: whether a game names a picture from this device (a `photo:` path): it cannot be sent yet. */
 export const hasDevicePhotos = (game: GameJson): boolean => photoPathsOf(game.assets).length > 0;
 export type SubmissionState = (typeof SUBMISSION_STATES)[number];

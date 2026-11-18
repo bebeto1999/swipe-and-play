@@ -1,4 +1,4 @@
-import { PHOTO_ID_PATTERN, PHOTO_MAX_BYTES, photoIdOf, photoPath, readPhotoData, type PhotoType } from '@sap/shared';
+import { PHOTO_ID_PATTERN, PHOTO_MAX_BYTES, isScreenedPhotoPath, photoIdOf, photoPath, readPhotoData, screenedPhotoParts, type PhotoType } from '@sap/shared';
 import { PHOTOS_DB_NAME } from './photoRefs';
 
 /**
@@ -15,7 +15,10 @@ import { PHOTOS_DB_NAME } from './photoRefs';
  */
 export const PHOTOS_STORE = 'photos';
 export const PHOTOS_BY_CREATION = 'creation';
-export const PHOTOS_DB_VERSION = 1;
+/** Step 37: a checked picture is found again by its bucket key too. */
+export const PHOTOS_BY_KEY = 'key';
+/** 2 since step 37 (the `key` index; version 1's records stay as they are). */
+export const PHOTOS_DB_VERSION = 2;
 export const PHOTO_RECORD_VERSION = 1;
 /** An IndexedDB that has not opened by then counts as unavailable (some browsers never answer). */
 export const PHOTOS_OPEN_TIMEOUT_MS = 3000;
@@ -34,18 +37,29 @@ export interface PhotoRecord {
   bytes: number;
   width: number;
   height: number;
+  /**
+   * Step 37: the picture passed the screening and is stored in the media bucket under this key
+   * (`photos/<user>/<sha256>.<ext>`); the draft names the key, and this copy still plays it on this device.
+   */
+  key?: string;
 }
+
+/** The path a draft names a picture by: its checked key, else its local `photo:` path. */
+export const pictureRef = (record: Pick<PhotoRecord, 'id' | 'key'>): string => record.key ?? photoPath(record.id);
+
+/** Whether a record is the picture one of `paths` names (by its local path or its checked key). */
+const namedIn = (record: Pick<PhotoRecord, 'id' | 'key'>, paths: readonly string[]): boolean => paths.includes(photoPath(record.id)) || (record.key !== undefined && paths.includes(record.key));
 
 export interface PhotoStore {
   readonly kind: 'indexeddb' | 'memory';
   /** Keeps a picture (false when it is not a valid record). */
   put(record: PhotoRecord): Promise<boolean>;
   get(id: string): Promise<PhotoRecord | null>;
-  /** The pictures these `photo:` paths name: `{path: data URL}` for those kept here. */
+  /** The pictures these paths name (`photo:` paths, step 37 checked keys too): `{path: data URL}` for those kept here. */
   dataUrls(paths: readonly string[]): Promise<Record<string, string>>;
   /** Every picture made for a draft. */
   ofCreation(creation: string): Promise<PhotoRecord[]>;
-  /** Deletes a draft's pictures except those named in `keep` (`photo:` paths). Resolves with how many went. */
+  /** Deletes a draft's pictures except those named in `keep` (`photo:` paths or checked keys). Resolves with how many went. */
   prune(creation: string, keep: readonly string[]): Promise<number>;
   /** Every picture goes. */
   clear(): Promise<void>;
@@ -60,7 +74,9 @@ export function isPhotoRecord(value: unknown): value is PhotoRecord {
   const v = value as Record<string, unknown>;
   if (v.v !== PHOTO_RECORD_VERSION || !isText(v.id) || !PHOTO_ID_PATTERN.test(v.id) || !isText(v.creation) || !isText(v.slot) || !isSize(v.width) || !isSize(v.height)) return false;
   const read = readPhotoData(v.data);
-  return !('problem' in read) && read.type === v.type && read.bytes === v.bytes && read.bytes <= PHOTO_MAX_BYTES;
+  if ('problem' in read || read.type !== v.type || read.bytes !== v.bytes || read.bytes > PHOTO_MAX_BYTES) return false;
+  // Step 37: a checked picture's key is a key of the same type.
+  return v.key === undefined || screenedPhotoParts(v.key)?.type === v.type;
 }
 
 /** The pictures in memory: the fallback, and the store for tests. */
@@ -80,7 +96,7 @@ export function createMemoryPhotoStore(): PhotoStore {
       const out: Record<string, string> = {};
       for (const path of paths) {
         const id = photoIdOf(path);
-        const row = id ? rows.get(id) : undefined;
+        const row = id ? rows.get(id) : isScreenedPhotoPath(path) ? [...rows.values()].find((r) => r.key === path) : undefined;
         if (row) out[path] = row.data;
       }
       return out;
@@ -91,7 +107,7 @@ export function createMemoryPhotoStore(): PhotoStore {
     async prune(creation, keep) {
       let gone = 0;
       for (const row of [...rows.values()]) {
-        if (row.creation !== creation || keep.includes(photoPath(row.id))) continue;
+        if (row.creation !== creation || namedIn(row, keep)) continue;
         rows.delete(row.id);
         gone += 1;
       }
@@ -143,7 +159,13 @@ function idbPhotoStore(db: IDBDatabase): PhotoStore {
     async dataUrls(paths) {
       const out: Record<string, string> = {};
       const { photos } = store('readonly');
-      const rows = await Promise.all(paths.map((path) => (photoIdOf(path) ? done(photos.get(photoIdOf(path) as string)) : Promise.resolve(undefined))));
+      const lookup = (path: string): Promise<unknown> => {
+        const id = photoIdOf(path);
+        if (id) return done(photos.get(id));
+        // Step 37: a checked picture by its key.
+        return isScreenedPhotoPath(path) ? done(photos.index(PHOTOS_BY_KEY).get(path)) : Promise.resolve(undefined);
+      };
+      const rows = await Promise.all(paths.map(lookup));
       paths.forEach((path, i) => {
         const row: unknown = rows[i];
         if (isPhotoRecord(row)) out[path] = row.data;
@@ -153,7 +175,7 @@ function idbPhotoStore(db: IDBDatabase): PhotoStore {
     ofCreation,
     async prune(creation, keep) {
       const rows = await ofCreation(creation);
-      const gone = rows.filter((row) => !keep.includes(photoPath(row.id)));
+      const gone = rows.filter((row) => !namedIn(row, keep));
       if (!gone.length) return 0;
       const { tx, photos } = store('readwrite');
       for (const row of gone) photos.delete(row.id);
@@ -198,7 +220,11 @@ export function openPhotoStore(options: PhotoStoreOptions = {}): Promise<PhotoSt
     }
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains(PHOTOS_STORE)) db.createObjectStore(PHOTOS_STORE, { keyPath: 'id' }).createIndex(PHOTOS_BY_CREATION, 'creation');
+      const photos = db.objectStoreNames.contains(PHOTOS_STORE) ? request.transaction?.objectStore(PHOTOS_STORE) : db.createObjectStore(PHOTOS_STORE, { keyPath: 'id' });
+      if (!photos) return;
+      if (!photos.indexNames.contains(PHOTOS_BY_CREATION)) photos.createIndex(PHOTOS_BY_CREATION, 'creation');
+      // Step 37 (version 2): checked pictures by their key (records without one are simply not in it).
+      if (!photos.indexNames.contains(PHOTOS_BY_KEY)) photos.createIndex(PHOTOS_BY_KEY, 'key');
     };
     request.onsuccess = () => {
       clearTimeout(timer);

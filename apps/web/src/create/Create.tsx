@@ -23,6 +23,7 @@ import { appCloud } from '../supabase/cloud';
 import { GUEST_CREATOR, appCreations, creatorName, newCreationId, type Creation, type CreationsStore, type SubmissionState } from './creations';
 import { Editor } from './Editor';
 import { loadLibrary } from './library';
+import { appPhotoCheck, type PhotoCheck } from './photoCheck';
 import { photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
 import type { PhotoStore } from './photos';
 import { CREATE_SEED_PARAM, PHOTO_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
@@ -103,6 +104,8 @@ export interface CreateProps {
   photoAccess?: PhotoAccess;
   /** Step 36: the device's photo store (the app's by default). */
   photoStore?: PhotoStore;
+  /** Step 37: the picture check (the app's, `appPhotoCheck()`, by default; null keeps pictures on the device). */
+  photoCheck?: PhotoCheck | null;
   /** The library's manifest (tests pass one); loaded from `/library/library.json` without it. */
   library?: Library;
   debug?: boolean;
@@ -115,7 +118,7 @@ export interface CreateProps {
   playSound?: (url: string) => void;
 }
 
-export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore }: CreateProps) {
+export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore, photoCheck: checkProp }: CreateProps) {
   const store = useCreations(storeProp ?? appCreations());
   const [view, setView] = useState<CreateView>(() => createViewOf(window.location.search));
   const [library, setLibrary] = useState<Library | null>(libraryProp ?? null);
@@ -145,6 +148,8 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
   }, [accountId, accessProp]);
   const access: PhotoAccess = accessProp ?? photoAccess(account.kind === 'account' && serverBand ? { ...account, band: serverBand } : account);
   const seedPhoto = seedAllowed && new URLSearchParams(window.location.search).get(PHOTO_SEED_PARAM) === 'seed';
+  // Step 37: the check before a picture can be shared (none without Supabase: pictures stay on the device).
+  const [check] = useState<PhotoCheck | null>(() => (checkProp === undefined ? appPhotoCheck() : checkProp));
 
   // The lint's seed: a draft to list and edit (dev and lint builds only), once.
   useState(() => {
@@ -223,6 +228,7 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
           photoAccess={access}
           photoStore={photoStore}
           seedPhoto={seedPhoto}
+          photoCheck={check}
         />
       ) : null}
       {view.kind === 'test' && creation && manifest ? <TestPlay creation={creation} manifest={manifest} onBack={() => back({ kind: 'edit', id: creation.id })} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}

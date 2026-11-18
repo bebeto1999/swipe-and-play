@@ -1,6 +1,6 @@
 /**
  * Media on Cloudflare R2 (step 28, `um0od3s` "Preview clips: short MP4 on Cloudflare R2 with the CDN
- * cache in front"). Plain TS with no imports: the web bundle, the game origin's player, the catalog
+ * cache in front"). Plain TS (its one import, `./photo`, has none): the web bundle, the game origin's player, the catalog
  * form's upload tool and both Vite configs (by relative path, they cannot load a workspace package)
  * share it.
  *
@@ -13,7 +13,11 @@
  * app and the player resolve every local media path through the manifest to `<base>/<key>`; without
  * one (tests, lint, the e2e, offline dev) or without an entry, the local file is used as it always was.
  * Game JSON, the index, the manifests and `library.json` are data and stay on the feed origin.
+ *
+ * Step 37: one relative import, `./photo` (plain TS without imports itself): a creator's checked picture
+ * (`photos/<user>/<sha256>.<ext>`) resolves to `<base>/photos/...` with the base alone.
  */
+import { isScreenedPhotoPath } from './photo';
 
 export const MEDIA_MANIFEST_VERSION = 1;
 /** The media manifest's file name, beside `index.json` and `clips.json` in the catalog folder. */
@@ -152,7 +156,7 @@ export function createMediaResolver({ base = null, manifest = null, origin, warn
     active,
     keyOf,
     resolve(href) {
-      if (!active || !local) return href;
+      if (!base || !local) return href;
       let url: URL;
       try {
         url = new URL(href, local);
@@ -160,6 +164,10 @@ export function createMediaResolver({ base = null, manifest = null, origin, warn
         return href;
       }
       if (url.origin !== local || url.search || url.hash) return href;
+      // Step 37: a checked picture's key is its own address in the bucket (content-addressed, immutable),
+      // so it needs the base only, no manifest entry.
+      if (isScreenedPhotoPath(url.pathname.slice(1))) return `${base}${url.pathname}`;
+      if (!active) return href;
       const key = keyOf(url.pathname);
       if (key) return `${base}/${key}`;
       if (isMediaPath(url.pathname) && !warned.has(url.pathname)) {

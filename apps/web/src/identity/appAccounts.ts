@@ -5,6 +5,7 @@ import { appHistory } from '../profile/history';
 import { appChallenges } from '../social/challenges';
 import { appReactions } from '../social/reactions';
 import { appCloud, syncAccount } from '../supabase/cloud';
+import { deleteServerPhotos } from '../supabase/photosApi';
 import { createAccounts, type Accounts } from './account';
 import { appGuestStore } from './guest';
 
@@ -35,6 +36,8 @@ export function appAccounts(): Accounts {
     ...(cloud ? { sync: () => syncAccount(cloud, stores()) } : {}),
     events: () => appEvents(),
     notes: sessionStore(),
+    // Step 37: Delete my data takes the account's checked pictures out of the media bucket too.
+    ...(cloud ? { deletePhotos: (token: string) => deleteServerPhotos(token) } : {}),
   });
   return app;
 }

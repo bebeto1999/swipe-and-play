@@ -178,7 +178,7 @@ export function fakeSupabase(options: FakeSupabaseOptions = {}): FakeSupabase {
     return { data: { session: { user }, user }, error: null };
   };
   const auth = {
-    getSession: vi.fn(async () => ({ data: { session: current ? { user: userOf(current) } : null }, error: null })),
+    getSession: vi.fn(async () => ({ data: { session: current ? { user: userOf(current), access_token: `token-${current.id}` } : null }, error: null })),
     linkIdentity: vi.fn(async (credentials: { provider: string; options?: { redirectTo?: string } }) => {
       if (!current) return { data: { provider: credentials.provider, url: null }, error: { message: 'Auth session missing!', code: 'session_not_found' } };
       return { data: { provider: credentials.provider, url: `https://auth.test/user/identities/authorize?provider=${credentials.provider}&redirect_to=${encodeURIComponent(credentials.options?.redirectTo ?? '')}` }, error: null };

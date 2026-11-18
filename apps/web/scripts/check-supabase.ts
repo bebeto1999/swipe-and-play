@@ -42,6 +42,10 @@
 // name on the card the server's: a guest), listed by my_games() and unreadable through the table; a game
 // with a clip is refused in plain words; withdraw_game() takes the game back (nothing is left); and
 // delete_my_data reports the games it removed.
+//
+// Step 37, picture checks: a client cannot call record_photo_check without the photo check function's
+// secret (42501), submit_game refuses a picture key without an approved screening (22023), and
+// delete_my_data reports the screenings. The function itself is checked live by `npm run check:photos`.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -502,6 +506,24 @@ async function checkSubmit(client: SupabaseClient, config: NonNullable<ReturnTyp
     fail('refuse a picture from the device', error instanceof Error ? error.message : String(error));
   }
 
+  // Step 37: a checked picture's key is taken only with an approved screening, which only the photo check
+  // function (with its secret) can record: a client cannot record one, and an unscreened key is refused.
+  try {
+    const { data: session } = await client.auth.getSession();
+    const user = session.session?.user.id ?? '';
+    const sha = 'c'.repeat(64);
+    const forged = await client.rpc('record_photo_check', { p_secret: `not-the-secret-${randomToken(32)}`, p_sha256: sha, p_type: 'image/webp', p_verdict: 'approved' });
+    const unscreened = await client.rpc('submit_game', { p_game: { ...game, id: `${id}-k`, assets: { ...(game.assets as Record<string, string>), runner: `photos/${user}/${sha}.webp` } } });
+    if (forged.error?.code !== '42501') throw new Error(`record_photo_check without the secret answered ${forged.error?.code ?? 'ok'}`);
+    if (unscreened.error?.code !== '22023') {
+      await sync.withdraw(`${id}-k`);
+      throw new Error(`submit_game took an unscreened picture (${unscreened.error?.code ?? 'ok'})`);
+    }
+    pass(`a client cannot record a picture verdict without the service's secret (${forged.error.code}), and submit_game refuses an unscreened picture key (${unscreened.error.code})`);
+  } catch (error) {
+    fail('picture verdicts are the photo check function’s', error instanceof Error ? error.message : String(error));
+  }
+
   try {
     if (!(await sync.withdraw(id))) throw new Error('withdraw_game said nothing was taken back');
     if ((await sync.mine()).length !== 0) throw new Error('my_games still lists it');
@@ -574,6 +596,8 @@ async function checkAccounts(client: SupabaseClient, config: NonNullable<ReturnT
     if (typeof counts.days !== 'number') throw new Error(`delete_my_data does not report the player-days (${JSON.stringify(counts)}): is the step 27 migration applied?`);
     // Step 35: and the creator games (0: the check withdrew its own).
     if (counts.games !== 0) throw new Error(`delete_my_data does not report the games as 0 (${JSON.stringify(counts)}): is the step 35 migration applied?`);
+    // Step 37: and the picture screenings (0: this check user never screened one).
+    if (counts.photos !== 0) throw new Error(`delete_my_data does not report the picture checks as 0 (${JSON.stringify(counts)}): is the step 37 migration applied?`);
     if (!row?.deleted_at || row.former_guest_id !== null || row.age_band !== null) throw new Error(`the profile reads ${JSON.stringify(row)}`);
     pass(`delete_my_data() on the check user: its event deleted (${JSON.stringify(counts)}), the profile marked deleted with no guest id and no band`);
   } catch (error) {

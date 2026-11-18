@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { newPhotoId } from '@sap/shared';
 import { autoMask, createMaskHistory, cutPixels, featherAlpha, initialMask, seedPixels, tapMask, type MaskHistory, type Pixels } from './cutout';
 import { BOX_MAX_PX, FILE_MAX_BYTES, boxToImage, centreCrop, clampCrop, containedBox, cropRect, encodeWithin, outputSize, panCrop, workingSize, zoomCrop, ZOOM_MAX, type Crop, type Encoded, type Rect, type Size } from './photoMath';
+import type { PhotoCheck } from './photoCheck';
 import { PHOTO_COPY, consentGate } from './photoRules';
 import { PHOTO_RECORD_VERSION, type PhotoRecord } from './photos';
 
@@ -24,6 +25,9 @@ import { PHOTO_RECORD_VERSION, type PhotoRecord } from './photos';
  * 5. Use this picture: the frame is drawn at the slot's output size (`outputSize`) and encoded WebP (PNG
  *    where the browser has no WebP encoder) under 200 KB (`encodeWithin`); `onUse` gets the record for the
  *    device's photo store. The canvas re-draw drops the camera's metadata (place, time, device).
+ * 6. Step 37: with a `check`, the encoded picture is screened first ("Checking the picture"): approved, the
+ *    record carries its bucket key; refused, one calm line and the sheet stays; unavailable, placed on this
+ *    device only.
  *
  * Modal like the report sheet: rendered in `document.body`, the app behind it `inert`, keys stop at it,
  * Escape, the scrim and Cancel close it, focus returns to the opener.
@@ -48,6 +52,13 @@ export interface PhotoSheetProps {
   /** Tests: the framed, cut picture to an encoded one (a canvas by default). */
   encode?: (picture: Pixels, alpha: Uint8ClampedArray, rect: Rect, out: Size) => Encoded | null;
   newId?: () => string;
+  /**
+   * Step 37: the check before a picture can be shared (`photoCheck.ts`; the editor passes the app's). Use
+   * this picture sends it after the consent box: approved, the record carries its bucket key; refused, one
+   * calm line and nothing is placed; unavailable (offline, a failure, no check at all), the picture is
+   * placed on this device only, as in step 36.
+   */
+  check?: PhotoCheck | null;
 }
 
 class PhotoProblem extends Error {}
@@ -124,7 +135,7 @@ const TAP_SLOP_PX = 8;
 const KEY_PAN_PX = 16;
 const KEY_ZOOM_STEP = 0.1;
 
-export function PhotoSheet({ slot, creation, onUse, onCancel, seed = false, decode = decodePicture, encode = encodeOnCanvas, newId = newPhotoId }: PhotoSheetProps) {
+export function PhotoSheet({ slot, creation, onUse, onCancel, seed = false, decode = decodePicture, encode = encodeOnCanvas, newId = newPhotoId, check = null }: PhotoSheetProps) {
   const titleId = useId();
   const lineId = useId();
   const zoomId = useId();
@@ -145,6 +156,16 @@ export function PhotoSheet({ slot, creation, onUse, onCancel, seed = false, deco
   const [problem, setProblem] = useState<string | null>(null);
   const [say, setSay] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Step 37: the check of this picture is running; the check said no (to this picture).
+  const [checking, setChecking] = useState(false);
+  const [refused, setRefused] = useState(false);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
   const [cutVersion, setCutVersion] = useState(0);
   const history = useRef<MaskHistory | null>(null);
   const alpha = useRef<Uint8ClampedArray | null>(null);
@@ -168,6 +189,7 @@ export function PhotoSheet({ slot, creation, onUse, onCancel, seed = false, deco
     setMode('move');
     setProblem(null);
     setSay(null);
+    setRefused(false);
     setCutVersion((v) => v + 1);
   };
 
@@ -334,7 +356,8 @@ export function PhotoSheet({ slot, creation, onUse, onCancel, seed = false, deco
   };
 
   const gate = consentGate({ picture: picture !== null, consent });
-  const use = () => {
+  const use = async () => {
+    if (checking) return;
     if (!gate.ok) {
       setSay(gate.say);
       return;
@@ -348,7 +371,23 @@ export function PhotoSheet({ slot, creation, onUse, onCancel, seed = false, deco
       setProblem(PHOTO_COPY.tooHeavy);
       return;
     }
-    onUse({ v: PHOTO_RECORD_VERSION, id: newId(), creation, slot: slot.id, type: encoded.type, data: encoded.data, bytes: encoded.bytes, width: encoded.width, height: encoded.height });
+    const record: PhotoRecord = { v: PHOTO_RECORD_VERSION, id: newId(), creation, slot: slot.id, type: encoded.type, data: encoded.data, bytes: encoded.bytes, width: encoded.width, height: encoded.height };
+    if (!check) {
+      onUse(record);
+      return;
+    }
+    // Step 37: the check, before the picture is placed (the sheet stays up while it runs).
+    setChecking(true);
+    setRefused(false);
+    setProblem(null);
+    const result = await check({ type: record.type, data: record.data });
+    if (!live.current) return;
+    setChecking(false);
+    if (result.verdict === 'refused') {
+      setRefused(true);
+      return;
+    }
+    onUse(result.verdict === 'approved' ? { ...record, key: result.key } : record);
   };
 
   const canUndo = history.current?.canUndo() ?? false;
@@ -362,7 +401,7 @@ export function PhotoSheet({ slot, creation, onUse, onCancel, seed = false, deco
         if (event.target === event.currentTarget) cancel.current();
       }}
     >
-      <section className="sheet__panel photo diecut" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={lineId} aria-busy={busy}>
+      <section className="sheet__panel photo diecut" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={lineId} aria-busy={busy || checking}>
         <h2 className="sheet__title" id={titleId}>
           {PHOTO_COPY.title}
         </h2>
@@ -464,10 +503,16 @@ export function PhotoSheet({ slot, creation, onUse, onCancel, seed = false, deco
             {say}
           </p>
         ) : null}
+        {/* Step 37: the check's two lines, calm (a status, not an alert): it runs; it said no (never why). */}
+        {checking || refused ? (
+          <p className="photo__note photo__verdict" role="status" data-testid="photo-check" data-state={checking ? 'checking' : 'refused'}>
+            {checking ? PHOTO_COPY.checking : PHOTO_COPY.refused}
+          </p>
+        ) : null}
 
         <div className="photo__actions">
           {picture ? (
-            <button ref={first} type="button" className="btn btn--primary photo__use" data-testid="photo-use" aria-disabled={gate.ok && !busy ? undefined : 'true'} onClick={use}>
+            <button ref={first} type="button" className="btn btn--primary photo__use" data-testid="photo-use" aria-disabled={gate.ok && !busy && !checking ? undefined : 'true'} onClick={() => void use()}>
               {PHOTO_COPY.place}
             </button>
           ) : null}

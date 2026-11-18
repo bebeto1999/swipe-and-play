@@ -4,7 +4,7 @@ import { photoPath } from '@sap/shared';
 import { deleteDatabase } from '../settings/clear';
 import { createCreationsStore } from './creations';
 import { PHOTOS_DB_NAME } from './photoRefs';
-import { PHOTO_RECORD_VERSION, createMemoryPhotoStore, createPhotoStore, isPhotoRecord, openPhotoStore, type PhotoRecord, type PhotoStore } from './photos';
+import { PHOTO_RECORD_VERSION, createMemoryPhotoStore, createPhotoStore, isPhotoRecord, openPhotoStore, pictureRef, type PhotoRecord, type PhotoStore } from './photos';
 import { memoryKeyValue } from '../test/supabase';
 
 const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -86,5 +86,54 @@ describe('a draft with a picture, stored and restored', () => {
     expect(isPhotoRecord({ ...record('p-aaaaaaaaaa'), type: 'image/webp' })).toBe(false);
     expect(isPhotoRecord({ ...record('p-aaaaaaaaaa'), width: 0 })).toBe(false);
     expect(isPhotoRecord(null)).toBe(false);
+  });
+});
+
+describe('a checked picture (step 37): kept here, found by its bucket key too', () => {
+  const KEY = `photos/0f8c2d3e-1a2b-4c5d-8e9f-0123456789ab/${'a'.repeat(64)}.png`;
+  const checked = (id = 'p-kkkkkkkkkk') => ({ ...record(id), key: KEY });
+
+  for (const [label, open] of [
+    ['IndexedDB', () => openPhotoStore({ indexedDB: new IDBFactory() })],
+    ['memory', async () => createMemoryPhotoStore()],
+  ] as const) {
+    it(`${label}: gives back its data by its key and by its local path, and prune keeps it while either is named`, async () => {
+      const store = await open();
+      expect(await store.put(checked())).toBe(true);
+      expect(await store.dataUrls([KEY, photoPath('p-kkkkkkkkkk')])).toEqual({ [KEY]: png(600), [photoPath('p-kkkkkkkkkk')]: png(600) });
+      expect(await store.prune('c-draft00001', [KEY])).toBe(0);
+      expect(await store.prune('c-draft00001', [])).toBe(1);
+      expect(await store.dataUrls([KEY])).toEqual({});
+    });
+  }
+
+  it('a record’s key must be a checked key of its own type', () => {
+    expect(isPhotoRecord(checked())).toBe(true);
+    expect(isPhotoRecord({ ...checked(), key: KEY.replace('.png', '.webp') })).toBe(false);
+    expect(isPhotoRecord({ ...checked(), key: 'https://pub-x.r2.dev/x.png' })).toBe(false);
+    expect(pictureRef(checked())).toBe(KEY);
+    expect(pictureRef(record('p-aaaaaaaaaa'))).toBe('photo:p-aaaaaaaaaa');
+  });
+
+  it('a device on the step 36 database (version 1) keeps its pictures and gains the key index', async () => {
+    const indexedDB = new IDBFactory();
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(PHOTOS_DB_NAME, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('photos', { keyPath: 'id' }).createIndex('creation', 'creation');
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put(record('p-oldoldold1'));
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+      };
+      request.onerror = () => reject(request.error);
+    });
+    const store = await openPhotoStore({ indexedDB });
+    expect(await store.get('p-oldoldold1')).not.toBeNull();
+    await store.put(checked());
+    expect(await store.dataUrls([KEY])).toEqual({ [KEY]: png(600) });
   });
 });

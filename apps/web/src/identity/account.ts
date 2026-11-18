@@ -156,6 +156,12 @@ export interface AccountsOptions {
   now?: () => number;
   /** How long sign out waits for the queues. */
   flushMs?: number;
+  /**
+   * Step 37: Delete my data first deletes the account's checked pictures from the media bucket (the web
+   * origin's `DELETE /api/photos`, `supabase/photosApi.ts`), with the session's access token; best effort
+   * (a failure does not stop the deletion: the owner can clean `photos/<user>/` by hand, docs/safety.md).
+   */
+  deletePhotos?: (accessToken: string) => Promise<boolean>;
 }
 
 export interface Accounts {
@@ -533,6 +539,11 @@ export function createAccounts(options: AccountsOptions): Accounts {
       try {
         await options.session?.ready();
         const client = await options.client();
+        // Step 37: the checked pictures in the bucket first (the rows go with delete_my_data).
+        if (options.deletePhotos) {
+          const token = (await client.auth.getSession().catch(() => null))?.data.session?.access_token;
+          if (token) await options.deletePhotos(token).catch(() => false);
+        }
         const { error, status: code } = await client.rpc('delete_my_data');
         if (error) throw cloudError(error, code);
       } catch (problem) {

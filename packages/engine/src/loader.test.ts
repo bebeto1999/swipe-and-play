@@ -186,3 +186,31 @@ describe('a creator’s own picture (step 36): a photo: path resolves inline onl
     expect(withPhotos(game, { [PATH]: 'data:x' }).assets).toEqual(game.assets);
   });
 });
+
+describe('a checked picture (step 37): its bucket key plays with the copy that came with it, else from the media bucket', () => {
+  const KEY = `photos/0f8c2d3e-1a2b-4c5d-8e9f-0123456789ab/${'c'.repeat(64)}.png`;
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const picture = `data:image/png;base64,${PNG.toString('base64')}`;
+  const draft = () => {
+    const game = starterGame(runner, { id: 'draft-2', creator: 'Robin' });
+    return { ...game, assets: { ...game.assets, runner: KEY } };
+  };
+
+  it('takes the copy that came with the game, checked like a device picture', () => {
+    expect(resolveInlineGame(draft(), 'http://localhost:5173', { [KEY]: picture }).game.assets.runner).toBe(picture);
+    expect(() => resolveInlineGame(draft(), 'http://localhost:5173', { [KEY]: 'https://elsewhere.test/a.png' })).toThrow(GameLoadError);
+  });
+
+  it('without a copy, resolves on the host and then, through the media resolver, to the bucket', () => {
+    const { game } = resolveInlineGame(draft(), 'https://swipeandplay.pages.dev');
+    expect(game.assets.runner).toBe(`https://swipeandplay.pages.dev/${KEY}`);
+    const media = createMediaResolver({ base: 'https://pub-x.r2.dev', manifest: null, origin: 'https://swipeandplay.pages.dev', warn: () => undefined });
+    expect(withResolvedMedia(game, media.resolve).assets.runner).toBe(`https://pub-x.r2.dev/${KEY}`);
+    expect(withResolvedMedia(game, media.resolve).assets.obstacle).toBe('https://swipeandplay.pages.dev/library/runner/obstacle/neon.svg');
+  });
+
+  it('leaves a data URL as it is when assets resolve', () => {
+    const game = starterGame(runner, { id: 'draft-3', creator: 'Robin' });
+    expect(withAbsoluteAssets({ ...game, assets: { ...game.assets, runner: picture } }, 'https://feed.example/x.json').assets.runner).toBe(picture);
+  });
+});

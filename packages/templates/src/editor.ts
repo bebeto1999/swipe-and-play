@@ -1,4 +1,4 @@
-import { GAME_MOODS_MAX, MOODS, PHOTOS_PER_GAME_MAX, isPhotoPath, type MoodId } from '@sap/shared';
+import { GAME_MOODS_MAX, MOODS, PHOTOS_PER_GAME_MAX, isPhotoPath, isScreenedPhotoPath, type MoodId } from '@sap/shared';
 import { validateGame, type Game, type GameLevel, type ParamValue } from './game';
 import type { InputKind, Param, TemplateManifest } from './manifest';
 import { LIBRARY_EXTENSIONS, libraryUrl, slotEntries, type Library, type LibraryKind } from './library';
@@ -256,16 +256,17 @@ export const gameBytes = (input: unknown): number => new TextEncoder().encode(JS
  * Step 36: what the creator rules let in beyond the library. `photos`: a picture slot may hold the
  * creator's own picture by its LOCAL path (`photo:<id>`, `@sap/shared` photo.ts), which only this device
  * can resolve: the editor passes it for a creator allowed to use pictures (a signed-in account of 16 and
- * over), the game frame's inline route for a game whose pictures came with it. Never a sound slot, and
- * never on the server: `submit_game` (and the app's games sync) accept library paths only until step 37
- * screens pictures.
+ * over), the game frame's inline route for a game whose pictures came with it. Never a sound slot. Step 37:
+ * `photos` also lets a picture slot hold a CHECKED picture by its bucket key (`photos/<user>/<sha256>.<ext>`,
+ * `@sap/shared` `isScreenedPhotoPath`); the server's `submit_game` takes such a key only from its owner
+ * and only with an approved screening (`photo_checks`), never a `photo:` path.
  */
 export interface CreatorRuleOptions {
   photos?: boolean;
 }
 
-/** Step 36: the photo rule, in the words the issues use. */
-export const CREATOR_PHOTO_RULE = 'a picture from this device (photo:<id>) plays only on this device until pictures are checked';
+/** Step 36: the photo rule, in the words the issues use (step 37: checked pictures too). */
+export const CREATOR_PHOTO_RULE = 'your own picture (photo:<id> on this device, or photos/<user>/<sha256> once checked) is for a creator who may use pictures, in a picture slot';
 
 /**
  * What a creator game obeys beyond `validateGame`: an engine game; no `preview` (a clip is recorded from
@@ -283,7 +284,7 @@ export function creatorGameIssues(manifest: TemplateManifest, game: Game, option
   for (const slot of manifest.assetSlots) {
     const path = game.assets[slot.id];
     if (path === undefined) continue;
-    if (isPhotoPath(path)) {
+    if (isPhotoPath(path) || isScreenedPhotoPath(path)) {
       photos += 1;
       if (!options.photos || slot.kind !== 'image') issues.push({ path: `assets.${slot.id}`, message: `is not ${CREATOR_ASSET_RULE} (${CREATOR_PHOTO_RULE})` });
       continue;
@@ -293,7 +294,7 @@ export function creatorGameIssues(manifest: TemplateManifest, game: Game, option
       issues.push({ path: `assets.${slot.id}`, message: `is not ${CREATOR_ASSET_RULE}` });
     }
   }
-  if (photos > PHOTOS_PER_GAME_MAX) issues.push({ path: 'assets', message: `at most ${PHOTOS_PER_GAME_MAX} pictures from this device` });
+  if (photos > PHOTOS_PER_GAME_MAX) issues.push({ path: 'assets', message: `at most ${PHOTOS_PER_GAME_MAX} of your own pictures` });
   return issues;
 }
 

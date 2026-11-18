@@ -184,7 +184,9 @@ async function loadInline(input: Record<string, unknown>, photos?: Record<string
     const loaded = resolveInlineGame(input, host, photos);
     const media = await resolverFor(host);
     if (turn !== inlineTurn) return;
-    const game = media.active ? withResolvedMedia(loaded.game, media.resolve) : loaded.game;
+    // Step 37: always through the resolver: a checked picture that did not come with the game loads from
+    // the media bucket with the base alone (no manifest needed); without a base nothing changes.
+    const game = withResolvedMedia(loaded.game, media.resolve);
     const next = startPlayer(game, loaded.manifest);
     if (next && (autoMode === 'play' || autoMode === 'preview')) next.start(autoMode as Mode);
   } catch (error) {

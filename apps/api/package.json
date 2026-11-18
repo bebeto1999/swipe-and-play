@@ -1,0 +1,10 @@
+{
+  "name": "@sap/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Step 37: the web origin's server functions (Cloudflare Pages Functions of the swipeandplay project): POST /api/photos/check, DELETE /api/photos. Deployed with the web app by npm run deploy.",
+  "dependencies": {
+    "@sap/shared": "*"
+  }
+}

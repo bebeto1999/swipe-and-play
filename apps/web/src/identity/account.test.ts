@@ -57,6 +57,8 @@ function phone(options: FakeSupabaseOptions = {}, extra: { client?: null } = {})
   const leave = vi.fn();
   const restart = vi.fn();
   const events = { flush: vi.fn(async () => ({ at: T, reason: 'manual' as const, ok: true, sent: 0, remaining: 0 })), clear: vi.fn(async () => 0) };
+  // Step 37: Delete my data first takes the checked pictures out of the media bucket.
+  const deletePhotos = vi.fn(async (_token: string) => true);
   const accounts = createAccounts({
     client: extra.client === null ? null : async () => fake.client,
     session: extra.client === null ? null : cloud.session,
@@ -72,8 +74,9 @@ function phone(options: FakeSupabaseOptions = {}, extra: { client?: null } = {})
     restart,
     now: () => T,
     flushMs: 200,
+    deletePhotos,
   });
-  return { fake, local, notes, guest, cloud, stores, accounts, leave, restart, events };
+  return { fake, local, notes, guest, cloud, stores, accounts, leave, restart, events, deletePhotos };
 }
 
 const pending = (local: ReturnType<typeof memoryStorage>) => JSON.parse(local.getItem(LINK_KEY) ?? 'null') as { step: string; band: string; back: string; user: string } | null;
@@ -262,8 +265,10 @@ describe('signing out and deleting', () => {
   });
 
   it('delete my data: delete_my_data on the server, the device’s copies and its event queue go, then a fresh guest', async () => {
-    const { accounts, fake, local, notes, restart, events, id } = await signedIn();
+    const { accounts, fake, local, notes, restart, events, id, deletePhotos } = await signedIn();
     expect(await accounts.deleteMyData()).toEqual({ ok: true });
+    // Step 37: the checked pictures went first, with the account's own session.
+    expect(deletePhotos).toHaveBeenCalledWith(`token-${id}`);
     expect(fake.callsTo('delete_my_data', 'rpc')).toHaveLength(1);
     expect(fake.callsTo('delete_my_data', 'rpc')[0]?.user).toBe(id);
     expect(events.clear).toHaveBeenCalled();

@@ -1,0 +1,50 @@
+/**
+ * What a Pages Function of the web origin gets (step 37): the bindings and variables of
+ * `apps/api/wrangler.toml` plus the Pages secrets. Only the parts these functions use are typed here (no
+ * `@cloudflare/workers-types` dependency: the code uses web APIs, and Node runs the tests).
+ */
+
+/** Workers AI (`[ai] binding = "AI"`). */
+export interface AiBinding {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+}
+
+export interface MediaObject {
+  key: string;
+}
+
+/** The R2 media bucket (`[[r2_buckets]] binding = "MEDIA"`): what the functions call. */
+export interface MediaBucket {
+  put(
+    key: string,
+    value: ArrayBuffer | Uint8Array,
+    options?: { httpMetadata?: { contentType?: string; cacheControl?: string }; customMetadata?: Record<string, string>; sha256?: string },
+  ): Promise<unknown>;
+  head(key: string): Promise<MediaObject | null>;
+  list(options: { prefix: string; cursor?: string; limit?: number }): Promise<{ objects: MediaObject[]; truncated: boolean; cursor?: string }>;
+  delete(keys: string | string[]): Promise<void>;
+}
+
+export interface Env {
+  AI?: AiBinding;
+  MEDIA?: MediaBucket;
+  /** `[vars]`: the Supabase project's origin. */
+  SUPABASE_URL?: string;
+  /** Pages secret: the project's publishable (browser) key; every call also carries the player's own token. */
+  SUPABASE_PUBLISHABLE_KEY?: string;
+  /** Pages secret: what `record_photo_check` wants (Supabase keeps only its SHA-256). */
+  PHOTO_CHECK_SECRET?: string;
+}
+
+/** The part of a Pages Function's context these functions read. */
+export interface FunctionContext {
+  request: Request;
+  env: Env;
+}
+
+/** What a handler may be handed in tests (the network, the log). */
+export interface Deps {
+  fetch?: typeof fetch;
+  /** One line per screening with its scores (no user, no key, no picture); `console.log` by default. */
+  log?: (line: string) => void;
+}

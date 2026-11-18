@@ -338,7 +338,34 @@ describe('your own picture (step 36): who gets it, and a draft that has one', ()
     await act(async () => void fireEvent.click(screen.getByTestId('publish')));
     expect(onPublished).toHaveBeenCalledWith('c-test1', 'My runner game', { photos: true });
     expect(store.get('c-test1')?.submission?.state).toBe('held');
-    expect(publishedNote('My runner game', { photos: true })).toBe('My runner game is in your feed on this device. Games with your own pictures stay here until pictures can be checked.');
+    expect(publishedNote('My runner game', { photos: true })).toBe('My runner game is in your feed on this device. Its picture wasn’t checked, so it stays here.');
+  });
+
+  it('step 37: a draft with a CHECKED picture names its bucket key: no held line, the preview gets this device’s copy, and Publish sends it like any game', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const KEY = `photos/0f8c2d3e-1a2b-4c5d-8e9f-0123456789ab/${'a'.repeat(64)}.png`;
+    const photoStore = createMemoryPhotoStore();
+    await photoStore.put({ ...record(), key: KEY });
+    const store = withDraft(runner, 'c-test1');
+    store.save('c-test1', { ...(store.get('c-test1')?.draft as GameJson), assets: { ...((store.get('c-test1')?.draft as { assets: Record<string, string> }).assets), runner: KEY } });
+    const { onPublished } = openAs('allowed', store, photoStore);
+    await act(async () => {});
+    const tile = document.querySelector('[data-asset-slot="runner"][data-look="photo"]') as HTMLElement;
+    expect(tile.getAttribute('aria-pressed')).toBe('true');
+    expect(tile.querySelector('img')?.getAttribute('src')).toBe(PICTURE);
+    expect(screen.queryByTestId('photo-held')).toBeNull();
+    expect(screen.getByTestId('create-editor').getAttribute('data-valid')).toBe('true');
+    act(() => void vi.advanceTimersByTime(PREVIEW_DEBOUNCE_MS));
+    const frame = previewFrame();
+    frame.speak({ type: 'sap:event', name: 'game-wanted' });
+    const sent = frame.posted.filter((m) => m.type === 'sap:game') as Array<{ game: GameJson; photos?: Record<string, string> }>;
+    expect(sent.at(-1)?.photos).toEqual({ [KEY]: PICTURE });
+    expect((sent.at(-1)?.game.assets as Record<string, string>).runner).toBe(KEY);
+    await act(async () => void fireEvent.click(screen.getByTestId('publish')));
+    expect(onPublished).toHaveBeenCalledWith('c-test1', 'My runner game');
+    expect(store.get('c-test1')?.submission?.state).not.toBe('held');
+    // Closing the editor keeps the checked picture (the draft names it by its key).
+    expect(await photoStore.prune('c-test1', [KEY])).toBe(0);
   });
 
   it('a picture the device no longer has is said next to its field, and nothing plays the draft', async () => {

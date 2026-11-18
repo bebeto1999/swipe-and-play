@@ -34,6 +34,17 @@ describe('creator games to the server (step 35): submit_game', () => {
     expect(fake.callsTo(SUBMIT_GAME_RPC, 'rpc')).toEqual([]);
   });
 
+  it('step 37: sends a game whose picture was checked (its bucket key): the server checks the approval', async () => {
+    const { fake, sync } = signedIn(() => ({ data: { id: game.id, status: 'review' }, status: 200 }));
+    const key = `photos/0f8c2d3e-1a2b-4c5d-8e9f-0123456789ab/${'a'.repeat(64)}.webp`;
+    const checked = { ...game, assets: { runner: key, obstacle: '/library/runner/obstacle/neon.svg' } };
+    expect(await sync.submit(checked)).toEqual({ ok: true, state: 'review' });
+    expect(fake.callsTo(SUBMIT_GAME_RPC, 'rpc')[0]?.args).toEqual({ p_game: checked });
+    // A picture without an approved check (another player's, or none): refused for good, in plain words.
+    const unchecked = signedIn(() => ({ error: { code: '22023', message: 'submit_game: assets.runner: a picture without an approved check' }, status: 400 }));
+    expect(await unchecked.sync.submit(checked)).toEqual({ ok: false, message: `${SUBMIT_REFUSALS.shape}: submit_game: assets.runner: a picture without an approved check.` });
+  });
+
   it('maps the server’s codes', () => {
     expect(submitRefusal({ code: '42501', message: 'the game belongs to another player' })).toBe(SUBMIT_REFUSALS.owner);
     expect(submitRefusal({ code: '42501', message: 'the game was removed by the review' })).toBe(SUBMIT_REFUSALS.removed);

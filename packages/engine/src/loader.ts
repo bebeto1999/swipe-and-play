@@ -1,4 +1,4 @@
-import { PHOTOS_MAX_BYTES, isPhotoPath, isThirdPartySource, looksLikePhotoPath, readPhotoData } from '@sap/shared';
+import { PHOTOS_MAX_BYTES, isPhotoPath, isScreenedPhotoPath, isThirdPartySource, looksLikePhotoPath, readPhotoData } from '@sap/shared';
 import { getManifest, validateCreatorGame, validateGame, type Game, type Issue, type TemplateManifest } from '@sap/templates';
 
 export interface LoadedGame {
@@ -55,10 +55,13 @@ export function inlinePhotoIssues(game: Pick<Game, 'assets'>, photos: Readonly<R
   const issues: Issue[] = [];
   let total = 0;
   for (const [slot, href] of Object.entries(game.assets)) {
-    if (!isPhotoPath(href)) continue;
+    // Step 37: a checked picture (`photos/<user>/<sha256>.<ext>`) may come with the game (the creator's
+    // device has its copy) or not (it loads from the media bucket); what comes is checked the same way.
+    const screened = isScreenedPhotoPath(href);
+    if (!isPhotoPath(href) && !screened) continue;
     const data = photos && Object.hasOwn(photos, href) ? photos[href] : undefined;
     if (data === undefined) {
-      issues.push({ path: `assets.${slot}`, message: 'its picture did not come with the game (it is not on this device any more?)' });
+      if (!screened) issues.push({ path: `assets.${slot}`, message: 'its picture did not come with the game (it is not on this device any more?)' });
       continue;
     }
     const read = readPhotoData(data);
@@ -69,10 +72,13 @@ export function inlinePhotoIssues(game: Pick<Game, 'assets'>, photos: Readonly<R
   return issues;
 }
 
-/** Step 36: the game with each `photo:` asset replaced by its picture's data URL (anything else unchanged). */
+/**
+ * Step 36: the game with each `photo:` asset replaced by its picture's data URL (anything else unchanged).
+ * Step 37: a checked picture's key too, when its picture came with the game.
+ */
 export function withPhotos(game: Game, photos: Readonly<Record<string, string>>): Game {
   const assets: Record<string, string> = {};
-  for (const [slot, href] of Object.entries(game.assets)) assets[slot] = isPhotoPath(href) && Object.hasOwn(photos, href) ? (photos[href] ?? href) : href;
+  for (const [slot, href] of Object.entries(game.assets)) assets[slot] = (isPhotoPath(href) || isScreenedPhotoPath(href)) && Object.hasOwn(photos, href) ? (photos[href] ?? href) : href;
   return { ...game, assets };
 }
 
@@ -106,10 +112,11 @@ export function resolveInlineGame(input: unknown, hostOrigin: string, photos?: R
   } catch {
     throw new GameLoadError('The host has no origin to load the game’s pictures from', [{ path: '', message: `not an origin: ${hostOrigin}` }], url);
   }
-  // Library paths resolve against the host's origin; a `photo:` path is absolute already and is then
-  // swapped for its checked picture.
-  const resolved = withAbsoluteAssets(checked.value, base);
-  return { game: photos ? withPhotos(resolved, photos as Record<string, string>) : resolved, manifest };
+  // Each picture that came with the game is swapped in first (a data URL stays as it is); then library
+  // paths, and a checked picture's key that did not come with it, resolve against the host's origin (the
+  // player's media resolver then sends `<host>/photos/...` to the media bucket: `@sap/shared` media.ts).
+  const own = photos ? withPhotos(checked.value, photos as Record<string, string>) : checked.value;
+  return { game: withAbsoluteAssets(own, base), manifest };
 }
 
 /**
@@ -124,6 +131,8 @@ export function withAbsoluteAssets(game: Game, url: string): Game {
     return game;
   }
   return mapGameUrls(game, (href) => {
+    // A picture handed over as data (step 36) is absolute already: kept as it is, never re-parsed.
+    if (href.startsWith('data:')) return href;
     try {
       return new URL(href, base).href;
     } catch {

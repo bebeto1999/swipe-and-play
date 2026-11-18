@@ -31,7 +31,9 @@
     "library:check": "npm run check -w @sap/assets",
     "lint:design": "node scripts/lint-design.mjs",
     "check:supabase": "vite-node apps/web/scripts/check-supabase.ts",
-    "deploy": "node scripts/deploy.mjs"
+    "check:photos": "vite-node apps/web/scripts/check-photos.ts",
+    "deploy": "node scripts/deploy.mjs",
+    "photo:secret": "node scripts/photo-secret.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

@@ -54,11 +54,11 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
-    // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's.
-    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()', 'public.submit_game(jsonb)', 'public.my_games()', 'public.withdraw_game(text)']) {
+    // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's; step 37: the picture recorder (secret-gated).
+    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()', 'public.submit_game(jsonb)', 'public.my_games()', 'public.withdraw_game(text)', 'public.record_photo_check(text, text, text, text, text[], text)']) {
       expect(sql).toContain(`revoke all on function ${fn} from public, anon;`);
       expect(sql).toContain(`grant execute on function ${fn} to authenticated;`);
     }
@@ -105,8 +105,9 @@ describe('the migrations', () => {
     }
     // Every table whose rows belong to a user (a user_id column on profiles) is emptied by delete_my_data.
     const userTables = [...sql.matchAll(/create table if not exists public\.([a-z_]+) \(([\s\S]*?)\n\);/g)].filter((m) => /\buser_id uuid[^,\n]*references public\.profiles/.test(m[2] ?? '')).map((m) => m[1]);
-    expect(userTables).toEqual(expect.arrayContaining(['events', 'likes', 'saves', 'follows', 'player_taste', 'play_history', 'challenges']));
-    const body = /create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/.exec(sql)?.[0] ?? '';
+    expect(userTables).toEqual(expect.arrayContaining(['events', 'likes', 'saves', 'follows', 'player_taste', 'play_history', 'challenges', 'photo_checks']));
+    // The definition that counts is the last one (each later step replaced it).
+    const body = [...sql.matchAll(/create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
     for (const table of userTables) expect(body, table).toContain(`delete from public.${table} where user_id = v_user;`);
     expect(body).toContain('update public.reports set reporter = null, note = null where reporter = v_user;');
     expect(body).toMatch(/update public\.profiles set deleted_at = now\(\)[^;]*where id = v_user;/);
@@ -184,5 +185,31 @@ describe('the migrations', () => {
     const last = [...sql.matchAll(/create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
     expect(last).toContain('delete from metrics.player_days where user_id = v_user;');
     expect(last).toContain('delete from public.games where submitted_by = v_user;');
+  });
+
+  it('step 37: picture checks are recorded only with the service’s secret (kept as a hash), limited per day, read own only; submit_game wants the sender’s approved check', () => {
+    // The secret's hash in a private table nobody reads; the recorder compares hashes.
+    expect(sql).toContain('revoke all on table private.photo_check_secrets from public, anon, authenticated;');
+    expect(sql).toMatch(/where s\.hash = pg_catalog\.encode\(pg_catalog\.sha256\(pg_catalog\.convert_to\(p_secret, 'UTF8'\)\), 'hex'\)/);
+    const record = /create or replace function public\.record_photo_check\([\s\S]*?\n\$\$;/.exec(sql)?.[0] ?? '';
+    expect(record).toContain('security definer');
+    expect(record).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    expect(record).toContain("v_band is distinct from 'adult' or v_deleted is not null");
+    expect(record).toContain("errcode = 'check_violation', constraint = 'photo_checks_daily_limit'");
+    expect(record).toContain('v_user uuid := auth.uid();');
+    expect(sql).toMatch(/when 'photo_checks_per_day' then 20 /);
+    // Clients read their own rows and write none.
+    expect(sql).toContain('grant select on table public.photo_checks to authenticated;');
+    expect(sql).not.toMatch(/grant (?:insert|update|delete)[^;]*on table public\.photo_checks/);
+    expect(sql).toContain('create policy "photo_checks: read own" on public.photo_checks for select to authenticated using (user_id = (select auth.uid()));');
+    // The categories the function may flag are the table's.
+    expect(listAfter(/categories text\[\] not null default '\{\}' check \(categories <@ array\[/)).toEqual(['sexual', 'violence', 'hate', 'child', 'people', 'uncertain']);
+    // The last submit_game checks each checked picture's owner and approval.
+    const submit = [...sql.matchAll(/create or replace function public\.submit_game\(p_game jsonb\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(submit).toContain("if split_part(v_path, '/', 2) <> v_user::text then");
+    expect(submit).toContain("c.user_id = v_user and c.key = v_path and c.verdict = 'approved'");
+    expect(submit).toContain(`errcode = 'check_violation', constraint = '${SUBMIT_LIMIT_CONSTRAINT}'`);
+    const last = [...sql.matchAll(/create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(last).toContain('delete from public.photo_checks where user_id = v_user;');
   });
 });

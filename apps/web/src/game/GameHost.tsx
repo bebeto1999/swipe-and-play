@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, type GameMessage, type Mode } from '@sap/engine/bridge';
-import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isThirdPartySource, photoPathsOf, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
+import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isThirdPartySource, ownPicturePathsOf, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { loadDevicePhotos, type PhotoLoader } from '../create/photoRefs';
 import { GAMES_ORIGIN } from './origin';
 
@@ -268,8 +268,10 @@ export function GameHost(props: GameHostProps) {
   const heardRef = useRef(false);
 
   // Step 36: the pictures the inline game names (`photo:` paths): those given, then those read from the
-  // device (null: not on this device). The game waits until each one is known.
-  const wanted = useMemo(() => (props.game ? photoPathsOf(props.game.assets) : []), [props.game]);
+  // device (null: not on this device). The game waits until each one is known. Step 37: a checked picture
+  // (`photos/...` key) too: this device's copy goes with the game; without one the frame loads it from the
+  // media bucket.
+  const wanted = useMemo(() => (props.game ? ownPicturePathsOf(props.game.assets) : []), [props.game]);
   const [read, setRead] = useState<Readonly<Record<string, string | null>>>({});
   const given = props.photos;
   const missing = wanted.filter((path) => !(given && Object.hasOwn(given, path)) && !Object.hasOwn(read, path));

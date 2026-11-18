@@ -29,3 +29,9 @@ dist-types/
 
 # OAuth client secrets downloaded from a provider console (never commit)
 *secret*.json
+
+# Private scratch folders of build steps (deleted before each commit)
+.tmp-step*/
+
+# Wrangler's local state and build scratch (step 37: apps/api deploys the web project)
+.wrangler/

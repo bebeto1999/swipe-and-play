@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { INPUT_LABELS, MOOD_LABELS, isPhotoPath, photoPath, photoPathsOf, type MoodId } from '@sap/shared';
+import { INPUT_LABELS, MOOD_LABELS, isPhotoPath, ownPicturePathsOf, photoPath, photoPathsOf, type MoodId } from '@sap/shared';
 import {
   addLevel,
   draftLength,
@@ -25,8 +25,9 @@ import { mediaCrossOrigin, mediaUrl } from '../media/media';
 import { GUEST_CREATOR, creatorName, hasDevicePhotos, type Creation, type CreationsStore } from './creations';
 import { lookLabel, slotLooks } from './library';
 import { CameraIcon } from './photoIcons';
+import type { PhotoCheck } from './photoCheck';
 import { PHOTO_COPY, type PhotoAccess } from './photoRules';
-import { appPhotos, type PhotoRecord, type PhotoStore } from './photos';
+import { appPhotos, pictureRef, type PhotoRecord, type PhotoStore } from './photos';
 import type { PublishedInfo } from './route';
 
 // Step 36: the photo tool and its cut-out code load only when a creator opens it.
@@ -144,9 +145,11 @@ export interface EditorProps {
   photoStore?: PhotoStore;
   /** Step 36, dev and design-lint builds (`&photo=seed`): opens the photo tool on a drawn picture. */
   seedPhoto?: boolean;
+  /** Step 37: the check before a picture can be shared (`photoCheck.ts`); none keeps pictures on this device. */
+  photoCheck?: PhotoCheck | null;
 }
 
-export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound, photoAccess = 'guest', photoStore: photoStoreProp, seedPhoto = false }: EditorProps) {
+export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound, photoAccess = 'guest', photoStore: photoStoreProp, seedPhoto = false, photoCheck = null }: EditorProps) {
   const [draft, setDraft] = useState<Game>(() => withDerivedLength(manifest, asDraft(creation.draft, manifest)));
   const latest = useRef(draft);
   latest.current = draft;
@@ -160,7 +163,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   const [photoData, setPhotoData] = useState<Readonly<Record<string, string>>>({});
   const [slotPhotos, setSlotPhotos] = useState<Readonly<Record<string, string>>>({});
   // Read only when there can be any: the creator may use pictures, or the draft names one.
-  const [draftPhotos] = useState(() => photoPathsOf(creation.draft.assets).length > 0);
+  const [draftPhotos] = useState(() => ownPicturePathsOf(creation.draft.assets).length > 0);
   const needsPhotos = allowed || draftPhotos;
   const [photosLoaded, setPhotosLoaded] = useState(!needsPhotos);
   const [photoSlot, setPhotoSlot] = useState<string | null>(() => (seedPhoto && allowed ? (manifest.assetSlots.find((s) => s.kind === 'image')?.id ?? null) : null));
@@ -170,10 +173,11 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
     photoStore.ofCreation(creation.id).then(
       (records) => {
         if (!live) return;
-        const named = new Set(photoPathsOf(latest.current.assets));
+        const named = new Set(ownPicturePathsOf(latest.current.assets));
         const bySlot: Record<string, string> = {};
-        for (const record of records) if (!bySlot[record.slot] || named.has(photoPath(record.id))) bySlot[record.slot] = photoPath(record.id);
-        setPhotoData(Object.fromEntries(records.map((record) => [photoPath(record.id), record.data])));
+        for (const record of records) if (!bySlot[record.slot] || named.has(pictureRef(record))) bySlot[record.slot] = pictureRef(record);
+        // Step 37: a checked picture is named by its key; its copy here plays it under both names.
+        setPhotoData(Object.fromEntries(records.flatMap((record) => [[photoPath(record.id), record.data], ...(record.key ? [[record.key, record.data]] : [])])));
         setSlotPhotos(bySlot);
         setPhotosLoaded(true);
       },
@@ -184,6 +188,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
     };
   }, [photoStore, creation.id, needsPhotos]);
   // A picture the draft names but the device no longer has: said next to its field, and nothing plays it.
+  // Pictures this draft names that were not checked (local `photo:` paths): they keep the game on this device.
   const named = photoPathsOf(draft.assets);
   const lostPhotos = photosLoaded ? manifest.assetSlots.filter((slot) => isPhotoPath(draft.assets[slot.id]) && !Object.hasOwn(photoData, draft.assets[slot.id] ?? '')) : [];
   const ok = checked.ok && lostPhotos.length === 0 && (photosLoaded || named.length === 0);
@@ -223,17 +228,21 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
       window.removeEventListener('pagehide', save);
       save();
       // Step 36: the pictures this draft (or its published copy) no longer names go from the device.
-      const kept = [...photoPathsOf(latest.current.assets), ...photoPathsOf(store.get(creation.id)?.published?.assets)];
+      const kept = [...ownPicturePathsOf(latest.current.assets), ...ownPicturePathsOf(store.get(creation.id)?.published?.assets)];
       void photoStore.prune(creation.id, kept).catch(() => undefined);
     };
   }, [store, creation.id, photoStore]);
 
-  /** Step 36: the photo tool's picture, kept on the device, then placed in its slot. */
+  /**
+   * Step 36: the photo tool's picture, kept on the device, then placed in its slot. Step 37: a checked
+   * picture is placed by its bucket key (the game can then be shared); one the check could not reach by its
+   * local `photo:` path (this device only).
+   */
   const placePhoto = (record: PhotoRecord) => {
     void photoStore.put(record).then((saved) => {
       if (!saved) return;
-      const path = photoPath(record.id);
-      setPhotoData((was) => ({ ...was, [path]: record.data }));
+      const path = pictureRef(record);
+      setPhotoData((was) => ({ ...was, [photoPath(record.id)]: record.data, [path]: record.data }));
       setSlotPhotos((was) => ({ ...was, [record.slot]: path }));
       change({ ...latest.current, assets: { ...latest.current.assets, [record.slot]: path } });
       setPhotoSlot(null);
@@ -403,20 +412,20 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
           </div>
         </div>
       </section>
-      {photoSlot && allowed ? <PhotoTool manifest={manifest} slotId={photoSlot} creation={creation.id} seed={seedPhoto} onUse={placePhoto} onCancel={() => setPhotoSlot(null)} /> : null}
+      {photoSlot && allowed ? <PhotoTool manifest={manifest} slotId={photoSlot} creation={creation.id} seed={seedPhoto} check={photoCheck} onUse={placePhoto} onCancel={() => setPhotoSlot(null)} /> : null}
     </div>
   );
 }
 
 /** Step 36: the photo tool for one picture slot (its own lazy chunk; nothing shows while it loads). */
-function PhotoTool({ manifest, slotId, creation, seed, onUse, onCancel }: { manifest: TemplateManifest; slotId: string; creation: string; seed: boolean; onUse: (record: PhotoRecord) => void; onCancel: () => void }) {
+function PhotoTool({ manifest, slotId, creation, seed, check, onUse, onCancel }: { manifest: TemplateManifest; slotId: string; creation: string; seed: boolean; check: PhotoCheck | null; onUse: (record: PhotoRecord) => void; onCancel: () => void }) {
   const slot = manifest.assetSlots.find((s) => s.id === slotId && s.kind === 'image');
   if (!slot) return null;
   // A slot without a size in its manifest is framed square.
   const size = slot.size ?? { w: 256, h: 256 };
   return (
     <Suspense fallback={null}>
-      <PhotoSheet slot={{ id: slot.id, label: slot.label, size }} creation={creation} seed={seed} onUse={onUse} onCancel={onCancel} />
+      <PhotoSheet slot={{ id: slot.id, label: slot.label, size }} creation={creation} seed={seed} check={check} onUse={onUse} onCancel={onCancel} />
     </Suspense>
   );
 }

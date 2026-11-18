@@ -25,8 +25,8 @@ export const SUBMIT_REFUSALS = {
   owner: 'This game was sent from another account, so it can’t be sent from here.',
   removed: 'This game was taken down by the review, so it can’t be sent again.',
   shape: 'The server could not take this game',
-  /** Step 36: a game with the creator's own picture is never sent until step 37 checks pictures. */
-  photo: 'A game with your own picture stays on this device until pictures can be checked.',
+  /** Step 36: a game with a picture from the device (`photo:`) is never sent; step 37: a CHECKED picture (its bucket key) is. */
+  photo: 'A game with a picture that wasn’t checked stays on this device.',
 } as const;
 
 /** A submitted game as `my_games()` lists it. */

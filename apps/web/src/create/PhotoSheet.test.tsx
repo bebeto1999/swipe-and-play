@@ -149,3 +149,78 @@ describe('the photo tool (step 36)', () => {
     window.removeEventListener('keydown', keys);
   });
 });
+
+describe('the check before a picture can be shared (step 37)', () => {
+  const KEY = `photos/0f8c2d3e-1a2b-4c5d-8e9f-0123456789ab/${'a'.repeat(64)}.png`;
+
+  async function framedAndTicked(check: NonNullable<Parameters<typeof PhotoSheet>[0]['check']>) {
+    const utils = sheet({ check });
+    await pick(screen.getByTestId('photo-file'));
+    fireEvent.click(screen.getByTestId('photo-consent'));
+    return utils;
+  }
+
+  it('approved: checked after the consent box, then placed with its bucket key', async () => {
+    const check = vi.fn(async () => ({ verdict: 'approved' as const, key: KEY }));
+    const { onUse } = await framedAndTicked(check);
+    await act(async () => void fireEvent.click(screen.getByTestId('photo-use')));
+    expect(check).toHaveBeenCalledWith({ type: 'image/png', data: PNG });
+    expect(onUse).toHaveBeenCalledTimes(1);
+    expect(onUse.mock.calls[0]?.[0]).toMatchObject({ id: 'p-testtest01', key: KEY, data: PNG });
+  });
+
+  it('nothing is checked before the box is ticked', async () => {
+    const check = vi.fn(async () => ({ verdict: 'approved' as const, key: KEY }));
+    sheet({ check });
+    await pick(screen.getByTestId('photo-file'));
+    await act(async () => void fireEvent.click(screen.getByTestId('photo-use')));
+    expect(check).not.toHaveBeenCalled();
+  });
+
+  it('says it is checking, holds Use this picture meanwhile, and a second tap sends nothing', async () => {
+    let answer: (value: { verdict: 'approved'; key: string }) => void = () => undefined;
+    const check = vi.fn(() => new Promise<{ verdict: 'approved'; key: string }>((resolve) => (answer = resolve)));
+    const { onUse } = await framedAndTicked(check);
+    await act(async () => void fireEvent.click(screen.getByTestId('photo-use')));
+    expect(screen.getByTestId('photo-check').textContent).toBe(PHOTO_COPY.checking);
+    expect(screen.getByTestId('photo-check').getAttribute('role')).toBe('status');
+    expect(screen.getByTestId('photo-use').getAttribute('aria-disabled')).toBe('true');
+    await act(async () => void fireEvent.click(screen.getByTestId('photo-use')));
+    expect(check).toHaveBeenCalledTimes(1);
+    await act(async () => answer({ verdict: 'approved', key: KEY }));
+    expect(onUse).toHaveBeenCalledTimes(1);
+  });
+
+  it('refused: one calm line, never the reason; nothing placed; another picture clears it', async () => {
+    const check = vi.fn(async () => ({ verdict: 'refused' as const }));
+    const { onUse } = await framedAndTicked(check);
+    await act(async () => void fireEvent.click(screen.getByTestId('photo-use')));
+    const line = screen.getByTestId('photo-check');
+    expect(line.textContent).toBe('This picture can’t be used in shared games. Try another, or use the library art.');
+    expect(line.getAttribute('data-state')).toBe('refused');
+    expect(line.getAttribute('role')).toBe('status');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(onUse).not.toHaveBeenCalled();
+    expect(screen.getByTestId('photo-sheet')).toBeTruthy();
+    await pick(screen.getByTestId('photo-file'));
+    expect(screen.queryByTestId('photo-check')).toBeNull();
+  });
+
+  it('unavailable (offline, a failure, the limit): placed on this device only, as before', async () => {
+    const check = vi.fn(async () => ({ verdict: 'unavailable' as const, why: 'offline' }));
+    const { onUse } = await framedAndTicked(check);
+    await act(async () => void fireEvent.click(screen.getByTestId('photo-use')));
+    expect(onUse).toHaveBeenCalledTimes(1);
+    expect(onUse.mock.calls[0]?.[0]).not.toHaveProperty('key');
+  });
+
+  it('a sheet closed while the check runs places nothing', async () => {
+    let answer: (value: { verdict: 'approved'; key: string }) => void = () => undefined;
+    const check = vi.fn(() => new Promise<{ verdict: 'approved'; key: string }>((resolve) => (answer = resolve)));
+    const { onUse, unmount } = await framedAndTicked(check);
+    await act(async () => void fireEvent.click(screen.getByTestId('photo-use')));
+    unmount();
+    await act(async () => answer({ verdict: 'approved', key: KEY }));
+    expect(onUse).not.toHaveBeenCalled();
+  });
+});

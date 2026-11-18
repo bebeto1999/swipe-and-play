@@ -27,7 +27,7 @@ describe('the consent gate before a picture is placed', () => {
     expect(consentGate({ picture: true, consent: false })).toEqual({ ok: false, say: PHOTO_COPY.tickFirst });
     expect(consentGate({ picture: true, consent: true })).toEqual({ ok: true });
     expect(PHOTO_COPY.consent).toBe('This is me, my pet or my stuff, or I have permission from the people in it.');
-    expect(PHOTO_COPY.checked).toBe('Pictures are checked before a game can be shared.');
+    expect(PHOTO_COPY.checked).toBe('Use this picture sends it for a safety check. A picture that passes is kept online so your game can be shared.');
   });
 });
 

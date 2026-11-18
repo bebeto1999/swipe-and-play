@@ -210,7 +210,7 @@ describe('the creator rules', () => {
     const withPhoto = { ...game, assets: { ...game.assets, runner: 'photo:p-abcdefghij', ground: 'photo:p-0123456789' } };
     // Without the option (the server's rule, the app's sync): refused like any other non-library path.
     expect(issuesOf(runner, withPhoto).map((i) => i.path)).toEqual(['assets.runner', 'assets.ground']);
-    expect(issuesOf(runner, withPhoto)[0]?.message).toMatch(/plays only on this device/);
+    expect(issuesOf(runner, withPhoto)[0]?.message).toMatch(/for a creator who may use pictures/);
     // An allowed creator in the editor, or the frame with the pictures handed over: fine.
     expect(validateCreatorGame(runner, withPhoto, { photos: true }).ok).toBe(true);
     // A sound slot never takes a picture; a malformed photo id is not a photo path at all.
@@ -218,6 +218,19 @@ describe('the creator rules', () => {
     expect(creatorGameIssues(runner, { ...game, assets: { ...game.assets, runner: 'photo:../../x' } } as Game, { photos: true }).map((i) => i.path)).toEqual(['assets.runner']);
     // The plain words for a creator who may not use pictures (a teen's draft): the library's.
     expect(fieldIssues(runner, issuesOf(runner, withPhoto))['assets.runner']).toEqual(['Pick one of the library’s pictures for “Runner”.']);
+  });
+
+  it('step 37: take a checked picture’s key (photos/<user>/<sha256>.<ext>) under the same rule, and count it among the pictures', () => {
+    const game = starter(runner);
+    const key = `photos/0f8c2d3e-1a2b-4c5d-8e9f-0123456789ab/${'b'.repeat(64)}.webp`;
+    const checked = { ...game, assets: { ...game.assets, runner: key, ground: 'photo:p-0123456789' } };
+    expect(validateCreatorGame(runner, checked, { photos: true }).ok).toBe(true);
+    expect(issuesOf(runner, checked).map((i) => i.path)).toEqual(['assets.runner', 'assets.ground']);
+    expect(creatorGameIssues(runner, { ...game, assets: { ...game.assets, crash: key } } as Game, { photos: true }).map((i) => i.path)).toEqual(['assets.crash']);
+    // Not a key: an absolute bucket URL, a leading slash, an upper-case hash.
+    for (const bad of [`https://pub-x.r2.dev/${key}`, `/${key}`, key.replace('bbbb', 'BBBB')]) {
+      expect(creatorGameIssues(runner, { ...game, assets: { ...game.assets, runner: bad } } as Game, { photos: true }).map((i) => i.path), bad).toEqual(['assets.runner']);
+    }
   });
 });
 
