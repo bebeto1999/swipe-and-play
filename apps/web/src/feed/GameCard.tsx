@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
 import { clipSources, moodLabel, type ClipSource } from '@sap/shared';
 import { absoluteGameUrl, previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
@@ -7,14 +7,22 @@ import { createScoreReporter } from '../events/score';
 import type { Tracker } from '../events/track';
 import { GameHost, type GameHostError, type GameHostHandle, type GameHostState, type GameOverResult, type HostMode } from '../game/GameHost';
 import { perf as appPerf, type ExitReason, type Perf, type PreviewKind } from '../perf/perf';
-import { ChevronIcon, FlagIcon, HeartIcon, SaveIcon, ShareIcon } from './icons';
+import { ActionRail } from '../social/ActionRail';
+import { appReactions, type ReactionsStore } from '../social/reactions';
+import type { ShareEnv } from '../social/share';
+import { ChevronIcon } from './icons';
+
+/** The rail's actions (moved to `social/ActionRail.tsx` in step 29; still exported here). */
+export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
 
 /**
  * GameCard: one game, one screen (the feed's unit, TikTok's one-item-per-screen). The game runs
  * full-bleed behind the card's chrome through GameHost: in preview on entry, in play after the one
  * Play action. The chrome is a tilted paper panel (title, byline, tags, length), one pink Play pill
- * at the bottom (thumb-reachable) and a rail of side-action stickers (placeholders until steps 29
- * and 32: focusable, labelled, `aria-disabled`). While playing the chrome fades out of the way and
+ * at the bottom (thumb-reachable) and a rail of side-action stickers (step 29: Like and Save toggles,
+ * Share; Report a focusable `aria-disabled` placeholder until step 32; `social/ActionRail.tsx`). The
+ * standalone card (the grid's and the Saved screen's player) has the same rail, so every way to a
+ * game offers the same actions. While playing the chrome fades out of the way and
  * is `inert`; when the game ends the result comes back as a paper sticker with Play again and Next.
  *
  * The preview (step 12) is the card's background before the game runs. The poster (`preview.poster`)
@@ -234,6 +242,10 @@ export interface GameCardProps {
    * the card leaves the DOM closes as `back` (not `swipe`); one stopped by the handle keeps `handle`.
    */
   onBack?: () => void;
+  /** Where the rail's likes and saves are kept (step 29); the app's store by default (tests pass their own). */
+  reactions?: ReactionsStore;
+  /** The browser's share and copy abilities for the rail's Share (step 29); the page's own by default (tests). */
+  share?: ShareEnv;
   className?: string;
 }
 
@@ -241,20 +253,6 @@ export const LENGTH_LABEL: Record<CatalogEntry['length'], string> = {
   short: 'Short game',
   medium: 'Medium game',
 };
-
-export interface SideAction {
-  id: 'like' | 'save' | 'share' | 'report';
-  label: string;
-  Icon: ComponentType;
-}
-
-/** The rail, in order. Like and save come in step 29, share and report in step 32. */
-export const SIDE_ACTIONS: readonly SideAction[] = [
-  { id: 'like', label: 'Like', Icon: HeartIcon },
-  { id: 'save', label: 'Save', Icon: SaveIcon },
-  { id: 'share', label: 'Share', Icon: ShareIcon },
-  { id: 'report', label: 'Report', Icon: FlagIcon },
-];
 
 const midRun = (mode: Mode, state: GameHostState) => mode === 'play' && (state === 'playing' || state === 'paused');
 
@@ -287,8 +285,9 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
+  const reactions = reactionsProp ?? appReactions();
   const titleId = useId();
   const soonId = useId();
   const host = useRef<GameHostHandle>(null);
@@ -837,16 +836,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           )}
         </div>
 
-        <ul className="card__rail" aria-label="Actions">
-          {SIDE_ACTIONS.map(({ id, label, Icon }) => (
-            <li key={id}>
-              <button type="button" className="rail__btn" aria-disabled="true" aria-describedby={soonId} data-action={id}>
-                <Icon />
-                <span>{label}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} />
         <p className="visually-hidden" id={soonId}>
           Coming soon
         </p>

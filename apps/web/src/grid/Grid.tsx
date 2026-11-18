@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { EventDataMap } from '@sap/shared';
-import { loadCatalogIndex, previewUrl, type CatalogEntry } from '../catalog/catalog';
+import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { createSeenGames } from '../events/visits';
-import { GameCard } from '../feed/GameCard';
-import { ChevronIcon } from '../feed/icons';
-import { GAME_PARAM, applyPlan, feedOrderData, trackFeedOrder, type FeedPlan } from '../feed/session';
+import { applyPlan, feedOrderData, trackFeedOrder, type FeedPlan } from '../feed/session';
 import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
+import type { ReactionsStore } from '../social/reactions';
+import { GamePlayer } from './GamePlayer';
+import { GameTile, tileHref } from './GameTile';
+import { useOpenGame } from './openGame';
 
 /**
  * Grid (step 18): the control arm of the swipe-versus-grid test, a portal-style home (Poki,
@@ -48,13 +50,15 @@ export interface GridProps {
   paused?: boolean;
   /** Where the grid's signals are tracked; the app's pipeline by default (tests). */
   events?: Tracker;
+  /** Where the open game's likes and saves are kept (step 29); the app's store by default (tests). */
+  reactions?: ReactionsStore;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
 
 const found = (games: CatalogEntry[]): Lookup => (games.length ? { status: 'found', games } : { status: 'empty' });
 
-export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events }: GridProps) {
+export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions }: GridProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   const listed = lookup.status === 'found' ? lookup.games : null;
   const arranged = useMemo(() => (listed ? (order ? { games: applyPlan(listed, order), feedOrder: feedOrderData(listed, order) } : { games: listed }) : null), [listed, order]);
@@ -90,7 +94,7 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
     );
   }
   if (!arranged) return null;
-  return <GridList games={arranged.games} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} />;
+  return <GridList games={arranged.games} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} />;
 }
 
 export interface GridListProps {
@@ -103,35 +107,19 @@ export interface GridListProps {
   perf?: Perf;
   paused?: boolean;
   events?: Tracker;
-}
-
-const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-
-/** The link a tile stands for: this page with `?g=<id>` (a new tab opens the grid with that game first). */
-function tileHref(id: string): string {
-  const url = new URL(window.location.href);
-  url.searchParams.set(GAME_PARAM, id);
-  return `${url.pathname}${url.search}`;
+  reactions?: ReactionsStore;
 }
 
 /** The grid over a loaded, ordered list, and the player over it when a tile is open. */
-export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp }: GridListProps) {
+export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions }: GridListProps) {
   const events = eventsProp ?? appEvents();
   const titleId = useId();
   const scroller = useRef<HTMLElement>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  // The open game: a history entry, focus to its Play and back to its tile (openGame.ts, shared with the Saved screen).
+  const { openId, open: openTile, back } = useOpenGame(GRID_GAME_STATE, '[data-testid="grid-player"] .card__play');
   const open = openId === null ? null : (games.find((game) => game.id === openId) ?? null);
-  const openRef = useRef(false);
-  openRef.current = open !== null;
-  // The open game is a history entry of ours: Back pops it; the popstate that follows is ours to ignore.
-  const pushed = useRef(false);
-  const ignorePop = useRef(false);
-  // The tile that opened the game gets focus back when the grid returns.
-  const opener = useRef<HTMLElement | null>(null);
-  const focusWanted = useRef<'play' | 'tile' | null>(null);
   const seen = useMemo(() => createSeenGames({ since: events.startedAt }), [events]);
   const impressed = useRef(new Set<string>());
-  const [posterFailed, setPosterFailed] = useState<ReadonlySet<string>>(() => new Set());
 
   // An event about a catalog game gets its template from here.
   useEffect(() => {
@@ -176,55 +164,6 @@ export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = 
     return () => observer.disconnect();
   }, [games, events, seen]);
 
-  const openTile = (entry: CatalogEntry, tile: HTMLElement) => {
-    opener.current = tile;
-    focusWanted.current = 'play';
-    setOpenId(entry.id);
-    try {
-      const state: unknown = window.history.state;
-      window.history.pushState({ ...(state && typeof state === 'object' ? state : {}), [GRID_GAME_STATE]: entry.id }, '');
-      pushed.current = true;
-    } catch {
-      pushed.current = false;
-    }
-  };
-
-  /** Back to the grid: the player closes (its card closes an open run as `back`) and our history entry goes. */
-  const back = useCallback(() => {
-    if (!openRef.current) return;
-    focusWanted.current = 'tile';
-    setOpenId(null);
-    if (pushed.current) {
-      pushed.current = false;
-      ignorePop.current = true;
-      window.history.back();
-    }
-  }, []);
-
-  // The browser's Back (or a phone's back gesture) while a game is open closes it.
-  useEffect(() => {
-    const onPop = () => {
-      if (ignorePop.current) {
-        ignorePop.current = false;
-        return;
-      }
-      if (!openRef.current) return;
-      pushed.current = false;
-      focusWanted.current = 'tile';
-      setOpenId(null);
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-
-  // Focus follows: the card's Play when a game opens, the tile it came from when the grid returns.
-  useEffect(() => {
-    const wanted = focusWanted.current;
-    focusWanted.current = null;
-    if (wanted === 'play') document.querySelector<HTMLElement>('[data-testid="grid-player"] .card__play')?.focus({ preventScroll: true });
-    else if (wanted === 'tile') opener.current?.focus({ preventScroll: true });
-  }, [openId]);
-
   return (
     <div className="grid-home" data-testid="grid-home" data-open={open ? 'true' : undefined}>
       <section ref={scroller} className={open ? 'grid grid--behind' : 'grid'} aria-labelledby={titleId} data-testid="grid" inert={open !== null}>
@@ -235,44 +174,14 @@ export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = 
           <p className="grid__line">{games.length === 1 ? 'One game.' : `${games.length} games.`} Tap one to play it.</p>
         </div>
         <ol className="grid__list" role="list" aria-label="Games">
-          {games.map((entry, i) => {
-            const poster = posterFailed.has(entry.id) ? undefined : previewUrl(entry, entry.preview?.poster);
-            return (
-              <li key={entry.id} className="grid__item" data-index={i} data-game={entry.id}>
-                <a
-                  className="tile"
-                  href={tileHref(entry.id)}
-                  data-testid="tile"
-                  onClick={(event) => {
-                    if (!isPlainClick(event)) return; // a new tab or window opens the link itself
-                    event.preventDefault();
-                    openTile(entry, event.currentTarget);
-                  }}
-                >
-                  {poster ? (
-                    <img className="tile__poster" src={poster} alt="" decoding="async" loading={i < 6 ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed((failed) => new Set(failed).add(entry.id))} />
-                  ) : (
-                    <span className="tile__poster tile__poster--none" aria-hidden="true" />
-                  )}
-                  <span className="tile__title">{entry.title}</span>
-                  <span className="tile__by">by {entry.creator}</span>
-                </a>
-              </li>
-            );
-          })}
+          {games.map((entry, i) => (
+            <li key={entry.id} className="grid__item" data-index={i} data-game={entry.id}>
+              <GameTile entry={entry} href={tileHref(entry.id)} eager={i < 6} onOpen={(game, tile) => openTile(game.id, tile)} />
+            </li>
+          ))}
         </ol>
       </section>
-      {open ? (
-        <section className="grid-player" data-testid="grid-player" aria-label={open.title}>
-          <nav className="grid-player__bar" aria-label="Game">
-            <button type="button" className="btn btn--ghost grid-player__back" onClick={back}>
-              <ChevronIcon width={20} height={20} />
-              {BACK_TO_GRID}
-            </button>
-          </nav>
-          <GameCard key={open.id} entry={open} active perf={perf} events={events} debug={debug} gamesOrigin={gamesOrigin} paused={paused} onBack={back} className="grid-player__card" />
-        </section>
-      ) : null}
+      {open ? <GamePlayer entry={open} backLabel={BACK_TO_GRID} onBack={back} perf={perf} events={events} reactions={reactions} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
     </div>
   );
 }

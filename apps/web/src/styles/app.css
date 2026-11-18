@@ -1,5 +1,5 @@
 /* Hallmark · shape: app screen · genre: playful · theme: Sticker (by request)
- * nav: top bar, the wordmark on the left (a link to the welcome: the About entry), a compact ghost Sign in on the right on the feed (a lime tag stuck across the bar's lower edge under it when the app is ready offline) · first screen: the welcome on first open, one tilted paper sticker on the sheet: the tagline as the head (Swipe. / Play. / No more choosing.), one line on what this is, the pink Play as guest pill across the sticker and a ghost Sign in beneath; no art, no figures, no quotes · signature: the feed, a vertical snap scroller of full-screen game cards, one per screen, the browser's own scroll: the game runs full-bleed behind a tilted white sticker (title, byline, lime tags) and one pink Play pill at the bottom; a rail of white side-action stickers on the right · states: welcome (first open, `?welcome=1`, the wordmark); mood and session (step 20: once after Play as guest, `?taste=1`: a paper sticker tilted the other way with the question, level beneath it six mood chips, a square-edged select, the pink Start playing and a Skip text link); the Sign in sheet (a paper sticker over the ink scrim: accounts arrive soon, what one will keep, what a guest leaves on the device, a ghost Back); card loading / preview / playing (chrome fades, lime score) / over (result sticker, Next pages on) / error; the closing card after the last game (a paper sticker, ghost pill back to the first); catalog loading / unreadable; offline-ready; host demo (dev route); the grid (step 18, the swipe-versus-grid test's other home: tilted paper tiles of posters, a tile opens the feed's card under a Back to the grid bar); results (`/?results=1`, a plain tool page) · sticker: sheet
+ * nav: top bar, the wordmark on the left (a link to the welcome: the About entry), a compact ghost Saved entry (the bookmark, its word from 30rem; ink-filled on the Saved screen) and a ghost Sign in on the right on the feed, the grid and Saved (a lime tag stuck across the bar's lower edge under it when the app is ready offline) · first screen: the welcome on first open, one tilted paper sticker on the sheet: the tagline as the head (Swipe. / Play. / No more choosing.), one line on what this is, the pink Play as guest pill across the sticker and a ghost Sign in beneath; no art, no figures, no quotes · signature: the feed, a vertical snap scroller of full-screen game cards, one per screen, the browser's own scroll: the game runs full-bleed behind a tilted white sticker (title, byline, lime tags) and one pink Play pill at the bottom; a rail of white side-action stickers on the right · states: welcome (first open, `?welcome=1`, the wordmark); mood and session (step 20: once after Play as guest, `?taste=1`: a paper sticker tilted the other way with the question, level beneath it six mood chips, a square-edged select, the pink Start playing and a Skip text link); the Sign in sheet (a paper sticker over the ink scrim: accounts arrive soon, what one will keep, what a guest leaves on the device, a ghost Back); card loading / preview / playing (chrome fades, lime score) / over (result sticker, Next pages on) / error; the closing card after the last game (a paper sticker, ghost pill back to the first); catalog loading / unreadable; offline-ready; host demo (dev route); the grid (step 18, the swipe-versus-grid test's other home: tilted paper tiles of posters, a tile opens the feed's card under a Back to the grid bar); saved (step 29, `/?saved=1` and the top bar: the grid's bar with a ghost way back, the head Saved games, two filter chips Saved and Liked, the grid's poster tiles newest first or a tilted paper sticker saying how to save; a tile opens the feed's card under a Back to Saved bar); the card's rail (step 29: Like and Save toggles ink-filled when pressed with a one-beat icon pop, Share, Report a placeholder; a white Link copied note at the top of the card); results (`/?results=1`, a plain tool page) · sticker: sheet
  * axes: light/display-heavy/chromatic-magenta · posture: full-palette · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: V, the chrome must read over any game canvas: every piece of type sits on its own white sticker, never on the picture, and the pink pill keeps its white ring; on the welcome the risk is a bare page, answered by the feed card's own build (a tilted sticker carrying the head, the pink pill level across beneath it), not by added art */
 /* Hallmark · dismissed 23 · the one pink fill is the screen's single action, Sticker's full-palette posture: on the feed the Play pill (the width of a phone and 52px tall, capped at phone width on wider screens; only the active card is in the fold, the others are inert, off-screen snap stops), on the welcome Play as guest (the sticker's width, 52px), on the mood-and-session screen Start playing (the same); all under 8% of any viewport; lime is the tag colour on small pills */
@@ -10,6 +10,7 @@
 @import url("./welcome.css");
 @import url("./taste.css");
 @import url("./grid.css");
+@import url("./saved.css");
 
 /* The shell: a top bar and a stage. The feed scroller fills the stage (feed.css); the dev route keeps a scrolling stage. */
 .app {
@@ -41,10 +42,21 @@
   white-space: nowrap;
 }
 
-/* The narrowest phones (320px): the wordmark a step down so Sign in stays on its row. */
-@media (max-width: 22rem) {
+/* Narrow phones (360 to 375px): the wordmark a step down so Saved and Sign in stay on its row (step 29). */
+@media (max-width: 24rem) {
   .wordmark {
     font-size: var(--text-lg);
+  }
+}
+
+/* The narrowest phones (320px): one more step, and the bar's right end closes up. */
+@media (max-width: 22rem) {
+  .wordmark {
+    font-size: var(--text-md);
+  }
+
+  .topbar__end {
+    gap: var(--space-2xs);
   }
 }
 
@@ -71,6 +83,37 @@
 
 .topbar__sign-in {
   padding: 0 var(--space-md);
+}
+
+/* The Saved entry (step 29): a compact ghost pill beside Sign in, the bookmark and its word; ink-filled
+   while the Saved screen shows (a chosen chip). On narrow phones the word steps aside (it stays the
+   link's name) so the bar keeps one row. */
+.topbar__saved {
+  gap: var(--space-2xs);
+  padding: 0 var(--space-md) 0 var(--space-sm);
+  text-decoration: none;
+}
+
+.topbar__saved[aria-current="page"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+/* Phones: the bookmark alone in a 40px round pill; the word stays the link's accessible name. */
+@media (max-width: 30rem) {
+  .topbar__saved {
+    width: 40px;
+    padding: 0;
+  }
+
+  .topbar__saved-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* The offline tag: a lime sticker stuck across the bar's lower edge under the right end, tilted, out

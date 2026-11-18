@@ -234,7 +234,9 @@ test('after the grace the host of the card that left is gone and the card is bac
   expect(exit?.exit).toMatchObject({ reason: 'swipe', swipeOutUnder5s: true, heldPast20s: false, replayed: false });
   expect(exit?.exit?.secondsPlayed).toBeGreaterThan(0);
   expect(exit?.exit?.secondsPlayed).toBeLessThan(5);
-  expect(exit?.exit?.exitSecond).toBe(Math.floor(exit?.exit?.secondsPlayed ?? -1));
+  // The whole second is floored from the raw time played (`ms`); `secondsPlayed` is rounded to tenths, so
+  // 950 to 999 ms read 1.0 there and 0 here: compare with the raw time, not the rounded one.
+  expect(exit?.exit?.exitSecond).toBe(Math.floor((exit?.ms ?? -1000) / 1000));
   expect(exit?.ms, 'the time played, pauses excluded').toBeLessThan(5000);
   expect(await samplesOf(page, 'play-exit'), 'one exit per run').toHaveLength(1);
 });

@@ -1,0 +1,268 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import { appEvents } from '../events/app';
+import type { Tracker } from '../events/track';
+import { ChevronIcon } from '../feed/icons';
+import { GamePlayer } from '../grid/GamePlayer';
+import { GameTile, gameHref } from '../grid/GameTile';
+import { useOpenGame } from '../grid/openGame';
+import { perf as appPerf, type Perf } from '../perf/perf';
+import {
+  appReactions,
+  type ReactionEntry,
+  type ReactionKind,
+  type ReactionsStore,
+} from '../social/reactions';
+import { useReactions } from '../social/useReactions';
+
+/**
+ * Saved (step 29): the player's own list, reached from the top bar's Saved entry (`/?saved=1`). The
+ * games saved on a card's rail, newest first, as the grid's poster tiles; a second filter chip shows
+ * the liked ones. A tap opens the game in the same card and GameHost as the feed (the grid's player:
+ * a bar with Back to Saved; Escape and the browser's Back go back too); the list stays behind it with
+ * its scroll. Only one game runs: the feed (or the grid) is not mounted while this screen shows. The
+ * list is the device's (`social/reactions.ts`): no network, no counts but the player's own.
+ *
+ * Nothing here is tracked beyond what the opened card tracks itself (its preview, play and rail
+ * signals): the screen is not part of the feed's order, so it logs no `impression`.
+ */
+export const SAVED_PARAM = 'saved';
+/** Dev and design-lint builds only: `/?saved=1&seed=<id>` saves that game first (the lint renders a list with a tile). */
+export const SAVED_SEED_PARAM = 'seed';
+export const SAVED_HREF = `/?${SAVED_PARAM}=1`;
+/** The top bar's entry. */
+export const SAVED_ENTRY = 'Saved';
+export const SAVED_TITLE = 'Saved games';
+export const BACK_TO_FEED = 'Back to the feed';
+export const BACK_TO_SAVED = 'Back to Saved';
+/** The history state key of a game opened from the list: the browser's Back closes it. */
+export const SAVED_GAME_STATE = 'sapSavedGame';
+
+export interface SavedFilter {
+  kind: ReactionKind;
+  label: string;
+  /** The list's accessible name. */
+  list: string;
+}
+
+/** The chips, in order: what was saved first (the screen's name), then what was liked. */
+export const SAVED_FILTERS: readonly SavedFilter[] = [
+  { kind: 'save', label: 'Saved', list: 'Saved games' },
+  { kind: 'like', label: 'Liked', list: 'Liked games' },
+];
+
+/** The empty states: how to fill the list, said once, without a button that pushes. */
+export const SAVED_EMPTY: Record<ReactionKind, { title: string; line: string }> = {
+  save: {
+    title: 'Nothing saved yet',
+    line: 'Tap Save on a game’s card and it waits here, ready to replay.',
+  },
+  like: {
+    title: 'No liked games yet',
+    line: 'Tap Like on a game’s card and it shows up here too.',
+  },
+};
+
+/** Whether the URL asks for the Saved screen. */
+export const savedWanted = (search: string): boolean =>
+  new URLSearchParams(search).get(SAVED_PARAM) === '1';
+
+/** The line under the head: how many, and the order. */
+export function savedLine(kind: ReactionKind, count: number): string {
+  const verb = kind === 'save' ? 'saved' : 'liked';
+  return count === 1 ? `One game you ${verb}.` : `${count} games you ${verb}, newest first.`;
+}
+
+/** The catalog games of a reaction list, in its order (newest first); ids no longer in the catalog are left out. */
+export function savedGames(
+  list: readonly ReactionEntry[],
+  games: readonly CatalogEntry[],
+): CatalogEntry[] {
+  const byId = new Map(games.map((game) => [game.id, game]));
+  return list
+    .map((item) => byId.get(item.game))
+    .filter((game): game is CatalogEntry => game !== undefined);
+}
+
+export interface SavedProps {
+  /** The bar's way back home ("Back to the feed" or "Back to the grid"). */
+  backLabel: string;
+  /** Leaves the screen for the guest's home. */
+  onBack: () => void;
+  /** The catalog as published (tests, or what the app loaded); loaded from `/catalog/index.json` without it. */
+  games?: CatalogEntry[];
+  reactions?: ReactionsStore;
+  events?: Tracker;
+  perf?: Perf;
+  debug?: boolean;
+  gamesOrigin?: string;
+  /** The app holds the open game still (the Sign in sheet is over it). */
+  paused?: boolean;
+  /** The chip on screen first; Saved by default. */
+  initialFilter?: ReactionKind;
+}
+
+type Lookup =
+  | { status: 'loading' }
+  | { status: 'failed'; message: string }
+  | { status: 'found'; games: CatalogEntry[] };
+
+export function Saved({ games, ...rest }: SavedProps) {
+  const [lookup, setLookup] = useState<Lookup>(() =>
+    games ? { status: 'found', games } : { status: 'loading' },
+  );
+
+  useEffect(() => {
+    if (games) {
+      setLookup({ status: 'found', games });
+      return;
+    }
+    const controller = new AbortController();
+    loadCatalogIndex(controller.signal)
+      .then((index) => setLookup({ status: 'found', games: index.games }))
+      .catch((reason: unknown) => {
+        if (controller.signal.aborted) return;
+        setLookup({
+          status: 'failed',
+          message: reason instanceof Error ? reason.message : String(reason),
+        });
+      });
+    return () => controller.abort();
+  }, [games]);
+
+  if (lookup.status === 'loading') return <p className="feed__note">Finding your games</p>;
+  if (lookup.status === 'failed') {
+    return (
+      <p className="feed__note" role="alert">
+        The catalog could not be read: {lookup.message}
+      </p>
+    );
+  }
+  return <SavedList games={lookup.games} {...rest} />;
+}
+
+export interface SavedListProps extends Omit<SavedProps, 'games'> {
+  games: CatalogEntry[];
+}
+
+/** The list over a loaded catalog, and the player over it when a tile is open. */
+export function SavedList({
+  games,
+  backLabel,
+  onBack,
+  reactions: reactionsProp,
+  events: eventsProp,
+  perf = appPerf,
+  debug = false,
+  gamesOrigin,
+  paused = false,
+  initialFilter = 'save',
+}: SavedListProps) {
+  const reactions = useReactions(reactionsProp ?? appReactions());
+  const events = eventsProp ?? appEvents();
+  const titleId = useId();
+  const firstChip = useRef<HTMLButtonElement>(null);
+  const [filter, setFilter] = useState<ReactionKind>(initialFilter);
+  const { openId, open, back } = useOpenGame(
+    SAVED_GAME_STATE,
+    '[data-testid="saved-player"] .card__play',
+  );
+  const listed = savedGames(reactions.list(filter), games);
+  // Looked up in the whole catalog: a game un-saved from its own card stays open until Back.
+  const opened = openId === null ? null : (games.find((game) => game.id === openId) ?? null);
+  const shown = SAVED_FILTERS.find((f) => f.kind === filter) ?? SAVED_FILTERS[0]!;
+  const empty = SAVED_EMPTY[filter];
+
+  // An event about a catalog game gets its template from here.
+  useEffect(() => {
+    events.knowGames(games);
+  }, [events, games]);
+
+  // The screen opens on its first chip, so the keyboard starts at the list's controls.
+  useEffect(() => {
+    firstChip.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <div className="saved-home" data-testid="saved-home" data-open={opened ? 'true' : undefined}>
+      <div
+        className={opened ? 'saved__screen saved__screen--behind' : 'saved__screen'}
+        inert={opened !== null}
+      >
+        <nav className="grid-player__bar saved__bar" aria-label={SAVED_ENTRY}>
+          <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
+            <ChevronIcon width={20} height={20} />
+            {backLabel}
+          </button>
+        </nav>
+        <section
+          className="grid saved"
+          aria-labelledby={titleId}
+          data-testid="saved"
+          data-filter={filter}
+        >
+          <div className="saved__body">
+            <div className="grid__head">
+              <h2 className="grid__title" id={titleId}>
+                {SAVED_TITLE}
+              </h2>
+              <p className="grid__line" data-testid="saved-line">
+                {listed.length
+                  ? savedLine(filter, listed.length)
+                  : 'Your games, kept on this device.'}
+              </p>
+            </div>
+            <div className="saved__filters" role="group" aria-label="Show">
+              {SAVED_FILTERS.map(({ kind, label }, i) => (
+                <button
+                  key={kind}
+                  ref={i === 0 ? firstChip : undefined}
+                  type="button"
+                  className="saved__filter"
+                  aria-pressed={filter === kind}
+                  data-filter={kind}
+                  onClick={() => setFilter(kind)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {listed.length ? (
+              <ol className="grid__list" role="list" aria-label={shown.list}>
+                {listed.map((entry, i) => (
+                  <li key={entry.id} className="grid__item" data-index={i} data-game={entry.id}>
+                    <GameTile
+                      entry={entry}
+                      href={gameHref(entry.id)}
+                      eager={i < 6}
+                      onOpen={(game, tile) => open(game.id, tile)}
+                    />
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <div className="saved__empty diecut" data-testid="saved-empty">
+                <h3 className="saved__empty-title">{empty.title}</h3>
+                <p className="saved__empty-line">{empty.line}</p>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+      {opened ? (
+        <GamePlayer
+          entry={opened}
+          backLabel={BACK_TO_SAVED}
+          onBack={back}
+          testId="saved-player"
+          perf={perf}
+          events={events}
+          reactions={reactions}
+          debug={debug}
+          gamesOrigin={gamesOrigin}
+          paused={paused}
+        />
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,65 @@
+import type { CatalogEntry } from '../catalog/catalog';
+import type { Tracker } from '../events/track';
+import { GameCard } from '../feed/GameCard';
+import { ChevronIcon } from '../feed/icons';
+import type { Perf } from '../perf/perf';
+import type { ReactionsStore } from '../social/reactions';
+
+/**
+ * A game opened from a list (step 18's grid, step 29's Saved screen): a 56px bar with the ghost way
+ * back and a chevron, then the feed's own card standalone (the same preview, Play pill, rail, result
+ * and Paused stickers, the same GameHost; Escape goes back, no Next). Styles: `styles/grid.css`
+ * (`.grid-player`).
+ */
+export interface GamePlayerProps {
+  entry: CatalogEntry;
+  /** The bar's control, "Back to the grid" or "Back to Saved". */
+  backLabel: string;
+  onBack: () => void;
+  /** The section's test id (`grid-player` on the grid). */
+  testId?: string;
+  perf?: Perf;
+  events?: Tracker;
+  reactions?: ReactionsStore;
+  debug?: boolean;
+  gamesOrigin?: string;
+  /** The app holds the game still (the Sign in sheet is over it). */
+  paused?: boolean;
+}
+
+export function GamePlayer({
+  entry,
+  backLabel,
+  onBack,
+  testId = 'grid-player',
+  perf,
+  events,
+  reactions,
+  debug,
+  gamesOrigin,
+  paused,
+}: GamePlayerProps) {
+  return (
+    <section className="grid-player" data-testid={testId} aria-label={entry.title}>
+      <nav className="grid-player__bar" aria-label="Game">
+        <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
+          <ChevronIcon width={20} height={20} />
+          {backLabel}
+        </button>
+      </nav>
+      <GameCard
+        key={entry.id}
+        entry={entry}
+        active
+        perf={perf}
+        events={events}
+        reactions={reactions}
+        debug={debug}
+        gamesOrigin={gamesOrigin}
+        paused={paused}
+        onBack={onBack}
+        className="grid-player__card"
+      />
+    </section>
+  );
+}

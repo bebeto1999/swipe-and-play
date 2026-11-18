@@ -4,10 +4,13 @@
 // tier opens four pages: `/` (a fresh browser: the welcome, step 15), `/?taste=1` (the mood-and-session screen, step 20), `/?g=<first catalog game>&order=hand&variant=swipe`
 // (a game link skips the welcome: the feed; `order=hand` keeps the catalog's hand order, step 17, so the
 // cards around the first are the same on every run; `variant=swipe` the feed arm of step 18's test) and the
-// same link with `variant=grid` (the grid arm: the tiles, in hand order, the linked game first). The results
+// same link with `variant=grid` (the grid arm: the tiles, in hand order, the linked game first), and since
+// step 29 `/?saved=1&seed=<first catalog game>&variant=swipe` (the Saved screen with one saved tile). The
+// seed works only in dev builds and the lint's own build, so the app is built here with `--mode lint` into
+// `apps/web/dist-lint` (git-ignored; production's `dist` is never a lint build). The results
 // page (`/?results=1`) is a tool page and is left out of the render tier; the static tier reads its source.
 // Env: HALLMARK_DIR (default ~/.claude/skills/hallmark), CHROME_PATH (default Playwright's Chromium),
-// LINT_DESIGN_PORT (default 4173), LINT_DESIGN_SKIP_BUILD=1 to reuse apps/web/dist.
+// LINT_DESIGN_PORT (default 4173), LINT_DESIGN_SKIP_BUILD=1 to reuse apps/web/dist-lint.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -23,6 +26,8 @@ const FIRST_GAME = JSON.parse(readFileSync(path.join(WEB, 'public', 'catalog', '
 const FEED_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&order=hand&variant=swipe`;
 const GRID_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&order=hand&variant=grid`;
 const TASTE_URL = `${URL_}?taste=1`;
+const SAVED_URL = `${URL_}?saved=1&seed=${encodeURIComponent(FIRST_GAME)}&variant=swipe`;
+const OUT_DIR = 'dist-lint';
 const HALLMARK = process.env.HALLMARK_DIR ?? path.join(homedir(), '.claude', 'skills', 'hallmark');
 const SLOPLINT = path.join(HALLMARK, 'scripts', 'sloplint.mjs');
 const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
@@ -36,8 +41,8 @@ if (!existsSync(SLOPLINT)) {
   fail(`Hallmark not found at ${HALLMARK}. Install it: npx skills add nutlope/hallmark -g --agent claude-code`);
 }
 
-if (process.env.LINT_DESIGN_SKIP_BUILD !== '1' || !existsSync(path.join(WEB, 'dist', 'index.html'))) {
-  const build = spawnSync(`${NPX} vite build`, { cwd: WEB, stdio: 'inherit', shell: true });
+if (process.env.LINT_DESIGN_SKIP_BUILD !== '1' || !existsSync(path.join(WEB, OUT_DIR, 'index.html'))) {
+  const build = spawnSync(`${NPX} vite build --mode lint --outDir ${OUT_DIR}`, { cwd: WEB, stdio: 'inherit', shell: true });
   if (build.status !== 0) fail('the web build failed');
 }
 
@@ -57,7 +62,7 @@ const full = chromium.executablePath();
 const chrome = process.env.CHROME_PATH ?? headlessShell(full) ?? full;
 if (!existsSync(chrome)) fail(`no Chromium at ${chrome}; run: npx playwright install chromium`);
 
-const preview = spawn(`${NPX} vite preview --port ${PORT} --strictPort`, {
+const preview = spawn(`${NPX} vite preview --port ${PORT} --strictPort --outDir ${OUT_DIR}`, {
   cwd: WEB,
   stdio: ['ignore', 'pipe', 'pipe'],
   shell: true,
@@ -88,7 +93,7 @@ async function waitForServer(url, ms) {
 }
 await waitForServer(URL_, 20_000);
 
-const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
 const run = spawnSync(process.execPath, args, {
   cwd: ROOT,
   encoding: 'utf8',
@@ -111,7 +116,7 @@ for (const f of report.findings ?? []) {
   console.log(`  ${f.grade} ${f.gate} ${rel(f.file)}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ''}`);
 }
 const s = report.summary ?? {};
-console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL} and ${GRID_URL}`);
+console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL} and ${SAVED_URL}`);
 if (typeof s.render === 'string' && s.render.startsWith('not run')) fail(`the render tier did not run: ${s.render}`);
 if ((s.fails ?? 0) > 0) fail('fix every FAIL before the step is marked done (design.md)');
 if ((s.reflex ?? 0) > 0) fail('fix or waive every REFLEX (a waiver line in apps/web/src/styles/app.css with a reason)');

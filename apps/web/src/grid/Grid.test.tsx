@@ -6,6 +6,7 @@ import { liftPerf } from '../events/fromPerf';
 import { DAY_MS, SEEN_KEY } from '../events/visits';
 import { applyPlan, feedOrderData, type FeedPlan } from '../feed/session';
 import { createPerf, type Perf } from '../perf/perf';
+import { createReactionsStore } from '../social/reactions';
 import { labels, named, testTracker } from '../test/events';
 import { BACK_TO_GRID, GRID_GAME_STATE, GRID_TITLE, Grid, IMPRESSION_RATIO } from './Grid';
 
@@ -251,6 +252,19 @@ describe('Grid (step 18): playing a tile', () => {
     expect(document.querySelectorAll('iframe')).toHaveLength(1);
     expect(within(player()!).getByRole('heading', { level: 2 }).textContent).toBe(ORDERED[4]!.title);
     expect(document.querySelectorAll('[data-testid="game-card"]')).toHaveLength(1);
+  });
+
+  it('the open game offers the feed’s rail (step 29: Like, Save, Share), so both arms of the test can react the same way', () => {
+    const { perf, events } = pipeline();
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    render(<Grid games={CATALOG} order={PLAN} gamesOrigin={GAMES} perf={perf} events={events} reactions={reactions} />);
+    act(() => screen.getAllByTestId('tile')[0]!.click());
+    const rail = within(screen.getByTestId('grid-player')).getByRole('list', { name: 'Actions' });
+    expect(within(rail).getAllByRole('button').map((b) => b.textContent)).toEqual(['Like', 'Save', 'Share', 'Report']);
+    for (const name of ['Like', 'Save', 'Share']) expect(within(rail).getByRole('button', { name }).hasAttribute('aria-disabled')).toBe(false);
+    act(() => within(rail).getByRole('button', { name: 'Save' }).click());
+    expect(reactions.has('save', ORDERED[0]!.id)).toBe(true);
+    expect(named(events.recent(), 'save')).toMatchObject([{ game: ORDERED[0]!.id, data: {} }]);
   });
 
   it('the app’s pause (the Sign in sheet) holds the open game still', () => {

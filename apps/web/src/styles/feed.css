@@ -414,6 +414,57 @@
   opacity: 0.75;
 }
 
+/* The icon's box (step 29): where a reaction's pop plays. */
+.rail__icon {
+  display: grid;
+  place-items: center;
+}
+
+/* Like and Save are toggles (step 29). Pressed, the icon fills in ink (the outline heart turns solid):
+   the sticker stays white, so the Play pill stays the screen's one filled control (no second fill, pink
+   or ink, beside it; Hallmark F4). The change is of shape, not of colour alone. No counts. */
+.rail__btn[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+/* A reaction turning on pops its icon once (scale only, a short beat); under reduced motion it does not move. */
+.rail__icon[data-pop="true"] {
+  animation: rail-pop var(--dur-short) var(--ease-out);
+}
+
+@keyframes rail-pop {
+  40% {
+    scale: 1.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail__icon[data-pop="true"] {
+    animation: none;
+  }
+}
+
+/* The share note (step 29): "Link copied" for a moment, a white sticker at the top of the card, clear
+   of the rail and the Play row; a polite live region that is empty (and lets touches through) at rest. */
+.card__chrome > .card__toast {
+  position: absolute;
+  top: var(--space-md);
+  left: calc(var(--space-md) + env(safe-area-inset-left, 0px));
+  right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  max-width: none;
+  pointer-events: none;
+}
+
+.card__toast .card__note {
+  max-width: 34ch;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  user-select: text;
+}
+
 /* The Play row: one pink pill the width of the card, the thumb's spot, 52px (design.md's landing size). */
 .card__actions {
   grid-area: 3 / 1 / 4 / 3;

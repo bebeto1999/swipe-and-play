@@ -1,4 +1,4 @@
-import { flag, type EventDataMap, type SapEvent, type VariantArm } from '@sap/shared';
+import { flag, type ArrivalSource, type EventDataMap, type SapEvent, type VariantArm } from '@sap/shared';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
 import { SKIP_UNDER_MS } from '../perf/perf';
 import type { Tracker } from './track';
@@ -45,6 +45,8 @@ export interface AppOpenOptions {
   newGuest: boolean;
   /** The guest's home in the swipe-versus-grid test (step 18), carried on the event when known. */
   arm?: VariantArm;
+  /** How the visitor arrived, when the link said so (step 29: `share`, a link shared from a card's rail). */
+  from?: ArrivalSource;
   storage?: KeyValueStore | null;
   now?: () => number;
 }
@@ -59,7 +61,7 @@ export function trackAppOpen(tracker: Pick<Tracker, 'track'>, options: AppOpenOp
   const last = typeof stored?.last === 'number' && Number.isFinite(stored.last) ? stored.last : null;
   const data: EventDataMap['app-open'] = options.newGuest && last === null ? { visit: 'first' } : last === null ? { visit: 'return' } : { visit: 'return', daysSince: daysBetween(last, now) };
   writeJson(storage, VISIT_KEY, { last: now });
-  return tracker.track('app-open', options.arm ? { ...data, arm: options.arm } : data);
+  return tracker.track('app-open', { ...data, ...(options.arm ? { arm: options.arm } : {}), ...(options.from ? { from: options.from } : {}) });
 }
 
 export interface SeenGames {

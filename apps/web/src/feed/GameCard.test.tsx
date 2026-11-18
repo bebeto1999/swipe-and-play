@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
+import { createReactionsStore } from '../social/reactions';
+import { named, testTracker } from '../test/events';
 import { GRACE_MS, GameCard, HANDLE_DRAG_PX, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // GameCard in jsdom: the game side is played by dispatching MessageEvents with the iframe's own
@@ -82,19 +84,35 @@ describe('GameCard: the chrome', () => {
     expect(play.hasAttribute('disabled')).toBe(false);
   });
 
-  it('has a labelled rail of side-action placeholders that stay focusable', () => {
-    const { card } = mount();
+  it('has a labelled rail: Like and Save toggles, Share, and Report a focusable placeholder (step 29)', () => {
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    const { card } = mount({ reactions });
     const rail = within(card).getByRole('list', { name: 'Actions' });
     const buttons = within(rail).getAllByRole('button');
     expect(buttons.map((b) => b.textContent)).toEqual(SIDE_ACTIONS.map((a) => a.label));
     expect(SIDE_ACTIONS.map((a) => a.label)).toEqual(['Like', 'Save', 'Share', 'Report']);
     for (const button of buttons) {
-      expect(button.getAttribute('aria-disabled')).toBe('true');
       expect(button.hasAttribute('disabled')).toBe(false); // focusable: visible focus is part of the step
       expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-      expect(button.getAttribute('aria-describedby')).toBeTruthy();
     }
-    expect(screen.getByText('Coming soon').id).toBe(buttons[0]?.getAttribute('aria-describedby'));
+    const [like, save, share, report] = buttons;
+    expect(like?.getAttribute('aria-pressed')).toBe('false');
+    expect(save?.getAttribute('aria-pressed')).toBe('false');
+    expect(share?.hasAttribute('aria-pressed'), 'Share is an action, not a toggle').toBe(false);
+    for (const real of [like, save, share]) expect(real?.hasAttribute('aria-disabled')).toBe(false);
+    expect(report?.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('Coming soon').id).toBe(report?.getAttribute('aria-describedby'));
+    expect(within(rail).queryByText(/\d/), 'no counts on the rail').toBeNull();
+  });
+
+  it('the rail keeps the card’s game: a like goes to its store and its pipeline, with the game and template (step 29)', () => {
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    const events = testTracker();
+    const { card } = mount({ reactions, events });
+    act(() => within(card).getByRole('button', { name: 'Like' }).click());
+    expect(reactions.has('like', ENTRY.id)).toBe(true);
+    expect(within(card).getByRole('button', { name: 'Like', pressed: true })).toBeDefined();
+    expect(named(events.recent(), 'like')).toMatchObject([{ game: ENTRY.id, template: ENTRY.template, data: {} }]);
   });
 
   it('mounts no game host when inactive, and keeps the chrome', () => {

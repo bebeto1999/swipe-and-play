@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVENT_ID_LENGTH, EVENT_MAX_BYTES, EVENT_NAMES, EVENT_VERSION, PLACEHOLDER_EVENT_NAMES, SESSION_ID_LENGTH, eventBytes, eventDataIssues, flag, isEventName, validateEvent, type EventDataMap, type EventName, type SapEvent } from './events';
+import { ARRIVAL_SOURCES, EVENT_ID_LENGTH, EVENT_MAX_BYTES, EVENT_NAMES, EVENT_VERSION, PLACEHOLDER_EVENT_NAMES, SESSION_ID_LENGTH, eventBytes, eventDataIssues, flag, isEventName, validateEvent, type EventDataMap, type EventName, type SapEvent } from './events';
 
 // The worst realistic case for the size budget: a guest id (a v4 UUID), a game id of 24 characters
 // (the catalog's longest is 14), a template name of 12, big numbers everywhere.
@@ -15,7 +15,7 @@ const ENVELOPE = {
 
 /** One sample of every event, each at its largest realistic size. */
 const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
-  'app-open': { visit: 'return', daysSince: 365, arm: 'swipe' },
+  'app-open': { visit: 'return', daysSince: 365, arm: 'swipe', from: 'share' },
   'welcome-play': {},
   'feed-order': { algo: 'shuffle-v1', mode: 'non-personalized', seed: 4_294_967_295, catalog: 'ffffffff', opening: 'returning', seen: 300, linked: true, taste: 255 },
   variant: { arm: 'swipe', how: 'override' },
@@ -31,7 +31,7 @@ const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
   return: { daysSince: 9999, played: true },
   like: { undo: true },
   save: { undo: true },
-  share: { via: 'native' },
+  share: { via: 'native', cancelled: true },
   challenge: { via: 'native' },
 };
 
@@ -120,6 +120,24 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], taste: 0 }))).toEqual(['data.taste: between 1 and 255']);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], taste: 256 }))).toEqual(['data.taste: between 1 and 255']);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], taste: ['aim'] } as never))).toEqual(['data.taste: a finite number']);
+  });
+
+  it('like, save and share (step 29): emitted now; an un-like or un-save is undo, a dismissed share sheet cancelled; app-open may say it came from a share', () => {
+    expect(PLACEHOLDER_EVENT_NAMES, 'only the challenge waits (step 31)').toEqual(['challenge']);
+    expect(ARRIVAL_SOURCES).toEqual(['share']);
+    expect(issuesOf(event('like', {}))).toEqual([]);
+    expect(issuesOf(event('like', { undo: true }))).toEqual([]);
+    expect(issuesOf(event('save', { undo: flag(false) }))).toEqual([]);
+    expect(issuesOf(event('save', { undo: false } as never)), 'a flag is true or absent').toEqual(['data.undo: a flag is true or absent']);
+    expect(issuesOf(event('like', { on: false } as never)), 'the off state is undo, nothing else').toEqual(['data.on: not a field of like']);
+    expect(issuesOf(event('share', { via: 'link' }))).toEqual([]);
+    expect(issuesOf(event('share', { via: 'native' }))).toEqual([]);
+    expect(issuesOf(event('share', { via: 'sheet' } as never))).toEqual(['data.via: one of native, link']);
+    expect(issuesOf(event('share', { via: 'native', cancelled: false } as never))).toEqual(['data.cancelled: a flag is true or absent']);
+    for (const name of ['like', 'save', 'share'] as const) expect(eventBytes(event(name)), `${name} at its largest`).toBeLessThanOrEqual(EVENT_MAX_BYTES - 40);
+    expect(issuesOf(event('app-open', { visit: 'first', from: 'share' }))).toEqual([]);
+    expect(issuesOf(event('app-open', { visit: 'first', from: 'email' } as never))).toEqual(['data.from: one of share']);
+    expect(eventBytes(event('app-open')), 'the largest app-open, from a share').toBeLessThanOrEqual(EVENT_MAX_BYTES - 80);
   });
 
   it('play-exit takes the reason back (step 18: the grid’s Back), and still no unknown reason', () => {

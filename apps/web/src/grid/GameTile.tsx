@@ -1,0 +1,67 @@
+import { useState, type MouseEvent } from 'react';
+import { previewUrl, type CatalogEntry } from '../catalog/catalog';
+import { GAME_PARAM } from '../feed/session';
+
+/**
+ * A game tile (step 18, shared since step 29 by the grid and the Saved screen): a paper sticker with
+ * the game's poster across its top (an ink block when it fails), the title and "by <creator>"
+ * beneath. The whole tile is a link to the game (a new tab opens it); a plain click opens it in place
+ * through `onOpen`. Styles: `styles/grid.css` (`.tile`).
+ */
+export interface GameTileProps {
+  entry: CatalogEntry;
+  /** Where the link goes (a new tab, a copied link). */
+  href: string;
+  /** The poster loads eagerly (the first rows). */
+  eager?: boolean;
+  /** A plain click: open the game here. */
+  onOpen: (entry: CatalogEntry, tile: HTMLAnchorElement) => void;
+}
+
+export const isPlainClick = (event: MouseEvent) =>
+  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
+/** This page with `?g=<id>` (the grid: a new tab opens the grid with that game first). */
+export function tileHref(id: string): string {
+  const url = new URL(window.location.href);
+  url.searchParams.set(GAME_PARAM, id);
+  return `${url.pathname}${url.search}`;
+}
+
+/** The plain game link, `/?g=<id>` (the Saved screen: a new tab opens the game first on the guest's home). */
+export function gameHref(id: string): string {
+  return `/?${new URLSearchParams({ [GAME_PARAM]: id }).toString()}`;
+}
+
+export function GameTile({ entry, href, eager = false, onOpen }: GameTileProps) {
+  const [posterFailed, setPosterFailed] = useState(false);
+  const poster = posterFailed ? undefined : previewUrl(entry, entry.preview?.poster);
+  return (
+    <a
+      className="tile"
+      href={href}
+      data-testid="tile"
+      onClick={(event) => {
+        if (!isPlainClick(event)) return; // a new tab or window opens the link itself
+        event.preventDefault();
+        onOpen(entry, event.currentTarget);
+      }}
+    >
+      {poster ? (
+        <img
+          className="tile__poster"
+          src={poster}
+          alt=""
+          decoding="async"
+          loading={eager ? 'eager' : 'lazy'}
+          draggable={false}
+          onError={() => setPosterFailed(true)}
+        />
+      ) : (
+        <span className="tile__poster tile__poster--none" aria-hidden="true" />
+      )}
+      <span className="tile__title">{entry.title}</span>
+      <span className="tile__by">by {entry.creator}</span>
+    </a>
+  );
+}

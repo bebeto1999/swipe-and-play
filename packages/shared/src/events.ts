@@ -53,8 +53,18 @@ export const EVENT_NAMES = [
 
 export type EventName = (typeof EVENT_NAMES)[number];
 
-/** Typed and validated now, emitted once their features exist (like and save: step 29; share and challenge: step 32). */
-export const PLACEHOLDER_EVENT_NAMES = ['like', 'save', 'share', 'challenge'] as const satisfies readonly EventName[];
+/**
+ * Typed and validated now, emitted once their features exist. Like, save and share are emitted since
+ * step 29 (the card's side rail); challenge waits for step 31's challenge links.
+ */
+export const PLACEHOLDER_EVENT_NAMES = ['challenge'] as const satisfies readonly EventName[];
+
+/**
+ * How a visitor arrived (step 29), when the link said so: `share`, a game link someone shared from the
+ * card's rail (`/?g=<id>&s=share`). Carried on `app-open` as `from`. Append only.
+ */
+export const ARRIVAL_SOURCES = ['share'] as const;
+export type ArrivalSource = (typeof ARRIVAL_SOURCES)[number];
 
 export type PreviewKindName = 'clip' | 'live' | 'poster';
 export type PreviewEndName = 'left' | 'play';
@@ -90,8 +100,12 @@ export type VariantHow = (typeof VARIANT_HOWS)[number];
 
 /** The data each event carries. A flag (`?: true`) is present only when true. */
 export interface EventDataMap {
-  /** The app opened: a first visit on this device, or a return `daysSince` whole days after the last open (absent when unknown); `arm`: the guest's home in the swipe-versus-grid test (step 18). */
-  'app-open': { visit: 'first' | 'return'; daysSince?: number; arm?: VariantArm };
+  /**
+   * The app opened: a first visit on this device, or a return `daysSince` whole days after the last open
+   * (absent when unknown); `arm`: the guest's home in the swipe-versus-grid test (step 18); `from`
+   * (step 29): the link it opened on said how it travelled (`share`: a link shared from a card's rail).
+   */
+  'app-open': { visit: 'first' | 'return'; daysSince?: number; arm?: VariantArm; from?: ArrivalSource };
   /** Play as guest on the welcome: the visitor chose to play. */
   'welcome-play': NoData;
   /**
@@ -134,12 +148,15 @@ export interface EventDataMap {
   replay: NoData;
   /** A game seen in an earlier session is on screen again, `daysSince` whole days after it was last seen; `played` when the player played it before. */
   return: { daysSince: number; played?: true };
-  /** Placeholder (step 29): the game was liked, or the like taken back (`undo`). */
+  /** Step 29: the game was liked on the card's rail, or the like taken back (`undo`: the un-like). A positive signal for ranking. */
   like: { undo?: true };
-  /** Placeholder (step 29): the game was saved, or the save taken back (`undo`). */
+  /** Step 29: the game was saved to the player's Saved list, or the save taken back (`undo`). A positive signal for ranking. */
   save: { undo?: true };
-  /** Placeholder (step 32): the game was shared, by the system share sheet or a copied link. */
-  share: { via?: ShareRoute };
+  /**
+   * Step 29: the game's link was handed on from the card's rail: `via` the system share sheet
+   * (`native`) or a copied link (`link`); `cancelled` when the share sheet was opened and dismissed.
+   */
+  share: { via?: ShareRoute; cancelled?: true };
   /** Placeholder (step 32): a friend was challenged to beat the player's score. */
   challenge: { via?: ShareRoute };
 }
@@ -186,7 +203,7 @@ const VIA: Field = { kind: 'enum', values: ['native', 'link'], optional: true };
 
 /** The validator's view of `EventDataMap`, field by field. */
 const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> } = {
-  'app-open': { visit: { kind: 'enum', values: ['first', 'return'] }, daysSince: { ...DAYS, optional: true }, arm: { kind: 'enum', values: VARIANT_ARMS, optional: true } },
+  'app-open': { visit: { kind: 'enum', values: ['first', 'return'] }, daysSince: { ...DAYS, optional: true }, arm: { kind: 'enum', values: VARIANT_ARMS, optional: true }, from: { kind: 'enum', values: ARRIVAL_SOURCES, optional: true } },
   'welcome-play': {},
   'feed-order': {
     algo: { kind: 'enum', values: FEED_ALGOS },
@@ -218,7 +235,7 @@ const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> 
   return: { daysSince: DAYS, played: { kind: 'flag' } },
   like: { undo: { kind: 'flag' } },
   save: { undo: { kind: 'flag' } },
-  share: { via: VIA },
+  share: { via: VIA, cancelled: { kind: 'flag' } },
   challenge: { via: VIA },
 };
 
