@@ -5,6 +5,7 @@
  * feed always hands it over as an absolute URL (see `GameHost`).
  */
 import { ENGINE_SOURCE, isThirdPartySource, type GameSource } from '@sap/shared';
+import { loadAppMedia, mediaUrl } from '../media/media';
 /**
  * The card's preview (step 12), as the game JSON and the index carry it: a short muted clip
  * (MP4 or WebM) and a poster, URLs relative to the game JSON like its assets, and the clip's length.
@@ -68,11 +69,18 @@ export interface CatalogIndex {
 
 export const CATALOG_INDEX_URL = '/catalog/index.json';
 
-/** Fetches the catalog index from the feed origin. Throws on a network or HTTP failure. */
+/**
+ * Fetches the catalog index from the feed origin. Throws on a network or HTTP failure. Step 28: with a
+ * media base it also reads the media manifest, in parallel, and returns once both are in, so the cards
+ * and tiles render with their R2 URLs from the start (a manifest that cannot be read leaves them local).
+ */
 export async function loadCatalogIndex(signal?: AbortSignal): Promise<CatalogIndex> {
+  const media = loadAppMedia();
   const response = await fetch(new URL(CATALOG_INDEX_URL, window.location.href).toString(), { signal });
   if (!response.ok) throw new Error(`The catalog index answered ${response.status}`);
-  return (await response.json()) as CatalogIndex;
+  const index = (await response.json()) as CatalogIndex;
+  await media;
+  return index;
 }
 
 /** The absolute URL of a catalog game's JSON, the form the game origin needs. */
@@ -80,11 +88,15 @@ export function absoluteGameUrl(entry: Pick<CatalogEntry, 'url'>): string {
   return new URL(entry.url, window.location.href).toString();
 }
 
-/** The absolute URL of a preview file (clip or poster) named by an entry: relative to its game JSON, like the game's assets. */
+/**
+ * The absolute URL of a preview file (clip, still or poster) named by an entry: relative to its game
+ * JSON, like the game's assets. Step 28: through the media resolver, so a file the media manifest lists
+ * comes from the R2 bucket when the build has a media base (`mediaUrl`), else from the feed origin.
+ */
 export function previewUrl(entry: Pick<CatalogEntry, 'url'>, href: string | undefined): string | undefined {
   if (!href) return undefined;
   try {
-    return new URL(href, absoluteGameUrl(entry)).toString();
+    return mediaUrl(new URL(href, absoluteGameUrl(entry)).toString());
   } catch {
     return undefined;
   }

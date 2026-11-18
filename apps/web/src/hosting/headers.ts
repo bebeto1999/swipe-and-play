@@ -53,11 +53,27 @@ export function catalogHeaders(): Record<string, string> {
 /**
  * Step 23: where the built feed may connect (`fetch`, XHR, WebSocket): `'self'` (the catalog, the
  * library) plus the Supabase project of the env, nothing else. A test or lint build, or
- * `VITE_SUPABASE_OFF`, has no Supabase origin. Step 28 adds the media origin if the feed ever fetches
- * from R2.
+ * `VITE_SUPABASE_OFF`, has no Supabase origin. Step 28: plus the media bucket's origin when the build
+ * reads media from R2 (the prefetch warms library files there, and the service worker, which runs under
+ * this same policy, fetches the clips it caches).
  */
-export function connectSrc(supabaseOrigin: string | null): string {
-  return ['connect-src', "'self'", ...(supabaseOrigin ? [supabaseOrigin] : [])].join(' ');
+export function connectSrc(supabaseOrigin: string | null, mediaOrigin: string | null = null): string {
+  return ['connect-src', "'self'", ...(supabaseOrigin ? [supabaseOrigin] : []), ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
+}
+
+/** Step 28: pictures from the feed origin (posters, icons, Vite's inlined `data:` assets) and the media bucket, nothing else. */
+export function imgSrc(mediaOrigin: string | null = null): string {
+  return ['img-src', "'self'", 'data:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
+}
+
+/** Step 28: video and audio (the preview clips) from the feed origin and the media bucket, nothing else. */
+export function mediaSrc(mediaOrigin: string | null = null): string {
+  return ['media-src', "'self'", ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
+}
+
+/** The built `index.html`'s `<meta>` policy (for hosts that drop the header): the resource directives of `feedCsp`. */
+export function metaCsp(supabaseOrigin: string | null, mediaOrigin: string | null = null): string {
+  return [connectSrc(supabaseOrigin, mediaOrigin), imgSrc(mediaOrigin), mediaSrc(mediaOrigin)].join('; ');
 }
 
 export interface FeedCspOptions {
@@ -65,19 +81,24 @@ export interface FeedCspOptions {
   gamesOrigin: string;
   /** The Supabase project's origin, or null when the build has none. */
   supabaseOrigin: string | null;
+  /** Step 28: the media bucket's origin (`VITE_MEDIA_BASE`), or null/absent when media is local. */
+  mediaOrigin?: string | null;
 }
 
 /**
  * The feed's CSP header (step 42). Narrow on purpose: the directives that cannot break a screen and
  * close real holes. Frames come from the game origin only (every game, engine or build, runs there),
  * no site may frame the feed, no plugins, no `<base>` rewrites, forms post nowhere else, and the
- * connections are step 23's. Scripts, styles and media stay unrestricted until the ads origin is known
- * (a real ad network adds `frame-src <ads origin>`, docs/ads.md); the built `index.html` repeats
- * `connect-src` as a `<meta>` for hosts that drop the header.
+ * connections are step 23's. Step 28: images and media from the feed origin and the media bucket only
+ * (`img-src`, `media-src`). Scripts and styles stay unrestricted until the ads origin is known (a real
+ * ad network adds `frame-src <ads origin>`, docs/ads.md); the built `index.html` repeats the resource
+ * directives as a `<meta>` for hosts that drop the header (`metaCsp`).
  */
-export function feedCsp({ gamesOrigin, supabaseOrigin }: FeedCspOptions): string {
+export function feedCsp({ gamesOrigin, supabaseOrigin, mediaOrigin = null }: FeedCspOptions): string {
   return [
-    connectSrc(supabaseOrigin),
+    connectSrc(supabaseOrigin, mediaOrigin),
+    imgSrc(mediaOrigin),
+    mediaSrc(mediaOrigin),
     `frame-src ${new URL(gamesOrigin).origin}`,
     "frame-ancestors 'none'",
     "object-src 'none'",

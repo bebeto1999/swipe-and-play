@@ -53,21 +53,36 @@ export function withAbsoluteAssets(game: Game, url: string): Game {
   } catch {
     return game;
   }
-  const absolute = (href: string) => {
+  return mapGameUrls(game, (href) => {
     try {
       return new URL(href, base).href;
     } catch {
       return href;
     }
-  };
+  });
+}
+
+/**
+ * Step 28: the game's asset and preview URLs passed through a media resolver (`@sap/shared`
+ * `createMediaResolver(...).resolve`): a library picture or sound, clip, still or poster that the media
+ * manifest lists loads from the R2 bucket (`<base>/<key>`), anything else stays as it is. Apply it after
+ * `withAbsoluteAssets` (the resolver matches absolute URLs on the feed origin). The player page does,
+ * when its build has a media base.
+ */
+export function withResolvedMedia(game: Game, resolve: (href: string) => string): Game {
+  return mapGameUrls(game, resolve);
+}
+
+/** Every asset URL and preview URL of a game through `map`; nothing else changes. */
+function mapGameUrls(game: Game, map: (href: string) => string): Game {
   const assets: Record<string, string> = {};
-  for (const [slot, href] of Object.entries(game.assets)) assets[slot] = absolute(href);
+  for (const [slot, href] of Object.entries(game.assets)) assets[slot] = map(href);
   if (!game.preview) return { ...game, assets };
   const preview = { ...game.preview };
-  if (preview.clip !== undefined) preview.clip = absolute(preview.clip);
-  if (preview.clips !== undefined) preview.clips = preview.clips.map(absolute);
-  if (preview.poster !== undefined) preview.poster = absolute(preview.poster);
-  if (preview.still !== undefined) preview.still = absolute(preview.still);
+  if (preview.clip !== undefined) preview.clip = map(preview.clip);
+  if (preview.clips !== undefined) preview.clips = preview.clips.map(map);
+  if (preview.poster !== undefined) preview.poster = map(preview.poster);
+  if (preview.still !== undefined) preview.still = map(preview.still);
   return { ...game, assets, preview };
 }
 

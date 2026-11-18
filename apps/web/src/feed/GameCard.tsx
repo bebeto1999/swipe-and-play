@@ -5,6 +5,7 @@ import { AdBreak } from '../ads/AdBreak';
 import { trackAd, useAds, type Ads } from '../ads/ads';
 import type { AdResult } from '../ads/provider';
 import { absoluteGameUrl, previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
+import { mediaCrossOrigin } from '../media/media';
 import { appEvents } from '../events/app';
 import { createScoreReporter } from '../events/score';
 import type { Tracker } from '../events/track';
@@ -848,7 +849,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
       aria-busy={phase === 'loading'}
     >
       <div className="card__screen">
-        {posterUrl ? <img className="card__poster" src={posterUrl} alt="" aria-hidden="true" decoding="async" loading={active || warm ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed(true)} /> : null}
+        {posterUrl ? <img className="card__poster" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt="" aria-hidden="true" decoding="async" loading={active || warm ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed(true)} /> : null}
         {hostMounted ? (
           <GameHost
             key={`${entry.id}:${generation}`}
@@ -924,6 +925,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             ref={clip}
             className="card__clip"
             poster={stillUrl}
+            crossOrigin={mediaCrossOrigin(sources[0]?.src)}
             muted
             loop
             playsInline

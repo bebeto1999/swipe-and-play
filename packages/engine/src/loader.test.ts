@@ -1,6 +1,7 @@
+import { createMediaResolver } from '@sap/shared';
 import { describeIssues, randomGame, tapTiming } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
-import { GameLoadError, loadGame, resolveGame, withAbsoluteAssets } from './loader';
+import { GameLoadError, loadGame, resolveGame, withAbsoluteAssets, withResolvedMedia } from './loader';
 
 const fetchJson = (status: number, body: unknown): typeof fetch =>
   (async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })) as typeof fetch;
@@ -65,6 +66,24 @@ describe('resolveGame', () => {
     const bare = resolveGame({ ...randomGame(tapTiming, 1), preview: { clip: 'c.mp4' } }, 'http://localhost:5173/catalog/x.json');
     expect(bare.game.preview).toEqual({ clip: 'http://localhost:5173/catalog/c.mp4', seconds: 8 });
     expect('preview' in resolveGame(randomGame(tapTiming, 1), 'http://localhost:5173/catalog/x.json').game).toBe(false);
+  });
+
+  it('passes the absolute asset and preview URLs through a media resolver (step 28: the player loads library files from R2)', () => {
+    const base = 'https://pub-0123456789abcdef0123456789abcdef.r2.dev';
+    const media = createMediaResolver({
+      base,
+      origin: 'http://localhost:5173',
+      warn: () => undefined,
+      manifest: { version: 1, objects: { '/library/tap-timing/hero/neon.svg': 'library/tap-timing/hero/neon.10cb889b.svg', '/catalog/assets/x/preview.mp4': 'clips/x.0a1b2c3d.mp4' } },
+    });
+    const game = { ...randomGame(tapTiming, 1, { overrides: { assets: { hero: '/library/tap-timing/hero/neon.svg', target: '/library/tap-timing/target/neon.svg', hit: '/library/tap-timing/hit/chip.wav' } } }), preview: { clip: '/catalog/assets/x/preview.mp4', clips: ['/catalog/assets/x/preview.mp4'], poster: '/catalog/assets/x/poster.svg' } };
+    const resolved = withResolvedMedia(resolveGame(game, 'http://localhost:5173/catalog/x.json').game, media.resolve);
+    expect(resolved.assets.hero).toBe(`${base}/library/tap-timing/hero/neon.10cb889b.svg`);
+    expect(resolved.assets.target, 'not in the manifest: local').toBe('http://localhost:5173/library/tap-timing/target/neon.svg');
+    expect(resolved.preview?.clips).toEqual([`${base}/clips/x.0a1b2c3d.mp4`]);
+    expect(resolved.preview?.poster).toBe('http://localhost:5173/catalog/assets/x/poster.svg');
+    // A game from another origin (a dev fixture on the game origin) is never mapped.
+    expect(withResolvedMedia(resolveGame(game, 'http://localhost:5174/dev/x.json').game, media.resolve).assets.hero).toBe('http://localhost:5174/library/tap-timing/hero/neon.svg');
   });
 });
 

@@ -1,5 +1,6 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { previewUrl, type CatalogEntry } from '../catalog/catalog';
+import { mediaCrossOrigin } from '../media/media';
 import { GAME_PARAM } from '../feed/session';
 
 /**
@@ -53,6 +54,7 @@ export function GameTile({ entry, href, eager = false, onOpen, detail }: GameTil
         <img
           className="tile__poster"
           src={poster}
+          crossOrigin={mediaCrossOrigin(poster)}
           alt=""
           decoding="async"
           loading={eager ? 'eager' : 'lazy'}

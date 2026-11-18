@@ -8,6 +8,7 @@
  * fallback considered: `fetch` is universal and `priority: 'low'` is ignored where unsupported.
  */
 import { absoluteGameUrl, isThirdParty, type CatalogEntry } from '../catalog/catalog';
+import { mediaUrl } from '../media/media';
 
 export interface PrefetchResult {
   url: string;
@@ -28,8 +29,12 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 const LOW: RequestInit = { priority: 'low', credentials: 'omit' };
 
-/** The absolute asset URLs a game JSON names (`assets: {slot: url}`), resolved against the JSON's URL. */
-export function assetUrls(json: unknown, base: string): string[] {
+/**
+ * The absolute asset URLs a game JSON names (`assets: {slot: url}`), resolved against the JSON's URL.
+ * Step 28: then through the media resolver (`mediaUrl` by default), so the feed warms the very URL the
+ * player will load: the R2 copy when the manifest lists it, else the feed origin's file.
+ */
+export function assetUrls(json: unknown, base: string, resolve: (href: string) => string = mediaUrl): string[] {
   if (typeof json !== 'object' || json === null) return [];
   const assets = (json as { assets?: unknown }).assets;
   if (typeof assets !== 'object' || assets === null) return [];
@@ -37,7 +42,7 @@ export function assetUrls(json: unknown, base: string): string[] {
   for (const href of Object.values(assets as Record<string, unknown>)) {
     if (typeof href !== 'string' || !href) continue;
     try {
-      urls.push(new URL(href, base).href);
+      urls.push(resolve(new URL(href, base).href));
     } catch {
       // A URL the player cannot resolve either: nothing to warm.
     }

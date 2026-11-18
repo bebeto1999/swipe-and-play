@@ -9,12 +9,16 @@ import {
   connectSrc,
   feedCsp,
   feedHeadersFile,
+  imgSrc,
   isSharedData,
+  mediaSrc,
+  metaCsp,
   siteHeaders,
 } from './headers';
 
 const GAMES = 'https://games.example.dev';
 const SUPABASE = 'https://ref.supabase.co';
+const MEDIA = 'https://pub-0123456789abcdef0123456789abcdef.r2.dev';
 
 interface Rule {
   path: string;
@@ -46,18 +50,34 @@ describe('the feed origin headers (step 42)', () => {
     expect(connectSrc(null)).toBe("connect-src 'self'");
   });
 
-  it('builds a narrow CSP: frames from the game origin only, nobody frames the feed', () => {
+  it('builds a narrow CSP: frames from the game origin only, nobody frames the feed, pictures and media from itself', () => {
     const csp = feedCsp({ gamesOrigin: `${GAMES}/`, supabaseOrigin: SUPABASE });
     expect(csp.split('; ')).toEqual([
       `connect-src 'self' ${SUPABASE}`,
+      "img-src 'self' data:",
+      "media-src 'self'",
       `frame-src ${GAMES}`,
       "frame-ancestors 'none'",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
     ]);
-    expect(feedCsp({ gamesOrigin: 'http://localhost:5174', supabaseOrigin: null })).toContain("connect-src 'self'; frame-src http://localhost:5174;");
+    expect(feedCsp({ gamesOrigin: 'http://localhost:5174', supabaseOrigin: null })).toContain("connect-src 'self'; img-src 'self' data:; media-src 'self'; frame-src http://localhost:5174;");
     expect(csp).not.toContain('default-src');
+  });
+
+  it('lets the media bucket in for pictures, clips and fetches (step 28), and nothing broader', () => {
+    const csp = feedCsp({ gamesOrigin: GAMES, supabaseOrigin: SUPABASE, mediaOrigin: MEDIA });
+    expect(csp.split('; ').slice(0, 3)).toEqual([`connect-src 'self' ${SUPABASE} ${MEDIA}`, `img-src 'self' data: ${MEDIA}`, `media-src 'self' ${MEDIA}`]);
+    expect(csp.match(/r2\.dev/g)).toHaveLength(3);
+    expect(csp).not.toMatch(/\*|https:(\s|;|$)/);
+    expect(connectSrc(null, MEDIA)).toBe(`connect-src 'self' ${MEDIA}`);
+    expect(imgSrc()).toBe("img-src 'self' data:");
+    expect(mediaSrc(MEDIA)).toBe(`media-src 'self' ${MEDIA}`);
+    // The built index.html's <meta> repeats the resource directives (frame-ancestors is header-only).
+    expect(metaCsp(SUPABASE, MEDIA)).toBe(`connect-src 'self' ${SUPABASE} ${MEDIA}; img-src 'self' data: ${MEDIA}; media-src 'self' ${MEDIA}`);
+    expect(metaCsp(null)).toBe("connect-src 'self'; img-src 'self' data:; media-src 'self'");
+    expect(parseHeaders(feedHeadersFile({ gamesOrigin: GAMES, supabaseOrigin: SUPABASE, mediaOrigin: MEDIA }))[0]?.headers['Content-Security-Policy']).toBe(csp);
   });
 
   it('asks search engines not to index the site until launch', () => {

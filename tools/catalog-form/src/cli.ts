@@ -5,6 +5,8 @@ import { clipSummary } from './clips/manifest';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { buildCatalog, checkCatalog, writeCatalog } from './form';
 import { FloorError, gamesSqlUpToDate, writeGamesSql } from './games-sql';
+import { mediaProblems, mediaSummary, readMediaManifest } from './media/check';
+import { collectMedia } from './media/plan';
 
 // The internal catalog form's command line. `npm run catalog` (root) or `npm run write -w
 // @sap/catalog-form` writes apps/web/public/catalog from src/definitions.ts; `--check` only
@@ -13,7 +15,8 @@ import { FloorError, gamesSqlUpToDate, writeGamesSql } from './games-sql';
 // cover it first, so the catalog never points at a file that is not there. Third-party builds (step 21)
 // are listed in CATALOG_DEFINITIONS beside the engine games and counted under their key, html5. The preview clips are
 // recorded by `npm run catalog:clips` (src/clips-cli.ts, step 22), not here; --check also checks them against
-// clips.json (every game's clip present, within the budget, the files the manifest describes).
+// clips.json (every game's clip present, within the budget, the files the manifest describes), and since step 28
+// against media.json (every clip, still, poster and library file in the R2 bucket as it is on disk: npm run media:upload).
 export const CATALOG_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'web', 'public', 'catalog');
 
 const check = process.argv.includes('--check') || process.env.CATALOG_CHECK === '1';
@@ -29,10 +32,14 @@ if (check) {
   const problems = [...checkLibrary(LIBRARY_DIR, library), ...checkCatalog(CATALOG_DIR, built)];
   // Step 25: the Supabase games mirror's upsert follows the catalog (npm run games:sql writes it).
   if (problems.length === 0 && !gamesSqlUpToDate()) problems.push('supabase/seed/games.sql: out of date with the catalog (npm run games:sql, then apply it in the SQL editor)');
+  // Step 28: every clip, still, poster and library file is in the R2 bucket as it is on disk (media.json).
+  const media = problems.length === 0 ? collectMedia(built.entries, library.library, { catalogDir: CATALOG_DIR, libraryDir: LIBRARY_DIR }) : [];
+  if (problems.length === 0) problems.push(...mediaProblems(media, readMediaManifest(CATALOG_DIR)));
   if (problems.length === 0) {
     console.log(`catalog up to date: ${built.index.games.length} games (${summary}), ${built.files.length} files`);
     // Step 22: every game's clip is there, within the budget, the files clips.json describes.
     console.log(clipSummary(CATALOG_DIR, built.entries));
+    console.log(mediaSummary(media));
   }
   else {
     console.error(`catalog out of date (${problems.length}):\n${problems.join('\n')}\nrun: npm run catalog`);
@@ -58,5 +65,9 @@ if (check) {
   if (report.missing.length) {
     console.log(`clips to record (${report.missing.length}), run: npm run catalog:clips`);
     for (const path of report.missing) console.log(`  ? ${path}`);
+  } else {
+    // Step 28: a new or changed media file reaches the bucket with the next upload.
+    const media = mediaProblems(collectMedia(built.entries, library.library, { catalogDir: CATALOG_DIR, libraryDir: LIBRARY_DIR }), readMediaManifest(CATALOG_DIR));
+    if (media.length) console.log(`media: ${media.length} files not in the R2 bucket as they are on disk, run: npm run media:upload`);
   }
 }

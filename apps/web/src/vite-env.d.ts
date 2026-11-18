@@ -10,6 +10,12 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
   /** Step 23: `1` turns the Supabase client off whatever the two values say (the e2e's dev servers). */
   readonly VITE_SUPABASE_OFF?: string;
-  /** Step 28: the public base address of the media bucket on Cloudflare R2 (not read yet). */
+  /**
+   * Step 28: the public base address of the media bucket on Cloudflare R2 (`https://pub-<id>.r2.dev`, a
+   * custom domain before launch). Set: clips, stills, posters and library files load from the bucket
+   * through `/catalog/media.json` (`src/media/media.ts`). Unset: the feed origin's own files.
+   */
   readonly VITE_MEDIA_BASE?: string;
+  /** Step 28: `1` keeps every media file local whatever the base says (the e2e's dev servers set it). */
+  readonly VITE_MEDIA_OFF?: string;
 }

@@ -1,6 +1,6 @@
 import { expect, test, type APIResponse, type Locator, type Page } from '@playwright/test';
 import { swipe, tap } from '../helpers/gestures';
-import { LIVE_GAMES_ORIGIN, LIVE_WEB_ORIGIN } from '../live.config';
+import { LIVE_GAMES_ORIGIN, LIVE_MEDIA_BASE, LIVE_WEB_ORIGIN } from '../live.config';
 
 // Step 42: the deployed app on a phone, as a first visitor meets it (`npm run e2e:live`; docs/deploy.md).
 // It reaches the network and the Supabase DEV project: every run leaves one anonymous user there, as
@@ -16,6 +16,10 @@ declare global {
 }
 
 const header = (response: APIResponse, name: string) => response.headers()[name.toLowerCase()];
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+/** Step 28: the media bucket's origin (its base has no path today, a custom domain may add one). */
+const MEDIA_ORIGIN = LIVE_MEDIA_BASE ? new URL(LIVE_MEDIA_BASE).origin : 'https://media.missing';
+const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 async function centreOf(target: Locator) {
   const box = await target.boundingBox();
@@ -37,7 +41,11 @@ test('the headers: CSP on both origins, noindex, caching, CORS only on the share
   const feedCsp = header(page, 'Content-Security-Policy') ?? '';
   expect(feedCsp).toContain(`frame-src ${LIVE_GAMES_ORIGIN}`);
   expect(feedCsp).toContain("frame-ancestors 'none'");
-  expect(feedCsp).toMatch(/connect-src 'self' https:\/\/[a-z0-9]+\.supabase\.co(;|$)/);
+  // Step 28: the media bucket's origin, and no broader source, beside Supabase and the feed itself.
+  expect(LIVE_MEDIA_BASE, 'VITE_MEDIA_BASE in apps/web/.env.local (what npm run deploy built in)').toMatch(/^https:\/\//);
+  expect(feedCsp).toMatch(new RegExp(`connect-src 'self' https://[a-z0-9]+\\.supabase\\.co ${escapeRegExp(MEDIA_ORIGIN)}(;|$)`));
+  expect(feedCsp).toContain(`img-src 'self' data: ${MEDIA_ORIGIN};`);
+  expect(feedCsp).toContain(`media-src 'self' ${MEDIA_ORIGIN};`);
   expect(header(page, 'X-Robots-Tag')).toBe('noindex');
   expect(header(page, 'X-Content-Type-Options')).toBe('nosniff');
   expect(header(page, 'Cache-Control')).toBe('no-cache');
@@ -55,12 +63,20 @@ test('the headers: CSP on both origins, noindex, caching, CORS only on the share
   expect(header(catalog, 'Cache-Control')).toBe('public, max-age=300, stale-while-revalidate=86400');
   expect(header(catalog, 'Vary') ?? '').not.toMatch(/origin/i);
   expect(((await catalog.json()) as { games: unknown[] }).games.length).toBeGreaterThan(0);
+  // Step 28: the media manifest is catalog data (the player reads it cross-origin).
+  const manifest = await request.get(`${LIVE_WEB_ORIGIN}/catalog/media.json`, { headers: { Origin: LIVE_GAMES_ORIGIN } });
+  expect(manifest.ok()).toBe(true);
+  expect(header(manifest, 'Access-Control-Allow-Origin')).toBe('*');
+  expect(Object.keys(((await manifest.json()) as { objects: Record<string, string> }).objects).length).toBeGreaterThan(100);
 
   const player = await request.get(`${LIVE_GAMES_ORIGIN}/play/`);
   expect(player.ok()).toBe(true);
   const gamesCsp = header(player, 'Content-Security-Policy') ?? '';
   expect(gamesCsp).toContain(`frame-ancestors ${LIVE_WEB_ORIGIN}`);
   expect(gamesCsp).toContain(`connect-src 'self' ${LIVE_WEB_ORIGIN}`);
+  expect(gamesCsp).toContain(`img-src 'self' data: ${LIVE_WEB_ORIGIN} ${MEDIA_ORIGIN};`);
+  expect(gamesCsp).toContain(`media-src 'self' blob: ${LIVE_WEB_ORIGIN} ${MEDIA_ORIGIN};`);
+  expect(gamesCsp).toMatch(new RegExp(`connect-src [^;]*${escapeRegExp(MEDIA_ORIGIN)}`));
   expect(gamesCsp).toContain("script-src 'self';");
   expect(header(player, 'X-Robots-Tag')).toBe('noindex');
   expect(header(player, 'Access-Control-Allow-Origin'), 'no CORS on the player page').toBeUndefined();
@@ -69,15 +85,19 @@ test('the headers: CSP on both origins, noindex, caching, CORS only on the share
   expect(header(fixture, 'Content-Type') ?? '', 'the dev fixtures are not deployed').not.toContain('json');
 });
 
-test('a first visit on a phone: welcome, guest, feed, a swipe, a game plays in its sandboxed frame, the PWA, the anonymous session', async ({ page, context }) => {
+test('a first visit on a phone: welcome, guest, feed, clips from R2, a swipe, a game plays in its sandboxed frame with its sprites from R2, the PWA, the anonymous session', async ({ page, context, request }) => {
   const errors: string[] = [];
   page.on('console', (message) => void (message.type() === 'error' && errors.push(message.text())));
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
   const supabase: Array<{ path: string; status: number }> = [];
+  // Step 28: every answer from the media bucket, in the page or any frame (game frames included).
+  const media: Array<{ url: string; status: number; type: string }> = [];
   page.on('response', (response) => {
     const url = new URL(response.url());
     if (url.hostname.endsWith('.supabase.co')) supabase.push({ path: url.pathname, status: response.status() });
+    if (response.url().startsWith(`${LIVE_MEDIA_BASE}/`)) media.push({ url: response.url(), status: response.status(), type: response.headers()['content-type'] ?? '' });
   });
+  let firstClip = '';
   // Every document (the page and each game frame, sandboxed ones included) records its CSP violations;
   // the page also records every state its game hosts reach (a game may play and end in seconds).
   await page.addInitScript(() => {
@@ -107,6 +127,34 @@ test('a first visit on a phone: welcome, guest, feed, a swipe, a game plays in i
     await expect(page.locator('[data-active="true"][data-testid="game-card"]')).toBeVisible();
   });
 
+  await test.step('the first card’s clip and poster come from the R2 bucket (200, their type, CORS for the web origin, immutable)', async () => {
+    const card = page.locator('[data-active="true"][data-testid="game-card"]');
+    const poster = (await card.locator('img.card__poster').getAttribute('src')) ?? '';
+    const video = card.locator('video.card__clip');
+    const clip = (await video.locator('source').first().getAttribute('src')) ?? '';
+    expect(poster).toMatch(new RegExp(`^${escapeRegExp(LIVE_MEDIA_BASE)}/posters/[a-z0-9-]+\\.[0-9a-f]{8}\\.svg$`));
+    expect(clip, 'the MP4 first').toMatch(new RegExp(`^${escapeRegExp(LIVE_MEDIA_BASE)}/clips/[a-z0-9-]+\\.[0-9a-f]{8}\\.mp4$`));
+    expect(await video.getAttribute('crossorigin'), 'asked for with CORS (the service worker keeps a readable copy)').toBe('anonymous');
+    expect(await card.locator('img.card__poster').getAttribute('crossorigin')).toBe('anonymous');
+    for (const [url, type] of [
+      [clip, 'video/mp4'],
+      [poster, 'image/svg+xml'],
+    ] as const) {
+      const response = await request.get(url, { headers: { Origin: LIVE_WEB_ORIGIN } });
+      expect(response.status(), url).toBe(200);
+      expect(header(response, 'Content-Type')).toBe(type);
+      expect(header(response, 'Access-Control-Allow-Origin')).toBe(LIVE_WEB_ORIGIN);
+      expect(header(response, 'Cache-Control')).toBe(IMMUTABLE);
+    }
+    // The phone itself loaded them from there: the video plays the R2 MP4, the poster decoded.
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentSrc), { timeout: 20_000 }).toBe(clip);
+    await expect.poll(() => card.locator('img.card__poster').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect.poll(() => media.filter((r) => r.url === clip && (r.status === 200 || r.status === 206)).length, { timeout: 20_000 }).toBeGreaterThan(0);
+    expect(media.filter((r) => r.status >= 400), 'no failed request to the bucket').toEqual([]);
+    test.info().annotations.push({ type: 'r2-clip', description: new URL(clip).pathname });
+    firstClip = clip;
+  });
+
   await test.step('a vertical swipe moves to the next card', async () => {
     await swipeUp(page);
     await expect(page.getByTestId('feed')).toHaveAttribute('data-active-index', '1');
@@ -133,6 +181,23 @@ test('a first visit on a phone: welcome, guest, feed, a swipe, a game plays in i
     test.info().annotations.push({ type: 'played', description: `${source}: ${(await card.locator('h2').first().textContent()) ?? ''}` });
   });
 
+  await test.step('an engine game frame (sandboxed, on the game origin) loads its library sprites from the R2 bucket', async () => {
+    // The playing card's frame, or the warm next card's when the played one is a third-party build: one of them is an engine game.
+    const players = page.frames().filter((f) => f.url().startsWith(`${LIVE_GAMES_ORIGIN}/play/`));
+    expect(players.length, 'an engine player frame is attached').toBeGreaterThan(0);
+    const frame = players[0]!;
+    const sandbox = (await (await frame.frameElement()).getAttribute('sandbox')) ?? '';
+    expect(sandbox.split(' ').sort()).toEqual(['allow-same-origin', 'allow-scripts']);
+    const libraryPrefix = `${LIVE_MEDIA_BASE}/library/`;
+    const spritesIn = () => frame.evaluate((prefix) => performance.getEntriesByType('resource').map((e) => e.name).filter((name) => name.startsWith(prefix) && name.endsWith('.svg')), libraryPrefix);
+    await expect.poll(async () => (await spritesIn()).length, { timeout: 15_000 }).toBeGreaterThan(0);
+    const sprites = await spritesIn();
+    for (const sprite of sprites) expect(sprite).toMatch(new RegExp(`^${escapeRegExp(libraryPrefix)}[a-z-]+/[a-z-]+/[a-z-]+\\.[0-9a-f]{8}\\.svg$`));
+    await expect.poll(() => media.filter((r) => sprites.includes(r.url)).length, { message: 'the frame’s sprite requests were answered' }).toBeGreaterThan(0);
+    for (const r of media.filter((m) => sprites.includes(m.url))) expect({ status: r.status, type: r.type }, r.url).toEqual({ status: 200, type: 'image/svg+xml' });
+    test.info().annotations.push({ type: 'r2-sprites', description: `${sprites.length} in ${new URL(frame.url()).searchParams.get('game') ?? frame.url()}` });
+  });
+
   await test.step('the service worker takes over and the manifest is installable', async () => {
     const worker = await page.evaluate(async () => {
       const registration = await Promise.race([navigator.serviceWorker.ready, new Promise<null>((resolve) => setTimeout(() => resolve(null), 30_000))]);
@@ -146,6 +211,18 @@ test('a first visit on a phone: welcome, guest, feed, a swipe, a game plays in i
     const installable = await cdp.send('Page.getInstallabilityErrors');
     expect(installable.installabilityErrors).toEqual([]);
     await cdp.detach();
+  });
+
+  await test.step('the service worker keeps R2 media: CacheFirst in sap-media, a range request fetched whole, later ranges cut from the cache', async () => {
+    await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), { timeout: 15_000 }).toBe(true);
+    const kept = await page.evaluate(async (url) => {
+      const first = await fetch(url, { headers: { Range: 'bytes=0-' } });
+      await first.arrayBuffer();
+      const cached = await (await caches.open('sap-media')).match(url);
+      const ranged = await fetch(url, { headers: { Range: 'bytes=0-99' } });
+      return { first: first.status === 200 || first.status === 206, cached: cached?.status ?? null, type: cached?.headers.get('content-type') ?? null, ranged: ranged.status, bytes: (await ranged.arrayBuffer()).byteLength };
+    }, firstClip);
+    expect(kept).toEqual({ first: true, cached: 200, type: 'video/mp4', ranged: 206, bytes: 100 });
   });
 
   await test.step('the anonymous Supabase session starts and the ranked feed answers', async () => {

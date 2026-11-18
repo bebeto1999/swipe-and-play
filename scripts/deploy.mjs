@@ -6,6 +6,8 @@
 //   (the publishable key ends up in the built JavaScript by design: it is the browser's key);
 // - each app is built into its own `dist-deploy` (git-ignored), so the local `dist` stays a localhost build;
 // - the output is checked (origins in the CSP and `_headers`, noindex, no dev fixtures) before anything goes up;
+// - step 28: `npm run catalog:check` must pass first (every clip, still, poster and library file in the R2
+//   bucket as on disk, `catalog/media.json`), and the media bucket's origin must be in both CSPs and the SW;
 // - the game origin goes up first, so the web build that names it is never live before it.
 // Wrangler must be signed in (`npx wrangler login`, once per PC). Flags: `--dry-run` builds and checks only,
 // `--skip-build` deploys the folders already built, `--only=web` or `--only=games` one site.
@@ -89,9 +91,19 @@ const buildEnv = {
 console.log(`deploy: web ${CONFIG.web.origin} (Pages project ${CONFIG.web.project})`);
 console.log(`deploy: games ${CONFIG.games.origin} (Pages project ${CONFIG.games.project})`);
 console.log(`deploy: env VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY set; VITE_MEDIA_BASE ${buildEnv.VITE_MEDIA_BASE ? 'set' : 'empty'}`);
+// Step 28: the media bucket's origin (clips, stills, posters and library files load from it through
+// catalog/media.json); without a base the live app serves them from the web origin, as before.
+let mediaOrigin = '';
+if (buildEnv.VITE_MEDIA_BASE) {
+  if (!/^https:\/\/[^/?#]+(\/[^?#]*)?$/.test(buildEnv.VITE_MEDIA_BASE)) fail('apps/web/.env.local: VITE_MEDIA_BASE must be the bucket\'s https address');
+  mediaOrigin = new URL(buildEnv.VITE_MEDIA_BASE).origin;
+} else console.log('deploy: no VITE_MEDIA_BASE: media is served from the web origin');
 
 // 2. Build each app into its own dist-deploy (type-checked first by the workspace's build script).
 if (!flag('skip-build')) {
+  // Step 28: never ship a catalog whose media are not in the bucket as they are on disk (or a stale catalog).
+  console.log('\ndeploy: npm run catalog:check (the catalog, its clips and the media manifest)');
+  if (!run(`${NPM} run catalog:check`)) fail('npm run catalog:check failed: run npm run catalog / npm run media:upload first');
   for (const site of SITES) {
     console.log(`\ndeploy: building ${site.name} into ${site.dist}`);
     const outDir = path.basename(site.dist);
@@ -119,11 +131,26 @@ for (const site of SITES) {
     read(site, 'manifest.webmanifest');
     const bundle = readdirSync(path.join(ROOT, site.dist, 'assets')).filter((f) => f.endsWith('.js')).map((f) => read(site, `assets/${f}`)).join('\n');
     expectIn(bundle, CONFIG.games.origin, `the ${site.name} bundle (VITE_GAMES_ORIGIN)`);
+    if (mediaOrigin) {
+      expectIn(headers, `connect-src 'self' ${supabaseOrigin} ${mediaOrigin}`, `${site.dist}/_headers`);
+      expectIn(headers, `img-src 'self' data: ${mediaOrigin};`, `${site.dist}/_headers`);
+      expectIn(headers, `media-src 'self' ${mediaOrigin};`, `${site.dist}/_headers`);
+      expectIn(read(site, 'index.html'), mediaOrigin, `${site.dist}/index.html (its img-src and media-src)`);
+      expectIn(read(site, 'sw.js'), 'sap-media', `${site.dist}/sw.js (the media route)`);
+      const manifest = JSON.parse(read(site, 'catalog/media.json'));
+      if (!manifest || manifest.version !== 1 || Object.keys(manifest.objects ?? {}).length === 0) fail(`${site.dist}/catalog/media.json is empty: run npm run media:upload`);
+    }
   } else {
     expectIn(headers, `frame-ancestors ${CONFIG.web.origin}`, `${site.dist}/_headers`);
     expectIn(headers, `connect-src 'self' ${CONFIG.web.origin} ${supabaseOrigin}`, `${site.dist}/_headers`);
     read(site, 'play/index.html');
     if (existsSync(path.join(ROOT, site.dist, 'dev'))) fail(`${site.dist}/dev exists: the dev fixtures must not be deployed`);
+    if (mediaOrigin) {
+      expectIn(headers, `img-src 'self' data: ${CONFIG.web.origin} ${mediaOrigin};`, `${site.dist}/_headers`);
+      expectIn(headers, `media-src 'self' blob: ${CONFIG.web.origin} ${mediaOrigin};`, `${site.dist}/_headers`);
+      const bundle = readdirSync(path.join(ROOT, site.dist, 'assets')).filter((f) => f.endsWith('.js')).map((f) => read(site, `assets/${f}`)).join('\n');
+      expectIn(bundle, buildEnv.VITE_MEDIA_BASE, `the ${site.name} bundle (VITE_MEDIA_BASE for the player)`);
+    }
   }
 }
 console.log('\ndeploy: the output checks passed');

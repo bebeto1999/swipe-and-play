@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { builtLibrary, imageFor } from '@sap/assets';
-import { CLIP_FORMATS, THIRD_PARTY_TEMPLATE, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
+import { CLIP_FORMATS, MEDIA_MANIFEST_FILE, THIRD_PARTY_TEMPLATE, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
 import { CLIP_MANIFEST_FILE, categoryOf, checkLength, describeIssues, findLibraryEntry, getManifest, previewClips, validateEntry, validateGame, type Game, type GameEntry, type GamePreview, type Library, type ThirdPartyGame } from '@sap/templates';
 import { buildPosterFor, posterFor } from './assets';
 import { clipProblems } from './clips/manifest';
@@ -315,7 +315,8 @@ export function missingRecorded(dir: string, built: BuiltCatalog): string[] {
 /** Files on disk that a build would not write: stray game JSON and asset folders of games that are gone. */
 export function strayFiles(dir: string, built: BuiltCatalog): string[] {
   if (!existsSync(dir)) return [];
-  const wanted = new Set([...built.files.map((f) => f.path), ...built.recorded]);
+  // Step 28: the media manifest is written by `npm run media:upload` and checked by `catalog:check`, never a stray.
+  const wanted = new Set([...built.files.map((f) => f.path), ...built.recorded, MEDIA_MANIFEST_FILE]);
   const stray: string[] = [];
   for (const name of readdirSync(dir)) {
     if (name.endsWith('.json') && !wanted.has(name)) stray.push(name);

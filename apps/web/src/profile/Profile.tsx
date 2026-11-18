@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Challenge } from '@sap/shared';
 import { loadCatalogIndex, previewUrl, type CatalogEntry } from '../catalog/catalog';
+import { mediaCrossOrigin } from '../media/media';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { ChevronIcon, SlidersIcon } from '../feed/icons';
@@ -591,7 +592,7 @@ function ProfileRow({ entry, line, at, today, eager = false, testId, onOpen }: P
       }}
     >
       {poster ? (
-        <img className="profile__thumb" src={poster} alt="" decoding="async" loading={eager ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed(true)} />
+        <img className="profile__thumb" src={poster} crossOrigin={mediaCrossOrigin(poster)} alt="" decoding="async" loading={eager ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed(true)} />
       ) : (
         <span className="profile__thumb profile__thumb--none" aria-hidden="true" />
       )}

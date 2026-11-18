@@ -25,6 +25,7 @@
     "catalog": "npm run write -w @sap/catalog-form",
     "catalog:check": "npm run check -w @sap/catalog-form",
     "catalog:clips": "npm run clips -w @sap/catalog-form --",
+    "media:upload": "npm run media -w @sap/catalog-form --",
     "games:sql": "npm run games-sql -w @sap/catalog-form --",
     "library": "npm run write -w @sap/assets",
     "library:check": "npm run check -w @sap/assets",

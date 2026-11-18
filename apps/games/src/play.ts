@@ -1,5 +1,5 @@
-import { GameBridge, GameLoadError, Player, getTemplate, loadGame, type GameInput, type Mode, type PlayerState } from '@sap/engine';
-import { DEV_ORIGINS } from '@sap/shared';
+import { GameBridge, GameLoadError, Player, getTemplate, loadGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
+import { DEV_ORIGINS, loadMediaResolver, mediaConfig } from '@sap/shared';
 import { describeIssues } from '@sap/templates';
 
 // The engine player page. Boots one game from `?game=<url>`, speaks the bridge with the host
@@ -62,6 +62,21 @@ function showError(title: string, detail: string): void {
 }
 
 const envOrigins = (import.meta.env.VITE_HOST_ORIGINS as string | undefined)?.split(',').map((s) => s.trim()).filter(Boolean) ?? [];
+// Step 28: the media bucket (`VITE_MEDIA_BASE`, given to this build by vite.config.ts from the web app's
+// env; empty in test and lint builds and with VITE_MEDIA_OFF). Off in a dev build under automation, as
+// in the feed, so the e2e frames load the local files even on a reused dev server.
+const mediaBase = mediaConfig(
+  { VITE_MEDIA_BASE: import.meta.env.VITE_MEDIA_BASE as string | undefined, MODE: import.meta.env.MODE, DEV: import.meta.env.DEV },
+  { automated: navigator.webdriver === true },
+);
+/** The origin a game JSON is served from: where its media manifest is. */
+function originOf(url: string): string {
+  try {
+    return new URL(url, location.href).origin;
+  } catch {
+    return location.origin;
+  }
+}
 const bridge = new GameBridge({ hostOrigins: [...envOrigins, DEV_ORIGINS.web, location.origin] });
 
 // A touch that starts over this frame is invisible to the host page, yet the feed must not settle a
@@ -77,7 +92,11 @@ async function boot(): Promise<void> {
     showError('No game given', 'Open this page as /play/?game=<url of a game JSON>');
     return;
   }
-  const { game, manifest } = await loadGame(gameUrl);
+  // Step 28: with a media base the media manifest is read beside the game JSON (its origin's
+  // /catalog/media.json, in parallel) and the game's library pictures and sounds load from the R2 bucket.
+  const [loaded, media] = await Promise.all([loadGame(gameUrl), loadMediaResolver({ config: mediaBase, origin: originOf(gameUrl) })]);
+  const { manifest } = loaded;
+  const game = media.active ? withResolvedMedia(loaded.game, media.resolve) : loaded.game;
   const template = getTemplate(game.template);
   if (!template) {
     showError(`No implementation for template "${game.template}"`, '');

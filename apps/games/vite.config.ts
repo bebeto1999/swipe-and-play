@@ -2,6 +2,9 @@ import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
+// By relative path: a config cannot load a workspace package's TypeScript (`@sap/shared` stays external).
+import { mediaConfig } from '../../packages/shared/src/media';
+import { cspHeader, supabaseOriginFrom, type CspOptions } from './src/csp';
 
 /**
  * The game origin: the engine player page (/play/) and third-party builds (/builds/<id>/, step 21;
@@ -22,7 +25,6 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
  * production header.
  */
 const DEV_WEB_ORIGIN = 'http://localhost:5173'; // DEV_ORIGINS.web in @sap/shared (this file runs in Node)
-const DEV_SELF_ORIGIN = 'http://localhost:5174';
 /** The built runtime bundle (`/assets/*`, hashed file names from Vite): cached for a year, immutable (step 11). */
 export const ASSETS_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 /** Step 42: the pages (HTML) are revalidated on every load; Pages serves `play/index.html` at `/play/`. */
@@ -37,38 +39,8 @@ export const SEARCH_INDEXING = false;
 /** Step 42: the dev fixtures (`public/dev/`: test games, the scroll fixture) are for the dev server only and are dropped from every build. */
 export const DEV_FIXTURES_DIR = 'dev';
 
-interface CspOptions {
-  feedOrigins: string[];
-  dev: boolean;
-  /** Step 23: the Supabase project's origin (`VITE_SUPABASE_URL`), added to connect-src and nowhere else; null when Supabase is off. */
-  supabaseOrigin?: string | null;
-}
-
-export function cspDirectives({ feedOrigins, dev, supabaseOrigin = null }: CspOptions): Record<string, string[]> {
-  const feeds = [...new Set(feedOrigins)];
-  return {
-    'default-src': ["'self'"],
-    'script-src': ["'self'"],
-    'style-src': dev ? ["'self'", "'unsafe-inline'"] : ["'self'"],
-    'img-src': ["'self'", 'data:', ...feeds],
-    'media-src': ["'self'", 'blob:', ...feeds],
-    'connect-src': ["'self'", ...feeds, ...(supabaseOrigin ? [supabaseOrigin] : []), ...(dev ? [DEV_SELF_ORIGIN.replace(/^http/, 'ws')] : [])],
-    'font-src': ["'self'"],
-    'worker-src': ["'none'"],
-    'object-src': ["'none'"],
-    'base-uri': ["'none'"],
-    'form-action': ["'none'"],
-    'frame-src': dev ? ["'self'"] : ["'none'"],
-    'frame-ancestors': dev ? ["'self'", ...feeds] : feeds,
-  };
-}
-
-export function cspHeader(options: CspOptions, { frameAncestors = true } = {}): string {
-  return Object.entries(cspDirectives(options))
-    .filter(([name]) => frameAncestors || name !== 'frame-ancestors')
-    .map(([name, values]) => `${name} ${values.join(' ')}`)
-    .join('; ');
-}
+// The policy itself lives in src/csp.ts since step 28 (unit-tested there); re-exported for the callers of this file.
+export { cspDirectives, cspHeader, supabaseOriginFrom, type CspOptions } from './src/csp';
 
 function feedOriginsFrom(env: Record<string, string>): string[] {
   const listed = (env.VITE_HOST_ORIGINS ?? '')
@@ -78,29 +50,9 @@ function feedOriginsFrom(env: Record<string, string>): string[] {
   return listed.length ? listed : [DEV_WEB_ORIGIN];
 }
 
-/**
- * Step 23: the Supabase origin the game origin may connect to (nothing on it does yet; the signed
- * scores of docs/challenges.md will), from `VITE_SUPABASE_URL`: this app's env, else the web app's
- * (`apps/web/.env.local`, so one file configures both). Null when it is missing, not https (http only
- * for localhost), `VITE_SUPABASE_OFF` is set (the e2e) or the mode is test or lint: the same rules as
- * `supabaseConfig` in apps/web/src/supabase/client.ts.
- */
-export function supabaseOriginFrom(env: Record<string, string | undefined>, mode: string): string | null {
-  if (/^(1|true|yes|on)$/i.test(env.VITE_SUPABASE_OFF?.trim() ?? '') || mode === 'test' || mode === 'lint') return null;
-  const raw = env.VITE_SUPABASE_URL?.trim();
-  if (!raw || !env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()) return null;
-  try {
-    const url = new URL(raw);
-    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-    return url.protocol === 'https:' || (url.protocol === 'http:' && local) ? url.origin : null;
-  } catch {
-    return null;
-  }
-}
-
-function csp(feedOrigins: string[], supabaseOrigin: string | null): Plugin {
-  const production = { feedOrigins, dev: false, supabaseOrigin };
-  const development = { feedOrigins, dev: true, supabaseOrigin };
+function csp(feedOrigins: string[], supabaseOrigin: string | null, mediaOrigin: string | null): Plugin {
+  const production = { feedOrigins, dev: false, supabaseOrigin, mediaOrigin };
+  const development = { feedOrigins, dev: true, supabaseOrigin, mediaOrigin };
   const middleware =
     (options: CspOptions): Connect.NextHandleFunction =>
     (req, res, next) => {
@@ -189,8 +141,13 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const feedOrigins = feedOriginsFrom(env);
   const supabaseEnv = env.VITE_SUPABASE_URL ? env : { ...loadEnv(mode, WEB_DIR, 'VITE_SUPABASE_'), ...env };
+  // Step 28: the media bucket, from this app's env or else the web app's (one file configures both), under
+  // the feed's rules (off in test and lint builds and with VITE_MEDIA_OFF). The player reads the base the
+  // define below gives it and the CSP lets that origin in (img-src, media-src, connect-src) and no other.
+  const media = mediaConfig({ ...loadEnv(mode, WEB_DIR, 'VITE_MEDIA_'), ...env, MODE: mode });
   return {
-    plugins: [csp(feedOrigins, supabaseOriginFrom(supabaseEnv, mode)), dropDevFixtures()],
+    plugins: [csp(feedOrigins, supabaseOriginFrom(supabaseEnv, mode), media?.origin ?? null), dropDevFixtures()],
+    define: { 'import.meta.env.VITE_MEDIA_BASE': JSON.stringify(media?.base ?? '') },
     server: { port: 5174, strictPort: true, cors: DEV_CORS },
     preview: { port: 5174, strictPort: true, cors: DEV_CORS },
     build: { rollupOptions: { input: { index: 'index.html', play: 'play/index.html', ...BUILD_PAGES } } },

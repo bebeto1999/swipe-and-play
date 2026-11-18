@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLIP_BUDGET_BYTES, CLIP_FPS, MOODS, THIRD_PARTY_TEMPLATE, isThirdPartySource } from '@sap/shared';
+import { CLIP_BUDGET_BYTES, CLIP_FPS, MEDIA_MANIFEST_FILE, MOODS, THIRD_PARTY_TEMPLATE, isThirdPartySource } from '@sap/shared';
 import { CLIP_MANIFEST_FILE, CLIP_STILL_BUDGET_BYTES, MANIFESTS, categoryOf, checkLength, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateClipManifest, validateEntry, validateGame, type ClipManifest, type Game, type Library, type ThirdPartyGame } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_DEFINITIONS } from './definitions';
@@ -13,8 +13,8 @@ const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'app
 // The built-in asset library (step 19) beside it: the games' assets live there.
 const LIBRARY = join(DIR, '..', 'library');
 
-// The game JSON files: every JSON but the index and (step 22) the clip manifest.
-const gameFiles = () => readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== INDEX_FILE && f !== CLIP_MANIFEST_FILE);
+// The game JSON files: every JSON but the index, (step 22) the clip manifest and (step 28) the media manifest.
+const gameFiles = () => readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== INDEX_FILE && f !== CLIP_MANIFEST_FILE && f !== MEDIA_MANIFEST_FILE);
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
 /** A third-party build on disk (step 21): its `source` is submitted or licensed. */
 const isBuild = (game: { source: string }) => isThirdPartySource(game.source);

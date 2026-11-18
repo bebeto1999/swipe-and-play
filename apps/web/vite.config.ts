@@ -3,7 +3,10 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { supabaseConfig } from './src/supabase/client';
-import { ASSETS_CACHE_CONTROL, catalogHeaders, connectSrc, feedHeadersFile, isSharedData } from './src/hosting/headers';
+import { ASSETS_CACHE_CONTROL, catalogHeaders, feedHeadersFile, isSharedData, metaCsp } from './src/hosting/headers';
+import { mediaRuntimeCaching } from './src/hosting/sw';
+// By relative path: a config cannot load a workspace package's TypeScript (`@sap/shared` stays external).
+import { mediaConfig } from '../../packages/shared/src/media';
 
 /**
  * The catalog (`/catalog/*`: game JSON, index and assets) is public data read by the game
@@ -58,18 +61,19 @@ function catalogCors(): Plugin {
  * env), as a `<meta>` in the built index.html; the dev server stays unrestricted. Step 42: the build
  * also writes `_headers` (`feedHeadersFile`): the feed's CSP header (the same `connect-src`, frames
  * from the game origin only, nobody frames the feed), the security headers, the noindex rule and the
- * caching of every path, for Cloudflare Pages.
+ * caching of every path, for Cloudflare Pages. Step 28: the `<meta>` carries `img-src` and `media-src` too
+ * (`metaCsp`), and every resource directive names the media bucket's origin when the build reads from R2.
  */
-function connectCsp(supabaseOrigin: string | null, gamesOrigin: string): Plugin {
+function connectCsp(supabaseOrigin: string | null, gamesOrigin: string, mediaOrigin: string | null): Plugin {
   return {
     name: 'sap:connect-csp',
     apply: 'build',
     transformIndexHtml: {
       order: 'pre',
-      handler: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: connectSrc(supabaseOrigin) }, injectTo: 'head-prepend' }],
+      handler: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: metaCsp(supabaseOrigin, mediaOrigin) }, injectTo: 'head-prepend' }],
     },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: '_headers', source: feedHeadersFile({ gamesOrigin, supabaseOrigin }) });
+      this.emitFile({ type: 'asset', fileName: '_headers', source: feedHeadersFile({ gamesOrigin, supabaseOrigin, mediaOrigin }) });
     },
   };
 }
@@ -80,9 +84,12 @@ const WEB_DIR = fileURLToPath(new URL('.', import.meta.url));
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, WEB_DIR, 'VITE_');
   const gamesOrigin = env.VITE_GAMES_ORIGIN?.trim().replace(/\/+$/, '') || DEV_GAMES_ORIGIN;
+  // Step 28: the media bucket's origin when this build reads media from R2 (off in test and lint builds
+  // and with VITE_MEDIA_OFF): named by the CSP (img-src, media-src, connect-src) and the SW's media route.
+  const mediaOrigin = mediaConfig({ ...env, MODE: mode })?.origin ?? null;
   return {
     plugins: [
-      connectCsp(supabaseConfig({ ...env, MODE: mode })?.url ?? null, gamesOrigin),
+      connectCsp(supabaseConfig({ ...env, MODE: mode })?.url ?? null, gamesOrigin, mediaOrigin),
       catalogCors(),
       react(),
       VitePWA({
@@ -125,6 +132,10 @@ export default defineConfig(({ mode }) => {
               handler: 'StaleWhileRevalidate',
               options: { cacheName: 'sap-catalog', expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600 } },
             },
+            // Step 28: the media bucket (clips, stills, posters, library files under content-hashed keys):
+            // CacheFirst in `sap-media`, capped, whole files kept so a clip's ranges come from the cache
+            // (src/hosting/sw.ts). None when the build reads media locally.
+            ...mediaRuntimeCaching(mediaOrigin),
           ],
         },
         devOptions: { enabled: true, type: 'module' },
