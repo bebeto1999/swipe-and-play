@@ -5,6 +5,7 @@ import { App } from '../App';
 import type { CatalogIndex } from '../catalog/catalog';
 import { GUEST_KEY, type KeyValueStore } from '../identity/guest';
 import { SIGN_IN_BACK, SIGN_IN_GIVES, SIGN_IN_TITLE } from '../identity/SignInSheet';
+import { TEST_WHO, labels, testTracker } from '../test/events';
 import { PLAY_AS_GUEST, SIGN_IN, WELCOME_KEY, WELCOME_LINE, Welcome, hasWelcomed, markWelcomed, welcomeWanted } from './Welcome';
 
 const INDEX: CatalogIndex = {
@@ -72,7 +73,8 @@ describe('Welcome', () => {
   it('states the promise (the tagline, one line) with Play as guest as the one pink pill and a ghost Sign in, in under 80 words', () => {
     const onPlay = vi.fn();
     const onSignIn = vi.fn();
-    render(<Welcome onPlay={onPlay} onSignIn={onSignIn} />);
+    const events = testTracker();
+    render(<Welcome onPlay={onPlay} onSignIn={onSignIn} events={events} />);
     const welcome = screen.getByTestId('welcome');
     expect(within(welcome).getByRole('heading', { level: 2, name: TAGLINE })).toBeDefined();
     expect(within(welcome).getByText(WELCOME_LINE)).toBeDefined();
@@ -87,8 +89,11 @@ describe('Welcome', () => {
 
     fireEvent.click(buttons[0]!);
     expect(onPlay).toHaveBeenCalledTimes(1);
+    expect(labels(events.recent()), 'Play as guest is tracked (step 16)').toEqual(['welcome-play']);
+    expect(events.recent()[0]).toMatchObject({ who: TEST_WHO, data: {} });
     fireEvent.click(buttons[1]!);
     expect(onSignIn).toHaveBeenCalledTimes(1);
+    expect(events.recent(), 'Sign in is not an event yet').toHaveLength(1);
   });
 });
 

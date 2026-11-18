@@ -1,6 +1,9 @@
 import { memo, useCallback, useEffect, useId, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
 import { absoluteGameUrl, previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
+import { appEvents } from '../events/app';
+import { createScoreReporter } from '../events/score';
+import type { Tracker } from '../events/track';
 import { GameHost, type GameHostError, type GameHostHandle, type GameHostState, type GameOverResult, type HostMode } from '../game/GameHost';
 import { perf as appPerf, type ExitReason, type Perf, type PreviewKind } from '../perf/perf';
 import { ChevronIcon, FlagIcon, HeartIcon, SaveIcon, ShareIcon } from './icons';
@@ -49,6 +52,13 @@ import { ChevronIcon, FlagIcon, HeartIcon, SaveIcon, ShareIcon } from './icons';
  * session, when the run is final: at game over; for a swipe when the grace runs out (a swipe back
  * cancels it); for Escape or the handle when the paused run is dropped (`pendingExit` holds the
  * route until then). The clock excludes every pause: the host's state drives it.
+ *
+ * Events (step 16): the ring's ranking samples (`preview-watch`, `play-start`, `hold-20s`, `replay`,
+ * `play-exit`) reach the event pipeline through `events/fromPerf.ts`; the card itself tracks `score`
+ * (debounced, `events/score.ts`, flushed before the run's exit) and gives every exit the run's last
+ * score. The preview visit opens when the card turns active and ends when it turns inactive or
+ * Play starts the game; a card that leaves the DOM while on screen ends it a tick later, so React's
+ * development double mount (StrictMode) does not log a zero-second watch.
  *
  * Handle mode (step 13): a licensed game that needs vertical input of its own (`handleMode` in the
  * catalog index, or `sap:ready { needsVerticalInput: true }`) keeps the whole play area; the feed
@@ -150,6 +160,8 @@ export interface GameCardProps {
   paused?: boolean;
   /** Where load times and watch samples are recorded; the app's ring by default (tests pass their own). */
   perf?: Perf;
+  /** Where the card tracks its `score` events (step 16); the app's pipeline by default (tests pass their own). */
+  events?: Tracker;
   /** The motion and data hints; read from the page by default (tests pass their own). */
   previewEnv?: PreviewEnv;
   /** Adds `debug=1` to the player page (`window.__sapInputs` for tests). */
@@ -219,7 +231,8 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, className }: GameCardProps) {
+  const events = eventsProp ?? appEvents();
   const titleId = useId();
   const soonId = useId();
   const host = useRef<GameHostHandle>(null);
@@ -251,8 +264,19 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   // a swipe away in its grace). Written to the ring when the run is final; cleared by a resume.
   const pendingExit = useRef<ExitReason | null>(null);
   // The latest props and run state, for the cleanups that outlive a render.
-  const latest = useRef({ perf, entry, onNext, onFinger, mode, hostState });
-  latest.current = { perf, entry, onNext, onFinger, mode, hostState };
+  const latest = useRef({ perf, events, entry, onNext, onFinger, mode, hostState });
+  latest.current = { perf, events, entry, onNext, onFinger, mode, hostState };
+  // The run's last reported score (step 16: every exit carries it), and its debounced `score` events.
+  const runScore = useRef<number | undefined>(undefined);
+  const [scores] = useState(() =>
+    createScoreReporter((value) => {
+      const { events: tracker, entry: game } = latest.current;
+      tracker.track('score', { score: value }, { game: game.id, template: game.template });
+    }),
+  );
+  // The preview visit is open (the card is on screen in preview); a pending end for a card that left the DOM.
+  const visitOpen = useRef(false);
+  const visitEnd = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const env = usePreviewEnv(previewEnv);
   const wanted = previewKind(entry.preview, env);
@@ -275,10 +299,15 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setHint(false);
     setGeneration((g) => g + 1);
   };
-  /** The run is final: its exit goes to the ring once (`playExited` ignores a closed session). */
-  const finish = (reason: ExitReason, options?: { score?: number; replayed?: boolean }) => {
+  /**
+   * The run is final: its exit goes to the ring once (`playExited` ignores a closed session), with the
+   * run's last score; a debounced score still pending is tracked first.
+   */
+  const finish = (reason: ExitReason, options: { score?: number; replayed?: boolean } = {}) => {
     pendingExit.current = null;
-    latest.current.perf.playExited(latest.current.entry.id, reason, options);
+    scores.flush();
+    const score = options.score ?? runScore.current;
+    latest.current.perf.playExited(latest.current.entry.id, reason, score === undefined ? options : { ...options, score });
   };
   /** The grace ran out: the exit it held is written and the card forgets its run. */
   const expire = () => {
@@ -367,14 +396,37 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     if (held) perf.warmMounted(entry.id);
   }, [held, generation, entry.id, perf]);
 
-  // The preview's watch time: from the card becoming active until it leaves (here) or Play (below).
+  // The preview's watch time: from the card becoming active until it turns inactive (here) or Play
+  // (below). The visit opens and ends on the change of `active`, not in a cleanup, so React's
+  // development re-run of the effects keeps it open.
   useEffect(() => {
-    if (!active) return;
-    perf.previewShown(entry.id, kindRef.current);
-    return () => perf.previewEnded(entry.id, 'left', clipSeconds());
+    if (active) {
+      if (visitOpen.current) return;
+      visitOpen.current = true;
+      perf.previewShown(entry.id, kindRef.current);
+      return;
+    }
+    if (!visitOpen.current) return;
+    visitOpen.current = false;
+    perf.previewEnded(entry.id, 'left', clipSeconds());
     // One visit per activation; the kind is read when the visit opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, entry.id, perf]);
+
+  // The card leaves the DOM while its visit is open: the visit ends a tick later, unless the card is
+  // mounted again at once (React's development double mount), which cancels it.
+  useEffect(() => {
+    if (visitEnd.current !== null) clearTimeout(visitEnd.current);
+    visitEnd.current = null;
+    return () => {
+      visitEnd.current = setTimeout(() => {
+        visitEnd.current = null;
+        if (!visitOpen.current) return;
+        visitOpen.current = false;
+        latest.current.perf.previewEnded(latest.current.entry.id, 'left', latest.current.entry.preview?.seconds);
+      }, 0);
+    };
+  }, []);
 
   // The clip runs only on the active card, and stops the moment the card leaves or the game draws.
   useEffect(() => {
@@ -489,8 +541,13 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setResult(null);
     setScore(0);
     setExited(false);
+    runScore.current = undefined;
+    scores.reset();
     perf.playTapped(entry.id);
-    if (mode === 'preview') perf.previewEnded(entry.id, 'play', clipSeconds());
+    if (mode === 'preview') {
+      visitOpen.current = false;
+      perf.previewEnded(entry.id, 'play', clipSeconds());
+    }
     if (replay) perf.replay(entry.id);
     perf.playStarted(entry.id);
     if (replay && active) setRestartTick((t) => t + 1);
@@ -548,10 +605,20 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               // A game that asks for vertical input runs in handle mode for its whole run; the index may have said so already.
               if (needsVerticalInput) setHandleMode(true);
             }}
-            onScore={setScore}
+            onScore={(value) => {
+              setScore(value);
+              // A score from a game in preview (a self-playing demo) is not the player's.
+              if (mode !== 'play') return;
+              runScore.current = value;
+              scores.report(value);
+            }}
             onOver={(over) => {
               setResult(over);
               setScore(over.score);
+              if (mode === 'play') {
+                runScore.current = over.score;
+                scores.report(over.score);
+              }
               finish('over', { score: over.score });
             }}
             onEvent={(name, data) => {

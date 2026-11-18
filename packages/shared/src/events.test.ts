@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { EVENT_ID_LENGTH, EVENT_MAX_BYTES, EVENT_NAMES, EVENT_VERSION, PLACEHOLDER_EVENT_NAMES, SESSION_ID_LENGTH, eventBytes, eventDataIssues, flag, isEventName, validateEvent, type EventDataMap, type EventName, type SapEvent } from './events';
+
+// The worst realistic case for the size budget: a guest id (a v4 UUID), a game id of 24 characters
+// (the catalog's longest is 14), a template name of 12, big numbers everywhere.
+const ENVELOPE = {
+  v: EVENT_VERSION,
+  id: 'A'.repeat(EVENT_ID_LENGTH),
+  at: 1_763_500_000_000,
+  who: '3f1c2a9e-7b4d-4e8f-9a0b-1c2d3e4f5a6b',
+  session: 'S'.repeat(SESSION_ID_LENGTH),
+  game: 'a-rather-long-game-id-24',
+  template: 'physics-flip',
+} as const;
+
+/** One sample of every event, each at its largest realistic size. */
+const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
+  'app-open': { visit: 'return', daysSince: 365 },
+  'welcome-play': {},
+  impression: { position: 12_345, warm: true },
+  'preview-watch': { kind: 'poster', seconds: 1234.5, ratio: 0.987, ended: 'left' },
+  skip: { seconds: 12_345.6, under1s: true },
+  'play-start': {},
+  'hold-20s': {},
+  score: { score: -123_456_789 },
+  'play-exit': { reason: 'escape', secondsPlayed: 9999.9, exitSecond: 9999, score: 999_999, heldPast20s: true },
+  replay: {},
+  return: { daysSince: 9999, played: true },
+  like: { undo: true },
+  save: { undo: true },
+  share: { via: 'native' },
+  challenge: { via: 'native' },
+};
+
+const event = <N extends EventName>(name: N, data: EventDataMap[N] = SAMPLES[name], extra: Record<string, unknown> = {}) => ({ ...ENVELOPE, name, data, ...extra });
+const issuesOf = (value: unknown) => {
+  const check = validateEvent(value);
+  return check.ok ? [] : check.issues;
+};
+
+describe('events: the schema (step 16)', () => {
+  it('names a closed set, the placeholders among them', () => {
+    expect(new Set(EVENT_NAMES).size).toBe(EVENT_NAMES.length);
+    for (const name of PLACEHOLDER_EVENT_NAMES) expect(EVENT_NAMES).toContain(name);
+    expect(EVENT_NAMES).toEqual(expect.arrayContaining(['app-open', 'impression', 'preview-watch', 'skip', 'play-start', 'hold-20s', 'score', 'play-exit', 'replay', 'return']));
+    expect(isEventName('skip')).toBe(true);
+    expect(isEventName('purchase')).toBe(false);
+    expect(isEventName(7)).toBe(false);
+  });
+
+  it('every name validates with its data, and stays under the byte budget at its largest', () => {
+    const sizes: Record<string, number> = {};
+    for (const name of EVENT_NAMES) {
+      const value = event(name);
+      expect(issuesOf(value), name).toEqual([]);
+      const check = validateEvent(value);
+      expect(check.ok && check.event.name).toBe(name);
+      sizes[name] = eventBytes(value);
+      expect(sizes[name], `${name} is ${sizes[name]} bytes`).toBeLessThanOrEqual(EVENT_MAX_BYTES);
+    }
+    expect(Math.max(...Object.values(sizes))).toBe(sizes['play-exit']);
+    // An app-level event has no game: still valid.
+    expect(issuesOf({ ...event('app-open', { visit: 'first' }), game: undefined, template: undefined })).toEqual([]);
+  });
+
+  it('measures UTF-8 bytes, not characters', () => {
+    expect(eventBytes({ a: 'é' })).toBe(JSON.stringify({ a: 'é' }).length + 1);
+  });
+
+  it('rejects unknown names, unknown fields and wrong types', () => {
+    expect(issuesOf(event('purchase' as EventName, {} as never))).toEqual([expect.stringMatching(/^name:/)]);
+    expect(issuesOf(event('skip', { seconds: 1, swipe: true } as never))).toEqual(['data.swipe: not a field of skip']);
+    expect(issuesOf(event('skip', { seconds: '1' } as never))).toEqual(['data.seconds: a finite number']);
+    expect(issuesOf(event('skip', { seconds: Number.NaN }))).toEqual(['data.seconds: a finite number']);
+    expect(issuesOf(event('skip', {} as never))).toEqual(['data.seconds: required']);
+    expect(issuesOf(event('impression', { position: 1.5 }))).toEqual(['data.position: a whole number']);
+    expect(issuesOf(event('preview-watch', { kind: 'gif', seconds: 1, ratio: 2, ended: 'left' } as never))).toEqual(['data.kind: one of clip, live, poster', 'data.ratio: between 0 and 1']);
+    expect(issuesOf(event('play-exit', { reason: 'quit', secondsPlayed: 1, exitSecond: 1 } as never))).toEqual(['data.reason: one of swipe, handle, escape, next, over']);
+    expect(issuesOf(event('play-start', [] as never))).toEqual(['data: an object']);
+    expect(eventDataIssues('welcome-play', { extra: 1 })).toEqual(['data.extra: not a field of welcome-play']);
+  });
+
+  it('writes flags only when true: false is an issue, undefined is absent', () => {
+    expect(flag(true)).toBe(true);
+    expect(flag(false)).toBeUndefined();
+    expect(issuesOf(event('skip', { seconds: 0.4, under1s: flag(true) }))).toEqual([]);
+    expect(issuesOf(event('skip', { seconds: 4, under1s: flag(false) }))).toEqual([]);
+    expect(issuesOf(event('skip', { seconds: 4, under1s: false } as never))).toEqual(['data.under1s: a flag is true or absent']);
+  });
+
+  it('checks the envelope: version, ids, time, who, session, game and nothing else', () => {
+    expect(issuesOf(event('replay', {}, { v: 2 }))).toEqual(['v: 1']);
+    expect(issuesOf(event('replay', {}, { id: 'short' }))).toEqual([expect.stringMatching(/^id:/)]);
+    expect(issuesOf(event('replay', {}, { at: 0 }))).toEqual(['at: epoch milliseconds']);
+    expect(issuesOf(event('replay', {}, { at: 1.5 }))).toEqual(['at: epoch milliseconds']);
+    expect(issuesOf(event('replay', {}, { who: '' }))).toEqual([expect.stringMatching(/^who:/)]);
+    expect(issuesOf(event('replay', {}, { who: 'someone@example.com' })), 'an email is not a guest id').toEqual([expect.stringMatching(/^who:/)]);
+    expect(issuesOf(event('replay', {}, { session: undefined }))).toEqual([expect.stringMatching(/^session:/)]);
+    expect(issuesOf(event('replay', {}, { game: 'has space' }))).toEqual([expect.stringMatching(/^game:/)]);
+    expect(issuesOf(event('replay', {}, { tags: ['a'] }))).toEqual(['tags: not an envelope field']);
+    expect(issuesOf(null)).toEqual(['event: an object']);
+    expect(issuesOf('event')).toEqual(['event: an object']);
+  });
+
+  it('rejects an event over the byte budget even when every field is valid', () => {
+    const long = event('play-exit', SAMPLES['play-exit'], { game: 'g'.repeat(64), template: 't'.repeat(32) });
+    expect(eventBytes(long)).toBeGreaterThan(EVENT_MAX_BYTES);
+    expect(issuesOf(long)).toEqual([expect.stringMatching(/over the 300-byte budget/)]);
+  });
+
+  it('narrows the data by the name', () => {
+    const check = validateEvent(event('play-exit'));
+    if (!check.ok) throw new Error(check.issues.join('; '));
+    const seen: SapEvent = check.event;
+    if (seen.name === 'play-exit') expect(seen.data.secondsPlayed).toBe(9999.9);
+    else throw new Error('expected play-exit');
+  });
+});

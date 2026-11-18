@@ -39,6 +39,10 @@ describe('guest identity', () => {
 
     const nextLoad = createGuestStore({ storage, randomId: () => 'guest-2' });
     expect(nextLoad.getGuest()).toEqual(guest);
+    // Step 16: the first load made the guest (a first visit), the next one found it (a return).
+    expect(store.isNew()).toBe(true);
+    expect(nextLoad.isNew()).toBe(false);
+    expect(createGuestStore({ storage: null }).isNew(), 'no storage: every load is new').toBe(true);
   });
 
   it('falls back to memory without storage: one id for the page, nothing thrown', () => {

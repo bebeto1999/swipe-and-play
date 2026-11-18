@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { absoluteGameUrl, loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import { appEvents } from '../events/app';
+import type { Tracker } from '../events/track';
+import { createVisitSignals } from '../events/visits';
 import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
 import { GameCard, type CardStatus } from './GameCard';
 import { gamePrefetcher, type Prefetcher } from './prefetch';
@@ -37,6 +40,9 @@ import { createSettleTracker, type SettleTracker } from './settle';
  *   is decided by `settle.ts`: `scrollend` where the browser has it, else a quiet spell after the
  *   last scroll event that waits for every known finger to lift (the feed's own touches, and the
  *   touches each game frame reports over the bridge), capped by `FEED_REST_MAX_MS`.
+ * - the card visits as events (step 16, `events/visits.ts`): `impression` when a card settles (with
+ *   its position and whether it was warm), `skip` when it is left without Play (`under1s`), `return`
+ *   when its game was seen in an earlier session; the cards' own signals come from their perf ring.
  */
 export const FEED_WINDOW = { before: 1, after: 8 } as const;
 /**
@@ -81,6 +87,8 @@ export interface FeedProps {
   settle?: SettleMode;
   /** The app holds the active card's game still (step 15: the Sign in sheet is over the feed), as the peek does. */
   paused?: boolean;
+  /** Where the visits are tracked (step 16); the app's pipeline by default (tests). */
+  events?: Tracker;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -89,7 +97,7 @@ function found(games: CatalogEntry[]): Lookup {
   return games.length ? { status: 'found', games } : { status: 'empty' };
 }
 
-export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf, settle, paused }: FeedProps) {
+export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf, settle, paused, events }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
 
   useEffect(() => {
@@ -122,7 +130,7 @@ export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf, sett
       </p>
     );
   }
-  return <FeedList games={lookup.games} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} />;
+  return <FeedList games={lookup.games} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} events={events} />;
 }
 
 /** The index the scroller has settled on: items are one scroller height each. */
@@ -197,6 +205,8 @@ export interface FeedListProps {
   settle?: SettleMode;
   /** Holds the active card's game still (see `FeedProps.paused`). */
   paused?: boolean;
+  /** Where the visits are tracked (see `FeedProps.events`). */
+  events?: Tracker;
 }
 
 /** The cards whose game JSON and assets are prefetched around `index`: the next and the previous. */
@@ -208,7 +218,11 @@ const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false };
 const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode;
 
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
-export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false }: FeedListProps) {
+export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp }: FeedListProps) {
+  const events = eventsProp ?? appEvents();
+  // The card visits (impression, skip, return), one set per pipeline.
+  const visits = useMemo(() => createVisitSignals(events), [events]);
+  const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
   const endId = useId();
   const scroller = useRef<HTMLOListElement>(null);
   // The settle decision of the moment (settle.ts); the cards' finger reports go to it.
@@ -250,17 +264,41 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   const settle = useCallback(
     (next: number) => {
       if (next === indexRef.current) return;
-      perf.settle(games[next]?.id ?? null, next === indexRef.current + 1);
+      const warm = next === indexRef.current + 1;
+      perf.settle(games[next]?.id ?? null, warm);
+      visits.settle(games[next] ?? null, next, warm);
     },
-    [games, perf],
+    [games, perf, visits],
   );
+
+  // An event about a catalog game gets its template from here.
+  useEffect(() => {
+    events.knowGames(games);
+  }, [events, games]);
+
+  // The visits learn of Play (a played card is no skip) from the pipeline's `play-start`.
+  useEffect(() => visits.listen(), [visits]);
 
   // The start card counts as settled when the feed first renders (its game is a cold load).
   useEffect(() => {
     perf.settle(games[indexRef.current]?.id ?? null, false);
+    visits.settle(games[indexRef.current] ?? null, indexRef.current, false);
     if (debug || import.meta.env.DEV) exposePerf();
-    // Once per feed: the first card's settle mark.
+    // Once per feed: the first card's settle mark (a repeat, React's development re-run, is ignored).
   }, []);
+
+  // The feed goes (the About entry): the open visit ends as a leave, a tick later so React's
+  // development re-run of the effects (an unmount and a mount at once) does not end it.
+  useEffect(() => {
+    if (closing.current !== null) clearTimeout(closing.current);
+    closing.current = null;
+    return () => {
+      closing.current = setTimeout(() => {
+        closing.current = null;
+        visits.close();
+      }, 0);
+    };
+  }, [visits]);
 
   // The cards on either side: their JSON and assets into the HTTP cache (once per URL), so the warm
   // next frame loads from it and a swipe back finds the previous game's files already there.

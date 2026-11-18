@@ -4,8 +4,11 @@
  * frame, and how much of each card's preview was watched. The samples are kept in a small ring
  * buffer and, in dev or with `?debug=1`, on `window.__sapPerf` so the e2e and a DevTools console
  * can read them; each sample is also a `performance.measure` so the Performance panel shows it.
- * No event sink exists yet (events are step 16): `subscribe` is the hook that step will use to
- * forward samples, and `preview-watch` is the ranking signal it lifts into the event schema.
+ * Step 16: the ranking samples (`preview-watch`, `play-start`, `hold-20s`, `replay`, `play-exit`)
+ * are lifted into the event pipeline by `events/fromPerf.ts` (`liftPerf`), which is how they reach
+ * `track`; the load-time metrics (`warm-ready`, `preview-ready`, `time-to-play`) stay here as dev
+ * diagnostics. The ring is the play session's clock; its own copy of the ranking samples is for the
+ * e2e and the console, and retires once the events carry everything the specs read (step 25).
  *
  * Metrics:
  * - `warm-ready`: a held (warm) frame, from its mount to `sap:ready`: the load the preload hides.
@@ -34,6 +37,11 @@
  *   and dropped it another way: Play again (`replayed`), a swipe away whose grace ran out, or the
  *   card leaving the DOM). A Resume, or a swipe back within the grace, closes nothing: the same
  *   session goes on and its clock resumes. Step 16 lifts these into the event schema.
+ * - `hold-20s` (step 16): the open session reached `HELD_YES_SECONDS` of play, pauses excluded: a
+ *   timer per running session, stopped by every pause and re-armed for the rest on resume; written
+ *   once per session, at the moment it happens (or at the exit, before `play-exit`, when a throttled
+ *   timer has not fired yet), so it is present exactly when the exit says `heldPast20s`. `ms` is the
+ *   time played.
  *
  * Every sample carries `who` (step 15): the visitor's guest id from `identity/guest.ts` (the account
  * id once step 24 upgrades the guest), so step 16 can attribute events. Nothing else about the
@@ -41,7 +49,7 @@
  */
 import { who as currentWho } from '../identity/guest';
 
-export type PerfMetric = 'warm-ready' | 'preview-ready' | 'time-to-play' | 'preview-watch' | 'play-start' | 'play-exit' | 'replay';
+export type PerfMetric = 'warm-ready' | 'preview-ready' | 'time-to-play' | 'preview-watch' | 'play-start' | 'play-exit' | 'replay' | 'hold-20s';
 
 /** Why a play session ended (see the file comment). */
 export type ExitReason = 'swipe' | 'handle' | 'escape' | 'next' | 'over';
@@ -52,7 +60,7 @@ export interface PlayExit {
   secondsPlayed: number;
   /** The whole second of play at which the player left: `Math.floor(secondsPlayed)`. */
   exitSecond: number;
-  /** The score the game reported, when it ended itself (`over`). */
+  /** The last score the game reported in the run (at `over`, the final one); absent when it reported none. */
   score?: number;
   /** Left before the game ended, under `EXIT_STRONG_NO_SECONDS` of play, not replayed: the strong no. */
   swipeOutUnder5s: boolean;
@@ -176,7 +184,14 @@ export interface PerfOptions {
   timeline?: Pick<Performance, 'measure'> | null;
   /** The id stamped on every sample as `who`; the app's guest (`identity/guest.ts`) by default. */
   who?: () => string;
+  /** The hold timer's clock; the page's `setTimeout` / `clearTimeout` by default (tests use fake timers). */
+  timers?: { set(fn: () => void, ms: number): unknown; clear(handle: unknown): void };
 }
+
+const pageTimers = {
+  set: (fn: () => void, ms: number): unknown => setTimeout(fn, ms),
+  clear: (handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+};
 
 export function createPerf(options: PerfOptions = {}): Perf {
   const now = options.now ?? (() => performance.now());
@@ -189,8 +204,34 @@ export function createPerf(options: PerfOptions = {}): Perf {
   let tapped: { gameId: string; at: number } | null = null;
   let visit: { gameId: string; at: number; kind: PreviewKind } | null = null;
   const warmStarts = new Map<string, number>();
-  // Open play sessions by game: the time played so far and, while running, when the clock last started.
-  const sessions = new Map<string, { playedMs: number; runningSince: number | null }>();
+  const timers = options.timers ?? pageTimers;
+  const HOLD_MS = HELD_YES_SECONDS * 1000;
+  // Open play sessions by game: the time played so far and, while running, when the clock last started;
+  // whether `hold-20s` was written, and the timer that will write it.
+  type Session = { playedMs: number; runningSince: number | null; held: boolean; timer: unknown };
+  const sessions = new Map<string, Session>();
+  const playedOf = (session: Session) => session.playedMs + (session.runningSince === null ? 0 : now() - session.runningSince);
+  const disarm = (session: Session) => {
+    if (session.timer !== null) timers.clear(session.timer);
+    session.timer = null;
+  };
+  const held = (gameId: string, session: Session, played: number) => {
+    session.held = true;
+    disarm(session);
+    record('hold-20s', gameId, now() - played, false);
+  };
+  // While the session runs, a timer for the play time it still lacks; a pause disarms it.
+  const arm = (gameId: string, session: Session) => {
+    disarm(session);
+    if (session.held || session.runningSince === null) return;
+    session.timer = timers.set(() => {
+      session.timer = null;
+      if (sessions.get(gameId) !== session || session.held || session.runningSince === null) return;
+      const played = playedOf(session);
+      if (played >= HOLD_MS - 1) held(gameId, session, played);
+      else arm(gameId, session); // early by the injected clock: wait for the rest
+    }, Math.max(0, HOLD_MS - playedOf(session)));
+  };
 
   const record = (metric: PerfMetric, gameId: string, from: number, warm: boolean, extra: { watch?: PreviewWatch; exit?: PlayExit } = {}) => {
     const at = now();
@@ -245,26 +286,35 @@ export function createPerf(options: PerfOptions = {}): Perf {
     },
     playStarted(gameId) {
       const at = now();
-      sessions.set(gameId, { playedMs: 0, runningSince: at });
+      const open = sessions.get(gameId);
+      if (open) disarm(open);
+      const session: Session = { playedMs: 0, runningSince: at, held: false, timer: null };
+      sessions.set(gameId, session);
       record('play-start', gameId, at, false);
+      arm(gameId, session);
     },
     playPaused(gameId) {
       const session = sessions.get(gameId);
       if (!session || session.runningSince === null) return;
       session.playedMs += now() - session.runningSince;
       session.runningSince = null;
+      disarm(session);
     },
     playResumed(gameId) {
       const session = sessions.get(gameId);
       if (!session || session.runningSince !== null) return;
       session.runningSince = now();
+      arm(gameId, session);
     },
     playExited(gameId, reason, options) {
       const session = sessions.get(gameId);
       if (!session) return undefined;
-      sessions.delete(gameId);
+      disarm(session);
       const at = now();
       const played = session.playedMs + (session.runningSince === null ? 0 : at - session.runningSince);
+      // A timer the page throttled (or one that never got to run): the hold is written before the exit that reports it.
+      if (!session.held && played >= HOLD_MS) held(gameId, session, played);
+      sessions.delete(gameId);
       const exit = playExit(played, reason, options);
       record('play-exit', gameId, at - played, false, { exit });
       return exit;
@@ -284,6 +334,7 @@ export function createPerf(options: PerfOptions = {}): Perf {
       tapped = null;
       visit = null;
       warmStarts.clear();
+      for (const session of sessions.values()) disarm(session);
       sessions.clear();
     },
   };

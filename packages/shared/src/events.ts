@@ -1,0 +1,222 @@
+/**
+ * Event analytics (step 16): the one schema every signal the feed logs is written in, from the first
+ * day. The web app stamps and queues events (`apps/web/src/events/`), the Supabase sink of step 23
+ * sends them to Postgres, where raw events are aggregated hourly and kept about 14 days: so every
+ * event is small (`EVENT_MAX_BYTES`), carries no personal data (the random guest id is the only
+ * "who"), and the set of names is closed. `docs/events.md` says what each one means for ranking.
+ *
+ * The envelope: `{ v, id, at, who, session, game?, template?, name, data }`.
+ * - `v`: the schema version (`EVENT_VERSION`); a breaking change bumps it.
+ * - `id`: a random token (`EVENT_ID_LENGTH` characters, base64url) the receiver dedupes on, since a
+ *   batch whose delivery failed is sent again with the same ids.
+ * - `at`: when it happened, epoch milliseconds (the device clock).
+ * - `who`: the guest id (`apps/web/src/identity/guest.ts`), the account id after step 24's upgrade.
+ * - `session`: a random token per app open (`SESSION_ID_LENGTH` characters).
+ * - `game`, `template`: the game the event is about (absent for app-level events). Tags and creator
+ *   are not repeated here: the server joins them from the games table by `game`.
+ * - `name` and `data`: one of `EVENT_NAMES`, with the data shape `EventDataMap` gives it.
+ *
+ * Flags in `data` are written only when true (absent means false): `flag(condition)` makes one. It
+ * keeps the largest event (`play-exit`) under the size budget with room for longer game ids.
+ */
+
+export const EVENT_VERSION = 1 as const;
+/** No serialised event (UTF-8 JSON) may be larger than this. */
+export const EVENT_MAX_BYTES = 300;
+/** Event ids: 12 base64url characters, 72 random bits. */
+export const EVENT_ID_LENGTH = 12;
+/** Session ids: 8 base64url characters, 48 random bits (unique per guest, which is all the key needs). */
+export const SESSION_ID_LENGTH = 8;
+
+export const EVENT_NAMES = [
+  'app-open',
+  'welcome-play',
+  'impression',
+  'preview-watch',
+  'skip',
+  'play-start',
+  'hold-20s',
+  'score',
+  'play-exit',
+  'replay',
+  'return',
+  'like',
+  'save',
+  'share',
+  'challenge',
+] as const;
+
+export type EventName = (typeof EVENT_NAMES)[number];
+
+/** Typed and validated now, emitted once their features exist (like and save: step 29; share and challenge: step 32). */
+export const PLACEHOLDER_EVENT_NAMES = ['like', 'save', 'share', 'challenge'] as const satisfies readonly EventName[];
+
+export type PreviewKindName = 'clip' | 'live' | 'poster';
+export type PreviewEndName = 'left' | 'play';
+export type ExitReasonName = 'swipe' | 'handle' | 'escape' | 'next' | 'over';
+export type ShareRoute = 'native' | 'link';
+type NoData = Record<string, never>;
+
+/** The data each event carries. A flag (`?: true`) is present only when true. */
+export interface EventDataMap {
+  /** The app opened: a first visit on this device, or a return `daysSince` whole days after the last open (absent when unknown). */
+  'app-open': { visit: 'first' | 'return'; daysSince?: number };
+  /** Play as guest on the welcome: the visitor chose to play. */
+  'welcome-play': NoData;
+  /** A card settled on screen at `position` in the feed (0 = the first card); `warm` when it was preloaded. */
+  impression: { position: number; warm?: true };
+  /** The preview ended: `seconds` watched (tenths), `ratio` of its length (0 to 1), what it was, and whether the card was `left` or Play started the game. */
+  'preview-watch': { kind: PreviewKindName; seconds: number; ratio: number; ended: PreviewEndName };
+  /** The card was left without Play after `seconds` on screen; `under1s`: a flick past it, the strong no. */
+  skip: { seconds: number; under1s?: true };
+  /** A run started (Play, or Play again after a `replay`). */
+  'play-start': NoData;
+  /** The run reached 20 seconds of play, pauses excluded: the key yes. Once per run. */
+  'hold-20s': NoData;
+  /** The game's score, debounced (a burst of `sap:score` becomes one event); the last one before `play-exit` is the run's. */
+  score: { score: number };
+  /** The run is over for good: why, the time played (pauses excluded), the whole second the player left at, the last score, and the two board flags. Once per run. */
+  'play-exit': { reason: ExitReasonName; secondsPlayed: number; exitSecond: number; score?: number; swipeOutUnder5s?: true; heldPast20s?: true };
+  /** Play again: the yes signal. A `play-start` follows. */
+  replay: NoData;
+  /** A game seen in an earlier session is on screen again, `daysSince` whole days after it was last seen; `played` when the player played it before. */
+  return: { daysSince: number; played?: true };
+  /** Placeholder (step 29): the game was liked, or the like taken back (`undo`). */
+  like: { undo?: true };
+  /** Placeholder (step 29): the game was saved, or the save taken back (`undo`). */
+  save: { undo?: true };
+  /** Placeholder (step 32): the game was shared, by the system share sheet or a copied link. */
+  share: { via?: ShareRoute };
+  /** Placeholder (step 32): a friend was challenged to beat the player's score. */
+  challenge: { via?: ShareRoute };
+}
+
+export type EventData<N extends EventName> = EventDataMap[N];
+
+/** The game an event is about. */
+export interface EventContext {
+  game?: string;
+  template?: string;
+}
+
+export interface SapEventOf<N extends EventName> {
+  v: typeof EVENT_VERSION;
+  id: string;
+  at: number;
+  who: string;
+  session: string;
+  game?: string;
+  template?: string;
+  name: N;
+  data: EventDataMap[N];
+}
+
+/** Any event: a union over the names, so `event.name` narrows `event.data`. */
+export type SapEvent = { [N in EventName]: SapEventOf<N> }[EventName];
+
+/** A flag for `data`: `true` when on, absent (undefined) when off. */
+export const flag = (on: boolean): true | undefined => (on ? true : undefined);
+
+export const isEventName = (value: unknown): value is EventName => typeof value === 'string' && (EVENT_NAMES as readonly string[]).includes(value);
+
+type Field = { kind: 'number'; min: number; max: number; integer?: boolean; optional?: boolean } | { kind: 'enum'; values: readonly string[]; optional?: boolean } | { kind: 'flag' };
+
+const DAYS: Field = { kind: 'number', min: 0, max: 100_000, integer: true };
+const SECONDS: Field = { kind: 'number', min: 0, max: 86_400 };
+const SCORE: Field = { kind: 'number', min: -1e9, max: 1e9 };
+const VIA: Field = { kind: 'enum', values: ['native', 'link'], optional: true };
+
+/** The validator's view of `EventDataMap`, field by field. */
+const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> } = {
+  'app-open': { visit: { kind: 'enum', values: ['first', 'return'] }, daysSince: { ...DAYS, optional: true } },
+  'welcome-play': {},
+  impression: { position: { kind: 'number', min: 0, max: 100_000, integer: true }, warm: { kind: 'flag' } },
+  'preview-watch': { kind: { kind: 'enum', values: ['clip', 'live', 'poster'] }, seconds: SECONDS, ratio: { kind: 'number', min: 0, max: 1 }, ended: { kind: 'enum', values: ['left', 'play'] } },
+  skip: { seconds: SECONDS, under1s: { kind: 'flag' } },
+  'play-start': {},
+  'hold-20s': {},
+  score: { score: SCORE },
+  'play-exit': {
+    reason: { kind: 'enum', values: ['swipe', 'handle', 'escape', 'next', 'over'] },
+    secondsPlayed: SECONDS,
+    exitSecond: { ...SECONDS, integer: true },
+    score: { ...SCORE, optional: true },
+    swipeOutUnder5s: { kind: 'flag' },
+    heldPast20s: { kind: 'flag' },
+  },
+  replay: {},
+  return: { daysSince: DAYS, played: { kind: 'flag' } },
+  like: { undo: { kind: 'flag' } },
+  save: { undo: { kind: 'flag' } },
+  share: { via: VIA },
+  challenge: { via: VIA },
+};
+
+const TOKEN = /^[A-Za-z0-9_-]+$/;
+const GAME_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]*$/;
+const ENVELOPE_KEYS = new Set(['v', 'id', 'at', 'who', 'session', 'game', 'template', 'name', 'data']);
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
+
+function checkField(path: string, field: Field, value: unknown, issues: string[]) {
+  if (value === undefined) {
+    if (field.kind !== 'flag' && !field.optional) issues.push(`${path}: required`);
+    return;
+  }
+  switch (field.kind) {
+    case 'flag':
+      if (value !== true) issues.push(`${path}: a flag is true or absent`);
+      return;
+    case 'enum':
+      if (typeof value !== 'string' || !field.values.includes(value)) issues.push(`${path}: one of ${field.values.join(', ')}`);
+      return;
+    case 'number':
+      if (typeof value !== 'number' || !Number.isFinite(value)) issues.push(`${path}: a finite number`);
+      else if (value < field.min || value > field.max) issues.push(`${path}: between ${field.min} and ${field.max}`);
+      else if (field.integer && !Number.isInteger(value)) issues.push(`${path}: a whole number`);
+  }
+}
+
+/** The issues with `data` for the event `name` (empty when it is valid). Unknown fields are issues. */
+export function eventDataIssues(name: EventName, data: unknown): string[] {
+  if (!isPlainObject(data)) return ['data: an object'];
+  const fields = DATA_FIELDS[name];
+  const issues: string[] = [];
+  for (const key of Object.keys(data)) {
+    if (!(key in fields) && data[key] !== undefined) issues.push(`data.${key}: not a field of ${name}`);
+  }
+  for (const [key, field] of Object.entries(fields)) checkField(`data.${key}`, field, data[key], issues);
+  return issues;
+}
+
+/** The UTF-8 size of an event as it is stored and sent (JSON). */
+export function eventBytes(event: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(event)).length;
+}
+
+const checkText = (path: string, value: unknown, pattern: RegExp, min: number, max: number, issues: string[]) => {
+  if (typeof value !== 'string' || value.length < min || value.length > max || !pattern.test(value)) issues.push(`${path}: ${min} to ${max} characters of [A-Za-z0-9_-]`);
+};
+
+export type EventCheck = { ok: true; event: SapEvent } | { ok: false; issues: string[] };
+
+/** Checks a whole event: the envelope, the name, the data for that name, and the size budget. */
+export function validateEvent(value: unknown): EventCheck {
+  if (!isPlainObject(value)) return { ok: false, issues: ['event: an object'] };
+  const issues: string[] = [];
+  for (const key of Object.keys(value)) if (!ENVELOPE_KEYS.has(key) && value[key] !== undefined) issues.push(`${key}: not an envelope field`);
+  if (value.v !== EVENT_VERSION) issues.push(`v: ${EVENT_VERSION}`);
+  checkText('id', value.id, TOKEN, 8, 32, issues);
+  if (typeof value.at !== 'number' || !Number.isInteger(value.at) || value.at <= 0) issues.push('at: epoch milliseconds');
+  checkText('who', value.who, TOKEN, 1, 64, issues);
+  checkText('session', value.session, TOKEN, 4, 32, issues);
+  if (value.game !== undefined) checkText('game', value.game, GAME_ID, 1, 64, issues);
+  if (value.template !== undefined) checkText('template', value.template, GAME_ID, 1, 32, issues);
+  if (!isEventName(value.name)) issues.push(`name: one of ${EVENT_NAMES.join(', ')}`);
+  else issues.push(...eventDataIssues(value.name, value.data));
+  if (issues.length === 0) {
+    const bytes = eventBytes(value);
+    if (bytes > EVENT_MAX_BYTES) issues.push(`event: ${bytes} bytes, over the ${EVENT_MAX_BYTES}-byte budget`);
+  }
+  return issues.length ? { ok: false, issues } : { ok: true, event: value as unknown as SapEvent };
+}

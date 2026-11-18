@@ -58,6 +58,8 @@ export interface GuestStore {
   upgrade(accountId: string): AccountIdentity;
   /** Whether the identity is in storage (false: memory only, gone on reload). */
   persisted(): boolean;
+  /** Step 16: whether this store made the guest (none was stored: a first visit on this device, as far as it can tell). */
+  isNew(): boolean;
 }
 
 /** The page's `localStorage`, or null where reading it throws (blocked site data) or it is missing. */
@@ -122,6 +124,7 @@ export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
   let guest: GuestIdentity | null = null;
   let account: AccountIdentity | null | undefined;
   let stored = false;
+  let made = false;
 
   const getGuest = (): GuestIdentity => {
     if (guest) return guest;
@@ -131,6 +134,7 @@ export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
       stored = true;
       return guest;
     }
+    made = true;
     guest = { id: randomId(), createdAt: new Date(now()).toISOString(), kind: 'guest' };
     stored = write(storage, GUEST_KEY, { id: guest.id, createdAt: guest.createdAt });
     return guest;
@@ -168,6 +172,10 @@ export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
       getGuest();
       return stored;
     },
+    isNew() {
+      getGuest();
+      return made;
+    },
   };
 }
 
@@ -183,6 +191,8 @@ export const getGuestId = (): string => store().getGuest().id;
 export const currentIdentity = (): Identity => store().current();
 /** The id every event carries (`who`): the guest id until step 24's upgrade, the account id after it. */
 export const who = (): string => store().who();
+/** Whether this page load made the guest (step 16: `app-open` tells a first visit from a return). */
+export const isNewGuest = (): boolean => store().isNew();
 /**
  * Step 24's hook, called once the visitor's account exists (a Supabase anonymous session upgraded to
  * Google): the account becomes the current identity and keeps the guest id as `formerGuestId`.

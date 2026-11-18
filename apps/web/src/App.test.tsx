@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_NAME } from '@sap/shared';
 import { App } from './App';
 import type { CatalogIndex } from './catalog/catalog';
+import { TEST_WHO, labels, named, testTracker } from './test/events';
 import { WELCOME_KEY } from './welcome/Welcome';
 
 const INDEX: CatalogIndex = {
@@ -89,6 +90,43 @@ describe('App shell', () => {
     await screen.findByTestId('feed');
     expect(document.querySelector('iframe')?.getAttribute('src')).toContain('debug=1');
     await waitFor(() => expect(window.location.search).toBe('?debug=1&g=neon-metronome'));
+  });
+
+  it('tracks app-open as the first event, before the first card’s impression; the next app open is a return (step 16)', async () => {
+    const events = testTracker();
+    const first = render(<App events={events} />);
+    await screen.findByTestId('feed');
+    await waitFor(() => expect(labels(events.recent()).slice(0, 2)).toEqual(['app-open', 'impression:neon-metronome']));
+    expect(events.recent()[0]).toMatchObject({ who: TEST_WHO, data: { visit: 'first' } });
+    expect(events.recent()[1]).toMatchObject({ template: 'tap-timing', data: { position: 0 } });
+    first.unmount();
+
+    const reopened = testTracker();
+    render(<App events={reopened} />);
+    await screen.findByTestId('feed');
+    expect(reopened.recent()[0]).toMatchObject({ name: 'app-open', data: { visit: 'return', daysSince: 0 } });
+    expect(named(reopened.recent(), 'app-open')).toHaveLength(1);
+  });
+
+  it('opens the dev events page on /?events=1 (dev builds): no welcome, no feed, no app-open', async () => {
+    window.history.replaceState({}, '', '/?events=1');
+    const events = testTracker();
+    events.track('replay', {}, { game: 'neon-metronome' });
+    render(<App events={events} />);
+    expect(await screen.findByTestId('events-page')).toBeDefined();
+    expect(screen.queryByTestId('feed')).toBeNull();
+    expect(screen.queryByTestId('welcome')).toBeNull();
+    expect(screen.getByTestId('shell').classList.contains('app--feed')).toBe(false);
+    expect((await screen.findAllByTestId('event-row')).map((row) => row.dataset.name)).toEqual(['replay']);
+    expect(named(events.recent(), 'app-open')).toHaveLength(0);
+  });
+
+  it('the host demo is a dev route too: no app-open', async () => {
+    window.history.replaceState({}, '', '/?host=dune-dash');
+    const events = testTracker();
+    render(<App events={events} />);
+    await screen.findByRole('heading', { level: 2, name: 'Dune Dash' });
+    expect(events.recent()).toEqual([]);
   });
 
   it('opens on the game /?g=<id> names', async () => {

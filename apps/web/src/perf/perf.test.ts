@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EXIT_STRONG_NO_SECONDS, HELD_YES_SECONDS, PERF_RING_SIZE, PREVIEW_DEFAULT_SECONDS, SKIP_UNDER_MS, WATCH_CAP_SECONDS, createPerf, exposePerf, perf, playExit, previewWatch } from './perf';
 
 function ticking(start = 1_000) {
@@ -214,5 +214,66 @@ describe('perf: the play session (step 14)', () => {
     ring.playStarted('d');
     ring.clear();
     expect(ring.playExited('d', 'over')).toBeUndefined();
+  });
+});
+
+describe('perf: hold-20s, the key yes (step 16)', () => {
+  // The ring's clock (`now`) and its hold timer move together: fake timers plus a clock read from them.
+  const setup = () => {
+    vi.useFakeTimers();
+    const ring = createPerf({ now: () => Date.now(), timeline: null });
+    const holds = () => ring.samples().filter((s) => s.metric === 'hold-20s');
+    return { ring, holds };
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is written once, the moment play reaches 20 s, pauses excluded', () => {
+    const { ring, holds } = setup();
+    ring.playStarted('a');
+    vi.advanceTimersByTime(12_000);
+    ring.playPaused('a'); // the peek, the grace, a hidden tab
+    vi.advanceTimersByTime(60_000);
+    expect(holds(), 'paused time is not play').toHaveLength(0);
+    ring.playResumed('a');
+    vi.advanceTimersByTime(7_999);
+    expect(holds()).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    expect(holds()).toEqual([expect.objectContaining({ metric: 'hold-20s', gameId: 'a', ms: 20_000 })]);
+    vi.advanceTimersByTime(60_000);
+    ring.playPaused('a');
+    ring.playResumed('a');
+    vi.advanceTimersByTime(30_000);
+    expect(holds(), 'once per run').toHaveLength(1);
+    const exit = ring.playExited('a', 'swipe');
+    expect(exit?.heldPast20s).toBe(true);
+    expect(holds()).toHaveLength(1);
+    expect(ring.samples().map((s) => s.metric)).toEqual(['play-start', 'hold-20s', 'play-exit']);
+  });
+
+  it('a run that ends sooner writes none; a new run starts its own clock; a throttled timer is caught up at the exit', () => {
+    const { ring, holds } = setup();
+    ring.playStarted('a');
+    vi.advanceTimersByTime(19_000);
+    expect(ring.playExited('a', 'over', { score: 3 })?.heldPast20s).toBe(false);
+    vi.advanceTimersByTime(5_000);
+    expect(holds()).toHaveLength(0);
+
+    ring.playStarted('b');
+    vi.advanceTimersByTime(15_000);
+    ring.playStarted('b'); // Play again: a new run, a new clock
+    vi.advanceTimersByTime(15_000);
+    expect(holds()).toHaveLength(0);
+    vi.advanceTimersByTime(5_000);
+    expect(holds()).toHaveLength(1);
+
+    // The clock says 25 s were played but the timer never got to run (a throttled background tab).
+    let t = 1_000;
+    const quiet = createPerf({ now: () => t, timeline: null, timers: { set: () => 0, clear: () => {} } });
+    quiet.playStarted('c');
+    t += 25_000;
+    quiet.playExited('c', 'swipe');
+    expect(quiet.samples().map((s) => s.metric), 'the hold precedes the exit that reports it').toEqual(['play-start', 'hold-20s', 'play-exit']);
   });
 });

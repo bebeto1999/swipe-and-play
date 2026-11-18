@@ -1,0 +1,72 @@
+# Events
+
+Step 16 (`6pamex3`, "Event analytics from day one"). Every signal the feed logs, from the first day, in one small schema: what the recommendation logic of steps 17, 25 and 26 ranks on, what the swipe-versus-grid test of step 18 measures, and what validates the core hypothesis (people keep playing when the next game is one swipe away).
+
+- Schema: `packages/shared/src/events.ts` (`@sap/shared`: `EVENT_NAMES`, `EventDataMap`, `SapEvent`, `validateEvent`, `eventBytes`, `flag`, `EVENT_MAX_BYTES`).
+- Client pipeline: `apps/web/src/events/` (`track.ts`, `store.ts`, `flusher.ts`, `sink.ts`, `visits.ts`, `score.ts`, `fromPerf.ts`, `app.ts`, the dev page `EventsPage.tsx`).
+
+## Privacy
+
+- `who` is the random guest id of `identity/guest.ts` (a v4 UUID made on the first visit; the account id after step 24's upgrade, which keeps the guest id as `formerGuestId` so the server can merge). Nothing else identifies the visitor: no name, no email, no device or browser fingerprint, no IP handling on the client, no user agent in the events, no third-party script or analytics service.
+- The set of names is closed and every field is listed below; the validator refuses anything else (an unknown field, a wrong type, an email-shaped `who`).
+- The device keeps three small records besides the queue: `sap:guest` (the id), `sap:visit` (the time of the last app open) and `sap:seen` (for the newest 300 games: when each was last seen and whether it was played).
+- Minors (the AI review's main risk: COPPA, the UK Children's Code, the EU DSA): the set is deliberately small and about games, not people. Step 24's age gate decides what may be sent for a young player; the queue holds everything locally until a sink exists, so a stricter rule can still drop or aggregate on the client before anything leaves.
+
+## The envelope
+
+`{ v, id, at, who, session, game?, template?, name, data }`, in that order.
+
+| Field | What |
+| --- | --- |
+| `v` | Schema version, `1`. A breaking change bumps it. |
+| `id` | 12 random base64url characters (72 bits). The receiver dedupes on it: a batch whose delivery failed is sent again with the same ids. |
+| `at` | When it happened, epoch milliseconds (the device clock). |
+| `who` | The guest id (the account id after step 24). |
+| `session` | 8 random base64url characters, new for every app open (a page load). |
+| `game`, `template` | The game the event is about, and its template (absent for app-level events). Tags and creator are not repeated: the server joins them from the games table by `game`. |
+| `name`, `data` | One of the names below with its data. |
+
+Size: no serialised event may exceed `EVENT_MAX_BYTES` (300 bytes of UTF-8 JSON); `validateEvent` refuses a larger one and `events.test.ts` proves the largest realistic event of every name fits (a 24-character game id, a 12-character template, big numbers). Flags in `data` are written only when true (absent means false; `flag(condition)` makes one): it keeps `play-exit` under the budget.
+
+## The names
+
+| Name | When | Data | For ranking |
+| --- | --- | --- | --- |
+| `app-open` | Every app open on the welcome or the feed (not the dev routes), the first event of the session. | `visit`: `first` (no guest and no visit record on this device) or `return`; `daysSince` (whole days since the last open, absent when unknown). | Return visits: D1/D7 retention (step 27), the session count per player. |
+| `welcome-play` | Play as guest on the welcome. | none | The welcome's conversion; time to first play starts at `app-open`. |
+| `impression` | A card settled on screen (the scroller came to rest on it, a key move, Next). | `position` (0 = the first card of the feed), `warm` (the card was preloaded). | The denominator of every rate: hold rate, skip rate, play rate per game and per position. Step 17 adds the feed order. |
+| `preview-watch` | The card's preview ended: the card left, or Play started the game. | `kind` (`clip`, `live`, `poster`), `seconds` watched (tenths), `ratio` of the preview's length (0 to 1; a clip's own length, else 10 s), `ended` (`left`, `play`). | How much a preview holds attention before a decision; previews worth re-recording (step 22). |
+| `skip` | A card was left without Play (a swipe, a key, the closing card, the feed going). | `seconds` on screen (tenths), `under1s` (a flick past it). | `under1s` is the strong no; a skip after a long watch is a weak no. |
+| `play-start` | A run started: Play, or Play again (after `replay`). | none | The yes to the preview; time to first play (step 18) is the first `play-start` after `app-open` in a session. |
+| `hold-20s` | The run reached 20 s of play, pauses excluded (the peek, the grace, Escape, the handle, a hidden tab). Once per run, at the moment it happens. | none | The key signal: the hold rate is `hold-20s` over `play-start`. |
+| `score` | The game's score, debounced: written once the score has been still for 2 s, and flushed before the run's exit; never the same value twice in a row. A score from a game in preview is not the player's and is not tracked. | `score` | Difficulty and skill bands per game; the last one of a run is also on its exit. |
+| `play-exit` | The run is over for good, exactly once per run (step 14's rule): at game over, when a swipe's 5 s grace runs out, when a stopped run is dropped, when the card leaves the DOM. | `reason` (`swipe`, `handle`, `escape`, `next`, `over`), `secondsPlayed` (pauses excluded, tenths), `exitSecond` (the whole second the player left at), `score` (the run's last score, when it reported one), `swipeOutUnder5s` (left before the end, under 5 s of play, not replayed: the strong no), `heldPast20s`. | Swipe-outs under 5 s penalise (step 26: high play, low hold); `exitSecond` tells creators where players leave. |
+| `replay` | Play again (on the result or the Paused sticker). A `play-start` follows. | none | The strongest yes after the hold. |
+| `return` | A card whose game this device saw in an earlier session is on screen again (after its `impression`). Once per game per session. | `daysSince` (whole days since it was last seen), `played` (it was played before). | "Return later" (step 26): a game people come back to. |
+| `like`, `save` | Placeholders, typed and validated, not emitted until step 29. | `undo` (taken back). | Explicit taste. |
+| `share`, `challenge` | Placeholders until step 32. | `via` (`native` share sheet or a copied `link`). | Virality; friend challenges. |
+
+Derived on the server (no client event needed): time to first play (`app-open.at` to the first `play-start.at` of the session), games per session (distinct `impression.game` per session, or `play-start` count), session length (last `at` minus `app-open.at`), D1/D7 (`app-open` by `who` per day).
+
+## The pipeline
+
+1. **Emitters.** `App.tsx` (`app-open`, a layout effect, once per page load), `welcome/Welcome.tsx` (`welcome-play`), `feed/Feed.tsx` through `events/visits.ts` (`impression`, `skip`, `return`), `feed/GameCard.tsx` (`score`, debounced by `events/score.ts`). The card's other signals come from its perf ring (`perf/perf.ts`: the pause-aware play clock, the one-exit rule, the preview watch, the `hold-20s` timer), which `events/fromPerf.ts` (`liftPerf`) lifts into `track`. The ring's load-time metrics (`warm-ready`, `preview-ready`, `time-to-play`) stay in the ring as dev diagnostics. Effects are written so React's development double run (StrictMode) logs nothing twice and no zero-second watch.
+2. **`track(name, data, context)`** (`events/track.ts`): stamps the envelope, fills the template from the games the feed registered (`knowGames`), drops absent flags, validates (a refused event is reported, never queued), keeps the newest 200 for the dev page, tells subscribers (the visits learn of `play-start` this way), and appends to the queue in order.
+3. **The queue** (`events/store.ts`): IndexedDB (`sap-events`, store `queue`, auto-increment keys = order); memory where IndexedDB is missing, refuses or does not open within 3 s (private modes), and memory for the rest of the page if an IndexedDB write fails later. Capped at 2,000 events: the oldest are dropped.
+4. **The flusher** (`events/flusher.ts`): one flush at a time; batches of 50; a full batch flushes at once, otherwise 10 s after an event was queued; `visibilitychange` to hidden and `pagehide` flush too. A batch leaves the queue only once the sink resolved it; a failure keeps it and retries with exponential backoff (2 s doubling, capped at 5 min) while the other triggers wait. Data saver (`navigator.connection.saveData`) flushes less often (at 200 events or every 60 s) and never drops anything. A page that starts with events left by an earlier page sends them on its own schedule.
+5. **The sink** (`events/sink.ts`, `EventSink { send(batch): Promise<void> }`): dev builds use the dev sink (keeps the last 200 delivered events for the dev page, logs each batch to the console); `nullSink` for tests; production builds have none until step 23, so their events wait in the capped queue (nothing is thrown away for want of a sink).
+
+### What step 23's Supabase sink must do
+
+Implement `EventSink`: `send(batch)` inserts the batch in one request into the raw events table (one row per event, the envelope as columns or `data` as `jsonb`), with `id` (or `(who, id)`) as the conflict key so a retried batch never duplicates, and resolves only once the rows are stored; any failure (offline, 4xx, 5xx, auth) rejects, and the flusher retries. It sends nothing the envelope does not carry. Wire it in `events/app.ts` (`create()`: the sink for production builds, the dev sink stays in dev). Consider `fetch(..., { keepalive: true })` for the `pagehide` flush, since a normal request may be cancelled as the page goes (anything not sent stays queued for the next open either way). The server aggregates hourly and keeps raw events about 14 days.
+
+## Dev tools
+
+- `/?events=1` (dev builds only; `import.meta.env.DEV` keeps the page and its stylesheet out of the production bundle): the events newest first (name, game, time, compact data), from the queue, the dev sink and this page; the queue length, the store, the session and the last flush; Flush now.
+- `window.__sapEvents` (dev, or `?debug=1`): the tracker (`recent()`, `queued()`, `status()`, `flush()`, `session`).
+- `window.__sapEventsHold = true`, set before the app loads (an e2e init script): nothing flushes on its own, so the queue can be read across a reload or on the dev page.
+- `window.__sapPerf` (the perf ring) stays for the load-time numbers and the step 11 to 15 specs.
+
+## The perf ring's retirement
+
+The ring now serves three roles: the play session's clock (it computes `play-exit` and `hold-20s`), the load-time diagnostics, and the e2e's reading of the ranking samples. The events carry every ranking signal; once the specs read `window.__sapEvents` instead of `__sapPerf` for `play-start`, `play-exit`, `replay` and `preview-watch` (step 25, when the ranked feed changes those specs anyway), the ring keeps only the clock and the load times.

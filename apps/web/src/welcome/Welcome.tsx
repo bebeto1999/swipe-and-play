@@ -1,5 +1,7 @@
 import { Fragment, useId } from 'react';
 import { TAGLINE } from '@sap/shared';
+import { appEvents } from '../events/app';
+import type { Tracker } from '../events/track';
 import { GAME_PARAM } from '../feed/Feed';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
 
@@ -55,10 +57,16 @@ export interface WelcomeProps {
   onPlay: () => void;
   /** Sign in: the app opens the sheet. */
   onSignIn: () => void;
+  /** Where Play as guest is tracked (`welcome-play`, step 16); the app's pipeline by default. */
+  events?: Tracker;
 }
 
-export function Welcome({ onPlay, onSignIn }: WelcomeProps) {
+export function Welcome({ onPlay, onSignIn, events }: WelcomeProps) {
   const titleId = useId();
+  const playAsGuest = () => {
+    (events ?? appEvents()).track('welcome-play', {});
+    onPlay();
+  };
   // The tagline's three sentences stacked, one a line; the spaces keep the head's text whole.
   const lines = TAGLINE.split(/(?<=\.)\s+/);
   return (
@@ -75,7 +83,7 @@ export function Welcome({ onPlay, onSignIn }: WelcomeProps) {
         <p className="welcome__line">{WELCOME_LINE}</p>
       </div>
       <div className="welcome__actions">
-        <button type="button" className="btn btn--primary welcome__play" onClick={onPlay}>
+        <button type="button" className="btn btn--primary welcome__play" onClick={playAsGuest}>
           {PLAY_AS_GUEST}
         </button>
         <button type="button" className="btn btn--ghost welcome__sign-in" aria-haspopup="dialog" onClick={onSignIn}>

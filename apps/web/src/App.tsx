@@ -1,16 +1,30 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { APP_NAME } from '@sap/shared';
 import { absoluteGameUrl, loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
+import { appEvents, exposeEvents } from './events/app';
+import type { Tracker } from './events/track';
+import { trackAppOpen } from './events/visits';
 import { Feed, initialIndex } from './feed/Feed';
 import { gamePrefetcher } from './feed/prefetch';
 import { HostDemo } from './game/HostDemo';
-import { getGuest } from './identity/guest';
+import { getGuest, isNewGuest } from './identity/guest';
 import { SignInSheet } from './identity/SignInSheet';
 import { SIGN_IN, WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './welcome/Welcome';
 
 /** Where the wordmark goes: the welcome again (the About entry). */
 export const ABOUT_HREF = `/?${WELCOME_PARAM}=1`;
+/** `/?events=1`: the dev page listing the events this browser tracked (dev builds only, step 16). */
+export const EVENTS_PARAM = 'events';
+
+// The events page exists in dev builds only: in production `import.meta.env.DEV` is false, the branch
+// is dropped and the page's module (and its stylesheet) never reach the bundle.
+const EventsPage = import.meta.env.DEV ? lazy(() => import('./events/EventsPage').then((module) => ({ default: module.EventsPage }))) : null;
+
+export interface AppProps {
+  /** The event pipeline; the app's own by default (tests pass theirs). */
+  events?: Tracker;
+}
 
 const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
@@ -20,23 +34,34 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // then the feed, a vertical snap scroller of full-screen game cards over the catalog (`/?g=<id>`
 // opens on a game and skips the welcome; `/?debug=1` adds the player's input log to the games for
 // the e2e proofs). `/?host=<catalog id>` keeps the game host demo (a dev route) on a scrolling stage.
-// Sign in opens a placeholder sheet over either screen (accounts arrive with step 24).
-export function App() {
+// Sign in opens a placeholder sheet over either screen (accounts arrive with step 24). Every app open
+// on the welcome or the feed tracks `app-open` (step 16: a first visit or a return); the dev page
+// `/?events=1` (dev builds only) lists what was tracked.
+export function App({ events: eventsProp }: AppProps = {}) {
+  const events = eventsProp ?? appEvents();
   const { offlineReady } = useRegisterSW();
   const search = window.location.search;
   const query = new URLSearchParams(search);
-  const hostDemo = query.has('host');
+  const eventsPage = EventsPage !== null && query.get(EVENTS_PARAM) === '1';
+  const hostDemo = !eventsPage && query.has('host');
+  const devRoute = hostDemo || eventsPage;
   const debug = query.get('debug') === '1';
-  const [welcome, setWelcome] = useState(() => !hostDemo && welcomeWanted(search));
+  const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search));
   const [signIn, setSignIn] = useState(false);
   // The catalog, loaded while the welcome is up so Play lands on a ready first card.
   const [catalog, setCatalog] = useState<CatalogEntry[]>();
   // Play as guest asked for focus on the first card's Play once the feed shows.
   const focusPlay = useRef(false);
 
-  // A guest from the first visit (identity/guest.ts): a random id, nothing personal.
-  useEffect(() => {
+  // A guest from the first visit (identity/guest.ts): a random id, nothing personal. The app open is
+  // the first event (a layout effect: before the feed's first impression, a passive effect), once
+  // per page load; the dev routes are not app opens.
+  useLayoutEffect(() => {
     getGuest();
+    if (!devRoute) trackAppOpen(events, { newGuest: isNewGuest() });
+    if (import.meta.env.DEV || debug) exposeEvents(window, events);
+    // Once per page load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // While the welcome is up: the catalog index and the first game's JSON and assets, into memory and
@@ -59,11 +84,11 @@ export function App() {
 
   // Back and forward between the feed and the welcome the wordmark opened.
   useEffect(() => {
-    if (hostDemo) return;
+    if (devRoute) return;
     const onPop = () => setWelcome(new URLSearchParams(window.location.search).get(WELCOME_PARAM) === '1');
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [hostDemo]);
+  }, [devRoute]);
 
   // After Play as guest: keyboard and screen reader users land on the first card's Play (when the
   // catalog was ready behind the welcome; otherwise the feed is still finding it and focus stays put).
@@ -95,8 +120,18 @@ export function App() {
     setWelcome(true);
   };
 
-  const shellClass = hostDemo ? 'app' : welcome ? 'app app--welcome' : 'app app--feed';
-  const stageClass = hostDemo ? 'stage' : welcome ? 'stage stage--welcome' : 'stage stage--feed';
+  const shellClass = devRoute ? 'app' : welcome ? 'app app--welcome' : 'app app--feed';
+  const stageClass = devRoute ? 'stage' : welcome ? 'stage stage--welcome' : 'stage stage--feed';
+  let stage: ReactNode;
+  if (eventsPage && EventsPage) {
+    stage = (
+      <Suspense fallback={<p className="feed__note">Opening the events</p>}>
+        <EventsPage events={events} />
+      </Suspense>
+    );
+  } else if (hostDemo) stage = <HostDemo search={search} />;
+  else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} />;
+  else stage = <Feed debug={debug} games={catalog} paused={signIn} events={events} />;
 
   return (
     <div className={shellClass} data-testid="shell">
@@ -112,7 +147,7 @@ export function App() {
               Offline ready
             </p>
           ) : null}
-          {welcome || hostDemo ? null : (
+          {welcome || devRoute ? null : (
             <button type="button" className="btn btn--ghost topbar__sign-in" aria-haspopup="dialog" onClick={() => setSignIn(true)}>
               {SIGN_IN}
             </button>
@@ -120,7 +155,7 @@ export function App() {
         </div>
       </header>
       <main className={stageClass} inert={signIn}>
-        {hostDemo ? <HostDemo search={search} /> : welcome ? <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} /> : <Feed debug={debug} games={catalog} paused={signIn} />}
+        {stage}
       </main>
       {signIn ? <SignInSheet onClose={() => setSignIn(false)} /> : null}
     </div>
