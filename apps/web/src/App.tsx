@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { APP_NAME, type Taste as PlayerTaste } from '@sap/shared';
+import { APP_NAME, createChallenge, type Taste as PlayerTaste } from '@sap/shared';
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
 import { appEvents, exposeEvents } from './events/app';
@@ -17,6 +17,8 @@ import { SignInSheet } from './identity/SignInSheet';
 import { appHistory, type HistoryStore } from './profile/history';
 import { PROFILE_ENTRY, PROFILE_HREF, PROFILE_PARAM, PROFILE_SEED_PARAM, Profile, profileWanted } from './profile/Profile';
 import { BACK_TO_FEED, SAVED_ENTRY, SAVED_HREF, SAVED_PARAM, SAVED_SEED_PARAM, Saved, savedWanted } from './saved/Saved';
+import { CHALLENGE_PARAM, readChallengeLink, trackChallengeArrival, type ChallengeArrival } from './social/challengeLink';
+import { appChallenges, type ChallengesStore } from './social/challenges';
 import { appReactions, type ReactionsStore } from './social/reactions';
 import { ARRIVAL_PARAM, arrivalOf } from './social/share';
 import { Taste } from './taste/Taste';
@@ -51,6 +53,8 @@ export interface AppProps {
   reactions?: ReactionsStore;
   /** The player's play history and bests (step 30); the app's store by default (tests pass theirs). */
   history?: HistoryStore;
+  /** The challenges sent and received on this device (step 31); the app's store by default (tests pass theirs). */
+  challenges?: ChallengesStore;
 }
 
 /** The two screens the top bar opens in place of the home: Saved (step 29) and the profile (step 30). */
@@ -61,6 +65,8 @@ const panelOf = (search: string): Panel | null => (profileWanted(search) ? 'prof
 
 /** A run recorded for the design lint's profile (`?profile=1&seed=<id>`): a best, held past 20 s. */
 const SEED_RUN = { seconds: 42, score: 120, held: true } as const;
+/** The design lint's profile also lists a challenge received and beaten by that run, and one sent with its score (step 31). */
+const SEED_RECEIVED_TARGET = 100;
 
 /** The Saved screen's and the profile's seed (`?saved=1&seed=<id>`, `?profile=1&seed=<id>`) works in dev builds and the design lint's build (`vite build --mode lint`), never in production. */
 const SEED_ALLOWED = import.meta.env.DEV || import.meta.env.MODE === 'lint';
@@ -92,10 +98,11 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // and the `s` parameter is dropped from the address bar. Step 30: the top bar's Profile entry, in Sign
 // in's place (Sign in moved onto the profile; the welcome keeps its own), opens the profile
 // (`profile/Profile.tsx`, `/?profile=1`: the device's private play history and bests) the same way.
-export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp }: AppProps = {}) {
+export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   const reactions = reactionsProp ?? appReactions();
   const history = historyProp ?? appHistory();
+  const challenges = challengesProp ?? appChallenges();
   const { offlineReady } = useRegisterSW();
   const search = window.location.search;
   const query = new URLSearchParams(search);
@@ -121,6 +128,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const panelPushed = useRef(false);
   // How the visitor arrived, read once from the URL the app opened on (step 29: `?s=share`).
   const [arrival] = useState(() => (devRoute ? undefined : arrivalOf(search)));
+  // A friend's challenge in the link (step 31: `?c=<token>`), read once; one that does not read is ignored (no target).
+  const [challengeLink] = useState<ChallengeArrival>(() => (devRoute ? { status: 'none' } : readChallengeLink(search, { seedAllowed: SEED_ALLOWED })));
+  const challenge = challengeLink.status === 'valid' ? challengeLink.challenge : undefined;
   // The answer kept on this device (null until the screen was answered once).
   const [answer, setAnswer] = useState<TasteAnswer | null>(() => (devRoute ? null : readTaste()));
   const [signIn, setSignIn] = useState(false);
@@ -143,11 +153,16 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     getGuest();
     if (!devRoute) trackAppOpen(events, { newGuest: isNewGuest(), arm: variant?.arm, from: arrival });
     if (variant) trackVariant(events, variant);
+    // Step 31: a challenge new to this device is kept (the profile lists it) and logged as opened; one
+    // that does not read is logged as invalid and otherwise ignored (the game opens without a target).
+    trackChallengeArrival(events, challengeLink, challenges);
     if (import.meta.env.DEV || debug) exposeEvents(window, events);
-    // The share mark has done its job: a reload, or a copy of the address bar, is not another shared arrival.
-    if (arrival) {
+    // The share mark (and a challenge's token, step 31) have done their job: a reload, or a copy of the
+    // address bar, is not another shared arrival or another opened challenge.
+    if (arrival || challengeLink.status !== 'none') {
       const url = new URL(window.location.href);
       url.searchParams.delete(ARRIVAL_PARAM);
+      url.searchParams.delete(CHALLENGE_PARAM);
       window.history.replaceState(window.history.state, '', url);
     }
     // Dev and design-lint builds: `?saved=1&seed=<id>` saves a game, so the screen shows a tile;
@@ -157,6 +172,12 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     if (seed && panel === 'profile' && !history.get(seed)) {
       history.started(seed);
       history.ended(seed, SEED_RUN);
+    }
+    if (seed && panel === 'profile' && challenges.list().length === 0) {
+      const received = createChallenge({ game: seed, target: SEED_RECEIVED_TARGET });
+      challenges.addReceived(received);
+      challenges.addTry(received, SEED_RUN.score);
+      challenges.addSent(createChallenge({ game: seed, target: SEED_RUN.score }));
     }
     // Once per page load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -339,9 +360,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} onTaste={answer ? openTaste : undefined} />;
   else if (tasteOpen) stage = <Taste initial={answer} onDone={finishTaste} onChange={warmTaste} events={events} />;
   else if (savedOpen) stage = <Saved games={catalog} backLabel={backHome} onBack={leavePanel} paused={signIn} events={events} reactions={reactions} debug={debug} />;
-  else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} paused={signIn} events={events} reactions={reactions} history={history} debug={debug} />;
-  else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} reactions={reactions} />;
-  else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} />;
+  else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} paused={signIn} events={events} reactions={reactions} history={history} challenges={challenges} debug={debug} />;
+  else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} reactions={reactions} challenge={challenge} />;
+  else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} challenge={challenge} />;
 
   // The recorder's page has no shell: every pixel in the viewport is the game's.
   if (recordPage && RecordPage) {

@@ -7,7 +7,10 @@
 // same link with `variant=grid` (the grid arm: the tiles, in hand order, the linked game first), and since
 // step 29 `/?saved=1&seed=<first catalog game>&variant=swipe` (the Saved screen with one saved tile), and
 // since step 30 `/?profile=1&seed=<first catalog game>&variant=swipe` (the profile with one recorded run and
-// its best). The seed works only in dev builds and the lint's own build, so the app is built here with `--mode lint` into
+// its best; since step 31 also a received challenge it beat and a sent one, the Challenges list), and since
+// step 31 `/?g=<first catalog game>&c=seed&order=hand&variant=swipe` (the feed whose first card carries a
+// friend's challenge: `c=seed` stands for a valid one in these builds only; in production it is a malformed
+// token, ignored). The seed works only in dev builds and the lint's own build, so the app is built here with `--mode lint` into
 // `apps/web/dist-lint` (git-ignored; production's `dist` is never a lint build). The results
 // page (`/?results=1`) is a tool page and is left out of the render tier; the static tier reads its source.
 // Env: HALLMARK_DIR (default ~/.claude/skills/hallmark), CHROME_PATH (default Playwright's Chromium),
@@ -29,6 +32,7 @@ const GRID_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&order=hand&variant
 const TASTE_URL = `${URL_}?taste=1`;
 const SAVED_URL = `${URL_}?saved=1&seed=${encodeURIComponent(FIRST_GAME)}&variant=swipe`;
 const PROFILE_URL = `${URL_}?profile=1&seed=${encodeURIComponent(FIRST_GAME)}&variant=swipe`;
+const CHALLENGE_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&c=seed&order=hand&variant=swipe`;
 const OUT_DIR = 'dist-lint';
 const HALLMARK = process.env.HALLMARK_DIR ?? path.join(homedir(), '.claude', 'skills', 'hallmark');
 const SLOPLINT = path.join(HALLMARK, 'scripts', 'sloplint.mjs');
@@ -95,7 +99,7 @@ async function waitForServer(url, ms) {
 }
 await waitForServer(URL_, 20_000);
 
-const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', CHALLENGE_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
 const run = spawnSync(process.execPath, args, {
   cwd: ROOT,
   encoding: 'utf8',
@@ -118,7 +122,7 @@ for (const f of report.findings ?? []) {
   console.log(`  ${f.grade} ${f.gate} ${rel(f.file)}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ''}`);
 }
 const s = report.summary ?? {};
-console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL} and ${PROFILE_URL}`);
+console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL} and ${CHALLENGE_URL}`);
 if (typeof s.render === 'string' && s.render.startsWith('not run')) fail(`the render tier did not run: ${s.render}`);
 if ((s.fails ?? 0) > 0) fail('fix every FAIL before the step is marked done (design.md)');
 if ((s.reflex ?? 0) > 0) fail('fix or waive every REFLEX (a waiver line in apps/web/src/styles/app.css with a reason)');

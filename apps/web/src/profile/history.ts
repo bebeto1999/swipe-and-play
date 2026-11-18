@@ -51,6 +51,12 @@ export interface PlayRecord {
   seconds: number;
   /** Absent until a run reported a score. */
   best?: PersonalBest;
+  /**
+   * Step 31: the game reported a live score (`sap:score`) during a run on this device, so it keeps
+   * score (every engine game does; a third-party build may only send the bridge's required
+   * `sap:over` score): its runs and bests can be friend challenges. Absent until then.
+   */
+  scored?: true;
 }
 
 /** Every game of one owner, by id. */
@@ -64,6 +70,8 @@ export interface RunEnd {
   score?: number;
   /** Play reached 20 s (`PlayExit.heldPast20s`). */
   held: boolean;
+  /** Step 31: the game sent a live score (`sap:score`) during the run. */
+  scored?: boolean;
 }
 
 /** What a finished run did to the game's record. */
@@ -173,7 +181,7 @@ function readRecord(game: string, value: unknown): PlayRecord | undefined {
   const { first, last, plays, seconds } = record;
   if (!isTime(first) || !isTime(last) || !isTime(seconds) || !Number.isInteger(plays) || (plays as number) < 0) return undefined;
   const best = readBest(record.best);
-  return { game, first, last: Math.max(first, last), plays: plays as number, seconds: tenths(seconds), ...(best ? { best } : {}) };
+  return { game, first, last: Math.max(first, last), plays: plays as number, seconds: tenths(seconds), ...(best ? { best } : {}), ...(record.scored === true ? { scored: true as const } : {}) };
 }
 
 function readGames(value: unknown): HistorySnapshot {
@@ -225,16 +233,19 @@ function higher(a: PersonalBest | undefined, b: PersonalBest | undefined): Perso
   return b.score > a.score || (b.score === a.score && b.at < a.at) ? b : a;
 }
 
+/** Either copy saw a live score: the game keeps score (step 31). */
+const scoredOf = (a: PlayRecord, b: PlayRecord): { scored?: true } => (a.scored || b.scored ? { scored: true } : {});
+
 /** The sync's upsert rule: the earlier first, the later last, the larger counts, the higher best. */
 function unite(a: PlayRecord, b: PlayRecord): PlayRecord {
   const best = higher(a.best, b.best);
-  return { game: a.game, first: Math.min(a.first, b.first), last: Math.max(a.last, b.last), plays: Math.max(a.plays, b.plays), seconds: Math.max(a.seconds, b.seconds), ...(best ? { best } : {}) };
+  return { game: a.game, first: Math.min(a.first, b.first), last: Math.max(a.last, b.last), plays: Math.max(a.plays, b.plays), seconds: Math.max(a.seconds, b.seconds), ...(best ? { best } : {}), ...scoredOf(a, b) };
 }
 
 /** Adoption: two owners' runs on one device, so the counts add up. */
 function add(a: PlayRecord, b: PlayRecord): PlayRecord {
   const best = higher(a.best, b.best);
-  return { game: a.game, first: Math.min(a.first, b.first), last: Math.max(a.last, b.last), plays: a.plays + b.plays, seconds: tenths(a.seconds + b.seconds), ...(best ? { best } : {}) };
+  return { game: a.game, first: Math.min(a.first, b.first), last: Math.max(a.last, b.last), plays: a.plays + b.plays, seconds: tenths(a.seconds + b.seconds), ...(best ? { best } : {}), ...scoredOf(a, b) };
 }
 
 const same = (a: PlayRecord | undefined, b: PlayRecord | undefined): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -389,6 +400,7 @@ export function createHistoryStore(options: HistoryStoreOptions = {}): HistorySt
       const beats = scored && (prev === undefined || (run.score as number) > prev);
       const record: PlayRecord = { ...had, last: Math.max(had.last, at), seconds: tenths(had.seconds + seconds) };
       if (beats) record.best = { score: run.score as number, at, held: run.held === true };
+      if (run.scored === true) record.scored = true;
       const saved = commit(owner(), { ...state, [game]: record }, [game])[game] ?? record;
       return { record: saved, newBest: beats && prev !== undefined, ...(prev === undefined ? {} : { prev }) };
     },

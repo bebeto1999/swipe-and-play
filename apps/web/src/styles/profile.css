@@ -205,3 +205,37 @@
 .profile__confirm-actions .btn {
   padding: 0 var(--space-md);
 }
+
+/* Step 31: a best with a Challenge under it makes its row taller; the tiles keep their own height. */
+.profile__bests > .grid__item {
+  align-content: start;
+}
+
+/* Step 31: a personal best's Challenge, a ghost pill under its tile (the app chrome's 40px); a received
+   challenge's row reads like a recent game's. */
+.profile__challenge {
+  margin-top: var(--space-sm);
+  padding: 0 var(--space-md);
+}
+
+/* A best's Challenge says what happened (Link copied) in a white note at the foot of the screen, out of the
+   flow; a polite live region that is empty (and lets touches through) at rest. */
+.profile__toast {
+  position: fixed;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-toast);
+  display: grid;
+  justify-items: center;
+  max-width: none;
+  margin: 0;
+  pointer-events: none;
+}
+
+.profile__toast .card__note {
+  max-width: 34ch;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  user-select: text;
+}

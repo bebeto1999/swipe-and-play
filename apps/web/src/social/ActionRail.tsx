@@ -1,20 +1,12 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useRef, useState, type ComponentType } from 'react';
 import { flag } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { Tracker } from '../events/track';
 import { FlagIcon, HeartIcon, SaveIcon, ShareIcon } from '../feed/icons';
 import type { ReactionKind, ReactionsStore } from './reactions';
-import {
-  COPY_BY_HAND,
-  LINK_COPIED,
-  SHARE_HAND_NOTE_MS,
-  SHARE_NOTE_MS,
-  browserShareEnv,
-  shareEventData,
-  shareGame,
-  type ShareEnv,
-} from './share';
+import { browserShareEnv, shareEventData, shareGame, shareNoteFor, type ShareEnv, type ShareNote } from './share';
 import { useReactions } from './useReactions';
+import { useShareNote } from './useShareNote';
 
 /**
  * The card's side rail (step 9's stickers, made real in step 29): Like and Save are toggles
@@ -47,23 +39,24 @@ export interface ActionRailProps {
   shareEnv?: ShareEnv;
   /** The id of the card's "Coming soon" line (the placeholders describe themselves with it). */
   soonId: string;
+  /**
+   * Step 31: where Share's note goes when the card shows it (the card's one note, which its challenge
+   * actions share). Without it the rail shows its own note under the list, as in step 29.
+   */
+  onNote?: (note: ShareNote | null) => void;
 }
 
 type Pops = Record<ReactionKind, number>;
 
-export function ActionRail({ entry, reactions, events, shareEnv, soonId }: ActionRailProps) {
+export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote }: ActionRailProps) {
   const store = useReactions(reactions);
   // Bumped when a reaction turns on: the icon re-mounts and pops once (never on mount).
   const [pops, setPops] = useState<Pops>({ like: 0, save: 0 });
-  const [note, setNote] = useState<{ text: string; ms: number } | null>(null);
+  const [ownNote, setOwnNote] = useShareNote();
+  const note = onNote ? null : ownNote;
+  const setNote = onNote ?? setOwnNote;
   const sharing = useRef(false);
   const context = { game: entry.id, template: entry.template };
-
-  useEffect(() => {
-    if (!note) return;
-    const timer = setTimeout(() => setNote(null), note.ms);
-    return () => clearTimeout(timer);
-  }, [note]);
 
   const react = (kind: ReactionKind) => {
     const change = reactions.toggle(kind, entry.id);
@@ -80,9 +73,8 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId }: Actio
       .then(({ outcome, url }) => {
         const data = shareEventData(outcome);
         if (data) events.track('share', data, context);
-        if (outcome === 'copied') setNote({ text: LINK_COPIED, ms: SHARE_NOTE_MS });
-        else if (outcome === 'failed')
-          setNote({ text: `${COPY_BY_HAND} ${url}`, ms: SHARE_HAND_NOTE_MS });
+        const next = shareNoteFor(outcome, url);
+        if (next) setNote(next);
       })
       .finally(() => {
         sharing.current = false;
@@ -146,10 +138,16 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId }: Actio
           );
         })}
       </ul>
-      {/* The share note: always in the DOM (a polite live region announces what appears in it), a white sticker while it has something to say. */}
-      <p className="card__toast" aria-live="polite" data-testid="share-note">
-        {note ? <span className="card__note">{note.text}</span> : null}
-      </p>
+      {onNote ? null : <ShareNoteRegion note={note} />}
     </>
+  );
+}
+
+/** The share note: always in the DOM (a polite live region announces what appears in it), a white sticker while it has something to say. */
+export function ShareNoteRegion({ note }: { note: ShareNote | null }) {
+  return (
+    <p className="card__toast" aria-live="polite" data-testid="share-note">
+      {note ? <span className="card__note">{note.text}</span> : null}
+    </p>
   );
 }

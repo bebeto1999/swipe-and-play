@@ -289,3 +289,28 @@ describe('play history (step 30): the account seam', () => {
     expect(store.adopt('account-1')).toBe(0);
   });
 });
+
+describe('play history: games that keep score (step 31)', () => {
+  it('remembers that a game sent a live score, keeps it through storage, a merge and an adoption', () => {
+    const storage = fakeStorage();
+    let who = 'guest-1';
+    const store = createHistoryStore({ storage, owner: () => who, now: () => 1_700_000_000_000 });
+    store.started('pop-parade');
+    store.ended('pop-parade', { seconds: 5, score: 0, held: false });
+    expect(store.get('pop-parade')?.scored, 'only the over score: not yet').toBeUndefined();
+    store.started('pop-parade');
+    store.ended('pop-parade', { seconds: 5, score: 2, held: false, scored: true });
+    store.started('pop-parade');
+    store.ended('pop-parade', { seconds: 5, score: 0, held: false, scored: false });
+    expect(store.get('pop-parade')?.scored, 'once kept, kept').toBe(true);
+    expect(JSON.parse(storage.data.get(historyKey('guest-1')) ?? '{}').games['pop-parade'].scored).toBe(true);
+    expect(parseHistory(JSON.stringify({ v: 1, games: { a: { first: 1, last: 1, plays: 1, seconds: 1, scored: 'yes' } } }))?.a?.scored).toBeUndefined();
+
+    store.merge({ other: { game: 'other', first: 1, last: 2, plays: 1, seconds: 1, scored: true } });
+    expect(store.get('other')?.scored).toBe(true);
+    who = 'account-1';
+    store.started('pop-parade');
+    expect(store.adopt('guest-1')).toBe(1);
+    expect(store.get('pop-parade')).toMatchObject({ plays: 4, scored: true });
+  });
+});

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { EventDataMap } from '@sap/shared';
+import type { Challenge, EventDataMap } from '@sap/shared';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
@@ -52,13 +52,15 @@ export interface GridProps {
   events?: Tracker;
   /** Where the open game's likes and saves are kept (step 29); the app's store by default (tests). */
   reactions?: ReactionsStore;
+  /** Step 31: a friend's challenge the app opened on (its game is first in the grid; opened, the card shows the target). */
+  challenge?: Challenge;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
 
 const found = (games: CatalogEntry[]): Lookup => (games.length ? { status: 'found', games } : { status: 'empty' });
 
-export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions }: GridProps) {
+export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions, challenge }: GridProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   const listed = lookup.status === 'found' ? lookup.games : null;
   const arranged = useMemo(() => (listed ? (order ? { games: applyPlan(listed, order), feedOrder: feedOrderData(listed, order) } : { games: listed }) : null), [listed, order]);
@@ -94,7 +96,7 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
     );
   }
   if (!arranged) return null;
-  return <GridList games={arranged.games} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} />;
+  return <GridList games={arranged.games} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} />;
 }
 
 export interface GridListProps {
@@ -108,10 +110,12 @@ export interface GridListProps {
   paused?: boolean;
   events?: Tracker;
   reactions?: ReactionsStore;
+  /** Step 31: see `GridProps.challenge`. */
+  challenge?: Challenge;
 }
 
 /** The grid over a loaded, ordered list, and the player over it when a tile is open. */
-export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions }: GridListProps) {
+export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions, challenge }: GridListProps) {
   const events = eventsProp ?? appEvents();
   const titleId = useId();
   const scroller = useRef<HTMLElement>(null);
@@ -181,7 +185,7 @@ export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = 
           ))}
         </ol>
       </section>
-      {open ? <GamePlayer entry={open} backLabel={BACK_TO_GRID} onBack={back} perf={perf} events={events} reactions={reactions} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
+      {open ? <GamePlayer entry={open} backLabel={BACK_TO_GRID} onBack={back} perf={perf} events={events} reactions={reactions} debug={debug} gamesOrigin={gamesOrigin} paused={paused} challenge={challenge?.game === open.id ? challenge : undefined} /> : null}
     </div>
   );
 }

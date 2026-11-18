@@ -224,7 +224,7 @@ describe('Grid (step 18): playing a tile', () => {
     tick(25_000);
     game.say({ type: 'sap:over', score: 12, seconds: 25 });
     const result = within(player()!).getByTestId('over');
-    expect(within(result).getAllByRole('button').map((b) => b.textContent), 'no Next: the bar’s Back is the way out').toEqual(['Play again']);
+    expect(within(result).getAllByRole('button').map((b) => b.textContent), 'no Next: the bar’s Back is the way out (step 31: an engine game’s run can be a challenge)').toEqual(['Play again', 'Challenge a friend']);
     act(() => within(result).getByRole('button', { name: 'Play again' }).click());
     expect(labels(events.recent()).filter((l) => /^(play-start|play-exit|replay)/.test(l))).toEqual([`play-start:${ORDERED[1]!.id}`, `play-exit:${ORDERED[1]!.id}`, `replay:${ORDERED[1]!.id}`, `play-start:${ORDERED[1]!.id}`]);
     tick(1000);

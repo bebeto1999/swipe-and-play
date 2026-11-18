@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { EventDataMap } from '@sap/shared';
+import type { Challenge, EventDataMap } from '@sap/shared';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
@@ -97,6 +97,8 @@ export interface FeedProps {
   paused?: boolean;
   /** Where the visits are tracked (step 16); the app's pipeline by default (tests). */
   events?: Tracker;
+  /** Step 31: a friend's challenge the app opened on: the card of its game shows the target (the link put that game first). */
+  challenge?: Challenge;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -110,7 +112,7 @@ function arrange(games: CatalogEntry[], plan: FeedPlan | undefined): { games: Ca
   return plan ? { games: applyPlan(games, plan), feedOrder: feedOrderData(games, plan) } : { games };
 }
 
-export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events }: FeedProps) {
+export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   // Keyed on the list itself (a repeat `found` of the same games keeps the same order object, so
   // the memoised cards and the feed's handlers keep their identity).
@@ -148,7 +150,7 @@ export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, per
     );
   }
   if (!arranged) return null; // found, so always arranged
-  return <FeedList games={arranged.games} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} events={events} />;
+  return <FeedList games={arranged.games} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} events={events} challenge={challenge} />;
 }
 
 /** The index the scroller has settled on: items are one scroller height each. */
@@ -227,6 +229,8 @@ export interface FeedListProps {
   events?: Tracker;
   /** The order's record (step 17): tracked once per app open as `feed-order`, before the first impression. */
   feedOrder?: EventDataMap['feed-order'];
+  /** Step 31: a friend's challenge (see `FeedProps.challenge`). */
+  challenge?: Challenge;
 }
 
 /** The cards whose game JSON and assets are prefetched around `index`: the next and the previous. */
@@ -238,7 +242,7 @@ const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false };
 const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode;
 
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
-export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder }: FeedListProps) {
+export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder, challenge }: FeedListProps) {
   const events = eventsProp ?? appEvents();
   // The card visits (impression, skip, return), one set per pipeline.
   const visits = useMemo(() => createVisitSignals(events), [events]);
@@ -497,7 +501,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
           return (
             <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-game={entry.id} data-active={isActive ? 'true' : 'false'} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
               {i >= first && i <= last ? (
-                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} events={events} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} />
+                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} events={events} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} challenge={challenge?.game === entry.id ? challenge : undefined} />
               ) : (
                 <div className="card card--blank" aria-hidden="true" />
               )}

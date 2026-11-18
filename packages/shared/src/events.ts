@@ -20,6 +20,7 @@
  * keeps the largest event (`play-exit`) under the size budget with room for longer game ids.
  */
 
+import { CHALLENGE_ACTS, CHALLENGE_TARGET_MAX, challengeOutcome, type ChallengeAct } from './challenge';
 import { MOODS, TASTE_CODE_MAX, TASTE_MOODS_MAX, TASTE_TIMES, type MoodId, type TasteTime } from './vocabulary';
 
 export const EVENT_VERSION = 1 as const;
@@ -55,16 +56,17 @@ export const EVENT_NAMES = [
 export type EventName = (typeof EVENT_NAMES)[number];
 
 /**
- * Typed and validated now, emitted once their features exist. Like, save and share are emitted since
- * step 29 (the card's side rail); challenge waits for step 31's challenge links.
+ * Typed and validated before their features exist, emitted once they do. Like, save and share are
+ * emitted since step 29 (the card's side rail), challenge since step 31 (challenge links): none waits now.
  */
-export const PLACEHOLDER_EVENT_NAMES = ['challenge'] as const satisfies readonly EventName[];
+export const PLACEHOLDER_EVENT_NAMES = [] as const satisfies readonly EventName[];
 
 /**
  * How a visitor arrived (step 29), when the link said so: `share`, a game link someone shared from the
- * card's rail (`/?g=<id>&s=share`). Carried on `app-open` as `from`. Append only.
+ * card's rail (`/?g=<id>&s=share`); `challenge` (step 31), a friend's challenge link
+ * (`/?g=<id>&c=<token>&s=challenge`). Carried on `app-open` as `from`. Append only.
  */
-export const ARRIVAL_SOURCES = ['share'] as const;
+export const ARRIVAL_SOURCES = ['share', 'challenge'] as const;
 export type ArrivalSource = (typeof ARRIVAL_SOURCES)[number];
 
 export type PreviewKindName = 'clip' | 'live' | 'poster';
@@ -158,8 +160,14 @@ export interface EventDataMap {
    * (`native`) or a copied link (`link`); `cancelled` when the share sheet was opened and dismissed.
    */
   share: { via?: ShareRoute; cancelled?: true };
-  /** Placeholder (step 32): a friend was challenged to beat the player's score. */
-  challenge: { via?: ShareRoute };
+  /**
+   * Step 31, friend challenges (`docs/challenges.md`): `act` says what happened. `sent`: the player's
+   * challenge link was handed on (`target` the score to beat; `via` and `cancelled` as on `share`).
+   * `opened`: a challenge link this device had not seen opened the app (`target`). `beat`, `tied`,
+   * `missed`: a run against a challenge ended (`target`, the run's `score`; the act is the comparison).
+   * `invalid`: a challenge link whose token was malformed or edited (nothing else; app-level).
+   */
+  challenge: { act: ChallengeAct; target?: number; score?: number; via?: ShareRoute; cancelled?: true };
   /**
    * Step 30: a finished run beat the player's own best on this game (`prev`, the best before it; the
    * game's first score is never a best). Kept on the device in the play history; not a ranking signal
@@ -207,6 +215,7 @@ const DAYS: Field = { kind: 'number', min: 0, max: 100_000, integer: true };
 const SECONDS: Field = { kind: 'number', min: 0, max: 86_400 };
 const SCORE: Field = { kind: 'number', min: -1e9, max: 1e9 };
 const VIA: Field = { kind: 'enum', values: ['native', 'link'], optional: true };
+const TARGET: Field = { kind: 'number', min: -CHALLENGE_TARGET_MAX, max: CHALLENGE_TARGET_MAX, integer: true, optional: true };
 
 /** The validator's view of `EventDataMap`, field by field. */
 const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> } = {
@@ -243,7 +252,7 @@ const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> 
   like: { undo: { kind: 'flag' } },
   save: { undo: { kind: 'flag' } },
   share: { via: VIA, cancelled: { kind: 'flag' } },
-  challenge: { via: VIA },
+  challenge: { act: { kind: 'enum', values: CHALLENGE_ACTS }, target: TARGET, score: { ...SCORE, optional: true }, via: VIA, cancelled: { kind: 'flag' } },
   best: { score: SCORE, prev: SCORE },
 };
 
@@ -291,6 +300,27 @@ export function eventDataIssues(name: EventName, data: unknown): string[] {
   for (const [key, field] of Object.entries(fields)) checkField(`data.${key}`, field, data[key], issues);
   // A skipped mood-and-session screen picked nothing.
   if (name === 'taste' && data.skipped === true && ((Array.isArray(data.moods) && data.moods.length > 0) || data.time !== undefined)) issues.push('data.skipped: a skip picks nothing');
+  if (name === 'challenge') issues.push(...challengeIssues(data));
+  return issues;
+}
+
+/** Step 31: which fields each `challenge` act carries, and an outcome that agrees with its numbers. */
+function challengeIssues(data: Record<string, unknown>): string[] {
+  const act = data.act;
+  if (typeof act !== 'string' || !(CHALLENGE_ACTS as readonly string[]).includes(act)) return [];
+  const issues: string[] = [];
+  const has = (key: string) => data[key] !== undefined;
+  if (act === 'invalid') {
+    for (const key of ['target', 'score', 'via', 'cancelled']) if (has(key)) issues.push(`data.${key}: not part of an invalid challenge`);
+    return issues;
+  }
+  if (!has('target')) issues.push(`data.target: required when ${act}`);
+  const outcome = act === 'beat' || act === 'tied' || act === 'missed';
+  if (outcome && !has('score')) issues.push(`data.score: required when ${act}`);
+  if (!outcome && has('score')) issues.push(`data.score: only on an outcome`);
+  if (act !== 'sent') for (const key of ['via', 'cancelled']) if (has(key)) issues.push(`data.${key}: only when sent`);
+  if (data.cancelled === true && data.via !== 'native') issues.push('data.cancelled: only a share sheet can be dismissed');
+  if (outcome && typeof data.target === 'number' && typeof data.score === 'number' && challengeOutcome(data.target, data.score) !== act) issues.push(`data.act: ${data.score} against ${data.target} is not ${act}`);
   return issues;
 }
 

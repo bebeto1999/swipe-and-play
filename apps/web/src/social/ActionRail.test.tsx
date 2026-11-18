@@ -150,3 +150,15 @@ describe('ActionRail (step 29): Share', () => {
     expect(named(events.recent(), 'share')).toHaveLength(1);
   });
 });
+
+describe('ActionRail (step 31): the card’s one note', () => {
+  it('with onNote, Share hands its note to the card and keeps no note of its own', async () => {
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    const onNote = vi.fn();
+    render(<ActionRail entry={ENTRY} reactions={reactions} events={testTracker()} shareEnv={{ writeText: async () => {} }} soonId="soon" onNote={onNote} />);
+    expect(screen.queryByTestId('share-note')).toBeNull();
+    await act(async () => screen.getByRole('button', { name: 'Share' }).click());
+    expect(onNote).toHaveBeenLastCalledWith({ text: LINK_COPIED, ms: SHARE_NOTE_MS });
+    expect(onNote).toHaveBeenCalledWith(null);
+  });
+});

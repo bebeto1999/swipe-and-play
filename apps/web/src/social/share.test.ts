@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ARRIVAL_PARAM, arrivalOf, browserShareEnv, copyWithSelection, shareEventData, shareGame, shareUrl } from './share';
+import { ARRIVAL_PARAM, CHALLENGE_ARRIVAL, COPY_BY_HAND, LINK_COPIED, SHARE_HAND_NOTE_MS, SHARE_NOTE_MS, arrivalOf, browserShareEnv, copyWithSelection, shareEventData, shareGame, shareLink, shareNoteFor, shareUrl } from './share';
 
 // Share (step 29): the Web Share API first, the clipboard behind it, a selected field last; the
 // browser's abilities are passed in, so each route is tested with fakes.
@@ -114,5 +114,25 @@ describe('share (step 29): the browser’s abilities', () => {
     expect(copyWithSelection(LINK)).toBe(false);
     button.remove();
     delete (document as unknown as { execCommand?: unknown }).execCommand;
+  });
+});
+
+describe('shareLink (step 31): the route Share and the challenges share', () => {
+  it('hands the sheet the given title, line and link, and copies the link alone where there is no sheet', async () => {
+    const share = vi.fn(async (_data: ShareData) => {});
+    const data = { title: 'Dune Dash', text: 'Beat my 1,240 on Dune Dash', url: `${ORIGIN}/?g=dune-dash&c=x&s=challenge` };
+    expect(await shareLink(data, { share })).toEqual({ outcome: 'shared', url: data.url });
+    expect(share).toHaveBeenCalledWith(data);
+    const writeText = vi.fn(async (_text: string) => {});
+    expect(await shareLink(data, { writeText })).toEqual({ outcome: 'copied', url: data.url });
+    expect(writeText).toHaveBeenCalledWith(data.url);
+  });
+
+  it('leaves a note for a copy and for a link to copy by hand, none for the sheet', () => {
+    expect(shareNoteFor('copied', LINK)).toEqual({ text: LINK_COPIED, ms: SHARE_NOTE_MS });
+    expect(shareNoteFor('failed', LINK)).toEqual({ text: `${COPY_BY_HAND} ${LINK}`, ms: SHARE_HAND_NOTE_MS });
+    expect(shareNoteFor('shared', LINK)).toBeNull();
+    expect(shareNoteFor('cancelled', LINK)).toBeNull();
+    expect(arrivalOf('?g=dune-dash&c=x&s=challenge')).toBe(CHALLENGE_ARRIVAL);
   });
 });

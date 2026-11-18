@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import type { Challenge } from '@sap/shared';
 import { loadCatalogIndex, previewUrl, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
@@ -7,8 +8,13 @@ import { GamePlayer } from '../grid/GamePlayer';
 import { GameTile, gameHref, isPlainClick } from '../grid/GameTile';
 import { useOpenGame } from '../grid/openGame';
 import { perf as appPerf, type Perf } from '../perf/perf';
+import { CHALLENGE_SHORT, canChallenge, challengeBestLabel, formatScore, sendChallenge } from '../social/challengeLink';
+import { appChallenges, receivedOutcome, type ChallengeRecord, type ChallengesStore } from '../social/challenges';
 import { appReactions, REACTION_KINDS, type ReactionsStore } from '../social/reactions';
+import { browserShareEnv, type ShareEnv } from '../social/share';
+import { useChallenges } from '../social/useChallenges';
 import { useReactions } from '../social/useReactions';
+import { useShareNote } from '../social/useShareNote';
 import { appHistory, type HistoryStore, type PlayRecord } from './history';
 import { useHistory } from './useHistory';
 
@@ -23,6 +29,12 @@ import { useHistory } from './useHistory';
  * history" behind a confirmation, which wipes this device's history, likes and saves. A tap on a game
  * opens it in the grid's player (the same card and GameHost) with Back to your profile; Escape and the
  * browser's Back go back too. Only one game runs: the home is not mounted while this screen shows.
+ *
+ * Step 31: a best of a game that keeps score has a Challenge pill under its tile (the result sticker's
+ * send: a challenge link with that score, the note at the foot of the screen), and the Challenges list
+ * shows the challenges sent from and opened on this device, newest first (a received one with how the
+ * player stands against it; a row opens its game with the target on the card). Clear my history takes
+ * the challenges too.
  *
  * Nothing here is tracked beyond what the opened card tracks itself; the screen is not part of the
  * feed's order, so it logs no `impression`.
@@ -41,6 +53,8 @@ export const BACK_TO_PROFILE = 'Back to your profile';
 export const PROFILE_GAME_STATE = 'sapProfileGame';
 export const PROFILE_BESTS = 'Personal bests';
 export const PROFILE_RECENT = 'Recent games';
+/** Step 31: the challenges sent from and opened on this device. */
+export const PROFILE_CHALLENGES = 'Challenges';
 export const PROFILE_EMPTY = {
   title: 'No games played yet',
   line: 'Play any game and it shows up here, with your best score.',
@@ -48,7 +62,7 @@ export const PROFILE_EMPTY = {
 export const CLEAR_HISTORY = 'Clear my history';
 export const CLEAR_CONFIRM = {
   title: 'Clear this device’s history?',
-  line: 'Your played games, best scores, likes and saves go from this device. This can’t be undone.',
+  line: 'Your played games, best scores, challenges, likes and saves go from this device. This can’t be undone.',
   yes: 'Clear it',
   no: 'Keep it',
 };
@@ -90,6 +104,30 @@ export function dayLabel(at: number, now: number = Date.now(), locale?: string):
 
 const isoDay = (at: number): string => new Date(at).toISOString();
 
+/**
+ * A challenge's row line (step 31): a received one with how the player did against it, a sent one with
+ * its score (what the friend did is on the friend's device: the server could tell, after step 23).
+ */
+export function challengeLine(record: ChallengeRecord): string {
+  const target = formatScore(record.target);
+  if (record.kind === 'sent') return `Your ${target}, sent to a friend`;
+  const theirs = `A friend’s ${target}`;
+  const outcome = receivedOutcome(record);
+  if (outcome === null || record.best === undefined) return `${theirs}, not played yet`;
+  if (outcome === 'beat') return `${theirs}, beaten with ${formatScore(record.best)}`;
+  if (outcome === 'tied') return `${theirs}, tied`;
+  return `${theirs}, your best ${formatScore(record.best)}`;
+}
+
+/** The challenges whose games are in the catalog, in the store's order (newest first), with their entries. */
+export function profileChallenges(records: readonly ChallengeRecord[], games: readonly CatalogEntry[]): { entry: CatalogEntry; record: ChallengeRecord }[] {
+  const byId = new Map(games.map((game) => [game.id, game]));
+  return records.flatMap((record) => {
+    const entry = byId.get(record.game);
+    return entry ? [{ entry, record }] : [];
+  });
+}
+
 /** The history's games that are in the catalog, in the history's order, with their entries; the rest (a game since removed) are left out. */
 export function profileGames(records: readonly PlayRecord[], games: readonly CatalogEntry[]): { entry: CatalogEntry; record: PlayRecord }[] {
   const byId = new Map(games.map((game) => [game.id, game]));
@@ -110,6 +148,10 @@ export interface ProfileProps {
   games?: CatalogEntry[];
   history?: HistoryStore;
   reactions?: ReactionsStore;
+  /** The challenges sent and received (step 31); the app's store by default. */
+  challenges?: ChallengesStore;
+  /** The browser's share and copy abilities for a best's Challenge (step 31); the page's own by default (tests). */
+  share?: ShareEnv;
   events?: Tracker;
   perf?: Perf;
   debug?: boolean;
@@ -156,14 +198,20 @@ export interface ProfileViewProps extends Omit<ProfileProps, 'games'> {
 }
 
 /** The profile over a loaded catalog, and the player over it when a game is open. */
-export function ProfileView({ games, backLabel, onBack, onSignIn, history: historyProp, reactions: reactionsProp, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now }: ProfileViewProps) {
+export function ProfileView({ games, backLabel, onBack, onSignIn, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now }: ProfileViewProps) {
   const history = useHistory(historyProp ?? appHistory());
   const reactions = useReactions(reactionsProp ?? appReactions());
+  const challenges = useChallenges(challengesProp ?? appChallenges());
   const events = eventsProp ?? appEvents();
   const titleId = useId();
   const bestsId = useId();
   const recentId = useId();
+  const challengesId = useId();
   const confirmId = useId();
+  // Step 31: the note of a best's Challenge (Link copied), and the challenge a row opened its game with.
+  const [note, setNote] = useShareNote();
+  const challenging = useRef(false);
+  const [dare, setDare] = useState<Challenge | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [cleared, setCleared] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
@@ -176,8 +224,25 @@ export function ProfileView({ games, backLabel, onBack, onSignIn, history: histo
   const stats = history.stats();
   const recent = profileGames(history.list(), games);
   const bests = profileGames(history.bests(), games);
-  const reacted = REACTION_KINDS.some((kind) => reactions.list(kind).length > 0);
+  const dares = profileChallenges(challenges.list(), games);
+  const reacted = REACTION_KINDS.some((kind) => reactions.list(kind).length > 0) || challenges.list().length > 0;
   const empty = stats.games === 0;
+
+  /** Opens a game from a tile or a row; a received challenge's row opens it with that challenge on the card. */
+  const openGame = (id: string, from: HTMLElement, challenge: Challenge | null = null) => {
+    setDare(challenge);
+    open(id, from);
+  };
+
+  /** A best's Challenge (step 31): that score as a challenge, handed on like the result sticker's. */
+  const challengeBest = (entry: CatalogEntry, target: number) => {
+    if (challenging.current) return;
+    challenging.current = true;
+    setNote(null);
+    void sendChallenge(entry, target, { env: share ?? browserShareEnv(), events, challenges, onNote: setNote }).finally(() => {
+      challenging.current = false;
+    });
+  };
 
   // An event about a catalog game gets its template from here.
   useEffect(() => {
@@ -199,6 +264,7 @@ export function ProfileView({ games, backLabel, onBack, onSignIn, history: histo
   const clear = () => {
     history.clear();
     reactions.clear();
+    challenges.clear();
     setConfirming(false);
     setCleared(true);
     // The control that asked is gone with the history: the screen's head takes the focus.
@@ -264,14 +330,14 @@ export function ProfileView({ games, backLabel, onBack, onSignIn, history: histo
                     <h3 className="profile__section-title" id={bestsId}>
                       {PROFILE_BESTS}
                     </h3>
-                    <ol className="grid__list" role="list" aria-labelledby={bestsId}>
+                    <ol className="grid__list profile__bests" role="list" aria-labelledby={bestsId}>
                       {bests.map(({ entry, record }, i) => (
                         <li key={entry.id} className="grid__item" data-index={i} data-game={entry.id}>
                           <GameTile
                             entry={entry}
                             href={gameHref(entry.id)}
                             eager={i < 4}
-                            onOpen={(game, tile) => open(game.id, tile)}
+                            onOpen={(game, tile) => openGame(game.id, tile)}
                             detail={
                               <>
                                 <span className="tile__best" data-testid="best-score">
@@ -283,6 +349,12 @@ export function ProfileView({ games, backLabel, onBack, onSignIn, history: histo
                               </>
                             }
                           />
+                          {canChallenge(entry, record.best?.score, record.scored === true) ? (
+                            // Step 31: this best as a friend challenge (games that keep score only).
+                            <button type="button" className="btn btn--ghost profile__challenge" aria-label={challengeBestLabel(entry.title, record.best?.score ?? 0)} data-testid="best-challenge" onClick={() => challengeBest(entry, record.best?.score ?? 0)}>
+                              {CHALLENGE_SHORT}
+                            </button>
+                          ) : null}
                         </li>
                       ))}
                     </ol>
@@ -296,13 +368,36 @@ export function ProfileView({ games, backLabel, onBack, onSignIn, history: histo
                   <ol className="profile__history" role="list" aria-labelledby={recentId}>
                     {recent.map(({ entry, record }, i) => (
                       <li key={entry.id} className="profile__row-item" data-game={entry.id}>
-                        <HistoryRow entry={entry} record={record} today={today} eager={i < 4 && bests.length === 0} onOpen={(row) => open(entry.id, row)} />
+                        <HistoryRow entry={entry} record={record} today={today} eager={i < 4 && bests.length === 0} onOpen={(row) => openGame(entry.id, row)} />
                       </li>
                     ))}
                   </ol>
                 </section>
               </>
             )}
+
+            {dares.length ? (
+              // Step 31: the challenges sent from and opened on this device, newest first; a received one opens its game with the target on the card.
+              <section className="profile__section" aria-labelledby={challengesId} data-testid="profile-challenges">
+                <h3 className="profile__section-title" id={challengesId}>
+                  {PROFILE_CHALLENGES}
+                </h3>
+                <ol className="profile__history" role="list" aria-labelledby={challengesId}>
+                  {dares.map(({ entry, record }) => (
+                    <li key={`${record.kind}:${record.id}`} className="profile__row-item" data-game={entry.id} data-challenge={record.id} data-kind={record.kind} data-outcome={record.kind === 'received' ? (receivedOutcome(record) ?? 'open') : undefined}>
+                      <ProfileRow
+                        entry={entry}
+                        line={challengeLine(record)}
+                        at={record.at}
+                        today={today}
+                        testId="challenge-row"
+                        onOpen={(row) => openGame(entry.id, row, record.kind === 'received' ? { game: record.game, target: record.target, id: record.id, issuedAt: record.issuedAt } : null)}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ) : null}
 
             {empty && !reacted ? null : confirming ? (
               <div ref={confirmBox} className="profile__confirm diecut" role="group" aria-labelledby={confirmId} data-testid="profile-confirm" onKeyDown={onConfirmKey}>
@@ -331,6 +426,10 @@ export function ProfileView({ games, backLabel, onBack, onSignIn, history: histo
             </p>
           </div>
         </section>
+        {/* Step 31: a best's Challenge says what happened here (Link copied), a white note at the foot of the screen. */}
+        <p className="profile__toast" aria-live="polite" data-testid="profile-note">
+          {note ? <span className="card__note">{note.text}</span> : null}
+        </p>
       </div>
       {opened ? (
         <GamePlayer
@@ -342,6 +441,8 @@ export function ProfileView({ games, backLabel, onBack, onSignIn, history: histo
           events={events}
           reactions={reactions}
           history={history}
+          challenge={dare && dare.game === opened.id ? dare : undefined}
+          challenges={challenges}
           debug={debug}
           gamesOrigin={gamesOrigin}
           paused={paused}
@@ -362,13 +463,30 @@ interface HistoryRowProps {
 
 /** One game of the recent list: a small poster, the title, how often and how long, the day; the whole row is the link. */
 function HistoryRow({ entry, record, today, eager = false, onOpen }: HistoryRowProps) {
+  return <ProfileRow entry={entry} line={`${playsLabel(record.plays)}, ${playTimeLabel(record.seconds)}`} at={record.last} today={today} eager={eager} testId="history-row" onOpen={onOpen} />;
+}
+
+interface ProfileRowProps {
+  entry: CatalogEntry;
+  /** The line under the title. */
+  line: string;
+  /** The day the row is about (epoch ms). */
+  at: number;
+  today: number;
+  eager?: boolean;
+  testId: string;
+  onOpen: (row: HTMLAnchorElement) => void;
+}
+
+/** A row of the profile's lists (recent games, step 31's challenges): a small poster, the title, one line, the day; the whole row is the link. */
+function ProfileRow({ entry, line, at, today, eager = false, testId, onOpen }: ProfileRowProps) {
   const [posterFailed, setPosterFailed] = useState(false);
   const poster = posterFailed ? undefined : previewUrl(entry, entry.preview?.poster);
   return (
     <a
       className="profile__row"
       href={gameHref(entry.id)}
-      data-testid="history-row"
+      data-testid={testId}
       onClick={(event) => {
         if (!isPlainClick(event)) return; // a new tab or window opens the link itself
         event.preventDefault();
@@ -382,12 +500,10 @@ function HistoryRow({ entry, record, today, eager = false, onOpen }: HistoryRowP
       )}
       <span className="profile__row-text">
         <span className="profile__row-title">{entry.title}</span>
-        <span className="profile__row-line">
-          {playsLabel(record.plays)}, {playTimeLabel(record.seconds)}
-        </span>
+        <span className="profile__row-line">{line}</span>
       </span>
-      <time className="profile__row-when" dateTime={isoDay(record.last)}>
-        {dayLabel(record.last, today)}
+      <time className="profile__row-when" dateTime={isoDay(at)}>
+        {dayLabel(at, today)}
       </time>
     </a>
   );

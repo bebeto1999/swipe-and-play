@@ -32,7 +32,7 @@ const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
   like: { undo: true },
   save: { undo: true },
   share: { via: 'native', cancelled: true },
-  challenge: { via: 'native' },
+  challenge: { act: 'sent', target: -1_000_000_000, via: 'native', cancelled: true },
   best: { score: 999_999_999, prev: -999_999_999 },
 };
 
@@ -124,8 +124,8 @@ describe('events: the schema (step 16)', () => {
   });
 
   it('like, save and share (step 29): emitted now; an un-like or un-save is undo, a dismissed share sheet cancelled; app-open may say it came from a share', () => {
-    expect(PLACEHOLDER_EVENT_NAMES, 'only the challenge waits (step 31)').toEqual(['challenge']);
-    expect(ARRIVAL_SOURCES).toEqual(['share']);
+    expect(PLACEHOLDER_EVENT_NAMES, 'the challenge came in step 31: none waits').toEqual([]);
+    expect(ARRIVAL_SOURCES).toEqual(['share', 'challenge']);
     expect(issuesOf(event('like', {}))).toEqual([]);
     expect(issuesOf(event('like', { undo: true }))).toEqual([]);
     expect(issuesOf(event('save', { undo: flag(false) }))).toEqual([]);
@@ -137,7 +137,7 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('share', { via: 'native', cancelled: false } as never))).toEqual(['data.cancelled: a flag is true or absent']);
     for (const name of ['like', 'save', 'share'] as const) expect(eventBytes(event(name)), `${name} at its largest`).toBeLessThanOrEqual(EVENT_MAX_BYTES - 40);
     expect(issuesOf(event('app-open', { visit: 'first', from: 'share' }))).toEqual([]);
-    expect(issuesOf(event('app-open', { visit: 'first', from: 'email' } as never))).toEqual(['data.from: one of share']);
+    expect(issuesOf(event('app-open', { visit: 'first', from: 'email' } as never))).toEqual(['data.from: one of share, challenge']);
     expect(eventBytes(event('app-open')), 'the largest app-open, from a share').toBeLessThanOrEqual(EVENT_MAX_BYTES - 80);
   });
 
@@ -149,6 +149,30 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('best', { score: 12, prev: 9, held: true } as never))).toEqual(['data.held: not a field of best']);
     expect(issuesOf(event('best', { score: '12', prev: 9 } as never))).toHaveLength(1);
     expect(eventBytes(event('best')), 'the largest best').toBeLessThanOrEqual(EVENT_MAX_BYTES - 40);
+  });
+
+  it('challenge (step 31): sent, opened, the three outcomes and invalid, each with its own fields, under the budget; app-open may say it came from a challenge', () => {
+    expect(issuesOf(event('challenge', { act: 'sent', target: 1240, via: 'link' }))).toEqual([]);
+    expect(issuesOf(event('challenge', { act: 'sent', target: 0, via: 'native', cancelled: true }))).toEqual([]);
+    expect(issuesOf(event('challenge', { act: 'opened', target: 1240 }))).toEqual([]);
+    expect(issuesOf(event('challenge', { act: 'beat', target: 1240, score: 1300 }))).toEqual([]);
+    expect(issuesOf(event('challenge', { act: 'tied', target: 0, score: 0 }))).toEqual([]);
+    expect(issuesOf(event('challenge', { act: 'missed', target: 0, score: -2 }))).toEqual([]);
+    expect(issuesOf({ ...event('challenge', { act: 'invalid' }), game: undefined, template: undefined }), 'app-level, nothing else').toEqual([]);
+    expect(issuesOf(event('challenge', { act: 'invalid', target: 3 }))).toEqual(['data.target: not part of an invalid challenge']);
+    expect(issuesOf(event('challenge', { act: 'opened' }))).toEqual(['data.target: required when opened']);
+    expect(issuesOf(event('challenge', { act: 'beat', target: 3 }))).toEqual(['data.score: required when beat']);
+    expect(issuesOf(event('challenge', { act: 'sent', target: 3, score: 4 }))).toEqual(['data.score: only on an outcome']);
+    expect(issuesOf(event('challenge', { act: 'opened', target: 3, via: 'link' }))).toEqual(['data.via: only when sent']);
+    expect(issuesOf(event('challenge', { act: 'sent', target: 3, via: 'link', cancelled: true }))).toEqual(['data.cancelled: only a share sheet can be dismissed']);
+    expect(issuesOf(event('challenge', { act: 'beat', target: 5, score: 5 })), 'the act agrees with the numbers').toEqual(['data.act: 5 against 5 is not beat']);
+    expect(issuesOf(event('challenge', { act: 'sent', target: 1.5 }))).toEqual(['data.target: a whole number']);
+    expect(issuesOf(event('challenge', { act: 'sent', target: 2_000_000_000 }))).toEqual(['data.target: between -1000000000 and 1000000000']);
+    expect(issuesOf(event('challenge', { act: 'won', target: 1 } as never))).toEqual(['data.act: one of sent, opened, beat, tied, missed, invalid']);
+    expect(issuesOf(event('challenge', { via: 'native' } as never)), 'the step 16 placeholder shape is gone').toEqual(['data.act: required']);
+    expect(eventBytes(event('challenge', { act: 'missed', target: -1_000_000_000, score: -999_999_999.5 })), 'the largest outcome').toBeLessThanOrEqual(EVENT_MAX_BYTES - 30);
+    expect(eventBytes(event('challenge')), 'the largest send (266 bytes)').toBeLessThanOrEqual(EVENT_MAX_BYTES - 30);
+    expect(issuesOf(event('app-open', { visit: 'first', from: 'challenge' }))).toEqual([]);
   });
 
   it('play-exit takes the reason back (step 18: the grid’s Back), and still no unknown reason', () => {

@@ -289,6 +289,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Step 31: during a run against a friend's challenge, its target waits under the live score (a lime tag, level with it). */
+.card__goal {
+  position: absolute;
+  top: calc(var(--space-md) + 32px + var(--space-xs));
+  right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
+}
+
 /* The chrome: a grid over the game. Panel bottom-left, rail bottom-right, the Play row across.
    Empty areas let touches through to the game; the pieces catch their own. */
 .card__chrome {
@@ -310,6 +317,16 @@
 
 .card--playing .card__chrome {
   opacity: 0;
+}
+
+/* Step 31: a friend's challenge ("Beat 1,240"): a small lime sticker on the panel's shoulder, in the free
+   space above it, tilted against the panel. A state, so lime; the Play pill stays the one pink fill. */
+.card__target {
+  grid-area: 1 / 1 / 2 / 2;
+  align-self: end;
+  justify-self: start;
+  margin-inline-start: var(--space-sm);
+  rotate: 2deg;
 }
 
 /* The panel: a white sticker holding the facts, tilted a degree and a half. */
@@ -537,6 +554,16 @@
 
 .card__result-actions .btn {
   min-height: 48px;
+}
+
+/* Step 31: how the run did against a friend's challenge, one line under the score; and Challenge a friend
+   (or back) as a ghost across the row under Play again and Next. */
+.card__challenge {
+  font-weight: 600;
+}
+
+.card__result-actions .card__span {
+  grid-column: 1 / -1;
 }
 
 /* The Paused sticker (step 14: a game stopped in place by Escape or the handle): Resume keeps the Play

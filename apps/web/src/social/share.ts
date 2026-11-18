@@ -15,6 +15,8 @@ import { GAME_PARAM } from '../feed/session';
  */
 export const ARRIVAL_PARAM = 's';
 export const SHARE_ARRIVAL: ArrivalSource = 'share';
+/** Step 31: a friend's challenge link (`/?g=<id>&c=<token>&s=challenge`, `social/challengeLink.ts`). */
+export const CHALLENGE_ARRIVAL: ArrivalSource = 'challenge';
 export const LINK_COPIED = 'Link copied';
 export const COPY_BY_HAND = 'Copy this link:';
 /** How long the copied note stays on the card. */
@@ -94,17 +96,19 @@ export interface ShareResult {
 
 const errorName = (reason: unknown): unknown => (reason as { name?: unknown } | null)?.name;
 
+/** What a share hands on: the sheet's title and line, and the link (the one thing a copy takes). */
+export interface ShareLinkData {
+  title: string;
+  text: string;
+  url: string;
+}
+
 /**
- * Shares a game's link: the share sheet first, else a copy. Call it straight from the tap (the share
- * sheet needs the tap's user activation: nothing is awaited before it opens).
+ * Hands a link on (step 31: the route Share and the challenges share): the share sheet first, else a
+ * copy of the link alone. Call it straight from the tap (nothing is awaited before the sheet opens).
  */
-export async function shareGame(
-  game: { id: string; title: string },
-  env: ShareEnv,
-  origin?: string,
-): Promise<ShareResult> {
-  const url = shareUrl(game.id, origin);
-  const data: ShareData = { title: game.title, text: `Play ${game.title} on ${APP_NAME}`, url };
+export async function shareLink(data: ShareLinkData, env: ShareEnv): Promise<ShareResult> {
+  const { url } = data;
   let offered = false;
   try {
     offered = env.share !== undefined && (env.canShare ? env.canShare(data) : true);
@@ -135,6 +139,31 @@ export async function shareGame(
     // Nothing left that copies: the link is shown instead.
   }
   return { outcome: 'failed', url };
+}
+
+/**
+ * Shares a game's link: the share sheet first, else a copy. Call it straight from the tap (the share
+ * sheet needs the tap's user activation: nothing is awaited before it opens).
+ */
+export async function shareGame(
+  game: { id: string; title: string },
+  env: ShareEnv,
+  origin?: string,
+): Promise<ShareResult> {
+  const url = shareUrl(game.id, origin);
+  return shareLink({ title: game.title, text: `Play ${game.title} on ${APP_NAME}`, url }, env);
+}
+
+/** The note a share leaves on the card: Link copied, or the link to copy by hand; nothing for the sheet. */
+export interface ShareNote {
+  text: string;
+  ms: number;
+}
+
+export function shareNoteFor(outcome: ShareOutcome, url: string): ShareNote | null {
+  if (outcome === 'copied') return { text: LINK_COPIED, ms: SHARE_NOTE_MS };
+  if (outcome === 'failed') return { text: `${COPY_BY_HAND} ${url}`, ms: SHARE_HAND_NOTE_MS };
+  return null;
 }
 
 /** The `share` event for an outcome; null when nothing was handed on (a copy that failed). */

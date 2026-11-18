@@ -1,11 +1,12 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { APP_NAME } from '@sap/shared';
+import { APP_NAME, encodeChallenge } from '@sap/shared';
 import { App } from './App';
 import type { CatalogEntry, CatalogIndex } from './catalog/catalog';
 import { catalogHash, orderFeed } from './feed/order';
 import { FEED_SESSION_KEY } from './feed/session';
 import { createHistoryStore } from './profile/history';
+import { createChallengesStore } from './social/challenges';
 import { createReactionsStore } from './social/reactions';
 import { TEST_WHO, labels, named, testTracker } from './test/events';
 import { WELCOME_KEY } from './welcome/Welcome';
@@ -362,6 +363,95 @@ describe('the profile in the app (step 30)', () => {
     render(<App events={testTracker()} reactions={memoryReactions()} history={history} />);
     await screen.findByTestId('profile-bests');
     expect(history.get('dune-dash')?.plays).toBe(1);
+  });
+});
+
+describe('friend challenges in the app (step 31)', () => {
+  const memoryReactions = () => createReactionsStore({ storage: null, owner: () => 'guest-under-test' });
+  const memoryChallenges = () => createChallengesStore({ storage: null, owner: () => 'guest-under-test' });
+  const DARE = { game: 'dune-dash', target: 1240, id: 'Ab3_x-', issuedAt: 1_763_500_000_000 };
+  const link = (token: string, game = 'dune-dash') => `/?g=${game}&c=${token}&s=challenge`;
+  const activeCard = () => document.querySelector('[data-testid="game-card"][data-active="true"]') as HTMLElement;
+
+  it('a challenge link opens its game first as a guest (no welcome) with the target on the card; app-open says challenge, opened is logged once, the link’s marks leave the bar', async () => {
+    window.localStorage.removeItem(WELCOME_KEY);
+    window.history.replaceState({}, '', link(encodeChallenge(DARE)));
+    const events = testTracker();
+    const challenges = memoryChallenges();
+    const first = render(<App events={events} reactions={memoryReactions()} challenges={challenges} />);
+    await screen.findByTestId('feed');
+    expect(screen.queryByTestId('welcome')).toBeNull();
+    expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('dune-dash');
+    expect(within(activeCard()).getByTestId('challenge-target').textContent).toBe('Beat 1,240');
+    expect(document.querySelectorAll('[data-testid="challenge-target"]'), 'only its own game’s card').toHaveLength(1);
+    expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', arm: 'swipe', from: 'challenge' });
+    expect(named(events.recent(), 'challenge').map((e) => [e.game, e.data])).toEqual([['dune-dash', { act: 'opened', target: 1240 }]]);
+    expect(labels(events.recent()).slice(0, 3), 'after app-open and variant').toEqual(['app-open', 'variant', 'challenge:dune-dash']);
+    expect(challenges.get('received', DARE.id)).toMatchObject({ game: 'dune-dash', target: 1240, tries: 0 });
+    const query = new URLSearchParams(window.location.search);
+    expect(query.has('c') || query.has('s')).toBe(false);
+    expect(query.get('g')).toBe('dune-dash');
+    first.unmount();
+
+    // The same link again (a second tap on it): the target shows, but this device had opened it already.
+    window.history.replaceState({}, '', link(encodeChallenge(DARE)));
+    const again = testTracker();
+    render(<App events={again} reactions={memoryReactions()} challenges={challenges} />);
+    await screen.findByTestId('feed');
+    expect(within(activeCard()).getByTestId('challenge-target').textContent).toBe('Beat 1,240');
+    expect(named(again.recent(), 'challenge')).toEqual([]);
+  });
+
+  it('a tampered link opens the game all the same, without a target, logs challenge invalid (app-level) and drops the token', async () => {
+    const edited = encodeChallenge(DARE).replace('.1240.', '.99999.');
+    window.history.replaceState({}, '', link(edited));
+    const events = testTracker();
+    const challenges = memoryChallenges();
+    render(<App events={events} reactions={memoryReactions()} challenges={challenges} />);
+    await screen.findByTestId('feed');
+    expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('dune-dash');
+    expect(document.querySelector('[data-testid="challenge-target"]')).toBeNull();
+    const logged = named(events.recent(), 'challenge');
+    expect(logged.map((e) => e.data)).toEqual([{ act: 'invalid' }]);
+    expect(logged[0]?.game).toBeUndefined();
+    expect(named(events.recent(), 'app-open')[0]?.data).toMatchObject({ from: 'challenge' });
+    expect(challenges.list()).toEqual([]);
+    expect(new URLSearchParams(window.location.search).has('c')).toBe(false);
+  });
+
+  it('a token pasted onto another game’s link is ignored the same way', async () => {
+    window.history.replaceState({}, '', link(encodeChallenge(DARE), 'neon-metronome'));
+    const events = testTracker();
+    render(<App events={events} reactions={memoryReactions()} challenges={memoryChallenges()} />);
+    await screen.findByTestId('feed');
+    expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('neon-metronome');
+    expect(document.querySelector('[data-testid="challenge-target"]')).toBeNull();
+    expect(named(events.recent(), 'challenge').map((e) => e.data)).toEqual([{ act: 'invalid' }]);
+  });
+
+  it('on the grid arm, opened from its tile, the game carries the target (the link puts it first in a shuffled grid, as any game link does)', async () => {
+    window.history.replaceState({}, '', `${link(encodeChallenge(DARE))}&variant=grid`);
+    render(<App events={testTracker()} reactions={memoryReactions()} challenges={memoryChallenges()} />);
+    const grid = await screen.findByTestId('grid');
+    const tile = grid.querySelector('li[data-game="dune-dash"] [data-testid="tile"]') as HTMLElement;
+    act(() => tile.click());
+    const player = await screen.findByTestId('grid-player');
+    expect(within(player).getByTestId('challenge-target').textContent).toBe('Beat 1,240');
+  });
+
+  it('dev builds: ?g=<id>&c=seed stands for a challenge of 1,240 on that game (the design lint’s card), and the profile seed lists two challenges', async () => {
+    window.history.replaceState({}, '', '/?g=dune-dash&c=seed');
+    const first = render(<App events={testTracker()} reactions={memoryReactions()} challenges={memoryChallenges()} />);
+    await screen.findByTestId('feed');
+    expect(within(activeCard()).getByTestId('challenge-target').textContent).toBe('Beat 1,240');
+    first.unmount();
+
+    window.history.replaceState({}, '', '/?profile=1&seed=dune-dash');
+    const challenges = memoryChallenges();
+    render(<App events={testTracker()} reactions={memoryReactions()} history={createHistoryStore({ storage: null, owner: () => 'guest-under-test' })} challenges={challenges} />);
+    const list = await screen.findByTestId('profile-challenges');
+    expect(within(list).getAllByTestId('challenge-row')).toHaveLength(2);
+    expect(challenges.list().map((r) => r.kind).sort()).toEqual(['received', 'sent']);
   });
 });
 

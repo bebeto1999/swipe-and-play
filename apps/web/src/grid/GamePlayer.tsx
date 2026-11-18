@@ -1,9 +1,11 @@
+import type { Challenge } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { Tracker } from '../events/track';
 import { GameCard } from '../feed/GameCard';
 import { ChevronIcon } from '../feed/icons';
 import type { Perf } from '../perf/perf';
 import type { HistoryStore } from '../profile/history';
+import type { ChallengesStore } from '../social/challenges';
 import type { ReactionsStore } from '../social/reactions';
 
 /**
@@ -28,6 +30,10 @@ export interface GamePlayerProps {
   gamesOrigin?: string;
   /** The app holds the game still (the Sign in sheet is over it). */
   paused?: boolean;
+  /** Step 31: a friend's challenge on this game (a challenge link on the grid arm, a row of the profile's Challenges). */
+  challenge?: Challenge;
+  /** Where the card keeps its challenges (step 31); the app's store by default. */
+  challenges?: ChallengesStore;
 }
 
 export function GamePlayer({
@@ -42,6 +48,8 @@ export function GamePlayer({
   debug,
   gamesOrigin,
   paused,
+  challenge,
+  challenges,
 }: GamePlayerProps) {
   return (
     <section className="grid-player" data-testid={testId} aria-label={entry.title}>
@@ -63,6 +71,8 @@ export function GamePlayer({
         gamesOrigin={gamesOrigin}
         paused={paused}
         onBack={onBack}
+        challenge={challenge}
+        challenges={challenges}
         className="grid-player__card"
       />
     </section>

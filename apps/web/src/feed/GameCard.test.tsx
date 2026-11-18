@@ -961,12 +961,12 @@ describe('GameCard: the landing rule and the play signals (step 14)', () => {
     running.unmount();
     expect(perf.last('play-exit')).toMatchObject({ gameId: 'neon-metronome', exit: { reason: 'back', secondsPlayed: 3.2, exitSecond: 3, swipeOutUnder5s: true } });
 
-    // The result after game over: Play again only, no Next.
+    // The result after game over: Play again (and, step 31, Challenge a friend), no Next.
     const over = playing({ onBack });
     t += 1000;
     over.fromGame({ type: 'sap:over', score: 4, seconds: 1 });
     const result = within(over.card).getByTestId('over');
-    expect(within(result).getAllByRole('button').map((b) => b.textContent)).toEqual(['Play again']);
+    expect(within(result).getAllByRole('button').map((b) => b.textContent)).toEqual(['Play again', 'Challenge a friend']);
     over.unmount();
     expect(exits(), 'a run that ended closes once, at over').toHaveLength(2);
     expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'over' } });

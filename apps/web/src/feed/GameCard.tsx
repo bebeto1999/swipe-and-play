@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
-import { clipSources, moodLabel, type ClipSource } from '@sap/shared';
+import { challengeOutcome, clipSources, isChallengeTarget, moodLabel, type Challenge, type ChallengeOutcome, type ClipSource } from '@sap/shared';
 import { absoluteGameUrl, previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import { createScoreReporter } from '../events/score';
@@ -8,9 +8,12 @@ import type { Tracker } from '../events/track';
 import { GameHost, type GameHostError, type GameHostHandle, type GameHostState, type GameOverResult, type HostMode } from '../game/GameHost';
 import { perf as appPerf, type ExitReason, type Perf, type PreviewKind } from '../perf/perf';
 import { appHistory, type HistoryStore, type RunOutcome } from '../profile/history';
-import { ActionRail } from '../social/ActionRail';
+import { ActionRail, ShareNoteRegion } from '../social/ActionRail';
+import { CHALLENGE_A_FRIEND, CHALLENGE_BACK, canChallenge, outcomeLine, sendChallenge, targetLabel } from '../social/challengeLink';
+import { appChallenges, type ChallengesStore } from '../social/challenges';
 import { appReactions, type ReactionsStore } from '../social/reactions';
-import type { ShareEnv } from '../social/share';
+import { browserShareEnv, type ShareEnv } from '../social/share';
+import { useShareNote } from '../social/useShareNote';
 import { ChevronIcon } from './icons';
 
 /** The rail's actions (moved to `social/ActionRail.tsx` in step 29; still exported here). */
@@ -76,6 +79,12 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * score. The preview visit opens when the card turns active and ends when it turns inactive or
  * Play starts the game; a card that leaves the DOM while on screen ends it a tick later, so React's
  * development double mount (StrictMode) does not log a zero-second watch.
+ *
+ * Friend challenges (step 31, `social/challengeLink.ts`): after a run of a game that keeps score (every
+ * engine game; a build once it sent `sap:score`), the result sticker offers "Challenge a friend", which
+ * hands a challenge link with this score on through Share's route. With a friend's `challenge` the card
+ * shows its target as a lime sticker ("Beat 1,240", and under the live score during the run); each run
+ * that ends says whether it beat, tied or missed it, logs the outcome, and offers "Challenge back".
  *
  * Handle mode (step 13): a licensed game that needs vertical input of its own (`handleMode` in the
  * catalog index, or `sap:ready { needsVerticalInput: true }`) keeps the whole play area; the feed
@@ -251,6 +260,15 @@ export interface GameCardProps {
   share?: ShareEnv;
   /** Where the card records its runs (step 30: the player's play history and bests); the app's store by default (tests pass their own). */
   history?: HistoryStore;
+  /**
+   * A friend's challenge on this game (step 31: the link the app opened on, or a row of the profile's
+   * Challenges). The card shows its target ("Beat 1,240"); every run that ends says whether it beat,
+   * tied or missed it, logs the outcome, and offers Challenge back. Play again keeps it. A challenge for
+   * another game is ignored.
+   */
+  challenge?: Challenge;
+  /** Where the challenges sent and played are kept (step 31); the app's store by default (tests pass their own). */
+  challenges?: ChallengesStore;
   className?: string;
 }
 
@@ -290,10 +308,20 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
   const history = historyProp ?? appHistory();
   const reactions = reactionsProp ?? appReactions();
+  const challenges = challengesProp ?? appChallenges();
+  // Step 31: the friend's challenge, when it is this game's.
+  const goal = challengeProp && challengeProp.game === entry.id ? challengeProp : undefined;
+  // The card's one note (Share's "Link copied", and the challenges' since step 31).
+  const [note, setNote] = useShareNote();
+  // How the last run did against the challenge (the result sticker's line), and a send in flight.
+  const [challengeResult, setChallengeResult] = useState<ChallengeOutcome | null>(null);
+  const challenging = useRef(false);
+  // The game sent a live score (`sap:score`) in a run on this card: it keeps score (step 31).
+  const scoredLive = useRef(false);
   const titleId = useId();
   const soonId = useId();
   const host = useRef<GameHostHandle>(null);
@@ -361,6 +389,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setScore(null);
     setResult(null);
     setBeaten(null);
+    setChallengeResult(null);
     setError(null);
     setRevealed(false);
     setExited(false);
@@ -382,7 +411,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     const { perf: ring, history: played, events: tracker, entry: game } = latest.current;
     const exit = ring.playExited(game.id, reason, score === undefined ? options : { ...options, score });
     if (!exit) return null;
-    const outcome = played.ended(game.id, { seconds: exit.secondsPlayed, score: exit.score, held: exit.heldPast20s });
+    const outcome = played.ended(game.id, { seconds: exit.secondsPlayed, score: exit.score, held: exit.heldPast20s, scored: scoredLive.current });
     const best = outcome?.record.best;
     if (outcome?.newBest && best && outcome.prev !== undefined) tracker.track('best', { score: best.score, prev: outcome.prev }, { game: game.id, template: game.template });
     return outcome;
@@ -631,6 +660,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     if (pendingExit.current) finish(pendingExit.current, { replayed: true });
     setResult(null);
     setBeaten(null);
+    setChallengeResult(null);
     setScore(0);
     setExited(false);
     runScore.current = undefined;
@@ -652,6 +682,22 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     pendingExit.current = null;
     setExited(false);
   };
+
+  /**
+   * Challenge a friend (or back, step 31): a new challenge to beat this run's score, handed on through
+   * Share's route straight from the tap; tracked as `challenge {act: 'sent'}` like a share, kept in the
+   * device's sent challenges unless the sheet was dismissed, and the card's note says what happened.
+   */
+  const challengeFriend = () => {
+    if (!result || challenging.current || !isChallengeTarget(result.score)) return;
+    challenging.current = true;
+    setNote(null);
+    void sendChallenge(entry, result.score, { env: share ?? browserShareEnv(), events, challenges, onNote: setNote }).finally(() => {
+      challenging.current = false;
+    });
+  };
+  // Step 31: this run can be a challenge (a whole score, and a game that keeps score).
+  const offerChallenge = phase === 'over' && result !== null && canChallenge(entry, result.score, scoredLive.current || history.get(entry.id)?.scored === true);
 
   const classes = ['card', `card--${phase}`];
   if (standalone) classes.push('card--standalone');
@@ -707,6 +753,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               // A score from a game in preview (a self-playing demo) is not the player's.
               if (mode !== 'play') return;
               runScore.current = value;
+              scoredLive.current = true;
               scores.report(value);
             }}
             onOver={(over) => {
@@ -718,6 +765,13 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               }
               const outcome = finish('over', { score: over.score });
               setBeaten(outcome?.newBest && outcome.prev !== undefined ? outcome.prev : null);
+              // Step 31: a run against a friend's challenge says how it did, once per run.
+              if (goal && mode === 'play' && Number.isFinite(over.score)) {
+                const how = challengeOutcome(goal.target, over.score);
+                challenges.addTry(goal, over.score);
+                events.track('challenge', { act: how, target: goal.target, score: over.score }, { game: entry.id, template: entry.template });
+                setChallengeResult(how);
+              }
             }}
             onEvent={(name, data) => {
               if (name === 'first-frame') {
@@ -781,6 +835,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           {score}
         </p>
       ) : null}
+      {playing && goal ? (
+        // Step 31: the friend's target stays in sight during the run, under the live score.
+        <p className="tag card__goal" data-testid="challenge-goal">
+          {targetLabel(goal.target)}
+        </p>
+      ) : null}
 
       {handleMode && playing && active ? (
         // Handle mode: the one way out while the game keeps the swipes. A drag on the 44px strip is the handle's (touch-action: none), never a scroll.
@@ -795,6 +855,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
       ) : null}
 
       <div className="card__chrome" inert={hidden}>
+        {goal ? (
+          // Step 31: a friend's challenge, a small lime sticker on the panel's shoulder.
+          <p className="tag card__target" data-testid="challenge-target">
+            {targetLabel(goal.target)}
+          </p>
+        ) : null}
         <div className="card__panel diecut">
           <h2 className="card__title" id={titleId}>
             {entry.title}
@@ -847,8 +913,14 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               <p className="card__result-line">
                 <strong className="card__figure">{result.score}</strong> points in {result.seconds} s
               </p>
+              {goal && challengeResult ? (
+                // Step 31: how the run did against the friend's challenge.
+                <p className="card__challenge" data-testid="challenge-result" data-outcome={challengeResult}>
+                  {outcomeLine(challengeResult, goal.target)}
+                </p>
+              ) : null}
               <div className="card__result-actions">
-                <button type="button" className="btn btn--primary" onClick={play}>
+                <button type="button" className={offerChallenge && standalone ? 'btn btn--primary card__span' : 'btn btn--primary'} onClick={play}>
                   Play again
                 </button>
                 {standalone ? null : (
@@ -856,6 +928,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                     Next
                   </button>
                 )}
+                {offerChallenge ? (
+                  // Step 31: this score as a challenge (Challenge back when the run answered one); the row's width.
+                  <button type="button" className="btn btn--ghost card__span" data-testid="challenge-send" onClick={challengeFriend}>
+                    {goal ? CHALLENGE_BACK : CHALLENGE_A_FRIEND}
+                  </button>
+                ) : null}
               </div>
             </div>
           ) : (
@@ -866,7 +944,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           )}
         </div>
 
-        <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} />
+        <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} onNote={setNote} />
+        <ShareNoteRegion note={note} />
         <p className="visually-hidden" id={soonId}>
           Coming soon
         </p>
