@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { APP_NAME } from '@sap/shared';
+import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { absoluteGameUrl, loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
 import { appEvents, exposeEvents } from './events/app';
 import type { Tracker } from './events/track';
@@ -9,7 +10,8 @@ import { Feed, initialIndex } from './feed/Feed';
 import { gamePrefetcher } from './feed/prefetch';
 import { applyPlan, planFeed, type FeedPlan } from './feed/session';
 import { HostDemo } from './game/HostDemo';
-import { getGuest, isNewGuest } from './identity/guest';
+import { Grid } from './grid/Grid';
+import { getGuest, getGuestId, isNewGuest } from './identity/guest';
 import { SignInSheet } from './identity/SignInSheet';
 import { SIGN_IN, WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './welcome/Welcome';
 
@@ -17,10 +19,14 @@ import { SIGN_IN, WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './
 export const ABOUT_HREF = `/?${WELCOME_PARAM}=1`;
 /** `/?events=1`: the dev page listing the events this browser tracked (dev builds only, step 16). */
 export const EVENTS_PARAM = 'events';
+/** `/?results=1`: the swipe-versus-grid results of this device (step 18; every build: the owner reads it on testers' phones). */
+export const RESULTS_PARAM = 'results';
 
 // The events page exists in dev builds only: in production `import.meta.env.DEV` is false, the branch
 // is dropped and the page's module (and its stylesheet) never reach the bundle.
 const EventsPage = import.meta.env.DEV ? lazy(() => import('./events/EventsPage').then((module) => ({ default: module.EventsPage }))) : null;
+// The results page is its own chunk (and stylesheet), loaded only on `/?results=1`.
+const ResultsPage = lazy(() => import('./abtest/ResultsPage').then((module) => ({ default: module.ResultsPage })));
 
 export interface AppProps {
   /** The event pipeline; the app's own by default (tests pass theirs). */
@@ -39,21 +45,30 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // on the welcome or the feed tracks `app-open` (step 16: a first visit or a return); the dev page
 // `/?events=1` (dev builds only) lists what was tracked. The feed's order is planned once per app
 // open (step 17, `feed/session.ts`: the tab session's seed, kept across reloads) and handed to the
-// feed, which deals the catalog in that order and logs it as `feed-order`.
+// feed, which deals the catalog in that order and logs it as `feed-order`. The swipe-versus-grid
+// test (step 18, `abtest/variant.ts`): each guest's home after the welcome is the feed (`swipe`) or
+// the grid (`grid`, `grid/Grid.tsx`, the same order), decided once per app open (the seeded split of
+// the guest id, or a sticky `?variant=` override) and logged as `variant` right after `app-open`;
+// `/?results=1` (every build) shows this device's numbers per arm.
 export function App({ events: eventsProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   const { offlineReady } = useRegisterSW();
   const search = window.location.search;
   const query = new URLSearchParams(search);
   const eventsPage = EventsPage !== null && query.get(EVENTS_PARAM) === '1';
-  const hostDemo = !eventsPage && query.has('host');
-  const devRoute = hostDemo || eventsPage;
+  const resultsPage = !eventsPage && query.get(RESULTS_PARAM) === '1';
+  const hostDemo = !eventsPage && !resultsPage && query.has('host');
+  // The tool routes: no welcome, no home, no app open.
+  const devRoute = hostDemo || eventsPage || resultsPage;
   const debug = query.get('debug') === '1';
   const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search));
   const [signIn, setSignIn] = useState(false);
   // The session's order plan, read or drawn once per app open from the URL it opened on (the feed
   // rewrites `?g=` later). The dev routes deal no feed.
   const [plan] = useState<FeedPlan | null>(() => (devRoute ? null : planFeed({ search })));
+  // The guest's arm of the swipe-versus-grid test, once per app open (stored per guest; `?variant=` overrides and sticks).
+  const [variant] = useState<Variant | null>(() => (devRoute ? null : decideVariant({ search, guestId: getGuestId() })));
+  const grid = variant?.arm === 'grid';
   // The catalog (as published), loaded while the welcome is up so Play lands on a ready first card.
   const [catalog, setCatalog] = useState<CatalogEntry[]>();
   // Play as guest asked for focus on the first card's Play once the feed shows.
@@ -64,7 +79,8 @@ export function App({ events: eventsProp }: AppProps = {}) {
   // per page load; the dev routes are not app opens.
   useLayoutEffect(() => {
     getGuest();
-    if (!devRoute) trackAppOpen(events, { newGuest: isNewGuest() });
+    if (!devRoute) trackAppOpen(events, { newGuest: isNewGuest(), arm: variant?.arm });
+    if (variant) trackVariant(events, variant);
     if (import.meta.env.DEV || debug) exposeEvents(window, events);
     // Once per page load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,13 +113,14 @@ export function App({ events: eventsProp }: AppProps = {}) {
     return () => window.removeEventListener('popstate', onPop);
   }, [devRoute]);
 
-  // After Play as guest: keyboard and screen reader users land on the first card's Play (when the
-  // catalog was ready behind the welcome; otherwise the feed is still finding it and focus stays put).
+  // After Play as guest: keyboard and screen reader users land on the first card's Play, or the
+  // grid's first tile (when the catalog was ready behind the welcome; otherwise the home is still
+  // finding it and focus stays put).
   useEffect(() => {
     if (welcome || !focusPlay.current) return;
     focusPlay.current = false;
-    document.querySelector<HTMLElement>('[data-active="true"] .card__play')?.focus({ preventScroll: true });
-  }, [welcome]);
+    document.querySelector<HTMLElement>(grid ? '[data-testid="grid"] .tile' : '[data-active="true"] .card__play')?.focus({ preventScroll: true });
+  }, [welcome, grid]);
 
   const playAsGuest = () => {
     markWelcomed();
@@ -127,8 +144,9 @@ export function App({ events: eventsProp }: AppProps = {}) {
     setWelcome(true);
   };
 
-  const shellClass = devRoute ? 'app' : welcome ? 'app app--welcome' : 'app app--feed';
-  const stageClass = devRoute ? 'stage' : welcome ? 'stage stage--welcome' : 'stage stage--feed';
+  const home = grid ? 'grid' : 'feed';
+  const shellClass = devRoute ? 'app' : welcome ? 'app app--welcome' : `app app--${home}`;
+  const stageClass = devRoute ? 'stage' : welcome ? 'stage stage--welcome' : `stage stage--${home}`;
   let stage: ReactNode;
   if (eventsPage && EventsPage) {
     stage = (
@@ -136,12 +154,19 @@ export function App({ events: eventsProp }: AppProps = {}) {
         <EventsPage events={events} />
       </Suspense>
     );
+  } else if (resultsPage) {
+    stage = (
+      <Suspense fallback={<p className="feed__note">Opening the results</p>}>
+        <ResultsPage events={events} />
+      </Suspense>
+    );
   } else if (hostDemo) stage = <HostDemo search={search} />;
   else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} />;
+  else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} />;
   else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} />;
 
   return (
-    <div className={shellClass} data-testid="shell">
+    <div className={shellClass} data-testid="shell" data-arm={variant?.arm}>
       <header className="topbar" inert={signIn}>
         <h1 className="wordmark">
           <a className="wordmark__link" href={ABOUT_HREF} title={`About ${APP_NAME}`} aria-current={welcome ? 'page' : undefined} onClick={openAbout}>

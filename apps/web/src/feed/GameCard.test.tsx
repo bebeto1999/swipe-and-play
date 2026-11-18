@@ -836,6 +836,50 @@ describe('GameCard: the landing rule and the play signals (step 14)', () => {
     expect(exits(), 'a preview is no session').toHaveLength(2);
   });
 
+  it('standalone (step 18, the grid’s player): Escape goes back in every phase, the stickers offer no Next, a run left open closes as back', () => {
+    const onBack = vi.fn();
+    // In preview: Escape goes back, nothing to close.
+    const preview = mount({ perf, onBack });
+    preview.ready();
+    expect(preview.card.classList.contains('card--standalone')).toBe(true);
+    escape();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    preview.unmount();
+    expect(exits()).toHaveLength(0);
+
+    // Playing: Escape goes back (no stop in place); the player closes the card and the run closes as back.
+    const running = playing({ onBack });
+    t += 3200;
+    escape();
+    expect(onBack).toHaveBeenCalledTimes(2);
+    expect(running.phase(), 'not stopped in place: the grid closes the card').toBe('playing');
+    running.unmount();
+    expect(perf.last('play-exit')).toMatchObject({ gameId: 'neon-metronome', exit: { reason: 'back', secondsPlayed: 3.2, exitSecond: 3, swipeOutUnder5s: true } });
+
+    // The result after game over: Play again only, no Next.
+    const over = playing({ onBack });
+    t += 1000;
+    over.fromGame({ type: 'sap:over', score: 4, seconds: 1 });
+    const result = within(over.card).getByTestId('over');
+    expect(within(result).getAllByRole('button').map((b) => b.textContent)).toEqual(['Play again']);
+    over.unmount();
+    expect(exits(), 'a run that ended closes once, at over').toHaveLength(2);
+    expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'over' } });
+  });
+
+  it('standalone with the edge handle: the Paused sticker has Resume and Play again only; the handle’s stop keeps its route when the card goes', () => {
+    const onBack = vi.fn();
+    const { card, unmount } = playing({ entry: { ...ENTRY, handleMode: true }, onBack });
+    t += 900;
+    act(() => within(card).getByRole('button', { name: HANDLE_LABEL }).click());
+    const sticker = within(card).getByTestId('paused');
+    expect(within(sticker).getAllByRole('button').map((b) => b.textContent)).toEqual(['Resume', 'Play again']);
+    escape();
+    expect(onBack, 'Escape on the sticker goes back too').toHaveBeenCalledTimes(1);
+    unmount();
+    expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'handle', secondsPlayed: 0.9 } });
+  });
+
   it('relays the frame’s finger reports to the feed and clears them when the frame goes', () => {
     const onFinger = vi.fn<(down: boolean) => void>();
     const { fromGame, rerender } = mount({ onFinger });

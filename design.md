@@ -52,8 +52,13 @@ The spacing scale, the type scale (app ratio 1.2, no fluid heads), the easings a
 - The Sign in sheet (a placeholder until accounts, step 24): a paper sticker tilted 1deg over the ink scrim (60%), a bottom sheet on phones and centred from 40rem: "Accounts arrive soon", what an account will keep (scores, likes, the games you make), what a guest leaves on the device (a random id, never a name or email), one ghost Back. Modal: the rest of the app inert, keys stop at it, Escape, the scrim and Back close it, the game under it holds still.
 - The type scale gains `--text-4xl` (2.488rem, the ratio's next step) for the welcome head from 60rem.
 
+## The grid (step 18)
+- The control arm of the swipe-versus-grid test, a portal-style home over the same games in the same order: under the top bar, the head "Pick a game" (Bowlby) and one Sofia line, then tiles in a grid (two columns on a phone, three from 40rem, four from 60rem, five from 80rem). A tile is a paper sticker: a 4px white die-cut on `--shadow-card`, tilted 1 degree, alternately one way and the other; the poster across its top (3:4, cover), the title (Sofia 700) and "by <creator>" (muted 600) beneath. The whole tile is the link; hover lifts it 2px and levels it, a press pushes it onto its shadow. No pink on the grid: nothing on it is the screen's one action.
+- A tile opens the game over the grid: a 56px bar under the top bar (paper, the dashed rule) with a ghost "Back to the grid" pill and a chevron, then the feed's own card filling the rest (preview, the pink Play pill, the result and Paused stickers; the card offers no Next there, the bar is the way back). Escape and the browser's Back go back too; the grid keeps its scroll position behind the game.
+- `/?results=1` is a tool page (the test's numbers): plain tables and fields, square, tokens only, outside the render tier.
+
 ## Checker
-`npm run lint:design` builds the web app, serves it and runs Hallmark's `sloplint --render --scope app --genre playful` over the sources and two live pages, `/` (the welcome, a fresh browser) and `/?g=<first game>` (the feed: a game link skips the welcome); it fails on any FAIL. Every new screen runs it before its step is marked done. A REFLEX is waived with a reason in the stamp block of `apps/web/src/styles/app.css`.
+`npm run lint:design` builds the web app, serves it and runs Hallmark's `sloplint --render --scope app --genre playful` over the sources and three live pages, `/` (the welcome, a fresh browser), `/?g=<first game>&order=hand&variant=swipe` (the feed: a game link skips the welcome) and the same link with `variant=grid` (the grid); it fails on any FAIL. Every new screen runs it before its step is marked done. A REFLEX is waived with a reason in the stamp block of `apps/web/src/styles/app.css`.
 
 ## Exports
 `tokens.css` in this project. Tailwind, DTCG or shadcn blocks are added here on request, per `export-formats.md`.

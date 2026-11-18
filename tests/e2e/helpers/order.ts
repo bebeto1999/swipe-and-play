@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { swipeArm } from './variant';
 
 /**
  * The feed's order (step 17): a fresh session deals the catalog in a seeded shuffle with a variety
@@ -11,6 +12,7 @@ import type { Page } from '@playwright/test';
 
 /** The catalog's hand order, as `?order=hand` gives it: sets `window.__sapFeedOrder = 'hand'`. */
 export async function handOrder(page: Page) {
+  await swipeArm(page); // the feed's specs: the swipe arm of step 18's test
   await page.addInitScript(() => {
     window.__sapFeedOrder = 'hand';
   });
@@ -18,6 +20,7 @@ export async function handOrder(page: Page) {
 
 /** A fixed seed for the session's shuffle (it wins over a seed the tab session stored): sets `window.__sapFeedSeed`. */
 export async function feedSeed(page: Page, seed: number) {
+  await swipeArm(page);
   await page.addInitScript((value) => {
     window.__sapFeedSeed = value;
   }, seed);

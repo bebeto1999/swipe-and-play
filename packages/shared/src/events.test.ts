@@ -15,9 +15,10 @@ const ENVELOPE = {
 
 /** One sample of every event, each at its largest realistic size. */
 const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
-  'app-open': { visit: 'return', daysSince: 365 },
+  'app-open': { visit: 'return', daysSince: 365, arm: 'swipe' },
   'welcome-play': {},
   'feed-order': { algo: 'shuffle-v1', mode: 'non-personalized', seed: 4_294_967_295, catalog: 'ffffffff', opening: 'returning', seen: 300, linked: true },
+  variant: { arm: 'swipe', how: 'override' },
   impression: { position: 12_345, warm: true },
   'preview-watch': { kind: 'poster', seconds: 1234.5, ratio: 0.987, ended: 'left' },
   skip: { seconds: 12_345.6, under1s: true },
@@ -34,7 +35,7 @@ const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
 };
 
 /** The app-level events: they never carry a game (and `feed-order` would not fit the budget with one). */
-const APP_LEVEL: readonly EventName[] = ['app-open', 'welcome-play', 'feed-order'];
+const APP_LEVEL: readonly EventName[] = ['app-open', 'welcome-play', 'feed-order', 'variant'];
 const { game: _game, template: _template, ...APP_ENVELOPE } = ENVELOPE;
 const event = <N extends EventName>(name: N, data: EventDataMap[N] = SAMPLES[name], extra: Record<string, unknown> = {}) => ({ ...(APP_LEVEL.includes(name) ? APP_ENVELOPE : ENVELOPE), name, data, ...extra });
 const issuesOf = (value: unknown) => {
@@ -84,6 +85,23 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('feed-order', noSeed as never))).toEqual(['data.seed: required']);
   });
 
+  it('variant (step 18): the arm and how it was decided, app-level, far under the budget; app-open may carry the arm', () => {
+    expect(issuesOf(event('variant', { arm: 'grid', how: 'assigned' }))).toEqual([]);
+    expect(eventBytes(event('variant')), 'the largest variant').toBeLessThanOrEqual(EVENT_MAX_BYTES - 100);
+    expect(issuesOf(event('variant', { arm: 'list', how: 'assigned' } as never))).toEqual(['data.arm: one of swipe, grid']);
+    expect(issuesOf(event('variant', { arm: 'grid', how: 'forced' } as never))).toEqual(['data.how: one of assigned, override']);
+    expect(issuesOf(event('variant', { arm: 'grid' } as never))).toEqual(['data.how: required']);
+    expect(issuesOf(event('variant', { arm: 'grid', how: 'override', test: 'home' } as never))).toEqual(['data.test: not a field of variant']);
+    expect(issuesOf(event('app-open', { visit: 'first', arm: 'grid' }))).toEqual([]);
+    expect(issuesOf(event('app-open', { visit: 'first' })), 'the arm is optional').toEqual([]);
+    expect(issuesOf(event('app-open', { visit: 'first', arm: 'feed' } as never))).toEqual(['data.arm: one of swipe, grid']);
+  });
+
+  it('play-exit takes the reason back (step 18: the grid’s Back), and still no unknown reason', () => {
+    expect(issuesOf(event('play-exit', { reason: 'back', secondsPlayed: 3.2, exitSecond: 3, swipeOutUnder5s: true }))).toEqual([]);
+    expect(issuesOf(event('play-exit', { reason: 'home', secondsPlayed: 1, exitSecond: 1 } as never))).toEqual(['data.reason: one of swipe, handle, escape, next, over, back']);
+  });
+
   it('measures UTF-8 bytes, not characters', () => {
     expect(eventBytes({ a: 'é' })).toBe(JSON.stringify({ a: 'é' }).length + 1);
   });
@@ -96,7 +114,7 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('skip', {} as never))).toEqual(['data.seconds: required']);
     expect(issuesOf(event('impression', { position: 1.5 }))).toEqual(['data.position: a whole number']);
     expect(issuesOf(event('preview-watch', { kind: 'gif', seconds: 1, ratio: 2, ended: 'left' } as never))).toEqual(['data.kind: one of clip, live, poster', 'data.ratio: between 0 and 1']);
-    expect(issuesOf(event('play-exit', { reason: 'quit', secondsPlayed: 1, exitSecond: 1 } as never))).toEqual(['data.reason: one of swipe, handle, escape, next, over']);
+    expect(issuesOf(event('play-exit', { reason: 'quit', secondsPlayed: 1, exitSecond: 1 } as never))).toEqual(['data.reason: one of swipe, handle, escape, next, over, back']);
     expect(issuesOf(event('play-start', [] as never))).toEqual(['data: an object']);
     expect(eventDataIssues('welcome-play', { extra: 1 })).toEqual(['data.extra: not a field of welcome-play']);
   });

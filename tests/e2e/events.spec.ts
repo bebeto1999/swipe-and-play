@@ -88,7 +88,7 @@ test('playing through two cards logs, in order, app-open, impression, preview-wa
   await page.goto('/');
   await expect(activeTitle(page)).toHaveText(game(0).title);
   await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
-  await expect.poll(() => tracked(page).then(labels)).toEqual(['app-open', 'feed-order', `impression:${game(0).id}`]);
+  await expect.poll(() => tracked(page).then(labels)).toEqual(['app-open', 'variant', 'feed-order', `impression:${game(0).id}`]);
 
   // The first card: Play, and the game ends on its own (the run closes as over).
   await tap(page, await centreOf(page, '[data-active="true"] .card__play'));
@@ -105,12 +105,13 @@ test('playing through two cards logs, in order, app-open, impression, preview-wa
 
   const seen = await tracked(page);
   const order = labels(seen);
-  const wanted = ['app-open', 'feed-order', `impression:${game(0).id}`, `preview-watch:${game(0).id}`, `play-start:${game(0).id}`, `play-exit:${game(0).id}`, `impression:${game(1).id}`, `skip:${game(1).id}`];
+  const wanted = ['app-open', 'variant', 'feed-order', `impression:${game(0).id}`, `preview-watch:${game(0).id}`, `play-start:${game(0).id}`, `play-exit:${game(0).id}`, `impression:${game(1).id}`, `skip:${game(1).id}`];
   expect(missingInOrder(order, wanted), order.join(' > ')).toBeNull();
   const of = (name: string, id = game(0).id) => seen.filter((e) => e.name === name && e.game === id);
   expect(order[0]).toBe('app-open');
-  expect(seen[0]?.data).toEqual({ visit: 'first' });
-  expect(seen[1]?.data, 'the order of the session, before the first impression').toMatchObject({ algo: 'hand', mode: 'non-personalized', opening: 'variety', catalog: expect.stringMatching(/^[0-9a-f]{8}$/) });
+  expect(seen[0]?.data).toEqual({ visit: 'first', arm: 'swipe' });
+  expect(seen[1]?.data, 'the swipe-versus-grid arm (step 18), right after app-open').toEqual({ arm: 'swipe', how: 'override' });
+  expect(seen[2]?.data, 'the order of the session, before the first impression').toMatchObject({ algo: 'hand', mode: 'non-personalized', opening: 'variety', catalog: expect.stringMatching(/^[0-9a-f]{8}$/) });
   expect(of('impression')).toHaveLength(1);
   expect(of('impression')[0]).toMatchObject({ template: game(0).template, data: { position: 0 } });
   expect(of('preview-watch'), 'one watch for the visit, ended by Play').toHaveLength(1);
@@ -153,9 +154,9 @@ test('a reload keeps the queued events and opens as a return; the first card see
   await holdEvents(page);
   await page.goto('/');
   await expect(activeTitle(page)).toHaveText(game(0).title);
-  await expect.poll(() => queued(page).then(labels)).toEqual(['app-open', 'feed-order', `impression:${game(0).id}`]);
+  await expect.poll(() => queued(page).then(labels)).toEqual(['app-open', 'variant', 'feed-order', `impression:${game(0).id}`]);
   const before = await queued(page);
-  expect(before[0]?.data).toEqual({ visit: 'first' });
+  expect(before[0]?.data).toEqual({ visit: 'first', arm: 'swipe' });
 
   await page.reload();
   await expect(activeTitle(page)).toHaveText(game(0).title);
@@ -164,21 +165,21 @@ test('a reload keeps the queued events and opens as a return; the first card see
   const after = await queued(page);
   expect(after.slice(0, before.length).map((e) => e.id), 'the events of the first page, kept in order').toEqual(before.map((e) => e.id));
   const reopen = after.filter((e) => e.name === 'app-open')[1];
-  expect(reopen?.data).toEqual({ visit: 'return', daysSince: 0 });
+  expect(reopen?.data).toEqual({ visit: 'return', daysSince: 0, arm: 'swipe' });
   expect(reopen?.who).toBe(before[0]?.who);
   expect(reopen?.session, 'a new session per app open').not.toBe(before[0]?.session);
   expect(after.find((e) => e.name === 'return')?.data).toEqual({ daysSince: 0 });
-  expect(labels(after.slice(before.length))).toEqual(['app-open', 'feed-order', `impression:${game(0).id}`, `return:${game(0).id}`]);
+  expect(labels(after.slice(before.length))).toEqual(['app-open', 'variant', 'feed-order', `impression:${game(0).id}`, `return:${game(0).id}`]);
   const orders = after.filter((e) => e.name === 'feed-order').map((e) => e.data.seed);
-  expect(orders, 'one feed-order per app open; the reload keeps the tab session’s seed').toEqual([before[1]?.data.seed, before[1]?.data.seed]);
+  expect(orders, 'one feed-order per app open; the reload keeps the tab session’s seed').toEqual([before[2]?.data.seed, before[2]?.data.seed]);
 });
 
 test('a first visit: app-open, then Play as guest on the welcome, then the first card’s impression', async ({ page }) => {
   await holdEvents(page);
   await page.goto('/');
   await expect(page.getByTestId('welcome')).toBeVisible();
-  await expect.poll(() => tracked(page).then(labels)).toEqual(['app-open']);
+  await expect.poll(() => tracked(page).then(labels)).toEqual(['app-open', 'variant']);
   await page.getByRole('button', { name: 'Play as guest' }).click();
   await expect(activeTitle(page)).toHaveText(game(0).title);
-  await expect.poll(() => tracked(page).then(labels)).toEqual(['app-open', 'welcome-play', 'feed-order', `impression:${game(0).id}`]);
+  await expect.poll(() => tracked(page).then(labels)).toEqual(['app-open', 'variant', 'welcome-play', 'feed-order', `impression:${game(0).id}`]);
 });

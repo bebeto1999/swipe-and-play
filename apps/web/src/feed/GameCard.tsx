@@ -178,6 +178,13 @@ export interface GameCardProps {
    * page; the feed's settle fallback waits for the lift. Called with false when the frame goes.
    */
   onFinger?: (down: boolean) => void;
+  /**
+   * The card stands alone (step 18: the grid's player) and this goes back to where it was opened
+   * from. Escape goes back in every phase (instead of stopping in place), the result and the Paused
+   * sticker offer no Next (the player's own Back control is the way out), and a run still open when
+   * the card leaves the DOM closes as `back` (not `swipe`); one stopped by the handle keeps `handle`.
+   */
+  onBack?: () => void;
   className?: string;
 }
 
@@ -231,7 +238,7 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
   const titleId = useId();
   const soonId = useId();
@@ -264,8 +271,10 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   // a swipe away in its grace). Written to the ring when the run is final; cleared by a resume.
   const pendingExit = useRef<ExitReason | null>(null);
   // The latest props and run state, for the cleanups that outlive a render.
-  const latest = useRef({ perf, events, entry, onNext, onFinger, mode, hostState });
-  latest.current = { perf, events, entry, onNext, onFinger, mode, hostState };
+  const latest = useRef({ perf, events, entry, onNext, onFinger, onBack, mode, hostState });
+  latest.current = { perf, events, entry, onNext, onFinger, onBack, mode, hostState };
+  // Standalone (the grid's player, step 18): Back instead of Next, and an open run closes as `back`.
+  const standalone = onBack !== undefined;
   // The run's last reported score (step 16: every exit carries it), and its debounced `score` events.
   const runScore = useRef<number | undefined>(undefined);
   const [scores] = useState(() =>
@@ -366,11 +375,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   }, [active]);
 
   // The card leaves the DOM (the feed's window moved on, or the feed itself went): a run that is
-  // still open closes now, with the route that stopped it, or as a swipe when it was still running.
+  // still open closes now, with the route that stopped it, or as a swipe when it was still running
+  // (`back` for a standalone card: the grid's player closed over it).
   useEffect(
     () => () => {
-      const { mode: lastMode, hostState: lastState } = latest.current;
-      const reason = pendingExit.current ?? (midRun(lastMode, lastState) ? 'swipe' : null);
+      const { mode: lastMode, hostState: lastState, onBack: back } = latest.current;
+      const reason = pendingExit.current ?? (midRun(lastMode, lastState) ? (back ? 'back' : 'swipe') : null);
       if (reason) finish(reason);
     },
     // Once per card.
@@ -484,9 +494,18 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const stopped = active && phase === 'paused' && !inGrace;
 
   // Escape stops the game in both modes (the game frame never has focus: it is out of the Tab order);
-  // a second Escape, on the Paused sticker, pages on.
+  // a second Escape, on the Paused sticker, pages on. A standalone card goes back instead, in every phase.
   useEffect(() => {
-    if (!active || (!playing && !stopped)) return;
+    if (!active) return;
+    if (standalone) {
+      const onBackKey = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        latest.current.onBack?.();
+      };
+      window.addEventListener('keydown', onBackKey);
+      return () => window.removeEventListener('keydown', onBackKey);
+    }
+    if (!playing && !stopped) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (playing) leave('escape');
@@ -494,7 +513,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [active, playing, stopped, leave]);
+  }, [active, playing, stopped, leave, standalone]);
 
   // The handle hint, the first time in a session a handle-mode game starts playing.
   useEffect(() => {
@@ -560,6 +579,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   };
 
   const classes = ['card', `card--${phase}`];
+  if (standalone) classes.push('card--standalone');
   // Covered: the poster stands in for a frame that has not drawn yet (the frame is transparent).
   if (posterUrl && !revealed) classes.push('card--covered');
   if (className) classes.push(className);
@@ -704,9 +724,11 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                 <button type="button" className="btn btn--ghost" onClick={play}>
                   Play again
                 </button>
-                <button type="button" className="btn btn--ghost" onClick={skip} aria-disabled={onNext ? undefined : true} aria-describedby={onNext ? undefined : soonId}>
-                  Next
-                </button>
+                {standalone ? null : (
+                  <button type="button" className="btn btn--ghost" onClick={skip} aria-disabled={onNext ? undefined : true} aria-describedby={onNext ? undefined : soonId}>
+                    Next
+                  </button>
+                )}
               </div>
             </div>
           ) : phase === 'over' && result ? (
@@ -719,9 +741,11 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                 <button type="button" className="btn btn--primary" onClick={play}>
                   Play again
                 </button>
-                <button type="button" className="btn btn--ghost" onClick={onNext} aria-disabled={onNext ? undefined : true} aria-describedby={onNext ? undefined : soonId}>
-                  Next
-                </button>
+                {standalone ? null : (
+                  <button type="button" className="btn btn--ghost" onClick={onNext} aria-disabled={onNext ? undefined : true} aria-describedby={onNext ? undefined : soonId}>
+                    Next
+                  </button>
+                )}
               </div>
             </div>
           ) : (

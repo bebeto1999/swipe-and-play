@@ -1,0 +1,118 @@
+/* The results page of the swipe-versus-grid test (step 18, `/?results=1`): a tool page, imported by
+   its own lazy module (not by app.css). Plain and readable on a phone: tables and fields stay square,
+   the table scrolls sideways inside its own frame on a narrow screen. Tokens only. */
+.results {
+  justify-self: stretch;
+  width: 100%;
+  display: grid;
+  gap: var(--space-md);
+}
+
+.results__title {
+  max-width: none;
+  font-size: var(--text-2xl);
+}
+
+.results__subtitle {
+  max-width: none;
+  margin-top: var(--space-lg);
+  font-size: var(--text-lg);
+}
+
+.results__line {
+  max-width: 60ch;
+  color: var(--color-ink-2);
+}
+
+.results__note {
+  min-height: 1.55em;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.results__table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border-top: var(--rule-bar) dashed var(--color-rule);
+}
+
+.results__table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.results__caption {
+  padding: var(--space-xs) 0;
+  text-align: start;
+  font-weight: 700;
+}
+
+.results__table th,
+.results__table td {
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: var(--rule-bar) dashed var(--color-rule);
+  text-align: end;
+  vertical-align: bottom;
+}
+
+.results__table thead th {
+  min-width: 5.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.results__table th[scope="row"],
+.results__table thead th:first-child {
+  padding-inline-start: 0;
+  text-align: start;
+  font-weight: 700;
+}
+
+.results__table td {
+  white-space: nowrap;
+}
+
+.results__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+/* The download is a link dressed as a ghost pill: no link underline. */
+.results__actions a.btn {
+  text-decoration: none;
+}
+
+.results__label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.results__field {
+  width: 100%;
+  min-height: 6rem;
+  padding: var(--space-xs) var(--space-sm);
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.results__field:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.results__issues {
+  margin: 0;
+  padding-inline-start: var(--space-lg);
+  color: var(--color-error);
+  font-weight: 600;
+}

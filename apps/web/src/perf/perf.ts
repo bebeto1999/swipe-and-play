@@ -51,8 +51,11 @@ import { who as currentWho } from '../identity/guest';
 
 export type PerfMetric = 'warm-ready' | 'preview-ready' | 'time-to-play' | 'preview-watch' | 'play-start' | 'play-exit' | 'replay' | 'hold-20s';
 
-/** Why a play session ended (see the file comment). */
-export type ExitReason = 'swipe' | 'handle' | 'escape' | 'next' | 'over';
+/**
+ * Why a play session ended (see the file comment). `back` (step 18): the player left a game the grid
+ * opened, by its Back control, Escape, the browser's Back, or the player closing with the run open.
+ */
+export type ExitReason = 'swipe' | 'handle' | 'escape' | 'next' | 'over' | 'back';
 
 export interface PlayExit {
   reason: ExitReason;

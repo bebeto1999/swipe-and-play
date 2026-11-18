@@ -1,0 +1,266 @@
+import { StrictMode } from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CatalogEntry } from '../catalog/catalog';
+import { liftPerf } from '../events/fromPerf';
+import { DAY_MS, SEEN_KEY } from '../events/visits';
+import { applyPlan, feedOrderData, type FeedPlan } from '../feed/session';
+import { createPerf, type Perf } from '../perf/perf';
+import { labels, named, testTracker } from '../test/events';
+import { BACK_TO_GRID, GRID_GAME_STATE, GRID_TITLE, Grid, IMPRESSION_RATIO } from './Grid';
+
+// The grid arm of the swipe-versus-grid test (step 18) in jsdom. jsdom has no IntersectionObserver:
+// a fake one stands in and reports tiles in view on demand. The open game's frame is spoken for with
+// MessageEvents whose `source` is its window (the GameCard.test pattern).
+
+const GAMES = 'http://games.test';
+const CATALOG: CatalogEntry[] = ['tap-timing', 'runner', 'flick', 'tap-timing', 'runner', 'flick'].map((template, i) => ({
+  id: `game-${i + 1}`,
+  template,
+  title: `Game ${i + 1}`,
+  creator: `Maker ${i + 1}`,
+  tags: [],
+  length: 'short',
+  url: `/catalog/game-${i + 1}.json`,
+  preview: { poster: `/catalog/assets/game-${i + 1}/poster.svg` },
+}));
+const PLAN: FeedPlan = { algo: 'shuffle-v1', mode: 'non-personalized', seed: 7, seen: [] };
+const ORDERED = applyPlan(CATALOG, PLAN);
+
+class FakeObserver {
+  static last: FakeObserver | null = null;
+  readonly targets = new Set<Element>();
+  constructor(
+    readonly callback: IntersectionObserverCallback,
+    readonly options?: IntersectionObserverInit,
+  ) {
+    FakeObserver.last = this;
+  }
+  observe(target: Element) {
+    this.targets.add(target);
+  }
+  unobserve(target: Element) {
+    this.targets.delete(target);
+  }
+  disconnect() {
+    this.targets.clear();
+  }
+  takeRecords() {
+    return [];
+  }
+}
+
+/** The observer reports the tiles at these places in view, `ratio` of each. */
+function show(positions: number[], ratio = 1) {
+  const observer = FakeObserver.last;
+  if (!observer) throw new Error('no observer');
+  const items = positions.map((p) => document.querySelector(`li[data-index="${p}"]`)).filter((el): el is Element => el !== null);
+  for (const item of items) expect(observer.targets.has(item), 'observed').toBe(true);
+  const entries = items.map((target) => ({ target, isIntersecting: ratio > 0, intersectionRatio: ratio }) as unknown as IntersectionObserverEntry);
+  act(() => observer.callback(entries, observer as unknown as IntersectionObserver));
+}
+
+function pipeline() {
+  let t = Date.now();
+  const perf: Perf = createPerf({ now: () => t, timeline: null });
+  const events = testTracker({ now: () => t });
+  liftPerf(perf, events);
+  return { perf, events, tick: (ms: number) => void (t += ms) };
+}
+
+function mount(options: { strict?: boolean; plan?: FeedPlan | undefined } = {}) {
+  const { perf, events, tick } = pipeline();
+  const grid = <Grid games={CATALOG} order={'plan' in options ? options.plan : PLAN} gamesOrigin={GAMES} perf={perf} events={events} />;
+  const utils = render(options.strict ? <StrictMode>{grid}</StrictMode> : grid);
+  const tiles = () => screen.getAllByTestId('tile');
+  const tile = (position: number) => tiles()[position] as HTMLAnchorElement;
+  const player = () => screen.queryByTestId('grid-player');
+  return { ...utils, perf, events, tick, tiles, tile, player };
+}
+
+/** Speaks for the open game's frame. */
+function gameIn() {
+  const win = document.querySelector('iframe')?.contentWindow;
+  if (!win) throw new Error('no game frame');
+  const posted: unknown[] = [];
+  vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
+  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+  return { posted, say, ready: () => say({ type: 'sap:ready', needsVerticalInput: false }) };
+}
+
+beforeEach(() => {
+  FakeObserver.last = null;
+  vi.stubGlobal('IntersectionObserver', FakeObserver);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  window.history.replaceState({}, '', '/');
+});
+
+describe('Grid (step 18): the tiles', () => {
+  it('shows every game as a tile in the session’s order: poster, title and creator, a link to the game; no game frame', () => {
+    const { tiles } = mount();
+    const grid = screen.getByTestId('grid');
+    expect(within(grid).getByRole('heading', { level: 2, name: GRID_TITLE })).toBeDefined();
+    expect(within(grid).getByText('6 games. Tap one to play it.')).toBeDefined();
+    const list = within(grid).getByRole('list', { name: 'Games' });
+    expect([...list.querySelectorAll('li')].map((li) => li.dataset.game)).toEqual(ORDERED.map((g) => g.id));
+    expect(ORDERED.map((g) => g.id), 'the plan changes the catalog’s order').not.toEqual(CATALOG.map((g) => g.id));
+    const first = tiles()[0] as HTMLAnchorElement;
+    const entry = ORDERED[0]!;
+    expect(first.tagName).toBe('A');
+    expect(first.getAttribute('href')).toBe(`/?g=${entry.id}`);
+    expect(first.textContent).toBe(`${entry.title}by ${entry.creator}`);
+    expect(within(first).getByText(entry.title).className).toBe('tile__title');
+    const poster = first.querySelector('img');
+    expect(poster?.getAttribute('src')).toBe(new URL(entry.preview?.poster ?? '', window.location.href).toString());
+    expect(poster?.getAttribute('alt')).toBe('');
+    expect(document.querySelector('iframe'), 'tiles are pictures').toBeNull();
+    expect(screen.queryByTestId('grid-player')).toBeNull();
+  });
+
+  it('keeps the games as given without a plan, and a poster that fails gives way to an ink block', () => {
+    const { tiles } = mount({ plan: undefined });
+    expect(tiles().map((t) => t.closest('li')?.dataset.game)).toEqual(CATALOG.map((g) => g.id));
+    const img = tiles()[2]!.querySelector('img')!;
+    fireEvent.error(img);
+    expect(tiles()[2]!.querySelector('img')).toBeNull();
+    expect(tiles()[2]!.querySelector('.tile__poster--none')).not.toBeNull();
+  });
+
+  it('logs the order first, then an impression per tile half in view, once each, at its place in the order; no skip', () => {
+    const { events } = mount({ strict: true });
+    expect(labels(events.recent())).toEqual(['feed-order']);
+    expect(named(events.recent(), 'feed-order')[0]?.data).toEqual(feedOrderData(CATALOG, PLAN));
+    expect(FakeObserver.last?.options?.root === screen.getByTestId('grid'), 'the grid scroller is the root').toBe(true);
+    expect(FakeObserver.last?.options?.threshold).toEqual([IMPRESSION_RATIO]);
+    show([1, 0]);
+    show([0, 1, 2], 0.3); // under half: not yet
+    show([3], 0); // leaving
+    show([2, 3], 0.6);
+    show([0]); // seen already
+    expect(labels(events.recent())).toEqual(['feed-order', ...[0, 1, 2, 3].map((p) => `impression:${ORDERED[p]!.id}`)]);
+    expect(named(events.recent(), 'impression').map((e) => e.data)).toEqual([{ position: 0 }, { position: 1 }, { position: 2 }, { position: 3 }]);
+    expect(named(events.recent(), 'impression')[0]?.template, 'the template from the catalog').toBe(ORDERED[0]!.template);
+    expect(named(events.recent(), 'skip')).toHaveLength(0);
+  });
+
+  it('a tile whose game this device saw in an earlier session is a return too', () => {
+    const seenId = ORDERED[1]!.id;
+    window.localStorage.setItem(SEEN_KEY, JSON.stringify({ [seenId]: [Date.now() - 3 * DAY_MS - 60_000, 1] }));
+    const { events } = mount();
+    show([0, 1]);
+    expect(labels(events.recent())).toEqual(['feed-order', `impression:${ORDERED[0]!.id}`, `impression:${seenId}`, `return:${seenId}`]);
+    expect(named(events.recent(), 'return')[0]?.data).toEqual({ daysSince: 3, played: true });
+  });
+});
+
+describe('Grid (step 18): playing a tile', () => {
+  it('a tap opens the game full screen in the card (one frame, Play focused), over the grid kept behind, as a history entry', () => {
+    const { tile, player } = mount();
+    const entry = ORDERED[2]!;
+    const before = window.history.length;
+    act(() => tile(2).click());
+    const open = player();
+    expect(open).not.toBeNull();
+    expect(open?.getAttribute('aria-label')).toBe(entry.title);
+    const card = within(open!).getByTestId('game-card');
+    expect(card.classList.contains('card--standalone')).toBe(true);
+    expect(within(card).getByRole('heading', { level: 2, name: entry.title })).toBeDefined();
+    expect(document.querySelectorAll('iframe')).toHaveLength(1);
+    expect(document.querySelector('iframe')?.getAttribute('src')).toContain(encodeURIComponent(new URL(entry.url, window.location.href).toString()));
+    expect(document.activeElement).toBe(within(card).getByRole('button', { name: 'Play' }));
+    const grid = screen.getByTestId('grid');
+    expect(grid.hasAttribute('inert')).toBe(true);
+    expect(grid.classList.contains('grid--behind')).toBe(true);
+    expect(within(open!).getByRole('navigation', { name: 'Game' })).toBeDefined();
+    expect(within(open!).getByRole('button', { name: BACK_TO_GRID })).toBeDefined();
+    expect(window.history.length).toBe(before + 1);
+    expect((window.history.state as Record<string, unknown>)[GRID_GAME_STATE]).toBe(entry.id);
+    expect(window.location.search, 'the URL stays').toBe('');
+  });
+
+  it('a modified click (a new tab) is left to the link', () => {
+    const { tile, player } = mount();
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
+    act(() => void tile(0).dispatchEvent(event));
+    expect(player()).toBeNull();
+  });
+
+  it('Play, then Back to the grid: the run closes as back, the grid returns with focus on the tile, the frame goes, the history entry too', async () => {
+    const { tile, player, events, tick } = mount();
+    const entry = ORDERED[0]!;
+    act(() => tile(0).click());
+    const game = gameIn();
+    game.ready();
+    act(() => within(player()!).getByRole('button', { name: 'Play' }).click());
+    expect(game.posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+    tick(3400);
+    act(() => within(player()!).getByRole('button', { name: BACK_TO_GRID }).click());
+    expect(player()).toBeNull();
+    expect(document.querySelector('iframe')).toBeNull();
+    const grid = screen.getByTestId('grid');
+    expect(grid.hasAttribute('inert')).toBe(false);
+    expect(grid.classList.contains('grid--behind')).toBe(false);
+    expect(document.activeElement).toBe(tile(0));
+    const runs = events.recent().filter((e) => e.game === entry.id && ['play-start', 'play-exit'].includes(e.name));
+    expect(labels(runs)).toEqual([`play-start:${entry.id}`, `play-exit:${entry.id}`]);
+    expect(named(events.recent(), 'play-exit')[0]?.data).toEqual({ reason: 'back', secondsPlayed: 3.4, exitSecond: 3, swipeOutUnder5s: true });
+    await waitFor(() => expect((window.history.state as Record<string, unknown> | null)?.[GRID_GAME_STATE]).toBeUndefined());
+    expect(player(), 'the popstate of our own Back closes nothing more').toBeNull();
+  });
+
+  it('Escape goes back to the grid from any phase; Play again on the result is a replay', () => {
+    const { tile, player, events, tick } = mount();
+    act(() => tile(1).click());
+    const game = gameIn();
+    game.ready();
+    act(() => within(player()!).getByRole('button', { name: 'Play' }).click());
+    tick(25_000);
+    game.say({ type: 'sap:over', score: 12, seconds: 25 });
+    const result = within(player()!).getByTestId('over');
+    expect(within(result).getAllByRole('button').map((b) => b.textContent), 'no Next: the bar’s Back is the way out').toEqual(['Play again']);
+    act(() => within(result).getByRole('button', { name: 'Play again' }).click());
+    expect(labels(events.recent()).filter((l) => /^(play-start|play-exit|replay)/.test(l))).toEqual([`play-start:${ORDERED[1]!.id}`, `play-exit:${ORDERED[1]!.id}`, `replay:${ORDERED[1]!.id}`, `play-start:${ORDERED[1]!.id}`]);
+    tick(1000);
+    act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
+    expect(player()).toBeNull();
+    expect(named(events.recent(), 'play-exit').map((e) => e.data.reason)).toEqual(['over', 'back']);
+  });
+
+  it('the browser’s Back closes the open game', async () => {
+    const { tile, player } = mount();
+    act(() => tile(3).click());
+    expect(player()).not.toBeNull();
+    act(() => window.history.back());
+    await waitFor(() => expect(player()).toBeNull());
+    expect(document.activeElement).toBe(tile(3));
+  });
+
+  it('one game at a time: opening another tile after Back mounts a fresh card for it, never two frames', async () => {
+    const { tile, player } = mount();
+    act(() => tile(0).click());
+    expect(document.querySelectorAll('iframe')).toHaveLength(1);
+    act(() => within(player()!).getByRole('button', { name: BACK_TO_GRID }).click());
+    await waitFor(() => expect((window.history.state as Record<string, unknown> | null)?.[GRID_GAME_STATE]).toBeUndefined());
+    act(() => tile(4).click());
+    expect(document.querySelectorAll('iframe')).toHaveLength(1);
+    expect(within(player()!).getByRole('heading', { level: 2 }).textContent).toBe(ORDERED[4]!.title);
+    expect(document.querySelectorAll('[data-testid="game-card"]')).toHaveLength(1);
+  });
+
+  it('the app’s pause (the Sign in sheet) holds the open game still', () => {
+    const { perf, events } = pipeline();
+    const { rerender } = render(<Grid games={CATALOG} gamesOrigin={GAMES} perf={perf} events={events} />);
+    act(() => screen.getAllByTestId('tile')[0]!.click());
+    const game = gameIn();
+    game.ready();
+    act(() => screen.getByRole('button', { name: 'Play' }).click());
+    rerender(<Grid games={CATALOG} gamesOrigin={GAMES} perf={perf} events={events} paused />);
+    expect(game.posted.at(-1)).toEqual({ type: 'sap:pause' });
+  });
+});

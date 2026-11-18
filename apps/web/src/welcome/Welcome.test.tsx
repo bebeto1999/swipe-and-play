@@ -24,6 +24,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   // The catalog's hand order (step 17's dev hook, as the e2e's `handOrder`): these tests name the first card.
   window.__sapFeedOrder = 'hand';
+  // The swipe arm (step 18's dev hook, as the e2e's `swipeArm`): these tests expect the feed after the welcome.
+  window.__sapVariant = 'swipe';
 });
 
 afterEach(() => {
@@ -31,6 +33,7 @@ afterEach(() => {
   window.sessionStorage.clear();
   delete window.__sapFeedOrder;
   delete window.__sapFeedSeed;
+  delete window.__sapVariant;
   window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
 });

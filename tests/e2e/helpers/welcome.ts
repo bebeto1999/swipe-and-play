@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { swipeArm } from './variant';
 
 /**
  * The flag the app writes when a visitor chooses Play as guest (`WELCOME_KEY` in
@@ -11,9 +12,11 @@ export const GUEST_KEY = 'sap:guest';
 
 /**
  * A returning visitor: seeds the welcome flag before any page script runs (in every frame and on
- * every navigation, harmless on the game origin), so `/` opens on the feed. Call it before `goto`.
+ * every navigation, harmless on the game origin), so `/` opens on the feed (the swipe arm of step
+ * 18's test: `swipeArm`; a `?variant=` in the URL still wins). Call it before `goto`.
  */
 export async function skipWelcome(page: Page) {
+  await swipeArm(page);
   await page.addInitScript((key) => {
     try {
       window.localStorage.setItem(key, '1');

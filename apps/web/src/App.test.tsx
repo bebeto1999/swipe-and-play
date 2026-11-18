@@ -27,6 +27,8 @@ beforeEach(() => {
   window.localStorage.setItem(WELCOME_KEY, '1');
   // The catalog's hand order (step 17's dev hook, as the e2e's `handOrder`): these tests name the first card.
   window.__sapFeedOrder = 'hand';
+  // The swipe arm (step 18's dev hook, as the e2e's `swipeArm`): these tests expect the feed after the welcome.
+  window.__sapVariant = 'swipe';
   vi.stubGlobal('fetch', answer(INDEX));
 });
 
@@ -35,6 +37,7 @@ afterEach(() => {
   window.sessionStorage.clear();
   delete window.__sapFeedOrder;
   delete window.__sapFeedSeed;
+  delete window.__sapVariant;
   window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
 });
@@ -110,16 +113,17 @@ describe('App shell', () => {
     const events = testTracker();
     const first = render(<App events={events} />);
     await screen.findByTestId('feed');
-    await waitFor(() => expect(labels(events.recent()).slice(0, 3)).toEqual(['app-open', 'feed-order', 'impression:neon-metronome']));
-    expect(events.recent()[0]).toMatchObject({ who: TEST_WHO, data: { visit: 'first' } });
-    expect(events.recent()[1]).toMatchObject({ data: { algo: 'hand', mode: 'non-personalized' } });
-    expect(events.recent()[2]).toMatchObject({ template: 'tap-timing', data: { position: 0 } });
+    await waitFor(() => expect(labels(events.recent()).slice(0, 4)).toEqual(['app-open', 'variant', 'feed-order', 'impression:neon-metronome']));
+    expect(events.recent()[0]).toMatchObject({ who: TEST_WHO, data: { visit: 'first', arm: 'swipe' } });
+    expect(events.recent()[1]).toMatchObject({ data: { arm: 'swipe', how: 'override' } });
+    expect(events.recent()[2]).toMatchObject({ data: { algo: 'hand', mode: 'non-personalized' } });
+    expect(events.recent()[3]).toMatchObject({ template: 'tap-timing', data: { position: 0 } });
     first.unmount();
 
     const reopened = testTracker();
     render(<App events={reopened} />);
     await screen.findByTestId('feed');
-    expect(reopened.recent()[0]).toMatchObject({ name: 'app-open', data: { visit: 'return', daysSince: 0 } });
+    expect(reopened.recent()[0]).toMatchObject({ name: 'app-open', data: { visit: 'return', daysSince: 0, arm: 'swipe' } });
     expect(named(reopened.recent(), 'app-open')).toHaveLength(1);
   });
 
@@ -154,7 +158,7 @@ describe('App shell', () => {
     const expected = orderFeed(SIX.games, { seed: 7, isNewPlayer: true }).map((g) => g.id);
     expect(expected, 'the seed changes the hand order').not.toEqual(SIX.games.map((g) => g.id));
     expect(dealt()).toEqual(expected);
-    await waitFor(() => expect(labels(events.recent()).slice(0, 3)).toEqual(['app-open', 'feed-order', `impression:${expected[0]}`]));
+    await waitFor(() => expect(labels(events.recent()).slice(0, 4)).toEqual(['app-open', 'variant', 'feed-order', `impression:${expected[0]}`]));
     expect(named(events.recent(), 'feed-order')[0]?.data).toEqual({ algo: 'shuffle-v1', mode: 'non-personalized', seed: 7, catalog: catalogHash(SIX.games), opening: 'variety' });
     expect(new Set(SIX.games.filter((g) => expected.slice(0, 3).includes(g.id)).map((g) => g.template)).size, 'three templates first').toBe(3);
     expect(JSON.parse(window.sessionStorage.getItem(FEED_SESSION_KEY) ?? '{}')).toMatchObject({ seed: 7 });
@@ -190,5 +194,74 @@ describe('App shell', () => {
     const active = document.querySelector('[data-testid="game-card"][data-active="true"]') as HTMLElement;
     expect(within(active).getByRole('heading', { level: 2, name: 'Dune Dash' })).toBeDefined();
     expect(document.querySelector('iframe')?.getAttribute('src')).toContain(encodeURIComponent('/catalog/dune-dash.json'));
+  });
+});
+
+describe('the swipe-versus-grid test in the app (step 18)', () => {
+  it('?variant=grid makes the home the grid: the same order as tiles, no game frame, the arm on app-open and in variant', async () => {
+    delete window.__sapFeedOrder;
+    window.__sapFeedSeed = 7;
+    vi.stubGlobal('fetch', answer(SIX));
+    window.history.replaceState({}, '', '/?variant=grid');
+    const events = testTracker();
+    render(<App events={events} />);
+    const grid = await screen.findByTestId('grid');
+    const shell = screen.getByTestId('shell');
+    expect(shell.className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--grid']));
+    expect(shell.dataset.arm).toBe('grid');
+    expect(screen.getByRole('main').classList.contains('stage--grid')).toBe(true);
+    expect(screen.queryByTestId('feed')).toBeNull();
+    expect(dealt(), 'the tiles in the session’s shuffle, as the feed would deal them').toEqual(orderFeed(SIX.games, { seed: 7, isNewPlayer: true }).map((g) => g.id));
+    expect(within(grid).getAllByTestId('tile')).toHaveLength(6);
+    expect(document.querySelector('iframe'), 'tiles are pictures: no game runs until one is opened').toBeNull();
+    // Sign in stays in the top bar on the grid too.
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Sign in' })).toBeDefined();
+    await waitFor(() => expect(labels(events.recent()).slice(0, 3)).toEqual(['app-open', 'variant', 'feed-order']));
+    expect(events.recent()[0]?.data).toEqual({ visit: 'first', arm: 'grid' });
+    expect(events.recent()[1]?.data).toEqual({ arm: 'grid', how: 'override' });
+    expect(named(events.recent(), 'variant'), 'once per app open').toHaveLength(1);
+  });
+
+  it('the override sticks: the next app open without the parameter is the grid again; ?variant=swipe brings the feed back', async () => {
+    delete window.__sapVariant;
+    window.history.replaceState({}, '', '/?variant=grid');
+    const first = render(<App events={testTracker()} />);
+    await screen.findByTestId('grid');
+    first.unmount();
+    window.history.replaceState({}, '', '/');
+    const again = render(<App events={testTracker()} />);
+    await screen.findByTestId('grid');
+    again.unmount();
+    window.history.replaceState({}, '', '/?variant=swipe');
+    render(<App events={testTracker()} />);
+    expect(await screen.findByTestId('feed')).toBeDefined();
+  });
+
+  it('without an override each guest keeps the arm the split gave it, logged as assigned', async () => {
+    delete window.__sapVariant;
+    const events = testTracker();
+    const first = render(<App events={events} />);
+    const arm = screen.getByTestId('shell').dataset.arm;
+    expect(arm === 'swipe' || arm === 'grid').toBe(true);
+    await screen.findByTestId(arm === 'grid' ? 'grid' : 'feed');
+    expect(named(events.recent(), 'variant')[0]?.data).toEqual({ arm, how: 'assigned' });
+    first.unmount();
+    render(<App events={testTracker()} />);
+    expect(screen.getByTestId('shell').dataset.arm, 'the same guest, the same arm').toBe(arm);
+    await screen.findByTestId(arm === 'grid' ? 'grid' : 'feed');
+  });
+
+  it('/?results=1 opens the results page (every build): no welcome, no home, no app-open, no variant', async () => {
+    window.localStorage.removeItem(WELCOME_KEY);
+    window.history.replaceState({}, '', '/?results=1');
+    const events = testTracker();
+    render(<App events={events} />);
+    expect(await screen.findByTestId('results')).toBeDefined();
+    expect(await screen.findByTestId('results-device')).toBeDefined();
+    expect(screen.queryByTestId('welcome')).toBeNull();
+    expect(screen.queryByTestId('feed')).toBeNull();
+    expect(screen.queryByTestId('grid')).toBeNull();
+    expect(screen.getByTestId('shell').dataset.arm).toBeUndefined();
+    expect(events.recent()).toEqual([]);
   });
 });

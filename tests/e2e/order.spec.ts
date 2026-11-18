@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
 import { feedSeed } from './helpers/order';
+import { swipeArm } from './helpers/variant';
 import { skipWelcome } from './helpers/welcome';
 import { WEB_ORIGIN } from './playwright.config';
 
@@ -55,6 +56,7 @@ async function dealIn(browser: Browser, seed: number, url = '/') {
 }
 
 test('a fresh visitor: all three templates in the first three cards, never two alike in a row, the order logged before the first impression and each impression at its place', async ({ page }) => {
+  await swipeArm(page); // the feed arm of step 18's test (a fresh guest may draw the grid)
   await page.goto('/');
   await page.getByRole('button', { name: 'Play as guest' }).click();
   await feedReady(page);
@@ -72,7 +74,7 @@ test('a fresh visitor: all three templates in the first three cards, never two a
   }
   await expect.poll(() => tracked(page).then((all) => all.filter((e) => e.name === 'impression').length)).toBe(3);
   const events = await tracked(page);
-  expect(events.map((e) => e.name).slice(0, 4)).toEqual(['app-open', 'welcome-play', 'feed-order', 'impression']);
+  expect(events.map((e) => e.name).slice(0, 5)).toEqual(['app-open', 'variant', 'welcome-play', 'feed-order', 'impression']);
   expect(events.filter((e) => e.name === 'impression').map((e) => [e.game, e.data.position])).toEqual([
     [order[0], 0],
     [order[1], 1],

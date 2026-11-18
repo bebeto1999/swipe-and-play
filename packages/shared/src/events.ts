@@ -32,6 +32,7 @@ export const EVENT_NAMES = [
   'app-open',
   'welcome-play',
   'feed-order',
+  'variant',
   'impression',
   'preview-watch',
   'skip',
@@ -54,7 +55,9 @@ export const PLACEHOLDER_EVENT_NAMES = ['like', 'save', 'share', 'challenge'] as
 
 export type PreviewKindName = 'clip' | 'live' | 'poster';
 export type PreviewEndName = 'left' | 'play';
-export type ExitReasonName = 'swipe' | 'handle' | 'escape' | 'next' | 'over';
+/** Why a run ended for good; `back` (step 18): the player went back to the grid from a game it opened. */
+export type ExitReasonName = 'swipe' | 'handle' | 'escape' | 'next' | 'over' | 'back';
+export const EXIT_REASONS = ['swipe', 'handle', 'escape', 'next', 'over', 'back'] as const satisfies readonly ExitReasonName[];
 export type ShareRoute = 'native' | 'link';
 type NoData = Record<string, never>;
 
@@ -72,10 +75,20 @@ export type FeedModeName = (typeof FEED_MODES)[number];
 export const FEED_OPENINGS = ['variety', 'returning'] as const;
 export type FeedOpeningName = (typeof FEED_OPENINGS)[number];
 
+/**
+ * The swipe-versus-grid test (step 18): the home screen each guest gets after the welcome, `swipe`
+ * (the feed) or `grid` (a portal-style grid of posters over the same order). One arm per guest.
+ */
+export const VARIANT_ARMS = ['swipe', 'grid'] as const;
+export type VariantArm = (typeof VARIANT_ARMS)[number];
+/** How the guest's arm was decided: `assigned` by the seeded split of the guest id, or `override` by a `?variant=` link (it sticks). */
+export const VARIANT_HOWS = ['assigned', 'override'] as const;
+export type VariantHow = (typeof VARIANT_HOWS)[number];
+
 /** The data each event carries. A flag (`?: true`) is present only when true. */
 export interface EventDataMap {
-  /** The app opened: a first visit on this device, or a return `daysSince` whole days after the last open (absent when unknown). */
-  'app-open': { visit: 'first' | 'return'; daysSince?: number };
+  /** The app opened: a first visit on this device, or a return `daysSince` whole days after the last open (absent when unknown); `arm`: the guest's home in the swipe-versus-grid test (step 18). */
+  'app-open': { visit: 'first' | 'return'; daysSince?: number; arm?: VariantArm };
   /** Play as guest on the welcome: the visitor chose to play. */
   'welcome-play': NoData;
   /**
@@ -86,6 +99,12 @@ export interface EventDataMap {
    * The order itself is not listed (the byte budget): `orderFeed` recomputes it from these.
    */
   'feed-order': { algo: FeedAlgo; mode: FeedModeName; seed: number; catalog: string; opening: FeedOpeningName; seen?: number; linked?: true };
+  /**
+   * The swipe-versus-grid test (step 18), once per app open right after `app-open`: the guest's
+   * `arm` (the feed or the grid after the welcome) and `how` it was decided (the seeded split of the
+   * guest id, or a `?variant=` override that sticks for the guest). App-level: no game.
+   */
+  variant: { arm: VariantArm; how: VariantHow };
   /** A card settled on screen at `position` in the feed's order (0 = the first card); `warm` when it was preloaded. */
   impression: { position: number; warm?: true };
   /** The preview ended: `seconds` watched (tenths), `ratio` of its length (0 to 1), what it was, and whether the card was `left` or Play started the game. */
@@ -155,7 +174,7 @@ const VIA: Field = { kind: 'enum', values: ['native', 'link'], optional: true };
 
 /** The validator's view of `EventDataMap`, field by field. */
 const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> } = {
-  'app-open': { visit: { kind: 'enum', values: ['first', 'return'] }, daysSince: { ...DAYS, optional: true } },
+  'app-open': { visit: { kind: 'enum', values: ['first', 'return'] }, daysSince: { ...DAYS, optional: true }, arm: { kind: 'enum', values: VARIANT_ARMS, optional: true } },
   'welcome-play': {},
   'feed-order': {
     algo: { kind: 'enum', values: FEED_ALGOS },
@@ -166,6 +185,7 @@ const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> 
     seen: { kind: 'number', min: 0, max: 100_000, integer: true, optional: true },
     linked: { kind: 'flag' },
   },
+  variant: { arm: { kind: 'enum', values: VARIANT_ARMS }, how: { kind: 'enum', values: VARIANT_HOWS } },
   impression: { position: { kind: 'number', min: 0, max: 100_000, integer: true }, warm: { kind: 'flag' } },
   'preview-watch': { kind: { kind: 'enum', values: ['clip', 'live', 'poster'] }, seconds: SECONDS, ratio: { kind: 'number', min: 0, max: 1 }, ended: { kind: 'enum', values: ['left', 'play'] } },
   skip: { seconds: SECONDS, under1s: { kind: 'flag' } },
@@ -173,7 +193,7 @@ const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> 
   'hold-20s': {},
   score: { score: SCORE },
   'play-exit': {
-    reason: { kind: 'enum', values: ['swipe', 'handle', 'escape', 'next', 'over'] },
+    reason: { kind: 'enum', values: EXIT_REASONS },
     secondsPlayed: SECONDS,
     exitSecond: { ...SECONDS, integer: true },
     score: { ...SCORE, optional: true },
