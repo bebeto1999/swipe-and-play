@@ -85,11 +85,14 @@ begin
   end if;
   passed := passed || format('5 impressions cannot outrank 5,000 with a similar rate (quality %s < %s)', round(v_small.quality::numeric, 4), round(v_big.quality::numeric, 4));
 
-  -- A game without data sits at the prior; a known poor game below it.
+  -- A game without data sits at the prior; a known poor game below it. (Step 26: the formula takes the
+  -- return and quick-exit rates too, so the prior's quality is checked with all five.)
   if v_dud.quality >= v_new.quality or abs(v_prior.quality - private.quality_score(
       private.smoothed(0, 0, v_prior.play_rate, private.rank_setting('strength_impressions'), private.rank_setting('confidence_z')),
       private.smoothed(0, 0, v_prior.hold_rate, private.rank_setting('strength_plays'), private.rank_setting('confidence_z')),
-      private.smoothed(0, 0, v_prior.replay_rate, private.rank_setting('strength_plays'), private.rank_setting('confidence_z')))) > 1e-9 then
+      private.smoothed(0, 0, v_prior.replay_rate, private.rank_setting('strength_plays'), private.rank_setting('confidence_z')),
+      private.smoothed(0, 0, v_prior.return_rate, private.rank_setting('strength_returns'), private.rank_setting('confidence_z')),
+      private.smoothed(0, 0, v_prior.quick_exit_rate, private.rank_setting('strength_plays'), private.rank_setting('confidence_z')))) > 1e-9 then
     raise exception 'FAIL: the prior (new %, dud %, prior %)', row_to_json(v_new), row_to_json(v_dud), row_to_json(v_prior);
   end if;
   passed := passed || 'a known poor game ranks below one without data, which sits at the catalog prior'::text;

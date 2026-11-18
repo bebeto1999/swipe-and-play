@@ -25,6 +25,11 @@
 // account kind, lift a teen band, or write play history or challenges; a request without a session
 // cannot call delete_my_data; then delete_my_data() runs on the check user. Since step 24 each run
 // leaves one anonymous user and its profile, marked deleted (no event, no report).
+//
+// Step 26, the hold-and-return quality: through `public.ranking_status()` (signed-in users only; the
+// cron tables and the scores stay unreadable) the scoring job's last three finished runs succeeded, the
+// newest within two 5-minute cycles, and every score was written by the new formula (so a run after the
+// change succeeded); a request without a session cannot read it; then feed_next still deals 10 cards.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -165,6 +170,8 @@ async function main(): Promise<void> {
     fail('read aggregates', error instanceof Error ? error.message : String(error));
   }
 
+  await checkScoring(client, config);
+
   await checkFeed(client, supabaseFeedNext({ client: async () => client, session }), guest, () => session.ready());
 
   await checkAccounts(client, config, userId, event.id);
@@ -172,6 +179,60 @@ async function main(): Promise<void> {
   const { error } = await client.auth.signOut();
   if (error) fail('sign out', error.message);
   else pass('signed out');
+}
+
+/** The formula step 26's scoring job writes on every row of `game_scores` (`plays-v1` before it). */
+const QUALITY_FORMULA = 'hold-return-v1';
+/** How recent the job's newest finished run and the scores must be: two runs of the 5-minute schedule, plus a minute. */
+const SCORES_FRESH_MS = 11 * 60_000;
+
+/** What `public.ranking_status()` answers. */
+interface RankingStatus {
+  v: number;
+  now: string;
+  runs: { status: string; start: string; end: string | null }[];
+  scored: number;
+  scored_at: string | null;
+  formulas: Record<string, number>;
+}
+
+const minutesAgo = (now: number, at: string | null | undefined) => (now - Date.parse(at ?? '')) / 60_000;
+
+/**
+ * Step 26: the scoring job runs the hold-and-return quality. Its last three finished runs succeeded,
+ * the newest within two cycles; every score row was written by the new formula (the job rewrites them
+ * all, so a run after the change succeeded) and recently; a request without a session cannot read it.
+ */
+async function checkScoring(client: SupabaseClient, config: NonNullable<ReturnType<typeof supabaseConfig>>): Promise<void> {
+  try {
+    const { data, error } = await client.rpc('ranking_status');
+    if (error) throw new Error(`${error.code ?? ''} ${error.message} (is supabase/migrations/20261118220000_rank_hold_return.sql applied?)`);
+    const status = data as RankingStatus | null;
+    if (!status || !Array.isArray(status.runs) || typeof status.now !== 'string') throw new Error(`the status reads ${JSON.stringify(status)}`);
+    const now = Date.parse(status.now);
+    const runs = status.runs;
+    if (runs.length < 3) throw new Error(`only ${runs.length} finished runs of sap-feed-scores`);
+    if (runs.some((run) => run.status !== 'succeeded')) throw new Error(`the last runs: ${runs.map((run) => run.status).join(', ')}`);
+    const newest = minutesAgo(now, runs[0]?.start);
+    if (!(newest <= SCORES_FRESH_MS / 60_000)) throw new Error(`the newest run started ${newest.toFixed(1)} min ago`);
+    const formulas = status.formulas ?? {};
+    const others = Object.keys(formulas).filter((formula) => formula !== QUALITY_FORMULA);
+    if (status.scored < 1 || others.length > 0 || formulas[QUALITY_FORMULA] !== status.scored) throw new Error(`${status.scored} scores, by ${JSON.stringify(formulas)}`);
+    const age = minutesAgo(now, status.scored_at);
+    if (!(age <= SCORES_FRESH_MS / 60_000)) throw new Error(`the scores were written ${age.toFixed(1)} min ago`);
+    pass(`the scoring job's last ${runs.length} runs succeeded (newest ${newest.toFixed(1)} min ago); all ${status.scored} scores written by ${QUALITY_FORMULA} ${age.toFixed(1)} min ago`);
+  } catch (error) {
+    fail('the scoring job after step 26', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const stranger = createSupabaseClient(config, createClient, { storage: memoryStorage() });
+    const { error } = await stranger.rpc('ranking_status');
+    if (!error) throw new Error('the call was allowed');
+    pass(`a request without a session cannot read the ranking status (${error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('ranking status without a session', error instanceof Error ? error.message : String(error));
+  }
 }
 
 /** Every page of a deal (at most 20 pages). */

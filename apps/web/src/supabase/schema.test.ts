@@ -52,11 +52,11 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
-    // Step 24: the account functions, for signed-in users only.
-    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()']) {
+    // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status.
+    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()']) {
       expect(sql).toContain(`revoke all on function ${fn} from public, anon;`);
       expect(sql).toContain(`grant execute on function ${fn} to authenticated;`);
     }
@@ -108,6 +108,28 @@ describe('the migrations', () => {
     for (const table of userTables) expect(body, table).toContain(`delete from public.${table} where user_id = v_user;`);
     expect(body).toContain('update public.reports set reporter = null, note = null where reporter = v_user;');
     expect(body).toMatch(/update public\.profiles set deleted_at = now\(\)[^;]*where id = v_user;/);
+  });
+
+  it('step 26: every number the ranking reads is a row of private.rank_config (tuned with an UPDATE, no migration), read by a stable rank_setting; quality is built on hold and return', () => {
+    const seed = /insert into private\.rank_config \(name, value, note\) values([\s\S]*?)on conflict \(name\) do nothing;/.exec(sql)?.[1] ?? '';
+    const seeded = new Set([...seed.matchAll(/\('([a-z_]+)', /g)].map((m) => m[1]));
+    const asked = new Set([...sql.replace(/--[^\n]*/g, '').matchAll(/rank_setting\('([a-z_]+)'\)/g)].map((m) => m[1]));
+    expect(asked.size).toBeGreaterThanOrEqual(38);
+    for (const name of asked) expect(seeded.has(name), `${name} is asked for but not in private.rank_config`).toBe(true);
+    // Step 33's names stay, and the step 26 weights and thresholds are there.
+    for (const name of ['first_cards_proven', 'proven_min_impressions', 'proven_quality_ratio', 'weight_hold', 'weight_return', 'weight_replay', 'weight_play', 'clickbait_gap', 'quick_exit_threshold', 'clickbait_max_penalty']) {
+      expect(seeded.has(name), name).toBe(true);
+    }
+    // The last definition of rank_setting reads the table and is stable (a cached plan must not keep an old value).
+    const heads = [...sql.matchAll(/create or replace function private\.rank_setting\(p_name text\)[\s\S]*?\nas \$\$[\s\S]*?\n\$\$;/g)];
+    const last = heads.at(-1)?.[0] ?? '';
+    expect(last).toMatch(/\nstable\n/);
+    expect(last).toContain('from private.rank_config');
+    expect(sql).toContain('alter function private.is_proven(integer, double precision, double precision) stable;');
+    expect(sql).toContain('alter function private.explore_positions(bigint, integer) stable;');
+    // THE formula takes the five rates; step 25's three-argument one is dropped.
+    expect(sql).toContain('create or replace function private.quality_score(p_play_rate double precision, p_hold_rate double precision, p_replay_rate double precision, p_return_rate double precision, p_quick_exit_rate double precision)');
+    expect(sql).toContain('drop function if exists private.quality_score(double precision, double precision, double precision);');
   });
 
   it('step 25: the feed API reads the mood picks in MOODS order and deals the slots of FEED_SLOTS', () => {
