@@ -5,6 +5,7 @@ import { tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
 import { skipTaste } from './helpers/taste';
 import { GUEST_KEY, WELCOME_KEY, skipWelcome } from './helpers/welcome';
+import { livePreviews } from './helpers/clips';
 
 // Guest play before signup (step 15), on a phone. A first open shows the welcome: the tagline, one
 // line, Play as guest and Sign in, all above the fold, nothing sideways, no game loading yet. Play as
@@ -91,6 +92,7 @@ test('a first open shows the welcome: the promise, Play as guest and Sign in abo
 });
 
 test('Play as guest reaches the feed with the first card running within the ready budget, stamps the guest id on the ring, and a reload goes straight to the feed', async ({ page }) => {
+  await livePreviews(page); // step 22: the ready budget is the live preview's (a clip card holds its frame)
   await page.goto('/');
   await expect(playAsGuest(page)).toBeVisible();
   const id = await guestId(page);
@@ -146,6 +148,7 @@ test('?welcome=1 shows it again to a returning visitor; the wordmark opens it fr
 });
 
 test('the Sign in sheet opens and closes, on the welcome and over the feed, where it holds the game still', async ({ page }) => {
+  await livePreviews(page); // step 22: a running preview to hold still (a clip card holds its frame anyway)
   await page.goto('/');
   const signIn = welcome(page).getByRole('button', { name: 'Sign in' });
   await signIn.click();

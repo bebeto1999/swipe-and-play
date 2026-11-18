@@ -41,6 +41,13 @@
     }
   ],
   "preview": {
-    "poster": "/catalog/assets/midnight-rooftops/poster.svg"
+    "poster": "/catalog/assets/midnight-rooftops/poster.svg",
+    "clip": "/catalog/assets/midnight-rooftops/preview.webm",
+    "clips": [
+      "/catalog/assets/midnight-rooftops/preview.mp4",
+      "/catalog/assets/midnight-rooftops/preview.webm"
+    ],
+    "still": "/catalog/assets/midnight-rooftops/preview.webp",
+    "seconds": 7
   }
 }

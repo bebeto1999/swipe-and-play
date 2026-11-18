@@ -5,6 +5,7 @@ import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
+import { livePreviews } from './helpers/clips';
 
 // Leaving a game (step 13), on a phone. The vertical swipe is the feed's in every state, but during
 // play leaving is deliberate: the snap is off, a drag peeks the next card and holds the game still,
@@ -130,9 +131,12 @@ async function play(page: Page) {
 
 // A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
 // The catalog in hand order (step 17): these proofs name cards by their place in it.
+// Step 22: every game has a clip, so a card in preview holds its frame; these proofs are about the live
+// preview (the fallback of every clip game), so every card previews live (`livePreviews`, helpers/clips.ts).
 test.beforeEach(async ({ page }) => {
   await skipWelcome(page);
   await handOrder(page);
+  await livePreviews(page);
 });
 
 test('during play a short swipe peeks and glides back: the card stays active, the game held still for the peek goes on', async ({ page }) => {
@@ -190,7 +194,9 @@ test('a long swipe during play leaves: the next card is active, the card that le
   ]);
   await expect(page.locator('iframe'), 'the resumed frame and a fresh warm one').toHaveCount(2);
   expect(await page.locator('[data-testid="game-host"][data-state="playing"]').count()).toBeLessThanOrEqual(1);
-  expect(await lastSample(page, 'play-exit'), 'the swipe was forgiven: the same session goes on').toBeUndefined();
+  // The swipe was forgiven: no exit for it. The resumed run may since have ended on its own (the
+  // game's pacing: tap-timing loses its lives in about 3 s of play), so an `over` is not a failure.
+  expect((await lastSample(page, 'play-exit'))?.exit?.reason, 'the swipe was forgiven: the same session goes on').not.toBe('swipe');
   expect(await samplesOf(page, 'play-start'), 'and no new one opened').toHaveLength(1);
 });
 

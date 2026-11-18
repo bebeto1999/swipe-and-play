@@ -65,7 +65,9 @@ export function withAbsoluteAssets(game: Game, url: string): Game {
   if (!game.preview) return { ...game, assets };
   const preview = { ...game.preview };
   if (preview.clip !== undefined) preview.clip = absolute(preview.clip);
+  if (preview.clips !== undefined) preview.clips = preview.clips.map(absolute);
   if (preview.poster !== undefined) preview.poster = absolute(preview.poster);
+  if (preview.still !== undefined) preview.still = absolute(preview.still);
   return { ...game, assets, preview };
 }
 

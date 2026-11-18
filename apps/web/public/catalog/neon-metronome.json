@@ -44,6 +44,13 @@
     }
   ],
   "preview": {
-    "poster": "/catalog/assets/neon-metronome/poster.svg"
+    "poster": "/catalog/assets/neon-metronome/poster.svg",
+    "clip": "/catalog/assets/neon-metronome/preview.webm",
+    "clips": [
+      "/catalog/assets/neon-metronome/preview.mp4",
+      "/catalog/assets/neon-metronome/preview.webm"
+    ],
+    "still": "/catalog/assets/neon-metronome/preview.webp",
+    "seconds": 7
   }
 }

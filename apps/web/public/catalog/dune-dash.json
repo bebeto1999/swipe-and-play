@@ -44,6 +44,11 @@
   "preview": {
     "poster": "/catalog/assets/dune-dash/poster.svg",
     "clip": "/catalog/assets/dune-dash/preview.webm",
+    "clips": [
+      "/catalog/assets/dune-dash/preview.mp4",
+      "/catalog/assets/dune-dash/preview.webm"
+    ],
+    "still": "/catalog/assets/dune-dash/preview.webp",
     "seconds": 7
   }
 }

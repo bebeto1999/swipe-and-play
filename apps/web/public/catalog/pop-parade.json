@@ -11,6 +11,13 @@
   "length": "short",
   "build": "/builds/pop-parade/",
   "preview": {
-    "poster": "/catalog/assets/pop-parade/poster.svg"
+    "poster": "/catalog/assets/pop-parade/poster.svg",
+    "clip": "/catalog/assets/pop-parade/preview.webm",
+    "clips": [
+      "/catalog/assets/pop-parade/preview.mp4",
+      "/catalog/assets/pop-parade/preview.webm"
+    ],
+    "still": "/catalog/assets/pop-parade/preview.webp",
+    "seconds": 7
   }
 }

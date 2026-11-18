@@ -13,7 +13,9 @@ import { GAMES_ORIGIN } from './playwright.config';
 // sticker, the same events stamped the same way, `template: 'html5'`) and check each frame's sandbox
 // by source: the engine player keeps the game origin (`allow-scripts allow-same-origin`), a build
 // never does (`allow-scripts` alone: its document's origin is opaque, `'null'`). Nothing waits on the
-// game's pacing beyond its own end: the build ends on its own about five seconds into a run.
+// game's pacing beyond its own end: the build ends on its own about five seconds into a run. Step 22:
+// the build's preview is its clip recorded from real play (like every catalog game's), its frame held
+// until Play; the first play frame (`first-frame` through the opaque bridge) reveals the game.
 
 type Entry = { id: string; title: string; template: string; source?: string; build?: string; handleMode?: boolean };
 type SeenEvent = { name: string; game?: string; template?: string; data: Record<string, unknown> };
@@ -70,12 +72,16 @@ async function frames(page: Page) {
   );
 }
 
-/** Plays the open card's run: Play, a tap on the game (a pop through the opaque bridge), the result sticker. */
+/** Plays the open card's run: its clip, Play, a tap on the game (a pop through the opaque bridge), the result sticker. */
 async function playThrough(page: Page, card: Locator) {
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-  await expect(card, 'the build drew its first preview frame (first-frame came through the bridge)').toHaveAttribute('data-revealed', 'true');
+  await expect(card).toHaveAttribute('data-preview', 'clip');
+  await expect(card).toHaveAttribute('data-clip', 'playing');
+  await expect(card.getByTestId('game-host'), 'the build waits behind its clip, told nothing').toHaveAttribute('data-held', 'true');
+  await expect(card).not.toHaveAttribute('data-revealed', 'true');
   await tap(page, await centreOf(card.locator('.card__play')));
   await expect(card).toHaveAttribute('data-phase', 'playing');
+  await expect(card, 'the build drew its first play frame (first-frame came through the bridge)').toHaveAttribute('data-revealed', 'true', { timeout: READY_BUDGET_MS });
   await expect.poll(async () => (await of(page, 'play-start')).length).toBe(1);
   // A balloon is always in the pop zone at the start of a run: a tap on the game pops it.
   await tap(page, await centreOf(card.getByTestId('game-host')));
@@ -113,8 +119,8 @@ test('the feed plays a submitted build like an engine game: preview, Play, a sco
   await expect(page.getByTestId('feed')).toHaveAttribute('data-active-index', String(at));
   const host = card.getByTestId('game-host');
   await expect(host).toHaveAttribute('data-source', 'submitted');
-  await expect(host).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
-  await expect(card).toHaveAttribute('data-preview', 'live');
+  await expect(host).toHaveAttribute('data-state', 'ready', { timeout: READY_BUDGET_MS });
+  await expect(card).toHaveAttribute('data-preview', 'clip');
 
   // Two frames: the active build and the warm next card, an engine game, each with its own sandbox.
   await expect(page.locator('iframe')).toHaveCount(2);
@@ -130,7 +136,7 @@ test('the feed plays a submitted build like an engine game: preview, Play, a sco
   await expect.poll(async () => (await of(page, 'impression')).map((e) => e.data.position)).toEqual([at]);
   await playThrough(page, card);
   await expectRunEvents(page);
-  await expect.poll(async () => (await of(page, 'preview-watch')).map((e) => e.data)).toEqual([expect.objectContaining({ kind: 'live', ended: 'play' })]);
+  await expect.poll(async () => (await of(page, 'preview-watch')).map((e) => e.data)).toEqual([expect.objectContaining({ kind: 'clip', ended: 'play' })]);
 
   // Next on the result pages on to the engine game, which plays in its own (engine) sandbox.
   await tap(page, await centreOf(card.getByTestId('over').getByRole('button', { name: 'Next' })));

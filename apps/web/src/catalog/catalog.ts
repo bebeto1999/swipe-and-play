@@ -8,10 +8,14 @@ import { ENGINE_SOURCE, isThirdPartySource, type GameSource } from '@sap/shared'
 /**
  * The card's preview (step 12), as the game JSON and the index carry it: a short muted clip
  * (MP4 or WebM) and a poster, URLs relative to the game JSON like its assets, and the clip's length.
+ * Step 22: `clips` lists every encoding of the clip (MP4 and WebM, recorded from real play; `clip` is
+ * one of them, the WebM) and `still` is the clip's first frame, the video's own poster.
  */
 export interface CatalogPreview {
   clip?: string;
+  clips?: string[];
   poster?: string;
+  still?: string;
   seconds?: number;
 }
 

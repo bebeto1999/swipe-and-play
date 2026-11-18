@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PREVIEW_SECONDS, clipExtension, isClipUrl, validateGame, withDefaults, type Game } from './game';
+import { PREVIEW_SECONDS, clipExtension, isClipUrl, previewClips, validateGame, withDefaults, type Game } from './game';
 import type { TemplateManifest } from './manifest';
 import { MANIFESTS, runner, tapTiming } from './manifests/index';
 import { randomGame } from './random';
@@ -152,6 +152,28 @@ describe('the preview block (step 12)', () => {
   it('survives a JSON round trip with a preview', () => {
     const game: unknown = JSON.parse(JSON.stringify({ ...randomGame(runner, 3), preview: { clip: 'c.webm', poster: 'p.svg', seconds: 8 } }));
     expect(validateGame(runner, game).ok).toBe(true);
+  });
+});
+
+describe('two encodings and a still (step 22)', () => {
+  const both = { clip: 'preview.webm', clips: ['preview.mp4', 'preview.webm'], still: 'preview.webp', poster: 'poster.svg', seconds: 7 };
+
+  it('takes every encoding in `clips`, with `clip` one of them, and a still', () => {
+    const checked = validateGame(tapTiming, { ...base(), preview: both });
+    expect(checked.ok && checked.value.preview).toEqual(both);
+    expect(validateGame(tapTiming, { ...base(), preview: { clip: 'a.mp4', clips: ['a.mp4'] } }).ok).toBe(true);
+    expect(previewClips(both)).toEqual(['preview.mp4', 'preview.webm']);
+    expect(previewClips({ clip: 'a.webm' }), 'a step 12 preview').toEqual(['a.webm']);
+    expect(previewClips({ poster: 'p.svg' })).toEqual([]);
+    expect(previewClips(undefined)).toEqual([]);
+  });
+
+  it('refuses a second file of one format, a clip outside the list, a list without a clip, and non-clip files', () => {
+    expect(paths(tapTiming, { ...base(), preview: { clip: 'a.mp4', clips: ['a.mp4', 'b.mp4'] } })).toEqual(['preview.clips[1]']);
+    expect(paths(tapTiming, { ...base(), preview: { clip: 'c.webm', clips: ['a.mp4', 'b.webm'] } })).toEqual(['preview.clip']);
+    expect(paths(tapTiming, { ...base(), preview: { clips: ['a.mp4'] } })).toEqual(['preview.clip']);
+    expect(paths(tapTiming, { ...base(), preview: { clip: 'a.mp4', clips: ['a.mp4', 'a.gif'] } })).toContain('preview.clips[1]');
+    expect(paths(tapTiming, { ...base(), preview: { clip: 'a.mp4', clips: [] } })).toEqual(['preview.clips']);
   });
 });
 

@@ -44,6 +44,13 @@
     }
   ],
   "preview": {
-    "poster": "/catalog/assets/dusk-dino/poster.svg"
+    "poster": "/catalog/assets/dusk-dino/poster.svg",
+    "clip": "/catalog/assets/dusk-dino/preview.webm",
+    "clips": [
+      "/catalog/assets/dusk-dino/preview.mp4",
+      "/catalog/assets/dusk-dino/preview.webm"
+    ],
+    "still": "/catalog/assets/dusk-dino/preview.webp",
+    "seconds": 7
   }
 }

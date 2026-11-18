@@ -4,6 +4,7 @@ import { expect, test, type Frame, type Page } from '@playwright/test';
 import { tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
+import { livePreviews } from './helpers/clips';
 import { GAMES_ORIGIN, WEB_ORIGIN } from './playwright.config';
 
 // The built-in asset library (step 19): served by the feed origin under /library/ like the catalog
@@ -88,6 +89,8 @@ test.describe('sound in the feed', () => {
   test.beforeEach(async ({ page }) => {
     await skipWelcome(page);
     await handOrder(page);
+    // Step 22: the proof needs a running preview (a clip card holds its frame): the live preview, every clip game's fallback.
+    await livePreviews(page);
   });
 
   test('a preview is silent; the Play tap turns the sound on and the game is heard to its game-over sting', async ({ page }) => {

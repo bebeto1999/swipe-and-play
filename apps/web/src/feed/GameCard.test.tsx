@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
-import { GRACE_MS, GameCard, HANDLE_DRAG_PX, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
+import { GRACE_MS, GameCard, HANDLE_DRAG_PX, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // GameCard in jsdom: the game side is played by dispatching MessageEvents with the iframe's own
 // window as `source` (the GameHost.test pattern); what the card sends is read from a spy on that
@@ -21,7 +21,7 @@ const ENTRY: CatalogEntry = {
 
 /** The same game with a poster (step 12): the live preview over a picture. */
 const POSTERED: CatalogEntry = { ...ENTRY, preview: { poster: '/catalog/assets/neon-metronome/poster.svg' } };
-/** A game with a recorded clip: the clip is the preview, the host waits for Play. */
+/** A game with a recorded clip (step 22: two encodings and a still): the clip is the preview, the host waits for Play. */
 const CLIPPED: CatalogEntry = {
   id: 'dune-dash',
   template: 'runner',
@@ -30,8 +30,16 @@ const CLIPPED: CatalogEntry = {
   tags: ['runner'],
   length: 'short',
   url: '/catalog/dune-dash.json',
-  preview: { clip: '/catalog/assets/dune-dash/preview.webm', poster: '/catalog/assets/dune-dash/poster.svg', seconds: 7 },
+  preview: {
+    clip: '/catalog/assets/dune-dash/preview.webm',
+    clips: ['/catalog/assets/dune-dash/preview.mp4', '/catalog/assets/dune-dash/preview.webm'],
+    still: '/catalog/assets/dune-dash/preview.webp',
+    poster: '/catalog/assets/dune-dash/poster.svg',
+    seconds: 7,
+  },
 };
+/** A step 12 entry: one WebM clip, no still. */
+const ONE_CLIP: CatalogEntry = { ...CLIPPED, preview: { clip: '/catalog/assets/dune-dash/preview.webm', poster: '/catalog/assets/dune-dash/poster.svg', seconds: 7 } };
 const MOVING: PreviewEnv = { reducedMotion: false, saveData: false };
 
 function mount(props: Partial<GameCardProps> = {}) {
@@ -293,6 +301,22 @@ describe('GameCard: the preview before the game (step 12)', () => {
     expect(previewKind(CLIPPED.preview, MOVING)).toBe('clip');
     expect(previewKind(CLIPPED.preview, { reducedMotion: true, saveData: false })).toBe('poster');
     expect(previewKind(CLIPPED.preview, { reducedMotion: false, saveData: true })).toBe('poster');
+    expect(previewKind(ONE_CLIP.preview, MOVING), 'a step 12 preview').toBe('clip');
+    expect(previewKind(CLIPPED.preview, { ...MOVING, clips: false }), 'the clips turned off: live, as without a clip').toBe('live');
+  });
+
+  it('offers the clip MP4 first and WebM second, dropping what the browser cannot play, never everything (step 22)', () => {
+    expect(clipUrlsOf(CLIPPED.preview)).toEqual(CLIPPED.preview?.clips);
+    expect(clipUrlsOf(ONE_CLIP.preview)).toEqual(['/catalog/assets/dune-dash/preview.webm']);
+    expect(clipUrlsOf({ poster: 'p.svg' })).toEqual([]);
+    const all = cardClipSources(CLIPPED, () => 'probably');
+    expect(all).toEqual([
+      { src: new URL('/catalog/assets/dune-dash/preview.mp4', window.location.href).toString(), type: 'video/mp4; codecs="avc1.4D401F"' },
+      { src: new URL('/catalog/assets/dune-dash/preview.webm', window.location.href).toString(), type: 'video/webm; codecs="vp9"' },
+    ]);
+    const noH264 = cardClipSources(CLIPPED, (type) => (type.startsWith('video/mp4') ? '' : 'maybe'));
+    expect(noH264.map((s) => s.type)).toEqual(['video/webm; codecs="vp9"']);
+    expect(cardClipSources(CLIPPED, () => '').map((s) => s.type), 'jsdom knows nothing: both, MP4 first').toEqual(['video/mp4; codecs="avc1.4D401F"', 'video/webm; codecs="vp9"']);
   });
 
   it('reads the page hints: matchMedia for reduced motion, navigator.connection.saveData for data saver', () => {
@@ -302,6 +326,8 @@ describe('GameCard: the preview before the game (step 12)', () => {
     expect(win.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
     const throwing = { matchMedia: () => { throw new Error('no'); }, navigator: {} } as unknown as Window;
     expect(detectPreviewEnv(throwing)).toEqual({ reducedMotion: false, saveData: false });
+    const hooked = { navigator: {}, __sapClips: 'off' } as unknown as Window;
+    expect(detectPreviewEnv(hooked), 'the dev hook turns the clips off (step 22)').toEqual({ reducedMotion: false, saveData: false, clips: false });
   });
 
   it('shows the poster from the first paint, keeps the loading sticker off it, and reveals the frame only once it has drawn', () => {
@@ -361,8 +387,14 @@ describe('GameCard: the preview before the game (step 12)', () => {
     expect(card.getAttribute('data-preview')).toBe('clip');
     const clip = video(card);
     if (!clip) throw new Error('no clip video');
-    expect(clip.getAttribute('src')).toContain('/catalog/assets/dune-dash/preview.webm');
-    expect(clip.getAttribute('poster')).toContain('/catalog/assets/dune-dash/poster.svg');
+    // Step 22: two sources, MP4 first; the clip's own still is its poster (the card's poster stays the img under it).
+    const sources = [...clip.querySelectorAll('source')].map((el) => [el.getAttribute('src'), el.getAttribute('type')]);
+    expect(sources).toEqual([
+      [expect.stringContaining('/catalog/assets/dune-dash/preview.mp4'), 'video/mp4; codecs="avc1.4D401F"'],
+      [expect.stringContaining('/catalog/assets/dune-dash/preview.webm'), 'video/webm; codecs="vp9"'],
+    ]);
+    expect(clip.hasAttribute('src'), 'the sources choose, not a src').toBe(false);
+    expect(clip.getAttribute('poster')).toContain('/catalog/assets/dune-dash/preview.webp');
     expect(clip.muted).toBe(true);
     expect(clip.loop).toBe(true);
     expect(clip.playsInline).toBe(true);
@@ -441,13 +473,29 @@ describe('GameCard: the preview before the game (step 12)', () => {
     expect(play).not.toHaveBeenCalled();
   });
 
-  it('falls back to the poster when the clip cannot load or is refused, but not when a pause merely interrupted it', async () => {
+  it('falls back to the live preview when no source can load, to the poster when the play is refused, and to nothing when a pause merely interrupted it', async () => {
+    // The MP4 fails: the browser goes on to the WebM; nothing changes.
+    const partly = mount({ entry: CLIPPED });
+    fireEvent.error(video(partly.card)!.querySelectorAll('source')[0]!);
+    expect(partly.card.getAttribute('data-preview')).toBe('clip');
+    partly.unmount();
+
+    // The last source fails too: the live engine preview takes over (the board's fallback for a missing clip).
     const broken = mount({ entry: CLIPPED });
-    fireEvent.error(video(broken.card) as HTMLVideoElement);
-    expect(broken.card.getAttribute('data-preview')).toBe('poster');
+    fireEvent.error(video(broken.card)!.querySelectorAll('source')[1]!);
+    expect(broken.card.getAttribute('data-preview')).toBe('live');
     expect(video(broken.card)).toBeNull();
     expect(broken.card.querySelector('img.card__poster')).not.toBeNull();
+    expect(broken.card.querySelector('[data-testid="game-host"]')?.getAttribute('data-held')).toBeNull();
+    broken.ready();
+    expect(broken.posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
     broken.unmount();
+
+    // A media error (an undecodable file) likewise.
+    const undecodable = mount({ entry: CLIPPED });
+    fireEvent.error(video(undecodable.card)!);
+    expect(undecodable.card.getAttribute('data-preview')).toBe('live');
+    undecodable.unmount();
 
     play.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('interrupted'), { name: 'AbortError' })));
     const interrupted = mount({ entry: CLIPPED });
@@ -460,6 +508,25 @@ describe('GameCard: the preview before the game (step 12)', () => {
     await act(async () => void (await Promise.resolve()));
     expect(refused.card.getAttribute('data-preview')).toBe('poster');
     expect(video(refused.card)).toBeNull();
+    expect(refused.card.querySelector('[data-testid="game-host"]')?.getAttribute('data-held'), 'still held: the device declined motion').toBe('true');
+    refused.unmount();
+
+    play.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('no supported sources'), { name: 'NotSupportedError' })));
+    const unsupported = mount({ entry: CLIPPED });
+    await act(async () => void (await Promise.resolve()));
+    expect(unsupported.card.getAttribute('data-preview'), 'nothing it can play: the live preview').toBe('live');
+  });
+
+  it('plays a step 12 entry’s one clip and previews every card live when the clips are off', () => {
+    const one = mount({ entry: ONE_CLIP });
+    expect([...video(one.card)!.querySelectorAll('source')].map((el) => el.getAttribute('type'))).toEqual(['video/webm; codecs="vp9"']);
+    expect(video(one.card)!.getAttribute('poster'), 'no still: the poster').toContain('/catalog/assets/dune-dash/poster.svg');
+    one.unmount();
+    const off = mount({ entry: CLIPPED, previewEnv: { ...MOVING, clips: false } });
+    expect(off.card.getAttribute('data-preview')).toBe('live');
+    expect(video(off.card)).toBeNull();
+    off.ready();
+    expect(off.posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
   });
 
   it('records how much of the preview was watched: on leaving, or when Play ends it', () => {

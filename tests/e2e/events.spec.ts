@@ -5,6 +5,7 @@ import { swipe, tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
 import { skipTaste } from './helpers/taste';
 import { GUEST_KEY, skipWelcome } from './helpers/welcome';
+import { livePreviews } from './helpers/clips';
 
 // Event analytics from day one (step 16), on a phone. Every signal goes through one pipeline
 // (`apps/web/src/events/`): stamped with the guest id and the session of the app open, validated,
@@ -80,7 +81,12 @@ async function swipeFeed(page: Page, direction: 'up' | 'down') {
 }
 
 // The catalog in hand order (step 17): the proofs name cards by their place in it; feed-order says so.
-test.beforeEach(({ page }) => handOrder(page));
+// Step 22: every game has a clip, so a card in preview holds its frame; these proofs are about the live
+// preview (the fallback of every clip game), so every card previews live (`livePreviews`, helpers/clips.ts).
+test.beforeEach(async ({ page }) => {
+  await handOrder(page);
+  await livePreviews(page);
+});
 
 test('playing through two cards logs, in order, app-open, impression, preview-watch, play-start, play-exit, impression, skip: in the hook and on the dev page', async ({ page }) => {
   test.setTimeout(60_000);

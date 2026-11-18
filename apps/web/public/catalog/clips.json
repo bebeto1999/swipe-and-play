@@ -1,0 +1,510 @@
+{
+  "version": 1,
+  "budgetBytes": 614400,
+  "clips": [
+    {
+      "id": "neon-metronome",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/neon-metronome/preview.mp4",
+          "bytes": 250862,
+          "sha256": "fe8ed7f70b4a5572ff00d6fca9cfee052b19ecf4ccb0796d7208bfa5050ddcd5"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/neon-metronome/preview.webm",
+          "bytes": 370908,
+          "sha256": "e64ec73c333e1137cc1848be7f0e8495f3a3cf736712998cc59dfd8a02e88d69"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/neon-metronome/preview.webp",
+        "bytes": 20854,
+        "sha256": "c7fab363a74109121a643e078b9e9e00266c07a7aad39e0036f5f342781ea0bb"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 12.08,
+        "to": 19.08
+      },
+      "liveliness": 0.464,
+      "recordedAt": "2026-11-18T08:01:40.335Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "ring-of-fire",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/ring-of-fire/preview.mp4",
+          "bytes": 284751,
+          "sha256": "950c2a270e99097285420214ede69293898f94c840def0e5ada36a7ccb37f598"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/ring-of-fire/preview.webm",
+          "bytes": 299937,
+          "sha256": "3b42aa6a91371da5bb5755e80c1039cfd5591c0e3034cbfb264b7f3d7cd98b97"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/ring-of-fire/preview.webp",
+        "bytes": 14184,
+        "sha256": "879c560cb55a02c68e29fb06a508c2ab1d88f82b9b233b8e71ac1f38197b7386"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 9.44,
+        "to": 16.44
+      },
+      "liveliness": 0.935,
+      "recordedAt": "2026-11-18T08:02:04.184Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "bouncy-bongo",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/bouncy-bongo/preview.mp4",
+          "bytes": 112919,
+          "sha256": "e99891e2955feebc13a8e1db7dc323f80fd00f19a64652053b6632bdd7764c8b"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/bouncy-bongo/preview.webm",
+          "bytes": 132854,
+          "sha256": "036c51ef48638abd79e13c689574f2ffee7e3ad514b35f833105ef3170a4e913"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/bouncy-bongo/preview.webp",
+        "bytes": 14446,
+        "sha256": "a390e1e52153fe4ad58fbf7be1ca1f4c407577e2b01a8ab54196740fbc52f860"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 2.64,
+        "to": 9.64
+      },
+      "liveliness": 0.2,
+      "recordedAt": "2026-11-18T08:02:27.928Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "disco-drops",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/disco-drops/preview.mp4",
+          "bytes": 115380,
+          "sha256": "bee2225ef8ed7c4d01fe9227772fd001404512617042e6e0a7381c0dc65f4a48"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/disco-drops/preview.webm",
+          "bytes": 148178,
+          "sha256": "cd878cf6915fa87dfb2687ff848403889153813ec01d44252714f87346721ffe"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/disco-drops/preview.webp",
+        "bytes": 4058,
+        "sha256": "2ff06b76694dd5f56003337cfae509ddae5db863175260a5a9cff5537cc8bfc1"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 8.76,
+        "to": 15.76
+      },
+      "liveliness": 0.826,
+      "recordedAt": "2026-11-18T08:02:50.111Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "dune-dash",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/dune-dash/preview.mp4",
+          "bytes": 129075,
+          "sha256": "bc3e1331fceeb3a783ff71f4a9f7081a3b5089917b367a0df863e3e79934ed9a"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/dune-dash/preview.webm",
+          "bytes": 91402,
+          "sha256": "3715d136cf6b68904d13aa6d4e4d4b0706d572e393374f1ddda70d6b928ee99f"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/dune-dash/preview.webp",
+        "bytes": 6202,
+        "sha256": "f0ef35e7f087f99718eb8917bf54127d3260dcd59a01d067e46016afbf33570f"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 8.24,
+        "to": 15.24
+      },
+      "liveliness": 0.35,
+      "recordedAt": "2026-11-18T08:03:12.081Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "midnight-rooftops",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/midnight-rooftops/preview.mp4",
+          "bytes": 104726,
+          "sha256": "754bcfc074e06810aea9bc7591eb2ff90bf5c77fb52150abf8581802a929de4d"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/midnight-rooftops/preview.webm",
+          "bytes": 65245,
+          "sha256": "354906f9a86408e47f1c78dcb955163babad100dc0b2832e07b00a810167645f"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/midnight-rooftops/preview.webp",
+        "bytes": 3680,
+        "sha256": "66bd17bb17afc897fe63a4831ee091a75a8c7747338821faa7f550071525ff5e"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 11.68,
+        "to": 18.68
+      },
+      "liveliness": 0.454,
+      "recordedAt": "2026-11-18T08:03:34.002Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "dusk-dino",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/dusk-dino/preview.mp4",
+          "bytes": 76719,
+          "sha256": "5bf686f7ef7bb1d5c97655c3da1a7196d3a18175fc5252671b0a1dbd956955db"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/dusk-dino/preview.webm",
+          "bytes": 65012,
+          "sha256": "e19a199fb41ecce22656dd5e2806785973ad5f5d7a886606696edb83a7e798b3"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/dusk-dino/preview.webp",
+        "bytes": 4030,
+        "sha256": "6c941c0b2427d1caccfffd556da0bcf9c5db0859c2615f18f5953707ff4c30e2"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 12.84,
+        "to": 19.84
+      },
+      "liveliness": 0.21,
+      "recordedAt": "2026-11-18T08:03:47.524Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "moon-hop",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/moon-hop/preview.mp4",
+          "bytes": 122987,
+          "sha256": "fe0722c42078a93e1bd3cf3bb8cbc608eeac9b7864dc3b58bb36e52297d20a9f"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/moon-hop/preview.webm",
+          "bytes": 115029,
+          "sha256": "de49609f29892cca1bf58015db8c860a5a3722055ad09e7c1b4371ccaf49ea30"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/moon-hop/preview.webp",
+        "bytes": 5496,
+        "sha256": "15bef024467e42c8569fd04bfe7ad397081542962c60640b93c502fa4a9cbea1"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 2.64,
+        "to": 9.64
+      },
+      "liveliness": 0.779,
+      "recordedAt": "2026-11-18T08:04:04.820Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "backyard-hoops",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/backyard-hoops/preview.mp4",
+          "bytes": 38696,
+          "sha256": "8ecd749a67e58f59085db64df1a6e96753e22c579d0af24b5b6ead92a824a7d5"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/backyard-hoops/preview.webm",
+          "bytes": 37113,
+          "sha256": "c42ab8d67a3694fd279a1fb8976be17b7de67ab093273dfb5ae0bb5e86066a4d"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/backyard-hoops/preview.webp",
+        "bytes": 4402,
+        "sha256": "fa9a5f94991e1eb36e0fab21a641b583b90dd7f2711f5a40781e5ff92d70602f"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 10.64,
+        "to": 17.64
+      },
+      "liveliness": 0.065,
+      "recordedAt": "2026-11-18T08:04:25.382Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "ice-puck-panic",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/ice-puck-panic/preview.mp4",
+          "bytes": 42341,
+          "sha256": "e8a720c0c29ab649371c0a87b5b8985d0047dee4e4a91c3e24fa5d98bbb1180f"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/ice-puck-panic/preview.webm",
+          "bytes": 47704,
+          "sha256": "7b00a8c9a6c87e8b4e55babd5d6cb4cfe46ffd829d27feff4e88e3a494f4ef60"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/ice-puck-panic/preview.webp",
+        "bytes": 4630,
+        "sha256": "ce3139869ecd42f5723c0be55de058ed62a2026fa95a6911ba8ad4198f68d660"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 3.92,
+        "to": 10.92
+      },
+      "liveliness": 0.082,
+      "recordedAt": "2026-11-18T08:04:46.877Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "sandcastle-siege",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/sandcastle-siege/preview.mp4",
+          "bytes": 57966,
+          "sha256": "1dc158ce7ec64706cc3acefbfd291e66fc26b30e340ce4c9848ce3161e33259a"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/sandcastle-siege/preview.webm",
+          "bytes": 63390,
+          "sha256": "0039d13355aa018a71a5915536e570f4727daa03162674454c91c4365a4973e0"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/sandcastle-siege/preview.webp",
+        "bytes": 3444,
+        "sha256": "b7c2e7598c42c61f27464368aa9c749541f0441e16ad055c75aa6f76ab89ddaf"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 3.52,
+        "to": 10.52
+      },
+      "liveliness": 0.058,
+      "recordedAt": "2026-11-18T08:05:08.789Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "pinball-alley",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/pinball-alley/preview.mp4",
+          "bytes": 51869,
+          "sha256": "519726b60b6bfd087d9d7d9450007c57304779609d4cc5f933acabc34c7915d5"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/pinball-alley/preview.webm",
+          "bytes": 56783,
+          "sha256": "a0b5c9782cbcbe4f536d5fc25597735a94e786e625810ce47612e85b05b52e11"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/pinball-alley/preview.webp",
+        "bytes": 8398,
+        "sha256": "faec358dfb428cedf4f498d387d8a5c08102cd4ffc95ae5e7ff58031c9b86511"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 10.96,
+        "to": 17.96
+      },
+      "liveliness": 0.034,
+      "recordedAt": "2026-11-18T08:05:30.507Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "pop-parade",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/pop-parade/preview.mp4",
+          "bytes": 251060,
+          "sha256": "6485912cb873adb311426651d98f6de19e0d19aa4eb89f1ee99656d66b222596"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/pop-parade/preview.webm",
+          "bytes": 149021,
+          "sha256": "8a90ce214c2b22a44bdd42b36cc0cf400e568c9a5d0d80df7b87ac93cbb07f0a"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/pop-parade/preview.webp",
+        "bytes": 6632,
+        "sha256": "9337eec5d3df13884bd74c6bc50b4b98bcb1ca8cbae1a837a208e7479adef556"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 10.2,
+        "to": 17.2
+      },
+      "liveliness": 0.636,
+      "recordedAt": "2026-11-18T08:05:53.212Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "rope-drop",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/rope-drop/preview.mp4",
+          "bytes": 38052,
+          "sha256": "dce7236717385ac12726a9d2f069bf76751a8f6457c55264ace2e1af500aa327"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/rope-drop/preview.webm",
+          "bytes": 40624,
+          "sha256": "946e074842e78489552606064b7ddb810ec1d84a43c762d9dfa509903c6a3119"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/rope-drop/preview.webp",
+        "bytes": 6222,
+        "sha256": "f69381d9da543d991b09488f01f35c8d5381a367557eeb3b9333103e3786381c"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 13,
+        "to": 20
+      },
+      "liveliness": 0.065,
+      "recordedAt": "2026-11-18T08:06:14.852Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    }
+  ]
+}

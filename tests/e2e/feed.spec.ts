@@ -5,6 +5,7 @@ import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
+import { livePreviews } from './helpers/clips';
 
 // The vertical swipe feed on a phone: `/` is a snap scroller of full-screen cards over the catalog,
 // one card per screen, the first game active. A finger swipe up (over the game, the way a thumb
@@ -66,9 +67,12 @@ async function swipeFeed(page: Page, direction: 'up' | 'down') {
 
 // A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
 // The catalog in hand order (step 17): these proofs name cards by their place in it.
+// Step 22: every game has a clip, so a card in preview holds its frame; these proofs are about the live
+// preview (the fallback of every clip game), so every card previews live (`livePreviews`, helpers/clips.ts).
 test.beforeEach(async ({ page }) => {
   await skipWelcome(page);
   await handOrder(page);
+  await livePreviews(page);
 });
 
 test('/ is a snap feed of full-screen cards over the catalog, the first game active, one game running', async ({ page }) => {

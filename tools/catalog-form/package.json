@@ -11,7 +11,8 @@
   },
   "scripts": {
     "write": "vite-node src/cli.ts",
-    "check": "vite-node src/cli.ts -- --check"
+    "check": "vite-node src/cli.ts -- --check",
+    "clips": "vite-node src/clips-cli.ts --"
   },
   "dependencies": {
     "@sap/assets": "*",

@@ -13,7 +13,14 @@
       "length": "medium",
       "url": "/catalog/neon-metronome.json",
       "preview": {
-        "poster": "/catalog/assets/neon-metronome/poster.svg"
+        "poster": "/catalog/assets/neon-metronome/poster.svg",
+        "clip": "/catalog/assets/neon-metronome/preview.webm",
+        "clips": [
+          "/catalog/assets/neon-metronome/preview.mp4",
+          "/catalog/assets/neon-metronome/preview.webm"
+        ],
+        "still": "/catalog/assets/neon-metronome/preview.webp",
+        "seconds": 7
       }
     },
     {
@@ -29,7 +36,14 @@
       "length": "short",
       "url": "/catalog/ring-of-fire.json",
       "preview": {
-        "poster": "/catalog/assets/ring-of-fire/poster.svg"
+        "poster": "/catalog/assets/ring-of-fire/poster.svg",
+        "clip": "/catalog/assets/ring-of-fire/preview.webm",
+        "clips": [
+          "/catalog/assets/ring-of-fire/preview.mp4",
+          "/catalog/assets/ring-of-fire/preview.webm"
+        ],
+        "still": "/catalog/assets/ring-of-fire/preview.webp",
+        "seconds": 7
       }
     },
     {
@@ -46,7 +60,14 @@
       "length": "medium",
       "url": "/catalog/bouncy-bongo.json",
       "preview": {
-        "poster": "/catalog/assets/bouncy-bongo/poster.svg"
+        "poster": "/catalog/assets/bouncy-bongo/poster.svg",
+        "clip": "/catalog/assets/bouncy-bongo/preview.webm",
+        "clips": [
+          "/catalog/assets/bouncy-bongo/preview.mp4",
+          "/catalog/assets/bouncy-bongo/preview.webm"
+        ],
+        "still": "/catalog/assets/bouncy-bongo/preview.webp",
+        "seconds": 7
       }
     },
     {
@@ -65,6 +86,11 @@
       "preview": {
         "poster": "/catalog/assets/disco-drops/poster.svg",
         "clip": "/catalog/assets/disco-drops/preview.webm",
+        "clips": [
+          "/catalog/assets/disco-drops/preview.mp4",
+          "/catalog/assets/disco-drops/preview.webm"
+        ],
+        "still": "/catalog/assets/disco-drops/preview.webp",
         "seconds": 7
       }
     },
@@ -83,6 +109,11 @@
       "preview": {
         "poster": "/catalog/assets/dune-dash/poster.svg",
         "clip": "/catalog/assets/dune-dash/preview.webm",
+        "clips": [
+          "/catalog/assets/dune-dash/preview.mp4",
+          "/catalog/assets/dune-dash/preview.webm"
+        ],
+        "still": "/catalog/assets/dune-dash/preview.webp",
         "seconds": 7
       }
     },
@@ -98,7 +129,14 @@
       "length": "short",
       "url": "/catalog/midnight-rooftops.json",
       "preview": {
-        "poster": "/catalog/assets/midnight-rooftops/poster.svg"
+        "poster": "/catalog/assets/midnight-rooftops/poster.svg",
+        "clip": "/catalog/assets/midnight-rooftops/preview.webm",
+        "clips": [
+          "/catalog/assets/midnight-rooftops/preview.mp4",
+          "/catalog/assets/midnight-rooftops/preview.webm"
+        ],
+        "still": "/catalog/assets/midnight-rooftops/preview.webp",
+        "seconds": 7
       }
     },
     {
@@ -114,7 +152,14 @@
       "length": "medium",
       "url": "/catalog/dusk-dino.json",
       "preview": {
-        "poster": "/catalog/assets/dusk-dino/poster.svg"
+        "poster": "/catalog/assets/dusk-dino/poster.svg",
+        "clip": "/catalog/assets/dusk-dino/preview.webm",
+        "clips": [
+          "/catalog/assets/dusk-dino/preview.mp4",
+          "/catalog/assets/dusk-dino/preview.webm"
+        ],
+        "still": "/catalog/assets/dusk-dino/preview.webp",
+        "seconds": 7
       }
     },
     {
@@ -129,7 +174,14 @@
       "length": "medium",
       "url": "/catalog/moon-hop.json",
       "preview": {
-        "poster": "/catalog/assets/moon-hop/poster.svg"
+        "poster": "/catalog/assets/moon-hop/poster.svg",
+        "clip": "/catalog/assets/moon-hop/preview.webm",
+        "clips": [
+          "/catalog/assets/moon-hop/preview.mp4",
+          "/catalog/assets/moon-hop/preview.webm"
+        ],
+        "still": "/catalog/assets/moon-hop/preview.webp",
+        "seconds": 7
       }
     },
     {
@@ -146,6 +198,11 @@
       "preview": {
         "poster": "/catalog/assets/backyard-hoops/poster.svg",
         "clip": "/catalog/assets/backyard-hoops/preview.webm",
+        "clips": [
+          "/catalog/assets/backyard-hoops/preview.mp4",
+          "/catalog/assets/backyard-hoops/preview.webm"
+        ],
+        "still": "/catalog/assets/backyard-hoops/preview.webp",
         "seconds": 7
       }
     },
@@ -162,7 +219,14 @@
       "length": "short",
       "url": "/catalog/ice-puck-panic.json",
       "preview": {
-        "poster": "/catalog/assets/ice-puck-panic/poster.svg"
+        "poster": "/catalog/assets/ice-puck-panic/poster.svg",
+        "clip": "/catalog/assets/ice-puck-panic/preview.webm",
+        "clips": [
+          "/catalog/assets/ice-puck-panic/preview.mp4",
+          "/catalog/assets/ice-puck-panic/preview.webm"
+        ],
+        "still": "/catalog/assets/ice-puck-panic/preview.webp",
+        "seconds": 7
       }
     },
     {
@@ -178,7 +242,14 @@
       "length": "medium",
       "url": "/catalog/sandcastle-siege.json",
       "preview": {
-        "poster": "/catalog/assets/sandcastle-siege/poster.svg"
+        "poster": "/catalog/assets/sandcastle-siege/poster.svg",
+        "clip": "/catalog/assets/sandcastle-siege/preview.webm",
+        "clips": [
+          "/catalog/assets/sandcastle-siege/preview.mp4",
+          "/catalog/assets/sandcastle-siege/preview.webm"
+        ],
+        "still": "/catalog/assets/sandcastle-siege/preview.webp",
+        "seconds": 7
       }
     },
     {
@@ -194,7 +265,14 @@
       "length": "medium",
       "url": "/catalog/pinball-alley.json",
       "preview": {
-        "poster": "/catalog/assets/pinball-alley/poster.svg"
+        "poster": "/catalog/assets/pinball-alley/poster.svg",
+        "clip": "/catalog/assets/pinball-alley/preview.webm",
+        "clips": [
+          "/catalog/assets/pinball-alley/preview.mp4",
+          "/catalog/assets/pinball-alley/preview.webm"
+        ],
+        "still": "/catalog/assets/pinball-alley/preview.webp",
+        "seconds": 7
       }
     },
     {
@@ -212,7 +290,14 @@
       "url": "/catalog/pop-parade.json",
       "build": "/builds/pop-parade/",
       "preview": {
-        "poster": "/catalog/assets/pop-parade/poster.svg"
+        "poster": "/catalog/assets/pop-parade/poster.svg",
+        "clip": "/catalog/assets/pop-parade/preview.webm",
+        "clips": [
+          "/catalog/assets/pop-parade/preview.mp4",
+          "/catalog/assets/pop-parade/preview.webm"
+        ],
+        "still": "/catalog/assets/pop-parade/preview.webp",
+        "seconds": 7
       }
     },
     {
@@ -228,7 +313,14 @@
       "length": "short",
       "url": "/catalog/rope-drop.json",
       "preview": {
-        "poster": "/catalog/assets/rope-drop/poster.svg"
+        "poster": "/catalog/assets/rope-drop/poster.svg",
+        "clip": "/catalog/assets/rope-drop/preview.webm",
+        "clips": [
+          "/catalog/assets/rope-drop/preview.mp4",
+          "/catalog/assets/rope-drop/preview.webm"
+        ],
+        "still": "/catalog/assets/rope-drop/preview.webp",
+        "seconds": 7
       },
       "handleMode": true
     }

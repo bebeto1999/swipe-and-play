@@ -40,6 +40,13 @@
     }
   ],
   "preview": {
-    "poster": "/catalog/assets/ring-of-fire/poster.svg"
+    "poster": "/catalog/assets/ring-of-fire/poster.svg",
+    "clip": "/catalog/assets/ring-of-fire/preview.webm",
+    "clips": [
+      "/catalog/assets/ring-of-fire/preview.mp4",
+      "/catalog/assets/ring-of-fire/preview.webm"
+    ],
+    "still": "/catalog/assets/ring-of-fire/preview.webp",
+    "seconds": 7
   }
 }

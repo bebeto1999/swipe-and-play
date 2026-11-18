@@ -1,0 +1,14 @@
+/* The clip recorder's host page (step 22, `/?record=<id>`, dev builds only: imported by its own lazy
+   module, never by app.css). The game frame fills the viewport and nothing else is on screen, so every
+   recorded pixel is the game's. Tokens only; no Hallmark treatment. */
+.record {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  background: var(--color-ink);
+}
+
+.record__host {
+  width: 100%;
+  height: 100%;
+}

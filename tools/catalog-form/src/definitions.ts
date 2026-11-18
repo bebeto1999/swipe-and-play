@@ -43,6 +43,8 @@ export interface GameDefinition {
    * The card's preview (step 12). Every game gets a poster drawn by the form; a `clip` names a
    * recorded file under `assets/<id>/` (written by `npm run catalog:clips`, not by the form, so
    * the check only asks that it exists) and `seconds` is the length the recorder is asked for.
+   * Step 22: every game takes `CLIP_PREVIEW`; the form names the clip's other encoding and its still
+   * beside it (`preview.mp4`, `preview.webm`, `preview.webp`), all recorded from real play.
    */
   preview?: { clip?: string; seconds?: number };
   /**
@@ -53,9 +55,15 @@ export interface GameDefinition {
   handleMode?: boolean;
 }
 
-/** The clip the recorder writes for a game that asks for one: WebM until step 22 transcodes to MP4. */
+/**
+ * The clip the recorder writes for a game that asks for one: the WebM `clip` every reader of step 12
+ * knows; since step 22 the form names its MP4 twin and its still beside it.
+ */
 export const CLIP_FILE = 'preview.webm';
+/** The clip's length: inside the board's 6 to 8 s, the window the recorder picks from a longer take. */
 export const CLIP_SECONDS = 7;
+/** Every catalog game's preview since step 22: a clip recorded from real play. */
+export const CLIP_PREVIEW = { clip: CLIP_FILE, seconds: CLIP_SECONDS } as const;
 
 export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
   // tap-timing: three beat styles, three tempos, three palettes.
@@ -76,6 +84,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     palette: { bg: '#1b1033', bg2: '#2d1b5e', primary: '#ff4fa3', secondary: '#43e0ff', accent: '#b6f542', ink: '#101418' },
     look: 'neon',
     sound: 'chip',
+    preview: CLIP_PREVIEW,
   },
   {
     id: 'ring-of-fire',
@@ -94,6 +103,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     look: 'ember',
     sound: 'buzz',
     skipSlots: ['miss'],
+    preview: CLIP_PREVIEW,
   },
   {
     id: 'bouncy-bongo',
@@ -112,6 +122,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     palette: { bg: '#0f3d2e', bg2: '#1f6b3a', primary: '#f7c873', secondary: '#ff8c5a', accent: '#b6f542', ink: '#0b2a1f' },
     look: 'jungle',
     sound: 'soft',
+    preview: CLIP_PREVIEW,
   },
   {
     id: 'disco-drops',
@@ -127,7 +138,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     look: 'candy',
     sound: 'bubble',
     skipSlots: ['backdrop'],
-    preview: { clip: CLIP_FILE, seconds: CLIP_SECONDS },
+    preview: CLIP_PREVIEW,
   },
 
   // runner: three times of day, three gravities, three ground shapes.
@@ -147,7 +158,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     palette: { bg: '#5cc1ff', bg2: '#c98a3e', primary: '#ff8c5a', secondary: '#8a5a2b', accent: '#ffe66d', ink: '#2a1a0a' },
     look: 'desert',
     sound: 'chip',
-    preview: { clip: CLIP_FILE, seconds: CLIP_SECONDS },
+    preview: CLIP_PREVIEW,
   },
   {
     id: 'midnight-rooftops',
@@ -165,6 +176,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     palette: { bg: '#0b1020', bg2: '#2a2f4a', primary: '#43e0ff', secondary: '#4a4f6a', accent: '#ffe66d', ink: '#05070f' },
     look: 'night-city',
     sound: 'buzz',
+    preview: CLIP_PREVIEW,
   },
   {
     id: 'dusk-dino',
@@ -184,6 +196,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     look: 'jungle',
     sound: 'soft',
     skipSlots: ['coin', 'ground'],
+    preview: CLIP_PREVIEW,
   },
   {
     id: 'moon-hop',
@@ -202,6 +215,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     palette: { bg: '#0b1020', bg2: '#8d8d99', primary: '#f4f1ea', secondary: '#5e5e70', accent: '#43e0ff', ink: '#0b0b14' },
     look: 'ice',
     sound: 'bubble',
+    preview: CLIP_PREVIEW,
   },
 
   // flick: three tables, three powers, three wall densities.
@@ -223,7 +237,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     look: 'jungle',
     sound: 'soft',
     looks: { puck: 'desert' },
-    preview: { clip: CLIP_FILE, seconds: CLIP_SECONDS },
+    preview: CLIP_PREVIEW,
   },
   {
     id: 'ice-puck-panic',
@@ -243,6 +257,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     look: 'ice',
     sound: 'buzz',
     skipSlots: ['bounce'],
+    preview: CLIP_PREVIEW,
   },
   {
     id: 'sandcastle-siege',
@@ -262,6 +277,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     look: 'beach',
     sound: 'bubble',
     skipSlots: ['wall'],
+    preview: CLIP_PREVIEW,
   },
   {
     id: 'pinball-alley',
@@ -280,6 +296,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     palette: { bg: '#101418', bg2: '#2a2f3a', primary: '#c0c4cc', secondary: '#ff4fa3', accent: '#b6f542', ink: '#05070a' },
     look: 'neon',
     sound: 'chip',
+    preview: CLIP_PREVIEW,
   },
 
   // Handle mode (step 13): a stand-in for a licensed game that needs vertical input. It plays like
@@ -303,6 +320,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     look: 'night-city',
     sound: 'chip',
     handleMode: true,
+    preview: CLIP_PREVIEW,
   },
 ];
 
@@ -354,6 +372,7 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     length: 'short',
     build: '/builds/pop-parade/',
     palette: { bg: '#3b1d6e', bg2: '#ff8fb8', primary: '#ffe66d', secondary: '#43e0ff', accent: '#ff4fa3', ink: '#1a0f33' },
+    preview: CLIP_PREVIEW,
   },
 ];
 

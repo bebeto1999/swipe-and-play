@@ -39,6 +39,11 @@
   "preview": {
     "poster": "/catalog/assets/disco-drops/poster.svg",
     "clip": "/catalog/assets/disco-drops/preview.webm",
+    "clips": [
+      "/catalog/assets/disco-drops/preview.mp4",
+      "/catalog/assets/disco-drops/preview.webm"
+    ],
+    "still": "/catalog/assets/disco-drops/preview.webp",
     "seconds": 7
   }
 }

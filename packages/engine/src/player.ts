@@ -3,6 +3,7 @@ import { SoundBank, type SoundBankOptions } from './audio';
 import type { GameMessage, Mode } from './bridge';
 import { attachInput } from './input';
 import type { GameInput, Template, TemplateContext, TemplateInstance } from './template';
+import { TITLE_CARD_SECONDS } from './templates/shared';
 
 export type PlayerState = 'ready' | 'playing' | 'paused' | 'over';
 
@@ -94,6 +95,8 @@ export class Player {
   private _score = 0;
   /** True from `start()` until the first frame of that run has been drawn and announced. */
   private firstFramePending = false;
+  /** The run opens on the title card: a run the host started, not a preview's silent loop (step 22). */
+  private introOn = true;
 
   constructor(options: PlayerOptions) {
     this.canvas = options.canvas;
@@ -157,6 +160,7 @@ export class Player {
         },
       },
       sound: { play: (slot, opts) => this.playSound(slot, opts?.delay ?? 0) },
+      intro: () => this.introOn,
     };
     this.instance = options.template.create(ctx);
     this.detachInput = attachInput({ element: this.canvas, kinds: manifest.inputs, onInput: (event) => this.onInput(event) });
@@ -199,6 +203,7 @@ export class Player {
     this._score = 0;
     this.elapsed = 0;
     this.firstFramePending = true;
+    this.introOn = true;
     this.instance.start(mode);
     this.setState('playing');
     this.runLoop();
@@ -279,7 +284,9 @@ export class Player {
     if (this._state !== 'playing') return;
     this._score = score;
     if (this._mode === 'preview') {
-      // A preview loops: start again without telling the host.
+      // A preview loops: start again without telling the host, and without the title card (step 22:
+      // it showed when the preview started; on every loop it would cover the game every few seconds).
+      this.introOn = false;
       this.instance.start('preview');
       this.elapsed = 0;
       return;
@@ -288,6 +295,15 @@ export class Player {
     this.sounds.play(OVER_SOUND_SLOT, OVER_STING_DELAY);
     this.setState('over');
     this.send({ type: 'sap:over', score, seconds: Math.round(this.elapsed * 10) / 10 });
+  }
+
+  /**
+   * Every run of an engine template opens on its title card (`titleCard`) for `TITLE_CARD_SECONDS`:
+   * `sap:event intro {mode, seconds}` says so on the run's first frame (a preview's silent loop shows
+   * none). Hosts may ignore it; the clip recorder (step 22) cuts no clip there.
+   */
+  private sendIntro(): void {
+    this.send({ type: 'sap:event', name: 'intro', data: { mode: this._mode, seconds: TITLE_CARD_SECONDS } });
   }
 
   private runLoop(): void {
@@ -315,6 +331,7 @@ export class Player {
       // (`sap:mode` is a wish; this is the game on screen). Sent once per `start()`.
       this.firstFramePending = false;
       this.send({ type: 'sap:event', name: 'first-frame', data: { mode: this._mode } });
+      this.sendIntro();
     }
     if (this._state === 'playing') this.frame = this.raf(this.tick);
   };

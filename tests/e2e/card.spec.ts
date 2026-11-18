@@ -5,6 +5,7 @@ import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
+import { livePreviews } from './helpers/clips';
 
 // The full-screen game card on `/`, on a phone: the active card of the feed (feed.spec has the
 // paging) fills the viewport under the top bar with no page scroll either way, the game runs behind
@@ -81,9 +82,12 @@ async function previewing(page: Page) {
 
 // A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
 // The catalog in hand order (step 17): these proofs name cards by their place in it.
+// Step 22: every game has a clip, so a card in preview holds its frame; these proofs are about the live
+// preview (the fallback of every clip game), so every card previews live (`livePreviews`, helpers/clips.ts).
 test.beforeEach(async ({ page }) => {
   await skipWelcome(page);
   await handOrder(page);
+  await livePreviews(page);
 });
 
 test('one card fills the phone screen under the top bar: the first game behind it, Play in the thumb zone', async ({ page }) => {

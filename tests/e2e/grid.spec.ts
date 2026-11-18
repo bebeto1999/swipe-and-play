@@ -6,6 +6,7 @@ import { handOrder } from './helpers/order';
 import { skipTaste } from './helpers/taste';
 import { VARIANT_KEY } from './helpers/variant';
 import { skipWelcome } from './helpers/welcome';
+import { livePreviews } from './helpers/clips';
 
 // The swipe-versus-grid test (step 18), on a phone. `?variant=grid` puts the guest on the grid arm:
 // after the welcome, a portal-style grid of posters over the same order as the feed; a tap opens the
@@ -156,6 +157,7 @@ test('/?results=1 shows a row per arm after a short session in each; Export give
   await holdEvents(page);
   await handOrder(page);
   await skipWelcome(page);
+  await livePreviews(page); // step 22: the feed's first card previews live, as the session below expects
 
   // A session on the feed: Play on the first card.
   await page.goto('/?variant=swipe');

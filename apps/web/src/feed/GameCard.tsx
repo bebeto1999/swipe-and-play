@@ -1,6 +1,6 @@
-import { memo, useCallback, useEffect, useId, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
-import { moodLabel } from '@sap/shared';
+import { clipSources, moodLabel, type ClipSource } from '@sap/shared';
 import { absoluteGameUrl, previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import { createScoreReporter } from '../events/score';
@@ -24,9 +24,16 @@ import { ChevronIcon, FlagIcon, HeartIcon, SaveIcon, ShareIcon } from './icons';
  * a clip the live engine preview runs as before, revealed over the poster when its first frame
  * arrives (`sap:event first-frame`), so a loading or held frame never flashes its plain ink.
  * `prefers-reduced-motion` and the data-saver hint (`navigator.connection.saveData`) keep a clip
- * game still: the poster and the Play pill, no moving video. A clip that fails to load or to play
- * falls back to the poster the same way; the card never looks broken for a missing clip. How much
- * of the preview was watched goes to the perf ring as `preview-watch` (step 16 lifts it to events).
+ * game still: the poster and the Play pill, no moving video. How much of the preview was watched goes
+ * to the perf ring as `preview-watch` (step 16 lifts it to events).
+ *
+ * Step 22: every catalog game has a clip recorded from real play, in two encodings. The video offers
+ * them as `<source>` elements, MP4 (H.264) first and WebM (VP9) second (`@sap/shared` `clipSources`,
+ * minus what `canPlayType` rules out), and shows the clip's own still (its first frame) as its poster.
+ * A clip that cannot load or decode (every source failed, or a media error) falls back to the LIVE
+ * engine preview, as a game without a clip has (the board's fallback for a missing or poor clip); a
+ * play the browser refuses (`NotAllowedError`: an autoplay policy, a low-power mode) falls back to the
+ * poster, since the device declined moving video.
  *
  * Only the active card runs a game: `active={false}` mounts no GameHost (the feed stacks cards and
  * keeps one active), unless the card is `warm` (step 11): the feed's next card mounts its host held
@@ -91,6 +98,19 @@ export const PAUSED_CUE = 'Paused, swipe back to resume';
 export interface PreviewEnv {
   reducedMotion: boolean;
   saveData: boolean;
+  /**
+   * `false` turns every clip off: each card previews live, as a game without a clip does (step 22).
+   * The dev hook `window.__sapClips = 'off'` sets it (dev builds only): the e2e proofs of the live
+   * preview path, the fallback of every clip game, use it.
+   */
+  clips?: boolean;
+}
+
+declare global {
+  interface Window {
+    /** Dev hook (step 22, dev builds only): `'off'` previews every card live, as if no game had a clip. */
+    __sapClips?: string;
+  }
 }
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
@@ -104,7 +124,35 @@ export function detectPreviewEnv(win: Window = window): PreviewEnv {
     reducedMotion = false;
   }
   const connection = (win.navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return { reducedMotion, saveData: connection?.saveData === true };
+  const clipsOff = import.meta.env.DEV && win.__sapClips === 'off';
+  return { reducedMotion, saveData: connection?.saveData === true, ...(clipsOff ? { clips: false } : {}) };
+}
+
+/** Every clip URL a preview names: its encodings (`clips`, step 22), else its one `clip`. */
+export function clipUrlsOf(preview: CatalogPreview | undefined): string[] {
+  if (preview?.clips?.length) return [...preview.clips];
+  return preview?.clip ? [preview.clip] : [];
+}
+
+/** What this browser says about a clip type (`canPlayType`), or null where there is no media element to ask. */
+function mediaProbe(): ((type: string) => string) | undefined {
+  try {
+    const probe = document.createElement('video');
+    return typeof probe.canPlayType === 'function' ? (type) => probe.canPlayType(type) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The card's `<source>` list for an entry (step 22): absolute URLs, MP4 first, WebM second; a format
+ * the browser says it cannot play is left out, unless that would leave nothing.
+ */
+export function cardClipSources(entry: Pick<CatalogEntry, 'url' | 'preview'>, canPlay: ((type: string) => string) | undefined = mediaProbe()): ClipSource[] {
+  const urls = clipUrlsOf(entry.preview)
+    .map((href) => previewUrl(entry, href))
+    .filter((url): url is string => url !== undefined);
+  return clipSources(urls, canPlay);
 }
 
 /**
@@ -113,7 +161,7 @@ export function detectPreviewEnv(win: Window = window): PreviewEnv {
  * must keep still (reduced motion, data saver, or a clip that failed).
  */
 export function previewKind(preview: CatalogPreview | undefined, env: PreviewEnv): PreviewKind {
-  if (!preview?.clip) return 'live';
+  if (clipUrlsOf(preview).length === 0 || env.clips === false) return 'live';
   return env.reducedMotion || env.saveData ? 'poster' : 'clip';
 }
 
@@ -252,7 +300,9 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const [error, setError] = useState<GameHostError | null>(null);
   // The game frame has drawn (first-frame, or the fallback): it may show over the poster.
   const [revealed, setRevealed] = useState(false);
-  const [clipFailed, setClipFailed] = useState(false);
+  // A clip that failed: `load` (no source could load or decode: the live preview stands in) or
+  // `refused` (the browser declined to play it: the poster stands in).
+  const [clipFailed, setClipFailed] = useState<'load' | 'refused' | null>(null);
   const [posterFailed, setPosterFailed] = useState(false);
   // Bumped when the card leaves the screen (after the grace, if it had one): the host that ran
   // there is replaced by a fresh one (held, if the card is the next one again), never kept mid-run.
@@ -290,11 +340,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
 
   const env = usePreviewEnv(previewEnv);
   const wanted = previewKind(entry.preview, env);
-  const kind: PreviewKind = wanted === 'clip' && clipFailed ? 'poster' : wanted;
+  const kind: PreviewKind = wanted === 'clip' && clipFailed ? (clipFailed === 'refused' ? 'poster' : 'live') : wanted;
   const kindRef = useRef(kind);
   kindRef.current = kind;
   const posterUrl = posterFailed ? undefined : previewUrl(entry, entry.preview?.poster);
-  const clipUrl = previewUrl(entry, entry.preview?.clip);
+  const sources = useMemo(() => cardClipSources(entry), [entry]);
+  const stillUrl = previewUrl(entry, entry.preview?.still) ?? posterUrl;
 
   /** The card as it was before any run: preview, the Play pill, a fresh host. */
   const reset = () => {
@@ -350,7 +401,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const hostPaused = paused || exited || inGrace;
   // The clip plays while the card is active and the game has not taken over (its first play frame hides it).
   const clipOn = kind === 'clip' && active && phase !== 'error' && !(mode === 'play' && revealed);
-  const clipMounted = kind === 'clip' && (active || warm) && clipUrl !== undefined;
+  const clipMounted = kind === 'clip' && (active || warm) && sources.length > 0;
 
   /** The clip's length for the watch ratio: the file's own when known, else what the catalog says. */
   const clipSeconds = () => {
@@ -447,9 +498,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
       const attempt = el.play();
       if (attempt && typeof attempt.catch === 'function') {
         attempt.catch((reason: unknown) => {
-          // A pause that interrupted the play is not a failure; a refusal or an unplayable file is.
-          if ((reason as { name?: unknown } | null)?.name === 'AbortError') return;
-          setClipFailed(true);
+          // A pause that interrupted the play is not a failure. A refusal (`NotAllowedError`: an autoplay
+          // policy, a low-power mode) keeps the card still; anything else (no playable source) is a clip
+          // that cannot load. The first failure stands.
+          const name = (reason as { name?: unknown } | null)?.name;
+          if (name === 'AbortError') return;
+          setClipFailed((failed) => failed ?? (name === 'NotAllowedError' ? 'refused' : 'load'));
         });
       }
       return;
@@ -657,7 +711,31 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
         ) : null}
         {clipMounted ? (
           // Muted, looping, inline and metadata-only until it plays: the card's moving background, never a player.
-          <video ref={clip} className="card__clip" src={clipUrl} poster={posterUrl} muted loop playsInline preload="metadata" disablePictureInPicture disableRemotePlayback aria-hidden="true" tabIndex={-1} hidden={!clipOn} data-testid="clip" onError={() => setClipFailed(true)} />
+          // Its sources in the card's order (MP4 first): the browser plays the first it can; when the last
+          // one fails too, the live preview takes over. React passes a source's `error` on to the video's
+          // handler, so the video's own counts only when it is the video's (a media error).
+          <video
+            ref={clip}
+            className="card__clip"
+            poster={stillUrl}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            disablePictureInPicture
+            disableRemotePlayback
+            aria-hidden="true"
+            tabIndex={-1}
+            hidden={!clipOn}
+            data-testid="clip"
+            onError={(event) => {
+              if (event.target === event.currentTarget) setClipFailed((failed) => failed ?? 'load');
+            }}
+          >
+            {sources.map((source, i) => (
+              <source key={source.src} src={source.src} type={source.type} onError={i === sources.length - 1 ? () => setClipFailed((failed) => failed ?? 'load') : undefined} />
+            ))}
+          </video>
         ) : null}
         {phase === 'loading' && !posterUrl && kind !== 'clip' ? (
           <div className="card__cover" aria-hidden="true">

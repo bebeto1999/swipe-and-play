@@ -5,6 +5,7 @@ import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
+import { livePreviews } from './helpers/clips';
 
 // Fast load with a preloaded next game (step 11), on a phone: while the first card's game runs,
 // the second card's frame is already loaded and ready (told nothing, never ticking); a swipe up
@@ -103,9 +104,12 @@ async function firstCardWithWarmNext(page: Page) {
 
 // A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
 // The catalog in hand order (step 17): these proofs name cards by their place in it.
+// Step 22: every game has a clip, so a card in preview holds its frame; these proofs are about the live
+// preview (the fallback of every clip game), so every card previews live (`livePreviews`, helpers/clips.ts).
 test.beforeEach(async ({ page }) => {
   await skipWelcome(page);
   await handOrder(page);
+  await livePreviews(page);
 });
 
 test('while the first game runs, the next card is warm: its frame is loaded and ready, told nothing, never ticking; one game runs', async ({ page }) => {

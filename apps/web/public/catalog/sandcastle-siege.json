@@ -46,6 +46,13 @@
     }
   ],
   "preview": {
-    "poster": "/catalog/assets/sandcastle-siege/poster.svg"
+    "poster": "/catalog/assets/sandcastle-siege/poster.svg",
+    "clip": "/catalog/assets/sandcastle-siege/preview.webm",
+    "clips": [
+      "/catalog/assets/sandcastle-siege/preview.mp4",
+      "/catalog/assets/sandcastle-siege/preview.webm"
+    ],
+    "still": "/catalog/assets/sandcastle-siege/preview.webp",
+    "seconds": 7
   }
 }

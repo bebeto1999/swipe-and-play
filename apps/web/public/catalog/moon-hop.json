@@ -45,6 +45,13 @@
     }
   ],
   "preview": {
-    "poster": "/catalog/assets/moon-hop/poster.svg"
+    "poster": "/catalog/assets/moon-hop/poster.svg",
+    "clip": "/catalog/assets/moon-hop/preview.webm",
+    "clips": [
+      "/catalog/assets/moon-hop/preview.mp4",
+      "/catalog/assets/moon-hop/preview.webm"
+    ],
+    "still": "/catalog/assets/moon-hop/preview.webp",
+    "seconds": 7
   }
 }

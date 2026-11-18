@@ -32,19 +32,50 @@ export const isClipUrl = (url: string): boolean => (CLIP_EXTENSIONS as ReadonlyA
  * to the game JSON like `assets`. Every field is optional: without a clip the feed plays the live
  * engine preview; the poster covers the first paint either way.
  */
-export const GamePreviewSchema = z.strictObject({
-  /** A short muted gameplay clip, `.mp4` or `.webm`, looped as the card's background. */
-  clip: z
-    .string()
-    .min(1)
-    .refine(isClipUrl, { message: `a clip is a ${CLIP_EXTENSIONS.map((e) => `.${e}`).join(' or ')} file` })
-    .optional(),
-  /** A still of the game shown from the first paint, under the clip or the live preview. */
-  poster: z.string().min(1).optional(),
-  /** The clip's length; the watch ratio divides by it (`PREVIEW_SECONDS.default` when a clip names none). */
-  seconds: z.number().min(PREVIEW_SECONDS.min).max(PREVIEW_SECONDS.max).optional(),
-});
+const ClipUrlSchema = z
+  .string()
+  .min(1)
+  .refine(isClipUrl, { message: `a clip is a ${CLIP_EXTENSIONS.map((e) => `.${e}`).join(' or ')} file` });
+
+export const GamePreviewSchema = z
+  .strictObject({
+    /** A short muted gameplay clip, `.mp4` or `.webm`, looped as the card's background (step 22: the WebM, every reader of step 12 knows it). */
+    clip: ClipUrlSchema.optional(),
+    /**
+     * Every encoding of the clip (step 22): at most one per extension, `clip` among them. The card
+     * offers them as `<source>` elements, MP4 first (`@sap/shared` `CLIP_FORMATS`); a reader that
+     * knows only `clip` keeps working.
+     */
+    clips: z.array(ClipUrlSchema).min(1).max(CLIP_EXTENSIONS.length).optional(),
+    /** A still of the game shown from the first paint, under the clip or the live preview. */
+    poster: z.string().min(1).optional(),
+    /**
+     * The clip's first frame as a picture (step 22, recorded with the clip): the video's own poster,
+     * so the clip starts on the picture it was showing. `poster` stays the card's first paint.
+     */
+    still: z.string().min(1).optional(),
+    /** The clip's length; the watch ratio divides by it (`PREVIEW_SECONDS.default` when a clip names none). */
+    seconds: z.number().min(PREVIEW_SECONDS.min).max(PREVIEW_SECONDS.max).optional(),
+  })
+  .superRefine((preview, ctx) => {
+    // An empty list already fails its own `min`.
+    if (!preview.clips?.length) return;
+    const seen = new Set<string>();
+    preview.clips.forEach((url, i) => {
+      const ext = clipExtension(url) ?? '';
+      if (seen.has(ext)) ctx.addIssue({ code: 'custom', path: ['clips', i], message: `a second .${ext} encoding: one file per format` });
+      seen.add(ext);
+    });
+    if (!preview.clip) ctx.addIssue({ code: 'custom', path: ['clip'], message: 'a preview with `clips` names one of them as `clip` too' });
+    else if (!preview.clips.includes(preview.clip)) ctx.addIssue({ code: 'custom', path: ['clip'], message: 'is not one of `clips`' });
+  });
 export type GamePreview = z.infer<typeof GamePreviewSchema>;
+
+/** Every clip URL a preview names: its `clips`, else its one `clip`, else none. */
+export function previewClips(preview: GamePreview | undefined): string[] {
+  if (preview?.clips) return [...preview.clips];
+  return preview?.clip ? [preview.clip] : [];
+}
 
 /** A game JSON: one template plus the values that make this game. Every loader shares this shape. */
 export const GameSchema = z.strictObject({

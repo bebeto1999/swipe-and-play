@@ -1,6 +1,7 @@
 import { LIBRARY_DIR, builtLibrary, checkLibrary, writeLibrary } from '@sap/assets';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clipSummary } from './clips/manifest';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { buildCatalog, checkCatalog, writeCatalog } from './form';
 
@@ -10,7 +11,8 @@ import { buildCatalog, checkCatalog, writeCatalog } from './form';
 // assets live in the built-in library (step 19, apps/web/public/library, `@sap/assets`): both modes
 // cover it first, so the catalog never points at a file that is not there. Third-party builds (step 21)
 // are listed in CATALOG_DEFINITIONS beside the engine games and counted under their key, html5. The preview clips are
-// recorded by `npm run catalog:clips` (scripts/record-clips.mjs), not here.
+// recorded by `npm run catalog:clips` (src/clips-cli.ts, step 22), not here; --check also checks them against
+// clips.json (every game's clip present, within the budget, the files the manifest describes).
 export const CATALOG_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'web', 'public', 'catalog');
 
 const check = process.argv.includes('--check') || process.env.CATALOG_CHECK === '1';
@@ -24,7 +26,11 @@ const library = builtLibrary();
 for (const warning of built.warnings) console.warn(`length: ${warning}`);
 if (check) {
   const problems = [...checkLibrary(LIBRARY_DIR, library), ...checkCatalog(CATALOG_DIR, built)];
-  if (problems.length === 0) console.log(`catalog up to date: ${built.index.games.length} games (${summary}), ${built.files.length} files`);
+  if (problems.length === 0) {
+    console.log(`catalog up to date: ${built.index.games.length} games (${summary}), ${built.files.length} files`);
+    // Step 22: every game's clip is there, within the budget, the files clips.json describes.
+    console.log(clipSummary(CATALOG_DIR, built.entries));
+  }
   else {
     console.error(`catalog out of date (${problems.length}):\n${problems.join('\n')}\nrun: npm run catalog`);
     process.exitCode = 1;

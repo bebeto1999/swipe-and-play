@@ -25,12 +25,16 @@ export const EVENTS_PARAM = 'events';
 export const RESULTS_PARAM = 'results';
 /** `/?library=1`: the gallery of the built-in asset library (dev builds only, step 19). */
 export const LIBRARY_PARAM = 'library';
+/** `/?record=<catalog id>`: the clip recorder's host page, one game framed as the feed frames it and nothing else (dev builds only, step 22). */
+export const RECORD_PARAM = 'record';
 
 // The events page exists in dev builds only: in production `import.meta.env.DEV` is false, the branch
 // is dropped and the page's module (and its stylesheet) never reach the bundle.
 const EventsPage = import.meta.env.DEV ? lazy(() => import('./events/EventsPage').then((module) => ({ default: module.EventsPage }))) : null;
 // The library gallery likewise: dev builds only, dropped from production with its stylesheet.
 const LibraryPage = import.meta.env.DEV ? lazy(() => import('./library/LibraryPage').then((module) => ({ default: module.LibraryPage }))) : null;
+// The clip recorder's host page (step 22, `/?record=<id>`): dev builds only, like the two above.
+const RecordPage = import.meta.env.DEV ? lazy(() => import('./record/RecordPage').then((module) => ({ default: module.RecordPage }))) : null;
 // The results page is its own chunk (and stylesheet), loaded only on `/?results=1`.
 const ResultsPage = lazy(() => import('./abtest/ResultsPage').then((module) => ({ default: module.ResultsPage })));
 
@@ -68,9 +72,10 @@ export function App({ events: eventsProp }: AppProps = {}) {
   const eventsPage = EventsPage !== null && query.get(EVENTS_PARAM) === '1';
   const libraryPage = !eventsPage && LibraryPage !== null && query.get(LIBRARY_PARAM) === '1';
   const resultsPage = !eventsPage && !libraryPage && query.get(RESULTS_PARAM) === '1';
-  const hostDemo = !eventsPage && !libraryPage && !resultsPage && query.has('host');
+  const recordPage = !eventsPage && !libraryPage && !resultsPage && RecordPage !== null && query.has(RECORD_PARAM);
+  const hostDemo = !eventsPage && !libraryPage && !resultsPage && !recordPage && query.has('host');
   // The tool routes: no welcome, no home, no app open.
-  const devRoute = hostDemo || eventsPage || libraryPage || resultsPage;
+  const devRoute = hostDemo || eventsPage || libraryPage || resultsPage || recordPage;
   const debug = query.get('debug') === '1';
   // The welcome: asked for, or a visitor who has not chosen to play yet, unless the URL asks for the
   // mood-and-session screen (step 20: `?taste=1` wins over that default; `?welcome=1` wins over it).
@@ -237,6 +242,15 @@ export function App({ events: eventsProp }: AppProps = {}) {
   else if (tasteOpen) stage = <Taste initial={answer} onDone={finishTaste} onChange={warmTaste} events={events} />;
   else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} />;
   else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} />;
+
+  // The recorder's page has no shell: every pixel in the viewport is the game's.
+  if (recordPage && RecordPage) {
+    return (
+      <Suspense fallback={null}>
+        <RecordPage id={query.get(RECORD_PARAM) ?? ''} />
+      </Suspense>
+    );
+  }
 
   return (
     <div className={shellClass} data-testid="shell" data-arm={variant?.arm}>

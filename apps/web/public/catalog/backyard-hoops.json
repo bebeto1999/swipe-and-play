@@ -47,6 +47,11 @@
   "preview": {
     "poster": "/catalog/assets/backyard-hoops/poster.svg",
     "clip": "/catalog/assets/backyard-hoops/preview.webm",
+    "clips": [
+      "/catalog/assets/backyard-hoops/preview.mp4",
+      "/catalog/assets/backyard-hoops/preview.webm"
+    ],
+    "still": "/catalog/assets/backyard-hoops/preview.webp",
     "seconds": 7
   }
 }

@@ -47,6 +47,13 @@
     }
   ],
   "preview": {
-    "poster": "/catalog/assets/bouncy-bongo/poster.svg"
+    "poster": "/catalog/assets/bouncy-bongo/poster.svg",
+    "clip": "/catalog/assets/bouncy-bongo/preview.webm",
+    "clips": [
+      "/catalog/assets/bouncy-bongo/preview.mp4",
+      "/catalog/assets/bouncy-bongo/preview.webm"
+    ],
+    "still": "/catalog/assets/bouncy-bongo/preview.webp",
+    "seconds": 7
   }
 }

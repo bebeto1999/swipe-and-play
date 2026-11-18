@@ -41,6 +41,13 @@ export interface TemplateContext {
   sound?: {
     play(slot: string, options?: { delay?: number }): void;
   };
+  /**
+   * Whether this run opens on the title card (step 22): true for a run the host started, false for a
+   * preview's silent loop (the Player restarts a finished preview by itself; its title card showed
+   * once, and a looping card would cover the gameplay every few seconds). Optional for hand-made
+   * contexts: absent means true.
+   */
+  intro?(): boolean;
 }
 
 export interface TemplateInstance {

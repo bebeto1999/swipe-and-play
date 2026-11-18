@@ -113,3 +113,28 @@ test('a catalog game previews itself from the feed origin without ending', async
   const seen = await page.evaluate(() => window.__sap);
   expect(seen.filter((m) => m.type === 'sap:over' || m.type === 'sap:score')).toHaveLength(0);
 });
+
+test('every catalog game has a clip recorded from real play, within budget, served with its type: MP4 and WebM, and its still (step 22)', async ({ request }) => {
+  type ClipFile = { type: string; url: string; bytes: number };
+  type Clip = { id: string; files: ClipFile[]; still: ClipFile; seconds: number; window: { from: number; to: number }; liveliness: number; from: string };
+  const response = await request.get(`${WEB_ORIGIN}/catalog/clips.json`);
+  expect(response.ok()).toBe(true);
+  const manifest = (await response.json()) as { version: number; budgetBytes: number; clips: Clip[] };
+  expect(manifest.budgetBytes).toBe(600 * 1024);
+  expect(manifest.clips.map((c) => c.id), 'one clip per game, in hand order').toEqual(index.games.map((g) => g.id));
+  for (const clip of manifest.clips) {
+    expect(clip.from, `${clip.id} comes from real play`).toBe('real-play');
+    expect(clip.window.from, `${clip.id}: never before the first drawn frame`).toBeGreaterThanOrEqual(0);
+    expect(clip.window.to - clip.window.from).toBeCloseTo(clip.seconds, 1);
+    expect(clip.files.map((f) => f.type)).toEqual(['video/mp4; codecs="avc1.4D401F"', 'video/webm; codecs="vp9"']);
+    for (const file of [...clip.files, clip.still]) {
+      const served = await request.get(`${WEB_ORIGIN}${file.url}`);
+      expect(served.ok(), file.url).toBe(true);
+      expect(served.headers()['content-type'], file.url).toContain(file.type.split(';')[0]!);
+      const body = await served.body();
+      expect(body.length, `${file.url}: the bytes clips.json says`).toBe(file.bytes);
+      expect(body.length, `${file.url} within the budget`).toBeLessThanOrEqual(manifest.budgetBytes);
+    }
+    test.info().annotations.push({ type: `clip-${clip.id}`, description: `${clip.files.map((f) => `${f.url.split('.').pop()} ${Math.round(f.bytes / 1024)} KB`).join(', ')}; window ${clip.window.from}-${clip.window.to} s; liveliness ${clip.liveliness}` });
+  }
+});

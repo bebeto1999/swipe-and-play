@@ -48,6 +48,13 @@
     }
   ],
   "preview": {
-    "poster": "/catalog/assets/pinball-alley/poster.svg"
+    "poster": "/catalog/assets/pinball-alley/poster.svg",
+    "clip": "/catalog/assets/pinball-alley/preview.webm",
+    "clips": [
+      "/catalog/assets/pinball-alley/preview.mp4",
+      "/catalog/assets/pinball-alley/preview.webm"
+    ],
+    "still": "/catalog/assets/pinball-alley/preview.webp",
+    "seconds": 7
   }
 }

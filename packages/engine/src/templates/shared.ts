@@ -226,10 +226,19 @@ export function hud(ctx: TemplateContext, state: HudState): void {
   }
 }
 
-/** The game's title in the first seconds of a round (and the mode, so a preview reads as one). */
+/**
+ * How long a run opens on the title card (step 22): the Player announces it as `sap:event intro`
+ * so a host (the clip recorder) knows those seconds are not gameplay.
+ */
+export const TITLE_CARD_SECONDS = 2.6;
+
+/**
+ * The game's title in the first seconds of a round (and the mode, so a preview reads as one). Not on a
+ * preview's silent loop (`ctx.intro()` false, step 22): the title showed when the preview started.
+ */
 export function titleCard(ctx: TemplateContext, title: string, t: number, preview: boolean): void {
-  const until = 2.6;
-  if (t > until) return;
+  const until = TITLE_CARD_SECONDS;
+  if (t > until || ctx.intro?.() === false) return;
   const { w, h } = ctx.size();
   const u = scale(ctx);
   const alpha = clamp((until - t) / 0.6, 0, 1);

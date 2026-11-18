@@ -5,8 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameMessage } from './bridge';
 import { resolveGame } from './loader';
 import { getTemplate } from './templates/index';
+import { TITLE_CARD_SECONDS, titleCard } from './templates/shared';
 import { Player, type PlayerOptions } from './player';
-import type { GameInput, Template } from './template';
+import type { GameInput, Template, TemplateContext } from './template';
 
 /** A frame clock the test advances by hand. */
 function clock() {
@@ -138,6 +139,53 @@ describe('Player', () => {
     c.frames(1);
     expect(firstFrames().at(-1)).toEqual({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } });
     expect(firstFrames()).toHaveLength(2);
+  });
+
+  it('opens every run on the title card and says so (step 22); a preview’s silent loop shows none', () => {
+    let over: ((score: number) => void) | null = null;
+    let intro: (() => boolean) | undefined;
+    const fake: Template = {
+      id: 'runner',
+      create: (ctx) => {
+        over = (score) => ctx.emit.over(score);
+        intro = () => ctx.intro?.() ?? true;
+        return { start: () => undefined, tick: () => undefined };
+      },
+    };
+    const { player, sent, c } = setup('runner', fake);
+    const intros = () => sent.filter((m) => m.type === 'sap:event' && m.name === 'intro');
+    player.start('preview');
+    expect(intro?.()).toBe(true);
+    expect(intros(), 'not before a frame is drawn').toEqual([]);
+    c.frames(1);
+    expect(intros()).toEqual([{ type: 'sap:event', name: 'intro', data: { mode: 'preview', seconds: TITLE_CARD_SECONDS } }]);
+    c.frames(3);
+    over!(4);
+    expect(intro?.(), 'the loop draws no title card').toBe(false);
+    c.frames(3);
+    expect(intros(), 'and announces none').toHaveLength(1);
+    expect(sent.filter((m) => m.type === 'sap:event' && m.name === 'first-frame'), 'a loop is not a new run').toHaveLength(1);
+    expect(sent.some((m) => m.type === 'sap:over')).toBe(false);
+    player.start('play');
+    expect(intro?.(), 'a run the host starts opens on it again').toBe(true);
+    c.frames(1);
+    expect(intros().at(-1)).toEqual({ type: 'sap:event', name: 'intro', data: { mode: 'play', seconds: TITLE_CARD_SECONDS } });
+    expect(intros()).toHaveLength(2);
+  });
+
+  it('draws the title card only while the run’s intro is on', () => {
+    const fills: string[] = [];
+    const g = { save() {}, restore() {}, fillText: (value: string) => fills.push(value), beginPath() {}, moveTo() {}, lineTo() {}, arcTo() {}, closePath() {}, fill() {}, rect() {}, roundRect() {}, measureText: () => ({ width: 10 }) } as unknown as CanvasRenderingContext2D;
+    const ctx = (on: boolean | undefined) => ({ g, size: () => ({ w: 400, h: 800 }), ...(on === undefined ? {} : { intro: () => on }) }) as unknown as TemplateContext;
+    titleCard(ctx(undefined), 'Moon Hop', 1, true);
+    expect(fills, 'a hand-made context without intro()').toContain('Moon Hop');
+    fills.length = 0;
+    titleCard(ctx(true), 'Moon Hop', 1, true);
+    expect(fills).toContain('Moon Hop');
+    fills.length = 0;
+    titleCard(ctx(false), 'Moon Hop', 1, true);
+    titleCard(ctx(true), 'Moon Hop', TITLE_CARD_SECONDS + 0.1, true);
+    expect(fills).toEqual([]);
   });
 
   it('caps a long frame so a background tab does not teleport the game', () => {

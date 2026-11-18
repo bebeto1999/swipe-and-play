@@ -46,6 +46,13 @@
     }
   ],
   "preview": {
-    "poster": "/catalog/assets/ice-puck-panic/poster.svg"
+    "poster": "/catalog/assets/ice-puck-panic/poster.svg",
+    "clip": "/catalog/assets/ice-puck-panic/preview.webm",
+    "clips": [
+      "/catalog/assets/ice-puck-panic/preview.mp4",
+      "/catalog/assets/ice-puck-panic/preview.webm"
+    ],
+    "still": "/catalog/assets/ice-puck-panic/preview.webp",
+    "seconds": 7
   }
 }

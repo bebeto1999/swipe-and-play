@@ -1,10 +1,11 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MOODS, THIRD_PARTY_TEMPLATE, isThirdPartySource } from '@sap/shared';
-import { MANIFESTS, categoryOf, checkLength, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateEntry, validateGame, type Game, type Library, type ThirdPartyGame } from '@sap/templates';
+import { CLIP_BUDGET_BYTES, CLIP_FPS, MOODS, THIRD_PARTY_TEMPLATE, isThirdPartySource } from '@sap/shared';
+import { CLIP_MANIFEST_FILE, CLIP_STILL_BUDGET_BYTES, MANIFESTS, categoryOf, checkLength, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateClipManifest, validateEntry, validateGame, type ClipManifest, type Game, type Library, type ThirdPartyGame } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_DEFINITIONS } from './definitions';
+import { clipProblems, sha256 } from './clips/manifest';
 import { INDEX_FILE, buildCatalog, checkCatalog, type CatalogIndex } from './form';
 
 // The catalog as committed under apps/web/public/catalog: what the feed and the player serve.
@@ -12,7 +13,8 @@ const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'app
 // The built-in asset library (step 19) beside it: the games' assets live there.
 const LIBRARY = join(DIR, '..', 'library');
 
-const gameFiles = () => readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== INDEX_FILE);
+// The game JSON files: every JSON but the index and (step 22) the clip manifest.
+const gameFiles = () => readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== INDEX_FILE && f !== CLIP_MANIFEST_FILE);
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
 /** A third-party build on disk (step 21): its `source` is submitted or licensed. */
 const isBuild = (game: { source: string }) => isThirdPartySource(game.source);
@@ -90,34 +92,53 @@ describe('the catalog on disk', () => {
         expect(existsSync(path), `${file} ${slot} -> ${url}`).toBe(true);
         expect(statSync(path).size).toBe(entry?.bytes);
       }
-      // No stand-ins left under the catalog: a game's folder holds its poster and, for some, a clip.
-      for (const name of readdirSync(join(DIR, 'assets', game.id))) expect(['poster.svg', 'preview.webm'], `${game.id}/${name}`).toContain(name);
+      // No stand-ins left under the catalog: a game's folder holds its poster and (step 22) its clip and still.
+      expect(readdirSync(join(DIR, 'assets', game.id)).sort(), game.id).toEqual(['poster.svg', 'preview.mp4', 'preview.webm', 'preview.webp']);
     }
   });
 
-  it('has a file on disk for its poster and clip', () => {
-    let clips = 0;
+  it('has a file on disk for its poster, its clip in both encodings and its still (step 22: every game)', () => {
     for (const file of gameFiles()) {
       const game = readJson<Game>(join(DIR, file));
-      const urls: Array<[string, string]> = [];
       expect(game.preview?.poster, `${file} has a poster`).toBeDefined();
-      if (game.preview?.poster) urls.push(['preview.poster', game.preview.poster]);
-      if (game.preview?.clip) {
-        urls.push(['preview.clip', game.preview.clip]);
-        clips += 1;
-        expect(game.preview.clip).toMatch(/\.(webm|mp4)$/);
-        expect(game.preview.seconds).toBeGreaterThanOrEqual(5);
-        // The card's background: short, muted, small (the board's one small file per game behind the CDN).
-        expect(statSync(join(DIR, game.preview.clip.slice('/catalog/'.length))).size).toBeLessThan(1024 * 1024);
-      }
-      for (const [slot, url] of urls) {
+      expect(game.preview?.clips, `${file} has its clip, MP4 then WebM`).toEqual([expect.stringMatching(/\.mp4$/), expect.stringMatching(/\.webm$/)]);
+      expect(game.preview?.clips).toContain(game.preview?.clip);
+      expect(game.preview?.still).toMatch(/\.webp$/);
+      expect(game.preview?.seconds).toBeGreaterThanOrEqual(6);
+      expect(game.preview?.seconds).toBeLessThanOrEqual(8);
+      const urls: Array<[string, string, number]> = [
+        ['preview.poster', game.preview!.poster!, Infinity],
+        ...game.preview!.clips!.map((url): [string, string, number] => ['preview.clips', url, CLIP_BUDGET_BYTES]),
+        ['preview.still', game.preview!.still!, CLIP_STILL_BUDGET_BYTES],
+      ];
+      for (const [slot, url, budget] of urls) {
         expect(url.startsWith('/catalog/'), `${file} ${slot}`).toBe(true);
         const path = join(DIR, url.slice('/catalog/'.length));
         expect(existsSync(path), `${file} ${slot} -> ${url}`).toBe(true);
         expect(readFileSync(path).length).toBeGreaterThan(40);
+        // The card's background: short, muted, small (the board's one small file per game behind the CDN).
+        expect(statSync(path).size, `${url} within its budget`).toBeLessThanOrEqual(budget);
       }
     }
-    expect(clips, 'two or three games carry a recorded clip').toBeGreaterThanOrEqual(2);
+  });
+
+  it('lists every game in clips.json, recorded from real play, each file within the budget and the one it describes (step 22)', () => {
+    const json = readJson<ClipManifest>(join(DIR, CLIP_MANIFEST_FILE));
+    const ids = readJson<CatalogIndex>(join(DIR, INDEX_FILE)).games.map((g) => g.id);
+    const checked = validateClipManifest(json, { ids, fps: CLIP_FPS });
+    expect(checked.ok, checked.ok ? '' : describeIssues(checked.issues)).toBe(true);
+    expect(json.clips.map((c) => c.id), 'one entry per game, in hand order').toEqual(ids);
+    for (const clip of json.clips) {
+      expect(clip.from).toBe('real-play');
+      expect(clip.window.from, `${clip.id}: the window starts at or after the first drawn frame`).toBeGreaterThanOrEqual(0);
+      expect(clip.take.firstFrame, `${clip.id} said first-frame: the take started on the game, not a menu or a load`).toBe(true);
+      for (const file of [...clip.files, clip.still]) {
+        const content = readFileSync(join(DIR, file.url.slice('/catalog/'.length)));
+        expect(content.length, file.url).toBe(file.bytes);
+        expect(sha256(content), file.url).toBe(file.sha256);
+      }
+    }
+    expect(clipProblems(DIR, buildCatalog(CATALOG_DEFINITIONS).entries)).toEqual([]);
   });
 
   it('is exactly what the definitions build (run `npm run catalog` after editing definitions.ts)', () => {

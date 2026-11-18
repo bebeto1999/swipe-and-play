@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { builtLibrary, imageFor } from '@sap/assets';
-import { THIRD_PARTY_TEMPLATE, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
-import { categoryOf, checkLength, describeIssues, findLibraryEntry, getManifest, validateEntry, validateGame, type Game, type GameEntry, type GamePreview, type Library, type ThirdPartyGame } from '@sap/templates';
+import { CLIP_FORMATS, THIRD_PARTY_TEMPLATE, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
+import { CLIP_MANIFEST_FILE, categoryOf, checkLength, describeIssues, findLibraryEntry, getManifest, previewClips, validateEntry, validateGame, type Game, type GameEntry, type GamePreview, type Library, type ThirdPartyGame } from '@sap/templates';
 import { buildPosterFor, posterFor } from './assets';
+import { clipProblems } from './clips/manifest';
 import { isExternalDefinition, type CatalogDefinition, type ExternalDefinition, type GameDefinition } from './definitions';
 
 /**
@@ -15,9 +16,12 @@ import { isExternalDefinition, type CatalogDefinition, type ExternalDefinition, 
  * longer name, so a rerun converges; `checkCatalog` says how the disk differs from the build.
  *
  * Recorded files (step 12): a preview clip is made by `npm run catalog:clips` (Playwright records
- * the play page), not by the form, and a video never encodes to the same bytes twice. The build
- * names such files in `recorded`; the write leaves them alone, the stray scan keeps them and the
- * check asks only that they exist and are not empty.
+ * the game's preview through the feed's own host), not by the form, and a video never encodes to the
+ * same bytes twice. The build names such files in `recorded`; the write leaves them alone, the stray
+ * scan keeps them and the check asks only that they exist and are not empty. Step 22: a clip is
+ * named with its other encoding and its still (`clipFiles`), and the clip manifest `clips.json` the
+ * recorder writes beside them is a recorded file too; the check reads it (`clips/manifest.ts`):
+ * every game with a clip has its entry, each file within the budget and the one the entry describes.
  *
  * Third-party builds (step 21, `ExternalDefinition`): an entry JSON validated by `validateEntry`, a
  * stand-in poster and an index line with `source`, `template: "html5"` and `build`; no assets.
@@ -98,6 +102,27 @@ export class CatalogFormError extends Error {
 
 /** Where a game's poster and clip live, under its own asset folder. */
 export const POSTER_FILE = 'poster.svg';
+/** A clip's still (step 22): its first frame as a WebP picture, named from the clip's stem. */
+export const STILL_EXTENSION = 'webp';
+
+/**
+ * The preview files a clip name stands for (step 22): the clip as named (`clip`), every encoding of
+ * it from its stem in `CLIP_FORMATS` order, MP4 first (`clips`), and its still; all recorded by
+ * `npm run catalog:clips`, none written by the form. URLs are root-relative like the poster's.
+ */
+export function clipFiles(id: string, clip: string): { preview: Pick<GamePreview, 'clip' | 'clips' | 'still'>; recorded: string[] } {
+  if (/[/\\]/.test(clip)) throw new CatalogFormError(`a clip is a file name under assets/${id}/, not a path: "${clip}"`, id);
+  const dot = clip.lastIndexOf('.');
+  const stem = dot > 0 ? clip.slice(0, dot) : clip;
+  const encodings = CLIP_FORMATS.map((format) => `${stem}.${format.ext}`);
+  const still = `${stem}.${STILL_EXTENSION}`;
+  const url = (file: string) => posix.join(CATALOG_URL_BASE, 'assets', id, file);
+  const files = encodings.includes(clip) ? encodings : [clip];
+  return {
+    preview: { clip: url(clip), clips: files.map(url), still: url(still) },
+    recorded: [...files, still].map((file) => posix.join('assets', id, file)),
+  };
+}
 
 /** The look a definition gives one slot: its own override, else the game's picture or sound look. */
 export function lookFor(def: GameDefinition, slot: { id: string; kind: 'image' | 'sound' }): string {
@@ -129,12 +154,11 @@ export function buildGame(def: GameDefinition, library: Library = builtLibrary()
   const poster = posterFor(def.template, def.palette, seedOf(`${def.id}/poster`), undefined, sprites);
   if (poster === null) throw new CatalogFormError(`no poster generator for template "${def.template}"`, def.id);
   files.push({ path: posterPath, content: poster });
-  const preview: GamePreview = { poster: posix.join(CATALOG_URL_BASE, posterPath) };
+  let preview: GamePreview = { poster: posix.join(CATALOG_URL_BASE, posterPath) };
   if (def.preview?.clip) {
-    if (/[/\\]/.test(def.preview.clip)) throw new CatalogFormError(`a clip is a file name under assets/${def.id}/, not a path: "${def.preview.clip}"`, def.id);
-    const clipPath = posix.join('assets', def.id, def.preview.clip);
-    recorded.push(clipPath);
-    preview.clip = posix.join(CATALOG_URL_BASE, clipPath);
+    const clip = clipFiles(def.id, def.preview.clip);
+    recorded.push(...clip.recorded);
+    preview = { ...preview, ...clip.preview };
     if (def.preview.seconds !== undefined) preview.seconds = def.preview.seconds;
   }
   const game: Game = {
@@ -173,12 +197,11 @@ export function buildExternal(def: ExternalDefinition): { entry: ThirdPartyGame;
   const recorded: string[] = [];
   const posterPath = posix.join('assets', def.id, POSTER_FILE);
   files.push({ path: posterPath, content: buildPosterFor(def.palette, seedOf(`${def.id}/poster`)) });
-  const preview: GamePreview = { poster: posix.join(CATALOG_URL_BASE, posterPath) };
+  let preview: GamePreview = { poster: posix.join(CATALOG_URL_BASE, posterPath) };
   if (def.preview?.clip) {
-    if (/[/\\]/.test(def.preview.clip)) throw new CatalogFormError(`a clip is a file name under assets/${def.id}/, not a path: "${def.preview.clip}"`, def.id);
-    const clipPath = posix.join('assets', def.id, def.preview.clip);
-    recorded.push(clipPath);
-    preview.clip = posix.join(CATALOG_URL_BASE, clipPath);
+    const clip = clipFiles(def.id, def.preview.clip);
+    recorded.push(...clip.recorded);
+    preview = { ...preview, ...clip.preview };
     if (def.preview.seconds !== undefined) preview.seconds = def.preview.seconds;
   }
   const entry: ThirdPartyGame = {
@@ -274,6 +297,8 @@ export function buildCatalog(definitions: ReadonlyArray<CatalogDefinition>): Bui
     ),
   };
   files.push({ path: INDEX_FILE, content: json(index) });
+  // The clip manifest (step 22), written by the recorder beside the clips.
+  if (entries.some((e) => previewClips(e.preview).length > 0)) recorded.push(CLIP_MANIFEST_FILE);
   return { games, external, entries, index, files, recorded, warnings };
 }
 
@@ -365,6 +390,7 @@ export function checkCatalog(dir: string, built: BuiltCatalog): string[] {
     else if (!readFileSync(target).equals(toBytes(file.content))) problems.push(`differs: ${file.path}`);
   }
   for (const path of missingRecorded(dir, built)) problems.push(`missing: ${path} (recorded by npm run catalog:clips)`);
+  problems.push(...clipProblems(dir, built.entries));
   for (const stray of strayFiles(dir, built)) problems.push(`stray: ${stray}`);
   return problems;
 }

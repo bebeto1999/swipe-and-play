@@ -43,7 +43,14 @@
     }
   ],
   "preview": {
-    "poster": "/catalog/assets/rope-drop/poster.svg"
+    "poster": "/catalog/assets/rope-drop/poster.svg",
+    "clip": "/catalog/assets/rope-drop/preview.webm",
+    "clips": [
+      "/catalog/assets/rope-drop/preview.mp4",
+      "/catalog/assets/rope-drop/preview.webm"
+    ],
+    "still": "/catalog/assets/rope-drop/preview.webp",
+    "seconds": 7
   },
   "handleMode": true
 }
