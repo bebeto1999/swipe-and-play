@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_NAME, encodeChallenge } from '@sap/shared';
 import { App } from './App';
@@ -10,6 +10,11 @@ import { createChallengesStore } from './social/challenges';
 import { createReactionsStore } from './social/reactions';
 import { TEST_WHO, labels, named, testTracker } from './test/events';
 import { WELCOME_KEY } from './welcome/Welcome';
+import { GAMES_ORIGIN } from './game/origin';
+import { GUEST_KEY } from './identity/guest';
+import { createReportsStore } from './moderation/reports';
+import { reportedNote } from './moderation/ReportSheet';
+import { createSettingsStore } from './settings/prefs';
 
 const INDEX: CatalogIndex = {
   games: [
@@ -177,7 +182,7 @@ describe('App shell', () => {
     expect(expected, 'the seed changes the hand order').not.toEqual(SIX.games.map((g) => g.id));
     expect(dealt()).toEqual(expected);
     await waitFor(() => expect(labels(events.recent()).slice(0, 4)).toEqual(['app-open', 'variant', 'feed-order', `impression:${expected[0]}`]));
-    expect(named(events.recent(), 'feed-order')[0]?.data).toEqual({ algo: 'shuffle-v1', mode: 'non-personalized', seed: 7, catalog: catalogHash(SIX.games), opening: 'variety' });
+    expect(named(events.recent(), 'feed-order')[0]?.data).toEqual({ algo: 'shuffle-v1', mode: 'personalized', seed: 7, catalog: catalogHash(SIX.games), opening: 'variety' });
     expect(new Set(SIX.games.filter((g) => expected.slice(0, 3).includes(g.id)).map((g) => g.template)).size, 'three templates first').toBe(3);
     expect(JSON.parse(window.sessionStorage.getItem(FEED_SESSION_KEY) ?? '{}')).toMatchObject({ seed: 7 });
   });
@@ -521,5 +526,146 @@ describe('the swipe-versus-grid test in the app (step 18)', () => {
     expect(screen.queryByTestId('grid')).toBeNull();
     expect(screen.getByTestId('shell').dataset.arm).toBeUndefined();
     expect(events.recent()).toEqual([]);
+  });
+});
+
+describe('moderation and minors in the app (step 32)', () => {
+  const memoryReactions = () => createReactionsStore({ storage: null, owner: () => 'guest-under-test' });
+  const memoryReports = () => createReportsStore({ storage: null, owner: () => 'guest-under-test' });
+  const activeCard = () => document.querySelector('[data-testid="game-card"][data-active="true"]') as HTMLElement;
+  const reportFrom = (card: HTMLElement, reason: string, note = '') => {
+    act(() => within(within(card).getByRole('list', { name: 'Actions' })).getByRole('button', { name: 'Report' }).click());
+    const sheet = screen.getByRole('dialog', { name: 'Report this game' });
+    fireEvent.change(within(sheet).getByLabelText('What’s wrong?'), { target: { value: reason } });
+    if (note) fireEvent.change(within(sheet).getByLabelText('Anything else? (optional)'), { target: { value: note } });
+    act(() => within(sheet).getByRole('button', { name: 'Report and hide' }).click());
+  };
+  /** Speaks for the game in `card`'s frame; what the host sends it lands in `posted`. */
+  const gameIn = (card: HTMLElement) => {
+    const win = (card.querySelector('iframe') as HTMLIFrameElement).contentWindow as Window;
+    const posted: unknown[] = [];
+    vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
+    const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES_ORIGIN, source: win })));
+    return { say, posted };
+  };
+
+  afterEach(() => {
+    globalThis.__sapTestOfflineReady = undefined;
+  });
+
+  it('Report on the card opens the sheet over an inert app; Report and hide hides the game at once, the next card takes its place, report carries the reason only and the note waits in the queue', async () => {
+    const events = testTracker();
+    const reports = memoryReports();
+    render(<App events={events} reactions={memoryReactions()} reports={reports} />);
+    await screen.findByTestId('feed');
+    expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('neon-metronome');
+    act(() => within(activeCard()).getByRole('button', { name: 'Report' }).click());
+    expect(screen.getByRole('dialog', { name: 'Report this game' })).toBeDefined();
+    expect(document.querySelector('header.topbar')?.hasAttribute('inert')).toBe(true);
+    expect(document.querySelector('main')?.hasAttribute('inert')).toBe(true);
+    act(() => screen.getByRole('button', { name: 'Cancel' }).click());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(reports.hidden(), 'a cancel hides nothing').toEqual([]);
+
+    reportFrom(activeCard(), 'scary', 'too scary for me');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.querySelector('li[data-game="neon-metronome"]')).toBeNull();
+    expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('dune-dash');
+    const logged = named(events.recent(), 'report');
+    expect(logged.map((e) => [e.game, e.template, e.data])).toEqual([['neon-metronome', 'tap-timing', { reason: 'scary' }]]);
+    expect(JSON.stringify(events.recent()), 'the note is never in an event').not.toContain('too scary');
+    expect(reports.queue()).toMatchObject([{ game: 'neon-metronome', reason: 'scary', note: 'too scary for me' }]);
+    expect(screen.getByTestId('report-note').textContent).toBe(reportedNote('Neon Metronome'));
+    await waitFor(() => expect(document.activeElement?.closest('li')?.getAttribute('data-game'), 'focus on the next card’s Play').toBe('dune-dash'));
+  });
+
+  it('reporting the open game in the grid’s player closes it and drops its tile', async () => {
+    window.history.replaceState({}, '', '/?variant=grid');
+    const reports = memoryReports();
+    render(<App events={testTracker()} reactions={memoryReactions()} reports={reports} />);
+    const grid = await screen.findByTestId('grid');
+    act(() => (grid.querySelector('li[data-game="dune-dash"] [data-testid="tile"]') as HTMLElement).click());
+    const player = await screen.findByTestId('grid-player');
+    reportFrom(player, 'broken');
+    await waitFor(() => expect(screen.queryByTestId('grid-player')).toBeNull());
+    expect(grid.querySelector('li[data-game="dune-dash"]')).toBeNull();
+    expect(reports.isHidden('dune-dash')).toBe(true);
+  });
+
+  it('the offline tag shows on the idle shell and steps aside while a game is played', async () => {
+    globalThis.__sapTestOfflineReady = true;
+    render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
+    await screen.findByTestId('feed');
+    expect(screen.getByTestId('offline-tag').textContent).toBe('Offline ready');
+    const { say } = gameIn(activeCard());
+    say({ type: 'sap:ready', needsVerticalInput: false });
+    act(() => within(activeCard()).getByRole('button', { name: 'Play' }).click());
+    expect(activeCard().getAttribute('data-phase')).toBe('playing');
+    expect(screen.queryByTestId('offline-tag'), 'hidden during play').toBeNull();
+    say({ type: 'sap:over', score: 2, seconds: 3 });
+    expect(screen.getByTestId('offline-tag'), 'back once the run is over').toBeDefined();
+  });
+
+  it('the profile’s Settings pill opens Settings over it (a history entry); Back returns to the profile', async () => {
+    window.history.replaceState({}, '', '/?profile=1');
+    render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} settings={createSettingsStore({ storage: null })} history={createHistoryStore({ storage: null, owner: () => 'guest-under-test' })} />);
+    const pill = await screen.findByTestId('profile-settings');
+    expect(pill.getAttribute('href')).toBe('/?settings=1');
+    act(() => pill.click());
+    expect(await screen.findByTestId('settings')).toBeDefined();
+    expect(screen.getByTestId('shell').className.split(' ')).toContain('app--settings');
+    expect(new URLSearchParams(window.location.search).get('settings')).toBe('1');
+    expect(within(screen.getByRole('banner')).queryByText('Settings'), 'not in the top bar').toBeNull();
+    act(() => screen.getByRole('button', { name: 'Back to your profile' }).click());
+    await waitFor(() => expect(screen.queryByTestId('profile')).not.toBeNull());
+  });
+
+  it('settings in force: Reduce motion puts the class on the root, Personalized feed off deals the non-personalized order, Sound off reaches the games', async () => {
+    delete window.__sapFeedOrder;
+    window.__sapFeedSeed = 7;
+    vi.stubGlobal('fetch', answer(SIX));
+    const settings = createSettingsStore({ storage: null });
+    settings.set('personalized', false);
+    settings.set('reduceMotion', true);
+    settings.set('sound', false);
+    const events = testTracker();
+    render(<App events={events} reactions={memoryReactions()} reports={memoryReports()} settings={settings} />);
+    await screen.findByTestId('feed');
+    expect(document.documentElement.classList.contains('reduce-motion')).toBe(true);
+    await waitFor(() => expect(named(events.recent(), 'feed-order')[0]?.data).toEqual({ algo: 'shuffle-v1', mode: 'non-personalized', seed: 7, catalog: catalogHash(SIX.games), opening: 'variety' }));
+    const { say, posted } = gameIn(activeCard());
+    say({ type: 'sap:ready', needsVerticalInput: false });
+    expect(posted[0]).toEqual({ type: 'sap:sound', on: false });
+    act(() => void settings.set('reduceMotion', false));
+    expect(document.documentElement.classList.contains('reduce-motion')).toBe(false);
+  });
+
+  it('Clear everything (asked first) empties the device and starts the app over', async () => {
+    window.localStorage.setItem('sap:taste', JSON.stringify({ moods: ['aim'] }));
+    window.localStorage.setItem(GUEST_KEY, JSON.stringify({ id: 'old-guest', createdAt: '2026-11-01T00:00:00.000Z' }));
+    window.sessionStorage.setItem(FEED_SESSION_KEY, JSON.stringify({ seed: 1, seen: [] }));
+    window.history.replaceState({}, '', '/?settings=1');
+    const navigate = vi.fn();
+    const events = testTracker();
+    events.track('like', {}, { game: 'dune-dash' });
+    render(<App events={events} reactions={memoryReactions()} reports={memoryReports()} navigate={navigate} />);
+    act(() => screen.getByRole('button', { name: 'Clear everything on this device' }).click());
+    act(() => screen.getByRole('button', { name: 'Clear everything' }).click());
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/'));
+    expect(Object.keys(window.localStorage).filter((key) => key.startsWith('sap:'))).toEqual([]);
+    expect(Object.keys(window.sessionStorage).filter((key) => key.startsWith('sap:'))).toEqual([]);
+    expect(await events.queued()).toEqual([]);
+  });
+
+  it('dev and lint builds: ?settings=1&seed=<id> lists that game as hidden; ?g=<id>&report=seed opens the sheet on it', async () => {
+    window.history.replaceState({}, '', '/?settings=1&seed=dune-dash');
+    const first = render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
+    const row = await screen.findByTestId('hidden-game');
+    expect(row.getAttribute('data-game')).toBe('dune-dash');
+    first.unmount();
+    window.history.replaceState({}, '', '/?g=neon-metronome&report=seed');
+    render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
+    const sheet = await screen.findByRole('dialog', { name: 'Report this game' });
+    expect(within(sheet).getByText(/Neon Metronome/)).toBeDefined();
   });
 });

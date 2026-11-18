@@ -138,12 +138,12 @@ test('one card fills the phone screen under the top bar: the first game behind i
   expect(pinkOnScreen).toBe(1);
 
   // The rail: four labelled stickers, present and focusable; Like and Save are toggles and Share acts
-  // (step 29, social.spec), Report stays a placeholder until step 32.
+  // (step 29, social.spec), Report opens the report sheet (step 32, safety.spec).
   const rail = card.getByRole('list', { name: 'Actions' });
   for (const name of ['Like', 'Save', 'Share', 'Report']) {
     const button = rail.getByRole('button', { name, exact: true });
     await expect(button).toBeVisible();
-    if (name === 'Report') await expect(button).toHaveAttribute('aria-disabled', 'true');
+    if (name === 'Report') await expect(button).toHaveAttribute('aria-haspopup', 'dialog');
     else await expect(button).not.toHaveAttribute('aria-disabled', 'true');
   }
   await expect(rail.getByRole('button', { name: 'Like', exact: true })).toHaveAttribute('aria-pressed', 'false');

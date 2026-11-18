@@ -6,6 +6,7 @@ export * from './sources';
 export * from './clips';
 export * from './challenge';
 export * from './sha256';
+export * from './moderation';
 
 export const APP_NAME = 'Swipe And Play';
 export const TAGLINE = 'Swipe. Play. No more choosing.';

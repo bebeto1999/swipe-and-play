@@ -14,6 +14,8 @@ import {
   type ReactionsStore,
 } from '../social/reactions';
 import { useReactions } from '../social/useReactions';
+import { appReports, type ReportsStore } from '../moderation/reports';
+import { useVisibleGames } from '../moderation/useReports';
 
 /**
  * Saved (step 29): the player's own list, reached from the top bar's Saved entry (`/?saved=1`). The
@@ -100,6 +102,8 @@ export interface SavedProps {
   paused?: boolean;
   /** The chip on screen first; Saved by default. */
   initialFilter?: ReactionKind;
+  /** Step 32: the games reported on this device are left out (an open one closes); the app's store by default. */
+  reports?: ReportsStore;
 }
 
 type Lookup =
@@ -147,7 +151,8 @@ export interface SavedListProps extends Omit<SavedProps, 'games'> {
 
 /** The list over a loaded catalog, and the player over it when a tile is open. */
 export function SavedList({
-  games,
+  games: published,
+  reports,
   backLabel,
   onBack,
   reactions: reactionsProp,
@@ -158,6 +163,8 @@ export function SavedList({
   paused = false,
   initialFilter = 'save',
 }: SavedListProps) {
+  // Step 32: a game reported on this device is left out of the list (and an open one closes).
+  const games = useVisibleGames(published, reports ?? appReports());
   const reactions = useReactions(reactionsProp ?? appReactions());
   const events = eventsProp ?? appEvents();
   const titleId = useId();
@@ -182,6 +189,11 @@ export function SavedList({
   useEffect(() => {
     firstChip.current?.focus({ preventScroll: true });
   }, []);
+
+  // Step 32: the open game was reported from its card: it is hidden now, so the player closes.
+  useEffect(() => {
+    if (openId !== null && opened === null) back();
+  }, [openId, opened, back]);
 
   return (
     <div className="saved-home" data-testid="saved-home" data-open={opened ? 'true' : undefined}>

@@ -14,8 +14,9 @@ import { useShareNote } from './useShareNote';
  * small pop of the icon when one turns on (transform only, gone under reduced motion); no counts
  * (no shared data yet, and the Floor forbids invented numbers). Each toggle is tracked as `like` or
  * `save` (`undo` when taken back). Share hands the game on as a deep link (`share.ts`: the share
- * sheet, else a copied link with a polite note) and is tracked as `share` with the route. Report stays
- * a focusable placeholder ("Coming soon") until step 32.
+ * sheet, else a copied link with a polite note) and is tracked as `share` with the route. Report (step
+ * 32) opens the app's report sheet for the game (`onReport`); without it (a card outside the app) it
+ * stays the focusable "Coming soon" placeholder.
  */
 export interface SideAction {
   id: 'like' | 'save' | 'share' | 'report';
@@ -23,7 +24,7 @@ export interface SideAction {
   Icon: ComponentType;
 }
 
-/** The rail, in order. Like, save and share since step 29; report comes in step 32. */
+/** The rail, in order. Like, save and share since step 29; report since step 32. */
 export const SIDE_ACTIONS: readonly SideAction[] = [
   { id: 'like', label: 'Like', Icon: HeartIcon },
   { id: 'save', label: 'Save', Icon: SaveIcon },
@@ -44,11 +45,13 @@ export interface ActionRailProps {
    * actions share). Without it the rail shows its own note under the list, as in step 29.
    */
   onNote?: (note: ShareNote | null) => void;
+  /** Step 32: opens the report sheet for this game (the app's). Without it Report is the "Coming soon" placeholder. */
+  onReport?: () => void;
 }
 
 type Pops = Record<ReactionKind, number>;
 
-export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote }: ActionRailProps) {
+export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, onReport }: ActionRailProps) {
   const store = useReactions(reactions);
   // Bumped when a reaction turns on: the icon re-mounts and pops once (never on mount).
   const [pops, setPops] = useState<Pops>({ like: 0, save: 0 });
@@ -101,6 +104,18 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote 
                     key={pops[id]}
                     data-pop={pops[id] > 0 && on ? 'true' : undefined}
                   >
+                    <Icon />
+                  </span>
+                  <span>{label}</span>
+                </button>
+              </li>
+            );
+          }
+          if (id === 'report' && onReport) {
+            return (
+              <li key={id}>
+                <button type="button" className="rail__btn" aria-haspopup="dialog" data-action={id} onClick={onReport}>
+                  <span className="rail__icon">
                     <Icon />
                   </span>
                   <span>{label}</span>

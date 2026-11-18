@@ -2,7 +2,7 @@ import { flag, tasteCode, tasteSteers, type EventDataMap, type FeedAlgo, type Fe
 import type { Tracker } from '../events/track';
 import { readSeenGames } from '../events/visits';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
-import { HAND_ALGO, NON_PERSONALIZED, SHUFFLE_ALGO, catalogHash, openingFor, orderFeed, seenAmong, type OrderEntry } from './order';
+import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, SHUFFLE_ALGO, catalogHash, openingFor, orderFeed, seenAmong, type OrderEntry } from './order';
 
 /**
  * The feed's order for a session (step 17): the plan that `order.ts` turns into an order, made once
@@ -64,6 +64,20 @@ export interface FeedPlan extends FeedSession {
 export function planWithTaste(plan: FeedPlan, taste: Taste | null | undefined): FeedPlan {
   const { taste: _old, ...rest } = plan;
   return taste ? { ...rest, taste } : rest;
+}
+
+/** The mode a plan gets (step 32): the hand order is never personalized; the shuffle follows the player's setting. */
+export const modeFor = (algo: FeedAlgo, personalized: boolean): FeedModeName => (algo === HAND_ALGO || !personalized ? NON_PERSONALIZED : PERSONALIZED);
+
+/**
+ * The plan under the Settings screen's "Personalized feed" (step 32): off, the order ignores the
+ * taste and the seen games (`orderFeed` with `mode: 'non-personalized'`); the plan keeps them, so
+ * turning it back on in the same app open deals the personalized order again. The same plan object
+ * when nothing changes.
+ */
+export function planWithMode(plan: FeedPlan, personalized: boolean): FeedPlan {
+  const mode = modeFor(plan.algo, personalized);
+  return plan.mode === mode ? plan : { ...plan, mode };
 }
 
 export type NavigationKind = 'navigate' | 'reload' | 'back_forward' | 'prerender';
@@ -140,6 +154,8 @@ export interface PlanOptions {
   seed?: () => number;
   /** The dev hooks (`window.__sapFeedOrder`, `window.__sapFeedSeed`); read from the window in dev builds by default. */
   hooks?: { order?: string; seed?: number } | null;
+  /** Step 32: the player's "Personalized feed" setting; on by default (`planWithMode` changes it later). */
+  personalized?: boolean;
 }
 
 /**
@@ -166,13 +182,17 @@ export function planFeed(options: PlanOptions): FeedPlan {
     session = { seed: forced ?? (options.seed ?? randomSeed)() >>> 0, seen: readSeenGames(local), ...(link ? { first: link } : {}) };
   }
   writeFeedSession(storage, session);
-  return { algo: hand ? HAND_ALGO : SHUFFLE_ALGO, mode: NON_PERSONALIZED, ...session };
+  const algo = hand ? HAND_ALGO : SHUFFLE_ALGO;
+  return { algo, mode: modeFor(algo, options.personalized ?? true), ...session };
 }
 
-/** The games in the plan's order (`hand`: as given). The taste shapes the shuffle's opening only. */
+/** Whether the plan may use the player's taste and seen games (step 32). */
+const personal = (plan: FeedPlan): boolean => plan.algo !== HAND_ALGO && plan.mode !== NON_PERSONALIZED;
+
+/** The games in the plan's order (`hand`: as given). The taste shapes the shuffle's opening only; not personalized, neither it nor the seen games count. */
 export function applyPlan<T extends OrderEntry>(games: readonly T[], plan: FeedPlan): T[] {
   if (plan.algo === HAND_ALGO) return games.slice();
-  return orderFeed(games, { seed: plan.seed, isNewPlayer: openingFor(games, plan.seen) === 'variety', seen: plan.seen, first: plan.first, ...(plan.taste ? { taste: plan.taste } : {}) });
+  return orderFeed(games, { seed: plan.seed, isNewPlayer: openingFor(games, plan.seen) === 'variety', seen: plan.seen, first: plan.first, mode: plan.mode, ...(plan.taste ? { taste: plan.taste } : {}) });
 }
 
 /**
@@ -184,10 +204,13 @@ export function applyPlan<T extends OrderEntry>(games: readonly T[], plan: FeedP
  */
 export function feedOrderData(games: readonly OrderEntry[], plan: FeedPlan): EventDataMap['feed-order'] {
   const shuffled = plan.algo !== HAND_ALGO;
-  const seen = shuffled ? seenAmong(games, plan.seen) : 0;
+  // Step 32: not personalized, the order is a first visit's: no seen games, no taste, the variety opening.
+  const own = personal(plan);
+  const seen = own ? seenAmong(games, plan.seen) : 0;
   const linked = shuffled && plan.first !== undefined && games.some((game) => game.id === plan.first);
-  const taste = shuffled && tasteSteers(plan.taste) ? tasteCode(plan.taste) : 0;
-  return { algo: plan.algo, mode: plan.mode, seed: plan.seed, catalog: catalogHash(games), opening: openingFor(games, plan.seen), seen: seen > 0 ? seen : undefined, linked: flag(linked), taste: taste > 0 ? taste : undefined };
+  const taste = own && tasteSteers(plan.taste) ? tasteCode(plan.taste) : 0;
+  const opening = shuffled && !own ? 'variety' : openingFor(games, plan.seen);
+  return { algo: plan.algo, mode: plan.mode, seed: plan.seed, catalog: catalogHash(games), opening, seen: seen > 0 ? seen : undefined, linked: flag(linked), taste: taste > 0 ? taste : undefined };
 }
 
 const logged = new WeakMap<object, string>();

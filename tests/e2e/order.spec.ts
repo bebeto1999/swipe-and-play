@@ -91,7 +91,7 @@ test('a fresh visitor: every template in the first cards, never two alike in a r
   ]);
   const logged = events.find((e) => e.name === 'feed-order');
   expect(logged?.game, 'an app-level event').toBeUndefined();
-  expect(logged?.data).toEqual({ algo: 'shuffle-v1', mode: 'non-personalized', seed: expect.any(Number), catalog: expect.stringMatching(/^[0-9a-f]{8}$/), opening: 'variety' });
+  expect(logged?.data).toEqual({ algo: 'shuffle-v1', mode: 'personalized', seed: expect.any(Number), catalog: expect.stringMatching(/^[0-9a-f]{8}$/), opening: 'variety' });
   expect(Buffer.byteLength(JSON.stringify(logged))).toBeLessThanOrEqual(300);
 });
 

@@ -31,15 +31,21 @@ import type { CatalogEntry } from '../catalog/catalog';
  * shared key (`html5`) for every third-party build, so the rules hold whichever way a game entered.
  *
  * Nothing here is inferred about the player: the seen games move later on the device that saw them
- * (a freshness rule) and the taste is what the player said, used as said; so this order stays the
- * feed's non-personalized mode (`NON_PERSONALIZED`); step 25 adds a `personalized` mode beside it and
- * keeps this one available.
+ * (a freshness rule) and the taste is what the player said, used as said. Step 32 names that honestly:
+ * the taste and the seen games are the player's, so an order shaped by them is `personalized` (the
+ * default, `options.mode`), and the Settings screen's "Personalized feed" off asks for
+ * `NON_PERSONALIZED`: the seed's shuffle for every player alike, as a first visit without picks gets it
+ * (the variety opening, then the spread), with no taste and no seen games, whatever the options carry.
+ * A deep link still puts its game first (the link is not the player's history). Step 25's ranked feed
+ * is another `personalized` order and keeps this one a switch away (EU DSA, UK Children's Code).
  */
 export const SHUFFLE_ALGO = 'shuffle-v1' satisfies FeedAlgo;
 /** The catalog's hand order, unchanged: the deterministic switch (`?order=hand`) for the e2e and the design lint. */
 export const HAND_ALGO = 'hand' satisfies FeedAlgo;
-/** v0.1 personalises nothing; step 25 adds `'personalized'` beside it (the EU DSA and UK Children's Code want this one kept). */
+/** Step 32: the Settings screen's "Personalized feed" off: nothing about the player shapes the order (the EU DSA and UK Children's Code want it kept). */
 export const NON_PERSONALIZED = 'non-personalized' satisfies FeedModeName;
+/** Step 32: the default: the player's picks and the games seen on this device shape the order. */
+export const PERSONALIZED = 'personalized' satisfies FeedModeName;
 /** How many cards the variety opening deals before the plain shuffle takes over. */
 export const OPENING_SIZE = 5;
 /** A player who has seen fewer catalog games than this (in earlier sessions) still gets the variety opening. */
@@ -63,6 +69,11 @@ export interface OrderOptions {
   first?: string;
   /** The player's picks (step 20): they shape the opening when they steer (`tasteSteers`). */
   taste?: Taste;
+  /**
+   * Step 32: `non-personalized` ignores `seen`, `taste` and `isNewPlayer` (every player gets a first
+   * visit's order for the seed); `personalized` (the default) uses them.
+   */
+  mode?: FeedModeName;
 }
 
 /** What the variety rules group a game by: its template, and its source when it has one (step 21). */
@@ -221,7 +232,9 @@ export function linkFirst<T extends OrderEntry>(order: readonly T[], id: string)
 }
 
 /** The feed order for a session: see the module comment. Every game exactly once. */
-export function orderFeed<T extends OrderEntry>(games: readonly T[], options: OrderOptions): T[] {
+export function orderFeed<T extends OrderEntry>(games: readonly T[], given: OrderOptions): T[] {
+  // Step 32: not personalized: nothing about the player, the same order for everyone with this seed.
+  const options: OrderOptions = given.mode === NON_PERSONALIZED ? { seed: given.seed, isNewPlayer: true, ...(given.first !== undefined ? { first: given.first } : {}) } : given;
   const shuffled = shuffle(baseOf(games), mulberry32(options.seed));
   const seen = new Set(options.seen ?? []);
   // A returning player's taste opening draws on the games not seen before only (the seen ones stay last).

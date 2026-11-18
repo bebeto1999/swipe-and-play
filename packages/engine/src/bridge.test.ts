@@ -23,6 +23,11 @@ describe('message guards', () => {
     expect(isHostMessage({ type: 'sap:mode', mode: 'sideways' })).toBe(false);
     expect(isHostMessage({ type: 'sap:pause' })).toBe(true);
     expect(isHostMessage({ type: 'sap:score', score: 1 })).toBe(false);
+    // Step 32: the sound setting, a boolean `on` and nothing looser.
+    expect(isHostMessage({ type: 'sap:sound', on: false })).toBe(true);
+    expect(isHostMessage({ type: 'sap:sound', on: true })).toBe(true);
+    expect(isHostMessage({ type: 'sap:sound', on: 'off' })).toBe(false);
+    expect(isHostMessage({ type: 'sap:sound' })).toBe(false);
     expect(isGameMessage({ type: 'sap:ready' })).toBe(true);
     expect(isGameMessage({ type: 'sap:over', score: 3, seconds: 12.5 })).toBe(true);
     expect(isGameMessage({ type: 'sap:over', score: 3 })).toBe(false);

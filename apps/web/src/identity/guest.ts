@@ -60,6 +60,13 @@ export interface GuestStore {
   persisted(): boolean;
   /** Step 16: whether this store made the guest (none was stored: a first visit on this device, as far as it can tell). */
   isNew(): boolean;
+  /**
+   * Step 32, Settings' "Clear everything on this device": the stored guest (and an account link) go,
+   * and this store hands out a NEW random id kept in memory only, never stored, so the page that loads
+   * next makes a fresh guest of its own (a first visit). The guest id is rotated: nothing links the
+   * old id to the new one.
+   */
+  forget(): void;
 }
 
 /** The page's `localStorage`, or null where reading it throws (blocked site data) or it is missing. */
@@ -125,9 +132,17 @@ export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
   let account: AccountIdentity | null | undefined;
   let stored = false;
   let made = false;
+  // After `forget()`: new ids live in memory only (the next page load stores its own).
+  let forgotten = false;
 
   const getGuest = (): GuestIdentity => {
     if (guest) return guest;
+    if (forgotten) {
+      made = true;
+      stored = false;
+      guest = { id: randomId(), createdAt: new Date(now()).toISOString(), kind: 'guest' };
+      return guest;
+    }
     const found = read(storage, GUEST_KEY, parseGuest);
     if (found) {
       guest = found;
@@ -141,7 +156,7 @@ export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
   };
 
   const current = (): Identity => {
-    if (account === undefined) {
+    if (account === undefined && !forgotten) {
       const found = read(storage, ACCOUNT_KEY, parseAccount);
       account = found;
     }
@@ -176,6 +191,21 @@ export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
       getGuest();
       return made;
     },
+    forget() {
+      const removable = storage as (KeyValueStore & Partial<Pick<Storage, 'removeItem'>>) | null;
+      for (const key of [GUEST_KEY, ACCOUNT_KEY]) {
+        try {
+          if (removable?.removeItem) removable.removeItem(key);
+          else removable?.setItem(key, ''); // an empty record reads as none
+        } catch {
+          // Storage refused: the record may stay; Clear everything removes every key it can.
+        }
+      }
+      forgotten = true;
+      guest = null;
+      account = null;
+      stored = false;
+    },
   };
 }
 
@@ -198,3 +228,5 @@ export const isNewGuest = (): boolean => store().isNew();
  * Google): the account becomes the current identity and keeps the guest id as `formerGuestId`.
  */
 export const upgrade = (accountId: string): AccountIdentity => store().upgrade(accountId);
+/** Step 32's "Clear everything": the app's guest is forgotten (see `GuestStore.forget`); reload the page next. */
+export const forgetGuest = (): void => store().forget();

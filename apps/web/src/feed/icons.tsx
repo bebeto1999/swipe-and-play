@@ -57,6 +57,17 @@ export function PersonIcon(props: IconProps) {
   );
 }
 
+/** The profile's Settings entry (step 32): two sliders. */
+export function SlidersIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 7h9m4 0h3M4 17h3m4 0h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </Icon>
+  );
+}
+
 /** The edge handle's chevron (step 13): points into the card, away from the edge it hangs on. */
 export function ChevronIcon(props: IconProps) {
   return (

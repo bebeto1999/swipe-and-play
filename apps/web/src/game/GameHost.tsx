@@ -74,6 +74,12 @@ export interface GameHostProps {
   mode?: HostMode;
   /** `sap:pause` while true, `sap:resume` when it turns false again. */
   paused?: boolean;
+  /**
+   * Step 32, the player's Sound setting off: `sap:sound {on: false}` goes out right after `sap:ready`
+   * (before the first mode, so a run never makes a sound), and `sap:sound` with the new value whenever
+   * it changes, so a running game follows at once. Unmuted by default (nothing is sent).
+   */
+  muted?: boolean;
   /** `eager` for the current card, `lazy` for the rest. */
   loading?: 'eager' | 'lazy';
   gamesOrigin?: string;
@@ -166,6 +172,7 @@ export function GameHost(props: GameHostProps) {
     build,
     mode = 'preview',
     paused = false,
+    muted = false,
     loading = 'eager',
     gamesOrigin = GAMES_ORIGIN,
     readyTimeoutMs = DEFAULT_READY_TIMEOUT_MS,
@@ -179,6 +186,8 @@ export function GameHost(props: GameHostProps) {
   const bridgeRef = useRef<HostBridge | null>(null);
   const readyRef = useRef(false);
   const sentModeRef = useRef<Mode | null>(null);
+  // The sound setting the game was last told (null: nothing sent, the game's own default: on).
+  const sentSoundRef = useRef<boolean | null>(null);
   const hiddenPausedRef = useRef(false);
   const stateRef = useRef<GameHostState>('loading');
   // The latest props, read from handlers without re-running the effects.
@@ -197,6 +206,10 @@ export function GameHost(props: GameHostProps) {
   const { src, opaque } = page;
 
   const send = (message: Parameters<HostBridge['send']>[0]) => bridgeRef.current?.send(message);
+  const sendSound = (on: boolean) => {
+    send({ type: 'sap:sound', on });
+    sentSoundRef.current = on;
+  };
   const pauseNow = () => {
     if (stateRef.current !== 'playing') return;
     send({ type: 'sap:pause' });
@@ -226,6 +239,7 @@ export function GameHost(props: GameHostProps) {
     if (!iframe || !target) return;
     readyRef.current = false;
     sentModeRef.current = null;
+    sentSoundRef.current = null;
     hiddenPausedRef.current = false;
     setState('loading');
 
@@ -262,6 +276,8 @@ export function GameHost(props: GameHostProps) {
           disarm();
           setState('ready');
           latest.current.onReady?.({ needsVerticalInput: message.needsVerticalInput ?? false });
+          // Step 32: sound off goes out before the first mode, so the run starts silent.
+          if (latest.current.muted) sendSound(false);
           startMode(latest.current.mode ?? 'preview');
           break;
         case 'sap:score':
@@ -331,6 +347,14 @@ export function GameHost(props: GameHostProps) {
     if (paused) pauseNow();
     else if (!hiddenPausedRef.current) resumeNow();
   }, [paused]);
+
+  // Step 32: the Sound setting changed after the handshake: the game follows at once, running or not.
+  useEffect(() => {
+    if (!readyRef.current) return;
+    const on = !muted;
+    if (sentSoundRef.current === on || (sentSoundRef.current === null && on)) return;
+    sendSound(on);
+  }, [muted]);
 
   useImperativeHandle(
     ref,

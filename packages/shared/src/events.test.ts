@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { REPORT_REASONS, SETTING_KEYS } from './moderation';
 import { ARRIVAL_SOURCES, EVENT_ID_LENGTH, EVENT_MAX_BYTES, EVENT_NAMES, EVENT_VERSION, PLACEHOLDER_EVENT_NAMES, SESSION_ID_LENGTH, eventBytes, eventDataIssues, flag, isEventName, validateEvent, type EventDataMap, type EventName, type SapEvent } from './events';
 
 // The worst realistic case for the size budget: a guest id (a v4 UUID), a game id of 24 characters
@@ -34,10 +35,12 @@ const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
   share: { via: 'native', cancelled: true },
   challenge: { act: 'sent', target: -1_000_000_000, via: 'native', cancelled: true },
   best: { score: 999_999_999, prev: -999_999_999 },
+  report: { reason: 'hateful' },
+  settings: { key: 'reduce-motion', value: 'off' },
 };
 
 /** The app-level events: they never carry a game (and `feed-order` would not fit the budget with one). */
-const APP_LEVEL: readonly EventName[] = ['app-open', 'welcome-play', 'feed-order', 'variant', 'taste'];
+const APP_LEVEL: readonly EventName[] = ['app-open', 'welcome-play', 'feed-order', 'variant', 'taste', 'settings'];
 const { game: _game, template: _template, ...APP_ENVELOPE } = ENVELOPE;
 const event = <N extends EventName>(name: N, data: EventDataMap[N] = SAMPLES[name], extra: Record<string, unknown> = {}) => ({ ...(APP_LEVEL.includes(name) ? APP_ENVELOPE : ENVELOPE), name, data, ...extra });
 const issuesOf = (value: unknown) => {
@@ -75,7 +78,9 @@ describe('events: the schema (step 16)', () => {
     // Step 20's taste code took 12 of the 27 bytes left: the largest realistic feed-order is 285.
     expect(eventBytes(event('feed-order')), 'the largest realistic feed-order').toBeLessThanOrEqual(EVENT_MAX_BYTES - 15);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], algo: 'ranked' } as never))).toEqual(['data.algo: one of shuffle-v1, hand']);
-    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], mode: 'personalized' } as never)), 'not until step 25').toEqual(['data.mode: one of non-personalized']);
+    // Step 32: the Settings screen's switch: `personalized` (the default) or `non-personalized`.
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], mode: 'personalized' }))).toEqual([]);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], mode: 'profiled' } as never))).toEqual(['data.mode: one of non-personalized, personalized']);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], seed: -1 }))).toEqual(['data.seed: between 0 and 4294967295']);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], seed: 2 ** 32 }))).toEqual(['data.seed: between 0 and 4294967295']);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], seed: 1.5 }))).toEqual(['data.seed: a whole number']);
@@ -173,6 +178,22 @@ describe('events: the schema (step 16)', () => {
     expect(eventBytes(event('challenge', { act: 'missed', target: -1_000_000_000, score: -999_999_999.5 })), 'the largest outcome').toBeLessThanOrEqual(EVENT_MAX_BYTES - 30);
     expect(eventBytes(event('challenge')), 'the largest send (266 bytes)').toBeLessThanOrEqual(EVENT_MAX_BYTES - 30);
     expect(issuesOf(event('app-open', { visit: 'first', from: 'challenge' }))).toEqual([]);
+  });
+
+  it('report (step 32): the reason only, from the closed list; never a note; well under the budget', () => {
+    for (const reason of REPORT_REASONS) expect(issuesOf(event('report', { reason })), reason).toEqual([]);
+    expect(issuesOf(event('report', { reason: 'boring' } as never))).toEqual([`data.reason: one of ${REPORT_REASONS.join(', ')}`]);
+    expect(issuesOf(event('report', {} as never))).toEqual(['data.reason: required']);
+    expect(issuesOf(event('report', { reason: 'other', note: 'it was mean' } as never)), 'the note stays on the device').toEqual(['data.note: not a field of report']);
+    expect(eventBytes(event('report')), 'the largest report').toBeLessThanOrEqual(EVENT_MAX_BYTES - 50);
+  });
+
+  it('settings (step 32): the changed key and its value, app-level, nothing personal, far under the budget', () => {
+    for (const key of SETTING_KEYS) for (const value of ['on', 'off'] as const) expect(issuesOf(event('settings', { key, value })), `${key} ${value}`).toEqual([]);
+    expect(issuesOf(event('settings', { key: 'volume', value: 'on' } as never))).toEqual(['data.key: one of personalized, sound, reduce-motion']);
+    expect(issuesOf(event('settings', { key: 'sound', value: true } as never))).toEqual(['data.value: one of on, off']);
+    expect(issuesOf(event('settings', { key: 'sound', value: 'off', all: { sound: false } } as never))).toEqual(['data.all: not a field of settings']);
+    expect(eventBytes(event('settings')), 'the largest settings').toBeLessThanOrEqual(EVENT_MAX_BYTES - 100);
   });
 
   it('play-exit takes the reason back (step 18: the grid’s Back), and still no unknown reason', () => {

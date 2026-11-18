@@ -21,6 +21,7 @@
  */
 
 import { CHALLENGE_ACTS, CHALLENGE_TARGET_MAX, challengeOutcome, type ChallengeAct } from './challenge';
+import { REPORT_REASONS, SETTING_KEYS, SETTING_VALUES, type ReportReason, type SettingKey, type SettingValue } from './moderation';
 import { MOODS, TASTE_CODE_MAX, TASTE_MOODS_MAX, TASTE_TIMES, type MoodId, type TasteTime } from './vocabulary';
 
 export const EVENT_VERSION = 1 as const;
@@ -51,6 +52,8 @@ export const EVENT_NAMES = [
   'share',
   'challenge',
   'best',
+  'report',
+  'settings',
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
@@ -84,8 +87,14 @@ type NoData = Record<string, never>;
  */
 export const FEED_ALGOS = ['shuffle-v1', 'hand'] as const;
 export type FeedAlgo = (typeof FEED_ALGOS)[number];
-/** Whether the order is personalised: v0.1 is not; step 25 adds `personalized` and keeps this one available (EU DSA, UK Children's Code). */
-export const FEED_MODES = ['non-personalized'] as const;
+/**
+ * Whether the order may use the player (step 32: the Settings screen's "Personalized feed"):
+ * `personalized`, the picks on the mood-and-session screen and the games seen on this device shape the
+ * order (step 25's ranking adds to it); `non-personalized`, the same seeded shuffle for every player,
+ * nothing about the player used (the switch the EU DSA and the UK Children's Code want; also the hand
+ * order). Append only.
+ */
+export const FEED_MODES = ['non-personalized', 'personalized'] as const;
 export type FeedModeName = (typeof FEED_MODES)[number];
 /** Which opening the order dealt: `variety` (a new player: the templates round-robin first) or `returning`. */
 export const FEED_OPENINGS = ['variety', 'returning'] as const;
@@ -174,6 +183,14 @@ export interface EventDataMap {
    * by itself.
    */
   best: { score: number; prev: number };
+  /**
+   * Step 32: the player reported the game on its card and it was hidden on this device. The `reason`
+   * only: the optional note never travels in an event (it waits in the device's report queue for step
+   * 33's review, `ReportsSync`).
+   */
+  report: { reason: ReportReason };
+  /** Step 32: a setting changed on the Settings screen: which one and its new value. App-level: no game. */
+  settings: { key: SettingKey; value: SettingValue };
 }
 
 export type EventData<N extends EventName> = EventDataMap[N];
@@ -254,6 +271,8 @@ const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> 
   share: { via: VIA, cancelled: { kind: 'flag' } },
   challenge: { act: { kind: 'enum', values: CHALLENGE_ACTS }, target: TARGET, score: { ...SCORE, optional: true }, via: VIA, cancelled: { kind: 'flag' } },
   best: { score: SCORE, prev: SCORE },
+  report: { reason: { kind: 'enum', values: REPORT_REASONS } },
+  settings: { key: { kind: 'enum', values: SETTING_KEYS }, value: { kind: 'enum', values: SETTING_VALUES } },
 };
 
 const TOKEN = /^[A-Za-z0-9_-]+$/;

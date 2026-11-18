@@ -1,9 +1,12 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Challenge } from '@sap/shared';
 import { loadCatalogIndex, previewUrl, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
-import { ChevronIcon } from '../feed/icons';
+import { ChevronIcon, SlidersIcon } from '../feed/icons';
+import { appReports, type ReportsStore } from '../moderation/reports';
+import { useVisibleGames } from '../moderation/useReports';
+import { SETTINGS_ENTRY, SETTINGS_HREF } from '../settings/Settings';
 import { GamePlayer } from '../grid/GamePlayer';
 import { GameTile, gameHref, isPlainClick } from '../grid/GameTile';
 import { useOpenGame } from '../grid/openGame';
@@ -144,6 +147,13 @@ export interface ProfileProps {
   onBack: () => void;
   /** Opens the Sign in sheet (the app's; absent: no Sign in on the screen). */
   onSignIn?: () => void;
+  /**
+   * Step 32: the Settings pill beside Sign in, a link to `/?settings=1` (absent: none); the app opens
+   * the screen in place on a plain click (`preventDefault`), a new tab opens the link.
+   */
+  onSettings?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /** Step 32: the games reported on this device are left out; the app's store by default. */
+  reports?: ReportsStore;
   /** The catalog as published (tests, or what the app loaded); loaded from `/catalog/index.json` without it. */
   games?: CatalogEntry[];
   history?: HistoryStore;
@@ -198,7 +208,9 @@ export interface ProfileViewProps extends Omit<ProfileProps, 'games'> {
 }
 
 /** The profile over a loaded catalog, and the player over it when a game is open. */
-export function ProfileView({ games, backLabel, onBack, onSignIn, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now }: ProfileViewProps) {
+export function ProfileView({ games: published, backLabel, onBack, onSignIn, onSettings, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now }: ProfileViewProps) {
+  // Step 32: a game reported on this device is left out of every list (and an open one closes).
+  const games = useVisibleGames(published, reports ?? appReports());
   const history = useHistory(historyProp ?? appHistory());
   const reactions = useReactions(reactionsProp ?? appReactions());
   const challenges = useChallenges(challengesProp ?? appChallenges());
@@ -248,6 +260,11 @@ export function ProfileView({ games, backLabel, onBack, onSignIn, history: histo
   useEffect(() => {
     events.knowGames(games);
   }, [events, games]);
+
+  // Step 32: the open game was reported from its card: it is hidden now, so the player closes.
+  useEffect(() => {
+    if (openId !== null && opened === null) back();
+  }, [openId, opened, back]);
 
   // The confirmation opens in view (it sits at the foot of the list), on its safe answer.
   useEffect(() => {
@@ -299,6 +316,13 @@ export function ProfileView({ games, backLabel, onBack, onSignIn, history: histo
                   <button type="button" className="btn btn--ghost profile__sign-in" aria-haspopup="dialog" onClick={onSignIn}>
                     Sign in
                   </button>
+                ) : null}
+                {onSettings ? (
+                  // Step 32: Settings lives under the profile (the top bar stays two entries wide).
+                  <a className="btn btn--ghost profile__settings" href={SETTINGS_HREF} data-testid="profile-settings" onClick={onSettings}>
+                    <SlidersIcon width={20} height={20} />
+                    {SETTINGS_ENTRY}
+                  </a>
                 ) : null}
               </div>
             </div>

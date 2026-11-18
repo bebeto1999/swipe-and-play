@@ -4,8 +4,8 @@ import type { KeyValueStore } from '../identity/guest';
 import { SEEN_KEY } from '../events/visits';
 import { TEST_WHO, named, testTracker } from '../test/events';
 import { GAME_PARAM as FEED_GAME_PARAM } from './Feed';
-import { HAND_ALGO, NON_PERSONALIZED, SHUFFLE_ALGO, catalogHash, orderFeed, type OrderEntry } from './order';
-import { FEED_SESSION_KEY, GAME_PARAM, applyPlan, feedOrderData, navigationKind, planFeed, planWithTaste, randomSeed, readFeedSession, trackFeedOrder, type FeedPlan, type PlanOptions } from './session';
+import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, SHUFFLE_ALGO, catalogHash, orderFeed, type OrderEntry } from './order';
+import { FEED_SESSION_KEY, GAME_PARAM, applyPlan, feedOrderData, navigationKind, modeFor, planFeed, planWithMode, planWithTaste, randomSeed, readFeedSession, trackFeedOrder, type FeedPlan, type PlanOptions } from './session';
 
 // The session's plan (step 17): the seed drawn once per tab session and kept across reloads, the
 // visit memory frozen with it, a deep link's game first, the hand-order switch, and the one
@@ -36,7 +36,7 @@ describe('session: the plan for an app open', () => {
     const plan = planner();
     const tab = memory();
     const first = plan(tab);
-    expect(first).toEqual({ algo: SHUFFLE_ALGO, mode: NON_PERSONALIZED, seed: 1111, seen: [] });
+    expect(first, 'step 32: personalized unless the player turned it off').toEqual({ algo: SHUFFLE_ALGO, mode: PERSONALIZED, seed: 1111, seen: [] });
     expect(readFeedSession(tab)).toEqual({ seed: 1111, seen: [] });
     expect(plan(tab, { navigation: 'reload' }).seed, 'a reload keeps the seed').toBe(1111);
     expect(plan(tab, { navigation: 'back_forward' }).seed, 'Back into the app keeps it').toBe(1111);
@@ -130,7 +130,7 @@ describe('session: the plan for an app open', () => {
 });
 
 describe('session: the feed-order record', () => {
-  const plan = (extra: Partial<FeedPlan> = {}): FeedPlan => ({ algo: SHUFFLE_ALGO, mode: NON_PERSONALIZED, seed: 123, seen: [], ...extra });
+  const plan = (extra: Partial<FeedPlan> = {}): FeedPlan => ({ algo: SHUFFLE_ALGO, mode: PERSONALIZED, seed: 123, seen: [], ...extra });
 
   it('applies the shuffle with the variety opening for a new player and the returning one after five seen games', () => {
     expect(applyPlan(GAMES, plan()).map((g) => g.id)).toEqual(orderFeed(GAMES, { seed: 123, isNewPlayer: true }).map((g) => g.id));
@@ -139,7 +139,7 @@ describe('session: the feed-order record', () => {
   });
 
   it('records the rule, the mode, the seed, the catalog’s hash and the opening; seen and linked only when they apply', () => {
-    expect(feedOrderData(GAMES, plan())).toEqual({ algo: 'shuffle-v1', mode: 'non-personalized', seed: 123, catalog: catalogHash(GAMES), opening: 'variety', seen: undefined, linked: undefined });
+    expect(feedOrderData(GAMES, plan())).toEqual({ algo: 'shuffle-v1', mode: 'personalized', seed: 123, catalog: catalogHash(GAMES), opening: 'variety', seen: undefined, linked: undefined });
     expect(feedOrderData(GAMES, plan({ seen: ['a1', 'a2', 'b1', 'b2', 'c1', 'gone'], first: 'c3' }))).toMatchObject({ opening: 'returning', seen: 5, linked: true });
     expect(feedOrderData(GAMES, plan({ first: 'not-in-catalog' })).linked).toBeUndefined();
     expect(feedOrderData(GAMES, plan({ algo: HAND_ALGO, seen: ['a1'], first: 'c3' }))).toMatchObject({ algo: 'hand', opening: 'variety', seen: undefined, linked: undefined });
@@ -181,5 +181,41 @@ describe('session: the feed-order record', () => {
     expect(trackFeedOrder(events, tasted)).toMatchObject({ data: { taste: tasteCode({ moods: ['aim'] }) } });
     expect(trackFeedOrder(events, tasted)).toBeNull();
     expect(named(events.recent(), 'feed-order')).toHaveLength(2);
+  });
+});
+
+describe('session: the Personalized feed setting (step 32)', () => {
+  const plan = (extra: Partial<FeedPlan> = {}): FeedPlan => ({ algo: SHUFFLE_ALGO, mode: PERSONALIZED, seed: 123, seen: [], ...extra });
+  const seen = ['a1', 'a2', 'b1', 'b2', 'c1'];
+  const games: OrderEntry[] = GAMES.map((g) => ({ ...g, tags: g.id === 'b3' ? ['silly'] : [] }));
+
+  it('plans the mode from the setting; the hand order is never personalized', () => {
+    expect(planner()(memory(), { personalized: false }).mode).toBe(NON_PERSONALIZED);
+    expect(planner()(memory()).mode).toBe(PERSONALIZED);
+    expect(planner()(memory(), { search: '?order=hand' }).mode, 'the curated order uses nobody').toBe(NON_PERSONALIZED);
+    expect(modeFor(SHUFFLE_ALGO, true)).toBe(PERSONALIZED);
+    expect(modeFor(HAND_ALGO, true)).toBe(NON_PERSONALIZED);
+    const base = plan({ seen });
+    expect(planWithMode(base, true), 'unchanged: the same plan').toBe(base);
+    expect(planWithMode(base, false)).toEqual({ ...base, mode: NON_PERSONALIZED });
+    expect(planWithMode(planWithMode(base, false), true)).toEqual(base);
+  });
+
+  it('off: the seed’s first-visit order for everyone, the taste and the seen games ignored; the record says so', () => {
+    const off = planWithMode(planWithTaste(plan({ seen }), { moods: ['silly'] }), false);
+    const firstVisit = orderFeed(games, { seed: 123, isNewPlayer: true }).map((g) => g.id);
+    expect(applyPlan(games, off).map((g) => g.id)).toEqual(firstVisit);
+    expect(applyPlan(games, planWithTaste(plan({ seen }), { moods: ['silly'] })).map((g) => g.id), 'on, the same plan deals another order').not.toEqual(firstVisit);
+    expect(feedOrderData(games, off)).toEqual({ algo: 'shuffle-v1', mode: 'non-personalized', seed: 123, catalog: catalogHash(games), opening: 'variety', seen: undefined, linked: undefined, taste: undefined });
+    // A deep link still puts its game first: the link is not the player's history.
+    expect(applyPlan(games, { ...off, first: 'c3' })[0]?.id).toBe('c3');
+    expect(feedOrderData(games, { ...off, first: 'c3' }).linked).toBe(true);
+  });
+
+  it('a changed setting logs feed-order again within the app open', () => {
+    const events = testTracker();
+    expect(trackFeedOrder(events, feedOrderData(GAMES, plan()))).not.toBeNull();
+    expect(trackFeedOrder(events, feedOrderData(GAMES, planWithMode(plan(), false)))).toMatchObject({ data: { mode: 'non-personalized' } });
+    expect(named(events.recent(), 'feed-order').map((e) => e.data.mode)).toEqual(['personalized', 'non-personalized']);
   });
 });

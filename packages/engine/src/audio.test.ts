@@ -88,6 +88,7 @@ describe('SoundBank (step 19)', () => {
   it('starts muted when asked: unlock creates nothing until sound is turned on', async () => {
     const audio = fakeAudio();
     const bank = new SoundBank({ urls: URLS, ...audio, muted: true, gestureTarget: null });
+    expect(bank.isMuted, 'muted before the unlock too (step 32)').toBe(true);
     bank.unlock();
     await settle();
     expect(bank.state).toBe('muted');
@@ -96,6 +97,7 @@ describe('SoundBank (step 19)', () => {
     bank.setMuted(false);
     await settle();
     expect(bank.state).toBe('on');
+    expect(bank.isMuted).toBe(false);
     expect(bank.play('hit')).toBe(true);
     bank.setMuted(true);
     expect(audio.contexts[0]!.suspend).toHaveBeenCalled();

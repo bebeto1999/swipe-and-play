@@ -5,6 +5,8 @@ import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { createVisitSignals } from '../events/visits';
+import { appReports, type ReportsStore } from '../moderation/reports';
+import { useVisibleGames } from '../moderation/useReports';
 import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
 import { GameCard, type CardStatus } from './GameCard';
 import { gamePrefetcher, prefetchEntry, type Prefetcher } from './prefetch';
@@ -99,6 +101,12 @@ export interface FeedProps {
   events?: Tracker;
   /** Step 31: a friend's challenge the app opened on: the card of its game shows the target (the link put that game first). */
   challenge?: Challenge;
+  /**
+   * Step 32: the games reported on this device leave the feed, after the order is dealt (the rest keep
+   * their places); a report from the card in view hides it and the card after it takes its place. The
+   * app's store by default.
+   */
+  reports?: ReportsStore;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -112,12 +120,14 @@ function arrange(games: CatalogEntry[], plan: FeedPlan | undefined): { games: Ca
   return plan ? { games: applyPlan(games, plan), feedOrder: feedOrderData(games, plan) } : { games };
 }
 
-export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge }: FeedProps) {
+export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   // Keyed on the list itself (a repeat `found` of the same games keeps the same order object, so
   // the memoised cards and the feed's handlers keep their identity).
   const listed = lookup.status === 'found' ? lookup.games : null;
   const arranged = useMemo(() => (listed ? arrange(listed, order) : null), [listed, order]);
+  // Step 32: the games hidden on this device leave the dealt order (the same list while none is hidden).
+  const visible = useVisibleGames(arranged?.games, reports ?? appReports());
 
   useEffect(() => {
     if (games) {
@@ -149,8 +159,8 @@ export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, per
       </p>
     );
   }
-  if (!arranged) return null; // found, so always arranged
-  return <FeedList games={arranged.games} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} events={events} challenge={challenge} />;
+  if (!arranged || !visible) return null; // found, so always arranged
+  return <FeedList games={visible} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} events={events} challenge={challenge} />;
 }
 
 /** The index the scroller has settled on: items are one scroller height each. */
@@ -278,7 +288,28 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
     setActiveStatus(statuses.current.get(next) ?? IDLE_STATUS);
     peekingRef.current = false;
     setPeeking(false);
+    setArrived(null);
   };
+  // Step 32: the list changed under the feed (a game reported on this device left it). Decided in the
+  // render that sees the new list (React's previous-props pattern), so no card is active by mistake for
+  // a frame: the card in view keeps its place when it is still listed (its index follows it); when it
+  // was the one that left, the card after it takes its place (it was warm: no load) and arrives with a
+  // short slide (`data-arrived`, transform only, none under reduced motion).
+  const [shown, setShown] = useState(games);
+  const [arrived, setArrived] = useState<{ id: string | null } | null>(null);
+  if (shown !== games) {
+    setShown(games);
+    const was = shown[index]?.id;
+    const at = was === undefined ? games.length : games.findIndex((game) => game.id === was);
+    if (at >= 0) {
+      if (at !== index) setIndex(at);
+    } else {
+      const next = Math.min(index, games.length);
+      if (next !== index) setIndex(next);
+      setActiveStatus(IDLE_STATUS);
+      setArrived({ id: games[next]?.id ?? null });
+    }
+  }
   // A keyboard move or Next wants focus on the new card's control once it has rendered.
   const focusWanted = useRef<number | null>(null);
   // The last programmatic move: a stale settle right after it is not the user (FEED_MOVE_GRACE_MS).
@@ -342,6 +373,27 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
     if (!el || indexRef.current === 0) return;
     scrollFeedTo(el, indexRef.current * el.clientHeight, 'instant');
   }, []);
+
+  // Step 32: after a change of list, the scroller stands on the card's place at once (no glide), and
+  // the cards' statuses (kept by index) are read afresh: each card reports again to its new handler.
+  const placed = useRef(games);
+  useLayoutEffect(() => {
+    if (placed.current === games) return;
+    placed.current = games;
+    statuses.current.clear();
+    const el = scroller.current;
+    if (el) scrollFeedTo(el, indexRef.current * el.clientHeight, 'instant');
+  }, [games]);
+
+  // Step 32: the card that took a reported card's place counts as settled there (it was the warm one).
+  useEffect(() => {
+    if (!arrived) return;
+    const entry = games[indexRef.current] ?? null;
+    perf.settle(entry?.id ?? null, true);
+    visits.settle(entry, indexRef.current, true);
+    // Once per arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrived]);
 
   // The active card is the item the scroller settled on. Chrome and Firefox say so with
   // `scrollend` (after the snap, after a fling); elsewhere a short quiet spell after the last scroll
@@ -499,7 +551,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
           // cold host on a hot cache; the grace period covers the quick return to a game mid-run).
           const isWarm = i === index + 1;
           return (
-            <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-game={entry.id} data-active={isActive ? 'true' : 'false'} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
+            <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-game={entry.id} data-active={isActive ? 'true' : 'false'} data-arrived={isActive && arrived?.id === entry.id ? 'true' : undefined} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
               {i >= first && i <= last ? (
                 <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} events={events} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} challenge={challenge?.game === entry.id ? challenge : undefined} />
               ) : (

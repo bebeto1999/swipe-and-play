@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
 import { challengeOutcome, clipSources, isChallengeTarget, moodLabel, type Challenge, type ChallengeOutcome, type ClipSource } from '@sap/shared';
 import { absoluteGameUrl, previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
@@ -14,7 +14,12 @@ import { appChallenges, type ChallengesStore } from '../social/challenges';
 import { appReactions, type ReactionsStore } from '../social/reactions';
 import { browserShareEnv, type ShareEnv } from '../social/share';
 import { useShareNote } from '../social/useShareNote';
+import { ReportContext } from '../moderation/useReports';
+import { appReducesMotion } from '../settings/motion';
+import { appSettings, type SettingsStore } from '../settings/prefs';
+import { SettingsContext, useSettings } from '../settings/useSettings';
 import { ChevronIcon } from './icons';
+import { PlayingContext } from './playing';
 
 /** The rail's actions (moved to `social/ActionRail.tsx` in step 29; still exported here). */
 export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
@@ -24,7 +29,7 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * full-bleed behind the card's chrome through GameHost: in preview on entry, in play after the one
  * Play action. The chrome is a tilted paper panel (title, byline, tags, length), one pink Play pill
  * at the bottom (thumb-reachable) and a rail of side-action stickers (step 29: Like and Save toggles,
- * Share; Report a focusable `aria-disabled` placeholder until step 32; `social/ActionRail.tsx`). The
+ * Share; step 32: Report, which opens the app's report sheet; `social/ActionRail.tsx`). The
  * standalone card (the grid's and the Saved screen's player) has the same rail, so every way to a
  * game offers the same actions. While playing the chrome fades out of the way and
  * is `inert`; when the game ends the result comes back as a paper sticker with Play again and Next.
@@ -135,7 +140,11 @@ declare global {
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-/** Reads the page's motion and data hints. Safe where `matchMedia` or `navigator.connection` is missing. */
+/**
+ * Reads the page's motion and data hints. Safe where `matchMedia` or `navigator.connection` is missing.
+ * Step 32: the app's own "Reduce motion" setting (the `reduce-motion` class on the root) counts as the
+ * system's does.
+ */
 export function detectPreviewEnv(win: Window = window): PreviewEnv {
   let reducedMotion = false;
   try {
@@ -143,6 +152,7 @@ export function detectPreviewEnv(win: Window = window): PreviewEnv {
   } catch {
     reducedMotion = false;
   }
+  if (appReducesMotion(win.document)) reducedMotion = true;
   const connection = (win.navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   const clipsOff = import.meta.env.DEV && win.__sapClips === 'off';
   return { reducedMotion, saveData: connection?.saveData === true, ...(clipsOff ? { clips: false } : {}) };
@@ -269,6 +279,8 @@ export interface GameCardProps {
   challenge?: Challenge;
   /** Where the challenges sent and played are kept (step 31); the app's store by default (tests pass their own). */
   challenges?: ChallengesStore;
+  /** The player's settings (step 32: Sound off mutes the game, a running one included); the app's store by default (tests pass their own). */
+  settings?: SettingsStore;
   className?: string;
 }
 
@@ -308,11 +320,17 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
   const history = historyProp ?? appHistory();
   const reactions = reactionsProp ?? appReactions();
   const challenges = challengesProp ?? appChallenges();
+  // Step 32: the player's Sound setting reaches the game (GameHost sends `sap:sound`).
+  const appProvided = useContext(SettingsContext);
+  const { sound } = useSettings(settingsProp ?? appProvided ?? appSettings());
+  // Step 32: the app's report sheet (Report on the rail opens it for this game), and who to tell when a run is in play.
+  const openReport = useContext(ReportContext);
+  const reportPlaying = useContext(PlayingContext);
   // Step 31: the friend's challenge, when it is this game's.
   const goal = challengeProp && challengeProp.game === entry.id ? challengeProp : undefined;
   // The card's one note (Share's "Link copied", and the challenges' since step 31).
@@ -576,6 +594,14 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     onStatus?.({ phase, handleMode });
   }, [phase, handleMode, onStatus]);
 
+  // Step 32: the app learns that this card's run is in play (the shell's offline tag steps aside in the same paint), and that it stopped.
+  const inPlay = active && playing;
+  useLayoutEffect(() => {
+    if (!reportPlaying || !inPlay) return;
+    reportPlaying(entry.id, true);
+    return () => reportPlaying(entry.id, false);
+  }, [reportPlaying, inPlay, entry.id]);
+
   /** Stops the game without leaving the card: the host pauses, the Paused sticker offers Resume, Play again and Next. */
   const leave = useCallback((reason: Extract<ExitReason, 'escape' | 'handle'>) => {
     pendingExit.current = reason;
@@ -732,6 +758,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             build={entry.build}
             mode={hostMode}
             paused={hostPaused}
+            muted={!sound}
             loading="eager"
             title={entry.title}
             debug={debug}
@@ -944,7 +971,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           )}
         </div>
 
-        <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} onNote={setNote} />
+        <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} onNote={setNote} onReport={openReport ? () => openReport(entry) : undefined} />
         <ShareNoteRegion note={note} />
         <p className="visually-hidden" id={soonId}>
           Coming soon

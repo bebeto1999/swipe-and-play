@@ -1,6 +1,6 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { APP_NAME, createChallenge, type Taste as PlayerTaste } from '@sap/shared';
+import { APP_NAME, createChallenge, type ReportReason, type Taste as PlayerTaste } from '@sap/shared';
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
 import { appEvents, exposeEvents } from './events/app';
@@ -8,12 +8,21 @@ import type { Tracker } from './events/track';
 import { trackAppOpen } from './events/visits';
 import { Feed, initialIndex } from './feed/Feed';
 import { gamePrefetcher, prefetchEntry } from './feed/prefetch';
-import { applyPlan, planFeed, planWithTaste, type FeedPlan } from './feed/session';
+import { applyPlan, planFeed, planWithMode, planWithTaste, type FeedPlan } from './feed/session';
 import { PersonIcon, SaveIcon } from './feed/icons';
+import { PlayingContext, offlineTagShown } from './feed/playing';
 import { HostDemo } from './game/HostDemo';
 import { BACK_TO_GRID, Grid } from './grid/Grid';
-import { getGuest, getGuestId, isNewGuest } from './identity/guest';
+import { forgetGuest, getGuest, getGuestId, isNewGuest } from './identity/guest';
 import { SignInSheet } from './identity/SignInSheet';
+import { appReports, type ReportsStore } from './moderation/reports';
+import { ReportSheet, reportedNote } from './moderation/ReportSheet';
+import { ReportContext } from './moderation/useReports';
+import { clearEverything, pageStorages } from './settings/clear';
+import { applyReduceMotion } from './settings/motion';
+import { appSettings, type SettingsStore } from './settings/prefs';
+import { BACK_TO_PROFILE_FROM_SETTINGS, SETTINGS_PARAM, SETTINGS_SEED_PARAM, Settings, settingsWanted } from './settings/Settings';
+import { SettingsContext, useSettings } from './settings/useSettings';
 import { appHistory, type HistoryStore } from './profile/history';
 import { PROFILE_ENTRY, PROFILE_HREF, PROFILE_PARAM, PROFILE_SEED_PARAM, Profile, profileWanted } from './profile/Profile';
 import { BACK_TO_FEED, SAVED_ENTRY, SAVED_HREF, SAVED_PARAM, SAVED_SEED_PARAM, Saved, savedWanted } from './saved/Saved';
@@ -55,13 +64,26 @@ export interface AppProps {
   history?: HistoryStore;
   /** The challenges sent and received on this device (step 31); the app's store by default (tests pass theirs). */
   challenges?: ChallengesStore;
+  /** The player's settings (step 32); the app's store by default (tests pass theirs). */
+  settings?: SettingsStore;
+  /** The games reported and hidden on this device, and the queued reports (step 32); the app's store by default (tests pass theirs). */
+  reports?: ReportsStore;
+  /** How the app starts over after Clear everything (step 32): a full page load of `href` by default (tests pass a spy). */
+  navigate?: (href: string) => void;
 }
 
-/** The two screens the top bar opens in place of the home: Saved (step 29) and the profile (step 30). */
-type Panel = 'saved' | 'profile';
+/** The screens that open in place of the home: Saved (step 29) and the profile (step 30) from the top bar, Settings (step 32) from the profile. */
+type Panel = 'saved' | 'profile' | 'settings';
 
 /** The screen the URL asks for, if any. */
-const panelOf = (search: string): Panel | null => (profileWanted(search) ? 'profile' : savedWanted(search) ? 'saved' : null);
+const panelOf = (search: string): Panel | null => (settingsWanted(search) ? 'settings' : profileWanted(search) ? 'profile' : savedWanted(search) ? 'saved' : null);
+
+/** Dev and design-lint builds: `/?g=<id>&report=seed` opens the report sheet on that game's card at load (the lint renders the sheet). */
+export const REPORT_SEED_PARAM = 'report';
+/** How long the report's thanks stays up. */
+export const REPORT_NOTE_MS = 4000;
+
+const fullLoad = (href: string) => window.location.replace(href);
 
 /** A run recorded for the design lint's profile (`?profile=1&seed=<id>`): a best, held past 20 s. */
 const SEED_RUN = { seconds: 42, score: 120, held: true } as const;
@@ -98,12 +120,38 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // and the `s` parameter is dropped from the address bar. Step 30: the top bar's Profile entry, in Sign
 // in's place (Sign in moved onto the profile; the welcome keeps its own), opens the profile
 // (`profile/Profile.tsx`, `/?profile=1`: the device's private play history and bests) the same way.
-export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp }: AppProps = {}) {
+// Step 32 (moderation and minors): Settings (`settings/Settings.tsx`, `/?settings=1`, from the profile's
+// Settings pill: the feed's mode, sound, motion, hidden games, Clear everything, a privacy note); the
+// rail's Report on every card opens the report sheet here (`moderation/ReportSheet.tsx`, through
+// `ReportContext`): Report and hide hides the game on this device, queues the report and logs `report`;
+// the offline tag hides while a game is played (`PlayingContext`).
+export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   const reactions = reactionsProp ?? appReactions();
   const history = historyProp ?? appHistory();
   const challenges = challengesProp ?? appChallenges();
+  const settingsStore = settingsProp ?? appSettings();
+  const settings = useSettings(settingsStore);
+  const reports = reportsProp ?? appReports();
   const { offlineReady } = useRegisterSW();
+  // Step 32: the games being played right now (each card says so); the offline tag steps aside meanwhile.
+  const [playing, setPlaying] = useState<ReadonlySet<string>>(() => new Set());
+  const reportPlaying = useCallback((game: string, on: boolean) => {
+    setPlaying((now) => {
+      if (now.has(game) === on) return now;
+      const next = new Set(now);
+      if (on) next.add(game);
+      else next.delete(game);
+      return next;
+    });
+  }, []);
+  // Step 32: the report sheet's game (null: closed), the thanks after a report, and focus to move after it.
+  const [reporting, setReporting] = useState<CatalogEntry | null>(null);
+  const [reportNote, setReportNote] = useState('');
+  const [reportTick, setReportTick] = useState(0);
+  const openReport = useCallback((entry: CatalogEntry) => setReporting(entry), []);
+  // Settings opened from the profile is a history entry this page pushed (its Back then pops it).
+  const settingsPushed = useRef(false);
   const search = window.location.search;
   const query = new URLSearchParams(search);
   const eventsPage = EventsPage !== null && query.get(EVENTS_PARAM) === '1';
@@ -124,6 +172,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const [panel, setPanel] = useState<Panel | null>(() => (!devRoute && !welcome && !tasteOpen ? panelOf(search) : null));
   const savedOpen = panel === 'saved';
   const profileOpen = panel === 'profile';
+  const settingsOpen = panel === 'settings';
   // Whether the screen is a history entry this page pushed (its Back then pops it).
   const panelPushed = useRef(false);
   // How the visitor arrived, read once from the URL the app opened on (step 29: `?s=share`).
@@ -136,8 +185,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const [signIn, setSignIn] = useState(false);
   // The session's order plan, read or drawn once per app open from the URL it opened on (the feed
   // rewrites `?g=` later), with the player's taste (step 20) once it is known. The dev routes deal no feed.
-  const [basePlan] = useState<FeedPlan | null>(() => (devRoute ? null : planFeed({ search })));
-  const plan = useMemo(() => (basePlan ? planWithTaste(basePlan, tasteOf(answer)) : null), [basePlan, answer]);
+  const [basePlan] = useState<FeedPlan | null>(() => (devRoute ? null : planFeed({ search, personalized: settingsStore.get().personalized })));
+  // Step 32: the Settings screen's "Personalized feed" decides the mode (off: the taste and the seen games do not count).
+  const plan = useMemo(() => (basePlan ? planWithMode(planWithTaste(basePlan, tasteOf(answer)), settings.personalized) : null), [basePlan, answer, settings.personalized]);
   // The guest's arm of the swipe-versus-grid test, once per app open (stored per guest; `?variant=` overrides and sticks).
   const [variant] = useState<Variant | null>(() => (devRoute ? null : decideVariant({ search, guestId: getGuestId() })));
   const grid = variant?.arm === 'grid';
@@ -167,7 +217,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     }
     // Dev and design-lint builds: `?saved=1&seed=<id>` saves a game, so the screen shows a tile;
     // `?profile=1&seed=<id>` records a run of it with a best (once), so the profile shows its lists.
-    const seed = SEED_ALLOWED && panel ? query.get(panel === 'saved' ? SAVED_SEED_PARAM : PROFILE_SEED_PARAM) : null;
+    // Step 32: `?settings=1&seed=<id>` hides that game (a report), so Settings lists it with Unhide.
+    const seed = SEED_ALLOWED && panel ? query.get(panel === 'saved' ? SAVED_SEED_PARAM : panel === 'settings' ? SETTINGS_SEED_PARAM : PROFILE_SEED_PARAM) : null;
+    if (seed && panel === 'settings' && !reports.isHidden(seed)) reports.report(seed, 'other');
     if (seed && panel === 'saved') reactions.set('save', seed, true);
     if (seed && panel === 'profile' && !history.get(seed)) {
       history.started(seed);
@@ -182,6 +234,45 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     // Once per page load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Step 32: the in-app "Reduce motion" on the root, before the paint (the CSS reads it beside the system's setting).
+  useLayoutEffect(() => {
+    applyReduceMotion(document.documentElement, settings.reduceMotion);
+  }, [settings.reduceMotion]);
+
+  // Dev and design-lint builds: `?g=<id>&report=seed` opens the report sheet on that game (the catalog is read for its entry).
+  useEffect(() => {
+    if (!SEED_ALLOWED || devRoute || query.get(REPORT_SEED_PARAM) !== 'seed') return;
+    const controller = new AbortController();
+    loadCatalogIndex(controller.signal)
+      .then((index) => {
+        const id = query.get('g');
+        const entry = index.games.find((game) => game.id === id) ?? index.games[0];
+        if (entry && !controller.signal.aborted) setReporting(entry);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+    // Once per page load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The report's thanks goes after a moment.
+  useEffect(() => {
+    if (!reportNote) return;
+    const timer = setTimeout(() => setReportNote(''), REPORT_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [reportNote]);
+
+  // After a report the reported card is gone: focus goes to the card that took its place (the feed),
+  // else to the screen's first control (a list whose player closed).
+  useEffect(() => {
+    if (reportTick === 0) return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLElement>('main [data-active="true"] .card__play') ?? document.querySelector<HTMLElement>('main .tile, main .btn');
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [reportTick]);
 
   // While the welcome (or the mood-and-session screen) is up: the catalog index and the first game's
   // JSON and assets, into memory and the HTTP cache. The feed then mounts on the loaded list and its
@@ -213,6 +304,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       const taste = !back && tasteWanted(window.location.search);
       const next = !back && !taste ? panelOf(window.location.search) : null;
       if (!next) panelPushed.current = false;
+      if (next !== 'settings') settingsPushed.current = false;
       setWelcome(back);
       setTasteOpen(taste);
       setPanel(next);
@@ -288,6 +380,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     url.searchParams.delete(TASTE_PARAM);
     url.searchParams.delete(SAVED_PARAM);
     url.searchParams.delete(PROFILE_PARAM);
+    url.searchParams.delete(SETTINGS_PARAM);
     url.searchParams.set(WELCOME_PARAM, '1');
     window.history.pushState(window.history.state, '', url);
     setTasteOpen(false);
@@ -300,6 +393,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     const url = new URL(window.location.href);
     url.searchParams.delete(SAVED_PARAM);
     url.searchParams.delete(PROFILE_PARAM);
+    url.searchParams.delete(SETTINGS_PARAM);
     url.searchParams.delete(SAVED_SEED_PARAM);
     return url;
   };
@@ -311,6 +405,11 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     if (!isPlainClick(event)) return; // a new tab or window opens the link itself
     event.preventDefault();
     if (panel === which) return;
+    // From Settings (pushed over the profile) the profile is one step back.
+    if (which === 'profile' && settingsOpen && settingsPushed.current) {
+      window.history.back();
+      return;
+    }
     const url = homeUrl();
     url.searchParams.set(which === 'saved' ? SAVED_PARAM : PROFILE_PARAM, '1');
     if (panel) window.history.replaceState(window.history.state, '', url);
@@ -319,6 +418,51 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       panelPushed.current = true;
     }
     setPanel(which);
+  };
+
+  // Step 32: the profile's Settings pill: Settings over the profile, as a history entry of its own (the
+  // phone's back and the screen's Back return to the profile).
+  const openSettings = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    const url = homeUrl();
+    url.searchParams.set(SETTINGS_PARAM, '1');
+    window.history.pushState(window.history.state, '', url);
+    settingsPushed.current = true;
+    setPanel('settings');
+  };
+
+  // Settings' Back: to the profile (our entry pops; a page that opened on `?settings=1` swaps it in place).
+  const leaveSettings = () => {
+    if (settingsPushed.current) {
+      settingsPushed.current = false;
+      window.history.back();
+      return;
+    }
+    const url = homeUrl();
+    url.searchParams.set(PROFILE_PARAM, '1');
+    window.history.replaceState(window.history.state, '', url);
+    setPanel('profile');
+  };
+
+  // Step 32: Report and hide. The game is hidden on this device at once (every list follows the
+  // store) and the report queued with its note; the event carries the reason only. The sheet closes,
+  // the thanks shows, focus moves to what took the card's place.
+  const submitReport = (reason: ReportReason, note: string) => {
+    const entry = reporting;
+    if (!entry) return;
+    if (reports.report(entry.id, reason, note)) events.track('report', { reason }, { game: entry.id, template: entry.template });
+    setReporting(null);
+    setReportNote(reportedNote(entry.title));
+    setReportTick((tick) => tick + 1);
+  };
+
+  // Step 32: Clear everything on this device (Settings asked first): every store, the event queue and
+  // the guest go, then the app starts over as a first visit (the welcome).
+  const clearDevice = async () => {
+    const { local, session } = pageStorages();
+    await clearEverything({ local, session, events, guest: { forget: forgetGuest }, stores: [history, reactions, challenges, reports, settingsStore] });
+    navigate('/');
   };
 
   // The screen's Back: our history entry pops (the popstate shows the home), or, on a page that opened
@@ -334,6 +478,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
 
   const home = grid ? 'grid' : 'feed';
   const screen = welcome ? 'welcome' : tasteOpen ? 'taste' : (panel ?? home);
+  // A sheet is over the app (Sign in, or step 32's report): the rest is inert and the game under it holds still.
+  const held = signIn || reporting !== null;
   const backHome = grid ? BACK_TO_GRID : BACK_TO_FEED;
   const shellClass = devRoute ? 'app' : `app app--${screen}`;
   const stageClass = devRoute ? 'stage' : `stage stage--${screen}`;
@@ -359,10 +505,11 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   } else if (hostDemo) stage = <HostDemo search={search} />;
   else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} onTaste={answer ? openTaste : undefined} />;
   else if (tasteOpen) stage = <Taste initial={answer} onDone={finishTaste} onChange={warmTaste} events={events} />;
-  else if (savedOpen) stage = <Saved games={catalog} backLabel={backHome} onBack={leavePanel} paused={signIn} events={events} reactions={reactions} debug={debug} />;
-  else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} paused={signIn} events={events} reactions={reactions} history={history} challenges={challenges} debug={debug} />;
-  else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} reactions={reactions} challenge={challenge} />;
-  else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} challenge={challenge} />;
+  else if (settingsOpen) stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} />;
+  else if (savedOpen) stage = <Saved games={catalog} backLabel={backHome} onBack={leavePanel} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
+  else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} onSettings={openSettings} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} />;
+  else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
+  else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} />;
 
   // The recorder's page has no shell: every pixel in the viewport is the game's.
   if (recordPage && RecordPage) {
@@ -375,15 +522,16 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
 
   return (
     <div className={shellClass} data-testid="shell" data-arm={variant?.arm}>
-      <header className="topbar" inert={signIn}>
+      <header className="topbar" inert={held}>
         <h1 className="wordmark">
           <a className="wordmark__link" href={ABOUT_HREF} title={`About ${APP_NAME}`} aria-current={welcome ? 'page' : undefined} onClick={openAbout}>
             {APP_NAME}
           </a>
         </h1>
         <div className="topbar__end">
-          {offlineReady[0] ? (
-            <p className="tag" role="status">
+          {offlineTagShown(offlineReady[0], playing.size > 0) ? (
+            // Information for the idle shell: hidden while a game is played (step 32: it hung over the live score).
+            <p className="tag" role="status" data-testid="offline-tag">
               Offline ready
             </p>
           ) : null}
@@ -402,10 +550,19 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
           )}
         </div>
       </header>
-      <main className={stageClass} inert={signIn}>
-        {stage}
+      <main className={stageClass} inert={held}>
+        <SettingsContext.Provider value={settingsStore}>
+          <PlayingContext.Provider value={reportPlaying}>
+            <ReportContext.Provider value={devRoute ? null : openReport}>{stage}</ReportContext.Provider>
+          </PlayingContext.Provider>
+        </SettingsContext.Provider>
       </main>
+      {/* Step 32: the report's thanks, a white note under the top bar (a polite live region, empty at rest). */}
+      <p className="app__toast" aria-live="polite" data-testid="report-note">
+        {reportNote ? <span className="card__note">{reportNote}</span> : null}
+      </p>
       {signIn ? <SignInSheet onClose={() => setSignIn(false)} /> : null}
+      {reporting ? <ReportSheet title={reporting.title} onReport={submitReport} onCancel={() => setReporting(null)} /> : null}
     </div>
   );
 }

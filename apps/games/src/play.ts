@@ -10,9 +10,10 @@ import { describeIssues } from '@sap/templates';
 // `window.__sapTicks` (a held frame in the feed must stay at 0). The host origins come from
 // VITE_HOST_ORIGINS (comma-separated) in production; the dev feed origin and this page's own origin
 // are always allowed. Sound (step 19) starts with the first play start, never in preview; `?sound=off`
-// starts it muted (`player.setMuted` is the hook a mute toggle will use). With `?debug=1` the page
-// exposes `window.__sapSound`: every sound request (slot, heard or not), the bank's state, the audio
-// context's state and how many files are decoded.
+// starts it muted, and since step 32 the host's `sap:sound {on}` (the player's Sound setting) mutes or
+// unmutes it at any time, a running game included (`player.setMuted`). With `?debug=1` the page
+// exposes `window.__sapSound`: every sound request (slot, heard or not), the bank's state, whether it
+// is muted, the audio context's state and how many files are decoded.
 
 declare global {
   interface Window {
@@ -27,6 +28,8 @@ type PageState = 'loading' | 'error' | PlayerState;
 interface SoundDebug {
   log: Array<{ slot: string; played: boolean }>;
   state(): string;
+  /** Step 32: the player's sound is off (`?sound=off` or the host's `sap:sound {on: false}`), before and after the first play. */
+  muted(): boolean;
   context(): string | null;
   ready(): number;
 }
@@ -92,7 +95,7 @@ async function boot(): Promise<void> {
         }
       : undefined,
   });
-  if (debug) window.__sapSound = { log: [], state: () => player.sound.state, context: () => player.sound.contextState, ready: () => player.sound.ready };
+  if (debug) window.__sapSound = { log: [], state: () => player.sound.state, muted: () => player.sound.isMuted, context: () => player.sound.contextState, ready: () => player.sound.ready };
   player.onChange((state) => setState(state));
   setState(player.state);
   document.title = `${game.title} · Swipe And Play`;
@@ -110,6 +113,9 @@ async function boot(): Promise<void> {
         break;
       case 'sap:restart':
         player.restart();
+        break;
+      case 'sap:sound':
+        player.setMuted(!message.on);
         break;
     }
   });

@@ -27,6 +27,8 @@ interface LibraryJson {
 interface SoundDebug {
   log: Array<{ slot: string; played: boolean }>;
   state(): string;
+  /** Step 32: the sound setting is off (safety.spec reads it). */
+  muted?(): boolean;
   context(): string | null;
   ready(): number;
 }

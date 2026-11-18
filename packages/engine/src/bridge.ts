@@ -5,11 +5,17 @@
  */
 export type Mode = 'preview' | 'play';
 
+/**
+ * `sap:sound {on}` (step 32): the player's sound setting, sent after `sap:ready` when sound is off and
+ * whenever it changes, so a running game follows it at once. The engine player mutes or unmutes
+ * (`Player.setMuted`); a third-party build may ignore it (its sound is its own).
+ */
 export type HostMessage =
   | { type: 'sap:mode'; mode: Mode }
   | { type: 'sap:pause' }
   | { type: 'sap:resume' }
-  | { type: 'sap:restart' };
+  | { type: 'sap:restart' }
+  | { type: 'sap:sound'; on: boolean };
 
 /**
  * `sap:ready.needsVerticalInput` is the input rule's one escape hatch. Engine games always send
@@ -24,7 +30,7 @@ export type GameMessage =
   | { type: 'sap:over'; score: number; seconds: number }
   | { type: 'sap:event'; name: string; data?: unknown };
 
-export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart'] as const;
+export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound'] as const;
 export const GAME_MESSAGE_TYPES = ['sap:ready', 'sap:score', 'sap:over', 'sap:event'] as const;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -32,6 +38,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 export function isHostMessage(value: unknown): value is HostMessage {
   if (!isRecord(value) || typeof value.type !== 'string') return false;
   if (value.type === 'sap:mode') return value.mode === 'preview' || value.mode === 'play';
+  if (value.type === 'sap:sound') return typeof value.on === 'boolean';
   return (HOST_MESSAGE_TYPES as ReadonlyArray<string>).includes(value.type);
 }
 

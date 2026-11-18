@@ -71,6 +71,11 @@ export interface Tracker {
   /** Any change worth a re-render: an event, a write, a flush. */
   watch(listener: () => void): () => void;
   stop(): void;
+  /**
+   * Step 32, Settings' "Clear everything on this device": every queued event (after the writes in
+   * flight) and the page's recent list go. Resolves with how many queued events were removed.
+   */
+  clear(): Promise<number>;
 }
 
 export const RECENT_EVENTS = 200;
@@ -206,6 +211,21 @@ export function createTracker(options: TrackerOptions): Tracker {
       flusher.stop();
       listeners.clear();
       watchers.clear();
+    },
+    async clear() {
+      await writes;
+      let removed = 0;
+      for (;;) {
+        const rows = await store.read(EVENT_QUEUE_MAX);
+        if (rows.length === 0) break;
+        await store.remove(rows.map((row) => row.key));
+        removed += rows.length;
+      }
+      recent.length = 0;
+      queued = 0;
+      flusher.queued(0);
+      changed();
+      return removed;
     },
   };
 }

@@ -8,6 +8,7 @@ import { catalogHash } from './order';
 import type { Prefetcher } from './prefetch';
 import { applyPlan, type FeedPlan } from './session';
 import { labels, named, testTracker } from '../test/events';
+import { createReportsStore } from '../moderation/reports';
 
 // The feed in jsdom: the scroller has no layout here, so its height is stubbed (`clientHeight`),
 // `Element.scrollTo` (missing in jsdom) is installed as a spy that moves `scrollTop`, and a settled
@@ -807,5 +808,60 @@ describe('Feed: the session order (step 17)', () => {
     expect(dealt(feed)).toEqual(ORDER);
     // The list's mount effects log the order and the first impression: wait for them (a loaded machine runs them late).
     await waitFor(() => expect(labels(events.recent()).slice(0, 2)).toEqual(['feed-order', `impression:${ORDER[0]}`]));
+  });
+});
+
+describe('Feed: a game reported on this device leaves it (step 32)', () => {
+  const memoryReports = () => createReportsStore({ storage: null, owner: () => 'guest-under-test' });
+  const dealt = (feed: HTMLElement) => [...feed.querySelectorAll('li[data-game]')].map((li) => li.getAttribute('data-game'));
+
+  it('the reported card goes at once, the warm card after it takes its place (no load), counted as an impression there', () => {
+    const reports = memoryReports();
+    const events = testTracker();
+    const { feed, settleAt, activeTitle, param, hostAt } = mount('/', { reports, events });
+    settleAt(1);
+    expect(activeTitle()).toBe('Game 2');
+    expect(hostAt(2)?.getAttribute('data-held'), 'game 3 is the warm card').toBe('true');
+    const warmFrame = feed.querySelector('[data-index="2"] iframe');
+    act(() => void reports.report('game-2', 'broken', 'it froze'));
+    expect(dealt(feed)).not.toContain('game-2');
+    expect(dealt(feed)).toHaveLength(11);
+    expect(feed.getAttribute('data-active-index')).toBe('1');
+    expect(activeTitle()).toBe('Game 3');
+    const item = feed.querySelector('li[data-active="true"]');
+    expect(item?.getAttribute('data-game')).toBe('game-3');
+    expect(item?.getAttribute('data-arrived')).toBe('true');
+    expect(feed.querySelector('[data-index="1"] iframe'), 'the same frame: the warm card did not reload').toBe(warmFrame);
+    expect(param()).toBe('game-3');
+    expect(named(events.recent(), 'impression').map((e) => [e.game, e.data])).toEqual([
+      ['game-1', { position: 0 }],
+      ['game-2', { position: 1, warm: true }],
+      ['game-3', { position: 1, warm: true }],
+    ]);
+    expect(feed.scrollTop).toBe(HEIGHT);
+  });
+
+  it('a game hidden elsewhere in the list (another tab) leaves the card in view where it is', () => {
+    const reports = memoryReports();
+    const { feed, settleAt, activeTitle } = mount('/', { reports });
+    settleAt(4);
+    expect(activeTitle()).toBe('Game 5');
+    act(() => void reports.report('game-2', 'copied'));
+    expect(activeTitle(), 'the same card').toBe('Game 5');
+    expect(feed.getAttribute('data-active-index')).toBe('3');
+    expect(feed.scrollTop).toBe(3 * HEIGHT);
+    expect(feed.querySelector('li[data-arrived]')).toBeNull();
+  });
+
+  it('a reported last game gives way to the closing card; a hidden game stays out on the next load, a deep link included', () => {
+    const reports = memoryReports();
+    const first = mount('/?g=game-12', { reports });
+    expect(first.activeTitle()).toBe('Game 12');
+    act(() => void reports.report('game-12', 'scary'));
+    expect(first.feed.querySelector('li[data-active="true"] [data-testid="feed-end"]')).not.toBeNull();
+    first.unmount();
+    const again = mount('/?g=game-12', { reports });
+    expect(dealt(again.feed)).not.toContain('game-12');
+    expect(again.activeTitle(), 'the link’s game is hidden: the feed opens on its first card').toBe('Game 1');
   });
 });

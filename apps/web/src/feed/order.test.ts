@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THIRD_PARTY_TEMPLATE } from '@sap/shared';
-import { NEW_PLAYER_SEEN, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, orderKey, seenAmong, shuffle, spreadTemplates, tasteCost, varietyOpening, type OrderEntry, type Taste } from './order';
+import { NEW_PLAYER_SEEN, NON_PERSONALIZED, PERSONALIZED, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, orderKey, seenAmong, shuffle, spreadTemplates, tasteCost, varietyOpening, type OrderEntry, type Taste } from './order';
 
 // The feed order of step 17 (v0.1: a logged shuffle), with step 20's taste in the opening. The
 // catalog as of step 20 (13 games: 4 tap-timing, 4 runner, 5 flick, their moods and lengths,
@@ -354,5 +354,34 @@ describe('order: the opening rule and the catalog fingerprint', () => {
     expect(catalogHash([...CATALOG].reverse())).not.toBe(hash);
     expect(catalogHash(CATALOG.slice(1))).not.toBe(hash);
     expect(catalogHash([])).toBe('811c9dc5');
+  });
+});
+
+describe('order: the non-personalized mode (step 32)', () => {
+  const seen = ['dune-dash', 'moon-hop', 'backyard-hoops', 'neon-metronome', 'pinball-alley', 'ring-of-fire'];
+  const taste: Taste = { moods: ['brainy'], time: 'couple' };
+
+  it('ignores the seen games, the taste and the player’s state: every player gets a first visit’s order for the seed', () => {
+    for (const seed of SEEDS.slice(0, 50)) {
+      const firstVisit = ids(orderFeed(CATALOG, { seed, isNewPlayer: true }));
+      expect(ids(orderFeed(CATALOG, { seed, isNewPlayer: false, seen, taste, mode: NON_PERSONALIZED })), `seed ${seed}`).toEqual(firstVisit);
+      expect(ids(orderFeed(CATALOG, { seed, isNewPlayer: true, seen, mode: NON_PERSONALIZED }))).toEqual(firstVisit);
+    }
+  });
+
+  it('personalized (the default, and named) keeps step 17 and 20’s rules: the seen games last, the taste in the opening', () => {
+    const seed = SEEDS[3] ?? 1;
+    const personal = orderFeed(CATALOG, { seed, isNewPlayer: false, seen, taste, mode: PERSONALIZED });
+    expect(ids(personal)).toEqual(ids(orderFeed(CATALOG, { seed, isNewPlayer: false, seen, taste })));
+    expect(ids(personal).slice(-seen.length).sort(), 'the seen games come last').toEqual([...seen].sort());
+    const off = orderFeed(CATALOG, { seed, isNewPlayer: false, seen, taste, mode: NON_PERSONALIZED });
+    expect(ids(off).slice(-seen.length).sort(), 'off, they are dealt like the rest').not.toEqual([...seen].sort());
+  });
+
+  it('still puts a deep link’s game first, and every game once', () => {
+    const off = orderFeed(CATALOG, { seed: 9, isNewPlayer: false, seen, first: 'rope-drop', mode: NON_PERSONALIZED });
+    expect(off[0]?.id).toBe('rope-drop');
+    expect(new Set(ids(off)).size).toBe(CATALOG.length);
+    expect(ids(off)).toEqual(ids(linkFirst(orderFeed(CATALOG, { seed: 9, isNewPlayer: true }), 'rope-drop')));
   });
 });

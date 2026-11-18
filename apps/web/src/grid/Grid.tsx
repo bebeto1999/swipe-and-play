@@ -7,6 +7,8 @@ import { createSeenGames } from '../events/visits';
 import { applyPlan, feedOrderData, trackFeedOrder, type FeedPlan } from '../feed/session';
 import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
 import type { ReactionsStore } from '../social/reactions';
+import { appReports, type ReportsStore } from '../moderation/reports';
+import { useVisibleGames } from '../moderation/useReports';
 import { GamePlayer } from './GamePlayer';
 import { GameTile, tileHref } from './GameTile';
 import { useOpenGame } from './openGame';
@@ -54,16 +56,20 @@ export interface GridProps {
   reactions?: ReactionsStore;
   /** Step 31: a friend's challenge the app opened on (its game is first in the grid; opened, the card shows the target). */
   challenge?: Challenge;
+  /** Step 32: the games reported on this device are left out (after the order, so the rest keep their places); the app's store by default. */
+  reports?: ReportsStore;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
 
 const found = (games: CatalogEntry[]): Lookup => (games.length ? { status: 'found', games } : { status: 'empty' });
 
-export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions, challenge }: GridProps) {
+export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions, challenge, reports }: GridProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   const listed = lookup.status === 'found' ? lookup.games : null;
   const arranged = useMemo(() => (listed ? (order ? { games: applyPlan(listed, order), feedOrder: feedOrderData(listed, order) } : { games: listed }) : null), [listed, order]);
+  // Step 32: the games hidden on this device leave the dealt order (the rest keep theirs).
+  const visible = useVisibleGames(arranged?.games, reports ?? appReports());
 
   useEffect(() => {
     if (games) {
@@ -95,8 +101,8 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
       </p>
     );
   }
-  if (!arranged) return null;
-  return <GridList games={arranged.games} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} />;
+  if (!arranged || !visible) return null;
+  return <GridList games={visible} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} />;
 }
 
 export interface GridListProps {
@@ -129,6 +135,11 @@ export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = 
   useEffect(() => {
     events.knowGames(games);
   }, [events, games]);
+
+  // Step 32: the open game was reported from its card: it is hidden now, so the player closes.
+  useEffect(() => {
+    if (openId !== null && open === null) back();
+  }, [openId, open, back]);
 
   // A played game is remembered as played (the freshness rule of step 17 reads it next session).
   useEffect(() => events.subscribe((event) => (event.name === 'play-start' && event.game ? seen.played(event.game) : undefined)), [events, seen]);

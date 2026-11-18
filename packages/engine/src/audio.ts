@@ -115,6 +115,11 @@ export class SoundBank {
     return this.muted ? 'muted' : 'on';
   }
 
+  /** Whether sound is off (step 32: the player's setting, `sap:sound`), locked or not. */
+  get isMuted(): boolean {
+    return this.muted;
+  }
+
   /** The audio context's own state (`running`, `suspended`), or null before there is one. */
   get contextState(): string | null {
     return this.context?.state ?? null;

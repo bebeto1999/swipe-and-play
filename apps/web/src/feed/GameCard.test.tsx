@@ -5,6 +5,9 @@ import { createPerf } from '../perf/perf';
 import { createHistoryStore } from '../profile/history';
 import { createReactionsStore } from '../social/reactions';
 import { named, testTracker } from '../test/events';
+import { ReportContext } from '../moderation/useReports';
+import { createSettingsStore } from '../settings/prefs';
+import { PlayingContext } from './playing';
 import { GRACE_MS, GameCard, HANDLE_DRAG_PX, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, NEW_BEST, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // GameCard in jsdom: the game side is played by dispatching MessageEvents with the iframe's own
@@ -1068,5 +1071,58 @@ describe('GameCard: the play history and New best (step 30)', () => {
     fromGame({ type: 'sap:score', score: 40 });
     fromGame({ type: 'sap:over', score: 40, seconds: 9 });
     expect(history.list()).toEqual([]);
+  });
+});
+
+describe('GameCard: report, sound and play state for the app (step 32)', () => {
+  it('Report on the rail opens the app’s report sheet for this game (a real button once the app provides it)', () => {
+    const opened: CatalogEntry[] = [];
+    render(
+      <ReportContext.Provider value={(entry) => void opened.push(entry)}>
+        <GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} reactions={createReactionsStore({ storage: null, owner: () => 'guest-1' })} />
+      </ReportContext.Provider>,
+    );
+    const report = within(screen.getByRole('list', { name: 'Actions' })).getByRole('button', { name: 'Report' });
+    expect(report.hasAttribute('aria-disabled')).toBe(false);
+    expect(report.getAttribute('aria-haspopup')).toBe('dialog');
+    act(() => report.click());
+    expect(opened).toEqual([ENTRY]);
+  });
+
+  it('Sound off in the settings starts the game muted and reaches it mid-run when it changes', () => {
+    const settings = createSettingsStore({ storage: null });
+    settings.set('sound', false);
+    const { card, ready, posted, phase } = mount({ settings });
+    ready();
+    expect(posted.slice(0, 2), 'muted before the first mode').toEqual([{ type: 'sap:sound', on: false }, { type: 'sap:mode', mode: 'preview' }]);
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(phase()).toBe('playing');
+    act(() => void settings.set('sound', true));
+    expect(posted.at(-1)).toEqual({ type: 'sap:sound', on: true });
+    expect(phase(), 'the run goes on').toBe('playing');
+  });
+
+  it('tells the app while its run is in play, and when it stops', () => {
+    const calls: Array<[string, boolean]> = [];
+    const report = (game: string, on: boolean) => void calls.push([game, on]);
+    const utils = render(
+      <PlayingContext.Provider value={report}>
+        <GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} />
+      </PlayingContext.Provider>,
+    );
+    const card = screen.getByTestId('game-card');
+    const win = (document.querySelector('iframe') as HTMLIFrameElement).contentWindow as Window;
+    vi.spyOn(win, 'postMessage').mockImplementation((() => undefined) as typeof win.postMessage);
+    const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+    say({ type: 'sap:ready', needsVerticalInput: false });
+    expect(calls, 'a preview is not play').toEqual([]);
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(calls).toEqual([[ENTRY.id, true]]);
+    say({ type: 'sap:over', score: 3, seconds: 4 });
+    expect(calls).toEqual([
+      [ENTRY.id, true],
+      [ENTRY.id, false],
+    ]);
+    utils.unmount();
   });
 });

@@ -139,3 +139,22 @@ describe('track: the queue and the flush', () => {
     expect((await tracker.queued()).map((e) => (e.name === 'impression' ? e.data.position : -1))).toEqual([3, 4]);
   });
 });
+
+describe('track: clear (step 32, Clear everything on this device)', () => {
+  it('empties the IndexedDB queue and the recent list; a reload finds nothing; tracking goes on after', async () => {
+    const factory = new IDBFactory();
+    const tracker = createTracker({ store: createQueueStore({ open: () => openIdbStore({ indexedDB: factory }) }), sink: null, who: () => WHO });
+    tracker.track('app-open', { visit: 'first' });
+    tracker.track('report', { reason: 'scary' }, { game: 'dune-dash' });
+    tracker.track('settings', { key: 'sound', value: 'off' });
+    expect(await tracker.clear()).toBe(3);
+    expect(await tracker.queued()).toEqual([]);
+    expect(tracker.recent()).toEqual([]);
+    expect(tracker.status().queued).toBe(0);
+    const reload = createTracker({ store: createQueueStore({ open: () => openIdbStore({ indexedDB: factory }) }), sink: null, who: () => WHO });
+    expect(await reload.queued()).toEqual([]);
+    tracker.track('app-open', { visit: 'first' });
+    expect(labels(await tracker.queued())).toEqual(['app-open']);
+    expect(await createTracker({ store: createMemoryStore(), sink: null, who: () => WHO }).clear(), 'an empty queue').toBe(0);
+  });
+});

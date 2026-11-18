@@ -288,6 +288,32 @@ describe('GameHost: while the game runs', () => {
     expect(state()).toBe('playing');
   });
 
+  it('step 32: sound off goes out right after ready and before the first mode; unmuted, nothing is sent', () => {
+    const quiet = mount({ mode: 'play', muted: true });
+    quiet.ready();
+    expect(quiet.posted).toEqual([{ type: 'sap:sound', on: false }, { type: 'sap:mode', mode: 'play' }]);
+    quiet.unmount();
+    const loud = mount({ mode: 'play' });
+    loud.ready();
+    expect(loud.posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
+  });
+
+  it('step 32: the Sound setting reaches a running game at once, each change once', () => {
+    const { ready, posted, rerender, state } = mount({ mode: 'play' });
+    const at = (muted: boolean) => rerender(<GameHost gameUrl={GAME} gamesOrigin={GAMES} title={TITLE} mode="play" muted={muted} />);
+    at(true);
+    expect(posted, 'not ready yet: told on ready').toEqual([]);
+    ready();
+    expect(posted).toEqual([{ type: 'sap:sound', on: false }, { type: 'sap:mode', mode: 'play' }]);
+    expect(state()).toBe('playing');
+    at(false);
+    expect(posted.at(-1)).toEqual({ type: 'sap:sound', on: true });
+    at(false);
+    at(true);
+    expect(posted.slice(2)).toEqual([{ type: 'sap:sound', on: true }, { type: 'sap:sound', on: false }]);
+    expect(state(), 'the run goes on').toBe('playing');
+  });
+
   it('restarts, pauses and resumes through the handle', () => {
     const ref = createRef<GameHostHandle>();
     const { ready, posted, state, fromGame } = mount({ ref, mode: 'play' });

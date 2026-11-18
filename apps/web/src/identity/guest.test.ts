@@ -137,3 +137,35 @@ describe('guest identity', () => {
     expect(seen).toEqual(['guest-x']);
   });
 });
+
+describe('guest identity: forget (step 32, Clear everything on this device)', () => {
+  it('removes the stored guest and account; this page gets a new id kept in memory only; the next load makes a fresh first-visit guest', () => {
+    const { map } = memoryStorage();
+    const removable = { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => void map.set(key, value), removeItem: (key: string) => void map.delete(key) };
+    let n = 0;
+    const store = createGuestStore({ storage: removable, randomId: () => `guest-${(n += 1)}` });
+    expect(store.getGuest().id).toBe('guest-1');
+    store.upgrade('account-1');
+    expect(store.who()).toBe('account-1');
+    store.forget();
+    expect(map.has(GUEST_KEY)).toBe(false);
+    expect(map.has(ACCOUNT_KEY)).toBe(false);
+    const rotated = store.getGuest().id;
+    expect(rotated).toBe('guest-2');
+    expect(store.who(), 'the account link is gone too').toBe('guest-2');
+    expect(store.persisted(), 'never stored by this page').toBe(false);
+    expect(map.has(GUEST_KEY)).toBe(false);
+    const nextLoad = createGuestStore({ storage: removable, randomId: () => 'guest-next' });
+    expect(nextLoad.getGuest().id).toBe('guest-next');
+    expect(nextLoad.isNew()).toBe(true);
+  });
+
+  it('works on a storage without removeItem (an empty record reads as none)', () => {
+    const { storage, map } = memoryStorage();
+    const store = createGuestStore({ storage, randomId: () => 'kept' });
+    store.getGuest();
+    store.forget();
+    expect(map.get(GUEST_KEY)).toBe('');
+    expect(createGuestStore({ storage, randomId: () => 'new' }).getGuest().id).toBe('new');
+  });
+});
