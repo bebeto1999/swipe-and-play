@@ -17,8 +17,44 @@
  *   (`clip`, the `live` engine preview, or the still `poster`), the `seconds` it was measured
  *   against (the clip's length; `WATCH_CAP_SECONDS` for the others), the `ratio` ms / seconds
  *   capped at 1, `skipped` when the visit lasted under `SKIP_UNDER_MS`, and how it `ended`.
+ * - `play-start` (step 14): a play session opened: Play, or Play again (then a `replay` sample
+ *   precedes it). A point event: `ms` is 0.
+ * - `replay` (step 14): Play again was used (the yes signal). A point event, `ms` 0.
+ * - `play-exit` (step 14): the play session closed, once and only once. `ms` is the time played with
+ *   every pause excluded (the peek, the grace, Escape and the handle, a hidden tab); `exit` says
+ *   why (`reason`), `secondsPlayed` (tenths), `exitSecond` (the whole second of play at which the
+ *   player left: where players swipe out, for creator analytics), the `score` when the game ended
+ *   itself, and the two board flags: `swipeOutUnder5s` (the player left the game before it ended,
+ *   under `EXIT_STRONG_NO_SECONDS` of play, and did not replay: the strong no) and `heldPast20s`
+ *   (play reached `HELD_YES_SECONDS`: the key yes). The reasons: `over` (the game ended on its own,
+ *   written at `sap:over`), `swipe` (the feed moved on from the run, by finger or key, and the
+ *   player did not come back within the grace: written when the grace runs out or the card leaves
+ *   the DOM), `next` (the player stopped the run in place and paged on with Next or a second
+ *   Escape), `escape` / `handle` (the player stopped the run in place with Escape or the edge handle
+ *   and dropped it another way: Play again (`replayed`), a swipe away whose grace ran out, or the
+ *   card leaving the DOM). A Resume, or a swipe back within the grace, closes nothing: the same
+ *   session goes on and its clock resumes. Step 16 lifts these into the event schema.
  */
-export type PerfMetric = 'warm-ready' | 'preview-ready' | 'time-to-play' | 'preview-watch';
+export type PerfMetric = 'warm-ready' | 'preview-ready' | 'time-to-play' | 'preview-watch' | 'play-start' | 'play-exit' | 'replay';
+
+/** Why a play session ended (see the file comment). */
+export type ExitReason = 'swipe' | 'handle' | 'escape' | 'next' | 'over';
+
+export interface PlayExit {
+  reason: ExitReason;
+  /** Time played, pauses excluded, in seconds to a tenth. */
+  secondsPlayed: number;
+  /** The whole second of play at which the player left: `Math.floor(secondsPlayed)`. */
+  exitSecond: number;
+  /** The score the game reported, when it ended itself (`over`). */
+  score?: number;
+  /** Left before the game ended, under `EXIT_STRONG_NO_SECONDS` of play, not replayed: the strong no. */
+  swipeOutUnder5s: boolean;
+  /** Play reached `HELD_YES_SECONDS`: the key yes signal. */
+  heldPast20s: boolean;
+  /** Play again closed this session (a `replay` sample follows). */
+  replayed: boolean;
+}
 
 /** What a card shows before its game runs. */
 export type PreviewKind = 'clip' | 'live' | 'poster';
@@ -47,6 +83,8 @@ export interface PerfSample {
   at: number;
   /** `preview-watch` only. */
   watch?: PreviewWatch;
+  /** `play-exit` only. */
+  exit?: PlayExit;
 }
 
 export interface Perf {
@@ -67,6 +105,19 @@ export interface Perf {
    * when known (a clip without one counts as `PREVIEW_DEFAULT_SECONDS`); ignored unless the kind is `clip`.
    */
   previewEnded(gameId: string, ended: PreviewEnd, clipSeconds?: number): void;
+  /** A play session opens for `gameId` (Play or Play again): records `play-start`, the clock runs. An open session for the same game is dropped unrecorded. */
+  playStarted(gameId: string): void;
+  /** The game of `gameId` holds still: its clock stops. Ignored without an open, running session. */
+  playPaused(gameId: string): void;
+  /** The game of `gameId` goes on: its clock runs again. Ignored without an open, paused session. */
+  playResumed(gameId: string): void;
+  /**
+   * The play session of `gameId` is over for good: records `play-exit` once and closes it (a second
+   * call, or one without a session, records nothing). Returns the exit, or undefined when nothing was open.
+   */
+  playExited(gameId: string, reason: ExitReason, options?: { score?: number; replayed?: boolean }): PlayExit | undefined;
+  /** Play again was used on `gameId`: records `replay`. */
+  replay(gameId: string): void;
   samples(): readonly PerfSample[];
   last(metric: PerfMetric): PerfSample | undefined;
   subscribe(listener: (sample: PerfSample) => void): () => void;
@@ -80,6 +131,27 @@ export const WATCH_CAP_SECONDS = 10;
 export const PREVIEW_DEFAULT_SECONDS = 8;
 /** A visit shorter than this is a skip. */
 export const SKIP_UNDER_MS = 1000;
+/** A play left (not ended, not replayed) under this many seconds is the board's strong no. */
+export const EXIT_STRONG_NO_SECONDS = 5;
+/** Play that reaches this many seconds is the board's key yes signal. */
+export const HELD_YES_SECONDS = 20;
+
+/** The exit figures for a session that played `playedMs` (pauses excluded). Pure. */
+export function playExit(playedMs: number, reason: ExitReason, options: { score?: number; replayed?: boolean } = {}): PlayExit {
+  const played = Math.max(0, playedMs);
+  const secondsPlayed = Math.round(played / 100) / 10;
+  const replayed = options.replayed === true;
+  const exit: PlayExit = {
+    reason,
+    secondsPlayed,
+    exitSecond: Math.floor(played / 1000),
+    swipeOutUnder5s: reason !== 'over' && !replayed && played < EXIT_STRONG_NO_SECONDS * 1000,
+    heldPast20s: played >= HELD_YES_SECONDS * 1000,
+    replayed,
+  };
+  if (typeof options.score === 'number') exit.score = options.score;
+  return exit;
+}
 
 /** The watch figures for a preview that was on screen `watchedMs`. Pure. */
 export function previewWatch(watchedMs: number, kind: PreviewKind, ended: PreviewEnd, clipSeconds?: number): PreviewWatch {
@@ -106,15 +178,18 @@ export function createPerf(options: PerfOptions = {}): Perf {
   let tapped: { gameId: string; at: number } | null = null;
   let visit: { gameId: string; at: number; kind: PreviewKind } | null = null;
   const warmStarts = new Map<string, number>();
+  // Open play sessions by game: the time played so far and, while running, when the clock last started.
+  const sessions = new Map<string, { playedMs: number; runningSince: number | null }>();
 
-  const record = (metric: PerfMetric, gameId: string, from: number, warm: boolean, watch?: PreviewWatch) => {
+  const record = (metric: PerfMetric, gameId: string, from: number, warm: boolean, extra: { watch?: PreviewWatch; exit?: PlayExit } = {}) => {
     const at = now();
     const sample: PerfSample = { metric, gameId, ms: Math.round((at - from) * 10) / 10, warm, at };
-    if (watch) sample.watch = watch;
+    if (extra.watch) sample.watch = extra.watch;
+    if (extra.exit) sample.exit = extra.exit;
     ring.push(sample);
     if (ring.length > size) ring.splice(0, ring.length - size);
     try {
-      timeline?.measure(`sap:${metric}`, { start: from, end: at, detail: watch ? { gameId, warm, watch } : { gameId, warm } });
+      timeline?.measure(`sap:${metric}`, { start: from, end: at, detail: { gameId, warm, ...extra } });
     } catch {
       // An older timeline without the options form: the sample is still in the ring.
     }
@@ -155,7 +230,36 @@ export function createPerf(options: PerfOptions = {}): Perf {
       if (visit?.gameId !== gameId) return;
       const { at, kind } = visit;
       visit = null;
-      record('preview-watch', gameId, at, false, previewWatch(now() - at, kind, ended, clipSeconds));
+      record('preview-watch', gameId, at, false, { watch: previewWatch(now() - at, kind, ended, clipSeconds) });
+    },
+    playStarted(gameId) {
+      const at = now();
+      sessions.set(gameId, { playedMs: 0, runningSince: at });
+      record('play-start', gameId, at, false);
+    },
+    playPaused(gameId) {
+      const session = sessions.get(gameId);
+      if (!session || session.runningSince === null) return;
+      session.playedMs += now() - session.runningSince;
+      session.runningSince = null;
+    },
+    playResumed(gameId) {
+      const session = sessions.get(gameId);
+      if (!session || session.runningSince !== null) return;
+      session.runningSince = now();
+    },
+    playExited(gameId, reason, options) {
+      const session = sessions.get(gameId);
+      if (!session) return undefined;
+      sessions.delete(gameId);
+      const at = now();
+      const played = session.playedMs + (session.runningSince === null ? 0 : at - session.runningSince);
+      const exit = playExit(played, reason, options);
+      record('play-exit', gameId, at - played, false, { exit });
+      return exit;
+    },
+    replay(gameId) {
+      record('replay', gameId, now(), false);
     },
     samples: () => ring.slice(),
     last: (metric) => ring.filter((s) => s.metric === metric).at(-1),
@@ -169,6 +273,7 @@ export function createPerf(options: PerfOptions = {}): Perf {
       tapped = null;
       visit = null;
       warmStarts.clear();
+      sessions.clear();
     },
   };
 }

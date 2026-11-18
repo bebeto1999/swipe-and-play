@@ -28,6 +28,8 @@ The swipe stays the feed's during play, but leaving is deliberate: the snap is o
 
 The one `touch-action: none` in the app is the edge handle's own 44px strip, in handle mode, during play: a drag on it is the handle's. Nothing anywhere calls `preventDefault` on a touch.
 
+Where a game lands (step 14): the swipe lands on the next card, the skip. Escape and the edge handle stop the game in place under a Paused sticker (Resume, Play again, Next): Next or a second Escape pages on, Resume goes on with the same run. After game over the result offers the same Play again and Next. The player page also reports its touches to the feed (`sap:event finger {down}`, passive, nothing prevented) so that, where the browser has no `scrollend`, the feed never settles a swipe under a finger that rests mid-drag; a third-party game that does not send it still works, the feed then settles on its timer alone.
+
 ## Where the rule lives in the code
 
 - `@sap/shared` `input-rule.ts`: `INPUT_KINDS`, `FORBIDDEN_INPUTS`, `INPUT_LABELS`, `INPUT_RULE` (the paragraph above), `isInputKind`, `isForbiddenInput`. The one source of truth.

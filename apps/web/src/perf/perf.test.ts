@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PERF_RING_SIZE, PREVIEW_DEFAULT_SECONDS, SKIP_UNDER_MS, WATCH_CAP_SECONDS, createPerf, exposePerf, perf, previewWatch } from './perf';
+import { EXIT_STRONG_NO_SECONDS, HELD_YES_SECONDS, PERF_RING_SIZE, PREVIEW_DEFAULT_SECONDS, SKIP_UNDER_MS, WATCH_CAP_SECONDS, createPerf, exposePerf, perf, playExit, previewWatch } from './perf';
 
 function ticking(start = 1_000) {
   let t = start;
@@ -136,5 +136,83 @@ describe('perf: the load-time ring', () => {
     expect(target.__sapPerf).toBe(perf);
     exposePerf(target);
     expect(target.__sapPerf).toBe(perf);
+  });
+});
+
+describe('perf: the play session (step 14)', () => {
+  const exits = (ring: ReturnType<typeof createPerf>) => ring.samples().filter((s) => s.metric === 'play-exit');
+
+  it('opens on Play, keeps a clock that excludes every pause, and closes once with the reason and the flags', () => {
+    const clock = ticking();
+    const measure = vi.fn();
+    const ring = createPerf({ now: clock.now, timeline: { measure } });
+    ring.playStarted('a');
+    expect(ring.last('play-start')).toMatchObject({ metric: 'play-start', gameId: 'a', ms: 0, warm: false });
+    clock.advance(1200);
+    ring.playPaused('a');
+    clock.advance(10_000); // the peek, the grace, a hidden tab: not play
+    ring.playPaused('a'); // a second pause changes nothing
+    ring.playResumed('a');
+    clock.advance(1300);
+    ring.playResumed('a'); // already running
+    const exit = ring.playExited('a', 'swipe');
+    expect(exit).toEqual({ reason: 'swipe', secondsPlayed: 2.5, exitSecond: 2, swipeOutUnder5s: true, heldPast20s: false, replayed: false });
+    expect(ring.last('play-exit')).toMatchObject({ metric: 'play-exit', gameId: 'a', ms: 2500, warm: false, exit });
+    expect(measure).toHaveBeenLastCalledWith('sap:play-exit', expect.objectContaining({ detail: expect.objectContaining({ gameId: 'a', exit }) }));
+
+    expect(ring.playExited('a', 'next'), 'a closed session closes no second time').toBeUndefined();
+    ring.playPaused('a');
+    ring.playResumed('a');
+    expect(ring.playExited('zzz', 'over'), 'no session, no exit').toBeUndefined();
+    expect(exits(ring)).toHaveLength(1);
+  });
+
+  it('flags: over carries the score and is never a strong no, 20 s of play is the key yes, a replay is not a swipe-out', () => {
+    const clock = ticking();
+    const ring = createPerf({ now: clock.now, timeline: null });
+    ring.playStarted('a');
+    clock.advance(3400);
+    expect(ring.playExited('a', 'over', { score: 12 })).toMatchObject({ reason: 'over', score: 12, secondsPlayed: 3.4, exitSecond: 3, swipeOutUnder5s: false, heldPast20s: false });
+    ring.playStarted('a');
+    clock.advance(HELD_YES_SECONDS * 1000);
+    expect(ring.playExited('a', 'handle')).toMatchObject({ heldPast20s: true, swipeOutUnder5s: false, exitSecond: 20 });
+    ring.playStarted('a');
+    clock.advance(800);
+    expect(ring.playExited('a', 'escape', { replayed: true })).toMatchObject({ reason: 'escape', replayed: true, swipeOutUnder5s: false });
+    ring.replay('a');
+    expect(ring.last('replay')).toMatchObject({ metric: 'replay', gameId: 'a', ms: 0 });
+    ring.playStarted('a');
+    clock.advance(EXIT_STRONG_NO_SECONDS * 1000 - 100);
+    expect(ring.playExited('a', 'next')?.swipeOutUnder5s).toBe(true);
+    ring.playStarted('a');
+    clock.advance(EXIT_STRONG_NO_SECONDS * 1000);
+    expect(ring.playExited('a', 'next')).toMatchObject({ swipeOutUnder5s: false, exitSecond: 5 });
+    expect(exits(ring)).toHaveLength(5);
+
+    expect(playExit(4940, 'swipe')).toEqual({ reason: 'swipe', secondsPlayed: 4.9, exitSecond: 4, swipeOutUnder5s: true, heldPast20s: false, replayed: false });
+    expect(playExit(-5, 'over')).toMatchObject({ secondsPlayed: 0, exitSecond: 0, swipeOutUnder5s: false });
+    expect(playExit(500, 'over', { score: 0 }).score).toBe(0);
+    expect('score' in playExit(500, 'swipe')).toBe(false);
+  });
+
+  it('keeps one session per game: a card paused in its grace closes after the next card has started; a restart drops an open session unrecorded', () => {
+    const clock = ticking();
+    const ring = createPerf({ now: clock.now, timeline: null });
+    ring.playStarted('a');
+    clock.advance(2000);
+    ring.playPaused('a'); // swiped away: the grace
+    ring.playStarted('b');
+    clock.advance(6000);
+    expect(ring.playExited('a', 'swipe')).toMatchObject({ secondsPlayed: 2, swipeOutUnder5s: true });
+    expect(ring.playExited('b', 'over', { score: 3 })).toMatchObject({ secondsPlayed: 6, score: 3 });
+    ring.playStarted('c');
+    clock.advance(400);
+    ring.playStarted('c');
+    clock.advance(100);
+    expect(ring.playExited('c', 'over')?.secondsPlayed).toBe(0.1);
+    expect(exits(ring).filter((s) => s.gameId === 'c')).toHaveLength(1);
+    ring.playStarted('d');
+    ring.clear();
+    expect(ring.playExited('d', 'over')).toBeUndefined();
   });
 });

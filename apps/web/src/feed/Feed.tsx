@@ -4,6 +4,7 @@ import { absoluteGameUrl, loadCatalogIndex, type CatalogEntry } from '../catalog
 import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
 import { GameCard, type CardStatus } from './GameCard';
 import { gamePrefetcher, type Prefetcher } from './prefetch';
+import { createSettleTracker, type SettleTracker } from './settle';
 
 /**
  * Feed: the home screen, a vertical snap scroller of GameCards over the catalog (TikTok's one card
@@ -30,6 +31,12 @@ import { gamePrefetcher, type Prefetcher } from './prefetch';
  *   the next card and commits there (the card that left keeps its game paused for its grace). In
  *   handle mode (`data-lock`, a game that needs vertical input) the scroller is locked while the
  *   game plays: the card's edge handle, Escape and the keys are the way out.
+ * - the landing rule (step 14): the swipe (or a key) lands on the next card, the skip; Escape and
+ *   the handle stop the game in place (the card's Paused sticker: Resume, Play again, Next) and
+ *   Next or a second Escape page on through `onNext`, as Next on the result does. The settle itself
+ *   is decided by `settle.ts`: `scrollend` where the browser has it, else a quiet spell after the
+ *   last scroll event that waits for every known finger to lift (the feed's own touches, and the
+ *   touches each game frame reports over the bridge), capped by `FEED_REST_MAX_MS`.
  */
 export const FEED_WINDOW = { before: 1, after: 8 } as const;
 /**
@@ -44,6 +51,12 @@ export const PEEK_PAUSE_PX = 8;
 export const GAME_PARAM = 'g';
 /** Without `scrollend`, the scroller counts as settled this long after its last scroll event. */
 export const FEED_SETTLE_MS = 150;
+/** Without `scrollend`, a finger that rests on the glass defers the settle this long at most (a lift the page never saw cannot stall the feed). */
+export const FEED_REST_MAX_MS = 2000;
+/** How the feed learns that a scroll is over: `auto` picks `scrollend` where the browser has it, else the timer. */
+export type SettleMode = 'auto' | 'scrollend' | 'timer';
+/** Whether this window fires `scrollend` (Chrome, Firefox; not Safari as of this step). */
+export const supportsScrollEnd = (win: Window = window): boolean => 'onscrollend' in win;
 /**
  * After a key move or Next (the index changes at once, the scroll follows), a settle elsewhere
  * within this window is the previous animation ending, not the user: it is ignored, or it would
@@ -64,6 +77,8 @@ export interface FeedProps {
   prefetcher?: Prefetcher;
   /** Where load times go; the app's ring by default (tests). */
   perf?: Perf;
+  /** The settle path; `auto` by default (tests force one). */
+  settle?: SettleMode;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -72,7 +87,7 @@ function found(games: CatalogEntry[]): Lookup {
   return games.length ? { status: 'found', games } : { status: 'empty' };
 }
 
-export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf }: FeedProps) {
+export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf, settle }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
 
   useEffect(() => {
@@ -105,7 +120,7 @@ export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf }: Fe
       </p>
     );
   }
-  return <FeedList games={lookup.games} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} />;
+  return <FeedList games={lookup.games} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} />;
 }
 
 /** The index the scroller has settled on: items are one scroller height each. */
@@ -177,6 +192,7 @@ export interface FeedListProps {
   gamesOrigin?: string;
   prefetcher?: Prefetcher;
   perf?: Perf;
+  settle?: SettleMode;
 }
 
 /** The cards whose game JSON and assets are prefetched around `index`: the next and the previous. */
@@ -188,9 +204,11 @@ const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false };
 const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode;
 
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
-export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf }: FeedListProps) {
+export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto' }: FeedListProps) {
   const endId = useId();
   const scroller = useRef<HTMLOListElement>(null);
+  // The settle decision of the moment (settle.ts); the cards' finger reports go to it.
+  const tracker = useRef<SettleTracker | null>(null);
   const total = games.length;
   const endIndex = total; // the closing card
   const count = total + 1;
@@ -290,24 +308,36 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
       settle(next);
       flushSync(() => moveIndex(next));
     };
-    if ('onscrollend' in window) {
-      el.addEventListener('scrollend', commit);
-      return () => el.removeEventListener('scrollend', commit);
+    const settler = createSettleTracker(commit, { settleMs: FEED_SETTLE_MS, restMaxMs: FEED_REST_MAX_MS });
+    tracker.current = settler;
+    const useScrollEnd = settleMode === 'scrollend' || (settleMode === 'auto' && supportsScrollEnd());
+    if (useScrollEnd) {
+      const onEnd = () => settler.ended();
+      el.addEventListener('scrollend', onEnd);
+      return () => {
+        el.removeEventListener('scrollend', onEnd);
+        settler.dispose();
+        tracker.current = null;
+      };
     }
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const onScroll = () => {
-      if (timer !== null) clearTimeout(timer);
-      timer = setTimeout(() => {
-        timer = null;
-        commit();
-      }, FEED_SETTLE_MS);
-    };
+    // No `scrollend`: a quiet spell after the last scroll event, held while a finger is known to be
+    // down. The feed's own touches are read here (passive, never prevented); a touch that starts
+    // over a game frame is that frame's, which reports it through its card (`onFinger`).
+    const onScroll = () => settler.scrolled();
+    const onTouch = (event: TouchEvent) => settler.finger('feed', event.type === 'touchstart' || (event.touches?.length ?? 0) > 0);
     el.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener('touchstart', onTouch, { passive: true });
+    el.addEventListener('touchend', onTouch, { passive: true });
+    el.addEventListener('touchcancel', onTouch, { passive: true });
     return () => {
       el.removeEventListener('scroll', onScroll);
-      if (timer !== null) clearTimeout(timer);
+      el.removeEventListener('touchstart', onTouch);
+      el.removeEventListener('touchend', onTouch);
+      el.removeEventListener('touchcancel', onTouch);
+      settler.dispose();
+      tracker.current = null;
     };
-  }, [count, settle]);
+  }, [count, settle, settleMode]);
 
   // The peek (step 13): during play, a scroll offset past PEEK_PAUSE_PX holds the game still until
   // the scroller settles (back on the card: it resumes; on the next card: its grace keeps it paused).
@@ -354,6 +384,8 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
       }),
     [games],
   );
+  // One stable finger handler per card: a touch on its game frame holds the settle until the lift.
+  const fingerHandlers = useMemo(() => games.map((_, i) => (down: boolean) => tracker.current?.finger(`card:${i}`, down)), [games]);
 
   // The URL names the active game so a reload returns to it and a link can open one.
   useEffect(() => {
@@ -400,7 +432,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
           return (
             <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-active={isActive ? 'true' : 'false'} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
               {i >= first && i <= last ? (
-                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && peeking} perf={perf} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} />
+                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && peeking} perf={perf} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} />
               ) : (
                 <div className="card card--blank" aria-hidden="true" />
               )}

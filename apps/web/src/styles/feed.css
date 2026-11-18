@@ -475,6 +475,13 @@
   min-height: 48px;
 }
 
+/* The Paused sticker (step 14: a game stopped in place by Escape or the handle): Resume keeps the Play
+   pill's landing size across the row, Play again and Next are the two ghosts beneath it. */
+.card__result-actions .card__play {
+  grid-column: 1 / -1;
+  min-height: 52px;
+}
+
 /* Wider screens: the card keeps its phone shape, the title grows a step. */
 @media (min-width: 60rem) {
   .card__title {

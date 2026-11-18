@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
-import { END_TITLE, FEED_MOVE_GRACE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, indexAt, initialIndex, keyTarget, prefetchTargets, windowAround } from './Feed';
+import { END_TITLE, FEED_MOVE_GRACE_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, indexAt, initialIndex, keyTarget, prefetchTargets, supportsScrollEnd, windowAround, type FeedProps } from './Feed';
 import { GRACE_MS, HANDLE_LABEL, PAUSED_CUE } from './GameCard';
 import type { Prefetcher } from './prefetch';
 
@@ -73,13 +73,13 @@ function gameIn(iframe: Element | null) {
   return { win, posted, say, ready: () => say({ type: 'sap:ready', needsVerticalInput: false }), firstFrame: (mode: string) => say({ type: 'sap:event', name: 'first-frame', data: { mode } }) };
 }
 
-function mount(search = '/') {
+function mount(search = '/', props: Partial<FeedProps> = {}) {
   window.history.replaceState({}, '', search);
   const { prefetcher, urls } = fakePrefetcher();
   let t = 10_000;
   const clock = { now: () => t, advance: (ms: number) => void (t += ms) };
   const perf = createPerf({ now: clock.now, timeline: null });
-  const utils = render(<Feed games={CATALOG} gamesOrigin={GAMES} prefetcher={prefetcher} perf={perf} />);
+  const utils = render(<Feed games={CATALOG} gamesOrigin={GAMES} prefetcher={prefetcher} perf={perf} {...props} />);
   const feed = screen.getByRole('list', { name: 'Games' });
   const items = () => [...feed.querySelectorAll(':scope > li')];
   const cards = () => feed.querySelectorAll('[data-testid="game-card"]');
@@ -534,6 +534,191 @@ describe('Feed: leaving a game (step 13)', () => {
     act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
     expect(feed.getAttribute('data-lock')).toBeNull();
     expect(card.getAttribute('data-phase')).toBe('paused');
+  });
+});
+
+describe('Feed: the landing rule and the settle fallback (step 14)', () => {
+  const running = () => document.querySelectorAll('[data-testid="game-host"][data-state="playing"]').length;
+  const exits = (perf: ReturnType<typeof createPerf>) => perf.samples().filter((s) => s.metric === 'play-exit');
+  const dragTo = (feed: HTMLElement, top: number) => {
+    feed.scrollTop = top;
+    act(() => void fireEvent.scroll(feed));
+  };
+  const settleAtTop = (feed: HTMLElement, top: number) => {
+    feed.scrollTop = top;
+    act(() => void feed.dispatchEvent(new Event('scrollend')));
+  };
+  /** The first card ready and in play, the second card held and ready. */
+  const playFirst = (props: Partial<FeedProps> = {}) => {
+    const m = mount('/', props);
+    const first = gameIn(m.frameAt(0));
+    const second = gameIn(m.frameAt(1));
+    first.ready();
+    second.ready();
+    act(() => within(m.activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
+    expect(m.feed.getAttribute('data-play')).toBe('true');
+    return { ...m, first, second };
+  };
+
+  it('Escape stops the game in place; a second Escape pages on: the next card is active and in preview, the snap is back, the run closes once as next, one game runs', () => {
+    const { feed, key, activeTitle, activeCard, frameAt, hostAt, perf, clock, param } = playFirst();
+    expect(perf.last('play-start')).toMatchObject({ gameId: 'game-1' });
+    clock.advance(1200);
+    key('Escape');
+    expect(activeTitle()).toBe('Game 1');
+    expect(activeCard()?.getAttribute('data-phase')).toBe('paused');
+    expect(feed.getAttribute('data-play'), 'stopped: the snap is back').toBeNull();
+    expect(within(activeCard() as HTMLElement).getByTestId('paused')).toBeDefined();
+    expect(exits(perf)).toHaveLength(0);
+
+    key('Escape');
+    expect(activeTitle()).toBe('Game 2');
+    expect(param()).toBe('game-2');
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: HEIGHT });
+    expect(activeCard()?.getAttribute('data-phase')).toBe('preview');
+    expect(feed.getAttribute('data-play')).toBeNull();
+    expect(frameAt(0), 'the choice was explicit: no grace, the host is gone').toBeNull();
+    expect(document.querySelectorAll('iframe'), 'the active frame and the warm one').toHaveLength(2);
+    expect(hostAt(1)?.getAttribute('data-state')).toBe('playing');
+    expect(running()).toBe(1);
+    expect(exits(perf)).toHaveLength(1);
+    expect(perf.last('play-exit')).toMatchObject({ gameId: 'game-1', exit: { reason: 'next', secondsPlayed: 1.2, swipeOutUnder5s: true } });
+  });
+
+  it('the handle stops a handle-mode game in place and releases the lock; Next on the sticker pages on, unlocked, with the run closed as next', () => {
+    const { feed, frameAt, activeCard, activeTitle, perf, clock } = mount();
+    const first = gameIn(frameAt(0));
+    first.say({ type: 'sap:ready', needsVerticalInput: true });
+    gameIn(frameAt(1)).ready();
+    const card = activeCard() as HTMLElement;
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(feed.getAttribute('data-lock')).toBe('true');
+    clock.advance(900);
+    act(() => within(card).getByRole('button', { name: HANDLE_LABEL }).click());
+    expect(feed.getAttribute('data-lock')).toBeNull();
+    expect(exits(perf)).toHaveLength(0);
+    act(() => within(within(card).getByTestId('paused')).getByRole('button', { name: 'Next' }).click());
+    expect(activeTitle()).toBe('Game 2');
+    expect(feed.getAttribute('data-lock')).toBeNull();
+    expect(feed.getAttribute('data-play')).toBeNull();
+    expect(perf.last('play-exit')).toMatchObject({ gameId: 'game-1', exit: { reason: 'next', secondsPlayed: 0.9, swipeOutUnder5s: true } });
+    expect(exits(perf)).toHaveLength(1);
+    expect(running()).toBe(1);
+  });
+
+  it('Next on the result and a long swipe land the same way: the next card active in preview with the snap on, one exit per run (over at once, swipe when the grace runs out)', () => {
+    vi.useFakeTimers();
+    try {
+      const { feed, first, second, activeCard, activeTitle, frameAt, perf, clock, param } = playFirst();
+      clock.advance(2500);
+      first.say({ type: 'sap:over', score: 7, seconds: 2.5 });
+      expect(perf.last('play-exit')).toMatchObject({ gameId: 'game-1', exit: { reason: 'over', score: 7, secondsPlayed: 2.5, swipeOutUnder5s: false } });
+      act(() => within(activeCard() as HTMLElement).getByRole('button', { name: 'Next' }).click());
+      expect(activeTitle()).toBe('Game 2');
+      expect(param()).toBe('game-2');
+      expect(activeCard()?.getAttribute('data-phase')).toBe('preview');
+      expect(feed.getAttribute('data-play')).toBeNull();
+      expect(frameAt(0)).toBeNull();
+      expect(document.querySelectorAll('iframe')).toHaveLength(2);
+      expect(running()).toBe(1);
+      expect(exits(perf), 'leaving the result is navigation, not another exit').toHaveLength(1);
+      act(() => void vi.advanceTimersByTime(FEED_MOVE_GRACE_MS + 1)); // the glide after Next is over
+
+      // The second card: play, then a long swipe.
+      gameIn(frameAt(2)).ready();
+      act(() => within(activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
+      expect(second.posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+      clock.advance(1800);
+      dragTo(feed, HEIGHT + 450);
+      settleAtTop(feed, HEIGHT + 450);
+      settleAtTop(feed, 2 * HEIGHT);
+      expect(activeTitle()).toBe('Game 3');
+      expect(param()).toBe('game-3');
+      expect(activeCard()?.getAttribute('data-phase')).toBe('preview');
+      expect(feed.getAttribute('data-play')).toBeNull();
+      expect(feed.querySelector('[data-index="1"] [data-testid="game-card"]')?.getAttribute('data-grace')).toBe('true');
+      expect(running()).toBe(1);
+      expect(exits(perf), 'the grace may still be reversed').toHaveLength(1);
+      clock.advance(GRACE_MS);
+      act(() => void vi.advanceTimersByTime(GRACE_MS));
+      expect(exits(perf)).toHaveLength(2);
+      expect(perf.last('play-exit')).toMatchObject({ gameId: 'game-2', exit: { reason: 'swipe', secondsPlayed: 1.8, exitSecond: 1, swipeOutUnder5s: true, heldPast20s: false } });
+      expect(frameAt(1), 'after the grace the host is gone').toBeNull();
+      expect(document.querySelectorAll('iframe')).toHaveLength(2);
+      expect(running()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a key move during play closes the run as swipe at the grace end, and a swipe back within it keeps the session open', () => {
+    vi.useFakeTimers();
+    try {
+      const { feed, key, settleAt, activeTitle, perf, clock } = playFirst();
+      clock.advance(600);
+      key('ArrowDown');
+      expect(activeTitle()).toBe('Game 2');
+      act(() => void vi.advanceTimersByTime(GRACE_MS / 2));
+      expect(exits(perf)).toHaveLength(0);
+      settleAt(0); // back within the grace
+      expect(activeTitle()).toBe('Game 1');
+      expect(feed.getAttribute('data-play'), 'the run goes on').toBe('true');
+      act(() => void vi.advanceTimersByTime(GRACE_MS * 2));
+      expect(exits(perf), 'the swipe was forgiven').toHaveLength(0);
+      clock.advance(400);
+      key('ArrowDown');
+      clock.advance(GRACE_MS);
+      act(() => void vi.advanceTimersByTime(GRACE_MS));
+      expect(exits(perf)).toHaveLength(1);
+      expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'swipe', secondsPlayed: 1, swipeOutUnder5s: true } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('without scrollend, settles a quiet spell after the last scroll event and waits for a finger on the feed or on a game frame to lift', () => {
+    expect(supportsScrollEnd(), 'jsdom has scrollend: the timer path is forced here').toBe(true);
+    expect(supportsScrollEnd({} as Window)).toBe(false);
+    vi.useFakeTimers();
+    try {
+      const { feed, frameAt, activeTitle } = mount('/', { settle: 'timer' });
+      gameIn(frameAt(0)).ready();
+      gameIn(frameAt(1)).ready();
+      feed.scrollTop = HEIGHT;
+      act(() => void feed.dispatchEvent(new Event('scrollend')));
+      expect(activeTitle(), 'scrollend is not listened to on this path').toBe('Game 1');
+      act(() => void fireEvent.scroll(feed));
+      act(() => void vi.advanceTimersByTime(FEED_SETTLE_MS - 1));
+      expect(activeTitle()).toBe('Game 1');
+      act(() => void vi.advanceTimersByTime(1));
+      expect(activeTitle()).toBe('Game 2');
+
+      // A finger on the feed's own document holds the settle until it lifts.
+      act(() => void feed.dispatchEvent(new Event('touchstart')));
+      feed.scrollTop = 2 * HEIGHT;
+      act(() => void fireEvent.scroll(feed));
+      act(() => void vi.advanceTimersByTime(FEED_SETTLE_MS * 4));
+      expect(activeTitle(), 'no settle under a resting finger').toBe('Game 2');
+      act(() => void feed.dispatchEvent(new Event('touchend')));
+      act(() => void vi.advanceTimersByTime(FEED_SETTLE_MS - 1));
+      expect(activeTitle()).toBe('Game 2');
+      act(() => void vi.advanceTimersByTime(1));
+      expect(activeTitle()).toBe('Game 3');
+
+      // A finger on the active game's frame, reported by the player page, holds it too.
+      const third = gameIn(frameAt(2));
+      third.ready();
+      third.say({ type: 'sap:event', name: 'finger', data: { down: true } });
+      feed.scrollTop = 3 * HEIGHT;
+      act(() => void fireEvent.scroll(feed));
+      act(() => void vi.advanceTimersByTime(FEED_SETTLE_MS * 4));
+      expect(activeTitle()).toBe('Game 3');
+      third.say({ type: 'sap:event', name: 'finger', data: { down: false } });
+      act(() => void vi.advanceTimersByTime(FEED_SETTLE_MS));
+      expect(activeTitle()).toBe('Game 4');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

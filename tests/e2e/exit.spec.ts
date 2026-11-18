@@ -14,6 +14,13 @@ import { GAMES_ORIGIN } from './playwright.config';
 // the whole play area (the scroller is locked, a vertical swipe over the game reaches its document
 // and the card stays), and the slim edge handle, tapped or dragged, leaves. Nothing here asserts
 // "still playing" after a wait: the proofs read message and state histories.
+//
+// The landing rule and the signals (step 14): the long swipe lands on the next card and, once the
+// grace has run out, writes `play-exit {reason: 'swipe'}` with the strong-no flag when quick; Escape
+// stops in place under the Paused sticker (Resume, Play again, Next) and a second Escape pages on
+// (`reason: 'next'`, no grace); Next on the result lands like the swipe, the run having closed as
+// `over` with the score; Play again writes `replay`. One `play-exit` per run, read from the perf ring
+// (`window.__sapPerf`, exposed with `?debug=1`).
 
 type ExitSeen = { type: string; [key: string]: unknown };
 type ExitTouch = { type: string; defaultPrevented: boolean };
@@ -52,6 +59,9 @@ const position = (page: Page) => feed(page).evaluate((el) => Math.round((el.scro
 const messagesOf = (where: Page | Frame) => where.evaluate(() => window.__exitMessages);
 const statesOf = (frame: Frame) => frame.evaluate(() => window.__exitStates.join('>'));
 const touchesOf = (frame: Frame) => frame.evaluate(() => window.__exitTouches);
+/** The newest sample of `metric` in the app's perf ring (`preload.spec` declares `__sapPerf`). */
+const lastSample = (page: Page, metric: string) => page.evaluate((m) => window.__sapPerf?.last(m), metric);
+const samplesOf = (page: Page, metric: string) => page.evaluate((m) => window.__sapPerf?.samples().filter((s) => s.metric === m) ?? [], metric);
 
 /** In every frame: the bridge messages that arrive, the player page's state list and the touch events. */
 async function record(page: Page) {
@@ -132,33 +142,32 @@ test('during play a short swipe peeks and glides back: the card stays active, th
   await expect.poll(() => statesOf(frame)).toMatch(/playing>paused>playing/);
   expect(frame.isDetached()).toBe(false);
   await expect(page.locator('iframe'), 'the running frame and the warm next one, nothing else').toHaveCount(2);
-  expect(await feed(page).evaluate((el) => getComputedStyle(el).scrollSnapType), 'the snap stays off while the game plays').toBe('none');
+  // The snap follows the phase: off while the game plays, back once it is over (tap-timing ends on
+  // its own in about three seconds, sooner than a loaded suite gets here: never assert "still playing").
+  const after = await page.evaluate(() => ({ phase: document.querySelector('[data-testid="game-card"][data-active="true"]')?.getAttribute('data-phase'), snap: getComputedStyle(document.querySelector('[data-testid="feed"]')!).scrollSnapType }));
+  expect(['playing', 'over']).toContain(after.phase);
+  expect(after.snap, 'the snap is off exactly while the game plays').toBe(after.phase === 'playing' ? 'none' : 'y mandatory');
 });
 
 test('a long swipe during play leaves: the next card is active, the card that left keeps its game paused with the cue, and a swipe back within the grace resumes the same frame', async ({ page }) => {
   await record(page);
   const frame = await firstCard(page);
   await play(page);
+  await expect.poll(() => lastSample(page, 'play-start').then((s) => s?.gameId)).toBe(game(0).id);
 
   await swipeFeed(page, 'up', 0.8);
   await expect(activeTitle(page)).toHaveText(game(1).title);
-  await expect.poll(() => position(page)).toBe(1);
-  await expect.poll(() => gameParam(page)).toBe(game(1).id);
-  await expect(feed(page), 'the new card is in preview: the snap is back').not.toHaveAttribute('data-play', 'true');
   const left = cardAt(page, 0);
-  await expect(left).toHaveAttribute('data-phase', 'paused');
   await expect(left).toHaveAttribute('data-grace', 'true');
-  await expect(left.locator('.card__paused')).toHaveText('Paused, swipe back to resume');
   expect(frame.isDetached(), 'the host of the card that left stays').toBe(false);
-  await expect.poll(() => messagesOf(frame)).toContainEqual({ type: 'sap:pause' });
-  await expect.poll(() => frame.evaluate(() => document.body.dataset.state)).toBe('paused');
-  await expect(page.locator('iframe'), 'the paused one, the active one and the warm one').toHaveCount(3);
-  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
-  expect(await page.locator('[data-testid="game-host"][data-state="playing"]').count(), 'one game runs: a paused game is not running').toBe(1);
+  expect(await lastSample(page, 'play-exit'), 'the run may still be resumed: no exit yet').toBeUndefined();
 
-  // Back within the grace: the same frame, resumed where it was, no restart.
-  await swipeFeed(page, 'down');
+  // Back within the grace, at once: the grace is five seconds of wall-clock time and a loaded suite
+  // pays for every touch step, so the rest of what the grace shows is proven by the next test. The
+  // same frame, resumed where it was, no restart.
+  await swipeFeed(page, 'down', 0.6, { steps: 8, durationMs: 160 });
   await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect.poll(() => gameParam(page)).toBe(game(0).id);
   await expect.poll(() => position(page)).toBe(0);
   expect(frameOf(page, game(0).id), 'the same host instance').toBe(frame);
   expect(frame.isDetached()).toBe(false);
@@ -172,6 +181,8 @@ test('a long swipe during play leaves: the next card is active, the card that le
   ]);
   await expect(page.locator('iframe'), 'the resumed frame and a fresh warm one').toHaveCount(2);
   expect(await page.locator('[data-testid="game-host"][data-state="playing"]').count()).toBeLessThanOrEqual(1);
+  expect(await lastSample(page, 'play-exit'), 'the swipe was forgiven: the same session goes on').toBeUndefined();
+  expect(await samplesOf(page, 'play-start'), 'and no new one opened').toHaveLength(1);
 });
 
 test('after the grace the host of the card that left is gone and the card is back in preview', async ({ page }) => {
@@ -180,18 +191,40 @@ test('after the grace the host of the card that left is gone and the card is bac
   await play(page);
   await swipeFeed(page, 'up', 0.8);
   await expect(activeTitle(page)).toHaveText(game(1).title);
-  await expect(cardAt(page, 0)).toHaveAttribute('data-grace', 'true');
+  await expect.poll(() => position(page)).toBe(1);
+  await expect.poll(() => gameParam(page)).toBe(game(1).id);
+  await expect(feed(page), 'the new card is in preview: the snap is back').not.toHaveAttribute('data-play', 'true');
+  const left = cardAt(page, 0);
+  await expect(left).toHaveAttribute('data-phase', 'paused');
+  await expect(left).toHaveAttribute('data-grace', 'true');
+  await expect(left.locator('.card__paused')).toHaveText('Paused, swipe back to resume');
   expect(frame.isDetached()).toBe(false);
+  await expect.poll(() => messagesOf(frame)).toContainEqual({ type: 'sap:pause' });
+  await expect.poll(() => frame.evaluate(() => document.body.dataset.state)).toBe('paused');
+  await expect(page.locator('iframe'), 'the paused one, the active one and the warm one').toHaveCount(3);
+  expect(await lastSample(page, 'play-exit'), 'deferred until the grace is over').toBeUndefined();
+  // The next card's game runs while the left one is paused (or already gone): exactly one host plays.
+  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  expect(await page.locator('[data-testid="game-host"][data-state="playing"]').count(), 'one game runs: a paused game is not running').toBe(1);
 
   await expect.poll(() => frame.isDetached(), { timeout: GRACE_MS + 5_000, message: 'the grace ran out' }).toBe(true);
-  const left = cardAt(page, 0);
   await expect(left).toHaveAttribute('data-phase', 'preview');
   await expect(left).not.toHaveAttribute('data-grace', 'true');
   await expect(page.locator('iframe'), 'the active frame and the warm one').toHaveCount(2);
   expect(frameOf(page, game(0).id)).toBeUndefined();
+
+  // The signal: a swipe-out under five seconds of play, the board's strong no, with the second it happened at.
+  await expect.poll(() => lastSample(page, 'play-exit').then((s) => s?.gameId)).toBe(game(0).id);
+  const exit = await lastSample(page, 'play-exit');
+  expect(exit?.exit).toMatchObject({ reason: 'swipe', swipeOutUnder5s: true, heldPast20s: false, replayed: false });
+  expect(exit?.exit?.secondsPlayed).toBeGreaterThan(0);
+  expect(exit?.exit?.secondsPlayed).toBeLessThan(5);
+  expect(exit?.exit?.exitSecond).toBe(Math.floor(exit?.exit?.secondsPlayed ?? -1));
+  expect(exit?.ms, 'the time played, pauses excluded').toBeLessThan(5000);
+  expect(await samplesOf(page, 'play-exit'), 'one exit per run').toHaveLength(1);
 });
 
-test('Escape leaves a game in place: paused under the dim, the chrome back with Resume, which goes on with the same run', async ({ page }) => {
+test('Escape stops a game in place: paused under the dim, the Paused sticker with Resume, Play again and Next; Resume goes on with the same run; a second Escape pages on and closes the run as next', async ({ page }) => {
   await record(page);
   const frame = await firstCard(page);
   await play(page);
@@ -202,12 +235,79 @@ test('Escape leaves a game in place: paused under the dim, the chrome back with 
   await expect(feed(page)).not.toHaveAttribute('data-play', 'true');
   await expect(card.locator('.card__chrome')).not.toHaveAttribute('inert', '');
   await expect(card.getByTestId('dim')).toBeVisible();
-  const resume = card.getByRole('button', { name: 'Resume' });
+  const sticker = card.getByTestId('paused');
+  await expect(sticker).toBeVisible();
+  await expect(sticker.getByRole('heading', { level: 3 })).toHaveText('Paused');
+  const resume = sticker.getByRole('button', { name: 'Resume' });
   await expect(resume).toBeVisible();
+  await expect(sticker.getByRole('button', { name: 'Play again' })).toBeVisible();
+  await expect(sticker.getByRole('button', { name: 'Next' })).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(card.locator('.btn--primary'), 'one pink fill').toHaveCount(1);
+  expect(await lastSample(page, 'play-exit'), 'stopped, not left').toBeUndefined();
   await resume.click();
   await expect(card).toHaveAttribute('data-phase', 'playing');
   await expect.poll(() => messagesOf(frame)).toContainEqual({ type: 'sap:resume' });
   await expect.poll(() => statesOf(frame)).toMatch(/playing>paused>playing/);
+  expect(await lastSample(page, 'play-exit'), 'the same session goes on').toBeUndefined();
+
+  // Escape, Escape: the player stopped, then chose to move on. No grace: the choice was explicit.
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveAttribute('data-phase', 'paused');
+  await page.keyboard.press('Escape');
+  await expect(activeTitle(page)).toHaveText(game(1).title);
+  await expect.poll(() => position(page)).toBe(1);
+  await expect.poll(() => gameParam(page)).toBe(game(1).id);
+  await expect(feed(page)).not.toHaveAttribute('data-play', 'true');
+  await expect(active(page)).toHaveAttribute('data-phase', 'preview');
+  await expect.poll(() => frame.isDetached(), { message: 'the stopped run is dropped at once' }).toBe(true);
+  await expect(page.locator('iframe'), 'the active frame and the warm one').toHaveCount(2);
+  await expect.poll(() => lastSample(page, 'play-exit').then((s) => s?.gameId)).toBe(game(0).id);
+  const exit = await lastSample(page, 'play-exit');
+  expect(exit?.exit).toMatchObject({ reason: 'next', replayed: false, heldPast20s: false });
+  expect(exit?.exit?.swipeOutUnder5s).toBe((exit?.exit?.secondsPlayed ?? 99) < 5);
+  expect(await samplesOf(page, 'play-exit')).toHaveLength(1);
+  expect(await samplesOf(page, 'play-start')).toHaveLength(1);
+});
+
+test('Next on the result lands like the long swipe: the next card in preview; the run closed as over with its score, once; Play again writes replay and opens a new run', async ({ page }) => {
+  await record(page);
+  const frame = await firstCard(page);
+  await play(page);
+  const card = active(page);
+
+  // The first game (tap-timing) loses its lives on its own: the run closes with the score it reported.
+  const over = card.getByTestId('over');
+  await expect(over).toBeVisible({ timeout: 20_000 });
+  const reported = (await messagesOf(page)).find((m) => m.type === 'sap:over');
+  await expect.poll(() => lastSample(page, 'play-exit').then((s) => s?.gameId)).toBe(game(0).id);
+  const first = await lastSample(page, 'play-exit');
+  expect(first?.exit).toMatchObject({ reason: 'over', score: reported?.score, swipeOutUnder5s: false, replayed: false });
+  expect(first?.exit?.secondsPlayed).toBeGreaterThan(0);
+  expect(await samplesOf(page, 'play-exit')).toHaveLength(1);
+
+  // Play again: the yes signal, a new session, the same frame restarted.
+  await over.getByRole('button', { name: 'Play again' }).click();
+  await expect(card).toHaveAttribute('data-phase', 'playing');
+  await expect.poll(() => messagesOf(frame)).toContainEqual({ type: 'sap:restart' });
+  await expect.poll(() => lastSample(page, 'replay').then((s) => s?.gameId)).toBe(game(0).id);
+  expect(await samplesOf(page, 'play-start')).toHaveLength(2);
+  expect(await samplesOf(page, 'play-exit'), 'the new run is open').toHaveLength(1);
+  await expect(over).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => samplesOf(page, 'play-exit').then((s) => s.length), { message: 'the second run closed on its own' }).toBe(2);
+
+  // Next: the same landing as the long swipe, and no further exit (leaving the result is navigation).
+  await over.getByRole('button', { name: 'Next' }).click();
+  await expect(activeTitle(page)).toHaveText(game(1).title);
+  await expect.poll(() => position(page)).toBe(1);
+  await expect.poll(() => gameParam(page)).toBe(game(1).id);
+  await expect(feed(page)).not.toHaveAttribute('data-play', 'true');
+  await expect(active(page)).toHaveAttribute('data-phase', 'preview');
+  await expect.poll(() => frame.isDetached()).toBe(true);
+  await expect(page.locator('iframe')).toHaveCount(2);
+  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  expect(await page.locator('[data-testid="game-host"][data-state="playing"]').count(), 'one game runs').toBe(1);
+  expect(await samplesOf(page, 'play-exit')).toHaveLength(2);
+  expect((await samplesOf(page, 'play-exit')).every((s) => s.exit?.reason === 'over')).toBe(true);
 });
 
 test('handle mode: the game keeps vertical swipes (the scroller is locked, the card stays, the touch reaches the game), the hint shows once, the edge handle leaves by tap and by drag', async ({ page }) => {
@@ -256,13 +356,15 @@ test('handle mode: the game keeps vertical swipes (the scroller is locked, the c
   expect(touches.every((t) => !t.defaultPrevented), 'nothing was prevented').toBe(true);
   expect((await messagesOf(frame)).filter((m) => m.type === 'sap:pause'), 'the swipes did not leave the game').toHaveLength(0);
 
-  // A tap on the handle leaves: paused, unlocked, Resume on the chrome.
+  // A tap on the handle stops the game in place: paused, unlocked, the Paused sticker up, nothing written yet.
   await tap(page, { x: Math.round(hbox.x + hbox.width / 2), y: Math.round(hbox.y + hbox.height / 2) });
   await expect(card).toHaveAttribute('data-phase', 'paused');
   await expect(feed(page)).not.toHaveAttribute('data-lock', 'true');
   expect(await feed(page).evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
   await expect.poll(() => messagesOf(frame)).toContainEqual({ type: 'sap:pause' });
   await expect(card.getByTestId('handle')).toHaveCount(0);
+  await expect(card.getByTestId('paused')).toBeVisible();
+  expect(await lastSample(page, 'play-exit')).toBeUndefined();
   const resume = card.getByRole('button', { name: 'Resume' });
   await expect(resume).toBeVisible();
 
@@ -279,4 +381,15 @@ test('handle mode: the game keeps vertical swipes (the scroller is locked, the c
   await expect.poll(() => messagesOf(frame).then((m) => m.filter((x) => x.type === 'sap:pause').length)).toBe(2);
   await expect(feed(page)).not.toHaveAttribute('data-lock', 'true');
   await expect.poll(() => statesOf(frame)).toMatch(/playing>paused>playing>paused/);
+
+  // Next on the sticker pages on (the stand-in is the last game: to the closing card): the lock stays
+  // released, the run closes as next, once.
+  await card.getByTestId('paused').getByRole('button', { name: 'Next' }).click();
+  await expect(cardAt(page, games.indexOf(handleGame))).toHaveAttribute('data-active', 'false');
+  await expect(page.getByTestId('feed-end').locator('..')).toHaveAttribute('data-active', 'true');
+  await expect(feed(page)).not.toHaveAttribute('data-lock', 'true');
+  await expect(feed(page)).not.toHaveAttribute('data-play', 'true');
+  await expect.poll(() => lastSample(page, 'play-exit').then((s) => s?.gameId)).toBe(handleGame.id);
+  expect((await lastSample(page, 'play-exit'))?.exit).toMatchObject({ reason: 'next', replayed: false });
+  expect(await samplesOf(page, 'play-exit')).toHaveLength(1);
 });

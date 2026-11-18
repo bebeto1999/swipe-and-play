@@ -46,6 +46,13 @@ function showError(title: string, detail: string): void {
 const envOrigins = (import.meta.env.VITE_HOST_ORIGINS as string | undefined)?.split(',').map((s) => s.trim()).filter(Boolean) ?? [];
 const bridge = new GameBridge({ hostOrigins: [...envOrigins, DEV_ORIGINS.web, location.origin] });
 
+// A touch that starts over this frame is invisible to the host page, yet the feed must not settle a
+// swipe (and glide its scroller) under a finger that rests mid-drag where `scrollend` is missing
+// (step 14). So the page tells the host when a finger is down: `sap:event finger {down}`, passive,
+// nothing prevented (the input rule). Two messages per touch; the engine's own input is untouched.
+const finger = (event: TouchEvent) => bridge.send({ type: 'sap:event', name: 'finger', data: { down: event.type === 'touchstart' || event.touches.length > 0 } });
+for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) window.addEventListener(type, finger, { passive: true });
+
 async function boot(): Promise<void> {
   if (!canvas) throw new Error('No canvas on the page');
   if (!gameUrl) {

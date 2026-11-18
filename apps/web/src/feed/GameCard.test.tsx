@@ -666,3 +666,190 @@ describe('GameCard: leaving a game (step 13)', () => {
     expect(within(plain.card).queryByTestId('handle-hint')).toBeNull();
   });
 });
+
+describe('GameCard: the landing rule and the play signals (step 14)', () => {
+  const PAUSE = { type: 'sap:pause' };
+  const RESUME = { type: 'sap:resume' };
+  const RESTART = { type: 'sap:restart' };
+  let t: number;
+  let perf: ReturnType<typeof createPerf>;
+  const exits = () => perf.samples().filter((s) => s.metric === 'play-exit');
+  const starts = () => perf.samples().filter((s) => s.metric === 'play-start');
+  const types = (posted: unknown[]) => posted.map((m) => (m as { type: string }).type);
+  beforeEach(() => {
+    t = 50_000;
+    perf = createPerf({ now: () => t, timeline: null });
+    window.sessionStorage.clear();
+  });
+  /** The card active and ready, its game in play mode, the ring listening. */
+  const playing = (props: Partial<GameCardProps> = {}) => {
+    const utils = mount({ perf, ...props });
+    utils.ready();
+    act(() => within(utils.card).getByRole('button', { name: 'Play' }).click());
+    expect(utils.phase()).toBe('playing');
+    return utils;
+  };
+  const escape = () => act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
+
+  it('Escape stops the game in place under the Paused sticker (Resume, Play again, Next); Resume writes nothing; a second Escape pages on and closes the run as next, once', () => {
+    const onNext = vi.fn();
+    const { card, posted, phase, chrome } = playing({ onNext });
+    expect(starts()).toHaveLength(1);
+    expect(perf.last('play-start')).toMatchObject({ gameId: 'neon-metronome', ms: 0 });
+    t += 1500;
+    escape();
+    expect(phase()).toBe('paused');
+    expect(posted.at(-1)).toEqual(PAUSE);
+    expect(chrome.hasAttribute('inert')).toBe(false);
+    const sticker = within(card).getByTestId('paused');
+    expect(sticker.getAttribute('role')).toBe('status');
+    expect(within(sticker).getByRole('heading', { level: 3, name: 'Paused' })).toBeDefined();
+    expect(sticker.textContent).toContain('0 points so far');
+    const resume = within(sticker).getByRole('button', { name: 'Resume' });
+    expect(resume.className.split(' ')).toEqual(expect.arrayContaining(['btn--primary', 'card__play']));
+    expect(within(sticker).getByRole('button', { name: 'Play again' }).className).toContain('btn--ghost');
+    expect(within(sticker).getByRole('button', { name: 'Next' }).hasAttribute('aria-disabled')).toBe(false);
+    expect(card.querySelectorAll('.btn--primary'), 'one pink fill').toHaveLength(1);
+    expect(within(card).queryByRole('button', { name: 'Play' })).toBeNull();
+    expect(exits(), 'stopped, not left: nothing written yet').toHaveLength(0);
+
+    t += 4000; // paused: not play
+    act(() => resume.click());
+    expect(phase()).toBe('playing');
+    expect(posted.at(-1)).toEqual(RESUME);
+    expect(exits()).toHaveLength(0);
+    expect(starts(), 'the same session goes on').toHaveLength(1);
+
+    t += 500;
+    escape();
+    expect(phase()).toBe('paused');
+    escape();
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(exits()).toHaveLength(1);
+    expect(perf.last('play-exit')).toMatchObject({ gameId: 'neon-metronome', ms: 2000, exit: { reason: 'next', secondsPlayed: 2, exitSecond: 2, swipeOutUnder5s: true, heldPast20s: false, replayed: false } });
+    expect(within(card).queryByTestId('paused'), 'the run is dropped at once: no grace').toBeNull();
+    expect(phase(), 'a fresh host').toBe('loading');
+    expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
+  });
+
+  it('without a feed, the Paused sticker’s Next is a placeholder and a second Escape stays', () => {
+    const { card, phase } = playing();
+    escape();
+    expect(within(card).getByTestId('paused').querySelector('[aria-disabled="true"]')?.textContent).toBe('Next');
+    escape();
+    expect(phase()).toBe('paused');
+    expect(exits()).toHaveLength(0);
+  });
+
+  it('the handle stops in place: Play again on the sticker closes the stopped run as handle (replayed, no strong no) and opens a new one with replay; Next closes as next', () => {
+    const onNext = vi.fn();
+    const { card, posted, phase } = playing({ entry: { ...ENTRY, handleMode: true }, onNext });
+    t += 700;
+    act(() => within(card).getByRole('button', { name: HANDLE_LABEL }).click());
+    expect(phase()).toBe('paused');
+    expect(exits()).toHaveLength(0);
+    t += 3000;
+    act(() => within(card).getByRole('button', { name: 'Play again' }).click());
+    expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'handle', secondsPlayed: 0.7, exitSecond: 0, swipeOutUnder5s: false, replayed: true } });
+    expect(perf.last('replay')).toMatchObject({ metric: 'replay', gameId: 'neon-metronome' });
+    expect(starts()).toHaveLength(2);
+    expect(phase()).toBe('playing');
+    expect(types(posted).slice(-2), 'the pause is lifted, then the run restarts').toEqual(['sap:resume', 'sap:restart']);
+    expect(posted.at(-1)).toEqual(RESTART);
+
+    t += 300;
+    act(() => within(card).getByRole('button', { name: HANDLE_LABEL }).click());
+    act(() => within(card).getByTestId('paused').querySelector<HTMLButtonElement>('.btn--ghost:last-child')!.click());
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(exits()).toHaveLength(2);
+    expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'next', secondsPlayed: 0.3, swipeOutUnder5s: true } });
+  });
+
+  it('a swipe away mid-run closes the run as swipe only when the grace runs out; a swipe back writes nothing and the run goes on, its clock skipping every pause, to one exit at game over', () => {
+    vi.useFakeTimers();
+    try {
+      const gone = playing();
+      t += 3000;
+      gone.rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} active={false} />);
+      expect(gone.card.getAttribute('data-grace')).toBe('true');
+      expect(exits(), 'the grace may still be reversed').toHaveLength(0);
+      t += GRACE_MS;
+      act(() => void vi.advanceTimersByTime(GRACE_MS - 1));
+      expect(exits()).toHaveLength(0);
+      act(() => void vi.advanceTimersByTime(1));
+      expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'swipe', secondsPlayed: 3, exitSecond: 3, swipeOutUnder5s: true, heldPast20s: false } });
+      gone.unmount();
+
+      const back = playing();
+      t += 1000;
+      back.rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} active={false} />);
+      t += 2000; // in the grace: paused
+      back.rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} active />);
+      expect(back.phase()).toBe('playing');
+      expect(exits(), 'the swipe was forgiven').toHaveLength(1);
+      t += 1000;
+      back.rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} active paused />); // the peek
+      t += 5000;
+      back.rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} active paused={false} />);
+      t += 18_000;
+      back.fromGame({ type: 'sap:over', score: 9, seconds: 20 });
+      expect(exits()).toHaveLength(2);
+      expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'over', score: 9, secondsPlayed: 20, exitSecond: 20, heldPast20s: true, swipeOutUnder5s: false, replayed: false } });
+      act(() => void vi.advanceTimersByTime(GRACE_MS * 2));
+      expect(exits(), 'nothing else closes it').toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('game over closes the run once with the score; Play again on the result writes replay and a new play-start, and the next run closes on its own', () => {
+    const { card, posted, phase, fromGame } = playing();
+    t += 2000;
+    fromGame({ type: 'sap:over', score: 5, seconds: 2 });
+    expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'over', score: 5, secondsPlayed: 2 } });
+    act(() => within(card).getByRole('button', { name: 'Play again' }).click());
+    expect(perf.last('replay')).toMatchObject({ gameId: 'neon-metronome' });
+    expect(starts()).toHaveLength(2);
+    expect(posted.at(-1)).toEqual(RESTART);
+    expect(phase()).toBe('playing');
+    t += 1000;
+    fromGame({ type: 'sap:over', score: 6, seconds: 1 });
+    expect(exits()).toHaveLength(2);
+    expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'over', score: 6, secondsPlayed: 1 } });
+  });
+
+  it('a card that leaves the DOM closes an open run: as swipe while running, by its route when stopped in place', () => {
+    const running = playing();
+    t += 1000;
+    running.unmount();
+    expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'swipe', secondsPlayed: 1 } });
+    const stopped = playing();
+    t += 600;
+    escape();
+    t += 2000;
+    stopped.unmount();
+    expect(exits()).toHaveLength(2);
+    expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'escape', secondsPlayed: 0.6, swipeOutUnder5s: true } });
+    const idle = mount({ perf });
+    idle.ready();
+    idle.unmount();
+    expect(exits(), 'a preview is no session').toHaveLength(2);
+  });
+
+  it('relays the frame’s finger reports to the feed and clears them when the frame goes', () => {
+    const onFinger = vi.fn<(down: boolean) => void>();
+    const { fromGame, rerender } = mount({ onFinger });
+    fromGame({ type: 'sap:event', name: 'finger', data: { down: true } });
+    expect(onFinger).toHaveBeenLastCalledWith(true);
+    fromGame({ type: 'sap:event', name: 'finger', data: { down: false } });
+    expect(onFinger).toHaveBeenLastCalledWith(false);
+    fromGame({ type: 'sap:event', name: 'finger', data: { down: true } });
+    fromGame({ type: 'sap:event', name: 'finger' }); // no data: up
+    expect(onFinger).toHaveBeenLastCalledWith(false);
+    fromGame({ type: 'sap:event', name: 'finger', data: { down: true } });
+    onFinger.mockClear();
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} onFinger={onFinger} active={false} />);
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(onFinger, 'the frame went: its finger with it').toHaveBeenCalledWith(false);
+  });
+});

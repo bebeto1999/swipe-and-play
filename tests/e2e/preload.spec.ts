@@ -13,7 +13,8 @@ import { GAMES_ORIGIN } from './playwright.config';
 // on the report. Nothing here asserts "still playing" in play mode.
 
 type PreloadSeen = { type: string; [key: string]: unknown };
-type PerfSample = { metric: string; gameId: string; ms: number; warm: boolean; at: number };
+type PlayExit = { reason: string; secondsPlayed: number; exitSecond: number; score?: number; swipeOutUnder5s: boolean; heldPast20s: boolean; replayed: boolean };
+type PerfSample = { metric: string; gameId: string; ms: number; warm: boolean; at: number; exit?: PlayExit };
 declare global {
   interface Window {
     __preloadMessages: PreloadSeen[];
