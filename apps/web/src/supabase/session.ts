@@ -11,7 +11,9 @@ import type { KeyValueStore } from '../identity/guest';
  * `profiles` exists with `former_guest_id` = the guest id, the mapping step 24 merges by. The
  * guest store's `upgrade()` is NOT called for an anonymous session: an anonymous user is not an
  * account, and `who` must not change under the device's records; step 24 calls it when a real
- * sign-in (Google) is linked to this same user.
+ * sign-in (Google) is linked to this same user. Step 24: an account's session is kept as it is (its profile
+ * may name another device's guest), and a device signed in to an account never gets an anonymous user
+ * under it (`ACCOUNT_SIGNED_OUT`).
  *
  * The mapping is kept on the device too (`CLOUD_KEY`, `{v, user, guest}`), written only once the
  * profile row exists, so a normal start costs no request at all. A stored session made for ANOTHER
@@ -45,7 +47,16 @@ export interface CloudSessionOptions {
   guestId: () => string;
   /** Where the mapping is kept: the page's `localStorage` by default, null for memory only. */
   storage?: KeyValueStore | null;
+  /**
+   * Step 24: the device's account id while it is signed in (null: a guest). An account's session is
+   * never replaced by an anonymous one: when it is gone (signed out elsewhere, revoked) `ready()`
+   * rejects with `ACCOUNT_SIGNED_OUT` and the app signs the device out (`identity/account.ts`).
+   */
+  account?: () => string | null;
 }
+
+/** Step 24: `ready()` rejects with this code when the device's account has no session any more. */
+export const ACCOUNT_SIGNED_OUT = 'account_signed_out';
 
 /** An error from Supabase with its code (a Postgres SQLSTATE, a PostgREST `PGRST...` code) when it has one. */
 export class CloudError extends Error {
@@ -132,12 +143,24 @@ export function createCloudSession(options: CloudSessionOptions): CloudSession {
   async function establish(): Promise<CloudUser> {
     const client = await options.client();
     const guest = options.guestId();
+    const account = options.account?.() ?? null;
     const { data, error } = await client.auth.getSession();
     if (error) throw cloudError(error);
     const sessionUser = data.session?.user;
+    // Step 24: a signed-in device keeps its account's session or none (never a new anonymous user under it).
+    if (account && (!sessionUser || sessionUser.is_anonymous === true || sessionUser.id !== account)) {
+      throw new CloudError('This device is no longer signed in to its account', ACCOUNT_SIGNED_OUT);
+    }
     if (!sessionUser) return signIn(client, guest);
 
     const user = { id: sessionUser.id, anonymous: sessionUser.is_anonymous === true };
+    // Step 24: an account's session on a device that is not signed in to it (a refresh wrote it back
+    // after a sign out) is never a guest's: it is signed out here and the guest gets its own user.
+    if (!user.anonymous && account !== user.id) {
+      await client.auth.signOut({ scope: 'local' });
+      remember(null);
+      return signIn(client, guest);
+    }
     const known = mapping();
     if (known && known.user === user.id && known.guest === guest) return { ...user, guest };
 
@@ -145,7 +168,9 @@ export function createCloudSession(options: CloudSessionOptions): CloudSession {
     const read = await client.from('profiles').select('former_guest_id').eq('id', user.id).maybeSingle();
     if (read.error) throw cloudError(read.error, read.status);
     const row = read.data as { former_guest_id: string | null } | null;
-    if (row && row.former_guest_id === guest) {
+    // Step 24: the device's own account is the player's whoever's guest it grew from (an account signed
+    // in on a second device names the FIRST device's guest).
+    if (row && (row.former_guest_id === guest || !user.anonymous)) {
       remember({ user: user.id, guest });
       return { ...user, guest };
     }

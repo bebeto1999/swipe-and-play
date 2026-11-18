@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_NAME, encodeChallenge } from '@sap/shared';
-import { App } from './App';
+import { ACCOUNT_NOTE_MS, App } from './App';
 import type { CatalogEntry, CatalogIndex } from './catalog/catalog';
 import { catalogHash, orderFeed } from './feed/order';
 import { FEED_SESSION_KEY } from './feed/session';
@@ -11,7 +11,8 @@ import { createReactionsStore } from './social/reactions';
 import { TEST_WHO, labels, named, testTracker } from './test/events';
 import { WELCOME_KEY } from './welcome/Welcome';
 import { GAMES_ORIGIN } from './game/origin';
-import { GUEST_KEY } from './identity/guest';
+import { GUEST_KEY, createGuestStore } from './identity/guest';
+import { ACCOUNT_NOTES, ACCOUNT_NOTE_KEY, createAccounts, type Accounts } from './identity/account';
 import { createReportsStore } from './moderation/reports';
 import { reportedNote } from './moderation/ReportSheet';
 import { createSettingsStore } from './settings/prefs';
@@ -690,5 +691,75 @@ describe('moderation and minors in the app (step 32)', () => {
     window.history.replaceState({}, '', '/?g=neon-metronome&continue=seed');
     render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} ads={ads} />);
     expect((await screen.findByTestId('continue-offer')).textContent).toBe('Watch an ad to continue');
+  });
+});
+
+describe('accounts in the app (step 24)', () => {
+  /** Accounts without Supabase (as in the e2e), a guest or a signed-in account. */
+  function accountsFor(kind: 'guest' | 'account', note: string | null = null): Accounts {
+    const guest = createGuestStore({ storage: null, randomId: () => 'guest-1' });
+    if (kind === 'account') guest.upgrade('acct-1', { name: 'Ana' });
+    const stores = { reactions: createReactionsStore({ storage: null }), history: createHistoryStore({ storage: null }), challenges: createChallengesStore({ storage: null }), reports: createReportsStore({ storage: null }) };
+    const notes = memoryNotes();
+    if (note) notes.setItem(ACCOUNT_NOTE_KEY, note);
+    return createAccounts({ client: null, session: null, guest, stores: () => stores, notes });
+  }
+  function memoryNotes() {
+    const map = new Map<string, string>();
+    return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) };
+  }
+  const save = (events: ReturnType<typeof testTracker>) => act(() => void events.track('save', {}, { game: 'neon-metronome', template: 'tap-timing' }));
+
+  it('after a saved game a guest is offered, once a session, to keep their bests on any device; Not now, and nothing more', async () => {
+    const events = testTracker();
+    render(<App events={events} reactions={createReactionsStore({ storage: null })} reports={createReportsStore({ storage: null })} accounts={accountsFor('guest')} />);
+    await screen.findByTestId('feed');
+    expect(screen.queryByTestId('sign-in-prompt')).toBeNull();
+    save(events);
+    const prompt = screen.getByTestId('sign-in-prompt');
+    expect(prompt.textContent).toContain('Keep your bests on any device');
+    fireEvent.click(within(prompt).getByRole('button', { name: 'Not now' }));
+    expect(screen.queryByTestId('sign-in-prompt')).toBeNull();
+    act(() => void events.track('best', { score: 12, prev: 9 }, { game: 'neon-metronome', template: 'tap-timing' }));
+    save(events);
+    expect(screen.queryByTestId('sign-in-prompt'), 'at most once a session').toBeNull();
+  });
+
+  it('the prompt’s Sign in opens the Sign in screen; an un-save, or an account, gets no prompt', async () => {
+    const events = testTracker();
+    const first = render(<App events={events} reactions={createReactionsStore({ storage: null })} reports={createReportsStore({ storage: null })} accounts={accountsFor('guest')} />);
+    await screen.findByTestId('feed');
+    act(() => void events.track('save', { undo: true }, { game: 'neon-metronome', template: 'tap-timing' }));
+    expect(screen.queryByTestId('sign-in-prompt')).toBeNull();
+    act(() => void events.track('best', { score: 12, prev: 9 }, { game: 'neon-metronome', template: 'tap-timing' }));
+    fireEvent.click(within(screen.getByTestId('sign-in-prompt')).getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByRole('dialog', { name: 'Keep your games' })).toBeDefined();
+    expect(screen.queryByTestId('sign-in-prompt')).toBeNull();
+    first.unmount();
+    window.sessionStorage.clear();
+
+    const signedIn = testTracker();
+    render(<App events={signedIn} reactions={createReactionsStore({ storage: null })} reports={createReportsStore({ storage: null })} accounts={accountsFor('account')} />);
+    await screen.findByTestId('feed');
+    save(signedIn);
+    expect(screen.queryByTestId('sign-in-prompt'), 'an account keeps its bests already').toBeNull();
+  });
+
+  it('says the account’s one line under the top bar (kept across the restart after signing out), then lets it go', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      render(<App events={testTracker()} reactions={createReactionsStore({ storage: null })} reports={createReportsStore({ storage: null })} accounts={accountsFor('guest', ACCOUNT_NOTES.signedOut)} />);
+      expect(screen.getByTestId('account-note').textContent).toBe(ACCOUNT_NOTES.signedOut);
+      act(() => void vi.advanceTimersByTime(ACCOUNT_NOTE_MS));
+      expect(screen.getByTestId('account-note').textContent).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('dev and lint builds: ?signin=1 opens the Sign in screen at load', () => {
+    window.history.replaceState({}, '', '/?profile=1&signin=1');
+    render(<App events={testTracker()} reactions={createReactionsStore({ storage: null })} reports={createReportsStore({ storage: null })} accounts={accountsFor('guest')} />);
+    expect(screen.getByRole('dialog', { name: 'Keep your games' })).toBeDefined();
   });
 });

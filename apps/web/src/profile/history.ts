@@ -1,4 +1,5 @@
 import { safeLocalStorage, who as currentWho, type KeyValueStore } from '../identity/guest';
+import { appCloud } from '../supabase/cloud';
 
 /**
  * Play history and personal bests (step 30), local-first like the likes and saves of step 29: per
@@ -491,10 +492,10 @@ export function createHistoryStore(options: HistoryStoreOptions = {}): HistorySt
 // write (the storage event) re-reads it, so a run played there shows here too.
 let appStore: HistoryStore | null = null;
 
-/** The app's play history: the current identity's, in `localStorage` (memory where it refuses), no sync until step 23/24. */
+/** The app's play history: the current identity's, in `localStorage` (memory where it refuses); step 24: an account's is synced with Supabase (`supabase/historySync.ts`), a guest's stays on the device. */
 export function appHistory(): HistoryStore {
   if (appStore) return appStore;
-  const store = createHistoryStore();
+  const store = createHistoryStore({ sync: appCloud()?.history ?? null });
   appStore = store;
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', (event) => {

@@ -18,6 +18,8 @@ import { appReactions, type ReactionsStore } from '../social/reactions';
 import { browserShareEnv, type ShareEnv } from '../social/share';
 import { useShareNote } from '../social/useShareNote';
 import { ReportContext } from '../moderation/useReports';
+import { SignInPromptContext } from '../identity/prompt';
+import { SignInPrompt } from '../identity/SignInPrompt';
 import { appReducesMotion } from '../settings/motion';
 import { appSettings, type SettingsStore } from '../settings/prefs';
 import { SettingsContext, useSettings } from '../settings/useSettings';
@@ -352,6 +354,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   // Step 32: the app's report sheet (Report on the rail opens it for this game), and who to tell when a run is in play.
   const openReport = useContext(ReportContext);
   const reportPlaying = useContext(PlayingContext);
+  const signInOffer = useContext(SignInPromptContext);
   // Step 31: the friend's challenge, when it is this game's.
   const goal = challengeProp && challengeProp.game === entry.id ? challengeProp : undefined;
   // The card's one note (Share's "Link copied", and the challenges' since step 31).
@@ -1080,6 +1083,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
 
         <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} onNote={setNote} onReport={openReport ? () => openReport(entry) : undefined} />
         <ShareNoteRegion note={note} />
+        {/* Step 24: the gentle sign-in prompt, on the card whose best or save offered it (the app decides when). */}
+        {signInOffer && signInOffer.game === entry.id && active && !hidden ? <SignInPrompt onSignIn={signInOffer.onSignIn} onDismiss={signInOffer.onDismiss} /> : null}
         <p className="visually-hidden" id={soonId}>
           Coming soon
         </p>

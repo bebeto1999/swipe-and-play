@@ -11,8 +11,8 @@ import { livePreviews } from './helpers/clips';
 // line, Play as guest and Sign in, all above the fold, nothing sideways, no game loading yet. Play as
 // guest lands on the feed with the first card running within the feed's ready budget, remembers the
 // choice (a reload goes straight to the feed) and the guest id rides on every sample of the ring. A
-// game link skips the welcome; `?welcome=1` and the wordmark bring it back. Sign in opens a
-// placeholder sheet that closes again. The prototype's first test task closes the file. Nothing here
+// game link skips the welcome; `?welcome=1` and the wordmark bring it back. Sign in opens the
+// Sign in screen (step 24; account.spec proves it) that closes again. The prototype's first test task closes the file. Nothing here
 // waits on a game's pacing: the samples in the ring stay after the game has ended.
 
 const READY_BUDGET_MS = 10_000;
@@ -33,7 +33,7 @@ const playAsGuest = (page: Page) => page.getByRole('button', { name: 'Play as gu
 const active = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
 const activeTitle = (page: Page) => active(page).getByRole('heading', { level: 2 });
 const activeHost = (page: Page) => page.locator('[data-active="true"] [data-testid="game-host"]');
-const sheet = (page: Page) => page.getByRole('dialog', { name: 'Accounts arrive soon' });
+const sheet = (page: Page) => page.getByRole('dialog', { name: 'Keep your games' });
 const stored = (page: Page, key: string) => page.evaluate((k) => window.localStorage.getItem(k), key);
 const guestId = async (page: Page) => (JSON.parse((await stored(page, GUEST_KEY)) ?? '{}') as { id?: string }).id;
 const samples = (page: Page) => page.evaluate(() => window.__sapPerf?.samples() ?? []);
@@ -147,22 +147,22 @@ test('?welcome=1 shows it again to a returning visitor; the wordmark opens it fr
   await expect(activeTitle(page)).toHaveText(game(0).title);
 });
 
-test('the Sign in sheet opens and closes, on the welcome and (step 30) on the profile, where the top bar’s Profile entry took Sign in’s place', async ({ page }) => {
+test('the Sign in screen (step 24) opens and closes, on the welcome and (step 30) on the profile, where the top bar’s Profile entry took Sign in’s place', async ({ page }) => {
   await livePreviews(page); // step 22: a running preview on the feed (a clip card holds its frame anyway)
   await page.goto('/');
   const signIn = welcome(page).getByRole('button', { name: 'Sign in' });
   await signIn.click();
   await expect(sheet(page)).toBeVisible();
-  await expect(sheet(page)).toContainText('Your scores, saved');
+  await expect(sheet(page)).toContainText('Your best scores and the games you played');
   await expect(sheet(page)).toContainText('guest id');
   await expect(page.getByRole('main')).toHaveAttribute('inert', '');
-  await expect(sheet(page).getByRole('button', { name: 'Back' })).toBeFocused();
+  await expect(sheet(page).getByRole('button', { name: 'Not now' })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(sheet(page)).toHaveCount(0);
   await expect(signIn).toBeFocused();
   await signIn.click();
-  await sheet(page).getByRole('button', { name: 'Back' }).click();
+  await sheet(page).getByRole('button', { name: 'Not now' }).click();
   await expect(sheet(page)).toHaveCount(0);
 
   await playAsGuest(page).click();
@@ -174,7 +174,7 @@ test('the Sign in sheet opens and closes, on the welcome and (step 30) on the pr
   await profileSignIn.click();
   await expect(sheet(page)).toBeVisible();
   await expect(page.getByRole('main')).toHaveAttribute('inert', '');
-  await sheet(page).getByRole('button', { name: 'Back' }).click();
+  await sheet(page).getByRole('button', { name: 'Not now' }).click();
   await expect(sheet(page)).toHaveCount(0);
   await expect(profileSignIn).toBeFocused();
   await page.getByRole('button', { name: 'Back to the feed' }).click();

@@ -1,0 +1,299 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createReportsStore } from '../moderation/reports';
+import { createHistoryStore, historyKey } from '../profile/history';
+import { createChallengesStore } from '../social/challenges';
+import { createReactionsStore, reactionsKey } from '../social/reactions';
+import { createCloud, syncAccount } from '../supabase/cloud';
+import { fakeSupabase, type FakeSupabaseOptions } from '../test/supabase';
+import { ACCOUNT_NOTES, ACCOUNT_NOTE_KEY, LINK_KEY, createAccounts, firstNameOf } from './account';
+import { AGE_GATE_KEY } from './age';
+import { ACCOUNT_KEY, GUEST_KEY, createGuestStore } from './guest';
+
+const T = Date.UTC(2026, 10, 18, 12, 0, 0);
+const ORIGIN = 'https://swipeandplay.pages.dev';
+const TAKEN = { kind: 'error', error: 'server_error', code: 'identity_already_exists', description: 'Identity is already linked to another user' } as const;
+
+/** A `Storage` in memory (key and length too: sign out walks the keys). */
+function memoryStorage() {
+  const map = new Map<string, string>();
+  return {
+    map,
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => void map.set(key, value),
+    removeItem: (key: string) => void map.delete(key),
+    key: (i: number) => [...map.keys()][i] ?? null,
+    get length() {
+      return map.size;
+    },
+  };
+}
+
+/** One phone: its storage, guest, cloud, stores and accounts over a fake Supabase. */
+function phone(options: FakeSupabaseOptions = {}, extra: { client?: null } = {}) {
+  const fake = fakeSupabase({
+    rpc: (fn, args) => {
+      if (fn === 'push_history' || fn === 'push_challenges') return { data: (args.p_records as unknown[]).length, status: 200 };
+      if (fn === 'delete_my_data') return { data: { events: 1, likes: 1, saves: 0, follows: 0, history: 1, challenges: 0, taste: 0, reports: 0 }, status: 200 };
+      return undefined;
+    },
+    ...options,
+  });
+  const local = memoryStorage();
+  const notes = memoryStorage();
+  let n = 0;
+  const guest = createGuestStore({ storage: local, now: () => T, randomId: () => `guest-${(n += 1)}` });
+  const account = () => {
+    const identity = guest.current();
+    return identity.kind === 'account' ? identity.id : null;
+  };
+  const owner = () => guest.who();
+  const cloud = createCloud({ client: async () => fake.client, guestId: () => guest.getGuest().id, account, storage: local, onDrop: () => {} });
+  const stores = {
+    reactions: createReactionsStore({ storage: local, owner, now: () => T, sync: cloud.reactions }),
+    history: createHistoryStore({ storage: local, owner, now: () => T, sync: cloud.history }),
+    challenges: createChallengesStore({ storage: local, owner, now: () => T, sync: cloud.challenges }),
+    reports: createReportsStore({ storage: local, owner, now: () => T, sync: cloud.reports }),
+  };
+  const leave = vi.fn();
+  const restart = vi.fn();
+  const events = { flush: vi.fn(async () => ({ at: T, reason: 'manual' as const, ok: true, sent: 0, remaining: 0 })), clear: vi.fn(async () => 0) };
+  const accounts = createAccounts({
+    client: extra.client === null ? null : async () => fake.client,
+    session: extra.client === null ? null : cloud.session,
+    guest,
+    stores: () => stores,
+    sync: () => syncAccount(cloud, stores, account()),
+    events: () => events,
+    storage: local,
+    notes,
+    origin: () => ORIGIN,
+    here: () => '/?profile=1',
+    leave,
+    restart,
+    now: () => T,
+    flushMs: 200,
+  });
+  return { fake, local, notes, guest, cloud, stores, accounts, leave, restart, events };
+}
+
+const pending = (local: ReturnType<typeof memoryStorage>) => JSON.parse(local.getItem(LINK_KEY) ?? 'null') as { step: string; band: string; back: string; user: string } | null;
+
+describe('the age question before an account', () => {
+  it('under 13 makes no account: nothing is sent, the device remembers, and a second try is refused too', async () => {
+    const { accounts, fake, local, leave } = phone();
+    expect(await accounts.start('under-13')).toEqual({ outcome: 'under-13' });
+    expect(local.getItem(AGE_GATE_KEY)).not.toBeNull();
+    expect(await accounts.start('16-plus'), 'the answer stands on this device').toEqual({ outcome: 'under-13' });
+    expect(fake.calls).toEqual([]);
+    expect(fake.auth.linkIdentity).not.toHaveBeenCalled();
+    expect(leave).not.toHaveBeenCalled();
+  });
+
+  it('13 to 15 marks the profile teen, 16 and over adult, before the browser leaves for Google', async () => {
+    const teen = phone();
+    expect((await teen.accounts.start('13-15')).outcome).toBe('leaving');
+    expect(teen.fake.tables.get('profiles')).toEqual([{ id: 'user-1', former_guest_id: 'guest-1', kind: 'anon', age_band: 'teen' }]);
+    const adult = phone();
+    await adult.accounts.start('16-plus');
+    expect(adult.fake.tables.get('profiles')?.[0]?.age_band).toBe('adult');
+  });
+
+  it('without Supabase there is no sign-in, and nothing is written', async () => {
+    const { accounts, local } = phone({}, { client: null });
+    expect(accounts.available()).toBe(false);
+    expect(await accounts.start('16-plus')).toEqual({ outcome: 'unavailable' });
+    expect(local.getItem(LINK_KEY)).toBeNull();
+  });
+});
+
+describe('Continue with Google: linking the guest’s own user', () => {
+  it('keeps the pending sign-in and leaves for Google with this origin’s root as the way back', async () => {
+    const { accounts, fake, local, leave } = phone();
+    const result = await accounts.start('16-plus');
+    expect(fake.auth.linkIdentity).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: `${ORIGIN}/`, skipBrowserRedirect: true } });
+    expect(result).toEqual({ outcome: 'leaving', url: expect.stringContaining('redirect_to=https%3A%2F%2Fswipeandplay.pages.dev%2F') });
+    expect(leave).toHaveBeenCalledWith(result.outcome === 'leaving' ? result.url : '');
+    expect(pending(local)).toMatchObject({ step: 'link', band: 'adult', back: '/?profile=1', user: 'user-1' });
+    expect(accounts.status()).toBe('leaving');
+    expect(accounts.backFor()).toBe('/?profile=1');
+  });
+
+  it('back with the code: the same user, now an account; the guest’s history, likes, challenges and reports move to it and reach the server; one line', async () => {
+    const { accounts, fake, local, guest, stores } = phone({ exchange: (_code, current) => ({ id: current?.id ?? 'none', anonymous: false, name: 'Ana Lopez' }) });
+    // What the guest did before signing in.
+    stores.history.started('neon-metronome');
+    stores.history.ended('neon-metronome', { seconds: 30, score: 12, held: true, scored: true });
+    stores.reactions.set('like', 'dune-dash', true);
+    stores.challenges.addSent({ game: 'neon-metronome', target: 12, id: 'chal01', issuedAt: T });
+    await accounts.start('16-plus');
+    const user = pending(local)?.user ?? '';
+
+    expect(await accounts.finish({ kind: 'code', code: 'one-time' })).toEqual({ outcome: 'linked' });
+    expect(fake.auth.exchangeCodeForSession).toHaveBeenCalledWith('one-time');
+    // The same user id: every event, like and report under it stays.
+    expect(guest.current()).toMatchObject({ kind: 'account', id: user, formerGuestId: 'guest-1', name: 'Ana' });
+    expect(fake.tables.get('profiles')).toEqual([{ id: user, former_guest_id: 'guest-1', kind: 'account', age_band: 'adult', deleted_at: null }]);
+    // The guest's records are the account's now, on the device and on the server.
+    expect(stores.history.owner()).toBe(user);
+    expect(stores.history.get('neon-metronome')).toMatchObject({ plays: 1, best: { score: 12 } });
+    expect(local.getItem(historyKey('guest-1'))).toBeNull();
+    const pushed = fake.callsTo('push_history', 'rpc').flatMap((call) => call.args?.p_records as { game: string }[]);
+    expect(pushed.map((row) => row.game)).toContain('neon-metronome');
+    expect(fake.callsTo('push_challenges', 'rpc')).not.toHaveLength(0);
+    expect(fake.tables.get('likes')?.map((row) => [row.user_id, row.game])).toEqual([[user, 'dune-dash']]);
+    expect(local.getItem(LINK_KEY)).toBeNull();
+    expect(accounts.view()).toEqual({ kind: 'account', id: user, name: 'Ana' });
+    expect(accounts.note()).toBe(ACCOUNT_NOTES.linked);
+    expect(accounts.status()).toBe('idle');
+  });
+
+  it('cancelled at Google, or a failed return: still a guest, nothing lost, one line', async () => {
+    const cancelled = phone();
+    await cancelled.accounts.start('16-plus');
+    expect(await cancelled.accounts.finish({ kind: 'error', error: 'access_denied', code: '', description: 'The user denied the request' })).toMatchObject({ outcome: 'cancelled' });
+    expect(cancelled.guest.current().kind).toBe('guest');
+    expect(cancelled.accounts.note()).toBe(ACCOUNT_NOTES.cancelled);
+    expect(cancelled.local.getItem(LINK_KEY)).toBeNull();
+
+    const failed = phone({ exchange: () => ({ error: { message: 'invalid flow state', code: 'flow_state_not_found' } }) });
+    await failed.accounts.start('16-plus');
+    expect(await failed.accounts.finish({ kind: 'code', code: 'stale' })).toMatchObject({ outcome: 'failed' });
+    expect(failed.guest.current().kind).toBe('guest');
+    expect(failed.accounts.note()).toBe(ACCOUNT_NOTES.failed);
+  });
+
+  it('a return nobody asked for (no pending sign-in) is ignored', async () => {
+    const { accounts, fake } = phone();
+    expect(await accounts.finish({ kind: 'code', code: 'stray' })).toEqual({ outcome: 'ignored' });
+    expect(fake.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('the conflict: the Google identity is another device’s account', () => {
+  const other = {
+    profiles: [{ id: 'acct-x', former_guest_id: 'guest-of-the-tablet', kind: 'account', age_band: 'adult' }],
+    likes: [{ user_id: 'acct-x', game: 'ring-of-fire', created_at: new Date(T - 86_400_000).toISOString() }],
+    play_history: [{ user_id: 'acct-x', game: 'neon-metronome', first_at: new Date(T - 5 * 86_400_000).toISOString(), last_at: new Date(T - 86_400_000).toISOString(), plays: 5, seconds: 100, best_score: 40, best_at: new Date(T - 86_400_000).toISOString(), best_held: true, scored: true }],
+    challenges: [{ user_id: 'acct-x', kind: 'sent', id: 'tablet1', game: 'ring-of-fire', target: 9, at: new Date(T - 86_400_000).toISOString(), issued_at: null, tries: 0, best: null, last_at: null }],
+  };
+
+  it('signs in to that account with Google and merges this phone’s data into it (nothing dropped), in one plain line', async () => {
+    const { accounts, fake, local, guest, stores, leave } = phone({ tables: other, exchange: () => ({ id: 'acct-x', anonymous: false, name: 'Ana' }) });
+    stores.history.started('neon-metronome');
+    stores.history.ended('neon-metronome', { seconds: 20, score: 12, held: false, scored: true });
+    stores.history.started('dune-dash');
+    stores.reactions.set('like', 'dune-dash', true);
+    await accounts.start('13-15');
+
+    // Google says the identity is taken: the phone goes to sign in to that account instead.
+    const second = await accounts.finish(TAKEN);
+    expect(second).toEqual({ outcome: 'leaving', url: expect.stringContaining('https://auth.test/authorize?provider=google') });
+    expect(fake.auth.signInWithOAuth).toHaveBeenCalledWith({ provider: 'google', options: { redirectTo: `${ORIGIN}/`, skipBrowserRedirect: true } });
+    expect(leave).toHaveBeenCalledTimes(2);
+    expect(pending(local)?.step).toBe('signin');
+    expect(guest.current().kind, 'still a guest until the account comes back').toBe('guest');
+
+    expect(await accounts.finish({ kind: 'code', code: 'second' })).toEqual({ outcome: 'merged' });
+    expect(guest.current()).toMatchObject({ kind: 'account', id: 'acct-x', formerGuestId: 'guest-1' });
+    // The younger band wins (this phone said 13 to 15), and no deletion mark.
+    expect(fake.tables.get('profiles')?.find((row) => row.id === 'acct-x')).toMatchObject({ age_band: 'teen', deleted_at: null, former_guest_id: 'guest-of-the-tablet' });
+    // History: the phone's games are the account's; the server's numbers win where larger (merge), the phone's only game stays.
+    expect(stores.history.get('neon-metronome')).toMatchObject({ plays: 5, seconds: 100, best: { score: 40 } });
+    expect(stores.history.get('dune-dash')).toMatchObject({ plays: 1 });
+    expect(fake.callsTo('push_history', 'rpc').flatMap((call) => (call.args?.p_records as { game: string }[]).map((row) => row.game))).toContain('dune-dash');
+    // Likes: the phone's reach the account, the account's come down.
+    expect(stores.reactions.has('like', 'ring-of-fire')).toBe(true);
+    expect(stores.reactions.has('like', 'dune-dash')).toBe(true);
+    expect(fake.tables.get('likes')?.filter((row) => row.user_id === 'acct-x').map((row) => row.game).sort()).toEqual(['dune-dash', 'ring-of-fire']);
+    expect(stores.challenges.get('sent', 'tablet1')).toMatchObject({ target: 9 });
+    expect(accounts.note()).toBe(ACCOUNT_NOTES.merged);
+    expect(local.getItem(LINK_KEY)).toBeNull();
+  });
+
+  it('a second refusal on the way to the account ends as a failed sign-in, the guest kept', async () => {
+    const { accounts, guest } = phone();
+    await accounts.start('16-plus');
+    await accounts.finish(TAKEN);
+    expect(await accounts.finish(TAKEN)).toMatchObject({ outcome: 'failed' });
+    expect(guest.current().kind).toBe('guest');
+  });
+});
+
+describe('signing out and deleting', () => {
+  async function signedIn(options: FakeSupabaseOptions = {}) {
+    const device = phone({ exchange: (_code, current) => ({ id: current?.id ?? 'none', anonymous: false, name: 'Ana' }), ...options });
+    device.stores.history.started('neon-metronome');
+    device.stores.reactions.set('like', 'dune-dash', true);
+    await device.accounts.start('16-plus');
+    await device.accounts.finish({ kind: 'code', code: 'one-time' });
+    const id = device.guest.current().id;
+    return { ...device, id };
+  }
+
+  it('sign out sends what waits, then the device starts again as a fresh guest; the account keeps its server data', async () => {
+    const { accounts, fake, local, notes, restart, events, id } = await signedIn();
+    local.setItem('sap:auth', '{"access_token":"x"}');
+    local.setItem('sap:auth-code-verifier', 'v');
+    expect(await accounts.signOut()).toEqual({ ok: true, saved: true });
+    expect(events.flush).toHaveBeenCalled();
+    expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    for (const key of [GUEST_KEY, ACCOUNT_KEY, 'sap:auth', 'sap:auth-code-verifier', 'sap:cloud', LINK_KEY, historyKey(id), reactionsKey(id), reactionsKey('guest-1')]) expect(local.getItem(key), key).toBeNull();
+    expect(fake.tables.get('likes')?.map((row) => row.game), 'the account keeps its likes').toEqual(['dune-dash']);
+    expect(restart).toHaveBeenCalledWith('/?profile=1');
+    expect(notes.getItem(ACCOUNT_NOTE_KEY)).toBe(ACCOUNT_NOTES.signedOut);
+    // The page that loads next says it once.
+    const next = createAccounts({ client: null, session: null, guest: createGuestStore({ storage: memoryStorage() }), stores: () => phone().stores, notes });
+    expect(next.note()).toBe(ACCOUNT_NOTES.signedOut);
+    expect(notes.getItem(ACCOUNT_NOTE_KEY)).toBeNull();
+  });
+
+  it('sign out offline keeps the unsaved games on the device (under the account) and says so', async () => {
+    const { accounts, fake, local, notes, stores, id } = await signedIn();
+    fake.setRespond((call) => (call.op === 'rpc' ? { error: { message: 'Failed to fetch' }, status: 0 } : undefined));
+    stores.history.started('dune-dash');
+    expect(await accounts.signOut()).toEqual({ ok: true, saved: false });
+    expect(local.getItem(historyKey(id)), 'kept until the account signs in here again').not.toBeNull();
+    expect(local.getItem(GUEST_KEY)).toBeNull();
+    expect(notes.getItem(ACCOUNT_NOTE_KEY)).toBe(ACCOUNT_NOTES.signedOutKept);
+  });
+
+  it('delete my data: delete_my_data on the server, the device’s copies and its event queue go, then a fresh guest', async () => {
+    const { accounts, fake, local, notes, restart, events, id } = await signedIn();
+    expect(await accounts.deleteMyData()).toEqual({ ok: true });
+    expect(fake.callsTo('delete_my_data', 'rpc')).toHaveLength(1);
+    expect(fake.callsTo('delete_my_data', 'rpc')[0]?.user).toBe(id);
+    expect(events.clear).toHaveBeenCalled();
+    for (const key of [GUEST_KEY, ACCOUNT_KEY, historyKey(id), reactionsKey(id)]) expect(local.getItem(key), key).toBeNull();
+    expect(restart).toHaveBeenCalledWith('/?profile=1');
+    expect(notes.getItem(ACCOUNT_NOTE_KEY)).toBe(ACCOUNT_NOTES.deleted);
+  });
+
+  it('a delete that fails changes nothing and says why', async () => {
+    const { accounts, fake, guest, restart } = await signedIn();
+    fake.setRespond((call) => (call.table === 'delete_my_data' ? { error: { message: 'Failed to fetch' }, status: 0 } : undefined));
+    expect(await accounts.deleteMyData()).toEqual({ ok: false, message: 'Failed to fetch' });
+    expect(guest.current().kind).toBe('account');
+    expect(restart).not.toHaveBeenCalled();
+    expect(accounts.status()).toBe('idle');
+  });
+
+  it('an account whose session is gone (signed out elsewhere) starts again as a guest, its copies kept', async () => {
+    const { accounts, local, notes, restart, id } = await signedIn();
+    accounts.lost();
+    await vi.waitFor(() => expect(restart).toHaveBeenCalled());
+    expect(local.getItem(ACCOUNT_KEY)).toBeNull();
+    expect(local.getItem(historyKey(id))).not.toBeNull();
+    expect(restart).toHaveBeenCalled();
+    expect(notes.getItem(ACCOUNT_NOTE_KEY)).toBe(ACCOUNT_NOTES.lost);
+  });
+});
+
+describe('firstNameOf', () => {
+  it('greets with the given name, else the first word of the full name, never an email', () => {
+    expect(firstNameOf({ user_metadata: { given_name: 'Ana', full_name: 'Ana Lopez' }, identities: [] })).toBe('Ana');
+    expect(firstNameOf({ user_metadata: { full_name: 'Sam Lee' }, identities: [] })).toBe('Sam');
+    expect(firstNameOf({ user_metadata: {}, identities: [{ identity_data: { name: 'Kai' } } as never] })).toBe('Kai');
+    expect(firstNameOf({ user_metadata: { name: 'kai@example.com' }, identities: [] })).toBeUndefined();
+    expect(firstNameOf(null)).toBeUndefined();
+  });
+});

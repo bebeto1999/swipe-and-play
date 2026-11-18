@@ -95,6 +95,17 @@ describe('guest identity', () => {
     expect(() => store.upgrade('')).toThrow();
   });
 
+  it('step 24: the account keeps a first name on this device (clean, at most 40 characters), read back on the next page load', () => {
+    const { storage, map } = memoryStorage();
+    const store = createGuestStore({ storage, now: () => NOV_18, randomId: () => 'guest-1' });
+    const account = store.upgrade('acct-1', { name: '  Ana\u0007 ' });
+    expect(account).toMatchObject({ id: 'acct-1', formerGuestId: 'guest-1', name: 'Ana', kind: 'account' });
+    expect(JSON.parse(map.get(ACCOUNT_KEY) ?? '{}')).toMatchObject({ id: 'acct-1', name: 'Ana' });
+    expect(createGuestStore({ storage }).current()).toMatchObject({ kind: 'account', id: 'acct-1', name: 'Ana' });
+    expect(store.upgrade('acct-1', {}), 'a second upgrade without a name keeps it').toBe(account);
+    expect(store.upgrade('acct-1', { name: 'x'.repeat(60) }).name).toHaveLength(40);
+  });
+
   it('builds a version 4 UUID where crypto.randomUUID is missing (http on the LAN)', () => {
     expect(randomGuestId()).toMatch(UUID_V4);
     const zeros = { getRandomValues: <T extends ArrayBufferView | null>(array: T): T => array };

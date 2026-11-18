@@ -65,7 +65,7 @@ describe('createSupabaseClient', () => {
     const [url, key, options] = create.mock.calls[0] as unknown as [string, string, ReturnType<typeof clientOptions>];
     expect(url).toBe(URL_);
     expect(key).toBe(KEY);
-    expect(options.auth).toMatchObject({ storageKey: SUPABASE_AUTH_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false });
+    expect(options.auth).toMatchObject({ storageKey: SUPABASE_AUTH_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' });
     expect(typeof options.global?.fetch).toBe('function');
   });
 

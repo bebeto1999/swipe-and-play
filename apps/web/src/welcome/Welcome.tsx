@@ -8,7 +8,7 @@ import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
 /**
  * Welcome (step 15, the prototype's "welcome" screen): the first thing a visitor sees. The promise in
  * the locked system's voice (the tagline as the head, one line on what this is), one pink pill that
- * starts playing as a guest and a ghost Sign in that opens the placeholder sheet (accounts arrive with
+ * starts playing as a guest and a ghost Sign in that opens the Sign in screen (accounts since
  * step 24). Value before commitment: nothing here asks for anything.
  *
  * Shown once: Play as guest writes `WELCOME_KEY` in `localStorage` and the app opens on the feed

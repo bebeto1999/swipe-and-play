@@ -180,3 +180,31 @@ test('a first visit on a phone: welcome, guest, feed, a swipe, a game plays in i
     await context.setOffline(false);
   });
 });
+
+// Step 24: the live app reaches Google's own sign-in page through the guest's link request (the Google
+// provider and manual linking are on in the project, the CSP lets the auth call through), with the
+// project's callback. It stops on Google's page: no Google account is ever used here (the round trip
+// is the owner's manual test, docs/safety.md "Accounts and age"). It leaves one anonymous user marked
+// adult and a pending sign-in in this throwaway browser.
+test('Sign in: the age question, then Continue with Google leaves for Google’s sign-in page with the project’s callback', async ({ page }) => {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /Content Security Policy/i.test(message.text())) violations.push(message.text());
+  });
+  await page.addInitScript(() => {
+    window.localStorage.setItem('sap:welcomed', '1');
+    window.localStorage.setItem('sap:taste', JSON.stringify({ moods: [], skipped: true }));
+  });
+  await page.goto(`${LIVE_WEB_ORIGIN}/?profile=1`);
+  await page.getByTestId('profile').getByRole('button', { name: 'Sign in' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Keep your games' });
+  await expect(sheet).toBeVisible();
+  // The anonymous session first (the link request needs it): the app makes it right after the first paint.
+  await expect.poll(() => page.evaluate(() => Boolean(window.localStorage.getItem('sap:cloud'))), { timeout: 15_000 }).toBe(true);
+  await sheet.getByRole('group', { name: 'How old are you?' }).getByRole('button', { name: '16 or over' }).click();
+  const authorize = page.waitForRequest((request) => request.url().startsWith('https://accounts.google.com/'), { timeout: 20_000 });
+  await sheet.getByTestId('sign-in-google').click();
+  const first = new URL((await authorize).url());
+  expect(first.searchParams.get('redirect_uri') ?? '', 'Google returns to the project’s callback').toMatch(/^https:\/\/[a-z0-9]+\.supabase\.co\/auth\/v1\/callback$/);
+  expect(violations, 'no CSP violation on the way').toEqual([]);
+});

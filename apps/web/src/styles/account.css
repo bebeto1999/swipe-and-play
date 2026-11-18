@@ -1,0 +1,103 @@
+/* Accounts (step 24): the Sign in screen (the Sign in sheet of step 15 made real), the gentle prompt
+   after a personal best or a saved game, and the profile's signed-in parts. The sheet keeps welcome.css's
+   paper sticker over the ink scrim (a bottom sheet on phones): what an account gives, the age question
+   as chips (design.md's chips: 44px pills with the 2px inset ink rule, the picked one ink-filled), the
+   pink Continue with Google across the sticker (the sheet's one action) and a ghost Not now. The prompt
+   is a white note sticker at the top of the card with two ghost pills: no pink, the card keeps the
+   screen's one action. Nothing moves on load; the controls keep the system's hover and press. Tokens only. */
+
+.sign-in {
+  gap: var(--space-sm);
+  /* A short phone (320x568) cannot show the whole sticker: it scrolls inside, the scrim stays put. */
+  max-height: calc(100dvh - var(--space-md) - var(--space-lg) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sign-in__age {
+  display: grid;
+  gap: var(--space-xs);
+  padding-top: var(--space-xs);
+  border-top: var(--rule-bar) dashed var(--color-rule);
+}
+
+.sign-in__question {
+  font-weight: 700;
+}
+
+.sign-in__ages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+/* The age chips are the mood chips of taste.css (`.mood`: 44px pills with the 2px inset ink rule,
+   the picked one ink-filled, faded while the sign-in is on its way). */
+
+.sign-in__problem,
+.profile__problem {
+  color: var(--color-error);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.sign-in__google {
+  width: 100%;
+  margin-top: var(--space-2xs);
+}
+
+.sign-in__line {
+  color: var(--color-ink-2);
+  line-height: 1.45;
+}
+
+/* The gentle prompt: a white note sticker at the top of the card whose best or save offered it (the
+   share note's place: clear of the rail, the Play row and every screen's Back bar), one line and two
+   ghost pills. Touches pass through around it. */
+.card__chrome > .card__prompt {
+  position: absolute;
+  top: var(--space-md);
+  left: calc(var(--space-md) + env(safe-area-inset-left, 0px));
+  right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.prompt {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-xs);
+  max-width: 24rem;
+  padding: var(--space-sm) var(--space-md);
+  border: 4px solid var(--color-white);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-press);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  pointer-events: auto;
+}
+
+.prompt__line {
+  font-weight: 700;
+  text-align: center;
+}
+
+.prompt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs);
+}
+
+.prompt__sign-in,
+.prompt__dismiss {
+  padding: 0 var(--space-md);
+}
+
+/* The profile: Delete my data sits under Clear my history. */
+.profile__clear + .profile__clear,
+.profile__clear + .profile__confirm,
+.profile__confirm + .profile__clear {
+  margin-top: var(--space-sm);
+}

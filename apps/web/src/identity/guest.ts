@@ -32,7 +32,15 @@ export interface AccountIdentity {
   upgradedAt: string;
   /** The guest id the account replaced: the key to merge its earlier events. */
   formerGuestId: string;
+  /** Step 24: the account's first name as Google gave it, kept on this device only (the profile's greeting); absent when there is none. */
+  name?: string;
   kind: 'account';
+}
+
+/** Step 24: what the device keeps about an account beside its id. */
+export interface AccountDetails {
+  /** The first name to greet the player with (never the email). */
+  name?: string;
 }
 
 export type Identity = GuestIdentity | AccountIdentity;
@@ -54,8 +62,8 @@ export interface GuestStore {
   current(): Identity;
   /** The id stamped on events: `current().id`. */
   who(): string;
-  /** Step 24's hook: the account `accountId` becomes the current identity, keeping the guest id as `formerGuestId`. */
-  upgrade(accountId: string): AccountIdentity;
+  /** Step 24's hook: the account `accountId` becomes the current identity, keeping the guest id as `formerGuestId` (and the first name in `details`). */
+  upgrade(accountId: string, details?: AccountDetails): AccountIdentity;
   /** Whether the identity is in storage (false: memory only, gone on reload). */
   persisted(): boolean;
   /** Step 16: whether this store made the guest (none was stored: a first visit on this device, as far as it can tell). */
@@ -119,10 +127,18 @@ function write(storage: KeyValueStore | null, key: string, value: object): boole
 
 const parseGuest = (v: Record<string, unknown>): GuestIdentity | null => (isText(v.id) && isText(v.createdAt, 40) ? { id: v.id, createdAt: v.createdAt, kind: 'guest' } : null);
 
-const parseAccount = (v: Record<string, unknown>): AccountIdentity | null =>
-  isText(v.id) && isText(v.createdAt, 40) && isText(v.upgradedAt, 40) && isText(v.formerGuestId)
-    ? { id: v.id, createdAt: v.createdAt, upgradedAt: v.upgradedAt, formerGuestId: v.formerGuestId, kind: 'account' }
-    : null;
+/** A first name fit to show: control characters out, trimmed, at most 40 characters; undefined when nothing is left. */
+export function cleanName(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const name = [...value].filter((ch) => ch >= ' ' && ch !== '\u007f').join('').trim().slice(0, 40).trim();
+  return name ? name : undefined;
+}
+
+const parseAccount = (v: Record<string, unknown>): AccountIdentity | null => {
+  if (!(isText(v.id) && isText(v.createdAt, 40) && isText(v.upgradedAt, 40) && isText(v.formerGuestId))) return null;
+  const name = cleanName(v.name);
+  return { id: v.id, createdAt: v.createdAt, upgradedAt: v.upgradedAt, formerGuestId: v.formerGuestId, ...(name ? { name } : {}), kind: 'account' };
+};
 
 export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
   const storage = options.storage === undefined ? safeLocalStorage() : options.storage;
@@ -167,20 +183,23 @@ export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
     getGuest,
     current,
     who: () => current().id,
-    upgrade(accountId) {
+    upgrade(accountId, details = {}) {
       if (!isText(accountId)) throw new Error('upgrade() needs the account id');
       const from = getGuest();
       const existing = current();
-      if (existing.kind === 'account' && existing.id === accountId) return existing;
+      const same = existing.kind === 'account' && existing.id === accountId ? existing : null;
+      const name = cleanName(details.name) ?? same?.name;
+      if (same && same.name === name) return same;
       const next: AccountIdentity = {
         id: accountId,
         createdAt: from.createdAt,
-        upgradedAt: new Date(now()).toISOString(),
+        upgradedAt: same ? same.upgradedAt : new Date(now()).toISOString(),
         formerGuestId: existing.kind === 'account' ? existing.formerGuestId : from.id,
+        ...(name ? { name } : {}),
         kind: 'account',
       };
       account = next;
-      write(storage, ACCOUNT_KEY, { id: next.id, createdAt: next.createdAt, upgradedAt: next.upgradedAt, formerGuestId: next.formerGuestId });
+      write(storage, ACCOUNT_KEY, { id: next.id, createdAt: next.createdAt, upgradedAt: next.upgradedAt, formerGuestId: next.formerGuestId, ...(name ? { name } : {}) });
       return next;
     },
     persisted() {
@@ -227,6 +246,8 @@ export const isNewGuest = (): boolean => store().isNew();
  * Step 24's hook, called once the visitor's account exists (a Supabase anonymous session upgraded to
  * Google): the account becomes the current identity and keeps the guest id as `formerGuestId`.
  */
-export const upgrade = (accountId: string): AccountIdentity => store().upgrade(accountId);
+export const upgrade = (accountId: string, details?: AccountDetails): AccountIdentity => store().upgrade(accountId, details);
+/** Step 24: the app's guest store itself (the account code upgrades and forgets through it). */
+export const appGuestStore = (): GuestStore => store();
 /** Step 32's "Clear everything": the app's guest is forgotten (see `GuestStore.forget`); reload the page next. */
 export const forgetGuest = (): void => store().forget();

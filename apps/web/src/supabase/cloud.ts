@@ -1,25 +1,31 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { EventSink } from '../events/sink';
-import { getGuestId, type KeyValueStore } from '../identity/guest';
+import { currentIdentity, getGuestId, type KeyValueStore } from '../identity/guest';
 import type { ReportsStore, ReportsSync } from '../moderation/reports';
+import type { HistoryStore } from '../profile/history';
+import type { ChallengesStore } from '../social/challenges';
 import type { ReactionsStore } from '../social/reactions';
+import { createSupabaseChallengesSync, type SupabaseChallengesSync } from './challengesSync';
 import { appSupabase } from './client';
+import { createSupabaseHistorySync, type SupabaseHistorySync } from './historySync';
 import { createSupabaseReactionsSync, type ReconcileResult, type SupabaseReactionsSync } from './reactionsSync';
 import { createSupabaseReportsSync } from './reportsSync';
-import { createCloudSession, type CloudSession } from './session';
+import { ACCOUNT_SIGNED_OUT, cloudError, createCloudSession, type CloudSession } from './session';
 import { createSupabaseSink } from './sink';
 
 /**
  * Everything the app sends to Supabase (step 23), made once when Supabase is configured
  * (`client.ts`): the guest's anonymous session, the event sink, the likes and saves sync and the
- * reports sync. `appCloud()` is null without the env (and in tests, the lint and the e2e): the app
- * is then exactly as local-first as before.
+ * reports sync; step 24 adds the play history and challenges syncs, which send an ACCOUNT's records
+ * only (a guest's stay on its device). `appCloud()` is null without the env (and in tests, the lint
+ * and the e2e): the app is then exactly as local-first as before.
  *
  * Wiring: `events/app.ts` picks `sink` (the dev sink otherwise), `social/reactions.ts`
- * (`appReactions`) and `moderation/reports.ts` (`appReports`) take `reactions` and `reports`, and
- * `main.tsx` calls `startCloud` once after the first render: the session, then the reactions'
- * two-way merge and the reports left queued by an earlier visit. Play history and challenges stay on
- * the device (no tables yet; `HistorySync` and `ChallengesSync` wait for step 24's accounts).
+ * (`appReactions`), `moderation/reports.ts` (`appReports`), `profile/history.ts` (`appHistory`) and
+ * `social/challenges.ts` (`appChallenges`) take their syncs, and `main.tsx` calls `startCloud` once
+ * after the first render (after finishing a sign-in that just came back, step 24): the session, then
+ * the reactions' two-way merge and the reports left queued by an earlier visit, and for an account
+ * its history and challenges (`syncAccount`).
  */
 export interface Cloud {
   client(): Promise<SupabaseClient>;
@@ -27,11 +33,17 @@ export interface Cloud {
   sink: EventSink;
   reactions: SupabaseReactionsSync;
   reports: ReportsSync;
+  /** Step 24: an account's play history and bests (a guest's stay on the device). */
+  history: SupabaseHistorySync;
+  /** Step 24: an account's challenges (a guest's stay on the device). */
+  challenges: SupabaseChallengesSync;
 }
 
 export interface CloudOptions {
   client: () => Promise<SupabaseClient>;
   guestId?: () => string;
+  /** Step 24: the device's account id while signed in, else null; the app's identity by default. */
+  account?: () => string | null;
   storage?: KeyValueStore | null;
   /** Told about rows the server refused for good (dropped); the console in dev. */
   onDrop?: (what: string, error: { message: string; code?: string }) => void;
@@ -41,9 +53,16 @@ const devDrop = (what: string, error: { message: string; code?: string }) => {
   if (import.meta.env.DEV && import.meta.env.MODE !== 'test') console.warn(`[sap:cloud] dropped ${what}: ${error.code ?? ''} ${error.message}`);
 };
 
+/** The app's account id while signed in (step 24), else null. */
+export const appAccountId = (): string | null => {
+  const identity = currentIdentity();
+  return identity.kind === 'account' ? identity.id : null;
+};
+
 export function createCloud(options: CloudOptions): Cloud {
   const onDrop = options.onDrop ?? devDrop;
-  const session = createCloudSession({ client: options.client, guestId: options.guestId ?? getGuestId, ...(options.storage !== undefined ? { storage: options.storage } : {}) });
+  const account = options.account ?? appAccountId;
+  const session = createCloudSession({ client: options.client, guestId: options.guestId ?? getGuestId, account, ...(options.storage !== undefined ? { storage: options.storage } : {}) });
   const ready = () => session.ready();
   return {
     client: options.client,
@@ -51,6 +70,8 @@ export function createCloud(options: CloudOptions): Cloud {
     sink: createSupabaseSink({ client: options.client, ready, onAuthError: () => session.reset(), onDrop: (row, error) => onDrop(`event ${row.name} ${row.id}`, error) }),
     reactions: createSupabaseReactionsSync({ client: options.client, ready, ...(options.storage !== undefined ? { storage: options.storage } : {}) }),
     reports: createSupabaseReportsSync({ client: options.client, ready, onDrop: (row, error) => onDrop(`report ${row.id}`, error) }),
+    history: createSupabaseHistorySync({ client: options.client, ready, account }),
+    challenges: createSupabaseChallengesSync({ client: options.client, ready, account }),
   };
 }
 
@@ -65,36 +86,98 @@ export function appCloud(): Cloud | null {
   return app;
 }
 
-export interface CloudStart {
-  /** Whether the session is there. */
-  ready: boolean;
+/** The app's stores the cloud keeps in step with the server. */
+export interface CloudStores {
+  reactions?: ReactionsStore;
+  reports?: ReportsStore;
+  /** Step 24: synced for an account only. */
+  history?: HistoryStore;
+  /** Step 24: synced for an account only. */
+  challenges?: ChallengesStore;
+}
+
+export interface AccountSyncResult {
   reactions?: ReconcileResult;
-  /** Whether the reports queue is empty after the flush. */
+  /** Games of the account's server history this device did not have. */
+  history?: number;
+  /** Challenges of the account this device did not have. */
+  challenges?: number;
   reportsSent?: boolean;
   error?: string;
 }
 
+const failure = (reason: unknown): string => (reason instanceof Error ? reason.message : String(reason));
+
 /**
- * The app's start (`main.tsx`): the guest's anonymous session (and its profile row), then the
- * reactions' two-way merge and the reports an earlier visit left queued. Never throws: offline, it
- * resolves `{ready: false}` and everything stays queued on the device (the event flusher, the
- * reactions' outbox and the report queue try again on their own).
+ * The sync seams, run at every start and right after a sign-in (step 24): the reactions' two-way
+ * merge (what the device changed offline wins; the server fills the device), the reports left queued,
+ * and for an account its history and challenges: the server's records merged into the device's (the
+ * larger numbers win, `merge`), then the device's pushed. Never throws; what fails waits for the next
+ * start (each store keeps its queue).
  */
-export async function startCloud(cloud: Cloud | null, stores: { reactions?: ReactionsStore; reports?: ReportsStore } = {}): Promise<CloudStart> {
+export async function syncAccount(cloud: Cloud, stores: CloudStores, account: string | null = appAccountId()): Promise<AccountSyncResult> {
+  const result: AccountSyncResult = {};
+  const steps = await Promise.allSettled([
+    stores.reactions ? cloud.reactions.reconcile(stores.reactions) : Promise.resolve(undefined),
+    stores.reports ? stores.reports.flush() : Promise.resolve(undefined),
+    account && stores.history
+      ? cloud.history.pull(account).then(async (server) => {
+          const before = new Set(stores.history?.list().map((r) => r.game));
+          stores.history?.merge(server);
+          await stores.history?.flush();
+          return Object.keys(server).filter((game) => !before.has(game)).length;
+        })
+      : Promise.resolve(undefined),
+    account && stores.challenges
+      ? cloud.challenges.pull(account).then(async (server) => {
+          const before = new Set(stores.challenges?.list().map((r) => `${r.kind}:${r.id}`));
+          stores.challenges?.merge(server);
+          await stores.challenges?.flush();
+          return [...Object.values(server.sent), ...Object.values(server.received)].filter((r) => !before.has(`${r.kind}:${r.id}`)).length;
+        })
+      : Promise.resolve(undefined),
+  ]);
+  const [reactions, reports, history, challenges] = steps;
+  if (reactions?.status === 'fulfilled' && reactions.value) result.reactions = reactions.value;
+  if (reports?.status === 'fulfilled' && typeof reports.value === 'boolean') result.reportsSent = reports.value;
+  if (history?.status === 'fulfilled' && typeof history.value === 'number') result.history = history.value;
+  if (challenges?.status === 'fulfilled' && typeof challenges.value === 'number') result.challenges = challenges.value;
+  const failed = steps.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+  if (failed) result.error = failure(failed.reason);
+  return result;
+}
+
+export interface CloudStart extends AccountSyncResult {
+  /** Whether the session is there. */
+  ready: boolean;
+  /** Step 24: the device's account had no session any more (`onAccountLost` was told). */
+  accountLost?: boolean;
+}
+
+export interface CloudStartOptions extends CloudStores {
+  /** Step 24: the device's account id while signed in; the app's identity by default. */
+  account?: () => string | null;
+  /** Step 24: the device's account has no session any more (signed out elsewhere): the app signs the device out. */
+  onAccountLost?: () => void;
+}
+
+/**
+ * The app's start (`main.tsx`): the guest's anonymous session (and its profile row), or the account's
+ * own (step 24), then the sync seams (`syncAccount`). Never throws: offline, it resolves
+ * `{ready: false}` and everything stays queued on the device (the event flusher, the reactions'
+ * outbox, the report queue, the history and challenge queues try again on their own).
+ */
+export async function startCloud(cloud: Cloud | null, stores: CloudStartOptions = {}): Promise<CloudStart> {
   if (!cloud) return { ready: false };
   try {
     await cloud.session.ready();
   } catch (error) {
-    return { ready: false, error: error instanceof Error ? error.message : String(error) };
+    if (cloudError(error).code === ACCOUNT_SIGNED_OUT) {
+      stores.onAccountLost?.();
+      return { ready: false, accountLost: true, error: failure(error) };
+    }
+    return { ready: false, error: failure(error) };
   }
-  const result: CloudStart = { ready: true };
-  const [reactions, reports] = await Promise.allSettled([
-    stores.reactions ? cloud.reactions.reconcile(stores.reactions) : Promise.resolve(undefined),
-    stores.reports ? stores.reports.flush() : Promise.resolve(undefined),
-  ]);
-  if (reactions.status === 'fulfilled' && reactions.value) result.reactions = reactions.value;
-  if (reports.status === 'fulfilled' && reports.value !== undefined) result.reportsSent = reports.value;
-  const failed = [reactions, reports].find((r): r is PromiseRejectedResult => r.status === 'rejected');
-  if (failed) result.error = failed.reason instanceof Error ? failed.reason.message : String(failed.reason);
-  return result;
+  const account = (stores.account ?? appAccountId)();
+  return { ready: true, ...(await syncAccount(cloud, stores, account)) };
 }

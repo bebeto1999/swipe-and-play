@@ -18,6 +18,9 @@ import { browserShareEnv, type ShareEnv } from '../social/share';
 import { useChallenges } from '../social/useChallenges';
 import { useReactions } from '../social/useReactions';
 import { useShareNote } from '../social/useShareNote';
+import type { Accounts } from '../identity/account';
+import { appAccounts } from '../identity/appAccounts';
+import { useAccount } from '../identity/useAccount';
 import { appHistory, type HistoryStore, type PlayRecord } from './history';
 import { useHistory } from './useHistory';
 
@@ -71,6 +74,22 @@ export const CLEAR_CONFIRM = {
 };
 /** Said (politely, to assistive tech) once the history is gone. */
 export const CLEARED = 'Your history is cleared from this device.';
+
+/** Step 24: the header's line for an account: its first name or nothing (never the email). */
+export const accountLine = (name?: string): string => (name ? `Signed in as ${name}. Your games are saved to your account.` : 'Signed in. Your games are saved to your account.');
+export const SIGN_OUT = 'Sign out';
+export const SIGNING_OUT = 'Signing out';
+/** Step 24: Clear my history for an account reaches every device of it. */
+export const CLEAR_CONFIRM_ACCOUNT_LINE = 'Your played games, best scores, challenges, likes and saves go from your account, on every device. This can’t be undone.';
+export const DELETE_MY_DATA = 'Delete my data';
+export const DELETE_CONFIRM = {
+  title: 'Delete your data?',
+  line: 'Your account’s games, bests, likes, saves, challenges and play events are deleted from our server and this device, and you’re signed out. This can’t be undone.',
+  yes: 'Delete my data',
+  no: 'Keep it',
+};
+export const DELETING = 'Deleting your data';
+export const DELETE_FAILED = 'Couldn’t delete your data. Check your connection and try again.';
 
 const DAY_MS = 86_400_000;
 
@@ -170,6 +189,8 @@ export interface ProfileProps {
   paused?: boolean;
   /** The clock the dates are read against (tests). */
   now?: () => number;
+  /** Step 24: the accounts (signed in: the first name, Sign out, Delete my data); the app's by default. */
+  accounts?: Accounts;
 }
 
 type Lookup = { status: 'loading' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -208,7 +229,12 @@ export interface ProfileViewProps extends Omit<ProfileProps, 'games'> {
 }
 
 /** The profile over a loaded catalog, and the player over it when a game is open. */
-export function ProfileView({ games: published, backLabel, onBack, onSignIn, onSettings, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now }: ProfileViewProps) {
+export function ProfileView({ games: published, backLabel, onBack, onSignIn, onSettings, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now, accounts: accountsProp }: ProfileViewProps) {
+  // Step 24: signed in, the header greets the account by its first name (or not at all) and offers Sign out.
+  const accounts = useAccount(accountsProp ?? appAccounts());
+  const account = accounts.view();
+  const signedIn = account.kind === 'account' ? account : null;
+  const accountBusy = accounts.status() === 'signing-out' || accounts.status() === 'deleting';
   // Step 32: a game reported on this device is left out of every list (and an open one closes).
   const games = useVisibleGames(published, reports ?? appReports());
   const history = useHistory(historyProp ?? appHistory());
@@ -224,11 +250,15 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
   const [note, setNote] = useShareNote();
   const challenging = useRef(false);
   const [dare, setDare] = useState<Challenge | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  // Which confirmation is open: Clear my history, or (step 24, an account) Delete my data.
+  const [asking, setAsking] = useState<'clear' | 'delete' | null>(null);
+  const confirming = asking === 'clear';
   const [cleared, setCleared] = useState(false);
+  const [deleteProblem, setDeleteProblem] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
   const confirmBox = useRef<HTMLDivElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const { openId, open, back } = useOpenGame(PROFILE_GAME_STATE, '[data-testid="profile-player"] .card__play');
   const opened = openId === null ? null : (games.find((game) => game.id === openId) ?? null);
@@ -268,24 +298,35 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
 
   // The confirmation opens in view (it sits at the foot of the list), on its safe answer.
   useEffect(() => {
-    if (!confirming) return;
+    if (!asking) return;
     confirmBox.current?.scrollIntoView?.({ block: 'nearest' });
     keep.current?.focus({ preventScroll: true });
-  }, [confirming]);
+  }, [asking]);
 
   const cancel = () => {
-    setConfirming(false);
+    const was = asking;
+    setAsking(null);
     // Back to the control that asked, once it is in the DOM again.
-    requestAnimationFrame(() => clearButton.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => (was === 'delete' ? deleteButton : clearButton).current?.focus({ preventScroll: true }));
   };
   const clear = () => {
     history.clear();
     reactions.clear();
     challenges.clear();
-    setConfirming(false);
+    setAsking(null);
     setCleared(true);
     // The control that asked is gone with the history: the screen's head takes the focus.
     requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
+  };
+  // Step 24: Delete my data (an account, asked first): the server's rows go, then the app starts again as a guest.
+  const deleteData = async () => {
+    if (accountBusy) return;
+    setDeleteProblem(false);
+    const result = await accounts.deleteMyData();
+    if (!result.ok) setDeleteProblem(true);
+  };
+  const signOut = () => {
+    if (!accountBusy) void accounts.signOut();
   };
   const onConfirmKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape') return;
@@ -310,9 +351,13 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
               </h2>
               <div className="profile__private">
                 <p className="grid__line" data-testid="profile-private">
-                  {PROFILE_PRIVATE}
+                  {signedIn ? accountLine(signedIn.name) : PROFILE_PRIVATE}
                 </p>
-                {onSignIn ? (
+                {signedIn ? (
+                  <button type="button" className="btn btn--ghost profile__sign-in" data-testid="sign-out" aria-disabled={accountBusy ? 'true' : undefined} onClick={signOut}>
+                    {accounts.status() === 'signing-out' ? SIGNING_OUT : SIGN_OUT}
+                  </button>
+                ) : onSignIn ? (
                   <button type="button" className="btn btn--ghost profile__sign-in" aria-haspopup="dialog" onClick={onSignIn}>
                     Sign in
                   </button>
@@ -428,7 +473,7 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
                 <h3 className="profile__confirm-title" id={confirmId}>
                   {CLEAR_CONFIRM.title}
                 </h3>
-                <p className="profile__confirm-line">{CLEAR_CONFIRM.line}</p>
+                <p className="profile__confirm-line">{signedIn ? CLEAR_CONFIRM_ACCOUNT_LINE : CLEAR_CONFIRM.line}</p>
                 <div className="profile__confirm-actions">
                   <button ref={keep} type="button" className="btn btn--ghost" onClick={cancel}>
                     {CLEAR_CONFIRM.no}
@@ -440,8 +485,36 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
               </div>
             ) : (
               <div className="profile__clear">
-                <button ref={clearButton} type="button" className="btn btn--ghost" onClick={() => setConfirming(true)}>
+                <button ref={clearButton} type="button" className="btn btn--ghost" onClick={() => setAsking('clear')}>
                   {CLEAR_HISTORY}
+                </button>
+              </div>
+            )}
+            {!signedIn ? null : asking === 'delete' ? (
+              // Step 24: Delete my data, asked first like Clear my history (Keep it first and focused).
+              <div ref={confirmBox} className="profile__confirm diecut" role="group" aria-labelledby={confirmId} data-testid="delete-confirm" onKeyDown={onConfirmKey}>
+                <h3 className="profile__confirm-title" id={confirmId}>
+                  {DELETE_CONFIRM.title}
+                </h3>
+                <p className="profile__confirm-line">{DELETE_CONFIRM.line}</p>
+                {deleteProblem ? (
+                  <p className="profile__problem" role="alert" data-testid="delete-problem">
+                    {DELETE_FAILED}
+                  </p>
+                ) : null}
+                <div className="profile__confirm-actions">
+                  <button ref={keep} type="button" className="btn btn--ghost" onClick={cancel}>
+                    {DELETE_CONFIRM.no}
+                  </button>
+                  <button type="button" className="btn btn--ghost profile__clear-yes" data-testid="delete-yes" aria-disabled={accountBusy ? 'true' : undefined} onClick={() => void deleteData()}>
+                    {accounts.status() === 'deleting' ? DELETING : DELETE_CONFIRM.yes}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="profile__clear">
+                <button ref={deleteButton} type="button" className="btn btn--ghost" data-testid="delete-my-data" onClick={() => setAsking('delete')}>
+                  {DELETE_MY_DATA}
                 </button>
               </div>
             )}

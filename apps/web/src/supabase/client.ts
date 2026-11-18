@@ -111,7 +111,10 @@ export function clientOptions(options: ClientFactoryOptions = {}): ClientOptions
       storageKey: SUPABASE_AUTH_KEY,
       persistSession: true,
       autoRefreshToken: true,
-      // No OAuth redirect lands here yet: step 24 (Google sign-in) turns this on.
+      // Step 24: Google sign-in returns with a one-time code (PKCE: no token ever in the address bar).
+      // The app reads the return itself before its first render (`identity/authReturn.ts`, `main.tsx`)
+      // and finishes it in `identity/account.ts`, so the client never parses the URL on its own.
+      flowType: 'pkce',
       detectSessionInUrl: false,
       ...(options.storage ? { storage: options.storage } : {}),
     },

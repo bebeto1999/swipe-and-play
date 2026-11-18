@@ -1,0 +1,92 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createReportsStore } from '../moderation/reports';
+import { createHistoryStore } from '../profile/history';
+import { createChallengesStore } from '../social/challenges';
+import { createReactionsStore } from '../social/reactions';
+import { createAccounts, type Accounts, type StartResult } from './account';
+import { AGE_GATE_KEY } from './age';
+import { createGuestStore } from './guest';
+import { AGE_QUESTION, CONTINUE_WITH_GOOGLE, KEEP_PLAYING, OPENING_GOOGLE, PICK_AGE_FIRST, SIGN_IN_BACK, SIGN_IN_FAILED, SIGN_IN_GIVES, SIGN_IN_TITLE, SIGN_IN_UNAVAILABLE, SignInSheet, UNDER_13_LINE } from './SignInSheet';
+
+/** Accounts without Supabase (the e2e's and the lint's), with `start` replaceable. */
+function accountsWith(start?: (bracket: string) => Promise<StartResult>, available = false): Accounts {
+  const guest = createGuestStore({ storage: null });
+  const stores = { reactions: createReactionsStore({ storage: null }), history: createHistoryStore({ storage: null }), challenges: createChallengesStore({ storage: null }), reports: createReportsStore({ storage: null }) };
+  const real = createAccounts({ client: null, session: null, guest, stores: () => stores, notes: null });
+  return { ...real, available: () => available, ...(start ? { start: start as Accounts['start'] } : {}) };
+}
+
+const dialog = () => screen.getByRole('dialog', { name: SIGN_IN_TITLE });
+const age = (label: string) => within(dialog()).getByRole('button', { name: label });
+
+afterEach(() => {
+  window.localStorage.clear();
+});
+
+describe('the Sign in screen (step 24)', () => {
+  it('says what an account gives, asks the age in three neutral chips, offers Continue with Google and Not now (focused)', () => {
+    const onClose = vi.fn();
+    render(<SignInSheet onClose={onClose} accounts={accountsWith()} />);
+    for (const give of SIGN_IN_GIVES) expect(within(dialog()).getByText(give)).toBeDefined();
+    const group = within(dialog()).getByRole('group', { name: AGE_QUESTION });
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Under 13', '13 to 15', '16 or over']);
+    expect(within(group).getAllByRole('button').every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
+    const google = within(dialog()).getByRole('button', { name: CONTINUE_WITH_GOOGLE });
+    expect(google.getAttribute('aria-disabled'), 'until an age is picked').toBe('true');
+    expect(document.activeElement).toBe(within(dialog()).getByRole('button', { name: SIGN_IN_BACK }));
+    expect(within(dialog()).queryByText(/phone/i), 'no phone sign-in yet').toBeNull();
+    fireEvent.click(within(dialog()).getByRole('button', { name: SIGN_IN_BACK }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Continue without an age asks for it first; a chip is a single choice', async () => {
+    const start = vi.fn(async (): Promise<StartResult> => ({ outcome: 'leaving', url: 'https://auth.test/' }));
+    render(<SignInSheet onClose={() => {}} accounts={accountsWith(start, true)} />);
+    fireEvent.click(within(dialog()).getByRole('button', { name: CONTINUE_WITH_GOOGLE }));
+    expect(within(dialog()).getByRole('alert').textContent).toBe(PICK_AGE_FIRST);
+    expect(start).not.toHaveBeenCalled();
+    fireEvent.click(age('13 to 15'));
+    fireEvent.click(age('16 or over'));
+    expect(age('13 to 15').getAttribute('aria-pressed')).toBe('false');
+    expect(age('16 or over').getAttribute('aria-pressed')).toBe('true');
+    expect(within(dialog()).queryByRole('alert'), 'the picked age clears the line').toBeNull();
+    await act(async () => void fireEvent.click(within(dialog()).getByRole('button', { name: CONTINUE_WITH_GOOGLE })));
+    expect(start).toHaveBeenCalledWith('16-plus');
+    expect(within(dialog()).getByTestId('sign-in-google').textContent).toBe(OPENING_GOOGLE);
+    expect(age('Under 13').hasAttribute('disabled'), 'the answer is in').toBe(true);
+  });
+
+  it('under 13: no account, said plainly; the device remembers, so the screen says only that next time', async () => {
+    const onClose = vi.fn();
+    const first = render(<SignInSheet onClose={onClose} accounts={accountsWith()} />);
+    fireEvent.click(age('Under 13'));
+    await act(async () => void fireEvent.click(within(dialog()).getByRole('button', { name: CONTINUE_WITH_GOOGLE })));
+    expect(within(dialog()).getByTestId('sign-in-under-13').textContent).toBe(UNDER_13_LINE);
+    expect(within(dialog()).queryByRole('button', { name: CONTINUE_WITH_GOOGLE })).toBeNull();
+    expect(document.activeElement).toBe(within(dialog()).getByRole('button', { name: KEEP_PLAYING }));
+    expect(window.localStorage.getItem(AGE_GATE_KEY)).not.toBeNull();
+    first.unmount();
+
+    render(<SignInSheet onClose={onClose} accounts={accountsWith()} />);
+    expect(within(dialog()).queryByRole('group', { name: AGE_QUESTION }), 'no second try').toBeNull();
+    fireEvent.click(within(dialog()).getByRole('button', { name: KEEP_PLAYING }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('where sign-in cannot work (no Supabase here) or Google cannot be reached: one line, still a guest, try again', async () => {
+    const unavailable = render(<SignInSheet onClose={() => {}} accounts={accountsWith()} />);
+    fireEvent.click(age('16 or over'));
+    fireEvent.click(within(dialog()).getByRole('button', { name: CONTINUE_WITH_GOOGLE }));
+    expect(within(dialog()).getByRole('alert').textContent).toBe(SIGN_IN_UNAVAILABLE);
+    unavailable.unmount();
+
+    const start = vi.fn(async (): Promise<StartResult> => ({ outcome: 'failed', message: 'Failed to fetch' }));
+    render(<SignInSheet onClose={() => {}} accounts={accountsWith(start, true)} />);
+    fireEvent.click(age('13 to 15'));
+    fireEvent.click(within(dialog()).getByRole('button', { name: CONTINUE_WITH_GOOGLE }));
+    await waitFor(() => expect(within(dialog()).getByRole('alert').textContent).toBe(SIGN_IN_FAILED));
+    expect(within(dialog()).getByTestId('sign-in-google').textContent).toBe(CONTINUE_WITH_GOOGLE);
+    expect(start).toHaveBeenCalledWith('13-15');
+  });
+});

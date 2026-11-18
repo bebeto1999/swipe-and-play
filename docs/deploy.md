@@ -75,7 +75,7 @@ npx wrangler r2 bucket cors list swipeandplay-media
 
 Before step 42 it allowed `http://localhost:5173` and `http://localhost:5174` only; since 2026-11-18 also `https://swipeandplay.pages.dev` and `https://swipeandplay-games.pages.dev`. Nothing reads the bucket yet (step 28 moves the clips there).
 
-## Supabase Auth URLs (the owner, in the dashboard)
+## Supabase Auth URLs (the owner, in the dashboard; added by the owner on 2026-11-18, not checked from here)
 
 Google sign-in (step 24) returns to a URL Supabase allows. In the project's dashboard, Authentication, URL Configuration:
 
@@ -84,9 +84,11 @@ Google sign-in (step 24) returns to a URL Supabase allows. In the project's dash
 
 Anonymous sign-ins need neither: the live site's guests work without them.
 
+Since step 24 the app sends Google's way back as its own origin's root (`https://swipeandplay.pages.dev/` live, `http://localhost:5173/` in dev), so sign-in works from those two addresses only; a LAN address falls back to the Site URL and cannot finish (`docs/supabase.md`). The live CSP needs nothing more for it: the calls to Supabase Auth (`/auth/v1/user/identities/authorize`, `/auth/v1/token?grant_type=pkce`) go to the Supabase origin `connect-src` already names, and leaving for Google (`location.assign`) and coming back are top-level navigations, which no directive of the feed's CSP governs (`form-action` covers form posts only, and the app posts none). The Google round trip itself is the owner's manual test (`docs/safety.md` "Accounts and age"), with a Google account listed as a test user of the Google Cloud app (Testing mode).
+
 ## The live smoke test
 
-`npm run e2e:live` (`tests/e2e/live.config.ts`, `tests/e2e/live/smoke.live.ts`; NOT part of `npm test`) opens the deployed web app on the Pixel 7 profile: the headers of both sites (the CSPs, noindex, caching, CORS only on the shared data, no dev fixtures), then a first visit: the welcome, Play as guest (and Skip on the mood screen), the feed, a vertical swipe to the next card, Play until the game reaches `playing` in its cross-origin sandboxed frame, the service worker activated, the manifest installable (Chrome's own installability check over CDP: no errors), the anonymous Supabase session (`sap:auth`, `sap:cloud`, the sign-up and `feed_next` answering 200), no CSP violation in the page or any frame and no console error, and the shell opening offline. Each run leaves one anonymous user in the dev project, like `npm run check:supabase`.
+`npm run e2e:live` (`tests/e2e/live.config.ts`, `tests/e2e/live/smoke.live.ts`; NOT part of `npm test`) opens the deployed web app on the Pixel 7 profile: the headers of both sites (the CSPs, noindex, caching, CORS only on the shared data, no dev fixtures), then a first visit: the welcome, Play as guest (and Skip on the mood screen), the feed, a vertical swipe to the next card, Play until the game reaches `playing` in its cross-origin sandboxed frame, the service worker activated, the manifest installable (Chrome's own installability check over CDP: no errors), the anonymous Supabase session (`sap:auth`, `sap:cloud`, the sign-up and `feed_next` answering 200), no CSP violation in the page or any frame and no console error, and the shell opening offline; since step 24 also the Sign in screen: the age question, then Continue with Google reaching Google's own sign-in page with the project's callback (`redirect_uri` = `<project>.supabase.co/auth/v1/callback`), no CSP violation on the way; it stops there, no Google account is used. Each run leaves two anonymous users in the dev project (one marked adult, with a pending sign-in in its throwaway browser), like `npm run check:supabase`.
 
 ## Rolling back
 

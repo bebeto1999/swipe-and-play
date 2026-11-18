@@ -37,7 +37,7 @@ describe('Settings (step 32)', () => {
     expect(screen.getByTestId('hidden-empty').textContent).toBe(HIDDEN_EMPTY);
     const privacy = screen.getByTestId('settings-privacy');
     for (const line of PRIVACY_LINES) expect(within(privacy).getByText(line)).toBeDefined();
-    expect(privacy.textContent).toMatch(/Nothing is sent anywhere until accounts arrive/);
+    expect(privacy.textContent).toMatch(/Your email is never shown/);
   });
 
   it('each switch persists its setting and logs settings with just the key and the value', () => {

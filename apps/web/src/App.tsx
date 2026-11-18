@@ -14,8 +14,13 @@ import { PersonIcon, SaveIcon } from './feed/icons';
 import { PlayingContext, offlineTagShown } from './feed/playing';
 import { HostDemo } from './game/HostDemo';
 import { BACK_TO_GRID, Grid } from './grid/Grid';
-import { forgetGuest, getGuest, getGuestId, isNewGuest } from './identity/guest';
+import type { Accounts } from './identity/account';
+import { underAgeOnDevice } from './identity/age';
+import { appAccounts } from './identity/appAccounts';
+import { appGuestStore, forgetGuest, getGuest, getGuestId, isNewGuest } from './identity/guest';
+import { SignInPromptContext, createSignInPrompt, promptReason, type PromptOffer } from './identity/prompt';
 import { SignInSheet } from './identity/SignInSheet';
+import { useAccount } from './identity/useAccount';
 import { appReports, type ReportsStore } from './moderation/reports';
 import { ReportSheet, reportedNote } from './moderation/ReportSheet';
 import { ReportContext } from './moderation/useReports';
@@ -73,6 +78,8 @@ export interface AppProps {
   navigate?: (href: string) => void;
   /** Step 34: the ads of this app open (provider and frequency policy); the app's own by default (tests pass theirs, `null`: none). */
   ads?: Ads | null;
+  /** Step 24: the accounts (Sign in with Google, sign out, delete my data); the app's own by default (tests pass theirs). */
+  accounts?: Accounts;
 }
 
 /** The screens that open in place of the home: Saved (step 29) and the profile (step 30) from the top bar, Settings (step 32) from the profile. */
@@ -89,6 +96,14 @@ export const AD_SEED_PARAM = 'ad';
 export const CONTINUE_SEED_PARAM = 'continue';
 /** How long the report's thanks stays up. */
 export const REPORT_NOTE_MS = 4000;
+/** Step 24: how long an account's line (signed in, signed out, deleted) stays up. */
+export const ACCOUNT_NOTE_MS = 8000;
+/** Step 24, dev and design-lint builds: `?signin=1` opens the Sign in screen at load (the lint renders it). */
+export const SIGN_IN_SEED_PARAM = 'signin';
+/** Step 24, dev and design-lint builds without Supabase: `?account=seed` makes this device a signed-in account (the lint renders the signed-in profile). */
+export const ACCOUNT_SEED_PARAM = 'account';
+/** The seeded account (never a real user id) and its first name. */
+export const SEED_ACCOUNT = { id: 'seed-account', name: 'Sam' } as const;
 /** Step 25: how long focus waits for the home's first control after onboarding (the ranked feed's first page). */
 export const FOCUS_WAIT_MS = 3000;
 
@@ -110,7 +125,8 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // then the feed, a vertical snap scroller of full-screen game cards over the catalog (`/?g=<id>`
 // opens on a game and skips the welcome; `/?debug=1` adds the player's input log to the games for
 // the e2e proofs). `/?host=<catalog id>` keeps the game host demo (a dev route) on a scrolling stage.
-// Sign in opens a placeholder sheet over either screen (accounts arrive with step 24). Every app open
+// Sign in opens the Sign in screen over either screen (step 24: `identity/SignInSheet.tsx`, Google linked to the
+// guest's own user; a gentle prompt after a personal best or a saved game, once a session). Every app open
 // on the welcome or the feed tracks `app-open` (step 16: a first visit or a return); the dev page
 // `/?events=1` (dev builds only) lists what was tracked. The feed's order is planned once per app
 // open (step 17, `feed/session.ts`: the tab session's seed, kept across reloads) and handed to the
@@ -137,8 +153,11 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // one ad provider (this build: the placeholder house cards) and one frequency policy per app open reach
 // the feed, the grid and every card through `AdsContext`: the interstitial between games, the rewarded
 // Continue on a result sticker; `?ads=off` in dev and lint builds (lint and unit tests default to off).
-export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad, ads: adsProp }: AppProps = {}) {
+export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad, ads: adsProp, accounts: accountsProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
+  // Step 24: the device's account (or guest), its status and the one line it has to say.
+  const accounts = useAccount(accountsProp ?? appAccounts());
+  const accountNote = accounts.note();
   const reactions = reactionsProp ?? appReactions();
   const history = historyProp ?? appHistory();
   const challenges = challengesProp ?? appChallenges();
@@ -194,7 +213,32 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const challenge = challengeLink.status === 'valid' ? challengeLink.challenge : undefined;
   // The answer kept on this device (null until the screen was answered once).
   const [answer, setAnswer] = useState<TasteAnswer | null>(() => (devRoute ? null : readTaste()));
-  const [signIn, setSignIn] = useState(false);
+  // Step 24, dev and design-lint builds without Supabase: `?account=seed` signs this device in to a stand-in account first (idempotent).
+  useState(() => {
+    if (SEED_ALLOWED && !devRoute && query.get(ACCOUNT_SEED_PARAM) === 'seed' && !accounts.available()) appGuestStore().upgrade(SEED_ACCOUNT.id, { name: SEED_ACCOUNT.name });
+    return null;
+  });
+  // The Sign in screen (step 24; `?signin=1` opens it at load in dev and lint builds).
+  const [signIn, setSignIn] = useState(() => SEED_ALLOWED && !devRoute && query.get(SIGN_IN_SEED_PARAM) === '1');
+  // Step 24: the gentle prompt after a personal best or a saved game, once a session.
+  // The game whose card shows it (null: none), and what its pills do.
+  const [promptFor, setPromptFor] = useState<string | null>(null);
+  const promptOffer = useMemo<PromptOffer | null>(
+    () =>
+      promptFor
+        ? {
+            game: promptFor,
+            onSignIn: () => {
+              setPromptFor(null);
+              setSignIn(true);
+            },
+            onDismiss: () => setPromptFor(null),
+          }
+        : null,
+    [promptFor],
+  );
+  const promptEligible = useRef<() => boolean>(() => false);
+  const [prompt] = useState(() => createSignInPrompt({ eligible: () => promptEligible.current() }));
   // The session's order plan, read or drawn once per app open from the URL it opened on (the feed
   // rewrites `?g=` later), with the player's taste (step 20) once it is known. The dev routes deal no feed.
   const [basePlan] = useState<FeedPlan | null>(() => (devRoute ? null : planFeed({ search, personalized: settingsStore.get().personalized })));
@@ -278,6 +322,28 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     const timer = setTimeout(() => setReportNote(''), REPORT_NOTE_MS);
     return () => clearTimeout(timer);
   }, [reportNote]);
+
+  // Step 24: the account's line (signed in, signed out, deleted) goes after a moment too.
+  useEffect(() => {
+    if (!accountNote) return;
+    const timer = setTimeout(() => accounts.clearNote(), ACCOUNT_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [accountNote, accounts]);
+
+  // Step 24: a personal best or a saved game may offer the gentle prompt (a guest, once a session).
+  useEffect(
+    () =>
+      events.subscribe((event) => {
+        const reason = promptReason(event);
+        if (reason && event.game && prompt.offer(reason)) setPromptFor(event.game);
+      }),
+    [events, prompt],
+  );
+
+  // A game starting takes the prompt away (it was offered for the moment that passed).
+  useEffect(() => {
+    if (playing.size > 0) setPromptFor(null);
+  }, [playing]);
 
   // After a report the reported card is gone: focus goes to the card that took its place (the feed),
   // else to the screen's first control (a list whose player closed).
@@ -486,7 +552,12 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // the guest go, then the app starts over as a first visit (the welcome).
   const clearDevice = async () => {
     const { local, session } = pageStorages();
-    await clearEverything({ local, session, events, guest: { forget: forgetGuest }, stores: [history, reactions, challenges, reports, settingsStore] });
+    // Step 24: signed in, this device's copies go but the account's server data stays (the stores'
+    // `clear()` would delete it on the server too): only the keys go, and the device is signed out.
+    const local_ = (store: { reload(): void }) => ({ reload: () => store.reload() });
+    const signedIn = accounts.view().kind === 'account';
+    const stores = signedIn ? [local_(history), local_(reactions), local_(challenges), reports, settingsStore] : [history, reactions, challenges, reports, settingsStore];
+    await clearEverything({ local, session, events, guest: { forget: forgetGuest }, stores });
     navigate('/');
   };
 
@@ -505,6 +576,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const screen = welcome ? 'welcome' : tasteOpen ? 'taste' : (panel ?? home);
   // A sheet is over the app (Sign in, or step 32's report): the rest is inert and the game under it holds still.
   const held = signIn || reporting !== null;
+  // Step 24: who may be offered the prompt right now (read when a best or a save happens).
+  promptEligible.current = () => accounts.view().kind === 'guest' && !underAgeOnDevice() && !onboarding && !devRoute && !held;
   const backHome = grid ? BACK_TO_GRID : BACK_TO_FEED;
   const shellClass = devRoute ? 'app' : `app app--${screen}`;
   const stageClass = devRoute ? 'stage' : `stage stage--${screen}`;
@@ -532,7 +605,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   else if (tasteOpen) stage = <Taste initial={answer} onDone={finishTaste} onChange={warmTaste} events={events} />;
   else if (settingsOpen) stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} />;
   else if (savedOpen) stage = <Saved games={catalog} backLabel={backHome} onBack={leavePanel} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
-  else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} onSettings={openSettings} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} />;
+  else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} onSettings={openSettings} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
   else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
   else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} seed={feedSeed} />;
 
@@ -579,7 +652,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
         <SettingsContext.Provider value={settingsStore}>
           <PlayingContext.Provider value={reportPlaying}>
             <AdsContext.Provider value={ads}>
-              <ReportContext.Provider value={devRoute ? null : openReport}>{stage}</ReportContext.Provider>
+              <ReportContext.Provider value={devRoute ? null : openReport}>
+                <SignInPromptContext.Provider value={promptOffer}>{stage}</SignInPromptContext.Provider>
+              </ReportContext.Provider>
             </AdsContext.Provider>
           </PlayingContext.Provider>
         </SettingsContext.Provider>
@@ -588,7 +663,11 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       <p className="app__toast" aria-live="polite" data-testid="report-note">
         {reportNote ? <span className="card__note">{reportNote}</span> : null}
       </p>
-      {signIn ? <SignInSheet onClose={() => setSignIn(false)} /> : null}
+      {/* Step 24: the account's line (signed in, merged, signed out, deleted), a white note under the top bar. */}
+      <p className="app__toast" aria-live="polite" data-testid="account-note">
+        {accountNote ? <span className="card__note">{accountNote}</span> : null}
+      </p>
+      {signIn ? <SignInSheet onClose={() => setSignIn(false)} accounts={accounts} /> : null}
       {reporting ? <ReportSheet title={reporting.title} onReport={submitReport} onCancel={() => setReporting(null)} /> : null}
     </div>
   );

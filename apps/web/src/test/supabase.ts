@@ -8,11 +8,13 @@ import { vi } from 'vitest';
  * answered by the `rpc` option, refused without a session like the real grant) over an in-memory
  * "server": rows per table, owned by the session's user like the real tables' `user_id` default and
  * row level security. `respond(call)` can answer a call instead (an error, a status) to script
- * failures. Every call is recorded in `calls`.
+ * failures. Every call is recorded in `calls`. Step 24: `from(table).update`, `auth.linkIdentity`,
+ * `signInWithOAuth`, `exchangeCodeForSession` and `setSession` (the `exchange` option decides the user a
+ * sign-in return becomes; by default the session's, no longer anonymous), `setSession(user)`.
  */
 export interface FakeCall {
   table: string;
-  op: 'insert' | 'upsert' | 'select' | 'delete' | 'rpc';
+  op: 'insert' | 'upsert' | 'select' | 'delete' | 'update' | 'rpc';
   /** An rpc's named arguments (`table` is the function's name). */
   args?: Record<string, unknown>;
   rows?: Record<string, unknown>[];
@@ -33,6 +35,8 @@ export interface FakeResponse {
 export interface FakeUser {
   id: string;
   anonymous: boolean;
+  /** Step 24: the full name Google gave (the user's metadata). */
+  name?: string;
 }
 
 export interface FakeSupabaseOptions {
@@ -44,6 +48,11 @@ export interface FakeSupabaseOptions {
   tables?: Record<string, Record<string, unknown>[]>;
   /** Step 25: answers `rpc(fn, args)` for a signed-in user (undefined: the function does not exist). */
   rpc?: (fn: string, args: Record<string, unknown>, user: string) => FakeResponse | undefined;
+  /**
+   * Step 24: the user a sign-in return becomes (`exchangeCodeForSession`, `setSession`), or an error.
+   * By default the session's user, no longer anonymous (Google linked to it).
+   */
+  exchange?: (code: string, current: FakeUser | null) => FakeUser | { error: { message: string; code?: string } };
 }
 
 export interface FakeSupabase {
@@ -54,7 +63,14 @@ export interface FakeSupabase {
     getSession: ReturnType<typeof vi.fn>;
     signInAnonymously: ReturnType<typeof vi.fn>;
     signOut: ReturnType<typeof vi.fn>;
+    /** Step 24. */
+    linkIdentity: ReturnType<typeof vi.fn>;
+    signInWithOAuth: ReturnType<typeof vi.fn>;
+    exchangeCodeForSession: ReturnType<typeof vi.fn>;
+    setSession: ReturnType<typeof vi.fn>;
   };
+  /** Step 24: makes `user` the session (another device's sign-in, a test's setup). */
+  setSession(user: FakeUser | null): void;
   /** The session user now. */
   session(): FakeUser | null;
   setRespond(respond: FakeSupabaseOptions['respond']): void;
@@ -63,9 +79,9 @@ export interface FakeSupabase {
 }
 
 /** The key column(s) a table conflicts on. */
-const KEYS: Record<string, string[]> = { events: ['id'], reports: ['id'], profiles: ['id'], likes: ['user_id', 'game'], saves: ['user_id', 'game'], follows: ['user_id', 'creator'] };
+const KEYS: Record<string, string[]> = { events: ['id'], reports: ['id'], profiles: ['id'], likes: ['user_id', 'game'], saves: ['user_id', 'game'], follows: ['user_id', 'creator'], play_history: ['user_id', 'game'], challenges: ['user_id', 'kind', 'id'] };
 /** The column a table fills with the session user. */
-const OWNER: Record<string, string> = { events: 'user_id', likes: 'user_id', saves: 'user_id', follows: 'user_id', reports: 'reporter' };
+const OWNER: Record<string, string> = { events: 'user_id', likes: 'user_id', saves: 'user_id', follows: 'user_id', reports: 'reporter', play_history: 'user_id', challenges: 'user_id' };
 const OWNED_READ: Record<string, string> = { ...OWNER, profiles: 'id' };
 
 export function fakeSupabase(options: FakeSupabaseOptions = {}): FakeSupabase {
@@ -111,6 +127,11 @@ export function fakeSupabase(options: FakeSupabaseOptions = {}): FakeSupabase {
       const found = visible.filter((r) => matches(r, call));
       return { data: call.single ? (found[0] ?? null) : found, status: 200 };
     }
+    if (call.op === 'update') {
+      if (!call.user) return { error: { message: 'permission denied', code: '42501' }, status: 401 };
+      for (const row of visible.filter((r) => matches(r, call))) Object.assign(row, call.rows?.[0] ?? {});
+      return { status: 204 };
+    }
     // delete
     for (const row of visible.filter((r) => matches(r, call))) rows.splice(rows.indexOf(row), 1);
     return { status: 204 };
@@ -147,8 +168,27 @@ export function fakeSupabase(options: FakeSupabaseOptions = {}): FakeSupabase {
   const start = (table: string, op: FakeCall['op'], extra: Partial<FakeCall> = {}) => builder({ table, op, filters: [], user: current?.id ?? null, ...extra });
   const asRows = (rows: unknown) => (Array.isArray(rows) ? rows : [rows]).map((row) => ({ ...(row as Record<string, unknown>) }));
 
+  const userOf = (user: FakeUser) => ({ id: user.id, is_anonymous: user.anonymous, user_metadata: user.name ? { full_name: user.name, name: user.name } : {}, identities: [] });
+  /** A sign-in return: the user it becomes (the session's, no longer anonymous, by default). */
+  const signInReturn = (code: string) => {
+    const next = options.exchange?.(code, current) ?? (current ? { ...current, anonymous: false } : { error: { message: 'No session to link', code: 'session_not_found' } });
+    if ('error' in next) return { data: { session: null, user: null }, error: next.error };
+    current = next;
+    const user = userOf(next);
+    return { data: { session: { user }, user }, error: null };
+  };
   const auth = {
-    getSession: vi.fn(async () => ({ data: { session: current ? { user: { id: current.id, is_anonymous: current.anonymous } } : null }, error: null })),
+    getSession: vi.fn(async () => ({ data: { session: current ? { user: userOf(current) } : null }, error: null })),
+    linkIdentity: vi.fn(async (credentials: { provider: string; options?: { redirectTo?: string } }) => {
+      if (!current) return { data: { provider: credentials.provider, url: null }, error: { message: 'Auth session missing!', code: 'session_not_found' } };
+      return { data: { provider: credentials.provider, url: `https://auth.test/user/identities/authorize?provider=${credentials.provider}&redirect_to=${encodeURIComponent(credentials.options?.redirectTo ?? '')}` }, error: null };
+    }),
+    signInWithOAuth: vi.fn(async (credentials: { provider: string; options?: { redirectTo?: string } }) => ({
+      data: { provider: credentials.provider, url: `https://auth.test/authorize?provider=${credentials.provider}&redirect_to=${encodeURIComponent(credentials.options?.redirectTo ?? '')}` },
+      error: null,
+    })),
+    exchangeCodeForSession: vi.fn(async (code: string) => signInReturn(code)),
+    setSession: vi.fn(async (tokens: { access_token: string }) => signInReturn(tokens.access_token)),
     signInAnonymously: vi.fn(async () => {
       made += 1;
       current = { id: `user-${made}`, anonymous: true };
@@ -168,6 +208,7 @@ export function fakeSupabase(options: FakeSupabaseOptions = {}): FakeSupabase {
       upsert: (rows: unknown, opts?: FakeCall['options']) => start(table, 'upsert', { rows: asRows(rows), ...(opts ? { options: opts } : {}) }),
       select: (columns?: string) => start(table, 'select', columns ? { columns } : {}),
       delete: () => start(table, 'delete'),
+      update: (values: unknown) => start(table, 'update', { rows: asRows(values) }),
     }),
   };
 
@@ -177,6 +218,9 @@ export function fakeSupabase(options: FakeSupabaseOptions = {}): FakeSupabase {
     tables,
     auth,
     session: () => current,
+    setSession(user) {
+      current = user;
+    },
     setRespond(next) {
       respond = next;
     },

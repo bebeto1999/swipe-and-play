@@ -19,6 +19,12 @@
 // 11th of the day refused with 23514 and dropped), nothing pulled, the review queue, the moderation log
 // and restore_game out of a client's reach, then clear_check_reports() deletes this session's reports.
 // Each run leaves one anonymous user, its profile and one event (no report).
+//
+// Step 24, accounts, as far as an anonymous session goes (no Google login here): the age band the
+// guest gives before linking is stored through the app's writeAgeBand; the guest cannot claim the
+// account kind, lift a teen band, or write play history or challenges; a request without a session
+// cannot call delete_my_data; then delete_my_data() runs on the check user. Since step 24 each run
+// leaves one anonymous user and its profile, marked deleted (no event, no report).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +33,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { EVENT_ID_LENGTH, EVENT_VERSION, SESSION_ID_LENGTH, validateEvent, type SapEvent } from '@sap/shared';
 import { randomToken } from '../src/events/track';
 import { FEED_PAGE_SIZE, supabaseFeedNext, type FeedNext, type RankedCard } from '../src/feed/ranked';
+import { writeAgeBand } from '../src/identity/account';
 import { randomGuestId } from '../src/identity/guest';
 import { createSupabaseReportsSync } from '../src/supabase/reportsSync';
 import { createSupabaseClient, supabaseConfig } from '../src/supabase/client';
@@ -160,6 +167,8 @@ async function main(): Promise<void> {
 
   await checkFeed(client, supabaseFeedNext({ client: async () => client, session }), guest, () => session.ready());
 
+  await checkAccounts(client, config, userId, event.id);
+
   const { error } = await client.auth.signOut();
   if (error) fail('sign out', error.message);
   else pass('signed out');
@@ -289,6 +298,72 @@ async function checkReports(client: SupabaseClient, next: FeedNext, guest: strin
     pass(`clear_check_reports() removed this session's ${String(data)} check reports: none left behind`);
   } catch (error) {
     fail('clean up the check reports', error instanceof Error ? error.message : String(error));
+  }
+}
+
+/**
+ * Step 24, accounts, as far as an anonymous session can go (the Google round trip itself needs the
+ * owner's Google test users: docs/safety.md). Through the app's own `writeAgeBand` the guest stores the
+ * band it gave before linking; it cannot claim the account kind, lift a teen band, or write play
+ * history or challenges (those are an account's); a request without a session cannot delete anything;
+ * then delete_my_data() on the check user removes its event and marks its profile deleted.
+ */
+async function checkAccounts(client: SupabaseClient, config: NonNullable<ReturnType<typeof supabaseConfig>>, userId: string, eventId: string): Promise<void> {
+  const profile = async () => {
+    const { data, error } = await client.from('profiles').select('kind, age_band, deleted_at, former_guest_id').eq('id', userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data as { kind: string; age_band: string | null; deleted_at: string | null; former_guest_id: string | null } | null;
+  };
+
+  try {
+    await writeAgeBand(client, userId, 'teen');
+    const row = await profile();
+    if (row?.age_band !== 'teen' || row.kind !== 'anon') throw new Error(`the profile reads ${JSON.stringify(row)}`);
+    pass('the guest stored the age band it gave before linking (teen), its kind still anon (the app’s writeAgeBand)');
+  } catch (error) {
+    fail('store the age band', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const claim = await client.from('profiles').update({ kind: 'account' }).eq('id', userId);
+    const lift = await client.from('profiles').update({ age_band: 'adult' }).eq('id', userId);
+    if (!claim.error || !lift.error) throw new Error('an update was allowed');
+    if ((await profile())?.kind !== 'anon') throw new Error('the kind changed');
+    pass(`an anonymous session cannot claim the account kind (${claim.error.code ?? 'refused'}) or lift a teen band (${lift.error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('claim an account while anonymous', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const history = await client.rpc('push_history', { p_records: [{ game: 'sap-check-history', first_ms: Date.now(), last_ms: Date.now(), plays: 1, seconds: 1 }] });
+    const challenges = await client.rpc('push_challenges', { p_records: [{ kind: 'sent', id: 'sapcheck', game: 'sap-check-history', target: 1, at_ms: Date.now() }] });
+    if (!history.error || !challenges.error) throw new Error('a write was allowed');
+    pass(`a guest cannot write play history or challenges: they stay on the device (${history.error.code ?? 'refused'}, ${challenges.error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('history and challenges are an account’s', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const stranger = createSupabaseClient(config, createClient, { storage: memoryStorage() });
+    const { error } = await stranger.rpc('delete_my_data');
+    if (!error) throw new Error('the call was allowed');
+    pass(`a request without a session cannot run delete_my_data (${error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('delete without a session', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const { data, error } = await client.rpc('delete_my_data');
+    if (error) throw new Error(error.message);
+    const counts = data as Record<string, number> | null;
+    const left = await client.from('events').select('id', { count: 'exact', head: true }).eq('id', eventId);
+    if (left.error) throw new Error(left.error.message);
+    const row = await profile();
+    if (counts?.events !== 1 || left.count !== 0) throw new Error(`deleted ${JSON.stringify(counts)}, ${String(left.count)} events left`);
+    if (!row?.deleted_at || row.former_guest_id !== null || row.age_band !== null) throw new Error(`the profile reads ${JSON.stringify(row)}`);
+    pass(`delete_my_data() on the check user: its event deleted (${JSON.stringify(counts)}), the profile marked deleted with no guest id and no band`);
+  } catch (error) {
+    fail('delete my data', error instanceof Error ? error.message : String(error));
   }
 }
 

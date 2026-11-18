@@ -1,5 +1,6 @@
 import { challengeOutcome, isChallengeGame, isChallengeTarget, type Challenge, type ChallengeOutcome } from '@sap/shared';
 import { safeLocalStorage, who as currentWho, type KeyValueStore } from '../identity/guest';
+import { appCloud } from '../supabase/cloud';
 
 /**
  * Friend challenges kept on the device (step 31), local-first like the likes and saves of step 29 and
@@ -430,10 +431,10 @@ export function createChallengesStore(options: ChallengesStoreOptions = {}): Cha
 
 let appStore: ChallengesStore | null = null;
 
-/** The app's challenges: the current identity's, in `localStorage` (memory where it refuses), no sync until step 23/24. */
+/** The app's challenges: the current identity's, in `localStorage` (memory where it refuses); step 24: an account's are synced with Supabase (`supabase/challengesSync.ts`), a guest's stay on the device. */
 export function appChallenges(): ChallengesStore {
   if (appStore) return appStore;
-  const store = createChallengesStore();
+  const store = createChallengesStore({ sync: appCloud()?.challenges ?? null });
   appStore = store;
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', (event) => {

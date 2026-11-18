@@ -63,7 +63,7 @@ export const PRIVACY_TITLE = 'Your privacy';
 /** The about note: what is kept, what is sent, what is not done. Plain words, a teen's reading level. */
 export const PRIVACY_LINES = [
   'This device keeps a random guest id, your games and scores, likes, saves, challenges, moods, settings and the games you hid. Never your name or email.',
-  'Nothing is sent anywhere until accounts arrive, reports included.',
+  'Your plays, likes, saves and reports reach our server under that random id; signed in, your games and challenges too. Your email is never shown.',
   'No ad tracking, and no scripts from other companies.',
 ] as const;
 

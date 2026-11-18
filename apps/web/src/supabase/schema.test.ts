@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES, EVENT_NAMES, FEED_SLOTS, GAME_LENGTHS, GAME_SOURCES, MOODS, REPORT_REASONS } from '@sap/shared';
+import { AGE_BANDS } from '../identity/age';
 import { isPermanentError } from './rows';
 
 /**
@@ -51,9 +52,14 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
+    // Step 24: the account functions, for signed-in users only.
+    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()']) {
+      expect(sql).toContain(`revoke all on function ${fn} from public, anon;`);
+      expect(sql).toContain(`grant execute on function ${fn} to authenticated;`);
+    }
     expect(functions).toEqual(expect.arrayContaining(['private.aggregate_events_hourly', 'private.delete_old_events', 'private.score_games', 'private.score_players', 'private.refresh_feed_scores']));
     const heads = [...sql.matchAll(/create or replace function ([a-z_.]+)\([\s\S]*?\nas \$\$/g)];
     expect(heads.length).toBeGreaterThanOrEqual(functions.length);
@@ -81,6 +87,27 @@ describe('the migrations', () => {
     expect(sql).toMatch(/when 'pull_threshold' then 1 /);
     expect(sql).toMatch(/when 'reports_per_day' then 10 /);
     expect(sql).toMatch(/when 'first_cards_proven' then 10 /);
+  });
+
+  it('step 24: the age bands are the app’s; an anonymous JWT cannot claim an account or write history and challenges; delete_my_data reaches every user table', () => {
+    expect(listAfter(/age_band is null or age_band in \(/)).toEqual([...AGE_BANDS]);
+    const policy = /create policy "profiles: update own"[\s\S]*?;/.exec(sql)?.[0] ?? '';
+    expect(policy).toContain("->> 'is_anonymous'");
+    expect(policy).toContain('deleted_at is null');
+    expect(sql).toContain('grant update (kind, age_band, deleted_at) on table public.profiles to authenticated;');
+    for (const table of ['play_history', 'challenges']) {
+      for (const op of ['insert', 'update']) {
+        const rule = new RegExp(`create policy "${table}: ${op} own, accounts only"[\\s\\S]*?;`).exec(sql)?.[0] ?? '';
+        expect(rule, `${table} ${op}`).toContain("not coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false)");
+      }
+    }
+    // Every table whose rows belong to a user (a user_id column on profiles) is emptied by delete_my_data.
+    const userTables = [...sql.matchAll(/create table if not exists public\.([a-z_]+) \(([\s\S]*?)\n\);/g)].filter((m) => /\buser_id uuid[^,\n]*references public\.profiles/.test(m[2] ?? '')).map((m) => m[1]);
+    expect(userTables).toEqual(expect.arrayContaining(['events', 'likes', 'saves', 'follows', 'player_taste', 'play_history', 'challenges']));
+    const body = /create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/.exec(sql)?.[0] ?? '';
+    for (const table of userTables) expect(body, table).toContain(`delete from public.${table} where user_id = v_user;`);
+    expect(body).toContain('update public.reports set reporter = null, note = null where reporter = v_user;');
+    expect(body).toMatch(/update public\.profiles set deleted_at = now\(\)[^;]*where id = v_user;/);
   });
 
   it('step 25: the feed API reads the mood picks in MOODS order and deals the slots of FEED_SLOTS', () => {
