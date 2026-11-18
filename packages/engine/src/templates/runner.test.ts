@@ -110,4 +110,37 @@ describe('runner template', () => {
       expect(() => h.frames(200)).not.toThrow();
     }
   });
+
+  it('asks for its sounds (step 19): jump on take-off (not in the air), pickup for coins, crash at the end', () => {
+    const h = run(runner, 'play', { overrides: track('flat') });
+    h.frames(2);
+    h.input(tap());
+    h.input(tap());
+    expect(h.sounds).toEqual(['jump']);
+    const played = run(runner, 'play', { overrides: track('flat') });
+    playWell(played, 12);
+    expect(played.sounds.filter((s) => s === 'jump').length).toBeGreaterThan(3);
+    expect(played.sounds).toContain('pickup');
+    expect(played.sounds).not.toContain('crash');
+    const crashed = run(runner, 'play', { overrides: track('flat') });
+    crashed.frames(600);
+    expect(crashed.sounds.at(-1)).toBe('crash');
+  });
+
+  it('tiles a ground strip at its own aspect (step 19): a 720x160 library strip repeats every 720 px, not every 160', async () => {
+    const strip = { width: 720, height: 160 } as HTMLImageElement;
+    const calls: Array<{ name: string; args: unknown[] }> = [];
+    const h = run(runner, 'preview', { overrides: track('flat'), images: { ground: strip }, calls });
+    await Promise.resolve();
+    h.frames(2);
+    const slices = calls.filter((c) => c.name === 'drawImage' && c.args[0] === strip && c.args.length === 9);
+    expect(slices.length).toBeGreaterThan(10);
+    // Each 16 px column takes 16 px of the strip (720 px of picture over 720 px of track) at the full 160 px height.
+    for (const { args } of slices) {
+      expect(Number(args[3])).toBeLessThanOrEqual(16 + 1e-9);
+      expect(args[4]).toBe(160);
+      expect(args[8]).toBe(160);
+    }
+    expect(slices.some(({ args }) => Number(args[3]) > 15.9)).toBe(true);
+  });
 });

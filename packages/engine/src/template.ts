@@ -32,6 +32,15 @@ export interface TemplateContext {
     /** Resolves to null when the slot is empty or the picture fails to load; never throws. */
     image(slot: string): Promise<HTMLImageElement | null>;
   };
+  /**
+   * Sound effects (step 19): asks for a sound slot's sound. The Player decides whether it is heard
+   * (play mode only, after the Play tap, not muted, the file loaded); a template just names the
+   * moment. Optional so hand-made contexts (tests, editors) may leave it out: call it as
+   * `ctx.sound?.play('hit')`.
+   */
+  sound?: {
+    play(slot: string, options?: { delay?: number }): void;
+  };
 }
 
 export interface TemplateInstance {

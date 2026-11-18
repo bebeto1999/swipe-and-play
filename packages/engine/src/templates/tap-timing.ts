@@ -27,6 +27,7 @@ import {
  * Patterns: `steady` has a note on every beat, `syncopated` rests on some beats (a seeded
  * rhythm), `accelerating` speeds the beat up over the level. The beat style only changes the
  * look: `pulse` (notes throb), `ring` (a ring closes on the hero), `bounce` (notes hop in).
+ * Sounds (step 19): `hit` on a hit, `miss` on a miss or a stray tap; the Player adds the `over` sting.
  */
 export const LEAD_IN = 1.2;
 /** A note is on screen for this many beats before it lands on the hero. */
@@ -140,6 +141,7 @@ export const tapTiming: Template = {
       streak = 0;
       lives -= 1;
       flash = 0.35;
+      ctx.sound?.play('miss');
       if (lives <= 0) ending = 'lost';
     };
 
@@ -164,6 +166,7 @@ export const tapTiming: Template = {
         cheer = 0.5;
         cheerPerfect = perfect;
         pop = 0.25;
+        ctx.sound?.play('hit');
         ctx.emit.score(score);
       } else if (nearest && best < period() * 0.5) {
         miss(nearest);

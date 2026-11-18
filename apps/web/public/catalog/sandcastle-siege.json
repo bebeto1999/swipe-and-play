@@ -1,7 +1,7 @@
 {
   "id": "sandcastle-siege",
   "template": "flick",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Sandcastle Siege",
   "creator": "Kofi",
   "source": "engine",
@@ -12,10 +12,13 @@
   ],
   "length": "medium",
   "assets": {
-    "puck": "/catalog/assets/sandcastle-siege/puck.svg",
-    "goal": "/catalog/assets/sandcastle-siege/goal.svg",
-    "bounce": "/catalog/assets/sandcastle-siege/bounce.wav",
-    "score": "/catalog/assets/sandcastle-siege/score.wav"
+    "puck": "/library/flick/puck/beach.svg",
+    "goal": "/library/flick/goal/beach.svg",
+    "bounce": "/library/flick/bounce/bubble.wav",
+    "score": "/library/flick/score/bubble.wav",
+    "launch": "/library/flick/launch/bubble.wav",
+    "miss": "/library/flick/miss/bubble.wav",
+    "over": "/library/flick/over/bubble.wav"
   },
   "params": {
     "friction": 0.08,

@@ -1,7 +1,7 @@
 {
   "id": "bouncy-bongo",
   "template": "tap-timing",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Bouncy Bongo",
   "creator": "Kofi",
   "source": "engine",
@@ -12,11 +12,12 @@
   ],
   "length": "medium",
   "assets": {
-    "hero": "/catalog/assets/bouncy-bongo/hero.svg",
-    "target": "/catalog/assets/bouncy-bongo/target.svg",
-    "backdrop": "/catalog/assets/bouncy-bongo/backdrop.svg",
-    "hit": "/catalog/assets/bouncy-bongo/hit.wav",
-    "miss": "/catalog/assets/bouncy-bongo/miss.wav"
+    "hero": "/library/tap-timing/hero/jungle.svg",
+    "target": "/library/tap-timing/target/jungle.svg",
+    "backdrop": "/library/tap-timing/backdrop/jungle.svg",
+    "hit": "/library/tap-timing/hit/soft.wav",
+    "miss": "/library/tap-timing/miss/soft.wav",
+    "over": "/library/tap-timing/over/soft.wav"
   },
   "params": {
     "bpm": 90,

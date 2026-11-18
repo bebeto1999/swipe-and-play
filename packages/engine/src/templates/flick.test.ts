@@ -113,4 +113,40 @@ describe('flick template', () => {
     await Promise.resolve();
     expect(() => h.frames(200)).not.toThrow();
   });
+
+  it('asks for its sounds (step 19): launch on the flick, score per goal, miss when a shot scores nothing', () => {
+    const h = run(flick, 'play', { overrides: open() });
+    h.frames(5);
+    h.input(drag('start', 0));
+    h.frames(1);
+    h.input(drag('end', 0));
+    expect(h.sounds).toEqual(['launch']);
+    let guard = 0;
+    while (h.inspect().phase !== 'ready' && guard < 600) {
+      h.frames(1);
+      guard += 1;
+    }
+    expect(h.sounds.at(-1)).toBe('miss');
+    const scored = run(flick, 'play', { overrides: open() });
+    scored.frames(5);
+    shootAtGoal(scored);
+    scored.frames(240);
+    expect(scored.sounds[0]).toBe('launch');
+    expect(scored.sounds).toContain('score');
+    expect(scored.sounds).not.toContain('miss');
+  });
+
+  it('lays an upright wall picture along a lying wall (step 19): turned a quarter, not squashed', async () => {
+    const tile = { width: 64, height: 256 } as HTMLImageElement;
+    const calls: Array<{ name: string; args: unknown[] }> = [];
+    const h = run(flick, 'preview', { overrides: open({}, [{ pattern: 'maze', seed: 3 }]), images: { wall: tile }, calls });
+    await Promise.resolve();
+    h.frames(1);
+    const walls = calls.filter((c) => c.name === 'drawImage' && c.args[0] === tile);
+    expect(walls.length).toBeGreaterThanOrEqual(3);
+    expect(calls.some((c) => c.name === 'rotate' && c.args[0] === Math.PI / 2)).toBe(true);
+    // The maze's bars lie flat (wider than tall): drawn turned, the picture's long side along the bar.
+    const turned = walls.filter(({ args }) => Number(args[4]) > Number(args[3]));
+    expect(turned.length).toBeGreaterThanOrEqual(3);
+  });
 });

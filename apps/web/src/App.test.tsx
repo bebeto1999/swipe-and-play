@@ -140,6 +140,21 @@ describe('App shell', () => {
     expect(named(events.recent(), 'app-open')).toHaveLength(0);
   });
 
+  it('opens the library gallery on /?library=1 (dev builds, step 19): no welcome, no feed, no app-open', async () => {
+    window.history.replaceState({}, '', '/?library=1');
+    const library = { license: { holder: 'Swipe And Play', terms: 'Original work.' }, looks: [{ id: 'neon', kind: 'image', label: 'Neon' }], templates: { runner: { coin: [{ id: 'runner/coin/neon', template: 'runner', slot: 'coin', kind: 'image', look: 'neon', tags: ['neon'], url: '/library/runner/coin/neon.svg', width: 64, height: 64, bytes: 500 }] } } };
+    const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify(library), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const events = testTracker();
+    render(<App events={events} />);
+    expect(await screen.findByTestId('library-page')).toBeDefined();
+    expect((await screen.findAllByTestId('library-entry')).map((e) => e.dataset.look)).toEqual(['neon']);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/library/library.json');
+    expect(screen.queryByTestId('feed')).toBeNull();
+    expect(screen.queryByTestId('welcome')).toBeNull();
+    expect(events.recent()).toEqual([]);
+  });
+
   it('the host demo is a dev route too: no app-open', async () => {
     window.history.replaceState({}, '', '/?host=dune-dash');
     const events = testTracker();

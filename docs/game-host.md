@@ -22,7 +22,7 @@ Every game in Swipe And Play runs inside an `<iframe>` on the **game origin** (`
 
 ## The sandbox decision
 
-`sandbox="allow-scripts allow-same-origin"` for the engine player, `allow="accelerometer; gyroscope"`, `referrerpolicy="no-referrer"`, `loading="eager"` only for the current card.
+`sandbox="allow-scripts allow-same-origin"` for the engine player, `allow="accelerometer; gyroscope; autoplay"` (autoplay since step 19: the Play tap happens on the feed, so the feed delegates the right to start the game's sound; the engine starts none before `sap:mode play`), `referrerpolicy="no-referrer"`, `loading="eager"` only for the current card.
 
 Why `allow-same-origin`: without it the player's origin is opaque. `event.origin` is `'null'`, so the bridge's origin check cannot name the sender; the player's own fetches carry `Origin: null` (the catalog's `*` would still answer, but a dev game on the game origin itself becomes a refused cross-origin request); `localStorage` and IndexedDB throw. With it the player keeps its real origin, the game origin, which is still cross-origin to the feed. That is the isolation: a sandboxed document can only strip its own sandbox when it is same-origin with its embedder, and the player never is. The `allow-scripts allow-same-origin` warning in the spec is about embedding a same-origin document, which this host never does (the game origin is a separate deployment).
 

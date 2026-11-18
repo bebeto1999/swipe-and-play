@@ -8,5 +8,5 @@
     "types": ["node"]
   },
   "include": ["src"],
-  "references": [{ "path": "../../packages/shared" }, { "path": "../../packages/templates" }]
+  "references": [{ "path": "../../packages/shared" }, { "path": "../../packages/templates" }, { "path": "../../packages/assets" }]
 }

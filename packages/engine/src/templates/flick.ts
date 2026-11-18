@@ -26,12 +26,16 @@ import {
  * drops through a goal. Each level has a few goals and a limited number of shots; clearing a
  * level banks the shots left, running out of shots or time ends the game. Patterns: `open`
  * (one goal, few walls), `corridor` (two goals behind pillars), `maze` (three goals among bars).
+ * Sounds (step 19): `launch` on the flick, `bounce` off walls and hard floor landings, `score` per
+ * goal, `miss` when a shot ends without one; the Player adds the `over` sting.
  */
 export const MAX_ANGLE = (75 * Math.PI) / 180;
 export const METER_PERIOD = 1.2;
 export const GRAVITY = 900;
 const PUCK_R = 14;
 const GOAL_W = 60;
+/** A floor landing faster than this (px/s) clicks; the rolling settle stays quiet. */
+const FLOOR_BOUNCE_SOUND_SPEED = 160;
 
 interface Wall {
   x: number;
@@ -143,6 +147,7 @@ export const flick: Template = {
     let cheerText = '';
     let levelToast = 0;
     let clearAt = 0;
+    let goalsThisShot = 0;
     let bot = { at: 0, angle: 0, release: 0 };
 
     const size = () => ctx.size();
@@ -228,6 +233,8 @@ export const flick: Template = {
       flightStart = t;
       shots -= 1;
       trail = [];
+      goalsThisShot = 0;
+      ctx.sound?.play('launch');
     };
     const release = () => {
       if (phase !== 'aiming') return;
@@ -297,6 +304,7 @@ export const flick: Template = {
       if (hitWall && wallCooldown <= 0) {
         bank = Math.min(3, bank + 1);
         wallCooldown = 0.15;
+        ctx.sound?.play('bounce');
       }
     };
 
@@ -316,6 +324,7 @@ export const flick: Template = {
       if (puck.y + PUCK_R >= floor) {
         puck.y = floor - PUCK_R;
         if (puck.vy > 0) {
+          if (puck.vy > FLOOR_BOUNCE_SOUND_SPEED) ctx.sound?.play('bounce');
           puck.vy = -puck.vy * table.restitution;
           puck.vx *= clamp(1 - friction * table.frictionMul * 3, 0.5, 1);
           if (Math.abs(puck.vy) < 40) puck.vy = 0;
@@ -329,6 +338,8 @@ export const flick: Template = {
         if (goal.hit || puck.vy <= 0) continue;
         if (Math.abs(puck.x - goal.x) < GOAL_W / 2 && Math.abs(puck.y - goal.y) < 16) {
           goal.hit = true;
+          goalsThisShot += 1;
+          ctx.sound?.play('score');
           const points = 10 * (1 + bank);
           score += points;
           cheer = 0.9;
@@ -347,6 +358,7 @@ export const flick: Template = {
     };
 
     const afterShot = () => {
+      if (goalsThisShot === 0) ctx.sound?.play('miss');
       if (targetsLeft() === 0) {
         const bonus = shots * 5;
         if (bonus > 0) {
@@ -390,10 +402,19 @@ export const flick: Template = {
       rect(ctx, 0, h - 4 * u, w * (1 - progress()), 4 * u, INK);
 
       for (const wall of walls) {
-        // A wall picture is a tile: stretched to the wall, whatever its shape.
+        // A wall picture is stretched to the wall with its long axis along the wall's: a lying wall
+        // gets the (upright) picture turned a quarter, not squashed flat.
         const img = images.wall;
-        if (img && img.width > 0 && img.height > 0) ctx.g.drawImage(img, wall.x, wall.y, wall.w, wall.h);
-        else {
+        if (img && img.width > 0 && img.height > 0) {
+          if (wall.w > wall.h === img.width > img.height) ctx.g.drawImage(img, wall.x, wall.y, wall.w, wall.h);
+          else {
+            ctx.g.save();
+            ctx.g.translate(wall.x + wall.w / 2, wall.y + wall.h / 2);
+            ctx.g.rotate(Math.PI / 2);
+            ctx.g.drawImage(img, -wall.h / 2, -wall.w / 2, wall.h, wall.w);
+            ctx.g.restore();
+          }
+        } else {
           rect(ctx, wall.x, wall.y, wall.w, wall.h, table.wall, 4);
           rect(ctx, wall.x + 2, wall.y + 2, wall.w - 4, 3, shade(table.wall, 0.35), 1);
         }

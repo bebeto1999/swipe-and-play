@@ -1,0 +1,2518 @@
+{
+  "version": 1,
+  "license": {
+    "kind": "original",
+    "holder": "Swipe And Play",
+    "terms": "Original work of the Swipe And Play project: every picture is drawn from shapes and every sound synthesized by code in packages/assets, with no fonts, samples, traced characters or third-party material. Free to use, change and remix in games made and played on Swipe And Play."
+  },
+  "looks": [
+    {
+      "id": "neon",
+      "kind": "image",
+      "label": "Neon",
+      "tags": [
+        "neon",
+        "night",
+        "glow",
+        "synth"
+      ]
+    },
+    {
+      "id": "desert",
+      "kind": "image",
+      "label": "Desert",
+      "tags": [
+        "desert",
+        "sunny",
+        "warm",
+        "sand"
+      ]
+    },
+    {
+      "id": "night-city",
+      "kind": "image",
+      "label": "Night city",
+      "tags": [
+        "city",
+        "night",
+        "urban",
+        "rooftops"
+      ]
+    },
+    {
+      "id": "beach",
+      "kind": "image",
+      "label": "Beach",
+      "tags": [
+        "beach",
+        "summer",
+        "sea",
+        "sunny"
+      ]
+    },
+    {
+      "id": "ice",
+      "kind": "image",
+      "label": "Ice",
+      "tags": [
+        "ice",
+        "snow",
+        "cold",
+        "winter"
+      ]
+    },
+    {
+      "id": "candy",
+      "kind": "image",
+      "label": "Candy",
+      "tags": [
+        "candy",
+        "sweet",
+        "cute",
+        "pastel"
+      ]
+    },
+    {
+      "id": "ember",
+      "kind": "image",
+      "label": "Ember",
+      "tags": [
+        "fire",
+        "lava",
+        "hot",
+        "volcano"
+      ]
+    },
+    {
+      "id": "jungle",
+      "kind": "image",
+      "label": "Jungle",
+      "tags": [
+        "jungle",
+        "green",
+        "nature",
+        "wild"
+      ]
+    },
+    {
+      "id": "chip",
+      "kind": "sound",
+      "label": "Chiptune",
+      "tags": [
+        "chiptune",
+        "retro",
+        "arcade"
+      ]
+    },
+    {
+      "id": "soft",
+      "kind": "sound",
+      "label": "Soft",
+      "tags": [
+        "soft",
+        "mellow",
+        "calm"
+      ]
+    },
+    {
+      "id": "bubble",
+      "kind": "sound",
+      "label": "Bubble",
+      "tags": [
+        "bubbly",
+        "cute",
+        "playful"
+      ]
+    },
+    {
+      "id": "buzz",
+      "kind": "sound",
+      "label": "Buzz",
+      "tags": [
+        "buzzy",
+        "gritty",
+        "loud"
+      ]
+    }
+  ],
+  "templates": {
+    "tap-timing": {
+      "hero": [
+        {
+          "id": "tap-timing/hero/neon",
+          "template": "tap-timing",
+          "slot": "hero",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "hero",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hero/neon.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1029
+        },
+        {
+          "id": "tap-timing/hero/desert",
+          "template": "tap-timing",
+          "slot": "hero",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "hero",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hero/desert.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1501
+        },
+        {
+          "id": "tap-timing/hero/night-city",
+          "template": "tap-timing",
+          "slot": "hero",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "hero",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hero/night-city.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1335
+        },
+        {
+          "id": "tap-timing/hero/beach",
+          "template": "tap-timing",
+          "slot": "hero",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "hero",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hero/beach.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1899
+        },
+        {
+          "id": "tap-timing/hero/ice",
+          "template": "tap-timing",
+          "slot": "hero",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "hero",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hero/ice.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 906
+        },
+        {
+          "id": "tap-timing/hero/candy",
+          "template": "tap-timing",
+          "slot": "hero",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "hero",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hero/candy.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 2007
+        },
+        {
+          "id": "tap-timing/hero/ember",
+          "template": "tap-timing",
+          "slot": "hero",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "hero",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hero/ember.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1115
+        },
+        {
+          "id": "tap-timing/hero/jungle",
+          "template": "tap-timing",
+          "slot": "hero",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "hero",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hero/jungle.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 894
+        }
+      ],
+      "target": [
+        {
+          "id": "tap-timing/target/neon",
+          "template": "tap-timing",
+          "slot": "target",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "target",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/target/neon.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 577
+        },
+        {
+          "id": "tap-timing/target/desert",
+          "template": "tap-timing",
+          "slot": "target",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "target",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/target/desert.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 1082
+        },
+        {
+          "id": "tap-timing/target/night-city",
+          "template": "tap-timing",
+          "slot": "target",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "target",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/target/night-city.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 457
+        },
+        {
+          "id": "tap-timing/target/beach",
+          "template": "tap-timing",
+          "slot": "target",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "target",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/target/beach.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 666
+        },
+        {
+          "id": "tap-timing/target/ice",
+          "template": "tap-timing",
+          "slot": "target",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "target",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/target/ice.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 2150
+        },
+        {
+          "id": "tap-timing/target/candy",
+          "template": "tap-timing",
+          "slot": "target",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "target",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/target/candy.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 749
+        },
+        {
+          "id": "tap-timing/target/ember",
+          "template": "tap-timing",
+          "slot": "target",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "target",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/target/ember.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 365
+        },
+        {
+          "id": "tap-timing/target/jungle",
+          "template": "tap-timing",
+          "slot": "target",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "target",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/target/jungle.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 525
+        }
+      ],
+      "backdrop": [
+        {
+          "id": "tap-timing/backdrop/neon",
+          "template": "tap-timing",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "backdrop",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/backdrop/neon.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7260
+        },
+        {
+          "id": "tap-timing/backdrop/desert",
+          "template": "tap-timing",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "backdrop",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/backdrop/desert.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 3867
+        },
+        {
+          "id": "tap-timing/backdrop/night-city",
+          "template": "tap-timing",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "backdrop",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/backdrop/night-city.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 12145
+        },
+        {
+          "id": "tap-timing/backdrop/beach",
+          "template": "tap-timing",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "backdrop",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/backdrop/beach.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 3569
+        },
+        {
+          "id": "tap-timing/backdrop/ice",
+          "template": "tap-timing",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "backdrop",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/backdrop/ice.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 6014
+        },
+        {
+          "id": "tap-timing/backdrop/candy",
+          "template": "tap-timing",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "backdrop",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/backdrop/candy.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7804
+        },
+        {
+          "id": "tap-timing/backdrop/ember",
+          "template": "tap-timing",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "backdrop",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/backdrop/ember.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 5425
+        },
+        {
+          "id": "tap-timing/backdrop/jungle",
+          "template": "tap-timing",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "backdrop",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/backdrop/jungle.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 6251
+        }
+      ],
+      "hit": [
+        {
+          "id": "tap-timing/hit/chip",
+          "template": "tap-timing",
+          "slot": "hit",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "hit",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hit/chip.wav",
+          "seconds": 0.11,
+          "bytes": 1804
+        },
+        {
+          "id": "tap-timing/hit/soft",
+          "template": "tap-timing",
+          "slot": "hit",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "hit",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hit/soft.wav",
+          "seconds": 0.11,
+          "bytes": 1804
+        },
+        {
+          "id": "tap-timing/hit/bubble",
+          "template": "tap-timing",
+          "slot": "hit",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "hit",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hit/bubble.wav",
+          "seconds": 0.11,
+          "bytes": 1804
+        },
+        {
+          "id": "tap-timing/hit/buzz",
+          "template": "tap-timing",
+          "slot": "hit",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "hit",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/hit/buzz.wav",
+          "seconds": 0.11,
+          "bytes": 1804
+        }
+      ],
+      "miss": [
+        {
+          "id": "tap-timing/miss/chip",
+          "template": "tap-timing",
+          "slot": "miss",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "miss",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/miss/chip.wav",
+          "seconds": 0.24,
+          "bytes": 3884
+        },
+        {
+          "id": "tap-timing/miss/soft",
+          "template": "tap-timing",
+          "slot": "miss",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "miss",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/miss/soft.wav",
+          "seconds": 0.24,
+          "bytes": 3884
+        },
+        {
+          "id": "tap-timing/miss/bubble",
+          "template": "tap-timing",
+          "slot": "miss",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "miss",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/miss/bubble.wav",
+          "seconds": 0.24,
+          "bytes": 3884
+        },
+        {
+          "id": "tap-timing/miss/buzz",
+          "template": "tap-timing",
+          "slot": "miss",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "miss",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/miss/buzz.wav",
+          "seconds": 0.24,
+          "bytes": 3884
+        }
+      ],
+      "over": [
+        {
+          "id": "tap-timing/over/chip",
+          "template": "tap-timing",
+          "slot": "over",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "over",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/over/chip.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "tap-timing/over/soft",
+          "template": "tap-timing",
+          "slot": "over",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "over",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/over/soft.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "tap-timing/over/bubble",
+          "template": "tap-timing",
+          "slot": "over",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "over",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/over/bubble.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "tap-timing/over/buzz",
+          "template": "tap-timing",
+          "slot": "over",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "over",
+            "tap-timing"
+          ],
+          "url": "/library/tap-timing/over/buzz.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        }
+      ]
+    },
+    "runner": {
+      "runner": [
+        {
+          "id": "runner/runner/neon",
+          "template": "runner",
+          "slot": "runner",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "runner"
+          ],
+          "url": "/library/runner/runner/neon.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 885
+        },
+        {
+          "id": "runner/runner/desert",
+          "template": "runner",
+          "slot": "runner",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "runner"
+          ],
+          "url": "/library/runner/runner/desert.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 905
+        },
+        {
+          "id": "runner/runner/night-city",
+          "template": "runner",
+          "slot": "runner",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "runner"
+          ],
+          "url": "/library/runner/runner/night-city.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 788
+        },
+        {
+          "id": "runner/runner/beach",
+          "template": "runner",
+          "slot": "runner",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "runner"
+          ],
+          "url": "/library/runner/runner/beach.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 794
+        },
+        {
+          "id": "runner/runner/ice",
+          "template": "runner",
+          "slot": "runner",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "runner"
+          ],
+          "url": "/library/runner/runner/ice.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 619
+        },
+        {
+          "id": "runner/runner/candy",
+          "template": "runner",
+          "slot": "runner",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "runner"
+          ],
+          "url": "/library/runner/runner/candy.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 971
+        },
+        {
+          "id": "runner/runner/ember",
+          "template": "runner",
+          "slot": "runner",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "runner"
+          ],
+          "url": "/library/runner/runner/ember.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 916
+        },
+        {
+          "id": "runner/runner/jungle",
+          "template": "runner",
+          "slot": "runner",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "runner"
+          ],
+          "url": "/library/runner/runner/jungle.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 1097
+        }
+      ],
+      "obstacle": [
+        {
+          "id": "runner/obstacle/neon",
+          "template": "runner",
+          "slot": "obstacle",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "obstacle",
+            "runner"
+          ],
+          "url": "/library/runner/obstacle/neon.svg",
+          "width": 96,
+          "height": 96,
+          "bytes": 488
+        },
+        {
+          "id": "runner/obstacle/desert",
+          "template": "runner",
+          "slot": "obstacle",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "obstacle",
+            "runner"
+          ],
+          "url": "/library/runner/obstacle/desert.svg",
+          "width": 96,
+          "height": 96,
+          "bytes": 582
+        },
+        {
+          "id": "runner/obstacle/night-city",
+          "template": "runner",
+          "slot": "obstacle",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "obstacle",
+            "runner"
+          ],
+          "url": "/library/runner/obstacle/night-city.svg",
+          "width": 96,
+          "height": 96,
+          "bytes": 322
+        },
+        {
+          "id": "runner/obstacle/beach",
+          "template": "runner",
+          "slot": "obstacle",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "obstacle",
+            "runner"
+          ],
+          "url": "/library/runner/obstacle/beach.svg",
+          "width": 96,
+          "height": 96,
+          "bytes": 747
+        },
+        {
+          "id": "runner/obstacle/ice",
+          "template": "runner",
+          "slot": "obstacle",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "obstacle",
+            "runner"
+          ],
+          "url": "/library/runner/obstacle/ice.svg",
+          "width": 96,
+          "height": 96,
+          "bytes": 526
+        },
+        {
+          "id": "runner/obstacle/candy",
+          "template": "runner",
+          "slot": "obstacle",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "obstacle",
+            "runner"
+          ],
+          "url": "/library/runner/obstacle/candy.svg",
+          "width": 96,
+          "height": 96,
+          "bytes": 797
+        },
+        {
+          "id": "runner/obstacle/ember",
+          "template": "runner",
+          "slot": "obstacle",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "obstacle",
+            "runner"
+          ],
+          "url": "/library/runner/obstacle/ember.svg",
+          "width": 96,
+          "height": 96,
+          "bytes": 503
+        },
+        {
+          "id": "runner/obstacle/jungle",
+          "template": "runner",
+          "slot": "obstacle",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "obstacle",
+            "runner"
+          ],
+          "url": "/library/runner/obstacle/jungle.svg",
+          "width": 96,
+          "height": 96,
+          "bytes": 725
+        }
+      ],
+      "coin": [
+        {
+          "id": "runner/coin/neon",
+          "template": "runner",
+          "slot": "coin",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "coin",
+            "runner"
+          ],
+          "url": "/library/runner/coin/neon.svg",
+          "width": 64,
+          "height": 64,
+          "bytes": 422
+        },
+        {
+          "id": "runner/coin/desert",
+          "template": "runner",
+          "slot": "coin",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "coin",
+            "runner"
+          ],
+          "url": "/library/runner/coin/desert.svg",
+          "width": 64,
+          "height": 64,
+          "bytes": 368
+        },
+        {
+          "id": "runner/coin/night-city",
+          "template": "runner",
+          "slot": "coin",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "coin",
+            "runner"
+          ],
+          "url": "/library/runner/coin/night-city.svg",
+          "width": 64,
+          "height": 64,
+          "bytes": 290
+        },
+        {
+          "id": "runner/coin/beach",
+          "template": "runner",
+          "slot": "coin",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "coin",
+            "runner"
+          ],
+          "url": "/library/runner/coin/beach.svg",
+          "width": 64,
+          "height": 64,
+          "bytes": 759
+        },
+        {
+          "id": "runner/coin/ice",
+          "template": "runner",
+          "slot": "coin",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "coin",
+            "runner"
+          ],
+          "url": "/library/runner/coin/ice.svg",
+          "width": 64,
+          "height": 64,
+          "bytes": 312
+        },
+        {
+          "id": "runner/coin/candy",
+          "template": "runner",
+          "slot": "coin",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "coin",
+            "runner"
+          ],
+          "url": "/library/runner/coin/candy.svg",
+          "width": 64,
+          "height": 64,
+          "bytes": 376
+        },
+        {
+          "id": "runner/coin/ember",
+          "template": "runner",
+          "slot": "coin",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "coin",
+            "runner"
+          ],
+          "url": "/library/runner/coin/ember.svg",
+          "width": 64,
+          "height": 64,
+          "bytes": 204
+        },
+        {
+          "id": "runner/coin/jungle",
+          "template": "runner",
+          "slot": "coin",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "coin",
+            "runner"
+          ],
+          "url": "/library/runner/coin/jungle.svg",
+          "width": 64,
+          "height": 64,
+          "bytes": 305
+        }
+      ],
+      "ground": [
+        {
+          "id": "runner/ground/neon",
+          "template": "runner",
+          "slot": "ground",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "ground",
+            "runner"
+          ],
+          "url": "/library/runner/ground/neon.svg",
+          "width": 720,
+          "height": 160,
+          "bytes": 2306
+        },
+        {
+          "id": "runner/ground/desert",
+          "template": "runner",
+          "slot": "ground",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "ground",
+            "runner"
+          ],
+          "url": "/library/runner/ground/desert.svg",
+          "width": 720,
+          "height": 160,
+          "bytes": 2417
+        },
+        {
+          "id": "runner/ground/night-city",
+          "template": "runner",
+          "slot": "ground",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "ground",
+            "runner"
+          ],
+          "url": "/library/runner/ground/night-city.svg",
+          "width": 720,
+          "height": 160,
+          "bytes": 2163
+        },
+        {
+          "id": "runner/ground/beach",
+          "template": "runner",
+          "slot": "ground",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "ground",
+            "runner"
+          ],
+          "url": "/library/runner/ground/beach.svg",
+          "width": 720,
+          "height": 160,
+          "bytes": 1759
+        },
+        {
+          "id": "runner/ground/ice",
+          "template": "runner",
+          "slot": "ground",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "ground",
+            "runner"
+          ],
+          "url": "/library/runner/ground/ice.svg",
+          "width": 720,
+          "height": 160,
+          "bytes": 2380
+        },
+        {
+          "id": "runner/ground/candy",
+          "template": "runner",
+          "slot": "ground",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "ground",
+            "runner"
+          ],
+          "url": "/library/runner/ground/candy.svg",
+          "width": 720,
+          "height": 160,
+          "bytes": 4284
+        },
+        {
+          "id": "runner/ground/ember",
+          "template": "runner",
+          "slot": "ground",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "ground",
+            "runner"
+          ],
+          "url": "/library/runner/ground/ember.svg",
+          "width": 720,
+          "height": 160,
+          "bytes": 1803
+        },
+        {
+          "id": "runner/ground/jungle",
+          "template": "runner",
+          "slot": "ground",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "ground",
+            "runner"
+          ],
+          "url": "/library/runner/ground/jungle.svg",
+          "width": 720,
+          "height": 160,
+          "bytes": 6402
+        }
+      ],
+      "jump": [
+        {
+          "id": "runner/jump/chip",
+          "template": "runner",
+          "slot": "jump",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "jump",
+            "runner"
+          ],
+          "url": "/library/runner/jump/chip.wav",
+          "seconds": 0.2,
+          "bytes": 3244
+        },
+        {
+          "id": "runner/jump/soft",
+          "template": "runner",
+          "slot": "jump",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "jump",
+            "runner"
+          ],
+          "url": "/library/runner/jump/soft.wav",
+          "seconds": 0.2,
+          "bytes": 3244
+        },
+        {
+          "id": "runner/jump/bubble",
+          "template": "runner",
+          "slot": "jump",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "jump",
+            "runner"
+          ],
+          "url": "/library/runner/jump/bubble.wav",
+          "seconds": 0.2,
+          "bytes": 3244
+        },
+        {
+          "id": "runner/jump/buzz",
+          "template": "runner",
+          "slot": "jump",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "jump",
+            "runner"
+          ],
+          "url": "/library/runner/jump/buzz.wav",
+          "seconds": 0.2,
+          "bytes": 3244
+        }
+      ],
+      "crash": [
+        {
+          "id": "runner/crash/chip",
+          "template": "runner",
+          "slot": "crash",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "crash",
+            "runner"
+          ],
+          "url": "/library/runner/crash/chip.wav",
+          "seconds": 0.36,
+          "bytes": 5805
+        },
+        {
+          "id": "runner/crash/soft",
+          "template": "runner",
+          "slot": "crash",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "crash",
+            "runner"
+          ],
+          "url": "/library/runner/crash/soft.wav",
+          "seconds": 0.36,
+          "bytes": 5805
+        },
+        {
+          "id": "runner/crash/bubble",
+          "template": "runner",
+          "slot": "crash",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "crash",
+            "runner"
+          ],
+          "url": "/library/runner/crash/bubble.wav",
+          "seconds": 0.36,
+          "bytes": 5805
+        },
+        {
+          "id": "runner/crash/buzz",
+          "template": "runner",
+          "slot": "crash",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "crash",
+            "runner"
+          ],
+          "url": "/library/runner/crash/buzz.wav",
+          "seconds": 0.36,
+          "bytes": 5805
+        }
+      ],
+      "pickup": [
+        {
+          "id": "runner/pickup/chip",
+          "template": "runner",
+          "slot": "pickup",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "pickup",
+            "runner"
+          ],
+          "url": "/library/runner/pickup/chip.wav",
+          "seconds": 0.22,
+          "bytes": 3564
+        },
+        {
+          "id": "runner/pickup/soft",
+          "template": "runner",
+          "slot": "pickup",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "pickup",
+            "runner"
+          ],
+          "url": "/library/runner/pickup/soft.wav",
+          "seconds": 0.22,
+          "bytes": 3564
+        },
+        {
+          "id": "runner/pickup/bubble",
+          "template": "runner",
+          "slot": "pickup",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "pickup",
+            "runner"
+          ],
+          "url": "/library/runner/pickup/bubble.wav",
+          "seconds": 0.22,
+          "bytes": 3564
+        },
+        {
+          "id": "runner/pickup/buzz",
+          "template": "runner",
+          "slot": "pickup",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "pickup",
+            "runner"
+          ],
+          "url": "/library/runner/pickup/buzz.wav",
+          "seconds": 0.22,
+          "bytes": 3564
+        }
+      ],
+      "over": [
+        {
+          "id": "runner/over/chip",
+          "template": "runner",
+          "slot": "over",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "over",
+            "runner"
+          ],
+          "url": "/library/runner/over/chip.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "runner/over/soft",
+          "template": "runner",
+          "slot": "over",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "over",
+            "runner"
+          ],
+          "url": "/library/runner/over/soft.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "runner/over/bubble",
+          "template": "runner",
+          "slot": "over",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "over",
+            "runner"
+          ],
+          "url": "/library/runner/over/bubble.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "runner/over/buzz",
+          "template": "runner",
+          "slot": "over",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "over",
+            "runner"
+          ],
+          "url": "/library/runner/over/buzz.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        }
+      ]
+    },
+    "flick": {
+      "puck": [
+        {
+          "id": "flick/puck/neon",
+          "template": "flick",
+          "slot": "puck",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "puck",
+            "flick"
+          ],
+          "url": "/library/flick/puck/neon.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 438
+        },
+        {
+          "id": "flick/puck/desert",
+          "template": "flick",
+          "slot": "puck",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "puck",
+            "flick"
+          ],
+          "url": "/library/flick/puck/desert.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 517
+        },
+        {
+          "id": "flick/puck/night-city",
+          "template": "flick",
+          "slot": "puck",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "puck",
+            "flick"
+          ],
+          "url": "/library/flick/puck/night-city.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 799
+        },
+        {
+          "id": "flick/puck/beach",
+          "template": "flick",
+          "slot": "puck",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "puck",
+            "flick"
+          ],
+          "url": "/library/flick/puck/beach.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 524
+        },
+        {
+          "id": "flick/puck/ice",
+          "template": "flick",
+          "slot": "puck",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "puck",
+            "flick"
+          ],
+          "url": "/library/flick/puck/ice.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 419
+        },
+        {
+          "id": "flick/puck/candy",
+          "template": "flick",
+          "slot": "puck",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "puck",
+            "flick"
+          ],
+          "url": "/library/flick/puck/candy.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 1672
+        },
+        {
+          "id": "flick/puck/ember",
+          "template": "flick",
+          "slot": "puck",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "puck",
+            "flick"
+          ],
+          "url": "/library/flick/puck/ember.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 464
+        },
+        {
+          "id": "flick/puck/jungle",
+          "template": "flick",
+          "slot": "puck",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "puck",
+            "flick"
+          ],
+          "url": "/library/flick/puck/jungle.svg",
+          "width": 128,
+          "height": 128,
+          "bytes": 1181
+        }
+      ],
+      "goal": [
+        {
+          "id": "flick/goal/neon",
+          "template": "flick",
+          "slot": "goal",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "goal",
+            "flick"
+          ],
+          "url": "/library/flick/goal/neon.svg",
+          "width": 160,
+          "height": 160,
+          "bytes": 1404
+        },
+        {
+          "id": "flick/goal/desert",
+          "template": "flick",
+          "slot": "goal",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "goal",
+            "flick"
+          ],
+          "url": "/library/flick/goal/desert.svg",
+          "width": 160,
+          "height": 160,
+          "bytes": 489
+        },
+        {
+          "id": "flick/goal/night-city",
+          "template": "flick",
+          "slot": "goal",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "goal",
+            "flick"
+          ],
+          "url": "/library/flick/goal/night-city.svg",
+          "width": 160,
+          "height": 160,
+          "bytes": 784
+        },
+        {
+          "id": "flick/goal/beach",
+          "template": "flick",
+          "slot": "goal",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "goal",
+            "flick"
+          ],
+          "url": "/library/flick/goal/beach.svg",
+          "width": 160,
+          "height": 160,
+          "bytes": 554
+        },
+        {
+          "id": "flick/goal/ice",
+          "template": "flick",
+          "slot": "goal",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "goal",
+            "flick"
+          ],
+          "url": "/library/flick/goal/ice.svg",
+          "width": 160,
+          "height": 160,
+          "bytes": 1154
+        },
+        {
+          "id": "flick/goal/candy",
+          "template": "flick",
+          "slot": "goal",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "goal",
+            "flick"
+          ],
+          "url": "/library/flick/goal/candy.svg",
+          "width": 160,
+          "height": 160,
+          "bytes": 756
+        },
+        {
+          "id": "flick/goal/ember",
+          "template": "flick",
+          "slot": "goal",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "goal",
+            "flick"
+          ],
+          "url": "/library/flick/goal/ember.svg",
+          "width": 160,
+          "height": 160,
+          "bytes": 554
+        },
+        {
+          "id": "flick/goal/jungle",
+          "template": "flick",
+          "slot": "goal",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "goal",
+            "flick"
+          ],
+          "url": "/library/flick/goal/jungle.svg",
+          "width": 160,
+          "height": 160,
+          "bytes": 1157
+        }
+      ],
+      "wall": [
+        {
+          "id": "flick/wall/neon",
+          "template": "flick",
+          "slot": "wall",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "wall",
+            "flick"
+          ],
+          "url": "/library/flick/wall/neon.svg",
+          "width": 64,
+          "height": 256,
+          "bytes": 337
+        },
+        {
+          "id": "flick/wall/desert",
+          "template": "flick",
+          "slot": "wall",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "wall",
+            "flick"
+          ],
+          "url": "/library/flick/wall/desert.svg",
+          "width": 64,
+          "height": 256,
+          "bytes": 729
+        },
+        {
+          "id": "flick/wall/night-city",
+          "template": "flick",
+          "slot": "wall",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "wall",
+            "flick"
+          ],
+          "url": "/library/flick/wall/night-city.svg",
+          "width": 64,
+          "height": 256,
+          "bytes": 947
+        },
+        {
+          "id": "flick/wall/beach",
+          "template": "flick",
+          "slot": "wall",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "wall",
+            "flick"
+          ],
+          "url": "/library/flick/wall/beach.svg",
+          "width": 64,
+          "height": 256,
+          "bytes": 725
+        },
+        {
+          "id": "flick/wall/ice",
+          "template": "flick",
+          "slot": "wall",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "wall",
+            "flick"
+          ],
+          "url": "/library/flick/wall/ice.svg",
+          "width": 64,
+          "height": 256,
+          "bytes": 367
+        },
+        {
+          "id": "flick/wall/candy",
+          "template": "flick",
+          "slot": "wall",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "wall",
+            "flick"
+          ],
+          "url": "/library/flick/wall/candy.svg",
+          "width": 64,
+          "height": 256,
+          "bytes": 676
+        },
+        {
+          "id": "flick/wall/ember",
+          "template": "flick",
+          "slot": "wall",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "wall",
+            "flick"
+          ],
+          "url": "/library/flick/wall/ember.svg",
+          "width": 64,
+          "height": 256,
+          "bytes": 667
+        },
+        {
+          "id": "flick/wall/jungle",
+          "template": "flick",
+          "slot": "wall",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "wall",
+            "flick"
+          ],
+          "url": "/library/flick/wall/jungle.svg",
+          "width": 64,
+          "height": 256,
+          "bytes": 395
+        }
+      ],
+      "bounce": [
+        {
+          "id": "flick/bounce/chip",
+          "template": "flick",
+          "slot": "bounce",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "bounce",
+            "flick"
+          ],
+          "url": "/library/flick/bounce/chip.wav",
+          "seconds": 0.11,
+          "bytes": 1804
+        },
+        {
+          "id": "flick/bounce/soft",
+          "template": "flick",
+          "slot": "bounce",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "bounce",
+            "flick"
+          ],
+          "url": "/library/flick/bounce/soft.wav",
+          "seconds": 0.11,
+          "bytes": 1804
+        },
+        {
+          "id": "flick/bounce/bubble",
+          "template": "flick",
+          "slot": "bounce",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "bounce",
+            "flick"
+          ],
+          "url": "/library/flick/bounce/bubble.wav",
+          "seconds": 0.11,
+          "bytes": 1804
+        },
+        {
+          "id": "flick/bounce/buzz",
+          "template": "flick",
+          "slot": "bounce",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "bounce",
+            "flick"
+          ],
+          "url": "/library/flick/bounce/buzz.wav",
+          "seconds": 0.11,
+          "bytes": 1804
+        }
+      ],
+      "score": [
+        {
+          "id": "flick/score/chip",
+          "template": "flick",
+          "slot": "score",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "score",
+            "flick"
+          ],
+          "url": "/library/flick/score/chip.wav",
+          "seconds": 0.55,
+          "bytes": 8844
+        },
+        {
+          "id": "flick/score/soft",
+          "template": "flick",
+          "slot": "score",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "score",
+            "flick"
+          ],
+          "url": "/library/flick/score/soft.wav",
+          "seconds": 0.55,
+          "bytes": 8844
+        },
+        {
+          "id": "flick/score/bubble",
+          "template": "flick",
+          "slot": "score",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "score",
+            "flick"
+          ],
+          "url": "/library/flick/score/bubble.wav",
+          "seconds": 0.55,
+          "bytes": 8844
+        },
+        {
+          "id": "flick/score/buzz",
+          "template": "flick",
+          "slot": "score",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "score",
+            "flick"
+          ],
+          "url": "/library/flick/score/buzz.wav",
+          "seconds": 0.55,
+          "bytes": 8844
+        }
+      ],
+      "launch": [
+        {
+          "id": "flick/launch/chip",
+          "template": "flick",
+          "slot": "launch",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "launch",
+            "flick"
+          ],
+          "url": "/library/flick/launch/chip.wav",
+          "seconds": 0.22,
+          "bytes": 3564
+        },
+        {
+          "id": "flick/launch/soft",
+          "template": "flick",
+          "slot": "launch",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "launch",
+            "flick"
+          ],
+          "url": "/library/flick/launch/soft.wav",
+          "seconds": 0.22,
+          "bytes": 3564
+        },
+        {
+          "id": "flick/launch/bubble",
+          "template": "flick",
+          "slot": "launch",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "launch",
+            "flick"
+          ],
+          "url": "/library/flick/launch/bubble.wav",
+          "seconds": 0.22,
+          "bytes": 3564
+        },
+        {
+          "id": "flick/launch/buzz",
+          "template": "flick",
+          "slot": "launch",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "launch",
+            "flick"
+          ],
+          "url": "/library/flick/launch/buzz.wav",
+          "seconds": 0.22,
+          "bytes": 3564
+        }
+      ],
+      "miss": [
+        {
+          "id": "flick/miss/chip",
+          "template": "flick",
+          "slot": "miss",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "miss",
+            "flick"
+          ],
+          "url": "/library/flick/miss/chip.wav",
+          "seconds": 0.49,
+          "bytes": 7884
+        },
+        {
+          "id": "flick/miss/soft",
+          "template": "flick",
+          "slot": "miss",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "miss",
+            "flick"
+          ],
+          "url": "/library/flick/miss/soft.wav",
+          "seconds": 0.49,
+          "bytes": 7884
+        },
+        {
+          "id": "flick/miss/bubble",
+          "template": "flick",
+          "slot": "miss",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "miss",
+            "flick"
+          ],
+          "url": "/library/flick/miss/bubble.wav",
+          "seconds": 0.49,
+          "bytes": 7884
+        },
+        {
+          "id": "flick/miss/buzz",
+          "template": "flick",
+          "slot": "miss",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "miss",
+            "flick"
+          ],
+          "url": "/library/flick/miss/buzz.wav",
+          "seconds": 0.49,
+          "bytes": 7884
+        }
+      ],
+      "over": [
+        {
+          "id": "flick/over/chip",
+          "template": "flick",
+          "slot": "over",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "over",
+            "flick"
+          ],
+          "url": "/library/flick/over/chip.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "flick/over/soft",
+          "template": "flick",
+          "slot": "over",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "over",
+            "flick"
+          ],
+          "url": "/library/flick/over/soft.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "flick/over/bubble",
+          "template": "flick",
+          "slot": "over",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "over",
+            "flick"
+          ],
+          "url": "/library/flick/over/bubble.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "flick/over/buzz",
+          "template": "flick",
+          "slot": "over",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "over",
+            "flick"
+          ],
+          "url": "/library/flick/over/buzz.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        }
+      ]
+    }
+  }
+}

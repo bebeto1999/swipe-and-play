@@ -46,6 +46,8 @@ const game = (i: number) => {
   return entry;
 };
 const jsonOf = (i: number) => encodeURIComponent(`/catalog/${game(i).id}.json`);
+/** The asset URLs a game names (root-relative: the built-in library since step 19). */
+const assetsOf = (i: number) => Object.values((JSON.parse(readFileSync(path.resolve(__dirname, `../../apps/web/public/catalog/${game(i).id}.json`), 'utf8')) as { assets: Record<string, string> }).assets);
 
 const active = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
 const activeTitle = (page: Page) => active(page).getByRole('heading', { level: 2 });
@@ -125,9 +127,11 @@ test('while the first game runs, the next card is warm: its frame is loaded and 
 
   // The feed prefetched the next game's JSON and assets, and the held frame's own fetch of the
   // JSON was answered from the HTTP cache (Timing-Allow-Origin lets the frame see it: no bytes moved).
-  const prefetched = await page.evaluate((id) => performance.getEntriesByType('resource').filter((e) => e.name.includes(`/catalog/${id}.json`) || e.name.includes(`/catalog/assets/${id}/`)).map((e) => ({ name: e.name.split('/catalog/')[1], initiator: (e as PerformanceResourceTiming).initiatorType })), game(1).id);
+  const prefetched = await page.evaluate((id) => performance.getEntriesByType('resource').filter((e) => e.name.includes(`/catalog/${id}.json`)).map((e) => ({ name: e.name.split('/catalog/')[1], initiator: (e as PerformanceResourceTiming).initiatorType })), game(1).id);
   expect(prefetched.some((e) => e.name === `${game(1).id}.json` && e.initiator === 'fetch'), 'the feed prefetched the next JSON').toBe(true);
-  expect(prefetched.filter((e) => e.name?.startsWith(`assets/${game(1).id}/`)).length, 'and its assets').toBeGreaterThan(0);
+  // Its assets live in the built-in library (step 19): the feed fetched each of them too.
+  const assets = await page.evaluate((urls) => performance.getEntriesByType('resource').filter((e) => (e as PerformanceResourceTiming).initiatorType === 'fetch' && urls.some((u) => e.name.endsWith(u))).map((e) => e.name), assetsOf(1));
+  expect(assets.length, 'and its assets').toBeGreaterThan(0);
   const inFrame = await warm.evaluate((id) => performance.getEntriesByType('resource').filter((e) => e.name.includes(`/catalog/${id}.json`)).map((e) => ({ transferSize: (e as PerformanceResourceTiming).transferSize, encodedBodySize: (e as PerformanceResourceTiming).encodedBodySize })), game(1).id);
   annotate('warm-json-transfer-bytes', inFrame[0]?.transferSize);
   expect(inFrame).toHaveLength(1);

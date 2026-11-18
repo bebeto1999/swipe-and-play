@@ -1,10 +1,12 @@
+import { nest, svgBody } from '@sap/assets';
 import { rng } from '@sap/templates';
 
 /**
- * Stand-in assets for the first-party catalog, generated from a game's palette and seed: SVG
- * pictures for every image slot of the three templates and tiny WAV tones for the sound slots.
- * Pure functions of their inputs (the same game writes the same bytes), legally clean, and gone
- * when the built-in asset library (step 19) replaces them.
+ * The catalog's own pictures: the poster of every game, drawn from its palette and, since step 19,
+ * from the library sprites its slots name (`posterFor(..., sprites)`). The per-game stand-ins
+ * (`svgFor`, `wavFor`) were the catalog's assets before the built-in library (`packages/assets`)
+ * replaced them; they stay exported for the API but the form no longer writes them. Pure functions
+ * of their inputs (the same game writes the same bytes), legally clean.
  */
 export interface Palette {
   /** Scene background and a second tone for gradients. */
@@ -158,18 +160,34 @@ export function svgFor(template: string, slot: string, size: Size, palette: Pale
 /** The poster's box: a phone-shaped still, the card's aspect on a Pixel-class phone. */
 export const POSTER_SIZE: Size = { w: 540, h: 960 };
 
+/** A library sprite (an SVG file) by the slot it fills; a missing slot draws the palette stand-in. */
+export type Sprites = Readonly<Partial<Record<string, string>>>;
+
+function ownSize(file: string): Size {
+  const m = /viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/.exec(file);
+  return { w: Number(m?.[1] ?? 100), h: Number(m?.[2] ?? 100) };
+}
+
 /**
- * The preview poster (step 12): a still of the game's scene drawn from its palette, the picture
- * the card shows from its first paint until the clip or the live preview takes over. Deterministic
- * like the other stand-ins; step 22's recorder replaces it with the clip's first frame. Null for
- * an unknown template (the form fails loudly).
+ * The preview poster (step 12): a still of the game's scene, the picture the card shows from its
+ * first paint until the clip or the live preview takes over. The scene's colours come from the
+ * palette (they match the game's params: the sky of its time of day, its table); since step 19 the
+ * characters, notes, goals, walls and ground are the game's own library sprites (`sprites`, slot to
+ * SVG file, nested as they are), with the palette stand-ins for slots the game leaves empty.
+ * Deterministic; step 22's recorder replaces it with the clip's first frame. Null for an unknown
+ * template (the form fails loudly).
  */
-export function posterFor(template: string, palette: Palette, seed: number, size: Size = POSTER_SIZE): string | null {
+export function posterFor(template: string, palette: Palette, seed: number, size: Size = POSTER_SIZE, sprites: Sprites = {}): string | null {
   const r = rng(seed);
   const { w, h } = size;
   const cx = w / 2;
   const p = palette;
   const gradient = `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.bg}"/><stop offset="1" stop-color="${p.bg2}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/>`;
+  /** The slot's sprite in the box, or the stand-in when the game has none. */
+  const pic = (slot: string, x: number, y: number, bw: number, bh: number, fallback: string, preserve?: string): string => {
+    const file = sprites[slot];
+    return file ? nest(svgBody(file), ownSize(file), x, y, bw, bh, preserve) : fallback;
+  };
   switch (template) {
     case 'tap-timing': {
       const marks: string[] = [];
@@ -177,18 +195,21 @@ export function posterFor(template: string, palette: Palette, seed: number, size
       const zoneY = h * 0.72;
       const notes = [0.12, 0.3, 0.48].map((k) => {
         const y = h * k + (r() - 0.5) * 30;
-        return `<circle cx="${cx}" cy="${f2(y)}" r="46" fill="${p.secondary}"/><circle cx="${cx}" cy="${f2(y)}" r="30" fill="${p.bg}"/><circle cx="${cx}" cy="${f2(y)}" r="16" fill="${p.secondary}"/><circle cx="${cx}" cy="${f2(y)}" r="6" fill="${p.accent}"/>`;
+        const fallback = `<circle cx="${cx}" cy="${f2(y)}" r="46" fill="${p.secondary}"/><circle cx="${cx}" cy="${f2(y)}" r="30" fill="${p.bg}"/><circle cx="${cx}" cy="${f2(y)}" r="16" fill="${p.secondary}"/><circle cx="${cx}" cy="${f2(y)}" r="6" fill="${p.accent}"/>`;
+        return pic('target', cx - 50, y - 50, 100, 100, fallback);
       });
-      return svg(size, [
-        gradient,
-        ...marks,
-        `<rect x="${cx - 4}" y="0" width="8" height="${h}" fill="${p.ink}" opacity="0.18"/>`,
-        `<circle cx="${cx}" cy="${zoneY}" r="92" fill="none" stroke="${p.accent}" stroke-width="10" opacity="0.9"/>`,
-        ...notes,
+      const hero = [
         `<circle cx="${cx}" cy="${zoneY}" r="64" fill="${p.primary}"/>`,
         `<circle cx="${cx}" cy="${zoneY}" r="64" fill="none" stroke="${p.ink}" stroke-width="6" opacity="0.25"/>`,
         `<circle cx="${cx - 22}" cy="${zoneY - 8}" r="9" fill="${p.ink}"/><circle cx="${cx + 22}" cy="${zoneY - 8}" r="9" fill="${p.ink}"/>`,
         `<path d="M ${cx - 24} ${zoneY + 18} Q ${cx} ${zoneY + 44} ${cx + 24} ${zoneY + 18}" fill="none" stroke="${p.ink}" stroke-width="7" stroke-linecap="round"/>`,
+      ].join('');
+      return svg(size, [
+        sprites.backdrop ? pic('backdrop', 0, 0, w, h, '', 'xMidYMid slice') : gradient + marks.join(''),
+        `<rect x="${cx - 4}" y="0" width="8" height="${h}" fill="${p.ink}" opacity="0.18"/>`,
+        `<circle cx="${cx}" cy="${zoneY}" r="92" fill="none" stroke="${p.accent}" stroke-width="10" opacity="0.9"/>`,
+        ...notes,
+        pic('hero', cx - 80, zoneY - 80, 160, 160, hero),
         `<ellipse cx="${cx}" cy="${h * 0.9}" rx="${w * 0.42}" ry="${h * 0.03}" fill="${p.ink}" opacity="0.1"/>`,
       ].join(''));
     }
@@ -199,43 +220,51 @@ export function posterFor(template: string, palette: Palette, seed: number, size
         const x = f2(i * (w / 4) + (r() - 0.5) * 60);
         hills.push(`<ellipse cx="${x}" cy="${groundY}" rx="${f2(120 + r() * 90)}" ry="${f2(60 + r() * 70)}" fill="${p.bg2}" opacity="0.7"/>`);
       }
-      const coins = [0.46, 0.4, 0.37, 0.4, 0.46].map((k, i) => `<circle cx="${f2(w * (0.52 + i * 0.09))}" cy="${f2(h * k)}" r="16" fill="${p.accent}"/>`);
+      const coins = [0.46, 0.4, 0.37, 0.4, 0.46].map((k, i) => {
+        const x = w * (0.52 + i * 0.09);
+        const y = h * k;
+        return pic('coin', x - 20, y - 20, 40, 40, `<circle cx="${f2(x)}" cy="${f2(y)}" r="16" fill="${p.accent}"/>`);
+      });
       const rx = w * 0.3;
+      // The ground strip at the engine's scale: 160 px tall per 720 wide, so one tile spans the poster.
+      const strip = sprites.ground ? pic('ground', 0, groundY, w, (w * 160) / 720, '', 'none') : '';
+      const ground = [`<rect x="0" y="${groundY}" width="${w}" height="${h - groundY}" fill="${p.bg2}"/>`, strip || `<rect x="0" y="${groundY}" width="${w}" height="22" fill="${p.accent}"/><rect x="0" y="${groundY + 22}" width="${w}" height="6" fill="${p.ink}" opacity="0.25"/>`];
+      const crate = `<rect x="${f2(w * 0.68)}" y="${groundY - 88}" width="88" height="88" rx="12" fill="${p.secondary}"/><line x1="${f2(w * 0.68 + 14)}" y1="${groundY - 74}" x2="${f2(w * 0.68 + 74)}" y2="${groundY - 14}" stroke="${p.ink}" stroke-width="6" opacity="0.4"/>`;
+      const runner = [
+        `<rect x="${rx - 36}" y="${groundY - 136}" width="72" height="84" rx="18" fill="${p.primary}"/>`,
+        `<circle cx="${rx + 14}" cy="${groundY - 104}" r="7" fill="${p.ink}"/>`,
+        `<rect x="${rx - 30}" y="${groundY - 54}" width="20" height="34" rx="8" fill="${p.ink}"/><rect x="${rx + 10}" y="${groundY - 58}" width="20" height="38" rx="8" fill="${p.ink}"/>`,
+      ].join('');
       return svg(size, [
         gradient,
         `<circle cx="${f2(w * 0.78)}" cy="${f2(h * 0.16)}" r="58" fill="${p.accent}" opacity="0.85"/>`,
         ...hills,
-        `<rect x="0" y="${groundY}" width="${w}" height="${h - groundY}" fill="${p.bg2}"/>`,
-        `<rect x="0" y="${groundY}" width="${w}" height="22" fill="${p.accent}"/>`,
-        `<rect x="0" y="${groundY + 22}" width="${w}" height="6" fill="${p.ink}" opacity="0.25"/>`,
+        ...ground,
         ...coins,
-        `<rect x="${f2(w * 0.68)}" y="${groundY - 88}" width="88" height="88" rx="12" fill="${p.secondary}"/>`,
-        `<line x1="${f2(w * 0.68 + 14)}" y1="${groundY - 74}" x2="${f2(w * 0.68 + 74)}" y2="${groundY - 14}" stroke="${p.ink}" stroke-width="6" opacity="0.4"/>`,
-        `<rect x="${rx - 36}" y="${groundY - 136}" width="72" height="84" rx="18" fill="${p.primary}"/>`,
-        `<circle cx="${rx + 14}" cy="${groundY - 104}" r="7" fill="${p.ink}"/>`,
-        `<rect x="${rx - 30}" y="${groundY - 54}" width="20" height="34" rx="8" fill="${p.ink}"/><rect x="${rx + 10}" y="${groundY - 58}" width="20" height="38" rx="8" fill="${p.ink}"/>`,
+        pic('obstacle', w * 0.68 - 6, groundY - 100, 100, 100, crate),
         `<ellipse cx="${rx}" cy="${groundY + 10}" rx="52" ry="8" fill="${p.ink}" opacity="0.2"/>`,
+        pic('runner', rx - 80, groundY - 150, 160, 160, runner),
       ].join(''));
     }
     case 'flick': {
       const walls: string[] = [];
       for (let i = 0; i < 3; i += 1) {
-        const x = f2(w * (0.2 + i * 0.3) + (r() - 0.5) * 40);
-        const y = f2(h * (0.34 + r() * 0.2));
-        walls.push(`<rect x="${x - 20}" y="${y}" width="40" height="${f2(120 + r() * 80)}" rx="8" fill="${p.secondary}"/>`);
+        const x = w * (0.2 + i * 0.3) + (r() - 0.5) * 40;
+        const y = h * (0.34 + r() * 0.2);
+        const wh = 120 + r() * 80;
+        walls.push(pic('wall', x - 20, y, 40, wh, `<rect x="${f2(x) - 20}" y="${f2(y)}" width="40" height="${f2(wh)}" rx="8" fill="${p.secondary}"/>`, 'none'));
       }
       const puckY = h * 0.82;
       const goalY = h * 0.16;
+      const goal = `<rect x="${cx - 10}" y="${goalY - 70}" width="20" height="60" rx="6" fill="${p.secondary}"/><ellipse cx="${cx}" cy="${goalY}" rx="78" ry="26" fill="none" stroke="${p.accent}" stroke-width="12"/>`;
+      const puck = `<circle cx="${cx}" cy="${puckY}" r="48" fill="${p.primary}"/><circle cx="${cx}" cy="${puckY}" r="22" fill="${p.ink}" opacity="0.35"/><circle cx="${cx - 16}" cy="${puckY - 18}" r="9" fill="#fff" opacity="0.6"/>`;
       return svg(size, [
         gradient,
         `<rect x="18" y="18" width="${w - 36}" height="${h - 36}" rx="28" fill="none" stroke="${p.bg2}" stroke-width="18"/>`,
-        `<rect x="${cx - 10}" y="${goalY - 70}" width="20" height="60" rx="6" fill="${p.secondary}"/>`,
-        `<ellipse cx="${cx}" cy="${goalY}" rx="78" ry="26" fill="none" stroke="${p.accent}" stroke-width="12"/>`,
+        pic('goal', cx - 100, goalY - 100, 200, 200, goal),
         ...walls,
         `<line x1="${cx}" y1="${puckY - 60}" x2="${cx}" y2="${goalY + 60}" stroke="${p.ink}" stroke-width="6" stroke-dasharray="14 18" opacity="0.4" stroke-linecap="round"/>`,
-        `<circle cx="${cx}" cy="${puckY}" r="48" fill="${p.primary}"/>`,
-        `<circle cx="${cx}" cy="${puckY}" r="22" fill="${p.ink}" opacity="0.35"/>`,
-        `<circle cx="${cx - 16}" cy="${puckY - 18}" r="9" fill="#fff" opacity="0.6"/>`,
+        pic('puck', cx - 52, puckY - 52, 104, 104, puck),
       ].join(''));
     }
     default:
@@ -259,6 +288,13 @@ export function wavFor(slot: string, seed: number): Uint8Array | null {
       return wav(0.08, (t) => Math.sin(2 * Math.PI * 240 * t) * Math.exp(-t * 50));
     case 'score':
       return wav(0.3, (t) => (Math.sin(2 * Math.PI * 660 * t) + Math.sin(2 * Math.PI * (t < 0.15 ? 660 : 990) * t)) * 0.5 * Math.exp(-t * 8));
+    // The 1.1.0 slots (step 19), for completeness: the catalog takes the library's versions.
+    case 'pickup':
+      return wav(0.12, (t) => Math.sin(2 * Math.PI * (t < 0.05 ? 1320 : 1980) * t) * Math.exp(-t * 20));
+    case 'launch':
+      return wav(0.16, (t) => ((r() * 2 - 1) * 0.4 + Math.sin(2 * Math.PI * (200 + 2000 * t) * t) * 0.6) * Math.exp(-t * 12));
+    case 'over':
+      return wav(0.5, (t) => Math.sign(Math.sin(2 * Math.PI * (t < 0.15 ? 392 : t < 0.3 ? 330 : 262) * t)) * 0.4 * Math.exp(-t * 4));
     default:
       return null;
   }

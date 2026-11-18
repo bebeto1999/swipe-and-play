@@ -9,21 +9,33 @@ import { describeIssues } from '@sap/templates';
 // the game's pacing; the input-rule e2e reads it) and counts the loop's frames in
 // `window.__sapTicks` (a held frame in the feed must stay at 0). The host origins come from
 // VITE_HOST_ORIGINS (comma-separated) in production; the dev feed origin and this page's own origin
-// are always allowed.
+// are always allowed. Sound (step 19) starts with the first play start, never in preview; `?sound=off`
+// starts it muted (`player.setMuted` is the hook a mute toggle will use). With `?debug=1` the page
+// exposes `window.__sapSound`: every sound request (slot, heard or not), the bank's state, the audio
+// context's state and how many files are decoded.
 
 declare global {
   interface Window {
     __sapInputs?: GameInput[];
     __sapTicks?: number;
+    __sapSound?: SoundDebug;
   }
 }
 
 type PageState = 'loading' | 'error' | PlayerState;
 
+interface SoundDebug {
+  log: Array<{ slot: string; played: boolean }>;
+  state(): string;
+  context(): string | null;
+  ready(): number;
+}
+
 const query = new URLSearchParams(location.search);
 const gameUrl = query.get('game');
 const autoMode = query.get('mode');
 const debug = query.get('debug') === '1';
+const muted = query.get('sound') === 'off';
 if (debug) {
   window.__sapInputs = [];
   window.__sapTicks = 0;
@@ -71,6 +83,8 @@ async function boot(): Promise<void> {
     manifest,
     template,
     send: (message) => bridge.send(message),
+    muted,
+    audio: debug ? { onPlay: (slot, played) => window.__sapSound?.log.push({ slot, played }) } : undefined,
     onInput: debug ? (event) => window.__sapInputs?.push(event) : undefined,
     onFrame: debug
       ? () => {
@@ -78,6 +92,7 @@ async function boot(): Promise<void> {
         }
       : undefined,
   });
+  if (debug) window.__sapSound = { log: [], state: () => player.sound.state, context: () => player.sound.contextState, ready: () => player.sound.ready };
   player.onChange((state) => setState(state));
   setState(player.state);
   document.title = `${game.title} · Swipe And Play`;

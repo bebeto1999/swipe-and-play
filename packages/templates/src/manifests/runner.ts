@@ -4,7 +4,8 @@ import type { TemplateManifest } from '../manifest';
 export const runner: TemplateManifest = {
   id: 'runner',
   name: 'Runner',
-  version: '1.0.0',
+  // 1.1.0 (step 19): the optional `pickup` (a coin) and `over` (the game-over sting) sounds.
+  version: '1.1.0',
   description: 'Your character runs; tap to jump over obstacles, hold for a longer jump, grab coins.',
   inputs: ['tap', 'hold'],
   assetSlots: [
@@ -14,6 +15,8 @@ export const runner: TemplateManifest = {
     { id: 'ground', kind: 'image', label: 'Ground strip', size: { w: 720, h: 160 }, optional: true },
     { id: 'jump', kind: 'sound', label: 'Jump sound' },
     { id: 'crash', kind: 'sound', label: 'Crash sound' },
+    { id: 'pickup', kind: 'sound', label: 'Coin sound', optional: true },
+    { id: 'over', kind: 'sound', label: 'Game-over sting', optional: true },
   ],
   textSlots: [
     { id: 'title', label: 'Title on the start card', max: 24 },

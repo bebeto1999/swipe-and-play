@@ -52,6 +52,8 @@ describe('GameHost: the sandboxed frame', () => {
     expect(ENGINE_SANDBOX.split(' ').sort()).toEqual(['allow-same-origin', 'allow-scripts']);
     expect(iframe.getAttribute('allow')).toBe(ENGINE_ALLOW);
     expect(ENGINE_ALLOW).not.toMatch(/camera|microphone|payment|fullscreen|geolocation/);
+    // Step 19: the Play tap is on the feed, so the feed delegates its permission to start the game's sound.
+    expect(ENGINE_ALLOW.split('; ')).toEqual(['accelerometer', 'gyroscope', 'autoplay']);
     expect(iframe.getAttribute('referrerpolicy')).toBe('no-referrer');
     expect(iframe.getAttribute('loading')).toBe('eager');
     expect(iframe.getAttribute('tabindex')).toBe('-1');

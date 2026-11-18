@@ -1,13 +1,16 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
-import { describeIssues, getManifest, validateGame, type Game, type GamePreview } from '@sap/templates';
-import { posterFor, svgFor, wavFor } from './assets';
+import { builtLibrary, imageFor } from '@sap/assets';
+import { describeIssues, findLibraryEntry, getManifest, validateGame, type Game, type GamePreview, type Library } from '@sap/templates';
+import { posterFor } from './assets';
 import type { GameDefinition } from './definitions';
 
 /**
  * The catalog form's engine. `buildCatalog` is pure: definitions in, a list of files out (game
- * JSON validated by `validateGame`, an `index.json`, and the stand-in assets), the same bytes for
- * the same definitions. `writeCatalog` puts them on disk and removes what the definitions no
+ * JSON validated by `validateGame`, an `index.json`, and each game's poster), the same bytes for
+ * the same definitions. A game's assets are entries of the built-in library (step 19): its slots
+ * name `/library/<template>/<slot>/<look>.svg|wav` URLs by the definition's looks, and the library
+ * itself is written by `@sap/assets` (the CLI writes it first). `writeCatalog` puts them on disk and removes what the definitions no
  * longer name, so a rerun converges; `checkCatalog` says how the disk differs from the build.
  *
  * Recorded files (step 12): a preview clip is made by `npm run catalog:clips` (Playwright records
@@ -77,26 +80,34 @@ export class CatalogFormError extends Error {
 /** Where a game's poster and clip live, under its own asset folder. */
 export const POSTER_FILE = 'poster.svg';
 
-export function buildGame(def: GameDefinition): { game: Game; files: CatalogFile[]; recorded: string[] } {
+/** The look a definition gives one slot: its own override, else the game's picture or sound look. */
+export function lookFor(def: GameDefinition, slot: { id: string; kind: 'image' | 'sound' }): string {
+  return def.looks?.[slot.id] ?? (slot.kind === 'image' ? def.look : def.sound);
+}
+
+export function buildGame(def: GameDefinition, library: Library = builtLibrary().library): { game: Game; files: CatalogFile[]; recorded: string[] } {
   const manifest = getManifest(def.template);
   if (!manifest) throw new CatalogFormError(`unknown template "${def.template}"`, def.id);
   const skip = new Set(def.skipSlots ?? []);
   const files: CatalogFile[] = [];
   const recorded: string[] = [];
   const assets: Record<string, string> = {};
+  const sprites: Record<string, string> = {};
+  for (const key of Object.keys(def.looks ?? {})) {
+    if (!manifest.assetSlots.some((s) => s.id === key)) throw new CatalogFormError(`looks names "${key}", not an asset slot of "${def.template}"`, def.id);
+  }
   for (const slot of manifest.assetSlots) {
     if (skip.has(slot.id)) continue;
-    const ext = slot.kind === 'image' ? 'svg' : 'wav';
-    const path = posix.join('assets', def.id, `${slot.id}.${ext}`);
-    const seed = seedOf(`${def.id}/${slot.id}`);
-    const content = slot.kind === 'image' ? svgFor(def.template, slot.id, slot.size ?? { w: 128, h: 128 }, def.palette, seed) : wavFor(slot.id, seed);
-    if (content === null) throw new CatalogFormError(`no stand-in generator for ${slot.kind} slot "${slot.id}"`, def.id);
-    files.push({ path, content });
-    assets[slot.id] = posix.join(CATALOG_URL_BASE, path);
+    const look = lookFor(def, slot);
+    const entry = findLibraryEntry(library, def.template, slot.id, look);
+    if (!entry || entry.kind !== slot.kind) throw new CatalogFormError(`the library has no "${look}" ${slot.kind} for slot "${slot.id}"`, def.id);
+    assets[slot.id] = entry.url;
+    const picture = slot.kind === 'image' ? imageFor(def.template, slot.id, look) : null;
+    if (picture) sprites[slot.id] = picture;
   }
   // The preview: a poster for every game, a recorded clip for the ones that ask for one.
   const posterPath = posix.join('assets', def.id, POSTER_FILE);
-  const poster = posterFor(def.template, def.palette, seedOf(`${def.id}/poster`));
+  const poster = posterFor(def.template, def.palette, seedOf(`${def.id}/poster`), undefined, sprites);
   if (poster === null) throw new CatalogFormError(`no poster generator for template "${def.template}"`, def.id);
   files.push({ path: posterPath, content: poster });
   const preview: GamePreview = { poster: posix.join(CATALOG_URL_BASE, posterPath) };

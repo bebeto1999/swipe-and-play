@@ -1,7 +1,7 @@
 {
   "id": "backyard-hoops",
   "template": "flick",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Backyard Hoops",
   "creator": "Studio SAP",
   "source": "engine",
@@ -12,11 +12,14 @@
   ],
   "length": "short",
   "assets": {
-    "puck": "/catalog/assets/backyard-hoops/puck.svg",
-    "goal": "/catalog/assets/backyard-hoops/goal.svg",
-    "wall": "/catalog/assets/backyard-hoops/wall.svg",
-    "bounce": "/catalog/assets/backyard-hoops/bounce.wav",
-    "score": "/catalog/assets/backyard-hoops/score.wav"
+    "puck": "/library/flick/puck/desert.svg",
+    "goal": "/library/flick/goal/jungle.svg",
+    "wall": "/library/flick/wall/jungle.svg",
+    "bounce": "/library/flick/bounce/soft.wav",
+    "score": "/library/flick/score/soft.wav",
+    "launch": "/library/flick/launch/soft.wav",
+    "miss": "/library/flick/miss/soft.wav",
+    "over": "/library/flick/over/soft.wav"
   },
   "params": {
     "friction": 0.05,

@@ -6,3 +6,4 @@ export * from './validation';
 export * from './game';
 export * from './random';
 export * from './manifests/index';
+export * from './library';

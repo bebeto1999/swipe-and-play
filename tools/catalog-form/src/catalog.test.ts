@@ -1,13 +1,15 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MANIFESTS, describeIssues, getManifest, validateGame, type Game } from '@sap/templates';
+import { MANIFESTS, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateGame, type Game, type Library } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
 import { DEFINITIONS } from './definitions';
 import { INDEX_FILE, buildCatalog, checkCatalog, type CatalogIndex } from './form';
 
 // The catalog as committed under apps/web/public/catalog: what the feed and the player serve.
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'web', 'public', 'catalog');
+// The built-in asset library (step 19) beside it: the games' assets live there.
+const LIBRARY = join(DIR, '..', 'library');
 
 const gameFiles = () => readdirSync(DIR).filter((f) => f.endsWith('.json') && f !== INDEX_FILE);
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
@@ -43,11 +45,30 @@ describe('the catalog on disk', () => {
     }
   });
 
-  it('has a file on disk for every asset URL a game names, and for its poster and clip', () => {
+  it('points every game asset into the built-in library, at an entry of its own template and slot whose file is on disk (step 19)', () => {
+    const library = readJson<Library>(join(LIBRARY, 'library.json'));
+    const byUrl = new Map(libraryEntries(library).map((e) => [e.url, e]));
+    for (const file of gameFiles()) {
+      const game = readJson<Game>(join(DIR, file));
+      expect(Object.keys(game.assets).length, file).toBeGreaterThan(0);
+      for (const [slot, url] of Object.entries(game.assets)) {
+        expect(isLibraryUrl(url), `${file} ${slot} -> ${url}`).toBe(true);
+        const entry = byUrl.get(url);
+        expect(entry, `${file} ${slot}: ${url} is listed in library.json`).toMatchObject({ template: game.template, slot });
+        const path = join(LIBRARY, url.slice('/library/'.length));
+        expect(existsSync(path), `${file} ${slot} -> ${url}`).toBe(true);
+        expect(statSync(path).size).toBe(entry?.bytes);
+      }
+      // No stand-ins left under the catalog: a game's folder holds its poster and, for some, a clip.
+      for (const name of readdirSync(join(DIR, 'assets', game.id))) expect(['poster.svg', 'preview.webm'], `${game.id}/${name}`).toContain(name);
+    }
+  });
+
+  it('has a file on disk for its poster and clip', () => {
     let clips = 0;
     for (const file of gameFiles()) {
       const game = readJson<Game>(join(DIR, file));
-      const urls = Object.entries(game.assets);
+      const urls: Array<[string, string]> = [];
       expect(game.preview?.poster, `${file} has a poster`).toBeDefined();
       if (game.preview?.poster) urls.push(['preview.poster', game.preview.poster]);
       if (game.preview?.clip) {

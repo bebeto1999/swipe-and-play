@@ -1,7 +1,7 @@
 {
   "id": "neon-metronome",
   "template": "tap-timing",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Neon Metronome",
   "creator": "Studio SAP",
   "source": "engine",
@@ -12,11 +12,12 @@
   ],
   "length": "short",
   "assets": {
-    "hero": "/catalog/assets/neon-metronome/hero.svg",
-    "target": "/catalog/assets/neon-metronome/target.svg",
-    "backdrop": "/catalog/assets/neon-metronome/backdrop.svg",
-    "hit": "/catalog/assets/neon-metronome/hit.wav",
-    "miss": "/catalog/assets/neon-metronome/miss.wav"
+    "hero": "/library/tap-timing/hero/neon.svg",
+    "target": "/library/tap-timing/target/neon.svg",
+    "backdrop": "/library/tap-timing/backdrop/neon.svg",
+    "hit": "/library/tap-timing/hit/chip.wav",
+    "miss": "/library/tap-timing/miss/chip.wav",
+    "over": "/library/tap-timing/over/chip.wav"
   },
   "params": {
     "bpm": 100,

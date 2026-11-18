@@ -26,6 +26,8 @@ import {
  * `hills`: the ground steps up and down with crates on top, `gaps`: holes you must clear),
  * speed ramps up inside each level and again with the level's own speed. Coins sit in arcs over
  * the hazards. A crash or a fall ends the run; clearing the last level is a finish.
+ * Sounds (step 19): `jump` on take-off, `pickup` for coins, `crash` on a crash or a fall; the Player
+ * adds the `over` sting.
  */
 const RUNNER_X = 0.22;
 const GROUND_Y = 0.74;
@@ -236,6 +238,7 @@ export const runner: Template = {
         grounded = false;
         coyote = 0;
         buffered = 0;
+        ctx.sound?.play('jump');
       } else buffered = 0.12;
     };
 
@@ -309,6 +312,7 @@ export const runner: Template = {
 
       if (gy === null && py > baseY() + 50) {
         ending = 'fall';
+        ctx.sound?.play('crash');
         return;
       }
       const left = wx - RUNNER_W / 2 + 4;
@@ -318,6 +322,7 @@ export const runner: Template = {
         if (o.x + o.w < left || o.x > right) continue;
         if (py > o.base - o.h + 4 && top < o.base) {
           ending = 'crash';
+          ctx.sound?.play('crash');
           return;
         }
       }
@@ -330,6 +335,7 @@ export const runner: Template = {
           coinTaken = true;
         }
       }
+      if (coinTaken) ctx.sound?.play('pickup');
       const next = Math.floor(dist / 40) + coinPoints;
       if (next !== score) {
         score = next;
@@ -368,12 +374,15 @@ export const runner: Template = {
         }
         ctx.g.stroke();
         if (img && img.width > 0 && img.height > 0) {
+          // The strip is tiled at its own aspect: `tile` px tall, as wide as that makes it (a 720x160
+          // library strip repeats every 720 px), sliced into the ground's 16 px columns.
           const tile = 160;
+          const tileW = (tile * img.width) / img.height;
           for (let i = 0; i < path.length - 1; i += 1) {
             const a = path[i];
             if (!a) continue;
-            const sx = (((dist + a[0]) % tile) / tile) * img.width;
-            const sw = (step / tile) * img.width;
+            const sx = ((((dist + a[0]) % tileW) + tileW) % tileW / tileW) * img.width;
+            const sw = (step / tileW) * img.width;
             ctx.g.drawImage(img, sx, 0, Math.min(sw, img.width - sx), img.height, a[0], a[1], step + 1, tile);
           }
         }

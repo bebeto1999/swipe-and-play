@@ -1,10 +1,11 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MANIFESTS, getManifest, validateGame } from '@sap/templates';
+import { builtLibrary, imageFor, svgBody } from '@sap/assets';
+import { MANIFESTS, findLibraryEntry, getManifest, isLibraryUrl, validateGame } from '@sap/templates';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CLIP_FILE, DEFINITIONS, type GameDefinition } from './definitions';
-import { CatalogFormError, POSTER_FILE, buildCatalog, buildGame, checkCatalog, missingRecorded, seedOf, strayFiles, writeCatalog } from './form';
+import { CatalogFormError, POSTER_FILE, buildCatalog, buildGame, checkCatalog, lookFor, missingRecorded, seedOf, strayFiles, writeCatalog } from './form';
 
 const first = (): GameDefinition => structuredClone(DEFINITIONS[0]!);
 const bytes = (content: string | Uint8Array) => (typeof content === 'string' ? Buffer.from(content) : Buffer.from(content));
@@ -21,8 +22,9 @@ describe('buildCatalog', () => {
     expect(new Set(built.games.map((g) => g.title)).size).toBe(built.games.length);
   });
 
-  it('writes games that validate against their manifest, with every asset URL backed by a file', () => {
+  it('writes games that validate against their manifest, every asset an entry of the built-in library (step 19)', () => {
     const paths = new Set(built.files.map((f) => f.path));
+    const { library } = builtLibrary();
     for (const game of built.games) {
       const manifest = getManifest(game.template);
       expect(manifest).toBeDefined();
@@ -30,10 +32,14 @@ describe('buildCatalog', () => {
       expect(checked.ok, game.id).toBe(true);
       expect(game.source).toBe('engine');
       expect(game.tags.length).toBeGreaterThan(0);
+      const def = DEFINITIONS.find((d) => d.id === game.id)!;
       for (const [slot, url] of Object.entries(game.assets)) {
-        expect(url.startsWith('/catalog/assets/'), `${game.id}.${slot}`).toBe(true);
-        expect(paths.has(url.slice('/catalog/'.length)), `${game.id}.${slot} -> ${url}`).toBe(true);
+        expect(isLibraryUrl(url), `${game.id}.${slot} -> ${url}`).toBe(true);
+        const kind = manifest!.assetSlots.find((s) => s.id === slot)!.kind;
+        expect(findLibraryEntry(library, game.template, slot, lookFor(def, { id: slot, kind }))?.url, `${game.id}.${slot}`).toBe(url);
       }
+      // The catalog writes only the game's own files now: its JSON and poster (the clip is recorded).
+      expect(built.files.filter((f) => f.path.startsWith(`assets/${game.id}/`)).map((f) => f.path)).toEqual([`assets/${game.id}/${POSTER_FILE}`]);
       expect(paths.has(`${game.id}.json`)).toBe(true);
     }
   });
@@ -52,6 +58,41 @@ describe('buildCatalog', () => {
         const used = new Set(defs.map((d) => d.params[choice.id]));
         expect(used.size, `${manifest.id} uses more than one ${choice.id}`).toBeGreaterThanOrEqual(2);
       }
+    }
+  });
+
+  it('gives the games of one template visibly different library looks (step 19): a main sprite and a picture set each their own', () => {
+    for (const manifest of MANIFESTS) {
+      const games = built.games.filter((g) => g.template === manifest.id);
+      const main = manifest.assetSlots.find((s) => s.kind === 'image')!.id;
+      expect(new Set(games.map((g) => g.assets[main])).size, `${manifest.id}: every game its own ${main}`).toBe(games.length);
+      const pictures = (g: (typeof games)[number]) => manifest.assetSlots.filter((s) => s.kind === 'image').map((s) => g.assets[s.id] ?? '-').join(' ');
+      expect(new Set(games.map(pictures)).size, `${manifest.id}: every game its own picture set`).toBe(games.length);
+      const sounds = new Set(DEFINITIONS.filter((d) => d.template === manifest.id).map((d) => d.sound));
+      expect(sounds.size, `${manifest.id}: more than one sound look`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('mixes looks per slot and refuses a look or a slot the library does not have', () => {
+    const mixed = buildGame(DEFINITIONS.find((d) => d.looks)!);
+    expect(mixed.game.assets.puck).toBe('/library/flick/puck/desert.svg');
+    expect(mixed.game.assets.goal).toBe('/library/flick/goal/jungle.svg');
+    const wrong = first();
+    wrong.looks = { hero: 'chip' };
+    expect(() => buildGame(wrong)).toThrow(/no "chip" image for slot "hero"/);
+    const stray = first();
+    stray.looks = { sidekick: 'neon' };
+    expect(() => buildGame(stray)).toThrow(/looks names "sidekick"/);
+  });
+
+  it('draws each poster with the library sprites of the game nested in it (step 19)', () => {
+    for (const game of built.games) {
+      const poster = String(built.files.find((f) => f.path === `assets/${game.id}/${POSTER_FILE}`)?.content);
+      const def = DEFINITIONS.find((d) => d.id === game.id)!;
+      const main = getManifest(game.template)!.assetSlots.find((s) => s.kind === 'image')!.id;
+      expect(poster, game.id).toContain('<svg x=');
+      expect(poster, `${game.id} shows its ${main}`).toContain(svgBody(imageFor(game.template, main, lookFor(def, { id: main, kind: 'image' }))!));
+      expect(poster).not.toMatch(/<text|href=/);
     }
   });
 

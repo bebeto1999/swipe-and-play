@@ -21,10 +21,14 @@ export const ABOUT_HREF = `/?${WELCOME_PARAM}=1`;
 export const EVENTS_PARAM = 'events';
 /** `/?results=1`: the swipe-versus-grid results of this device (step 18; every build: the owner reads it on testers' phones). */
 export const RESULTS_PARAM = 'results';
+/** `/?library=1`: the gallery of the built-in asset library (dev builds only, step 19). */
+export const LIBRARY_PARAM = 'library';
 
 // The events page exists in dev builds only: in production `import.meta.env.DEV` is false, the branch
 // is dropped and the page's module (and its stylesheet) never reach the bundle.
 const EventsPage = import.meta.env.DEV ? lazy(() => import('./events/EventsPage').then((module) => ({ default: module.EventsPage }))) : null;
+// The library gallery likewise: dev builds only, dropped from production with its stylesheet.
+const LibraryPage = import.meta.env.DEV ? lazy(() => import('./library/LibraryPage').then((module) => ({ default: module.LibraryPage }))) : null;
 // The results page is its own chunk (and stylesheet), loaded only on `/?results=1`.
 const ResultsPage = lazy(() => import('./abtest/ResultsPage').then((module) => ({ default: module.ResultsPage })));
 
@@ -49,17 +53,19 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // test (step 18, `abtest/variant.ts`): each guest's home after the welcome is the feed (`swipe`) or
 // the grid (`grid`, `grid/Grid.tsx`, the same order), decided once per app open (the seeded split of
 // the guest id, or a sticky `?variant=` override) and logged as `variant` right after `app-open`;
-// `/?results=1` (every build) shows this device's numbers per arm.
+// `/?results=1` (every build) shows this device's numbers per arm. `/?library=1` (dev builds only,
+// step 19) is the gallery of the built-in asset library.
 export function App({ events: eventsProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   const { offlineReady } = useRegisterSW();
   const search = window.location.search;
   const query = new URLSearchParams(search);
   const eventsPage = EventsPage !== null && query.get(EVENTS_PARAM) === '1';
-  const resultsPage = !eventsPage && query.get(RESULTS_PARAM) === '1';
-  const hostDemo = !eventsPage && !resultsPage && query.has('host');
+  const libraryPage = !eventsPage && LibraryPage !== null && query.get(LIBRARY_PARAM) === '1';
+  const resultsPage = !eventsPage && !libraryPage && query.get(RESULTS_PARAM) === '1';
+  const hostDemo = !eventsPage && !libraryPage && !resultsPage && query.has('host');
   // The tool routes: no welcome, no home, no app open.
-  const devRoute = hostDemo || eventsPage || resultsPage;
+  const devRoute = hostDemo || eventsPage || libraryPage || resultsPage;
   const debug = query.get('debug') === '1';
   const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search));
   const [signIn, setSignIn] = useState(false);
@@ -152,6 +158,12 @@ export function App({ events: eventsProp }: AppProps = {}) {
     stage = (
       <Suspense fallback={<p className="feed__note">Opening the events</p>}>
         <EventsPage events={events} />
+      </Suspense>
+    );
+  } else if (libraryPage && LibraryPage) {
+    stage = (
+      <Suspense fallback={<p className="feed__note">Opening the library</p>}>
+        <LibraryPage />
       </Suspense>
     );
   } else if (resultsPage) {

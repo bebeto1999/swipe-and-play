@@ -14,6 +14,9 @@
       "path": "packages/templates"
     },
     {
+      "path": "packages/assets"
+    },
+    {
       "path": "packages/engine"
     },
     {

@@ -13,6 +13,8 @@ export interface Harness {
   scores: number[];
   overs: number[];
   events: Array<{ name: string; data: unknown }>;
+  /** Sound slots the template asked to play (step 19), in order; nothing once the run ended. */
+  sounds: string[];
   /** Seconds of game time since the last start. */
   t: number;
   start(mode: 'play' | 'preview'): void;
@@ -32,6 +34,8 @@ export interface HarnessOptions {
   size?: { w: number; h: number };
   /** Images to hand out per slot; a missing slot resolves null (the stand-in path). */
   images?: Record<string, HTMLImageElement>;
+  /** Collects every canvas method call (name and arguments) the template makes, to check what it draws. */
+  calls?: Array<{ name: string; args: unknown[] }>;
 }
 
 export function harness(template: Template, options: HarnessOptions = {}): Harness {
@@ -43,11 +47,26 @@ export function harness(template: Template, options: HarnessOptions = {}): Harne
   const game = checked.value;
   const size = options.size ?? { w: 360, h: 640 };
   const canvas = document.createElement('canvas');
-  const g = canvas.getContext('2d');
-  if (!g) throw new Error('no 2D context');
+  const raw = canvas.getContext('2d');
+  if (!raw) throw new Error('no 2D context');
+  const calls = options.calls;
+  const g: CanvasRenderingContext2D = calls
+    ? new Proxy(raw, {
+        get(target, key) {
+          const value = Reflect.get(target, key) as unknown;
+          if (typeof value !== 'function') return value;
+          return (...args: unknown[]) => {
+            calls.push({ name: String(key), args });
+            return (value as (...a: unknown[]) => unknown).apply(target, args);
+          };
+        },
+        set: (target, key, value) => Reflect.set(target, key, value),
+      })
+    : raw;
   const scores: number[] = [];
   const overs: number[] = [];
   const events: Array<{ name: string; data: unknown }> = [];
+  const sounds: string[] = [];
   let mode: 'play' | 'preview' = 'play';
   let ended = false;
   let t = 0;
@@ -83,6 +102,11 @@ export function harness(template: Template, options: HarnessOptions = {}): Harne
       event: (name, data) => events.push({ name, data }),
     },
     assets: { image: (slot) => Promise.resolve(options.images?.[slot] ?? null) },
+    sound: {
+      play: (slot) => {
+        if (!ended) sounds.push(slot);
+      },
+    },
   };
   const made = template.create(ctx);
   instance = made;
@@ -98,6 +122,7 @@ export function harness(template: Template, options: HarnessOptions = {}): Harne
     scores,
     overs,
     events,
+    sounds,
     get t() {
       return t;
     },

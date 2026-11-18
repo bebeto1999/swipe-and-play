@@ -1,7 +1,7 @@
 {
   "id": "rope-drop",
   "template": "flick",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Rope Drop",
   "creator": "Orbit Arcade",
   "source": "engine",
@@ -12,11 +12,14 @@
   ],
   "length": "short",
   "assets": {
-    "puck": "/catalog/assets/rope-drop/puck.svg",
-    "goal": "/catalog/assets/rope-drop/goal.svg",
-    "wall": "/catalog/assets/rope-drop/wall.svg",
-    "bounce": "/catalog/assets/rope-drop/bounce.wav",
-    "score": "/catalog/assets/rope-drop/score.wav"
+    "puck": "/library/flick/puck/night-city.svg",
+    "goal": "/library/flick/goal/night-city.svg",
+    "wall": "/library/flick/wall/night-city.svg",
+    "bounce": "/library/flick/bounce/chip.wav",
+    "score": "/library/flick/score/chip.wav",
+    "launch": "/library/flick/launch/chip.wav",
+    "miss": "/library/flick/miss/chip.wav",
+    "over": "/library/flick/over/chip.wav"
   },
   "params": {
     "friction": 0.05,

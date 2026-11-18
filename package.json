@@ -24,6 +24,8 @@
     "catalog": "npm run write -w @sap/catalog-form",
     "catalog:check": "npm run check -w @sap/catalog-form",
     "catalog:clips": "node scripts/record-clips.mjs",
+    "library": "npm run write -w @sap/assets",
+    "library:check": "npm run check -w @sap/assets",
     "lint:design": "node scripts/lint-design.mjs"
   },
   "devDependencies": {

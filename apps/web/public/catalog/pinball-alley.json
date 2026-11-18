@@ -1,7 +1,7 @@
 {
   "id": "pinball-alley",
   "template": "flick",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Pinball Alley",
   "creator": "Ada",
   "source": "engine",
@@ -12,11 +12,14 @@
   ],
   "length": "medium",
   "assets": {
-    "puck": "/catalog/assets/pinball-alley/puck.svg",
-    "goal": "/catalog/assets/pinball-alley/goal.svg",
-    "wall": "/catalog/assets/pinball-alley/wall.svg",
-    "bounce": "/catalog/assets/pinball-alley/bounce.wav",
-    "score": "/catalog/assets/pinball-alley/score.wav"
+    "puck": "/library/flick/puck/neon.svg",
+    "goal": "/library/flick/goal/neon.svg",
+    "wall": "/library/flick/wall/neon.svg",
+    "bounce": "/library/flick/bounce/chip.wav",
+    "score": "/library/flick/score/chip.wav",
+    "launch": "/library/flick/launch/chip.wav",
+    "miss": "/library/flick/miss/chip.wav",
+    "over": "/library/flick/over/chip.wav"
   },
   "params": {
     "friction": 0.02,

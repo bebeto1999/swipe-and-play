@@ -4,7 +4,8 @@ import type { TemplateManifest } from '../manifest';
 export const flick: TemplateManifest = {
   id: 'flick',
   name: 'Flick',
-  version: '1.0.0',
+  // 1.1.0 (step 19): the optional `launch`, `miss` and `over` (the game-over sting) sounds.
+  version: '1.1.0',
   description: 'Drag left or right to aim, release to flick the puck into the goal past walls. Tilt nudges it.',
   inputs: ['hdrag', 'tilt'],
   assetSlots: [
@@ -13,6 +14,9 @@ export const flick: TemplateManifest = {
     { id: 'wall', kind: 'image', label: 'Wall', size: { w: 64, h: 256 }, optional: true },
     { id: 'bounce', kind: 'sound', label: 'Bounce sound', optional: true },
     { id: 'score', kind: 'sound', label: 'Score sound' },
+    { id: 'launch', kind: 'sound', label: 'Flick sound', optional: true },
+    { id: 'miss', kind: 'sound', label: 'Missed shot sound', optional: true },
+    { id: 'over', kind: 'sound', label: 'Game-over sting', optional: true },
   ],
   textSlots: [
     { id: 'title', label: 'Title on the start card', max: 24 },

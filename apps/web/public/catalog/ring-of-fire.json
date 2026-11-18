@@ -1,7 +1,7 @@
 {
   "id": "ring-of-fire",
   "template": "tap-timing",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Ring Of Fire",
   "creator": "Mina",
   "source": "engine",
@@ -12,10 +12,11 @@
   ],
   "length": "short",
   "assets": {
-    "hero": "/catalog/assets/ring-of-fire/hero.svg",
-    "target": "/catalog/assets/ring-of-fire/target.svg",
-    "backdrop": "/catalog/assets/ring-of-fire/backdrop.svg",
-    "hit": "/catalog/assets/ring-of-fire/hit.wav"
+    "hero": "/library/tap-timing/hero/ember.svg",
+    "target": "/library/tap-timing/target/ember.svg",
+    "backdrop": "/library/tap-timing/backdrop/ember.svg",
+    "hit": "/library/tap-timing/hit/buzz.wav",
+    "over": "/library/tap-timing/over/buzz.wav"
   },
   "params": {
     "bpm": 120,

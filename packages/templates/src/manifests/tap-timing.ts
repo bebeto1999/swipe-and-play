@@ -4,7 +4,8 @@ import type { TemplateManifest } from '../manifest';
 export const tapTiming: TemplateManifest = {
   id: 'tap-timing',
   name: 'Tap Timing',
-  version: '1.0.0',
+  // 1.1.0 (step 19): the optional `over` sound, the game-over sting the player plays.
+  version: '1.1.0',
   description: 'Targets pulse to a beat; tap when the ring closes. A miss costs a life.',
   inputs: ['tap'],
   assetSlots: [
@@ -13,6 +14,7 @@ export const tapTiming: TemplateManifest = {
     { id: 'backdrop', kind: 'image', label: 'Backdrop', size: { w: 720, h: 1280 }, optional: true },
     { id: 'hit', kind: 'sound', label: 'Hit sound' },
     { id: 'miss', kind: 'sound', label: 'Miss sound', optional: true },
+    { id: 'over', kind: 'sound', label: 'Game-over sting', optional: true },
   ],
   textSlots: [
     { id: 'title', label: 'Title on the start card', max: 24 },

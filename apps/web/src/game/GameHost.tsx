@@ -84,7 +84,11 @@ export interface GameHostProps {
 export const DEFAULT_READY_TIMEOUT_MS = 10_000;
 /** What the engine player is allowed; third-party games (step 40) will drop `allow-same-origin`. */
 export const ENGINE_SANDBOX = 'allow-scripts allow-same-origin';
-export const ENGINE_ALLOW = 'accelerometer; gyroscope';
+/**
+ * Sensors for tilt, and autoplay (step 19): the Play tap happens on the feed, not in the frame, so
+ * the feed delegates its permission to start sound; the engine still starts none before `play`.
+ */
+export const ENGINE_ALLOW = 'accelerometer; gyroscope; autoplay';
 
 /** The player page URL for a game: `<games origin>/play/?game=<absolute game URL>[&debug=1]`. */
 export function playPageUrl(gamesOrigin: string, gameUrl: string, options: { debug?: boolean } = {}): string {

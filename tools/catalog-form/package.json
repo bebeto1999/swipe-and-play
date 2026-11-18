@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "The internal catalog form: a TypeScript definitions file of first-party games, written as validated game JSON plus stand-in assets and an index into apps/web/public/catalog.",
+  "description": "The internal catalog form: a TypeScript definitions file of first-party games, written as validated game JSON (assets from the built-in library), posters and an index into apps/web/public/catalog.",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -14,6 +14,7 @@
     "check": "vite-node src/cli.ts -- --check"
   },
   "dependencies": {
+    "@sap/assets": "*",
     "@sap/shared": "*",
     "@sap/templates": "*"
   }

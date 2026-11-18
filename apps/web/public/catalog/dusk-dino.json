@@ -1,7 +1,7 @@
 {
   "id": "dusk-dino",
   "template": "runner",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Dusk Dino",
   "creator": "Kofi",
   "source": "engine",
@@ -12,10 +12,12 @@
   ],
   "length": "medium",
   "assets": {
-    "runner": "/catalog/assets/dusk-dino/runner.svg",
-    "obstacle": "/catalog/assets/dusk-dino/obstacle.svg",
-    "jump": "/catalog/assets/dusk-dino/jump.wav",
-    "crash": "/catalog/assets/dusk-dino/crash.wav"
+    "runner": "/library/runner/runner/jungle.svg",
+    "obstacle": "/library/runner/obstacle/jungle.svg",
+    "jump": "/library/runner/jump/soft.wav",
+    "crash": "/library/runner/crash/soft.wav",
+    "pickup": "/library/runner/pickup/soft.wav",
+    "over": "/library/runner/over/soft.wav"
   },
   "params": {
     "speed": 5,

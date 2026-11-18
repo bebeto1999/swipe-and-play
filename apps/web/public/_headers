@@ -1,7 +1,15 @@
 # Headers for the feed origin (Cloudflare Pages format). Mirrors apps/web/vite.config.ts (catalogHeaders,
-# ASSETS_CACHE_CONTROL): the catalog is read cross-origin by the game origin's player and shared through
-# the HTTP cache with the feed's prefetch (no Vary: Origin); the hashed bundle is immutable.
+# ASSETS_CACHE_CONTROL): the catalog and the built-in asset library (step 19) are read cross-origin by the
+# game origin's player and shared through the HTTP cache with the feed's prefetch (no Vary: Origin); the
+# hashed bundle is immutable.
 /catalog/*
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, HEAD, OPTIONS
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+  Timing-Allow-Origin: *
+
+/library/*
   Access-Control-Allow-Origin: *
   Access-Control-Allow-Methods: GET, HEAD, OPTIONS
   Cross-Origin-Resource-Policy: cross-origin

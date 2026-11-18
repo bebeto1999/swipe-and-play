@@ -94,4 +94,18 @@ describe('tap-timing template', () => {
     await Promise.resolve();
     expect(() => h.frames(120)).not.toThrow();
   });
+
+  it('asks for its sounds (step 19): hit on a hit, miss on a stray tap and on a passed note', () => {
+    const h = run(tapTiming, 'play', { overrides: steady() });
+    h.frames(6);
+    h.input(tap());
+    expect(h.sounds).toEqual(['miss']);
+    while (h.t < LEAD_IN - 1 / 120) h.frames(1);
+    h.frames(1);
+    h.input(tap());
+    expect(h.sounds).toEqual(['miss', 'hit']);
+    h.frames(600);
+    expect(h.sounds.slice(2).every((s) => s === 'miss')).toBe(true);
+    expect(h.sounds.length).toBe(4);
+  });
 });

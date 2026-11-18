@@ -1,4 +1,5 @@
 import type { Game, TemplateManifest } from '@sap/templates';
+import { SoundBank, type SoundBankOptions } from './audio';
 import type { GameMessage, Mode } from './bridge';
 import { attachInput } from './input';
 import type { GameInput, Template, TemplateContext, TemplateInstance } from './template';
@@ -30,7 +31,16 @@ export interface PlayerOptions {
   devicePixelRatio?: number;
   /** Image loading, injectable for tests; the default uses an <img>. */
   loadImage?: (url: string) => Promise<HTMLImageElement | null>;
+  /** Starts with sound off (the player page's `?sound=off`); `setMuted` changes it later. */
+  muted?: boolean;
+  /** Audio, injectable for tests: the context maker, the file loader, the gesture target and a debug hook. */
+  audio?: Pick<SoundBankOptions, 'createContext' | 'load' | 'gestureTarget' | 'onPlay' | 'volume'>;
 }
+
+/** Seconds between the last effect and the game-over sting, so a crash and the sting do not pile up. */
+export const OVER_STING_DELAY = 0.25;
+/** The sound slot every template may fill with its game-over sting; the Player plays it. */
+export const OVER_SOUND_SLOT = 'over';
 
 const MAX_DT = 0.05;
 const FALLBACK_SIZE = { w: 360, h: 640 };
@@ -74,6 +84,7 @@ export class Player {
   private readonly detachInput: () => void;
   private readonly listeners = new Set<(state: PlayerState, player: Player) => void>();
   private readonly images = new Map<string, Promise<HTMLImageElement | null>>();
+  private readonly sounds: SoundBank;
   private readonly resizeObserver: ResizeObserver | null = null;
   private frame: number | null = null;
   private lastFrameAt: number | null = null;
@@ -106,6 +117,12 @@ export class Player {
     }
 
     const { game, manifest } = this;
+    const soundUrls: Record<string, string> = {};
+    for (const slot of manifest.assetSlots) {
+      const url = game.assets[slot.id];
+      if (slot.kind === 'sound' && url) soundUrls[slot.id] = url;
+    }
+    this.sounds = new SoundBank({ urls: soundUrls, muted: options.muted, ...options.audio });
     const ctx: TemplateContext = {
       canvas: this.canvas,
       g,
@@ -139,6 +156,7 @@ export class Player {
           return pending;
         },
       },
+      sound: { play: (slot, opts) => this.playSound(slot, opts?.delay ?? 0) },
     };
     this.instance = options.template.create(ctx);
     this.detachInput = attachInput({ element: this.canvas, kinds: manifest.inputs, onInput: (event) => this.onInput(event) });
@@ -157,6 +175,10 @@ export class Player {
   get score(): number {
     return this._score;
   }
+  /** The game's sound: `locked` until the first play start, then `on` or `muted` (`unsupported` without Web Audio). */
+  get sound(): SoundBank {
+    return this.sounds;
+  }
   /** Seconds of play since the last start, pauses excluded. */
   get seconds(): number {
     return this.elapsed;
@@ -169,6 +191,10 @@ export class Player {
 
   start(mode: Mode): void {
     this.stopLoop();
+    // Sound starts with the first play start (the host sends it on the Play tap); a preview is silent
+    // and cuts whatever a run left ringing.
+    if (mode === 'play') this.sounds.unlock();
+    else this.sounds.suspend();
     this._mode = mode;
     this._score = 0;
     this.elapsed = 0;
@@ -181,13 +207,20 @@ export class Player {
   pause(): void {
     if (this._state !== 'playing') return;
     this.stopLoop();
+    this.sounds.suspend();
     this.setState('paused');
   }
 
   resume(): void {
     if (this._state !== 'paused') return;
+    if (this._mode === 'play') this.sounds.resume();
     this.setState('playing');
     this.runLoop();
+  }
+
+  /** Sound off or on again (a mute toggle's hook); kept across restarts. */
+  setMuted(muted: boolean): void {
+    this.sounds.setMuted(muted);
   }
 
   restart(): void {
@@ -198,6 +231,7 @@ export class Player {
     this.stopLoop();
     this.detachInput();
     this.resizeObserver?.disconnect();
+    this.sounds.destroy();
     this.instance.destroy?.();
     this.listeners.clear();
   }
@@ -229,6 +263,12 @@ export class Player {
     this.instance.input?.(event);
   }
 
+  /** A template's sound request: heard only while a play-mode run is going. */
+  private playSound(slot: string, delay: number): void {
+    if (this._state !== 'playing' || this._mode !== 'play') return;
+    this.sounds.play(slot, delay);
+  }
+
   private onScore(score: number): void {
     if (this._state !== 'playing') return;
     this._score = score;
@@ -245,6 +285,7 @@ export class Player {
       return;
     }
     this.stopLoop();
+    this.sounds.play(OVER_SOUND_SLOT, OVER_STING_DELAY);
     this.setState('over');
     this.send({ type: 'sap:over', score, seconds: Math.round(this.elapsed * 10) / 10 });
   }

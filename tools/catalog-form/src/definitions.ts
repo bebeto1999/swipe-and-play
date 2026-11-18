@@ -1,9 +1,11 @@
+import type { ImageLookId, SoundLookId } from '@sap/assets';
 import type { Palette } from './assets';
 
 /**
  * The first-party catalog, hand-written: what the internal form "fills in" for each game. The
- * form (`form.ts`) turns each entry into a validated game JSON with stand-in assets. Add a game
- * here and run `npm run catalog`; the tests check that what is on disk matches this file.
+ * form (`form.ts`) turns each entry into a validated game JSON whose assets come from the built-in
+ * library (step 19, `packages/assets`: `/library/<template>/<slot>/<look>.svg|wav`). Add a game here
+ * and run `npm run catalog`; the tests check that what is on disk matches this file.
  */
 export interface GameDefinition {
   id: string;
@@ -15,8 +17,15 @@ export interface GameDefinition {
   params: Record<string, number | boolean | string>;
   texts: Record<string, string>;
   levels: Array<{ pattern: string; seed?: number; speed?: number }>;
+  /** The poster's scene colours (sky, table) and the stand-ins of slots the game leaves empty. */
   palette: Palette;
-  /** Leave optional slots empty to exercise the stand-in path; default: every slot gets a file. */
+  /** The library look of every picture (step 19): a themed set from `packages/assets` looks.ts. */
+  look: ImageLookId;
+  /** The library look of every sound. */
+  sound: SoundLookId;
+  /** Slots that take another look than `look` / `sound` (a mix: the jungle game with a desert puck). */
+  looks?: Record<string, ImageLookId | SoundLookId>;
+  /** Leave optional slots empty to exercise the stand-in path; default: every slot gets a library file. */
   skipSlots?: string[];
   /**
    * The card's preview (step 12). Every game gets a poster drawn by the form; a `clip` names a
@@ -53,6 +62,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'accelerating', seed: 103 },
     ],
     palette: { bg: '#1b1033', bg2: '#2d1b5e', primary: '#ff4fa3', secondary: '#43e0ff', accent: '#b6f542', ink: '#101418' },
+    look: 'neon',
+    sound: 'chip',
   },
   {
     id: 'ring-of-fire',
@@ -68,6 +79,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'accelerating', seed: 202, speed: 1.2 },
     ],
     palette: { bg: '#2a0a0a', bg2: '#5a1a05', primary: '#ffb347', secondary: '#ff5a5a', accent: '#ffe66d', ink: '#1a0a05' },
+    look: 'ember',
+    sound: 'buzz',
     skipSlots: ['miss'],
   },
   {
@@ -85,6 +98,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'steady', seed: 303, speed: 1.2 },
     ],
     palette: { bg: '#0f3d2e', bg2: '#1f6b3a', primary: '#f7c873', secondary: '#ff8c5a', accent: '#b6f542', ink: '#0b2a1f' },
+    look: 'jungle',
+    sound: 'soft',
   },
   {
     id: 'disco-drops',
@@ -97,6 +112,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     texts: { title: 'Disco Drops', cheer: 'Groovy!' },
     levels: [{ pattern: 'accelerating', seed: 401, speed: 1.1 }],
     palette: { bg: '#120a2e', bg2: '#3a0a5e', primary: '#ff4fa3', secondary: '#ffe66d', accent: '#43e0ff', ink: '#0a0518' },
+    look: 'candy',
+    sound: 'bubble',
     skipSlots: ['backdrop'],
     preview: { clip: CLIP_FILE, seconds: CLIP_SECONDS },
   },
@@ -116,6 +133,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'hills', seed: 502, speed: 1.2 },
     ],
     palette: { bg: '#5cc1ff', bg2: '#c98a3e', primary: '#ff8c5a', secondary: '#8a5a2b', accent: '#ffe66d', ink: '#2a1a0a' },
+    look: 'desert',
+    sound: 'chip',
     preview: { clip: CLIP_FILE, seconds: CLIP_SECONDS },
   },
   {
@@ -132,6 +151,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'gaps', seed: 602, speed: 1.3 },
     ],
     palette: { bg: '#0b1020', bg2: '#2a2f4a', primary: '#43e0ff', secondary: '#4a4f6a', accent: '#ffe66d', ink: '#05070f' },
+    look: 'night-city',
+    sound: 'buzz',
   },
   {
     id: 'dusk-dino',
@@ -148,6 +169,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'gaps', seed: 703 },
     ],
     palette: { bg: '#3a2850', bg2: '#5a3a3a', primary: '#b6f542', secondary: '#8a4a6a', accent: '#ff8c5a', ink: '#1a0f20' },
+    look: 'jungle',
+    sound: 'soft',
     skipSlots: ['coin', 'ground'],
   },
   {
@@ -164,6 +187,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'hills', seed: 802, speed: 1.3 },
     ],
     palette: { bg: '#0b1020', bg2: '#8d8d99', primary: '#f4f1ea', secondary: '#5e5e70', accent: '#43e0ff', ink: '#0b0b14' },
+    look: 'ice',
+    sound: 'bubble',
   },
 
   // flick: three tables, three powers, three wall densities.
@@ -182,6 +207,9 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'maze', seed: 903 },
     ],
     palette: { bg: '#2f8a52', bg2: '#1f5e38', primary: '#ff8c5a', secondary: '#f4f1ea', accent: '#ff4fa3', ink: '#101418' },
+    look: 'jungle',
+    sound: 'soft',
+    looks: { puck: 'desert' },
     preview: { clip: CLIP_FILE, seconds: CLIP_SECONDS },
   },
   {
@@ -199,6 +227,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'maze', seed: 1003 },
     ],
     palette: { bg: '#7fc4e8', bg2: '#3f86b8', primary: '#101418', secondary: '#1b2a4a', accent: '#ff5a5a', ink: '#f4f1ea' },
+    look: 'ice',
+    sound: 'buzz',
     skipSlots: ['bounce'],
   },
   {
@@ -216,6 +246,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'maze', seed: 1103 },
     ],
     palette: { bg: '#e3b878', bg2: '#b98646', primary: '#ff5a5a', secondary: '#5a3a1a', accent: '#43e0ff', ink: '#2a1a0a' },
+    look: 'beach',
+    sound: 'bubble',
     skipSlots: ['wall'],
   },
   {
@@ -233,6 +265,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'maze', seed: 1203, speed: 1.4 },
     ],
     palette: { bg: '#101418', bg2: '#2a2f3a', primary: '#c0c4cc', secondary: '#ff4fa3', accent: '#b6f542', ink: '#05070a' },
+    look: 'neon',
+    sound: 'chip',
   },
 
   // Handle mode (step 13): a stand-in for a licensed game that needs vertical input. It plays like
@@ -253,6 +287,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
       { pattern: 'open', seed: 1302, speed: 1.1 },
     ],
     palette: { bg: '#1a2a3a', bg2: '#0f1a26', primary: '#ffe66d', secondary: '#43e0ff', accent: '#ff4fa3', ink: '#0a1018' },
+    look: 'night-city',
+    sound: 'chip',
     handleMode: true,
   },
 ];
