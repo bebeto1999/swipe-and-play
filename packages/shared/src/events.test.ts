@@ -17,8 +17,9 @@ const ENVELOPE = {
 const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
   'app-open': { visit: 'return', daysSince: 365, arm: 'swipe' },
   'welcome-play': {},
-  'feed-order': { algo: 'shuffle-v1', mode: 'non-personalized', seed: 4_294_967_295, catalog: 'ffffffff', opening: 'returning', seen: 300, linked: true },
+  'feed-order': { algo: 'shuffle-v1', mode: 'non-personalized', seed: 4_294_967_295, catalog: 'ffffffff', opening: 'returning', seen: 300, linked: true, taste: 255 },
   variant: { arm: 'swipe', how: 'override' },
+  taste: { moods: ['quick-reflex', 'chill', 'brainy'], time: 'couple' },
   impression: { position: 12_345, warm: true },
   'preview-watch': { kind: 'poster', seconds: 1234.5, ratio: 0.987, ended: 'left' },
   skip: { seconds: 12_345.6, under1s: true },
@@ -35,7 +36,7 @@ const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
 };
 
 /** The app-level events: they never carry a game (and `feed-order` would not fit the budget with one). */
-const APP_LEVEL: readonly EventName[] = ['app-open', 'welcome-play', 'feed-order', 'variant'];
+const APP_LEVEL: readonly EventName[] = ['app-open', 'welcome-play', 'feed-order', 'variant', 'taste'];
 const { game: _game, template: _template, ...APP_ENVELOPE } = ENVELOPE;
 const event = <N extends EventName>(name: N, data: EventDataMap[N] = SAMPLES[name], extra: Record<string, unknown> = {}) => ({ ...(APP_LEVEL.includes(name) ? APP_ENVELOPE : ENVELOPE), name, data, ...extra });
 const issuesOf = (value: unknown) => {
@@ -70,7 +71,8 @@ describe('events: the schema (step 16)', () => {
 
   it('feed-order (step 17): the rule, the mode, the seed, the catalog version and the opening; nothing else', () => {
     expect(issuesOf(event('feed-order', { algo: 'hand', mode: 'non-personalized', seed: 0, catalog: '0a1b2c3d', opening: 'variety' }))).toEqual([]);
-    expect(eventBytes(event('feed-order')), 'the largest realistic feed-order').toBeLessThanOrEqual(EVENT_MAX_BYTES - 20);
+    // Step 20's taste code took 12 of the 27 bytes left: the largest realistic feed-order is 285.
+    expect(eventBytes(event('feed-order')), 'the largest realistic feed-order').toBeLessThanOrEqual(EVENT_MAX_BYTES - 15);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], algo: 'ranked' } as never))).toEqual(['data.algo: one of shuffle-v1, hand']);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], mode: 'personalized' } as never)), 'not until step 25').toEqual(['data.mode: one of non-personalized']);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], seed: -1 }))).toEqual(['data.seed: between 0 and 4294967295']);
@@ -95,6 +97,29 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('app-open', { visit: 'first', arm: 'grid' }))).toEqual([]);
     expect(issuesOf(event('app-open', { visit: 'first' })), 'the arm is optional').toEqual([]);
     expect(issuesOf(event('app-open', { visit: 'first', arm: 'feed' } as never))).toEqual(['data.arm: one of swipe, grid']);
+  });
+
+  it('taste (step 20): the moods picked from the vocabulary, the time, or a skip; app-level, far under the budget', () => {
+    expect(issuesOf(event('taste', { moods: ['aim'] })), 'the time is optional').toEqual([]);
+    expect(issuesOf(event('taste', { moods: [], time: 'longer' }))).toEqual([]);
+    expect(issuesOf(event('taste', { moods: [], skipped: true }))).toEqual([]);
+    expect(eventBytes(event('taste')), 'the largest taste').toBeLessThanOrEqual(EVENT_MAX_BYTES - 40);
+    expect(issuesOf(event('taste', { moods: ['neon'] } as never)), 'an unknown mood').toEqual(['data.moods: each one of chill, quick-reflex, aim, rhythm, brainy, silly']);
+    expect(issuesOf(event('taste', { moods: ['aim', 'chill', 'silly', 'rhythm'] }))).toEqual(['data.moods: a list of at most 3']);
+    expect(issuesOf(event('taste', { moods: ['aim', 'aim'] }))).toEqual(['data.moods: no repeats']);
+    expect(issuesOf(event('taste', { moods: 'aim' } as never))).toEqual(['data.moods: a list of at most 3']);
+    expect(issuesOf(event('taste', { time: 'ten' } as never))).toEqual(['data.moods: required']);
+    expect(issuesOf(event('taste', { moods: [], time: 'forever' } as never))).toEqual(['data.time: one of couple, ten, longer']);
+    expect(issuesOf(event('taste', { moods: ['aim'], skipped: true }))).toEqual(['data.skipped: a skip picks nothing']);
+    expect(issuesOf(event('taste', { moods: [], why: 'busy' } as never))).toEqual(['data.why: not a field of taste']);
+  });
+
+  it('feed-order carries the taste code (step 20) only as a small whole number', () => {
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], taste: 1 }))).toEqual([]);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], taste: undefined }))).toEqual([]);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], taste: 0 }))).toEqual(['data.taste: between 1 and 255']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], taste: 256 }))).toEqual(['data.taste: between 1 and 255']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], taste: ['aim'] } as never))).toEqual(['data.taste: a finite number']);
   });
 
   it('play-exit takes the reason back (step 18: the grid’s Back), and still no unknown reason', () => {

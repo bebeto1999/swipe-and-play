@@ -1,6 +1,6 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { APP_NAME } from '@sap/shared';
+import { APP_NAME, type Taste as PlayerTaste } from '@sap/shared';
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { absoluteGameUrl, loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
 import { appEvents, exposeEvents } from './events/app';
@@ -8,11 +8,13 @@ import type { Tracker } from './events/track';
 import { trackAppOpen } from './events/visits';
 import { Feed, initialIndex } from './feed/Feed';
 import { gamePrefetcher } from './feed/prefetch';
-import { applyPlan, planFeed, type FeedPlan } from './feed/session';
+import { applyPlan, planFeed, planWithTaste, type FeedPlan } from './feed/session';
 import { HostDemo } from './game/HostDemo';
 import { Grid } from './grid/Grid';
 import { getGuest, getGuestId, isNewGuest } from './identity/guest';
 import { SignInSheet } from './identity/SignInSheet';
+import { Taste } from './taste/Taste';
+import { TASTE_PARAM, readTaste, saveTaste, tasteOf, tasteWanted, type TasteAnswer } from './taste/answer';
 import { SIGN_IN, WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './welcome/Welcome';
 
 /** Where the wordmark goes: the welcome again (the About entry). */
@@ -54,7 +56,10 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // the grid (`grid`, `grid/Grid.tsx`, the same order), decided once per app open (the seeded split of
 // the guest id, or a sticky `?variant=` override) and logged as `variant` right after `app-open`;
 // `/?results=1` (every build) shows this device's numbers per arm. `/?library=1` (dev builds only,
-// step 19) is the gallery of the built-in asset library.
+// step 19) is the gallery of the built-in asset library. The mood-and-session screen (step 20,
+// `taste/Taste.tsx`) follows Play as guest once, until it is answered (Start playing or Skip, kept
+// in `sap:taste`); `?taste=1` and the welcome's link open it again; the answer seeds the plan's taste
+// (the feed's opening, the same for both arms) and is logged as `taste`.
 export function App({ events: eventsProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   const { offlineReady } = useRegisterSW();
@@ -67,11 +72,18 @@ export function App({ events: eventsProp }: AppProps = {}) {
   // The tool routes: no welcome, no home, no app open.
   const devRoute = hostDemo || eventsPage || libraryPage || resultsPage;
   const debug = query.get('debug') === '1';
-  const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search));
+  // The welcome: asked for, or a visitor who has not chosen to play yet, unless the URL asks for the
+  // mood-and-session screen (step 20: `?taste=1` wins over that default; `?welcome=1` wins over it).
+  const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search) && (query.get(WELCOME_PARAM) === '1' || !tasteWanted(search)));
+  // The mood-and-session screen (step 20): asked for by `?taste=1`, or reached by Play as guest.
+  const [tasteOpen, setTasteOpen] = useState(() => !devRoute && !welcome && tasteWanted(search));
+  // The answer kept on this device (null until the screen was answered once).
+  const [answer, setAnswer] = useState<TasteAnswer | null>(() => (devRoute ? null : readTaste()));
   const [signIn, setSignIn] = useState(false);
   // The session's order plan, read or drawn once per app open from the URL it opened on (the feed
-  // rewrites `?g=` later). The dev routes deal no feed.
-  const [plan] = useState<FeedPlan | null>(() => (devRoute ? null : planFeed({ search })));
+  // rewrites `?g=` later), with the player's taste (step 20) once it is known. The dev routes deal no feed.
+  const [basePlan] = useState<FeedPlan | null>(() => (devRoute ? null : planFeed({ search })));
+  const plan = useMemo(() => (basePlan ? planWithTaste(basePlan, tasteOf(answer)) : null), [basePlan, answer]);
   // The guest's arm of the swipe-versus-grid test, once per app open (stored per guest; `?variant=` overrides and sticks).
   const [variant] = useState<Variant | null>(() => (devRoute ? null : decideVariant({ search, guestId: getGuestId() })));
   const grid = variant?.arm === 'grid';
@@ -92,10 +104,12 @@ export function App({ events: eventsProp }: AppProps = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // While the welcome is up: the catalog index and the first game's JSON and assets, into memory and
-  // the HTTP cache. The feed then mounts on the loaded list and its first frame loads from the cache.
+  // While the welcome (or the mood-and-session screen) is up: the catalog index and the first game's
+  // JSON and assets, into memory and the HTTP cache. The feed then mounts on the loaded list and its
+  // first frame loads from the cache.
+  const onboarding = welcome || tasteOpen;
   useEffect(() => {
-    if (!welcome || catalog) return;
+    if (!onboarding || catalog) return;
     const controller = new AbortController();
     loadCatalogIndex(controller.signal)
       .then((index) => {
@@ -109,35 +123,78 @@ export function App({ events: eventsProp }: AppProps = {}) {
         // The feed loads the catalog itself and says so when it cannot.
       });
     return () => controller.abort();
-  }, [welcome, catalog, plan]);
+  }, [onboarding, catalog, plan]);
 
-  // Back and forward between the feed and the welcome the wordmark opened.
+  // Back and forward between the feed and the welcome the wordmark opened (or the screen it links to).
   useEffect(() => {
     if (devRoute) return;
-    const onPop = () => setWelcome(new URLSearchParams(window.location.search).get(WELCOME_PARAM) === '1');
+    const onPop = () => {
+      const query = new URLSearchParams(window.location.search);
+      const back = query.get(WELCOME_PARAM) === '1';
+      setWelcome(back);
+      setTasteOpen(!back && tasteWanted(window.location.search));
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [devRoute]);
 
-  // After Play as guest: keyboard and screen reader users land on the first card's Play, or the
-  // grid's first tile (when the catalog was ready behind the welcome; otherwise the home is still
-  // finding it and focus stays put).
+  // After Play as guest (and the mood-and-session screen): keyboard and screen reader users land on
+  // the first card's Play, or the grid's first tile (when the catalog was ready behind the welcome;
+  // otherwise the home is still finding it and focus stays put).
   useEffect(() => {
-    if (welcome || !focusPlay.current) return;
+    if (onboarding || !focusPlay.current) return;
     focusPlay.current = false;
     document.querySelector<HTMLElement>(grid ? '[data-testid="grid"] .tile' : '[data-active="true"] .card__play')?.focus({ preventScroll: true });
-  }, [welcome, grid]);
+  }, [onboarding, grid]);
+
+  /** The URL without the onboarding parameters (`?welcome=1`, `?taste=1`), in place. */
+  const dropOnboardingParams = () => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(WELCOME_PARAM) && !url.searchParams.has(TASTE_PARAM)) return;
+    url.searchParams.delete(WELCOME_PARAM);
+    url.searchParams.delete(TASTE_PARAM);
+    window.history.replaceState(window.history.state, '', url);
+  };
 
   const playAsGuest = () => {
     markWelcomed();
     getGuest();
-    const url = new URL(window.location.href);
-    if (url.searchParams.has(WELCOME_PARAM)) {
-      url.searchParams.delete(WELCOME_PARAM);
-      window.history.replaceState(window.history.state, '', url);
-    }
+    dropOnboardingParams();
     focusPlay.current = true;
+    // A new player answers the mood-and-session screen once (step 20); after that Play goes straight home.
+    if (!readTaste()) setTasteOpen(true);
     setWelcome(false);
+  };
+
+  // Start playing or Skip: kept on the device, the plan takes the taste, the home shows.
+  const finishTaste = (next: TasteAnswer) => {
+    saveTaste(next);
+    markWelcomed();
+    getGuest();
+    dropOnboardingParams();
+    focusPlay.current = true;
+    setAnswer(next);
+    setTasteOpen(false);
+  };
+
+  // The picks as they change: warm the first card they would deal (the prefetcher fetches a URL once).
+  const warmTaste = (draft: PlayerTaste) => {
+    if (!catalog || !basePlan) return;
+    const ordered = applyPlan(catalog, planWithTaste(basePlan, draft));
+    const first = ordered[initialIndex(ordered, window.location.search)];
+    if (first) void gamePrefetcher.prefetch(absoluteGameUrl(first));
+  };
+
+  // The welcome's link to the screen (once answered): the screen in place of the welcome, same history entry.
+  const openTaste = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    const url = new URL(window.location.href);
+    url.searchParams.delete(WELCOME_PARAM);
+    url.searchParams.set(TASTE_PARAM, '1');
+    window.history.replaceState(window.history.state, '', url);
+    setWelcome(false);
+    setTasteOpen(true);
   };
 
   const openAbout = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -145,14 +202,17 @@ export function App({ events: eventsProp }: AppProps = {}) {
     event.preventDefault();
     if (welcome) return;
     const url = new URL(window.location.href);
+    url.searchParams.delete(TASTE_PARAM);
     url.searchParams.set(WELCOME_PARAM, '1');
     window.history.pushState(window.history.state, '', url);
+    setTasteOpen(false);
     setWelcome(true);
   };
 
   const home = grid ? 'grid' : 'feed';
-  const shellClass = devRoute ? 'app' : welcome ? 'app app--welcome' : `app app--${home}`;
-  const stageClass = devRoute ? 'stage' : welcome ? 'stage stage--welcome' : `stage stage--${home}`;
+  const screen = welcome ? 'welcome' : tasteOpen ? 'taste' : home;
+  const shellClass = devRoute ? 'app' : `app app--${screen}`;
+  const stageClass = devRoute ? 'stage' : `stage stage--${screen}`;
   let stage: ReactNode;
   if (eventsPage && EventsPage) {
     stage = (
@@ -173,7 +233,8 @@ export function App({ events: eventsProp }: AppProps = {}) {
       </Suspense>
     );
   } else if (hostDemo) stage = <HostDemo search={search} />;
-  else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} />;
+  else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} onTaste={answer ? openTaste : undefined} />;
+  else if (tasteOpen) stage = <Taste initial={answer} onDone={finishTaste} onChange={warmTaste} events={events} />;
   else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} />;
   else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={signIn} events={events} />;
 
@@ -191,7 +252,7 @@ export function App({ events: eventsProp }: AppProps = {}) {
               Offline ready
             </p>
           ) : null}
-          {welcome || devRoute ? null : (
+          {onboarding || devRoute ? null : (
             <button type="button" className="btn btn--ghost topbar__sign-in" aria-haspopup="dialog" onClick={() => setSignIn(true)}>
               {SIGN_IN}
             </button>

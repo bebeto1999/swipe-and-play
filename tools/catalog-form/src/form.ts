@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { builtLibrary, imageFor } from '@sap/assets';
-import { describeIssues, findLibraryEntry, getManifest, validateGame, type Game, type GamePreview, type Library } from '@sap/templates';
+import type { CategoryId, GameLength, MoodId } from '@sap/shared';
+import { categoryOf, checkLength, describeIssues, findLibraryEntry, getManifest, validateGame, type Game, type GamePreview, type Library } from '@sap/templates';
 import { posterFor } from './assets';
 import type { GameDefinition } from './definitions';
 
@@ -27,10 +28,13 @@ export interface CatalogFile {
 export interface CatalogIndexEntry {
   id: string;
   template: string;
+  /** The template's category (step 20): derived from its manifest, never typed per game. */
+  category: CategoryId;
   title: string;
   creator: string;
-  tags: string[];
-  length: 'short' | 'medium';
+  /** Moods from the vocabulary (step 20). */
+  tags: MoodId[];
+  length: GameLength;
   /** Root-relative URL of the game JSON on the feed origin. */
   url: string;
   /** The card's preview (step 12): poster, clip and its length, root-relative like `url`. */
@@ -49,6 +53,8 @@ export interface BuiltCatalog {
   files: CatalogFile[];
   /** Files the catalog needs that the form does not write (the recorded clips), relative like `files[].path`. */
   recorded: string[];
+  /** Declared lengths within the margin of their band but outside it (step 20): the CLI prints them, the tests want none. */
+  warnings: string[];
 }
 
 /** Where the catalog lives, as served by the feed origin. */
@@ -85,7 +91,7 @@ export function lookFor(def: GameDefinition, slot: { id: string; kind: 'image' |
   return def.looks?.[slot.id] ?? (slot.kind === 'image' ? def.look : def.sound);
 }
 
-export function buildGame(def: GameDefinition, library: Library = builtLibrary().library): { game: Game; files: CatalogFile[]; recorded: string[] } {
+export function buildGame(def: GameDefinition, library: Library = builtLibrary().library): { game: Game; files: CatalogFile[]; recorded: string[]; warnings: string[] } {
   const manifest = getManifest(def.template);
   if (!manifest) throw new CatalogFormError(`unknown template "${def.template}"`, def.id);
   const skip = new Set(def.skipSlots ?? []);
@@ -136,8 +142,11 @@ export function buildGame(def: GameDefinition, library: Library = builtLibrary()
   };
   const checked = validateGame(manifest, game);
   if (!checked.ok) throw new CatalogFormError(`does not fit template "${def.template}":\n${describeIssues(checked.issues)}`, def.id);
+  // The length rule (step 20): a length far off its band was refused above; one just outside it warns.
+  const length = checkLength(manifest, game);
+  const warnings = length.verdict === 'warn' && length.message ? [`${def.id}: ${length.message}`] : [];
   files.push({ path: `${def.id}.json`, content: json(game) });
-  return { game, files, recorded };
+  return { game, files, recorded, warnings };
 }
 
 export function buildCatalog(definitions: ReadonlyArray<GameDefinition>): BuiltCatalog {
@@ -146,6 +155,7 @@ export function buildCatalog(definitions: ReadonlyArray<GameDefinition>): BuiltC
   const games: Game[] = [];
   const files: CatalogFile[] = [];
   const recorded: string[] = [];
+  const warnings: string[] = [];
   for (const def of definitions) {
     if (ids.has(def.id)) throw new CatalogFormError('duplicate id', def.id);
     if (titles.has(def.title.toLowerCase())) throw new CatalogFormError(`duplicate title "${def.title}"`, def.id);
@@ -155,11 +165,18 @@ export function buildCatalog(definitions: ReadonlyArray<GameDefinition>): BuiltC
     games.push(built.game);
     files.push(...built.files);
     recorded.push(...built.recorded);
+    warnings.push(...built.warnings);
   }
+  const category = (template: string): CategoryId => {
+    const manifest = getManifest(template);
+    if (!manifest) throw new CatalogFormError(`unknown template "${template}"`);
+    return categoryOf(manifest);
+  };
   const index: CatalogIndex = {
     games: games.map((g) => ({
       id: g.id,
       template: g.template,
+      category: category(g.template),
       title: g.title,
       creator: g.creator,
       tags: g.tags,
@@ -170,7 +187,7 @@ export function buildCatalog(definitions: ReadonlyArray<GameDefinition>): BuiltC
     })),
   };
   files.push({ path: INDEX_FILE, content: json(index) });
-  return { games, index, files, recorded };
+  return { games, index, files, recorded, warnings };
 }
 
 const toBytes = (content: string | Uint8Array) => (typeof content === 'string' ? Buffer.from(content, 'utf8') : Buffer.from(content));

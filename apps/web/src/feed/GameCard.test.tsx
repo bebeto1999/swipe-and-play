@@ -14,7 +14,7 @@ const ENTRY: CatalogEntry = {
   template: 'tap-timing',
   title: 'Neon Metronome',
   creator: 'Studio SAP',
-  tags: ['timing', 'rhythm', 'neon'],
+  tags: ['rhythm', 'quick-reflex', 'neon'],
   length: 'short',
   url: '/catalog/neon-metronome.json',
 };
@@ -64,7 +64,9 @@ describe('GameCard: the chrome', () => {
     expect(card.getAttribute('aria-labelledby')).toBe(within(card).getByRole('heading', { level: 2 }).id);
     expect(within(card).getByText('by Studio SAP')).toBeDefined();
     const chips = within(within(card).getByRole('list', { name: 'Tags' })).getAllByRole('listitem');
-    expect(chips.map((c) => c.textContent)).toEqual(['timing', 'rhythm', 'neon', LENGTH_LABEL.short]);
+    // Step 20: the tags are moods, shown by their labels (a tag outside the vocabulary reads as itself).
+    expect(chips.map((c) => c.textContent)).toEqual(['Rhythm', 'Quick reflexes', 'neon', LENGTH_LABEL.short]);
+    expect(chips.slice(0, 3).map((c) => c.dataset.tag)).toEqual(['rhythm', 'quick-reflex', 'neon']);
     expect(chips.slice(0, 3).every((c) => c.classList.contains('tag'))).toBe(true);
     const play = within(card).getByRole('button', { name: 'Play' });
     expect(play.className.split(' ')).toEqual(expect.arrayContaining(['btn', 'btn--primary']));

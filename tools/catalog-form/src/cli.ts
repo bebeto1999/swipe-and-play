@@ -19,6 +19,8 @@ for (const game of built.games) perTemplate.set(game.template, (perTemplate.get(
 const summary = [...perTemplate.entries()].map(([id, n]) => `${id} ${n}`).join(', ');
 
 const library = builtLibrary();
+// Step 20: a declared length just outside its band (within the margin) is a warning, not a refusal.
+for (const warning of built.warnings) console.warn(`length: ${warning}`);
 if (check) {
   const problems = [...checkLibrary(LIBRARY_DIR, library), ...checkCatalog(CATALOG_DIR, built)];
   if (problems.length === 0) console.log(`catalog up to date: ${built.games.length} games (${summary}), ${built.files.length} files`);

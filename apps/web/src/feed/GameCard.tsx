@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useId, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
+import { moodLabel } from '@sap/shared';
 import { absoluteGameUrl, previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import { createScoreReporter } from '../events/score';
@@ -700,8 +701,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           <p className="card__by">by {entry.creator}</p>
           <ul className="card__chips" aria-label="Tags">
             {entry.tags.map((tag) => (
-              <li key={tag} className="tag">
-                {tag}
+              <li key={tag} className="tag" data-tag={tag}>
+                {moodLabel(tag)}
               </li>
             ))}
             <li className="chip">{LENGTH_LABEL[entry.length]}</li>

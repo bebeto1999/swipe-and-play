@@ -17,8 +17,11 @@ export interface CatalogPreview {
 export interface CatalogEntry {
   id: string;
   template: string;
+  /** The template's category (step 20: `timing`, `runner`, `physics`), written by the form from the manifest. */
+  category?: string;
   title: string;
   creator: string;
+  /** Moods from the vocabulary (step 20, `@sap/shared` `MOODS`); the card shows them by their labels. */
   tags: string[];
   length: 'short' | 'medium';
   url: string;

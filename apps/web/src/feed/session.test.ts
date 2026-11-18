@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { EVENT_MAX_BYTES, eventBytes, validateEvent } from '@sap/shared';
+import { EVENT_MAX_BYTES, eventBytes, tasteCode, tasteOfCode, validateEvent } from '@sap/shared';
 import type { KeyValueStore } from '../identity/guest';
 import { SEEN_KEY } from '../events/visits';
 import { TEST_WHO, named, testTracker } from '../test/events';
 import { GAME_PARAM as FEED_GAME_PARAM } from './Feed';
 import { HAND_ALGO, NON_PERSONALIZED, SHUFFLE_ALGO, catalogHash, orderFeed, type OrderEntry } from './order';
-import { FEED_SESSION_KEY, GAME_PARAM, applyPlan, feedOrderData, navigationKind, planFeed, randomSeed, readFeedSession, trackFeedOrder, type FeedPlan, type PlanOptions } from './session';
+import { FEED_SESSION_KEY, GAME_PARAM, applyPlan, feedOrderData, navigationKind, planFeed, planWithTaste, randomSeed, readFeedSession, trackFeedOrder, type FeedPlan, type PlanOptions } from './session';
 
 // The session's plan (step 17): the seed drawn once per tab session and kept across reloads, the
 // visit memory frozen with it, a deep link's game first, the hand-order switch, and the one
@@ -156,5 +156,30 @@ describe('session: the feed-order record', () => {
     expect(trackFeedOrder(events, data), 'a second feed mount logs nothing').toBeNull();
     expect(named(events.recent(), 'feed-order')).toHaveLength(1);
     expect(trackFeedOrder(testTracker(), data), 'the next app open logs its own').not.toBeNull();
+  });
+
+  it('takes the player’s taste (step 20): the opening follows it, the record carries its code, the seed and the rest stay', () => {
+    const tasted = planWithTaste(plan({ first: 'c3' }), { moods: ['silly'], time: 'couple' });
+    expect(tasted).toEqual({ ...plan({ first: 'c3' }), taste: { moods: ['silly'], time: 'couple' } });
+    expect(planWithTaste(tasted, undefined), 'no taste: the key goes').toEqual(plan({ first: 'c3' }));
+    const games: OrderEntry[] = GAMES.map((g) => ({ ...g, tags: g.id === 'b3' ? ['silly'] : [], length: g.id.endsWith('1') ? 'short' : 'medium' }));
+    expect(applyPlan(games, planWithTaste(plan(), { moods: ['silly'] }))[0]?.id, 'the one silly game first').toBe('b3');
+    expect(applyPlan(games, planWithTaste(plan(), { moods: ['silly'] })).map((g) => g.id)).toEqual(orderFeed(games, { seed: 123, isNewPlayer: true, taste: { moods: ['silly'] } }).map((g) => g.id));
+    expect(feedOrderData(games, tasted).taste).toBe(tasteCode({ moods: ['silly'], time: 'couple' }));
+    expect(tasteOfCode(feedOrderData(games, tasted).taste ?? 0), 'the server reads it back').toEqual({ moods: ['silly'], time: 'couple' });
+    expect(feedOrderData(games, planWithTaste(plan(), { moods: [], time: 'ten' })).taste, 'a taste that steers nothing is not recorded').toBeUndefined();
+    expect(feedOrderData(games, { ...tasted, algo: HAND_ALGO }).taste, 'the hand order takes no taste').toBeUndefined();
+    expect(applyPlan(games, { ...tasted, algo: HAND_ALGO })).toEqual(games);
+  });
+
+  it('logs feed-order again when a new taste changes the order within the app open (and only then)', () => {
+    const events = testTracker();
+    const plain = feedOrderData(GAMES, plan());
+    const tasted = feedOrderData(GAMES, planWithTaste(plan(), { moods: ['aim'] }));
+    expect(trackFeedOrder(events, plain)).not.toBeNull();
+    expect(trackFeedOrder(events, plain)).toBeNull();
+    expect(trackFeedOrder(events, tasted)).toMatchObject({ data: { taste: tasteCode({ moods: ['aim'] }) } });
+    expect(trackFeedOrder(events, tasted)).toBeNull();
+    expect(named(events.recent(), 'feed-order')).toHaveLength(2);
   });
 });

@@ -1,6 +1,7 @@
 // Shared constants and types used by the web app, the game origin and the engine.
 export * from './input-rule';
 export * from './events';
+export * from './vocabulary';
 
 export const APP_NAME = 'Swipe And Play';
 export const TAGLINE = 'Swipe. Play. No more choosing.';

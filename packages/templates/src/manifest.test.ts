@@ -72,6 +72,7 @@ describe('template manifests', () => {
       name: 'Blank',
       version: '0.1.0',
       description: 'Nothing but a tap.',
+      category: 'timing',
       inputs: ['tap'],
       assetSlots: [],
       textSlots: [],
@@ -80,5 +81,17 @@ describe('template manifests', () => {
       levels: { min: 1, max: 1 },
     });
     expect(v.ok).toBe(true);
+  });
+
+  it('declares a category from the vocabulary (step 20): required, never free text', () => {
+    expect(MANIFESTS.map((m) => [m.id, m.category])).toEqual([
+      ['tap-timing', 'timing'],
+      ['runner', 'runner'],
+      ['flick', 'physics'],
+    ]);
+    const { category: _category, ...uncategorised } = tapTiming;
+    expect(issuesOf(uncategorised).map((i) => i.path)).toEqual(['category']);
+    const puzzle = issuesOf({ ...tapTiming, category: 'puzzle' });
+    expect(puzzle).toEqual([{ path: 'category', message: '"puzzle" is not a category (timing, runner, physics)' }]);
   });
 });

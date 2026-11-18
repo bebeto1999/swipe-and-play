@@ -1,4 +1,4 @@
-import { flag, type EventDataMap, type FeedAlgo, type FeedModeName, type SapEvent } from '@sap/shared';
+import { flag, tasteCode, tasteSteers, type EventDataMap, type FeedAlgo, type FeedModeName, type SapEvent, type Taste } from '@sap/shared';
 import type { Tracker } from '../events/track';
 import { readSeenGames } from '../events/visits';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
@@ -53,6 +53,17 @@ export interface FeedSession {
 export interface FeedPlan extends FeedSession {
   algo: FeedAlgo;
   mode: FeedModeName;
+  /**
+   * The player's picks on the mood-and-session screen (step 20), from the device (`taste/answer.ts`,
+   * `sap:taste`), not from the tab session: the app adds them (`planWithTaste`) once it knows them.
+   */
+  taste?: Taste;
+}
+
+/** The plan with the player's taste (none: without one). The seed, the seen games and the link stay. */
+export function planWithTaste(plan: FeedPlan, taste: Taste | null | undefined): FeedPlan {
+  const { taste: _old, ...rest } = plan;
+  return taste ? { ...rest, taste } : rest;
 }
 
 export type NavigationKind = 'navigate' | 'reload' | 'back_forward' | 'prerender';
@@ -158,30 +169,37 @@ export function planFeed(options: PlanOptions): FeedPlan {
   return { algo: hand ? HAND_ALGO : SHUFFLE_ALGO, mode: NON_PERSONALIZED, ...session };
 }
 
-/** The games in the plan's order (`hand`: as given). */
+/** The games in the plan's order (`hand`: as given). The taste shapes the shuffle's opening only. */
 export function applyPlan<T extends OrderEntry>(games: readonly T[], plan: FeedPlan): T[] {
   if (plan.algo === HAND_ALGO) return games.slice();
-  return orderFeed(games, { seed: plan.seed, isNewPlayer: openingFor(games, plan.seen) === 'variety', seen: plan.seen, first: plan.first });
+  return orderFeed(games, { seed: plan.seed, isNewPlayer: openingFor(games, plan.seen) === 'variety', seen: plan.seen, first: plan.first, ...(plan.taste ? { taste: plan.taste } : {}) });
 }
 
 /**
  * The `feed-order` data for a plan over the catalog as published (`games` in index order): the
  * rule, the mode, the seed, the catalog's hash and the opening; for the shuffle also how many games
- * moved later as seen (absent when none) and whether a deep link put its game first. Under `hand`
- * the opening records the player's state (new or returning) only.
+ * moved later as seen (absent when none), whether a deep link put its game first, and (step 20) the
+ * taste that shaped the opening as its compact code (`tasteCode`; absent when no taste steered).
+ * Under `hand` the opening records the player's state (new or returning) only.
  */
 export function feedOrderData(games: readonly OrderEntry[], plan: FeedPlan): EventDataMap['feed-order'] {
   const shuffled = plan.algo !== HAND_ALGO;
   const seen = shuffled ? seenAmong(games, plan.seen) : 0;
   const linked = shuffled && plan.first !== undefined && games.some((game) => game.id === plan.first);
-  return { algo: plan.algo, mode: plan.mode, seed: plan.seed, catalog: catalogHash(games), opening: openingFor(games, plan.seen), seen: seen > 0 ? seen : undefined, linked: flag(linked) };
+  const taste = shuffled && tasteSteers(plan.taste) ? tasteCode(plan.taste) : 0;
+  return { algo: plan.algo, mode: plan.mode, seed: plan.seed, catalog: catalogHash(games), opening: openingFor(games, plan.seen), seen: seen > 0 ? seen : undefined, linked: flag(linked), taste: taste > 0 ? taste : undefined };
 }
 
-const logged = new WeakSet<object>();
+const logged = new WeakMap<object, string>();
 
-/** Tracks `feed-order` once for this tracker (one tracker per app open: a feed mounted again, or React's development re-run, logs nothing). */
+/**
+ * Tracks `feed-order` for this tracker (one tracker per app open) when the order is new to it: a feed
+ * mounted again on the same order, or React's development re-run, logs nothing; a taste changed on
+ * the mood-and-session screen during the app open (step 20) changes the order and logs it again.
+ */
 export function trackFeedOrder(tracker: Pick<Tracker, 'track'>, data: EventDataMap['feed-order']): SapEvent | null {
-  if (logged.has(tracker)) return null;
-  logged.add(tracker);
+  const key = JSON.stringify(data);
+  if (logged.get(tracker) === key) return null;
+  logged.set(tracker, key);
   return tracker.track('feed-order', data);
 }

@@ -1,4 +1,4 @@
-import { Fragment, useId } from 'react';
+import { Fragment, useId, type MouseEvent } from 'react';
 import { TAGLINE } from '@sap/shared';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
@@ -23,6 +23,10 @@ export const WELCOME_PARAM = 'welcome';
 export const WELCOME_LINE = 'One tiny game per screen, ready the moment it appears: swipe up for the next, no account needed.';
 export const PLAY_AS_GUEST = 'Play as guest';
 export const SIGN_IN = 'Sign in';
+/** The link back to the mood-and-session screen (step 20), shown once it was answered. */
+export const CHANGE_MOODS = 'Change your moods';
+/** Where it goes: `/?taste=1` (`TASTE_PARAM` in taste/answer.ts). */
+export const TASTE_HREF = '/?taste=1';
 
 /** The visitor chose to play before (the flag is set). */
 export function hasWelcomed(storage: KeyValueStore | null = safeLocalStorage()): boolean {
@@ -59,9 +63,14 @@ export interface WelcomeProps {
   onSignIn: () => void;
   /** Where Play as guest is tracked (`welcome-play`, step 16); the app's pipeline by default. */
   events?: Tracker;
+  /**
+   * Step 20: once the mood-and-session screen was answered, the welcome (the About entry) links back
+   * to it (`TASTE_HREF`); a plain click calls this (the app opens the screen in place). Absent: no link.
+   */
+  onTaste?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
-export function Welcome({ onPlay, onSignIn, events }: WelcomeProps) {
+export function Welcome({ onPlay, onSignIn, events, onTaste }: WelcomeProps) {
   const titleId = useId();
   const playAsGuest = () => {
     (events ?? appEvents()).track('welcome-play', {});
@@ -89,6 +98,11 @@ export function Welcome({ onPlay, onSignIn, events }: WelcomeProps) {
         <button type="button" className="btn btn--ghost welcome__sign-in" aria-haspopup="dialog" onClick={onSignIn}>
           {SIGN_IN}
         </button>
+        {onTaste ? (
+          <a className="welcome__taste" href={TASTE_HREF} onClick={onTaste}>
+            {CHANGE_MOODS}
+          </a>
+        ) : null}
       </div>
     </section>
   );

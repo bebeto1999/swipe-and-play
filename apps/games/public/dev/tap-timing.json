@@ -6,11 +6,10 @@
   "creator": "dev",
   "source": "engine",
   "tags": [
-    "runner",
-    "physics",
-    "timing"
+    "rhythm",
+    "chill"
   ],
-  "length": "short",
+  "length": "medium",
   "assets": {
     "hero": "/catalog/assets/tap-timing/hero-7.svg",
     "target": "/catalog/assets/tap-timing/target-7.svg",

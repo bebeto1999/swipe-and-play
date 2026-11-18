@@ -111,7 +111,8 @@ test('one card fills the phone screen under the top bar: the first game behind i
   // The first catalog game's facts, on the card.
   await expect(card.getByRole('heading', { level: 2 })).toHaveText(first.title);
   await expect(card.getByText(`by ${first.creator}`)).toBeVisible();
-  for (const tag of first.tags) await expect(card.getByRole('list', { name: 'Tags' }).getByText(tag, { exact: true })).toBeVisible();
+  // Step 20: the tags are moods, shown by their labels; each chip names its mood in `data-tag`.
+  for (const tag of first.tags) await expect(card.getByRole('list', { name: 'Tags' }).locator(`[data-tag="${tag}"]`)).toBeVisible();
 
   // One primary action, 48px or taller, inside the bottom 40% of the screen, nothing to scroll to.
   const play = card.getByRole('button', { name: 'Play', exact: true });

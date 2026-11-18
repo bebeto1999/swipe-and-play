@@ -1,25 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { NEW_PLAYER_SEEN, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, seenAmong, shuffle, spreadTemplates, varietyOpening, type OrderEntry } from './order';
+import { NEW_PLAYER_SEEN, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, seenAmong, shuffle, spreadTemplates, tasteCost, varietyOpening, type OrderEntry, type Taste } from './order';
 
-// The feed order of step 17 (v0.1: a logged shuffle). The catalog as of this step (13 games:
-// 4 tap-timing, 4 runner, 5 flick, `apps/web/public/catalog/index.json`; e2e order.spec reads the live
-// file) is the main fixture; small made-up lists cover the edges.
+// The feed order of step 17 (v0.1: a logged shuffle), with step 20's taste in the opening. The
+// catalog as of step 20 (13 games: 4 tap-timing, 4 runner, 5 flick, their moods and lengths,
+// `apps/web/public/catalog/index.json`; e2e order.spec and taste.spec read the live file) is the main
+// fixture; small made-up lists cover the edges.
 
-const entry = (id: string, template: string, tags: string[], handleMode?: true): OrderEntry => ({ id, template, tags, ...(handleMode ? { handleMode } : {}) });
+const entry = (id: string, template: string, tags: string[], length: 'short' | 'medium', handleMode?: true): OrderEntry => ({ id, template, tags, length, ...(handleMode ? { handleMode } : {}) });
 const CATALOG: OrderEntry[] = [
-  entry('neon-metronome', 'tap-timing', ['timing', 'rhythm', 'neon']),
-  entry('ring-of-fire', 'tap-timing', ['timing', 'hard', 'rhythm']),
-  entry('bouncy-bongo', 'tap-timing', ['timing', 'cute', 'chill']),
-  entry('disco-drops', 'tap-timing', ['timing', 'hard', 'disco']),
-  entry('dune-dash', 'runner', ['runner', 'arcade', 'desert']),
-  entry('midnight-rooftops', 'runner', ['runner', 'hard', 'night']),
-  entry('dusk-dino', 'runner', ['runner', 'cute', 'chill']),
-  entry('moon-hop', 'runner', ['runner', 'space', 'floaty']),
-  entry('backyard-hoops', 'flick', ['physics', 'sport', 'hoops']),
-  entry('ice-puck-panic', 'flick', ['physics', 'hard', 'tilt']),
-  entry('sandcastle-siege', 'flick', ['physics', 'chill', 'beach']),
-  entry('pinball-alley', 'flick', ['physics', 'retro', 'hard']),
-  entry('rope-drop', 'flick', ['licensed', 'physics', 'demo'], true),
+  entry('neon-metronome', 'tap-timing', ['rhythm', 'chill'], 'medium'),
+  entry('ring-of-fire', 'tap-timing', ['rhythm', 'quick-reflex'], 'short'),
+  entry('bouncy-bongo', 'tap-timing', ['rhythm', 'silly', 'chill'], 'medium'),
+  entry('disco-drops', 'tap-timing', ['rhythm', 'quick-reflex', 'silly'], 'short'),
+  entry('dune-dash', 'runner', ['quick-reflex', 'silly'], 'short'),
+  entry('midnight-rooftops', 'runner', ['quick-reflex'], 'short'),
+  entry('dusk-dino', 'runner', ['chill', 'silly'], 'medium'),
+  entry('moon-hop', 'runner', ['chill'], 'medium'),
+  entry('backyard-hoops', 'flick', ['aim'], 'short'),
+  entry('ice-puck-panic', 'flick', ['aim', 'quick-reflex'], 'short'),
+  entry('sandcastle-siege', 'flick', ['aim', 'chill'], 'medium'),
+  entry('pinball-alley', 'flick', ['aim', 'brainy'], 'medium'),
+  entry('rope-drop', 'flick', ['aim', 'brainy'], 'short', true),
 ];
 const SEEDS = Array.from({ length: 200 }, (_, i) => (i * 2_654_435_761) >>> 0);
 const ids = (games: readonly OrderEntry[]) => games.map((game) => game.id);
@@ -193,6 +194,102 @@ describe('order: orderFeed over the real catalog', () => {
     expect(orderFeed([], { seed: 1, isNewPlayer: true })).toEqual([]);
     const one = [game('a', 'x'), game('b', 'x'), game('c', 'x')];
     expect([...ids(orderFeed(one, { seed: 1, isNewPlayer: true }))].sort()).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('order: the taste in the opening (step 20)', () => {
+  const kinds = new Set(templates(CATALOG));
+  const byId = new Map(CATALOG.map((g) => [g.id, g]));
+  const tagsOf = (id: string) => byId.get(id)?.tags ?? [];
+  const deal = (seed: number, taste?: Taste, extra: { isNewPlayer?: boolean; seen?: string[] } = {}) => orderFeed(CATALOG, { seed, isNewPlayer: extra.isNewPlayer ?? true, seen: extra.seen, taste });
+
+  it('prices a game by the picked moods it lacks, then (a couple of minutes) by not being short; nothing without a taste that steers', () => {
+    const disco = byId.get('disco-drops')!;
+    expect(tasteCost(disco, undefined)).toBe(0);
+    expect(tasteCost(disco, { moods: [] })).toBe(0);
+    expect(tasteCost(disco, { moods: [], time: 'ten' })).toBe(0);
+    expect(tasteCost(disco, { moods: ['silly'] })).toBe(0);
+    expect(tasteCost(disco, { moods: ['silly', 'aim', 'chill'] })).toBe(200);
+    expect(tasteCost(byId.get('bouncy-bongo')!, { moods: [], time: 'couple' })).toBe(10);
+    expect(tasteCost(disco, { moods: [], time: 'couple' })).toBe(0);
+    expect(tasteCost(byId.get('moon-hop')!, { moods: ['brainy'], time: 'couple' })).toBe(110);
+  });
+
+  it('without a taste, or with one that steers nothing (no mood, ten minutes or longer), the order is step 17’s exactly', () => {
+    // (Checked against step 17's implementation over 2,000 seeds when this step was built.)
+    for (const seed of SEEDS) {
+      for (const isNewPlayer of [true, false]) {
+        const plain = ids(deal(seed, undefined, { isNewPlayer, seen: seed % 3 ? [] : ['neon-metronome', 'dune-dash'] }));
+        for (const taste of [{ moods: [] }, { moods: [], time: 'ten' }, { moods: [], time: 'longer' }] satisfies Taste[]) {
+          expect(ids(deal(seed, taste, { isNewPlayer, seen: seed % 3 ? [] : ['neon-metronome', 'dune-dash'] })), `seed ${seed}`).toEqual(plain);
+        }
+      }
+    }
+  });
+
+  it('keeps the variety rule (every template in the first three, no neighbour alike, no handle mode) and prefers the picked moods within it', () => {
+    for (const seed of SEEDS) {
+      for (const moods of [['chill'], ['quick-reflex'], ['silly'], ['aim'], ['brainy'], ['rhythm', 'aim'], ['brainy', 'silly', 'chill']] as Taste['moods'][]) {
+        const order = deal(seed, { moods });
+        const opening = order.slice(0, OPENING_SIZE);
+        expect(new Set(templates(order.slice(0, 3))), `seed ${seed} ${moods.join()}`).toEqual(kinds);
+        expect(repeats(templates(opening)), `seed ${seed}`).toBe(0);
+        expect(opening.some((g) => g.handleMode), 'the handle-mode game stays out of the opening').toBe(false);
+        expect([...ids(order)].sort()).toEqual([...ids(CATALOG)].sort());
+        // Each of the first three cards is its template's best match: no game of that template outside
+        // handle mode shares more of the picks.
+        for (const card of order.slice(0, 3)) {
+          const hits = (id: string) => tagsOf(id).filter((t) => moods.includes(t as never)).length;
+          const best = Math.max(...CATALOG.filter((g) => g.template === card.template && !g.handleMode).map((g) => hits(g.id)));
+          expect(hits(card.id), `seed ${seed}: ${card.id} for ${moods.join()}`).toBe(best);
+        }
+      }
+    }
+  });
+
+  it('leads with a match where the catalog allows: the first card carries a picked mood', () => {
+    for (const seed of SEEDS) {
+      for (const mood of ['chill', 'quick-reflex', 'aim', 'rhythm', 'brainy', 'silly'] as const) {
+        expect(tagsOf(deal(seed, { moods: [mood] })[0]!.id), `seed ${seed} ${mood}`).toContain(mood);
+      }
+      expect(ids(deal(seed, { moods: ['brainy'] }))[0], 'the one brainy game outside handle mode').toBe('pinball-alley');
+    }
+  });
+
+  it('with a couple of minutes, prefers short games: the whole opening is short where the catalog allows', () => {
+    let mediumWithout = 0;
+    for (const seed of SEEDS) {
+      const quick = deal(seed, { moods: [], time: 'couple' }).slice(0, OPENING_SIZE);
+      expect(quick.map((g) => g.length), `seed ${seed}`).toEqual(Array(OPENING_SIZE).fill('short'));
+      expect(new Set(templates(quick.slice(0, 3)))).toEqual(kinds);
+      if (deal(seed).slice(0, OPENING_SIZE).some((g) => g.length !== 'short')) mediumWithout += 1;
+      // A picked mood still outranks the time: every chill game is medium, and chill comes first.
+      const chill = deal(seed, { moods: ['chill'], time: 'couple' }).slice(0, 3);
+      for (const card of chill) expect(card.tags, `seed ${seed}`).toContain('chill');
+      // With a mood that has short games, the opening is matching and short.
+      const quickReflex = deal(seed, { moods: ['quick-reflex'], time: 'couple' }).slice(0, 3);
+      for (const card of quickReflex) expect([card.length, card.tags?.includes('quick-reflex')], `seed ${seed} ${card.id}`).toEqual(['short', true]);
+    }
+    expect(mediumWithout, 'without the time, medium games show up in the opening').toBeGreaterThan(SEEDS.length / 2);
+  });
+
+  it('is deterministic per seed with a taste, and still differs between seeds', () => {
+    const taste: Taste = { moods: ['silly', 'aim'], time: 'couple' };
+    expect(ids(deal(3, taste))).toEqual(ids(deal(3, taste)));
+    expect(ids(orderFeed([...CATALOG].reverse(), { seed: 3, isNewPlayer: true, taste }))).toEqual(ids(deal(3, taste)));
+    expect(new Set(SEEDS.map((seed) => ids(deal(seed, taste)).join(' '))).size).toBeGreaterThan(100);
+    expect(ids(deal(3, taste)), 'the taste changes the deal').not.toEqual(ids(deal(3)));
+  });
+
+  it('a returning player who picked something gets the taste opening from the games not seen before; the seen ones stay last', () => {
+    const seen = ['neon-metronome', 'dune-dash', 'backyard-hoops', 'moon-hop', 'ring-of-fire', 'pinball-alley'];
+    for (const seed of SEEDS.slice(0, 50)) {
+      const order = deal(seed, { moods: ['aim'] }, { isNewPlayer: false, seen });
+      expect(ids(order).findIndex((id) => seen.includes(id)), `seed ${seed}`).toBe(CATALOG.length - seen.length);
+      expect(order[0]?.tags, 'an unseen aim game first').toContain('aim');
+      expect(seen).not.toContain(order[0]?.id);
+      expect(repeats(templates(order.slice(0, CATALOG.length - seen.length))), `seed ${seed}`).toBe(0);
+    }
   });
 });
 

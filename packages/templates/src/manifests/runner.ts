@@ -6,6 +6,7 @@ export const runner: TemplateManifest = {
   name: 'Runner',
   // 1.1.0 (step 19): the optional `pickup` (a coin) and `over` (the game-over sting) sounds.
   version: '1.1.0',
+  category: 'runner',
   description: 'Your character runs; tap to jump over obstacles, hold for a longer jump, grab coins.',
   inputs: ['tap', 'hold'],
   assetSlots: [

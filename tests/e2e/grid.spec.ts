@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
+import { skipTaste } from './helpers/taste';
 import { VARIANT_KEY } from './helpers/variant';
 import { skipWelcome } from './helpers/welcome';
 
@@ -59,6 +60,7 @@ async function playOpen(page: Page, gameId: string) {
 
 test('?variant=grid shows the grid after the welcome; a tile plays its game in the host; Back to the grid returns', async ({ page }) => {
   await handOrder(page); // the tiles in the catalog's hand order; the parameter decides the arm
+  await skipTaste(page); // step 20: answered (skipped), so Play as guest lands on the home
   await page.goto('/?variant=grid');
   await expect(page.getByTestId('welcome')).toBeVisible();
   await page.getByRole('button', { name: 'Play as guest' }).click();
@@ -111,6 +113,7 @@ test('Escape and the browser’s Back return to the grid where it was, focus on 
 });
 
 test('?variant=swipe shows the feed; the arm is logged once per app open and sticks for the guest', async ({ page }) => {
+  await skipTaste(page); // step 20: answered (skipped), so Play as guest lands on the home
   await holdEvents(page);
   await page.goto('/?variant=swipe');
   await page.getByRole('button', { name: 'Play as guest' }).click();

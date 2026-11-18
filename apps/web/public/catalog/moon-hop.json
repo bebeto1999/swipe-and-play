@@ -6,9 +6,7 @@
   "creator": "Ada",
   "source": "engine",
   "tags": [
-    "runner",
-    "space",
-    "floaty"
+    "chill"
   ],
   "length": "medium",
   "assets": {
@@ -40,6 +38,10 @@
       "pattern": "hills",
       "seed": 802,
       "speed": 1.3
+    },
+    {
+      "pattern": "flat",
+      "seed": 803
     }
   ],
   "preview": {

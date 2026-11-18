@@ -20,6 +20,8 @@
  * keeps the largest event (`play-exit`) under the size budget with room for longer game ids.
  */
 
+import { MOODS, TASTE_CODE_MAX, TASTE_MOODS_MAX, TASTE_TIMES, type MoodId, type TasteTime } from './vocabulary';
+
 export const EVENT_VERSION = 1 as const;
 /** No serialised event (UTF-8 JSON) may be larger than this. */
 export const EVENT_MAX_BYTES = 300;
@@ -33,6 +35,7 @@ export const EVENT_NAMES = [
   'welcome-play',
   'feed-order',
   'variant',
+  'taste',
   'impression',
   'preview-watch',
   'skip',
@@ -97,14 +100,22 @@ export interface EventDataMap {
    * from (`catalog`, a short hash), the opening; `seen`: how many catalog games moved later as seen
    * in an earlier session; `linked`: a deep link put its game first (the impression at position 0).
    * The order itself is not listed (the byte budget): `orderFeed` recomputes it from these.
+   * `taste` (step 20): the player's picks that shaped the opening, as `tasteCode` (a number from 1 to
+   * `TASTE_CODE_MAX`; `tasteOfCode` reads it back); absent when no taste steered the order.
    */
-  'feed-order': { algo: FeedAlgo; mode: FeedModeName; seed: number; catalog: string; opening: FeedOpeningName; seen?: number; linked?: true };
+  'feed-order': { algo: FeedAlgo; mode: FeedModeName; seed: number; catalog: string; opening: FeedOpeningName; seen?: number; linked?: true; taste?: number };
   /**
    * The swipe-versus-grid test (step 18), once per app open right after `app-open`: the guest's
    * `arm` (the feed or the grid after the welcome) and `how` it was decided (the seeded split of the
    * guest id, or a `?variant=` override that sticks for the guest). App-level: no game.
    */
   variant: { arm: VariantArm; how: VariantHow };
+  /**
+   * The mood-and-session screen was answered (step 20), once per answer: the `moods` picked (up to
+   * three, in the order picked) and the `time` the player has (absent when they did not say), or
+   * `skipped` with nothing picked. App-level: no game.
+   */
+  taste: { moods: MoodId[]; time?: TasteTime; skipped?: true };
   /** A card settled on screen at `position` in the feed's order (0 = the first card); `warm` when it was preloaded. */
   impression: { position: number; warm?: true };
   /** The preview ended: `seconds` watched (tenths), `ratio` of its length (0 to 1), what it was, and whether the card was `left` or Play started the game. */
@@ -165,6 +176,7 @@ type Field =
   | { kind: 'number'; min: number; max: number; integer?: boolean; optional?: boolean }
   | { kind: 'enum'; values: readonly string[]; optional?: boolean }
   | { kind: 'text'; pattern: RegExp; min: number; max: number; optional?: boolean }
+  | { kind: 'list'; values: readonly string[]; max: number; optional?: boolean }
   | { kind: 'flag' };
 
 const DAYS: Field = { kind: 'number', min: 0, max: 100_000, integer: true };
@@ -184,8 +196,10 @@ const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> 
     opening: { kind: 'enum', values: FEED_OPENINGS },
     seen: { kind: 'number', min: 0, max: 100_000, integer: true, optional: true },
     linked: { kind: 'flag' },
+    taste: { kind: 'number', min: 1, max: TASTE_CODE_MAX, integer: true, optional: true },
   },
   variant: { arm: { kind: 'enum', values: VARIANT_ARMS }, how: { kind: 'enum', values: VARIANT_HOWS } },
+  taste: { moods: { kind: 'list', values: MOODS, max: TASTE_MOODS_MAX }, time: { kind: 'enum', values: TASTE_TIMES, optional: true }, skipped: { kind: 'flag' } },
   impression: { position: { kind: 'number', min: 0, max: 100_000, integer: true }, warm: { kind: 'flag' } },
   'preview-watch': { kind: { kind: 'enum', values: ['clip', 'live', 'poster'] }, seconds: SECONDS, ratio: { kind: 'number', min: 0, max: 1 }, ended: { kind: 'enum', values: ['left', 'play'] } },
   skip: { seconds: SECONDS, under1s: { kind: 'flag' } },
@@ -229,6 +243,11 @@ function checkField(path: string, field: Field, value: unknown, issues: string[]
     case 'text':
       if (typeof value !== 'string' || value.length < field.min || value.length > field.max || !field.pattern.test(value)) issues.push(`${path}: ${field.min} to ${field.max} characters of ${field.pattern.source}`);
       return;
+    case 'list':
+      if (!Array.isArray(value) || value.length > field.max) issues.push(`${path}: a list of at most ${field.max}`);
+      else if (!value.every((item) => typeof item === 'string' && field.values.includes(item))) issues.push(`${path}: each one of ${field.values.join(', ')}`);
+      else if (new Set(value).size !== value.length) issues.push(`${path}: no repeats`);
+      return;
     case 'number':
       if (typeof value !== 'number' || !Number.isFinite(value)) issues.push(`${path}: a finite number`);
       else if (value < field.min || value > field.max) issues.push(`${path}: between ${field.min} and ${field.max}`);
@@ -245,6 +264,8 @@ export function eventDataIssues(name: EventName, data: unknown): string[] {
     if (!(key in fields) && data[key] !== undefined) issues.push(`data.${key}: not a field of ${name}`);
   }
   for (const [key, field] of Object.entries(fields)) checkField(`data.${key}`, field, data[key], issues);
+  // A skipped mood-and-session screen picked nothing.
+  if (name === 'taste' && data.skipped === true && ((Array.isArray(data.moods) && data.moods.length > 0) || data.time !== undefined)) issues.push('data.skipped: a skip picks nothing');
   return issues;
 }
 

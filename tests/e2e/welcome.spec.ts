@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
+import { skipTaste } from './helpers/taste';
 import { GUEST_KEY, WELCOME_KEY, skipWelcome } from './helpers/welcome';
 
 // Guest play before signup (step 15), on a phone. A first open shows the welcome: the tagline, one
@@ -63,7 +64,11 @@ async function expectAboveTheFold(page: Page) {
 }
 
 // The catalog in hand order (step 17): the first card is the catalog's first (order.spec proves the shuffle).
-test.beforeEach(({ page }) => handOrder(page));
+test.beforeEach(async ({ page }) => {
+  await handOrder(page);
+  // Step 20: these proofs go from the welcome to the feed; the mood-and-session screen counts as answered (taste.spec meets it).
+  await skipTaste(page);
+});
 
 test('a first open shows the welcome: the promise, Play as guest and Sign in above the fold at phone and desktop sizes, no game loading', async ({ page }) => {
   await page.goto('/');

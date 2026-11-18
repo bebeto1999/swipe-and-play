@@ -1,5 +1,6 @@
 import { INPUT_KINDS } from '@sap/shared';
 import { z } from 'zod';
+import { CategorySchema } from './vocabulary';
 
 /**
  * Inputs a template may ask of the player: the input rule's list, defined once in `@sap/shared`
@@ -86,6 +87,8 @@ export const TemplateManifestSchema = z
     name: z.string().min(1).max(40),
     version: VersionSchema,
     description: z.string().min(1).max(200),
+    /** What kind of game the template makes (step 20): every game of the template is in it; games never type one. */
+    category: CategorySchema,
     inputs: z.array(InputKindSchema).min(1).max(INPUT_KINDS.length),
     assetSlots: z.array(AssetSlotSchema).max(16),
     textSlots: z.array(TextSlotSchema).max(16),

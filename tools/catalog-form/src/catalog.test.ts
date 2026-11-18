@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MANIFESTS, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateGame, type Game, type Library } from '@sap/templates';
+import { MOODS } from '@sap/shared';
+import { MANIFESTS, categoryOf, checkLength, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateGame, type Game, type Library } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
 import { DEFINITIONS } from './definitions';
 import { INDEX_FILE, buildCatalog, checkCatalog, type CatalogIndex } from './form';
@@ -41,7 +42,16 @@ describe('the catalog on disk', () => {
     expect([...index.games.map((g) => g.id)].sort()).toEqual(gameFiles().map((f) => f.replace(/\.json$/, '')).sort());
     for (const entry of index.games) {
       const game = readJson<Game>(join(DIR, `${entry.id}.json`));
-      expect(entry).toEqual({ id: game.id, template: game.template, title: game.title, creator: game.creator, tags: game.tags, length: game.length, url: `/catalog/${game.id}.json`, preview: game.preview, ...(game.handleMode ? { handleMode: true } : {}) });
+      const category = categoryOf(getManifest(game.template)!);
+      expect(entry).toEqual({ id: game.id, template: game.template, category, title: game.title, creator: game.creator, tags: game.tags, length: game.length, url: `/catalog/${game.id}.json`, preview: game.preview, ...(game.handleMode ? { handleMode: true } : {}) });
+    }
+  });
+
+  it('is migrated to the vocabulary (step 20): moods only, and every declared length the one its levels run', () => {
+    for (const file of gameFiles()) {
+      const game = readJson<Game>(join(DIR, file));
+      for (const tag of game.tags) expect(MOODS, `${file}: ${tag}`).toContain(tag);
+      expect(checkLength(getManifest(game.template)!, game).verdict, file).toBe('ok');
     }
   });
 

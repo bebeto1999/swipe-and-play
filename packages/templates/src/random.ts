@@ -1,5 +1,7 @@
+import { GAME_MOODS_MAX, MOODS } from '@sap/shared';
 import type { Game, ParamValue } from './game';
 import type { TemplateManifest } from './manifest';
+import { expectedRunSeconds, lengthFor } from './vocabulary';
 
 /** mulberry32: tiny, seedable, plenty for test data. Returns numbers in [0, 1). */
 export function rng(seed: number): () => number {
@@ -14,7 +16,6 @@ export function rng(seed: number): () => number {
 }
 
 const WORDS = ['dash', 'pop', 'zoom', 'nap', 'moon', 'taco', 'wobble', 'pixel', 'comet', 'mango', 'robot', 'bubble', 'disco', 'snack'];
-const TAGS = ['arcade', 'timing', 'runner', 'physics', 'chill', 'hard', 'cute', 'retro'];
 const CREATORS = ['harness', 'ada', 'kofi', 'mina'];
 
 function pick<T>(r: () => number, list: ReadonlyArray<T>): T {
@@ -44,7 +45,8 @@ export interface RandomGameOptions {
 /**
  * A valid game for `manifest`: the same one for the same seed. Some params and defaulted
  * texts are left out so the defaults path gets exercised too. Asset URLs point into the
- * catalog folder that step 7 fills; nothing is fetched here.
+ * catalog folder that step 7 fills; nothing is fetched here. Tags are moods from the vocabulary;
+ * the length is the one the final levels' pacing gives (step 20), unless an override names one.
  */
 export function randomGame(manifest: TemplateManifest, seed: number, options: RandomGameOptions = {}): Game {
   const r = rng(seed);
@@ -71,22 +73,26 @@ export function randomGame(manifest: TemplateManifest, seed: number, options: Ra
     pattern: pick(r, manifest.levelPatterns).id,
     seed: int(0, 9999),
   }));
-  const tags = [...new Set(Array.from({ length: int(1, 3) }, () => pick(r, TAGS)))];
+  const tags = [...new Set(Array.from({ length: int(1, GAME_MOODS_MAX) }, () => pick(r, MOODS)))];
   const title = words(r, 24).replace(/\b\w/g, (c) => c.toUpperCase());
+  const creator = pick(r, CREATORS);
+  r(); // the draw that picked the length before step 20: kept so the draws after it stay the same per seed
 
-  return {
+  const game: Game = {
     id: `${manifest.id}-${seed}`,
     template: manifest.id,
     version: manifest.version,
     title,
-    creator: pick(r, CREATORS),
+    creator,
     source: 'engine',
     tags,
-    length: r() < 0.6 ? 'short' : 'medium',
+    length: 'short',
     assets,
     params,
     texts,
     levels,
     ...options.overrides,
   };
+  if (options.overrides?.length === undefined) game.length = lengthFor(expectedRunSeconds(manifest, game.levels)) ?? 'medium';
+  return game;
 }

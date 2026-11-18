@@ -7,6 +7,7 @@ import { orderFeed } from '../feed/order';
 import { gamePrefetcher } from '../feed/prefetch';
 import { GUEST_KEY, type KeyValueStore } from '../identity/guest';
 import { SIGN_IN_BACK, SIGN_IN_GIVES, SIGN_IN_TITLE } from '../identity/SignInSheet';
+import { TASTE_KEY } from '../taste/answer';
 import { TEST_WHO, labels, testTracker } from '../test/events';
 import { PLAY_AS_GUEST, SIGN_IN, WELCOME_KEY, WELCOME_LINE, Welcome, hasWelcomed, markWelcomed, welcomeWanted } from './Welcome';
 
@@ -108,6 +109,12 @@ describe('Welcome', () => {
 });
 
 describe('the welcome in the app', () => {
+  // Step 20: these proofs go from the welcome to the feed, so the mood-and-session screen counts as
+  // answered (skipped), as the e2e's `skipTaste` does; taste/Taste.test.tsx covers the screen itself.
+  beforeEach(() => {
+    window.localStorage.setItem(TASTE_KEY, JSON.stringify({ moods: [], skipped: true }));
+  });
+
   it('opens a first visit on the welcome; Play as guest lands on the feed with the first card active and focused, and remembers the choice', async () => {
     render(<App />);
     const welcome = screen.getByTestId('welcome');

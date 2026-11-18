@@ -6,9 +6,7 @@
   "creator": "Studio SAP",
   "source": "engine",
   "tags": [
-    "physics",
-    "sport",
-    "hoops"
+    "aim"
   ],
   "length": "short",
   "assets": {
@@ -42,7 +40,7 @@
       "seed": 902
     },
     {
-      "pattern": "maze",
+      "pattern": "corridor",
       "seed": 903
     }
   ],

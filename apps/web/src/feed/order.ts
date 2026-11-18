@@ -1,4 +1,4 @@
-import type { FeedAlgo, FeedModeName, FeedOpeningName } from '@sap/shared';
+import { SHORT_TIME, TASTE_MOODS_MAX, tasteSteers, type FeedAlgo, type FeedModeName, type FeedOpeningName, type Taste } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 
 /**
@@ -19,10 +19,18 @@ import type { CatalogEntry } from '../catalog/catalog';
  *   session moved after the unseen ones (never removed), each group spread so that no two
  *   neighbours share a template wherever the games allow it (`spreadTemplates`).
  * - A deep link's game goes first; the rest keep the order the seed gave them.
+ * - The taste (step 20, `options.taste`: the moods and time the player picked on the mood-and-session
+ *   screen) works inside the opening only, and only when it steers (`tasteSteers`: a mood picked, or
+ *   only a couple of minutes): the templates still round-robin, but the round starts with the
+ *   template whose best next card is best, and within a template the pick prefers (after unseen and
+ *   no handle mode) more of the player's moods, then, with a couple of minutes, a `short` game. A
+ *   returning player who picked something gets that opening too, over the games not seen before (the
+ *   seen ones still come last). Without a taste nothing changes, for new and returning players alike.
  *
- * Nothing here is personalised: the seen games move later on the device that saw them (a
- * freshness rule, not a taste inferred), so this order is the feed's non-personalized mode
- * (`NON_PERSONALIZED`); step 25 adds a `personalized` mode beside it and keeps this one available.
+ * Nothing here is inferred about the player: the seen games move later on the device that saw them
+ * (a freshness rule) and the taste is what the player said, used as said; so this order stays the
+ * feed's non-personalized mode (`NON_PERSONALIZED`); step 25 adds a `personalized` mode beside it and
+ * keeps this one available.
  */
 export const SHUFFLE_ALGO = 'shuffle-v1' satisfies FeedAlgo;
 /** The catalog's hand order, unchanged: the deterministic switch (`?order=hand`) for the e2e and the design lint. */
@@ -36,8 +44,10 @@ export const NEW_PLAYER_SEEN = 5;
 
 export type { FeedAlgo, FeedModeName, FeedOpeningName };
 
-/** What the order reads of a game: the id and template, and when present its tags and handle mode. */
-export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode'>>;
+/** What the order reads of a game: the id and template, and when present its tags (moods), length and handle mode. */
+export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode' | 'length'>>;
+
+export type { Taste };
 
 export interface OrderOptions {
   /** The session's seed (an unsigned 32-bit integer). */
@@ -48,6 +58,8 @@ export interface OrderOptions {
   seen?: Iterable<string>;
   /** A deep link's game: first, the rest in the seed's order. Ignored when it is not among the games. */
   first?: string;
+  /** The player's picks (step 20): they shape the opening when they steer (`tasteSteers`). */
+  taste?: Taste;
 }
 
 /** mulberry32: a tiny seeded PRNG (32-bit state), uniform in [0, 1). The same seed gives the same sequence everywhere. */
@@ -117,11 +129,26 @@ export function spreadTemplates<T extends { template: string }>(items: readonly 
 }
 
 /**
+ * What a game costs under a taste (0 without one): the picked moods it lacks (100 each), then, with
+ * only a couple of minutes, 10 when it is not `short`. Lower is better; `varietyOpening` weighs it
+ * below unseen and handle mode and above the tags already shown (at most three).
+ */
+export function tasteCost(game: Pick<OrderEntry, 'tags' | 'length'>, taste: Taste | undefined): number {
+  if (!tasteSteers(taste)) return 0;
+  const picks = taste.moods.slice(0, TASTE_MOODS_MAX);
+  const tags = game.tags ?? [];
+  const missed = picks.filter((mood) => !tags.includes(mood)).length;
+  return missed * 100 + (taste.time === SHORT_TIME && game.length !== 'short' ? 10 : 0);
+}
+
+/**
  * The variety opening: up to `size` games from `pool` (in preference order), one per template per
  * round, the templates in the order the pool first names them; no two neighbours share a template.
- * Within a template: unseen before seen, then no handle mode, then the fewest tags already shown.
+ * Within a template: unseen before seen, then no handle mode, then (step 20, a `taste` that steers)
+ * more of the picked moods and, with a couple of minutes, a short game, then the fewest tags already
+ * shown. With such a taste the templates go in the order of their best first card (ties: the pool's).
  */
-export function varietyOpening<T extends OrderEntry>(pool: readonly T[], size: number = OPENING_SIZE, seen: ReadonlySet<string> = new Set()): T[] {
+export function varietyOpening<T extends OrderEntry>(pool: readonly T[], size: number = OPENING_SIZE, seen: ReadonlySet<string> = new Set(), taste?: Taste): T[] {
   const byTemplate = new Map<string, T[]>();
   for (const game of pool) {
     const list = byTemplate.get(game.template);
@@ -130,7 +157,15 @@ export function varietyOpening<T extends OrderEntry>(pool: readonly T[], size: n
   }
   const opening: T[] = [];
   const shown = new Set<string>();
-  const cost = (game: T) => (seen.has(game.id) ? 1_000_000 : 0) + (game.handleMode ? 1_000 : 0) + (game.tags ?? []).filter((tag) => shown.has(tag)).length;
+  const base = (game: T) => (seen.has(game.id) ? 1_000_000 : 0) + (game.handleMode ? 100_000 : 0) + tasteCost(game, taste);
+  const cost = (game: T) => base(game) + (game.tags ?? []).filter((tag) => shown.has(tag)).length;
+  if (tasteSteers(taste)) {
+    // The round starts with the template whose best card fits best; a stable sort keeps the pool's order for ties.
+    const best = (games: T[]) => Math.min(...games.map(base));
+    const ranked = [...byTemplate.entries()].sort(([, a], [, b]) => best(a) - best(b));
+    byTemplate.clear();
+    for (const [template, games] of ranked) byTemplate.set(template, games);
+  }
   while (opening.length < size) {
     let added = false;
     for (const [template, games] of byTemplate) {
@@ -167,7 +202,17 @@ export function linkFirst<T extends OrderEntry>(order: readonly T[], id: string)
 export function orderFeed<T extends OrderEntry>(games: readonly T[], options: OrderOptions): T[] {
   const shuffled = shuffle(baseOf(games), mulberry32(options.seed));
   const seen = new Set(options.seen ?? []);
-  const opening = options.isNewPlayer ? varietyOpening(shuffled, OPENING_SIZE, seen) : [];
+  // A returning player's taste opening draws on the games not seen before only (the seen ones stay last).
+  const opening = options.isNewPlayer
+    ? varietyOpening(shuffled, OPENING_SIZE, seen, options.taste)
+    : tasteSteers(options.taste)
+      ? varietyOpening(
+          shuffled.filter((game) => !seen.has(game.id)),
+          OPENING_SIZE,
+          seen,
+          options.taste,
+        )
+      : [];
   const taken = new Set(opening.map((game) => game.id));
   const fresh = spreadTemplates(
     shuffled.filter((game) => !taken.has(game.id) && !seen.has(game.id)),

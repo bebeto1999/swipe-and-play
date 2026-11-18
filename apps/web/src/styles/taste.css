@@ -1,0 +1,201 @@
+/* The mood-and-session screen (step 20), built like the welcome: a paper sticker tilted the other way
+   (1.5deg) carrying the question in Bowlby and one Sofia line, then level beneath it the answers: the
+   mood chips (design.md's chips: pills with a 2px inset rule, the chosen one ink-filled), the time as
+   a square-edged select (inputs: a 2px ink edge at the card radius, 16px type), the pink Start playing
+   across the column (the screen's one action, 52px) and Skip as a text link under it. One screen on a
+   phone, nothing to scroll. Nothing moves on load; the controls keep the system's hover and press.
+   Tokens only. */
+
+.stage.stage--taste {
+  justify-items: center;
+  padding-block: var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+}
+
+.taste {
+  display: grid;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: 26rem;
+}
+
+.taste__sticker {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-md) var(--space-lg);
+  margin-inline: var(--space-2xs);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  rotate: 1.5deg;
+}
+
+.taste__title {
+  max-width: none;
+  font-size: var(--text-2xl);
+  line-height: 1.05;
+}
+
+.taste__line {
+  max-width: 34ch;
+  color: var(--color-ink-2);
+  line-height: 1.45;
+}
+
+.taste__moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+/* A mood chip: a toggle. 44px for the thumb, the 2px inset ink rule; picked, it fills with ink. */
+.mood {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  color: var(--color-ink);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.mood:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.mood:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.mood:active:not(:disabled) {
+  translate: 0 1px;
+}
+
+.mood[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+/* Three picked: the rest stay focusable (aria-disabled) and say so by fading. */
+.mood[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.mood:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.taste__time {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.taste__label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.taste__select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-sm);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.taste__select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.taste__actions {
+  display: grid;
+  gap: var(--space-2xs);
+  padding-block-start: var(--space-xs);
+}
+
+.taste__start {
+  width: 100%;
+  min-height: 52px;
+  font-size: var(--text-lg);
+}
+
+/* Skip: a text link under the pill, one tap to the feed; a pink underline on hover like the wordmark. */
+.taste__skip {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.taste__skip:hover:not(:disabled) {
+  text-decoration-color: var(--color-accent);
+}
+
+.taste__skip:active:not(:disabled) {
+  translate: 0 1px;
+}
+
+.taste__skip:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.taste__skip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The welcome's way back to the screen once it was answered (the About entry): a text link like Skip. */
+.welcome__taste {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  font-weight: 600;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.welcome__taste:hover {
+  text-decoration-color: var(--color-accent);
+}
+
+.welcome__taste:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (min-width: 60rem) {
+  .taste {
+    max-width: 30rem;
+  }
+
+  .taste__title {
+    font-size: var(--text-3xl);
+  }
+}

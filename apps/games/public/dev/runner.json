@@ -6,11 +6,10 @@
   "creator": "dev",
   "source": "engine",
   "tags": [
-    "runner",
-    "physics",
-    "timing"
+    "quick-reflex",
+    "silly"
   ],
-  "length": "short",
+  "length": "medium",
   "assets": {
     "runner": "/catalog/assets/runner/runner-7.svg",
     "obstacle": "/catalog/assets/runner/obstacle-7.svg",

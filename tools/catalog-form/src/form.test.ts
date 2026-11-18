@@ -2,7 +2,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { builtLibrary, imageFor, svgBody } from '@sap/assets';
-import { MANIFESTS, findLibraryEntry, getManifest, isLibraryUrl, validateGame } from '@sap/templates';
+import { MOODS } from '@sap/shared';
+import { MANIFESTS, categoryOf, checkLength, findLibraryEntry, getManifest, isLibraryUrl, validateGame } from '@sap/templates';
 import { afterEach, describe, expect, it } from 'vitest';
 import { CLIP_FILE, DEFINITIONS, type GameDefinition } from './definitions';
 import { CatalogFormError, POSTER_FILE, buildCatalog, buildGame, checkCatalog, lookFor, missingRecorded, seedOf, strayFiles, writeCatalog } from './form';
@@ -156,6 +157,41 @@ describe('buildCatalog', () => {
     for (const [i, file] of built.files.entries()) expect(bytes(again.files[i]!.content).equals(bytes(file.content)), file.path).toBe(true);
     expect(seedOf('a/b')).toBe(seedOf('a/b'));
     expect(seedOf('a/b')).not.toBe(seedOf('a/c'));
+  });
+
+  it('speaks the vocabulary (step 20): moods for tags, the template’s category, a length inside its band', () => {
+    for (const game of built.games) {
+      const manifest = getManifest(game.template)!;
+      const entry = built.index.games.find((g) => g.id === game.id)!;
+      expect(game.tags.length, `${game.id} has a mood`).toBeGreaterThan(0);
+      for (const tag of game.tags) expect(MOODS, `${game.id}: ${tag}`).toContain(tag);
+      expect(entry.tags).toEqual(game.tags);
+      expect(entry.category, `${game.id}: derived from ${game.template}`).toBe(categoryOf(manifest));
+      const length = checkLength(manifest, game);
+      expect(length.verdict, `${game.id}: ${length.message ?? ''}`).toBe('ok');
+      expect(length.fits, `${game.id} runs ${length.expected} s`).toBe(game.length);
+    }
+    expect(built.warnings).toEqual([]);
+    // Every template offers a short game outside handle mode and a mood a new player can match.
+    for (const manifest of MANIFESTS) {
+      const games = built.games.filter((g) => g.template === manifest.id && !g.handleMode);
+      expect(games.some((g) => g.length === 'short'), `${manifest.id} short`).toBe(true);
+      expect(games.some((g) => g.length === 'medium'), `${manifest.id} medium`).toBe(true);
+    }
+    expect(new Set(built.games.flatMap((g) => g.tags)), 'every mood is in the catalog').toEqual(new Set(MOODS));
+  });
+
+  it('refuses a free tag and a length far off its pacing, and warns about one just off it', () => {
+    const neon = first();
+    neon.tags = ['neon' as never];
+    expect(() => buildGame(neon)).toThrow(/tags\[0\]: "neon" is not a mood/);
+    const quick = first(); // neon-metronome: three levels, 75 s
+    quick.length = 'short';
+    expect(() => buildGame(quick)).toThrow(/length: declared short, but its levels run 75 s/);
+    const nearly = first();
+    nearly.length = 'short';
+    nearly.levels = [{ pattern: 'syncopated' }, { pattern: 'syncopated' }, { pattern: 'steady' }]; // 70 s
+    expect(buildGame(nearly).warnings).toEqual([expect.stringMatching(/^neon-metronome: declared short, but its levels run 70 s/)]);
   });
 
   it('refuses a game that leaves a required slot empty or breaks a param, naming the problem', () => {

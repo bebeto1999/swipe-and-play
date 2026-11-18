@@ -1,4 +1,5 @@
 import type { ImageLookId, SoundLookId } from '@sap/assets';
+import type { GameLength, MoodId } from '@sap/shared';
 import type { Palette } from './assets';
 
 /**
@@ -12,8 +13,17 @@ export interface GameDefinition {
   template: 'tap-timing' | 'runner' | 'flick';
   title: string;
   creator: string;
-  tags: string[];
-  length: 'short' | 'medium';
+  /**
+   * Moods from the vocabulary (step 20, `@sap/shared` `MOODS`): what the game feels like, at most
+   * three. The category is not typed here: it is the template's (its manifest's `category`).
+   */
+  tags: MoodId[];
+  /**
+   * `short` (the levels run up to 60 s in all) or `medium` (up to 300 s): the run is the sum of each
+   * level's pattern seconds over its speed (`@sap/templates` `checkLength`). The form refuses a length
+   * more than 10 s off its band and the tests want every game inside its band.
+   */
+  length: GameLength;
   params: Record<string, number | boolean | string>;
   texts: Record<string, string>;
   levels: Array<{ pattern: string; seed?: number; speed?: number }>;
@@ -52,8 +62,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'tap-timing',
     title: 'Neon Metronome',
     creator: 'Studio SAP',
-    tags: ['timing', 'rhythm', 'neon'],
-    length: 'short',
+    tags: ['rhythm', 'chill'],
+    length: 'medium',
     params: { bpm: 100, 'hit-window': 130, lives: 3, mirror: false, beat: 'pulse' },
     texts: { title: 'Neon Metronome', cheer: 'Perfect!' },
     levels: [
@@ -70,7 +80,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'tap-timing',
     title: 'Ring Of Fire',
     creator: 'Mina',
-    tags: ['timing', 'hard', 'rhythm'],
+    tags: ['rhythm', 'quick-reflex'],
     length: 'short',
     params: { bpm: 120, 'hit-window': 100, lives: 3, mirror: true, beat: 'ring' },
     texts: { title: 'Ring Of Fire', cheer: 'Blazing!' },
@@ -88,7 +98,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'tap-timing',
     title: 'Bouncy Bongo',
     creator: 'Kofi',
-    tags: ['timing', 'cute', 'chill'],
+    tags: ['rhythm', 'silly', 'chill'],
     length: 'medium',
     params: { bpm: 90, 'hit-window': 160, lives: 4, mirror: false, beat: 'bounce' },
     texts: { title: 'Bouncy Bongo', cheer: 'Boing!' },
@@ -106,7 +116,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'tap-timing',
     title: 'Disco Drops',
     creator: 'Ada',
-    tags: ['timing', 'hard', 'disco'],
+    tags: ['rhythm', 'quick-reflex', 'silly'],
     length: 'short',
     params: { bpm: 140, 'hit-window': 90, lives: 2, mirror: true, beat: 'pulse' },
     texts: { title: 'Disco Drops', cheer: 'Groovy!' },
@@ -124,7 +134,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'runner',
     title: 'Dune Dash',
     creator: 'Studio SAP',
-    tags: ['runner', 'arcade', 'desert'],
+    tags: ['quick-reflex', 'silly'],
     length: 'short',
     params: { speed: 6, gravity: 1, coins: true, theme: 'day' },
     texts: { title: 'Dune Dash', gameover: 'Sand in your shoes!' },
@@ -142,7 +152,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'runner',
     title: 'Midnight Rooftops',
     creator: 'Mina',
-    tags: ['runner', 'hard', 'night'],
+    tags: ['quick-reflex'],
     length: 'short',
     params: { speed: 7.5, gravity: 1.2, coins: true, theme: 'night' },
     texts: { title: 'Midnight Rooftops', gameover: 'Long way down.' },
@@ -159,7 +169,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'runner',
     title: 'Dusk Dino',
     creator: 'Kofi',
-    tags: ['runner', 'cute', 'chill'],
+    tags: ['chill', 'silly'],
     length: 'medium',
     params: { speed: 5, gravity: 0.8, coins: false, theme: 'dusk' },
     texts: { title: 'Dusk Dino', gameover: 'Roar... ouch.' },
@@ -178,13 +188,14 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'runner',
     title: 'Moon Hop',
     creator: 'Ada',
-    tags: ['runner', 'space', 'floaty'],
+    tags: ['chill'],
     length: 'medium',
     params: { speed: 4.5, gravity: 0.5, coins: true, theme: 'night' },
     texts: { title: 'Moon Hop', gameover: 'Lost in space' },
     levels: [
       { pattern: 'hills', seed: 801 },
       { pattern: 'hills', seed: 802, speed: 1.3 },
+      { pattern: 'flat', seed: 803 },
     ],
     palette: { bg: '#0b1020', bg2: '#8d8d99', primary: '#f4f1ea', secondary: '#5e5e70', accent: '#43e0ff', ink: '#0b0b14' },
     look: 'ice',
@@ -197,14 +208,14 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'flick',
     title: 'Backyard Hoops',
     creator: 'Studio SAP',
-    tags: ['physics', 'sport', 'hoops'],
+    tags: ['aim'],
     length: 'short',
     params: { friction: 0.05, power: 3, walls: 1, 'tilt-assist': false, table: 'felt' },
     texts: { title: 'Backyard Hoops', win: 'Swish!' },
     levels: [
       { pattern: 'open', seed: 901 },
       { pattern: 'corridor', seed: 902 },
-      { pattern: 'maze', seed: 903 },
+      { pattern: 'corridor', seed: 903 },
     ],
     palette: { bg: '#2f8a52', bg2: '#1f5e38', primary: '#ff8c5a', secondary: '#f4f1ea', accent: '#ff4fa3', ink: '#101418' },
     look: 'jungle',
@@ -217,14 +228,14 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'flick',
     title: 'Ice Puck Panic',
     creator: 'Mina',
-    tags: ['physics', 'hard', 'tilt'],
+    tags: ['aim', 'quick-reflex'],
     length: 'short',
     params: { friction: 0.03, power: 3.5, walls: 3, 'tilt-assist': true, table: 'ice' },
     texts: { title: 'Ice Puck Panic', win: 'Goal!' },
     levels: [
       { pattern: 'corridor', seed: 1001 },
       { pattern: 'corridor', seed: 1002, speed: 1.2 },
-      { pattern: 'maze', seed: 1003 },
+      { pattern: 'open', seed: 1003 },
     ],
     palette: { bg: '#7fc4e8', bg2: '#3f86b8', primary: '#101418', secondary: '#1b2a4a', accent: '#ff5a5a', ink: '#f4f1ea' },
     look: 'ice',
@@ -236,7 +247,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'flick',
     title: 'Sandcastle Siege',
     creator: 'Kofi',
-    tags: ['physics', 'chill', 'beach'],
+    tags: ['aim', 'chill'],
     length: 'medium',
     params: { friction: 0.08, power: 4, walls: 2, 'tilt-assist': false, table: 'sand' },
     texts: { title: 'Sandcastle Siege', win: 'Splash!' },
@@ -255,7 +266,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'flick',
     title: 'Pinball Alley',
     creator: 'Ada',
-    tags: ['physics', 'retro', 'hard'],
+    tags: ['aim', 'brainy'],
     length: 'medium',
     params: { friction: 0.02, power: 2.5, walls: 5, 'tilt-assist': false, table: 'felt' },
     texts: { title: 'Pinball Alley', win: 'Jackpot!' },
@@ -278,7 +289,7 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     template: 'flick',
     title: 'Rope Drop',
     creator: 'Orbit Arcade',
-    tags: ['licensed', 'physics', 'demo'],
+    tags: ['aim', 'brainy'],
     length: 'short',
     params: { friction: 0.05, power: 3, walls: 4, 'tilt-assist': false, table: 'ice' },
     texts: { title: 'Rope Drop', win: 'Down the hatch!' },

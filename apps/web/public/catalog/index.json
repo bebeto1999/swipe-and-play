@@ -3,14 +3,14 @@
     {
       "id": "neon-metronome",
       "template": "tap-timing",
+      "category": "timing",
       "title": "Neon Metronome",
       "creator": "Studio SAP",
       "tags": [
-        "timing",
         "rhythm",
-        "neon"
+        "chill"
       ],
-      "length": "short",
+      "length": "medium",
       "url": "/catalog/neon-metronome.json",
       "preview": {
         "poster": "/catalog/assets/neon-metronome/poster.svg"
@@ -19,12 +19,12 @@
     {
       "id": "ring-of-fire",
       "template": "tap-timing",
+      "category": "timing",
       "title": "Ring Of Fire",
       "creator": "Mina",
       "tags": [
-        "timing",
-        "hard",
-        "rhythm"
+        "rhythm",
+        "quick-reflex"
       ],
       "length": "short",
       "url": "/catalog/ring-of-fire.json",
@@ -35,11 +35,12 @@
     {
       "id": "bouncy-bongo",
       "template": "tap-timing",
+      "category": "timing",
       "title": "Bouncy Bongo",
       "creator": "Kofi",
       "tags": [
-        "timing",
-        "cute",
+        "rhythm",
+        "silly",
         "chill"
       ],
       "length": "medium",
@@ -51,12 +52,13 @@
     {
       "id": "disco-drops",
       "template": "tap-timing",
+      "category": "timing",
       "title": "Disco Drops",
       "creator": "Ada",
       "tags": [
-        "timing",
-        "hard",
-        "disco"
+        "rhythm",
+        "quick-reflex",
+        "silly"
       ],
       "length": "short",
       "url": "/catalog/disco-drops.json",
@@ -69,12 +71,12 @@
     {
       "id": "dune-dash",
       "template": "runner",
+      "category": "runner",
       "title": "Dune Dash",
       "creator": "Studio SAP",
       "tags": [
-        "runner",
-        "arcade",
-        "desert"
+        "quick-reflex",
+        "silly"
       ],
       "length": "short",
       "url": "/catalog/dune-dash.json",
@@ -87,12 +89,11 @@
     {
       "id": "midnight-rooftops",
       "template": "runner",
+      "category": "runner",
       "title": "Midnight Rooftops",
       "creator": "Mina",
       "tags": [
-        "runner",
-        "hard",
-        "night"
+        "quick-reflex"
       ],
       "length": "short",
       "url": "/catalog/midnight-rooftops.json",
@@ -103,12 +104,12 @@
     {
       "id": "dusk-dino",
       "template": "runner",
+      "category": "runner",
       "title": "Dusk Dino",
       "creator": "Kofi",
       "tags": [
-        "runner",
-        "cute",
-        "chill"
+        "chill",
+        "silly"
       ],
       "length": "medium",
       "url": "/catalog/dusk-dino.json",
@@ -119,12 +120,11 @@
     {
       "id": "moon-hop",
       "template": "runner",
+      "category": "runner",
       "title": "Moon Hop",
       "creator": "Ada",
       "tags": [
-        "runner",
-        "space",
-        "floaty"
+        "chill"
       ],
       "length": "medium",
       "url": "/catalog/moon-hop.json",
@@ -135,12 +135,11 @@
     {
       "id": "backyard-hoops",
       "template": "flick",
+      "category": "physics",
       "title": "Backyard Hoops",
       "creator": "Studio SAP",
       "tags": [
-        "physics",
-        "sport",
-        "hoops"
+        "aim"
       ],
       "length": "short",
       "url": "/catalog/backyard-hoops.json",
@@ -153,12 +152,12 @@
     {
       "id": "ice-puck-panic",
       "template": "flick",
+      "category": "physics",
       "title": "Ice Puck Panic",
       "creator": "Mina",
       "tags": [
-        "physics",
-        "hard",
-        "tilt"
+        "aim",
+        "quick-reflex"
       ],
       "length": "short",
       "url": "/catalog/ice-puck-panic.json",
@@ -169,12 +168,12 @@
     {
       "id": "sandcastle-siege",
       "template": "flick",
+      "category": "physics",
       "title": "Sandcastle Siege",
       "creator": "Kofi",
       "tags": [
-        "physics",
-        "chill",
-        "beach"
+        "aim",
+        "chill"
       ],
       "length": "medium",
       "url": "/catalog/sandcastle-siege.json",
@@ -185,12 +184,12 @@
     {
       "id": "pinball-alley",
       "template": "flick",
+      "category": "physics",
       "title": "Pinball Alley",
       "creator": "Ada",
       "tags": [
-        "physics",
-        "retro",
-        "hard"
+        "aim",
+        "brainy"
       ],
       "length": "medium",
       "url": "/catalog/pinball-alley.json",
@@ -201,12 +200,12 @@
     {
       "id": "rope-drop",
       "template": "flick",
+      "category": "physics",
       "title": "Rope Drop",
       "creator": "Orbit Arcade",
       "tags": [
-        "licensed",
-        "physics",
-        "demo"
+        "aim",
+        "brainy"
       ],
       "length": "short",
       "url": "/catalog/rope-drop.json",

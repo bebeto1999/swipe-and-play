@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
+import { skipTaste } from './helpers/taste';
 import { GUEST_KEY, skipWelcome } from './helpers/welcome';
 
 // Event analytics from day one (step 16), on a phone. Every signal goes through one pipeline
@@ -175,6 +176,7 @@ test('a reload keeps the queued events and opens as a return; the first card see
 });
 
 test('a first visit: app-open, then Play as guest on the welcome, then the first card’s impression', async ({ page }) => {
+  await skipTaste(page); // step 20: answered (skipped), so Play as guest lands on the feed
   await holdEvents(page);
   await page.goto('/');
   await expect(page.getByTestId('welcome')).toBeVisible();

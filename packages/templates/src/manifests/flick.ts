@@ -6,6 +6,7 @@ export const flick: TemplateManifest = {
   name: 'Flick',
   // 1.1.0 (step 19): the optional `launch`, `miss` and `over` (the game-over sting) sounds.
   version: '1.1.0',
+  category: 'physics',
   description: 'Drag left or right to aim, release to flick the puck into the goal past walls. Tilt nudges it.',
   inputs: ['hdrag', 'tilt'],
   assetSlots: [

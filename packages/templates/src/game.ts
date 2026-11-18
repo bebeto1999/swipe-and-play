@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IdSchema, VersionSchema, onStep, type TemplateManifest } from './manifest';
 import { fail, issuesOf, type Issue, type Validation } from './validation';
+import { GameTagsSchema, LengthSchema, checkLength } from './vocabulary';
 
 export const GameLevelSchema = z.strictObject({
   pattern: IdSchema,
@@ -54,8 +55,10 @@ export const GameSchema = z.strictObject({
   title: z.string().min(1).max(60),
   creator: z.string().min(1).max(40),
   source: z.enum(['engine', 'submitted', 'licensed']),
-  tags: z.array(z.string().min(1).max(24)).max(8),
-  length: z.enum(['short', 'medium']),
+  /** Moods from the vocabulary (step 20, `@sap/shared` `MOODS`): at most three, each once; anything else is an issue. */
+  tags: GameTagsSchema,
+  /** The session length, checked against the levels' pacing by `validateGame` (`checkLength`). */
+  length: LengthSchema,
   assets: z.record(IdSchema, z.string().min(1)),
   params: z.record(IdSchema, ParamValueSchema),
   texts: z.record(IdSchema, z.string()),
@@ -128,6 +131,13 @@ export function validateGame(manifest: TemplateManifest, input: unknown): Valida
   game.levels.forEach((level, i) => {
     if (!patternIds.has(level.pattern)) add(`levels[${i}].pattern`, `unknown level pattern "${level.pattern}"`);
   });
+
+  // The declared length against the pacing (step 20), once the levels themselves are sound.
+  const levelsSound = !issues.some((issue) => issue.path === 'levels' || issue.path.startsWith('levels['));
+  if (levelsSound) {
+    const length = checkLength(manifest, game);
+    if (length.verdict === 'reject' && length.message) add('length', length.message);
+  }
 
   return issues.length > 0 ? fail(issues) : { ok: true, value: withDefaults(manifest, game) };
 }

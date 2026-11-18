@@ -6,9 +6,8 @@
   "creator": "Mina",
   "source": "engine",
   "tags": [
-    "physics",
-    "hard",
-    "tilt"
+    "aim",
+    "quick-reflex"
   ],
   "length": "short",
   "assets": {
@@ -42,7 +41,7 @@
       "speed": 1.2
     },
     {
-      "pattern": "maze",
+      "pattern": "open",
       "seed": 1003
     }
   ],

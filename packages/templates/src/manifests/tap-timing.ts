@@ -6,6 +6,7 @@ export const tapTiming: TemplateManifest = {
   name: 'Tap Timing',
   // 1.1.0 (step 19): the optional `over` sound, the game-over sting the player plays.
   version: '1.1.0',
+  category: 'timing',
   description: 'Targets pulse to a beat; tap when the ring closes. A miss costs a life.',
   inputs: ['tap'],
   assetSlots: [

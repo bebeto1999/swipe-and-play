@@ -6,11 +6,10 @@
   "creator": "Studio SAP",
   "source": "engine",
   "tags": [
-    "timing",
     "rhythm",
-    "neon"
+    "chill"
   ],
-  "length": "short",
+  "length": "medium",
   "assets": {
     "hero": "/library/tap-timing/hero/neon.svg",
     "target": "/library/tap-timing/target/neon.svg",
