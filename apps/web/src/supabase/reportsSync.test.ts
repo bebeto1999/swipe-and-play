@@ -46,3 +46,27 @@ describe('createSupabaseReportsSync', () => {
     expect(fake.tables.get('reports')).toHaveLength(1);
   });
 });
+
+describe('createSupabaseReportsSync and the server’s daily limit (step 33)', () => {
+  it('drops a report the server refuses for the day (23514), stores the others, and keeps every game hidden here', async () => {
+    const { fake, store } = setup();
+    // Offline while the three are reported, so the next flush sends them as one batch.
+    fake.setRespond((call) => (call.table === 'reports' ? { error: { message: 'Failed to fetch' }, status: 0 } : undefined));
+    store.report('dune-dash', 'broken');
+    store.report('rope-drop', 'other');
+    store.report('moon-hop', 'scary');
+    expect(await store.flush()).toBe(false);
+    expect(store.queue()).toHaveLength(3);
+    const refused: string[] = [];
+    fake.setRespond((call) => {
+      if (call.table !== 'reports' || !call.rows?.some((row) => row.game === 'rope-drop')) return undefined;
+      refused.push(call.rows.map((row) => String(row.game)).join(','));
+      return { error: { message: 'report limit: at most 10 reports a day per player', code: '23514' }, status: 400 };
+    });
+    expect(await store.flush()).toBe(true);
+    expect(store.queue()).toEqual([]);
+    expect(refused).toEqual(['dune-dash,rope-drop,moon-hop', 'rope-drop']);
+    expect((fake.tables.get('reports') ?? []).map((row) => row.game)).toEqual(['dune-dash', 'moon-hop']);
+    for (const game of ['dune-dash', 'rope-drop', 'moon-hop']) expect(store.isHidden(game)).toBe(true);
+  });
+});

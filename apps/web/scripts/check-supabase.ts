@@ -11,15 +11,19 @@
 // (the event goes with the 14-day retention).
 //
 // Step 25, the feed API (`public.feed_next` through the app's `feed/ranked.ts`): the first page is 10
-// cards, the next page continues the deal with nothing twice, Personalized feed off deals 10 too, a game
-// this session reports (Report and hide, through the app's reports sync) never comes back in a fresh
-// deal, and the scores and taste profiles are not readable. Each run also leaves that one report
-// (reason other, note "npm run check:supabase (automated check)") for the review of step 33.
+// cards, the next page continues the deal with nothing twice, Personalized feed off deals 10 too, and the
+// scores and taste profiles are not readable.
+//
+// Step 33, moderation: a report on a real game would now pull it from every feed, so the check reports
+// reserved "sap-check-" ids only (no game may take one): 11 reports through the app's reports sync (the
+// 11th of the day refused with 23514 and dropped), nothing pulled, the review queue, the moderation log
+// and restore_game out of a client's reach, then clear_check_reports() deletes this session's reports.
+// Each run leaves one anonymous user, its profile and one event (no report).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { EVENT_ID_LENGTH, EVENT_VERSION, SESSION_ID_LENGTH, validateEvent, type SapEvent } from '@sap/shared';
 import { randomToken } from '../src/events/track';
 import { FEED_PAGE_SIZE, supabaseFeedNext, type FeedNext, type RankedCard } from '../src/feed/ranked';
@@ -181,7 +185,7 @@ const slotsOf = (cards: readonly RankedCard[]) => {
 };
 
 /** Step 25: the feed API, as the app calls it. */
-async function checkFeed(client: ReturnType<typeof createClient>, next: FeedNext, guest: string, ready: Parameters<typeof createSupabaseReportsSync>[0]['ready']): Promise<void> {
+async function checkFeed(client: SupabaseClient, next: FeedNext, guest: string, ready: Parameters<typeof createSupabaseReportsSync>[0]['ready']): Promise<void> {
   const seed = Math.floor(Math.random() * 2 ** 32);
   let first: RankedCard[] = [];
   try {
@@ -207,18 +211,7 @@ async function checkFeed(client: ReturnType<typeof createClient>, next: FeedNext
     fail('feed_next not personalized', error instanceof Error ? error.message : String(error));
   }
 
-  const hidden = first[0]?.game ?? '';
-  try {
-    const reports = createSupabaseReportsSync({ client: async () => client, ready });
-    await reports.push(guest, [{ id: randomToken(EVENT_ID_LENGTH), game: hidden, reason: 'other', note: 'npm run check:supabase (automated check)', at: Date.now() }]);
-    const deal = await dealAll(next, true, seed);
-    const plain = await dealAll(next, false, seed);
-    if (deal.some((card) => card.game === hidden) || plain.some((card) => card.game === hidden)) throw new Error(`${hidden} came back`);
-    if (deal.length === 0) throw new Error('an empty deal');
-    pass(`a game this session reported (hidden) never comes back: ${hidden} absent from fresh deals of ${deal.length} and ${plain.length} cards`);
-  } catch (error) {
-    fail('feed_next with a hidden game', error instanceof Error ? error.message : String(error));
-  }
+  await checkReports(client, next, guest, ready, seed, first.length);
 
   try {
     const scores = await client.from('game_scores').select('game').limit(1);
@@ -227,6 +220,75 @@ async function checkFeed(client: ReturnType<typeof createClient>, next: FeedNext
     pass(`a client cannot read the scores or the taste profiles (${scores.error.code ?? 'refused'}, ${tastes.error.code ?? 'refused'})`);
   } catch (error) {
     fail('read scores', error instanceof Error ? error.message : String(error));
+  }
+}
+
+/** Reserved game ids (step 33): no game may take one, so a report on one can never pull a real game. */
+const CHECK_GAME_PREFIX = 'sap-check-';
+/** The server's daily report limit per player (private.moderation_setting 'reports_per_day'). */
+const REPORTS_PER_DAY = 10;
+
+/**
+ * Step 33: reports through the app's reports sync, on reserved check ids only (a report on a real game
+ * would now pull it from every feed: the pull itself is proven in supabase/tests/moderation.sql). The
+ * insert runs both report triggers (the daily limit, the pull's UPDATE) under the API's pg_safeupdate;
+ * the 11th report of the day is refused (23514) and dropped; nothing was pulled; the review stays out
+ * of reach; and clear_check_reports() leaves none of this session's reports behind.
+ */
+async function checkReports(client: SupabaseClient, next: FeedNext, guest: string, ready: Parameters<typeof createSupabaseReportsSync>[0]['ready'], seed: number, firstPage: number): Promise<void> {
+  const published = async () => {
+    const { count, error } = await client.from('games').select('id', { count: 'exact', head: true });
+    if (error) throw new Error(error.message);
+    return count ?? 0;
+  };
+  let before = 0;
+  try {
+    before = await published();
+    const dropped: { game: string; code: string }[] = [];
+    const reports = createSupabaseReportsSync({ client: async () => client, ready, onDrop: (row, error) => dropped.push({ game: row.game, code: error.code ?? '' }) });
+    const token = randomToken(8);
+    const queue = Array.from({ length: REPORTS_PER_DAY + 1 }, (_, i) => ({ id: randomToken(EVENT_ID_LENGTH), game: `${CHECK_GAME_PREFIX}${token}-${i + 1}`, reason: 'other' as const, at: Date.now() }));
+    await reports.push(guest, queue);
+    const { data, error } = await client.from('reports').select('id, game, status');
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as { id: string; game: string; status: string }[];
+    if (rows.length !== REPORTS_PER_DAY || rows.some((row) => !row.game.startsWith(CHECK_GAME_PREFIX) || row.status !== 'open')) throw new Error(`${rows.length} reports stored`);
+    const last = queue[REPORTS_PER_DAY]?.game;
+    if (dropped.length !== 1 || dropped[0]?.game !== last || dropped[0]?.code !== '23514') throw new Error(`dropped ${JSON.stringify(dropped)}`);
+    pass(`the app's reports sync stored ${rows.length} reports on reserved check ids (both report triggers ran under the API); the ${REPORTS_PER_DAY + 1}th of the day was refused (${dropped[0]?.code}) and dropped`);
+  } catch (error) {
+    fail('reports and the daily limit', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const after = await published();
+    const deal = await dealAll(next, true, seed);
+    if (after !== before) throw new Error(`${before} published games before, ${after} after`);
+    if (deal.length < firstPage) throw new Error(`a deal of ${deal.length} cards`);
+    pass(`no game was pulled (${after} published before and after); feed_next still deals ${deal.length} cards`);
+  } catch (error) {
+    fail('nothing pulled', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const queue = await client.schema('private').from('review_queue').select('game').limit(1);
+    const log = await client.from('moderation_log').select('game').limit(1);
+    const restore = await client.rpc('restore_game', { p_game: `${CHECK_GAME_PREFIX}none` });
+    if (!queue.error || !log.error || !restore.error) throw new Error('a read or a call was allowed');
+    pass(`a client cannot read the review queue or the moderation log, or run the review (${queue.error.code ?? 'refused'}, ${log.error.code ?? 'refused'}, ${restore.error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('the review out of reach', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const { data, error } = await client.rpc('clear_check_reports');
+    if (error) throw new Error(error.message);
+    const left = await client.from('reports').select('id', { count: 'exact', head: true });
+    if (left.error) throw new Error(left.error.message);
+    if (data !== REPORTS_PER_DAY || left.count !== 0) throw new Error(`cleared ${String(data)}, ${String(left.count)} left`);
+    pass(`clear_check_reports() removed this session's ${String(data)} check reports: none left behind`);
+  } catch (error) {
+    fail('clean up the check reports', error instanceof Error ? error.message : String(error));
   }
 }
 

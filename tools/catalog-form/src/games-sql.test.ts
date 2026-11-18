@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { GAMES_SQL_CATALOG_DIR, GAMES_SQL_FILE, gamesSql, gamesSqlFromDisk, gamesSqlUpToDate, mirrorRow, sqlText, type MirrorIndexEntry } from './games-sql';
+import { FloorError, GAMES_SQL_CATALOG_DIR, GAMES_SQL_FILE, catalogFloor, checkFloor, gamesSql, gamesSqlFromDisk, gamesSqlUpToDate, mirrorRow, sqlText, writeGamesSql, type MirrorIndexEntry } from './games-sql';
 import { INDEX_FILE } from './form';
 
 const ENGINE: MirrorIndexEntry = { id: 'neon-test', template: 'tap-timing', category: 'timing', title: 'Neon Test', creator: 'Studio SAP', tags: ['rhythm', 'chill'], length: 'short', url: '/catalog/neon-test.json', preview: { poster: '/catalog/assets/neon-test/poster.svg', seconds: 7 } };
@@ -46,4 +47,42 @@ describe('games.sql (step 25): the Supabase games mirror from the catalog', () =
     for (const game of index.games) expect(sql, game.id).toContain(`  ('${game.id}', `);
     expect(gamesSqlFromDisk()).toBe(sql);
   });
+});
+
+describe('games.sql (step 33): only games that pass the technical floor reach the mirror', () => {
+  const index = JSON.parse(readFileSync(join(GAMES_SQL_CATALOG_DIR, INDEX_FILE), 'utf8')) as { games: MirrorIndexEntry[] };
+  const fromDisk = (url: string) => JSON.parse(readFileSync(join(GAMES_SQL_CATALOG_DIR, url.replace(/^\/catalog\//, '')), 'utf8')) as Record<string, unknown>;
+  const engine = index.games.find((game) => (game.source ?? 'engine') === 'engine') as MirrorIndexEntry;
+  const build = index.games.find((game) => game.source === 'submitted') as MirrorIndexEntry;
+
+  it('every committed catalog game passes the engine’s validator, an engine game and a build alike', () => {
+    for (const game of index.games) expect(() => checkFloor(game, fromDisk), game.id).not.toThrow();
+    expect(engine && build).toBeTruthy();
+  });
+
+  it('refuses a game whose JSON fails the validator (no levels, an unknown template, a build off the game origin) or names another game', () => {
+    const json = fromDisk(engine.url);
+    expect(() => checkFloor(engine, () => ({ ...json, levels: [] }))).toThrow(new RegExp(`${engine.id} does not pass the engine's validator`));
+    expect(() => checkFloor(engine, () => ({ ...json, template: 'made-up' }))).toThrow(/validator/);
+    expect(() => checkFloor(engine, () => ({ ...json, id: 'another-game' }))).toThrow(/another game/);
+    expect(() => checkFloor(build, () => ({ ...fromDisk(build.url), build: 'https://elsewhere.example/' }))).toThrow(/validator/);
+    expect(() => checkFloor({ ...build, source: 'licensed' }, fromDisk)).toThrow(/another game or source/);
+  });
+
+  it('writes nothing while the catalog does not pass npm run catalog:check', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sap-games-sql-'));
+    const file = join(dir, 'games.sql');
+    try {
+      expect(() => writeGamesSql(file, GAMES_SQL_CATALOG_DIR, () => ['missing: neon-metronome/preview.mp4'])).toThrow(FloorError);
+      expect(existsSync(file)).toBe(false);
+      expect(writeGamesSql(file, GAMES_SQL_CATALOG_DIR, () => [])).toBe(true);
+      expect(readFileSync(file, 'utf8')).toBe(readFileSync(GAMES_SQL_FILE, 'utf8'));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('the committed catalog passes the floor (the same check as npm run catalog:check)', () => {
+    expect(catalogFloor()).toEqual([]);
+  }, 60_000);
 });

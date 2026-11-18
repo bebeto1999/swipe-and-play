@@ -1,8 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LIBRARY_DIR, builtLibrary, checkLibrary } from '@sap/assets';
 import { CATEGORIES, GAME_MOODS_MAX, MOODS, THIRD_PARTY_TEMPLATE, isBuildPath, isThirdPartySource } from '@sap/shared';
-import { INDEX_FILE } from './form';
+import { describeIssues, validateEntry } from '@sap/templates';
+import { CATALOG_DEFINITIONS } from './definitions';
+import { INDEX_FILE, buildCatalog, checkCatalog } from './form';
 
 /**
  * The Supabase games mirror from the catalog (step 25, `npm run games:sql`): `public.games` holds the
@@ -14,6 +17,14 @@ import { INDEX_FILE } from './form';
  * moderator's `hidden` or `review` stands). A game taken out of the catalog stays in the mirror: set
  * its status by hand (`docs/supabase.md`). Re-run it and apply the file whenever the catalog changes;
  * `npm run catalog` writes it and `npm run catalog:check` (and a unit test) fail while it is stale.
+ *
+ * Step 33, the technical floor: a game reaches the mirror (and so the feed) only from a catalog that
+ * passes `npm run catalog:check` (`catalogFloor`: the library and every catalog file exactly what the
+ * definitions build, each clip present and within budget), and each game's own JSON must pass the
+ * engine's validator (`validateEntry`: the template's schema, the input rule, the length band; a build's
+ * entry). `writeGamesSql` refuses to write otherwise. The catalog e2e (`tests/e2e/catalog.spec.ts`:
+ * every game of the index loads, says ready and plays) is the rest of the floor: it runs over the same
+ * index before any commit (`npm test`). Third-party builds get the same floor from step 40's checker.
  */
 export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const GAMES_SQL_FILE = join(REPO_ROOT, 'supabase', 'seed', 'games.sql');
@@ -140,7 +151,18 @@ export function gamesSql(rows: readonly MirrorRow[]): string {
   ].join('\n');
 }
 
-/** The SQL for the catalog in `dir` (its `index.json` and each engine game's JSON). */
+/**
+ * Step 33: the engine's floor for one catalog game, its own JSON (`/catalog/<id>.json`: an engine game,
+ * or a build's entry) through `validateEntry`, agreeing with its index line. Throws naming the game.
+ */
+export function checkFloor(entry: MirrorIndexEntry, readGame: (url: string) => unknown): void {
+  const where = `games.sql: ${entry.id}`;
+  const checked = validateEntry(readGame(entry.url));
+  if (!checked.ok) throw new Error(`${where} does not pass the engine's validator: ${describeIssues(checked.issues)}`);
+  if (checked.value.id !== entry.id || checked.value.source !== (entry.source ?? 'engine')) throw new Error(`${where}: its JSON names another game or source`);
+}
+
+/** The SQL for the catalog in `dir` (its `index.json` and each game's JSON, which must pass the engine's validator). */
 export function gamesSqlFromDisk(dir: string = GAMES_SQL_CATALOG_DIR): string {
   const index = JSON.parse(readFileSync(join(dir, INDEX_FILE), 'utf8')) as { games: MirrorIndexEntry[] };
   const readGame = (url: string) => {
@@ -148,11 +170,40 @@ export function gamesSqlFromDisk(dir: string = GAMES_SQL_CATALOG_DIR): string {
     if (name.includes('/') || name.includes('\\') || !name.endsWith('.json')) throw new Error(`games.sql: unexpected game URL ${url}`);
     return JSON.parse(readFileSync(join(dir, name), 'utf8')) as unknown;
   };
-  return gamesSql(index.games.map((entry) => mirrorRow(entry, readGame)));
+  return gamesSql(
+    index.games.map((entry) => {
+      checkFloor(entry, readGame);
+      return mirrorRow(entry, readGame);
+    }),
+  );
 }
 
-/** Writes `supabase/seed/games.sql` when it differs; returns whether it was written. */
-export function writeGamesSql(file: string = GAMES_SQL_FILE, dir: string = GAMES_SQL_CATALOG_DIR): boolean {
+/**
+ * Step 33: what `npm run catalog:check` says about the committed catalog (the library and the catalog
+ * against the definitions, the clips against `clips.json`); empty when it passes.
+ */
+export function catalogFloor(): string[] {
+  return [...checkLibrary(LIBRARY_DIR, builtLibrary()), ...checkCatalog(GAMES_SQL_CATALOG_DIR, buildCatalog(CATALOG_DEFINITIONS))];
+}
+
+/** Thrown by `writeGamesSql` when the catalog does not pass the floor. */
+export class FloorError extends Error {
+  readonly problems: readonly string[];
+  constructor(problems: readonly string[]) {
+    super(`games.sql not written: the catalog does not pass npm run catalog:check (${problems.length}):\n${problems.join('\n')}`);
+    this.name = 'FloorError';
+    this.problems = problems;
+  }
+}
+
+/**
+ * Writes `supabase/seed/games.sql` when it differs; returns whether it was written. Throws a `FloorError`
+ * (and writes nothing) while `floor()` reports problems, so only games that passed reach the mirror;
+ * `floor` defaults to `catalogFloor` (the catalog CLI passes the check it has just run).
+ */
+export function writeGamesSql(file: string = GAMES_SQL_FILE, dir: string = GAMES_SQL_CATALOG_DIR, floor: () => readonly string[] = catalogFloor): boolean {
+  const problems = floor();
+  if (problems.length > 0) throw new FloorError(problems);
   const sql = gamesSqlFromDisk(dir);
   if (existsSync(file) && readFileSync(file, 'utf8') === sql) return false;
   mkdirSync(dirname(file), { recursive: true });

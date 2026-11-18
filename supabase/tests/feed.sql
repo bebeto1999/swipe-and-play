@@ -8,7 +8,10 @@
 -- the safety filter (a game reported by the player, or not published, never appears), the new-player
 -- opening, diversity (no two neighbours of one template), the creator cap, the exploration slot's
 -- cadence, already-seen games later, the deep link first, the non-personalized path ignoring taste
--- and history, and who may call it. The block ALWAYS ends with an error on purpose, so nothing it made
+-- and history, and who may call it. Step 33's first-impressions rule (an opening session's first cards
+-- are proven games) is tested in first_cards.sql: here the prior is pinned above every fixture's quality,
+-- so no fixture game is proven and the rules of step 25 are checked alone. The block ALWAYS ends with
+-- an error on purpose, so nothing it made
 -- or changed is kept: the message starts with "PASS" when every check held, or "FAIL" with the first
 -- one that did not.
 
@@ -120,6 +123,12 @@ begin
   insert into public.reports (id, reporter, game, reason, status) values
     ('sqltestRepF1', v_reporter, 'sqltest-t1', 'broken', 'open'),
     ('sqltestRepF2', v_reporter, 'sqltest-r3', 'other', 'dismissed');
+  -- Step 33: that first report pulled sqltest-t1 into review for everyone; publish it again (as if the
+  -- threshold were higher) so the reporter's own filter is what keeps it out of the reporter's feed.
+  update public.games set status = 'published' where id = 'sqltest-t1';
+  -- No fixture game is proven (step 33, first_cards.sql): the prior's quality is above all of theirs.
+  insert into private.feed_prior (id, play_rate, hold_rate, replay_rate, quality) values (true, 0.35, 0.40, 0.10, 0.35)
+  on conflict (id) do update set quality = excluded.quality;
 
   -- Who may call it: a request without a session may not; any signed-in user may.
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
@@ -191,8 +200,9 @@ begin
   if n > 3 then raise exception 'FAIL: % cards of one creator in the first ten', n; end if;
   passed := passed || format('at most 3 cards of one creator in ten (%s of Creator A''s 5 in the first page)', n);
 
-  -- The exploration slot: every 5th to 8th card from the seed; each slot past the opening deals a new
-  -- or low-data game while one is left; the gaps hold for any seed.
+  -- The exploration slot: every 5th to 8th card from the seed; each slot past a new player's first
+  -- cards (step 33: first_cards_proven, 10) deals a new or low-data game while one is left; the gaps
+  -- hold for any seed.
   for i in 1 .. 300 loop
     v_pos := private.explore_positions(i, 200);
     if v_pos[1] not between 4 and 7 or exists (select 1 from generate_subscripts(v_pos, 1) as s(j) where s.j > 1 and v_pos[s.j] - v_pos[s.j - 1] not between 5 and 8) then
@@ -202,7 +212,7 @@ begin
   v_pos := private.explore_positions(7, 12);
   if exists (
     select 1 from jsonb_array_elements(v_all) as c(card)
-    where ((c.card ->> 'slot') = 'explore') <> ((c.card ->> 'position')::integer = any (v_pos) and (c.card ->> 'position')::integer >= 5)
+    where ((c.card ->> 'slot') = 'explore') <> ((c.card ->> 'position')::integer = any (v_pos) and (c.card ->> 'position')::integer >= private.rank_setting('first_cards_proven'))
   ) or exists (
     select 1 from jsonb_array_elements(v_all) as c(card) join public.game_scores s on s.game = c.card ->> 'game'
     where c.card ->> 'slot' = 'explore' and not s.in_trial

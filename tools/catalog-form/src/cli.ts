@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { clipSummary } from './clips/manifest';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { buildCatalog, checkCatalog, writeCatalog } from './form';
-import { gamesSqlUpToDate, writeGamesSql } from './games-sql';
+import { FloorError, gamesSqlUpToDate, writeGamesSql } from './games-sql';
 
 // The internal catalog form's command line. `npm run catalog` (root) or `npm run write -w
 // @sap/catalog-form` writes apps/web/public/catalog from src/definitions.ts; `--check` only
@@ -46,8 +46,15 @@ if (check) {
   console.log(`written ${report.written.length}, unchanged ${report.unchanged.length}, removed ${report.removed.length}`);
   for (const path of report.written) console.log(`  + ${path}`);
   for (const path of report.removed) console.log(`  - ${path}`);
-  // Step 25: the games mirror's upsert (supabase/seed/games.sql), from the catalog just written.
-  if (writeGamesSql()) console.log('games.sql: written, apply supabase/seed/games.sql in the Supabase SQL editor');
+  // Step 25: the games mirror's upsert (supabase/seed/games.sql), from the catalog just written. Step 33:
+  // only once the catalog passes the check (the technical floor; a clip still to record holds it back).
+  try {
+    const floor = () => [...checkLibrary(LIBRARY_DIR, library), ...checkCatalog(CATALOG_DIR, built)];
+    if (writeGamesSql(undefined, undefined, floor)) console.log('games.sql: written, apply supabase/seed/games.sql in the Supabase SQL editor');
+  } catch (error) {
+    if (!(error instanceof FloorError)) throw error;
+    console.log(`games.sql: not written until the catalog passes npm run catalog:check (${error.problems.length} problems: record the clips, then npm run games:sql)`);
+  }
   if (report.missing.length) {
     console.log(`clips to record (${report.missing.length}), run: npm run catalog:clips`);
     for (const path of report.missing) console.log(`  ? ${path}`);

@@ -1,7 +1,7 @@
 -- Step 23: row level security checks. Run in the SQL editor of the DEV project
--- (snlqgkthdmxovzfccoko) after the four migrations. Never on prod.
+-- (snlqgkthdmxovzfccoko) after the migrations. Never on prod.
 --
--- One DO block: it makes two anonymous auth users (A and B) and two games, then acts as A, as B
+-- One DO block: it makes two anonymous auth users (A and B) and three games, then acts as A, as B
 -- and as a request without a session ("anon"), exactly as PostgREST does ("role" plus the JWT
 -- claims in "request.jwt.claims"), and checks every rule of docs/supabase.md "Who can do what".
 -- The block ALWAYS ends with an error on purpose, so nothing it made is kept: the message starts
@@ -22,7 +22,9 @@ begin
   values (a, 'authenticated', 'authenticated', true), (b, 'authenticated', 'authenticated', true);
   insert into public.games (id, source, template, title, creator, category, moods, length, definition, status) values
     ('sqltest-pub', 'engine', 'tap-timing', 'SQL test published', 'SQL test', 'timing', '{chill}', 'short', '{"id": "sqltest-pub"}', 'published'),
-    ('sqltest-hidden', 'engine', 'tap-timing', 'SQL test hidden', 'SQL test', 'timing', '{}', 'short', '{"id": "sqltest-hidden"}', 'hidden');
+    ('sqltest-hidden', 'engine', 'tap-timing', 'SQL test hidden', 'SQL test', 'timing', '{}', 'short', '{"id": "sqltest-hidden"}', 'hidden'),
+    -- Step 33: a report pulls its game into review, so the report checks use a game of their own.
+    ('sqltest-rep', 'engine', 'tap-timing', 'SQL test reported', 'SQL test', 'timing', '{}', 'short', '{"id": "sqltest-rep"}', 'published');
 
   for r in
     select * from (values
@@ -37,8 +39,8 @@ begin
       ('a', 'an unknown event name is rejected', format(ev, 'sqltestA0004', 'guestA', 'sessA001', 'sqltest-pub', 'tap-timing', 'made-up', '{}'), '23514', null),
       ('a', 'a user likes a game', 'insert into public.likes (game) values (''sqltest-pub'')', null, null),
       ('a', 'a user saves a game', 'insert into public.saves (game) values (''sqltest-pub'')', null, null),
-      ('a', 'a user reports a game with a note', 'insert into public.reports (id, game, reason, note) values (''sqltestRep01'', ''sqltest-pub'', ''broken'', ''a test note'')', null, null),
-      ('a', 'a user cannot report as someone else', format('insert into public.reports (id, reporter, game, reason) values (%L, %L, %L, %L)', 'sqltestRep02', b, 'sqltest-pub', 'other'), '42501', null),
+      ('a', 'a user reports a game with a note', 'insert into public.reports (id, game, reason, note) values (''sqltestRep01'', ''sqltest-rep'', ''broken'', ''a test note'')', null, null),
+      ('a', 'a user cannot report as someone else', format('insert into public.reports (id, reporter, game, reason) values (%L, %L, %L, %L)', 'sqltestRep02', b, 'sqltest-rep', 'other'), '42501', null),
       ('a', 'a user cannot write games', 'insert into public.games (id, source, template, title, creator, category, length, build_url) values (''sqltest-x'', ''submitted'', ''html5'', ''X'', ''X'', ''timing'', ''short'', ''/builds/x/'')', '42501', null),
       ('a', 'a user cannot change games', 'update public.games set status = ''published'' where id = ''sqltest-hidden''', '42501', null),
       ('a', 'a user cannot write aggregates', 'insert into public.event_hourly (game, hour) values (''sqltest-pub'', now())', '42501', null),
@@ -65,7 +67,8 @@ begin
       ('anon', 'a request without a session cannot read reports', 'select count(*) from public.reports', '42501', null),
       ('admin', 'the like is still there', format('select count(*) from public.likes where user_id = %L', a), null, 1),
       ('admin', 'the retried event was stored once, owned by its session user', format('select count(*) from public.events where id = ''sqltestA0001'' and user_id = %L', a), null, 1),
-      ('admin', 'the report is stored open, with its reporter', format('select count(*) from public.reports where id = ''sqltestRep01'' and reporter = %L and status = ''open''', a), null, 1)
+      ('admin', 'the report is stored open, with its reporter', format('select count(*) from public.reports where id = ''sqltestRep01'' and reporter = %L and status = ''open''', a), null, 1),
+      ('admin', 'step 33: that first report pulled its game into review for everyone', 'select count(*) from public.games where id = ''sqltest-rep'' and status = ''review''', null, 1)
     ) as t(actor, label, stmt, code, expect)
   loop
     -- Become the actor, as PostgREST would for its request.
