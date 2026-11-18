@@ -34,7 +34,13 @@
  *   and dropped it another way: Play again (`replayed`), a swipe away whose grace ran out, or the
  *   card leaving the DOM). A Resume, or a swipe back within the grace, closes nothing: the same
  *   session goes on and its clock resumes. Step 16 lifts these into the event schema.
+ *
+ * Every sample carries `who` (step 15): the visitor's guest id from `identity/guest.ts` (the account
+ * id once step 24 upgrades the guest), so step 16 can attribute events. Nothing else about the
+ * visitor is recorded.
  */
+import { who as currentWho } from '../identity/guest';
+
 export type PerfMetric = 'warm-ready' | 'preview-ready' | 'time-to-play' | 'preview-watch' | 'play-start' | 'play-exit' | 'replay';
 
 /** Why a play session ended (see the file comment). */
@@ -81,6 +87,8 @@ export interface PerfSample {
   warm: boolean;
   /** `performance.now()` when the sample ended. */
   at: number;
+  /** Who it was (step 15): the guest id, or the account id after step 24's upgrade. Never a name or an email. */
+  who: string;
   /** `preview-watch` only. */
   watch?: PreviewWatch;
   /** `play-exit` only. */
@@ -166,10 +174,13 @@ export interface PerfOptions {
   size?: number;
   /** Where `performance.measure` goes; the page's `performance` by default, null for none. */
   timeline?: Pick<Performance, 'measure'> | null;
+  /** The id stamped on every sample as `who`; the app's guest (`identity/guest.ts`) by default. */
+  who?: () => string;
 }
 
 export function createPerf(options: PerfOptions = {}): Perf {
   const now = options.now ?? (() => performance.now());
+  const who = options.who ?? currentWho;
   const size = options.size ?? PERF_RING_SIZE;
   const timeline = options.timeline === undefined ? (typeof performance !== 'undefined' && typeof performance.measure === 'function' ? performance : null) : options.timeline;
   const ring: PerfSample[] = [];
@@ -183,7 +194,7 @@ export function createPerf(options: PerfOptions = {}): Perf {
 
   const record = (metric: PerfMetric, gameId: string, from: number, warm: boolean, extra: { watch?: PreviewWatch; exit?: PlayExit } = {}) => {
     const at = now();
-    const sample: PerfSample = { metric, gameId, ms: Math.round((at - from) * 10) / 10, warm, at };
+    const sample: PerfSample = { metric, gameId, ms: Math.round((at - from) * 10) / 10, warm, at, who: who() };
     if (extra.watch) sample.watch = extra.watch;
     if (extra.exit) sample.exit = extra.exit;
     ring.push(sample);

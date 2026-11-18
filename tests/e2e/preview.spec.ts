@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
+import { skipWelcome } from './helpers/welcome';
 
 // The preview before each game (step 12), on a phone: a card with a recorded clip plays it muted,
 // looping and inline as its background while it is active, and its game frame stays held (ready,
@@ -98,6 +99,9 @@ async function clipCardPlaying(page: Page) {
   await expect.poll(() => videoState(video).then((s) => s.currentTime), { timeout: READY_BUDGET_MS }).toBeGreaterThan(0);
   return { card, video };
 }
+
+// A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
+test.beforeEach(({ page }) => skipWelcome(page));
 
 test('a clip game plays its clip while active and keeps the game frame held until Play; the first play frame swaps the clip for the game', async ({ page }) => {
   await record(page);

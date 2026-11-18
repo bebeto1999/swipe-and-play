@@ -71,7 +71,7 @@ export interface FeedProps {
   debug?: boolean;
   /** Passed through to every GameCard (tests). */
   gamesOrigin?: string;
-  /** The games to page through (tests). Without it the feed loads `/catalog/index.json`. */
+  /** The games to page through (tests, or the catalog the app loaded behind the welcome). Without it the feed loads `/catalog/index.json`. */
   games?: CatalogEntry[];
   /** Prefetches the neighbouring cards' game JSON and assets; the app's one by default (tests). */
   prefetcher?: Prefetcher;
@@ -79,6 +79,8 @@ export interface FeedProps {
   perf?: Perf;
   /** The settle path; `auto` by default (tests force one). */
   settle?: SettleMode;
+  /** The app holds the active card's game still (step 15: the Sign in sheet is over the feed), as the peek does. */
+  paused?: boolean;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -87,7 +89,7 @@ function found(games: CatalogEntry[]): Lookup {
   return games.length ? { status: 'found', games } : { status: 'empty' };
 }
 
-export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf, settle }: FeedProps) {
+export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf, settle, paused }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
 
   useEffect(() => {
@@ -120,7 +122,7 @@ export function Feed({ debug = false, gamesOrigin, games, prefetcher, perf, sett
       </p>
     );
   }
-  return <FeedList games={lookup.games} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} />;
+  return <FeedList games={lookup.games} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} />;
 }
 
 /** The index the scroller has settled on: items are one scroller height each. */
@@ -193,6 +195,8 @@ export interface FeedListProps {
   prefetcher?: Prefetcher;
   perf?: Perf;
   settle?: SettleMode;
+  /** Holds the active card's game still (see `FeedProps.paused`). */
+  paused?: boolean;
 }
 
 /** The cards whose game JSON and assets are prefetched around `index`: the next and the previous. */
@@ -204,7 +208,7 @@ const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false };
 const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode;
 
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
-export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto' }: FeedListProps) {
+export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false }: FeedListProps) {
   const endId = useId();
   const scroller = useRef<HTMLOListElement>(null);
   // The settle decision of the moment (settle.ts); the cards' finger reports go to it.
@@ -432,7 +436,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
           return (
             <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-active={isActive ? 'true' : 'false'} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
               {i >= first && i <= last ? (
-                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && peeking} perf={perf} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} />
+                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} />
               ) : (
                 <div className="card card--blank" aria-hidden="true" />
               )}

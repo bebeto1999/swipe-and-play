@@ -1,0 +1,181 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { tap } from './helpers/gestures';
+import { GUEST_KEY, WELCOME_KEY, skipWelcome } from './helpers/welcome';
+
+// Guest play before signup (step 15), on a phone. A first open shows the welcome: the tagline, one
+// line, Play as guest and Sign in, all above the fold, nothing sideways, no game loading yet. Play as
+// guest lands on the feed with the first card running within the feed's ready budget, remembers the
+// choice (a reload goes straight to the feed) and the guest id rides on every sample of the ring. A
+// game link skips the welcome; `?welcome=1` and the wordmark bring it back. Sign in opens a
+// placeholder sheet that closes again. The prototype's first test task closes the file. Nothing here
+// waits on a game's pacing: the samples in the ring stay after the game has ended.
+
+const READY_BUDGET_MS = 10_000;
+const TAGLINE = 'Swipe. Play. No more choosing.';
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
+const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string }[] }).games;
+const game = (i: number) => {
+  const entry = games[i];
+  if (!entry) throw new Error(`no catalog game at ${i}`);
+  return entry;
+};
+const dune = games.find((g) => g.id === 'dune-dash');
+if (!dune) throw new Error('the deep-link proof needs dune-dash in the catalog');
+
+const welcome = (page: Page) => page.getByTestId('welcome');
+const playAsGuest = (page: Page) => page.getByRole('button', { name: 'Play as guest' });
+const active = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
+const activeTitle = (page: Page) => active(page).getByRole('heading', { level: 2 });
+const activeHost = (page: Page) => page.locator('[data-active="true"] [data-testid="game-host"]');
+const sheet = (page: Page) => page.getByRole('dialog', { name: 'Accounts arrive soon' });
+const stored = (page: Page, key: string) => page.evaluate((k) => window.localStorage.getItem(k), key);
+const guestId = async (page: Page) => (JSON.parse((await stored(page, GUEST_KEY)) ?? '{}') as { id?: string }).id;
+const samples = (page: Page) => page.evaluate(() => window.__sapPerf?.samples() ?? []);
+const annotate = (type: string, value: number | string | undefined) => test.info().annotations.push({ type, description: String(value) });
+const centreOf = async (page: Page, selector: string) => {
+  const box = await page.locator(selector).boundingBox();
+  if (!box) throw new Error(`${selector} has no box`);
+  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+};
+
+/** The welcome's head, line and primary action sit inside the viewport (no scroll to reach them) and nothing overflows sideways. */
+async function expectAboveTheFold(page: Page) {
+  const seen = await page.evaluate(() => {
+    const bottom = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().bottom ?? Infinity;
+    const top = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().top ?? -Infinity;
+    return {
+      height: window.innerHeight,
+      width: window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      tops: ['.welcome__title', '.welcome__line', '.welcome__play'].map(top),
+      bottoms: ['.welcome__title', '.welcome__line', '.welcome__play'].map(bottom),
+      words: document.body.innerText.trim().split(/\s+/).length,
+    };
+  });
+  for (const t of seen.tops) expect(t).toBeGreaterThanOrEqual(0);
+  for (const b of seen.bottoms) expect(b, `inside a ${seen.width}×${seen.height} screen`).toBeLessThanOrEqual(seen.height);
+  expect(seen.scrollWidth, 'no horizontal overflow').toBeLessThanOrEqual(seen.width);
+  expect(seen.words, 'about 80 words at most on the screen').toBeLessThanOrEqual(80);
+}
+
+test('a first open shows the welcome: the promise, Play as guest and Sign in above the fold at phone and desktop sizes, no game loading', async ({ page }) => {
+  await page.goto('/');
+  await expect(welcome(page).getByRole('heading', { level: 2 })).toHaveText(TAGLINE);
+  await expect(welcome(page).getByText(/One tiny game per screen/)).toBeVisible();
+  await expect(playAsGuest(page)).toBeVisible();
+  await expect(welcome(page).getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByTestId('feed')).toHaveCount(0);
+  await expect(page.locator('iframe'), 'no game runs behind the welcome').toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Swipe And Play' })).toHaveAttribute('aria-current', 'page');
+  await page.evaluate(() => document.fonts.ready);
+  await expectAboveTheFold(page);
+  expect(await guestId(page), 'a random guest id from the first visit').toMatch(UUID_V4);
+  expect(await stored(page, WELCOME_KEY)).toBeNull();
+
+  await page.setViewportSize({ width: 375, height: 667 });
+  await expectAboveTheFold(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expectAboveTheFold(page);
+});
+
+test('Play as guest reaches the feed with the first card running within the ready budget, stamps the guest id on the ring, and a reload goes straight to the feed', async ({ page }) => {
+  await page.goto('/');
+  await expect(playAsGuest(page)).toBeVisible();
+  const id = await guestId(page);
+  expect(id).toMatch(UUID_V4);
+  // Behind the welcome the app reads the catalog and prefetches the first game's JSON (the card is ready on arrival).
+  const firstJson = `/catalog/${game(0).id}.json`;
+  await expect.poll(() => page.evaluate((name) => performance.getEntriesByType('resource').some((e) => e.name.includes(name)), firstJson)).toBe(true);
+  const started = Date.now();
+  await playAsGuest(page).click();
+  await expect(welcome(page)).toHaveCount(0);
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  annotate('play-as-guest-to-running-ms', Date.now() - started);
+  await expect(page.locator('[data-active="true"] .card__play'), 'focus on the first card’s Play').toBeFocused();
+  expect(await stored(page, WELCOME_KEY)).toBe('1');
+
+  await expect.poll(() => samples(page).then((all) => all.some((s) => s.metric === 'preview-ready'))).toBe(true);
+  const ring = await samples(page);
+  annotate('preview-ready-ms', ring.find((s) => s.metric === 'preview-ready')?.ms);
+  expect(ring.length).toBeGreaterThan(0);
+  for (const sample of ring) expect(sample.who, `${sample.metric} carries the guest id`).toBe(id);
+
+  await page.reload();
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect(welcome(page)).toHaveCount(0);
+  expect(await guestId(page), 'the same guest after a reload').toBe(id);
+});
+
+test('a game link (/?g=dune-dash) skips the welcome and opens that game: the link is the invitation', async ({ page }) => {
+  await page.goto(`/?g=${dune.id}`);
+  await expect(activeTitle(page)).toHaveText(dune.title);
+  await expect(welcome(page)).toHaveCount(0);
+  // A clip game: its preview is the clip, the frame held ready behind it (step 12).
+  await expect(active(page)).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
+  expect(await stored(page, WELCOME_KEY), 'the visitor has not chosen yet').toBeNull();
+});
+
+test('?welcome=1 shows it again to a returning visitor; the wordmark opens it from the feed and Back returns to the feed', async ({ page }) => {
+  await skipWelcome(page);
+  await page.goto('/?welcome=1');
+  await expect(welcome(page)).toBeVisible();
+  await playAsGuest(page).click();
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect.poll(() => new URL(page.url()).searchParams.get('welcome')).toBeNull();
+
+  await page.getByRole('link', { name: 'Swipe And Play' }).click();
+  await expect(welcome(page)).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get('welcome')).toBe('1');
+  await page.evaluate(() => window.history.back());
+  await expect(welcome(page)).toHaveCount(0);
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+});
+
+test('the Sign in sheet opens and closes, on the welcome and over the feed, where it holds the game still', async ({ page }) => {
+  await page.goto('/');
+  const signIn = welcome(page).getByRole('button', { name: 'Sign in' });
+  await signIn.click();
+  await expect(sheet(page)).toBeVisible();
+  await expect(sheet(page)).toContainText('Your scores, saved');
+  await expect(sheet(page)).toContainText('guest id');
+  await expect(page.getByRole('main')).toHaveAttribute('inert', '');
+  await expect(sheet(page).getByRole('button', { name: 'Back' })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(signIn).toBeFocused();
+  await signIn.click();
+  await sheet(page).getByRole('button', { name: 'Back' }).click();
+  await expect(sheet(page)).toHaveCount(0);
+
+  await playAsGuest(page).click();
+  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  const barSignIn = page.getByRole('banner').getByRole('button', { name: 'Sign in' });
+  await barSignIn.click();
+  await expect(sheet(page)).toBeVisible();
+  await expect(activeHost(page), 'the preview holds still under the sheet').toHaveAttribute('data-state', 'paused');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByTestId('feed'), 'the feed takes no keys under the sheet').toHaveAttribute('data-active-index', '0');
+  await sheet(page).getByRole('button', { name: 'Back' }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(barSignIn).toBeFocused();
+  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing');
+});
+
+test('the prototype’s first task: you just opened the app and want to play right now without an account; start playing', async ({ page }) => {
+  await page.goto('/');
+  await expect(playAsGuest(page)).toBeVisible();
+  await tap(page, await centreOf(page, '.welcome__play'));
+  await expect(activeTitle(page)).toHaveText(game(0).title);
+  await expect(page.locator('input'), 'nothing asks for an account').toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await tap(page, await centreOf(page, '[data-active="true"] .card__play'));
+  // Success = reaching play: the first frame in play mode, from the ring (it stays after the game ends).
+  await expect.poll(() => samples(page).then((all) => all.find((s) => s.metric === 'time-to-play' && s.gameId === game(0).id)?.ms), { timeout: READY_BUDGET_MS }).toBeGreaterThan(0);
+  annotate('time-to-play-ms', (await samples(page)).find((s) => s.metric === 'time-to-play')?.ms);
+});

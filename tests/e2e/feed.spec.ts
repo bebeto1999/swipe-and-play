@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
+import { skipWelcome } from './helpers/welcome';
 
 // The vertical swipe feed on a phone: `/` is a snap scroller of full-screen cards over the catalog,
 // one card per screen, the first game active. A finger swipe up (over the game, the way a thumb
@@ -61,6 +62,9 @@ async function swipeFeed(page: Page, direction: 'up' | 'down') {
   const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * (direction === 'up' ? 0.65 : 0.2)) };
   await swipe(page, direction, { from, distance: Math.round(box.height * 0.6), steps: 16, durationMs: 240 });
 }
+
+// A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
+test.beforeEach(({ page }) => skipWelcome(page));
 
 test('/ is a snap feed of full-screen cards over the catalog, the first game active, one game running', async ({ page }) => {
   await page.goto('/');

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_NAME } from '@sap/shared';
 import { App } from './App';
 import type { CatalogIndex } from './catalog/catalog';
+import { WELCOME_KEY } from './welcome/Welcome';
 
 const INDEX: CatalogIndex = {
   games: [
@@ -12,10 +13,13 @@ const INDEX: CatalogIndex = {
 };
 
 beforeEach(() => {
+  // A returning visitor: the welcome (step 15, welcome/Welcome.test.tsx) is behind them, `/` opens on the feed.
+  window.localStorage.setItem(WELCOME_KEY, '1');
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(INDEX), { status: 200, headers: { 'content-type': 'application/json' } })));
 });
 
 afterEach(() => {
+  window.localStorage.clear();
   window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
 });

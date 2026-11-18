@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
+import { skipWelcome } from './helpers/welcome';
 
 // Leaving a game (step 13), on a phone. The vertical swipe is the feed's in every state, but during
 // play leaving is deliberate: the snap is off, a drag peeks the next card and holds the game still,
@@ -125,6 +126,9 @@ async function play(page: Page) {
   await expect(active(page)).toHaveAttribute('data-phase', 'playing');
   await expect(feed(page), 'the snap is off while the game plays').toHaveAttribute('data-play', 'true');
 }
+
+// A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
+test.beforeEach(({ page }) => skipWelcome(page));
 
 test('during play a short swipe peeks and glides back: the card stays active, the game held still for the peek goes on', async ({ page }) => {
   await record(page);

@@ -1,17 +1,20 @@
 import { expect, test } from '@playwright/test';
 import { swipe } from './helpers/gestures';
+import { skipWelcome } from './helpers/welcome';
 import { GAMES_ORIGIN } from './playwright.config';
 
 // Smoke: the two origins answer on a phone, the PWA pieces are wired, and the touch helper works.
-// Feed, cards and games get their own specs from step 6 on.
+// Feed, cards and games get their own specs from step 6 on; the welcome (the first open) has welcome.spec.
 
-test('the feed shell loads on a phone', async ({ page }) => {
+test('the shell loads on a phone: a first open shows the welcome', async ({ page }) => {
   const started = Date.now();
   await page.goto('/');
   await expect(page.getByTestId('shell')).toBeVisible();
+  await expect(page.getByTestId('welcome').getByRole('heading', { level: 2 })).toHaveText('Swipe. Play. No more choosing.');
+  test.info().annotations.push({ type: 'time-to-shell-ms', description: String(Date.now() - started) });
   await expect(page).toHaveTitle(/Swipe And Play/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Swipe And Play');
-  test.info().annotations.push({ type: 'time-to-shell-ms', description: String(Date.now() - started) });
+  await expect(page.getByRole('button', { name: 'Play as guest' })).toBeVisible();
 });
 
 test('the web manifest is served and a service worker takes over', async ({ page, request }) => {
@@ -48,6 +51,7 @@ declare global {
 }
 
 test('a vertical finger swipe reaches the page as touch events', async ({ page }) => {
+  await skipWelcome(page);
   await page.goto('/');
   // Install the listeners and wait for that before the first CDP touch event: the two travel
   // different paths and a touchstart can otherwise land before the listener exists.

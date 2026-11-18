@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
+import { skipWelcome } from './helpers/welcome';
 
 // Fast load with a preloaded next game (step 11), on a phone: while the first card's game runs,
 // the second card's frame is already loaded and ready (told nothing, never ticking); a swipe up
@@ -14,7 +15,7 @@ import { GAMES_ORIGIN } from './playwright.config';
 
 type PreloadSeen = { type: string; [key: string]: unknown };
 type PlayExit = { reason: string; secondsPlayed: number; exitSecond: number; score?: number; swipeOutUnder5s: boolean; heldPast20s: boolean; replayed: boolean };
-type PerfSample = { metric: string; gameId: string; ms: number; warm: boolean; at: number; exit?: PlayExit };
+type PerfSample = { metric: string; gameId: string; ms: number; warm: boolean; at: number; who: string; exit?: PlayExit };
 declare global {
   interface Window {
     __preloadMessages: PreloadSeen[];
@@ -96,6 +97,9 @@ async function firstCardWithWarmNext(page: Page) {
   if (!warm) throw new Error('the warm frame is missing');
   return warm;
 }
+
+// A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
+test.beforeEach(({ page }) => skipWelcome(page));
 
 test('while the first game runs, the next card is warm: its frame is loaded and ready, told nothing, never ticking; one game runs', async ({ page }) => {
   await record(page);

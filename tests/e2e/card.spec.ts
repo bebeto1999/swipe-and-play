@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
+import { skipWelcome } from './helpers/welcome';
 
 // The full-screen game card on `/`, on a phone: the active card of the feed (feed.spec has the
 // paging) fills the viewport under the top bar with no page scroll either way, the game runs behind
@@ -76,6 +77,9 @@ async function previewing(page: Page) {
   await expect.poll(() => messagesOf(frame)).toContainEqual(expect.objectContaining({ type: 'sap:mode', mode: 'preview' }));
   return frame;
 }
+
+// A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
+test.beforeEach(({ page }) => skipWelcome(page));
 
 test('one card fills the phone screen under the top bar: the first game behind it, Play in the thumb zone', async ({ page }) => {
   await page.goto('/');

@@ -1,0 +1,145 @@
+/* The welcome (step 15) and the Sign in sheet. The welcome is built like a feed card on the sheet: a
+   tilted paper sticker holding the tagline as the head in Bowlby and one line in Sofia, then, level
+   beneath it like the card's Play row, the pink Play as guest pill across the column (the screen's one
+   action, 52px like the card's Play) and a ghost Sign in. The sheet is a second paper sticker over the
+   ink scrim, tilted the other way, with one ghost pill back. Nothing moves on load (design.md: still);
+   the pills keep the system's hover and press. Tokens only. */
+
+.stage.stage--welcome {
+  justify-items: center;
+  padding-block: var(--space-lg) calc(var(--space-xl) + env(safe-area-inset-bottom, 0px));
+}
+
+.welcome {
+  display: grid;
+  gap: var(--space-lg);
+  width: 100%;
+  max-width: 26rem;
+}
+
+.welcome__sticker {
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  margin-inline: var(--space-2xs);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  rotate: -1.5deg;
+}
+
+.welcome__title {
+  max-width: none;
+  font-size: var(--text-3xl);
+  line-height: 1.02;
+}
+
+/* One sentence of the tagline a line: Swipe. / Play. / No more choosing. */
+.welcome__title-line {
+  display: block;
+}
+
+.welcome__line {
+  max-width: 34ch;
+  color: var(--color-ink-2);
+  font-size: var(--text-lg);
+  line-height: 1.45;
+}
+
+.welcome__actions {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.welcome__play {
+  width: 100%;
+  min-height: 52px;
+  font-size: var(--text-lg);
+}
+
+.welcome__sign-in {
+  justify-self: center;
+  min-height: 44px;
+}
+
+/* Wider screens: the sticker takes the card's width (the feed's phone-shaped column), the head a step up. */
+@media (min-width: 60rem) {
+  .welcome {
+    max-width: 30rem;
+  }
+
+  .welcome__sticker {
+    padding: var(--space-xl);
+  }
+
+  .welcome__title {
+    font-size: var(--text-4xl);
+  }
+}
+
+/* The Sign in sheet: over everything, the rest of the app inert behind it. A bottom sheet on a phone
+   (the thumb's reach), centred on wider screens. */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  padding: var(--space-md) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+  color: var(--color-paper);
+}
+
+/* The scrim: the ink at 60% (the card's dim), its own layer so the sticker on it stays opaque. */
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink);
+  opacity: 0.6;
+}
+
+.sheet__panel {
+  position: relative;
+  display: grid;
+  gap: var(--space-sm);
+  width: 100%;
+  max-width: 26rem;
+  padding: var(--space-lg);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  rotate: 1deg;
+}
+
+.sheet__title {
+  max-width: none;
+  font-size: var(--text-2xl);
+}
+
+.sheet__body {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.sheet__list {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding-inline-start: var(--space-lg);
+  font-weight: 600;
+}
+
+.sheet__note {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.sheet__back {
+  justify-self: start;
+  min-height: 44px;
+}
+
+@media (min-width: 40rem) {
+  .sheet {
+    align-content: center;
+  }
+}

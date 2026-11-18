@@ -1,6 +1,7 @@
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { press, swipe, tap, type Point } from './helpers/gestures';
 import { GAMES_ORIGIN, WEB_ORIGIN } from './playwright.config';
+import { skipWelcome } from './helpers/welcome';
 
 // The input rule, end to end on a phone. Game side: a vertical swipe or drag over a running engine
 // game is left to the browser (every touch event reaches the window with defaultPrevented false)
@@ -38,6 +39,9 @@ async function stageCentre(page: Page): Promise<Point> {
   if (!box) throw new Error('the stage has no box');
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
 }
+
+// A returning visitor: `/` opens on the feed, not on the welcome (step 15, welcome.spec.ts).
+test.beforeEach(({ page }) => skipWelcome(page));
 
 test('a vertical swipe or drag over a running game is the browser’s and tells the game nothing', async ({ page }) => {
   await recordTouches(page);

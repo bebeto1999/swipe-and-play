@@ -1,12 +1,13 @@
 /* Hallmark · shape: app screen · genre: playful · theme: Sticker (by request)
- * nav: top bar, the wordmark alone (a lime tag when the app is ready offline) · signature: the feed, a vertical snap scroller of full-screen game cards, one per screen, the browser's own scroll: the game runs full-bleed behind a tilted white sticker (title, byline, lime tags) and one pink Play pill at the bottom; a rail of white side-action stickers on the right · states: card loading / preview / playing (chrome fades, lime score) / over (result sticker, Next pages on) / error; the closing card after the last game (a paper sticker, ghost pill back to the first); catalog loading / unreadable; offline-ready; host demo (dev route) · sticker: sheet
+ * nav: top bar, the wordmark on the left (a link to the welcome: the About entry), a compact ghost Sign in on the right on the feed (a lime tag stuck across the bar's lower edge under it when the app is ready offline) · first screen: the welcome on first open, one tilted paper sticker on the sheet: the tagline as the head (Swipe. / Play. / No more choosing.), one line on what this is, the pink Play as guest pill across the sticker and a ghost Sign in beneath; no art, no figures, no quotes · signature: the feed, a vertical snap scroller of full-screen game cards, one per screen, the browser's own scroll: the game runs full-bleed behind a tilted white sticker (title, byline, lime tags) and one pink Play pill at the bottom; a rail of white side-action stickers on the right · states: welcome (first open, `?welcome=1`, the wordmark); the Sign in sheet (a paper sticker over the ink scrim: accounts arrive soon, what one will keep, what a guest leaves on the device, a ghost Back); card loading / preview / playing (chrome fades, lime score) / over (result sticker, Next pages on) / error; the closing card after the last game (a paper sticker, ghost pill back to the first); catalog loading / unreadable; offline-ready; host demo (dev route) · sticker: sheet
  * axes: light/display-heavy/chromatic-magenta · posture: full-palette · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: V, the chrome must read over any game canvas: every piece of type sits on its own white sticker, never on the picture, and the pink pill keeps its white ring */
-/* Hallmark · dismissed 23 · the one pink fill is the Play pill, Sticker's full-palette posture: the screen's single action, the width of a phone and 52px tall, capped at phone width on wider screens, under 8% of any viewport; only the active card is in the fold (the others are inert, off-screen snap stops); lime is the tag colour on small pills */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: V, the chrome must read over any game canvas: every piece of type sits on its own white sticker, never on the picture, and the pink pill keeps its white ring; on the welcome the risk is a bare page, answered by the feed card's own build (a tilted sticker carrying the head, the pink pill level across beneath it), not by added art */
+/* Hallmark · dismissed 23 · the one pink fill is the screen's single action, Sticker's full-palette posture: on the feed the Play pill (the width of a phone and 52px tall, capped at phone width on wider screens; only the active card is in the fold, the others are inert, off-screen snap stops), on the welcome Play as guest (the sticker's width, 52px); both under 8% of any viewport; lime is the tag colour on small pills */
 @import url("./tokens.css");
 @import url("./base.css");
 @import url("./game-host.css");
 @import url("./feed.css");
+@import url("./welcome.css");
 
 /* The shell: a top bar and a stage. The feed scroller fills the stage (feed.css); the dev route keeps a scrolling stage. */
 .app {
@@ -15,14 +16,18 @@
   grid-template-rows: auto 1fr;
 }
 
+/* 56px tall on every screen: 8px, the 40px Sign in pill, 6px and the 2px rule (the rule comes out of
+   the bottom padding). Raised over the stage so the offline tag can hang off its lower edge. */
 .topbar {
+  position: relative;
+  z-index: var(--z-raised);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xs) var(--space-sm);
   min-height: 56px;
-  padding: calc(var(--space-xs) + env(safe-area-inset-top, 0px)) var(--gutter) var(--space-xs);
+  padding: calc(var(--space-xs) + env(safe-area-inset-top, 0px)) var(--gutter) calc(var(--space-xs) - var(--rule-bar));
   border-bottom: var(--rule-bar) dashed var(--color-rule);
   background: var(--color-paper);
 }
@@ -32,6 +37,49 @@
   line-height: 1;
   max-width: none;
   white-space: nowrap;
+}
+
+/* The narrowest phones (320px): the wordmark a step down so Sign in stays on its row. */
+@media (max-width: 22rem) {
+  .wordmark {
+    font-size: var(--text-lg);
+  }
+}
+
+/* The wordmark is the About entry: ink like the head it is, a pink underline on hover (Sticker's links). */
+.wordmark__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.wordmark__link:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.12em;
+}
+
+/* The right end of the bar: the offline tag, then Sign in, a ghost pill at the app chrome's 40px. */
+.topbar__end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-inline-start: auto;
+}
+
+.topbar__sign-in {
+  padding: 0 var(--space-md);
+}
+
+/* The offline tag: a lime sticker stuck across the bar's lower edge under the right end, tilted, out
+   of the flow so the bar keeps one row beside the wordmark and Sign in on any phone and the stage
+   never shrinks when the service worker reports in. A status, not a control: touches pass through. */
+.topbar__end > .tag {
+  position: absolute;
+  top: calc(100% - var(--space-xs));
+  right: var(--gutter);
+  rotate: 2deg;
+  pointer-events: none;
 }
 
 .stage {
