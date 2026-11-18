@@ -26,7 +26,8 @@
     "catalog:clips": "npm run clips -w @sap/catalog-form --",
     "library": "npm run write -w @sap/assets",
     "library:check": "npm run check -w @sap/assets",
-    "lint:design": "node scripts/lint-design.mjs"
+    "lint:design": "node scripts/lint-design.mjs",
+    "check:supabase": "vite-node apps/web/scripts/check-supabase.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

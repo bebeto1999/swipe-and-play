@@ -1,4 +1,5 @@
 import { safeLocalStorage, who as currentWho, type KeyValueStore } from '../identity/guest';
+import { appCloud } from '../supabase/cloud';
 
 /**
  * Likes and saves (step 29), local-first: what the player liked and saved, kept on this device per
@@ -49,7 +50,7 @@ export interface ReactionEntry {
 }
 
 /**
- * The account seam (steps 23 and 24; nothing implements it yet, no request leaves the device).
+ * The account seam (steps 23 and 24; step 23 implements it on Supabase: `supabase/reactionsSync.ts`).
  * - `push(owner, changes)`: the diff since the last successful push, coalesced per game and kind (the
  *   last toggle wins), for `owner`. Resolve once the server stored it; reject to keep the changes
  *   pending (they go again with the next change or `flush()`). Idempotent on the server: an `on` is an
@@ -364,10 +365,14 @@ export function createReactionsStore(options: ReactionsStoreOptions = {}): React
 // write (the storage event) re-reads it, so a game saved there shows here too.
 let appStore: ReactionsStore | null = null;
 
-/** The app's reactions: the current identity's, in `localStorage` (memory where it refuses), no sync until step 23/24. */
+/**
+ * The app's reactions: the current identity's, in `localStorage` (memory where it refuses). Step 23:
+ * synced with Supabase's `likes` and `saves` when Supabase is configured (`supabase/reactionsSync.ts`;
+ * `main.tsx` runs the two-way merge at start), none otherwise.
+ */
 export function appReactions(): ReactionsStore {
   if (appStore) return appStore;
-  const store = createReactionsStore();
+  const store = createReactionsStore({ sync: appCloud()?.reactions ?? null });
   appStore = store;
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', (event) => {

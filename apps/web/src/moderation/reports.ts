@@ -1,14 +1,16 @@
 import { isReportReason, reportNote, type ReportReason } from '@sap/shared';
 import { randomToken } from '../events/track';
 import { safeLocalStorage, who as currentWho, type KeyValueStore } from '../identity/guest';
+import { appCloud } from '../supabase/cloud';
 
 /**
  * Reports and hidden games (step 32), local-first like the likes and saves of step 29. A report from a
  * card's rail does two things on this device at once: the game is HIDDEN (the feed, the grid, Saved
  * and the profile leave it out; Settings lists it with Unhide) and the report is QUEUED for the review
- * of step 33 (`ReportsSync`, unimplemented: no request leaves the device). The `report` event that the
- * app tracks beside it carries the reason only; the optional note lives here, in the queue, and nowhere
- * else (never shown to anyone, never in an event).
+ * of step 33 (`ReportsSync`; step 23 sends the queue to Supabase's `reports` table when Supabase is
+ * configured, `supabase/reportsSync.ts`, and drops what was stored). The `report` event that the
+ * app tracks beside it carries the reason only; the optional note lives here, in the queue, until it
+ * is stored in `reports` (readable by the reporter only), and never in an event.
  *
  * Storage: one record per owner (`sap:reports:<owner>`, the guest id today), JSON
  * `{ v: 1, hidden: { [gameId]: at }, queue: [{ id, game, reason, note?, at }] }`. Where storage
@@ -47,7 +49,7 @@ export interface ReportsSnapshot {
 }
 
 /**
- * The review seam (step 33, after step 23; nothing implements it yet). `push(owner, reports)` gets
+ * The review seam (step 33; step 23 implements it on Supabase, `supabase/reportsSync.ts`). `push(owner, reports)` gets
  * every queued report; resolve once the server stored them (an insert keyed on `id`, so a resend is
  * harmless) and they leave the device, note and all; reject to keep them queued. The server pulls a
  * game from every feed on its first report, pending review (the board's rule).
@@ -284,10 +286,10 @@ export function createReportsStore(options: ReportsStoreOptions = {}): ReportsSt
 
 let appStore: ReportsStore | null = null;
 
-/** The app's reports and hidden games: the current identity's, in `localStorage`, no sync until step 33. */
+/** The app's reports and hidden games: the current identity's, in `localStorage`; the queue goes to Supabase when it is configured (step 23), else it waits on the device. */
 export function appReports(): ReportsStore {
   if (appStore) return appStore;
-  const store = createReportsStore();
+  const store = createReportsStore({ sync: appCloud()?.reports ?? null });
   appStore = store;
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', (event) => {

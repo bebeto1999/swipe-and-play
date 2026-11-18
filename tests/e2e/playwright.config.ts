@@ -33,6 +33,8 @@ export default defineConfig({
       url: WEB_ORIGIN,
       cwd: ROOT,
       reuseExistingServer: !process.env.CI,
+      // Step 23: hermetic, no Supabase (an `npm run dev` server reused here is kept off by navigator.webdriver).
+      env: { VITE_SUPABASE_OFF: '1' },
       timeout: 60_000,
     },
     {
@@ -40,6 +42,8 @@ export default defineConfig({
       url: GAMES_ORIGIN,
       cwd: ROOT,
       reuseExistingServer: !process.env.CI,
+      // Step 23: hermetic, no Supabase (an `npm run dev` server reused here is kept off by navigator.webdriver).
+      env: { VITE_SUPABASE_OFF: '1' },
       timeout: 60_000,
     },
   ],

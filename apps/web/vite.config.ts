@@ -1,6 +1,8 @@
-import { defineConfig, type Connect, type Plugin } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { supabaseConfig } from './src/supabase/client';
 
 /**
  * The catalog (`/catalog/*`: game JSON, index and assets) is public data read by the game
@@ -58,9 +60,35 @@ function catalogCors(): Plugin {
   };
 }
 
+/**
+ * Step 23: where the built feed may connect (`fetch`, XHR, WebSocket). The feed origin has no full
+ * CSP yet (the board's later step adds one with `frame-src <games origin>`); this one directive is
+ * there so the only other origin the app talks to is the Supabase project of the env: `'self'` (the
+ * catalog, the library) plus that origin, nothing else. Built pages only (a `<meta>` in index.html):
+ * the dev server stays unrestricted. A test or lint build, or `VITE_SUPABASE_OFF`, has no Supabase
+ * origin (`supabaseConfig`). Step 28 adds the media origin here if the feed ever fetches from R2.
+ */
+export function connectSrc(supabaseOrigin: string | null): string {
+  return ['connect-src', "'self'", ...(supabaseOrigin ? [supabaseOrigin] : [])].join(' ');
+}
+
+function connectCsp(supabaseOrigin: string | null): Plugin {
+  return {
+    name: 'sap:connect-csp',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: connectSrc(supabaseOrigin) }, injectTo: 'head-prepend' }],
+    },
+  };
+}
+
+const WEB_DIR = fileURLToPath(new URL('.', import.meta.url));
+
 // The feed PWA. The game origin (apps/games) runs on 5174 so iframes stay cross-origin.
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
+    connectCsp(supabaseConfig({ ...loadEnv(mode, WEB_DIR, 'VITE_'), MODE: mode })?.url ?? null),
     catalogCors(),
     react(),
     VitePWA({
@@ -112,4 +140,4 @@ export default defineConfig({
   // /library/* are meant to be read cross-origin, and catalogCors() answers for them.
   server: { port: 5173, strictPort: true, cors: false },
   preview: { port: 5173, strictPort: true, cors: false },
-});
+}));

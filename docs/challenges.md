@@ -46,7 +46,7 @@ Why that is acceptable for now: challenges are private, between two people who c
 
 ### The server-side check (after step 23)
 
-Designed, not built: it needs the Supabase project of step 23 and accounts from step 24.
+Designed, not built: it needs accounts from step 24 and a signing function on the server (step 23 made the Supabase project and stores `play-start` and `play-exit` in `public.events` for 14 days; challenges have no table yet and stay on the two devices).
 
 1. **Signed scores from the game origin.** The engine player, which runs on the game origin and not in the feed's page, asks a server function for a short-lived run ticket at `sap:mode play`. At `sap:over` it returns the run's score, length and the template's own checks (levels reached, inputs counted) with that ticket. The server signs `{game, score, run, at}` with a key that never reaches a browser. A challenge then carries that signature, and a `v2` token says so.
 2. **Recorded runs.** The `play-start` and `play-exit` events of step 16 already describe every run (time played without pauses, last score, exit reason). The server cross-checks a challenged score against the sender's recorded run (a run that existed, lasted long enough for that score on that template, and ended with that score) and drops impossible scores.

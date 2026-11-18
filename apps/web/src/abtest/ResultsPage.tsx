@@ -9,7 +9,8 @@ import { exportResults, mergeResults, parseResults, sessionResults, summarize, t
 /**
  * The results page of the swipe-versus-grid test (step 18, `/?results=1`, in every build: the owner
  * opens it on each tester's phone). It reads this device's own event queue (plus, in dev, what the
- * dev sink took on this page) and shows, per arm, the sessions, the time from the home showing to the
+ * dev sink took on this page; with Supabase, the device's copy of what was sent, `events/archive.ts`)
+ * and shows, per arm, the sessions, the time from the home showing to the
  * first play, games per session, and the shares of plays held past 20 s and left under 5 s
  * (`results.ts`). Export copies (or downloads) this phone's summary as a small JSON with nothing
  * personal in it; the Combine area takes the summaries of every phone pasted together and shows the
@@ -22,7 +23,7 @@ export const COPY_BY_HAND = 'Select the summary below and copy it, or use Downlo
 export interface ResultsPageProps {
   /** The pipeline whose queue is read; the app's by default (tests pass theirs). */
   events?: Tracker;
-  /** The dev sink whose delivered events count too; the app's by default (null in production). */
+  /** The sink whose delivered events count too; the app's by default: the dev sink in dev, the device's copy of what the Supabase sink sent (step 23), null in a production build without Supabase. */
   sink?: DevSink | null;
   /** The clock of the export's `exportedAt` (tests). */
   now?: () => Date;
