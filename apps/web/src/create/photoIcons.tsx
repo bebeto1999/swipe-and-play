@@ -9,3 +9,12 @@ export function CameraIcon(props: Omit<SVGProps<SVGSVGElement>, 'children'>) {
     </svg>
   );
 }
+
+/** Step 39: the bars on a game's Stats pill (the same build: 24px strokes in the current ink, decorative). */
+export function ChartIcon(props: Omit<SVGProps<SVGSVGElement>, 'children'>) {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M4 20h16M7 16v-5M12 16V6M17 16v-8" />
+    </svg>
+  );
+}

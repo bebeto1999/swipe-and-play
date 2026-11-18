@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORIES, EVENT_NAMES, FEED_SLOTS, GAME_LENGTHS, GAME_SOURCES, MOODS, REPORT_REASONS, VARIANT_ARMS } from '@sap/shared';
 import { MANIFESTS, templateShape } from '@sap/templates';
 import { AGE_BANDS } from '../identity/age';
+import { EXIT_BUCKETS, STATS_MIN_SAMPLE } from '../create/gameStats';
 import { SUBMIT_LIMIT_CONSTRAINT } from './gamesSync';
 import { isPermanentError } from './rows';
 
@@ -54,11 +55,11 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
     // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's; step 37: the picture recorder (secret-gated).
-    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()', 'public.submit_game(jsonb)', 'public.my_games()', 'public.withdraw_game(text)', 'public.record_photo_check(text, text, text, text, text[], text)']) {
+    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()', 'public.submit_game(jsonb)', 'public.my_games()', 'public.withdraw_game(text)', 'public.record_photo_check(text, text, text, text, text[], text)', 'public.my_game_stats(text)', 'public.my_games_stats()']) {
       expect(sql).toContain(`revoke all on function ${fn} from public, anon;`);
       expect(sql).toContain(`grant execute on function ${fn} to authenticated;`);
     }
@@ -211,5 +212,36 @@ describe('the migrations', () => {
     expect(submit).toContain(`errcode = 'check_violation', constraint = '${SUBMIT_LIMIT_CONSTRAINT}'`);
     const last = [...sql.matchAll(/create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
     expect(last).toContain('delete from public.photo_checks where user_id = v_user;');
+  });
+
+  it('step 39: creator stats come from the durable aggregates, for the caller’s own games only; the exit histogram is filled by the aggregation and read by no client', () => {
+    // The histogram table: RLS on, no client grant, no player column.
+    const table = /create table if not exists public\.game_exit_hist \(([\s\S]*?)\n\);/.exec(sql)?.[1] ?? '';
+    expect(table).toContain('bucket smallint');
+    expect(table).not.toMatch(/user_id|\bwho\b|session/);
+    expect(sql).toContain('revoke all on table public.game_exit_hist from public, anon, authenticated;');
+    expect(sql).not.toMatch(/grant [^;]*on table public\.game_exit_hist/);
+    // Its buckets are the screen's.
+    const buckets = /bucket smallint not null check \(bucket in \(([^)]*)\)/.exec(sql)?.[1] ?? '';
+    expect(buckets.split(',').map((b) => Number(b.trim()))).toEqual(EXIT_BUCKETS.map((b) => b.from));
+    // The last aggregation keeps every count of step 26's and fills the histogram over the same window.
+    const aggregations = [...sql.matchAll(/create or replace function private\.aggregate_events_hourly\([\s\S]*?\n\$\$;/g)].map((m) => m[0]);
+    const columns = (body: string) => /insert into public\.event_hourly as h \(([^)]*)\)/.exec(body)?.[1]?.split(',').map((c) => c.trim()) ?? [];
+    const last = aggregations.at(-1) ?? '';
+    expect(columns(last)).toEqual(expect.arrayContaining([...columns(aggregations.at(-2) ?? ''), 'preview_watches', 'preview_ratio_sum']));
+    expect(last).toContain('insert into public.game_exit_hist as x');
+    expect(last.match(/where e\.received_at > v_from\s+and e\.received_at <= p_until/g)).toHaveLength(2);
+    // The stats: the caller's own games (submitted_by), the small numbers rule the screen's, never raw events.
+    const stats = /create or replace function private\.creator_game_stats\([\s\S]*?\n\$\$;/.exec(sql)?.[0] ?? '';
+    expect(stats).toContain('and g.submitted_by = p_user');
+    expect(stats).toContain(`select ${STATS_MIN_SAMPLE} as min_sample`);
+    expect(stats).not.toMatch(/public\.events\b/);
+    for (const fn of ['my_game_stats', 'my_games_stats']) {
+      const body = new RegExp(`create or replace function public\\.${fn}\\([\\s\\S]*?\\n\\$\\$;`).exec(sql)?.[0] ?? '';
+      expect(body, fn).toContain('security definer');
+      expect(body, fn).toContain('v_user uuid := auth.uid();');
+      expect(body, fn).toContain(`raise exception '${fn} needs a signed-in user' using errcode = '42501';`);
+      expect(body, fn).toMatch(/private\.creator_game_stats\(v_user, /);
+    }
   });
 });

@@ -23,10 +23,14 @@ import { appCloud } from '../supabase/cloud';
 import { GUEST_CREATOR, appCreations, creatorName, newCreationId, type Creation, type CreationsStore, type SubmissionState } from './creations';
 import { Editor } from './Editor';
 import { loadLibrary } from './library';
+import { appStatsSource } from './appStats';
 import { appPhotoCheck, type PhotoCheck } from './photoCheck';
+import { ChartIcon } from './photoIcons';
 import { photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
 import type { PhotoStore } from './photos';
 import { CREATE_SEED_PARAM, PHOTO_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
+import { STATS_ENTRY, Stats } from './Stats';
+import type { StatsSource } from './gameStats';
 import { useCreations } from './useCreations';
 import '../styles/create.css';
 
@@ -40,6 +44,8 @@ import '../styles/create.css';
  *   engine player in GameHost, handed a starter draft over the bridge), what it makes and what players do.
  * - The editor (`&draft=<id>`, `Editor.tsx`): the form generated from the manifest, the live preview,
  *   Test on this phone and Publish.
+ * - A game's stats (`&stats=<id>`, step 39, `Stats.tsx`): from the Stats pill on a published game's row,
+ *   the creator's numbers for it from the server (their own games only).
  * - Test on this phone (`&draft=<id>&test=1`): the draft full-screen in play mode, exactly like a feed card
  *   (the grid's player: the feed's own GameCard standalone, Play, the result), on throwaway stores so a
  *   test run never enters the play history, the likes or the events.
@@ -114,11 +120,13 @@ export interface CreateProps {
   paused?: boolean;
   /** Dev and design-lint builds: `&seed=<template>` keeps a draft `seed-<template>`. */
   seedAllowed?: boolean;
+  /** Step 39: where a game's stats come from (the app's, `appStatsSource()`, by default; null: none here). */
+  statsSource?: StatsSource | null;
   now?: () => number;
   playSound?: (url: string) => void;
 }
 
-export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore, photoCheck: checkProp }: CreateProps) {
+export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore, photoCheck: checkProp, statsSource: statsProp }: CreateProps) {
   const store = useCreations(storeProp ?? appCreations());
   const [view, setView] = useState<CreateView>(() => createViewOf(window.location.search));
   const [library, setLibrary] = useState<Library | null>(libraryProp ?? null);
@@ -150,6 +158,15 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
   const seedPhoto = seedAllowed && new URLSearchParams(window.location.search).get(PHOTO_SEED_PARAM) === 'seed';
   // Step 37: the check before a picture can be shared (none without Supabase: pictures stay on the device).
   const [check] = useState<PhotoCheck | null>(() => (checkProp === undefined ? appPhotoCheck() : checkProp));
+  // Step 39: a game's numbers (the server's; the seed's in dev and lint builds without one).
+  const [stats] = useState<StatsSource | null>(() => {
+    if (statsProp !== undefined) return statsProp;
+    const titleOf = (id: string) => {
+      const title = store.get(id)?.draft.title;
+      return typeof title === 'string' ? title : '';
+    };
+    return appStatsSource({ seedAllowed, titleOf });
+  });
 
   // The lint's seed: a draft to list and edit (dev and lint builds only), once.
   useState(() => {
@@ -206,7 +223,8 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
 
   return (
     <div className="create-home" data-testid="create-home" data-view={view.kind}>
-      {view.kind === 'home' ? <CreateHome store={store} backLabel={backLabel} onBack={onBack} onNew={() => go({ kind: 'pick' }, 'push')} onOpen={(id) => go({ kind: 'edit', id }, 'push')} now={now} /> : null}
+      {view.kind === 'home' ? <CreateHome store={store} backLabel={backLabel} onBack={onBack} onNew={() => go({ kind: 'pick' }, 'push')} onOpen={(id) => go({ kind: 'edit', id }, 'push')} onStats={(id) => go({ kind: 'stats', id }, 'push')} now={now} /> : null}
+      {view.kind === 'stats' ? <Stats key={view.id} id={view.id} creation={store.get(view.id)} source={stats} onBack={() => back({ kind: 'home' })} /> : null}
       {view.kind === 'pick' ? <TemplatePick library={library} onBack={() => back({ kind: 'home' })} onPick={pick} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
       {(view.kind === 'edit' || view.kind === 'test') && (!creation || !manifest) ? <Missing onBack={() => back({ kind: 'home' })} /> : null}
       {view.kind === 'edit' && creation && manifest ? (
@@ -262,7 +280,10 @@ function Missing({ onBack }: { onBack: () => void }) {
   );
 }
 
-function CreateHome({ store, backLabel, onBack, onNew, onOpen, now }: { store: CreationsStore; backLabel: string; onBack: () => void; onNew: () => void; onOpen: (id: string) => void; now: () => number }) {
+/** A plain left click (not a new tab or window): the screens move in place. */
+const plainClick = (event: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
+function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, now }: { store: CreationsStore; backLabel: string; onBack: () => void; onNew: () => void; onOpen: (id: string) => void; onStats: (id: string) => void; now: () => number }) {
   const titleId = useId();
   const listId = useId();
   const games = store.list();
@@ -309,6 +330,23 @@ function CreateHome({ store, backLabel, onBack, onNew, onOpen, now }: { store: C
                           {STATE_WORDS[state]}
                         </span>
                       </a>
+                      {/* Step 39: a published game's numbers (the server's, for its own creator). */}
+                      {state !== 'draft' ? (
+                        <a
+                          className="btn btn--ghost create__stats"
+                          href={createUrl({ kind: 'stats', id: creation.id }, window.location.href).toString()}
+                          aria-label={`${STATS_ENTRY} for ${title}`}
+                          data-testid="creation-stats"
+                          onClick={(event) => {
+                            if (!plainClick(event)) return;
+                            event.preventDefault();
+                            onStats(creation.id);
+                          }}
+                        >
+                          <ChartIcon width={20} height={20} />
+                          <span className="create__stats-label">{STATS_ENTRY}</span>
+                        </a>
+                      ) : null}
                     </li>
                   );
                 })}
