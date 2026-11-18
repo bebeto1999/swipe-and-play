@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AD_ACTS, AD_KINDS } from './ads';
 import { REPORT_REASONS, SETTING_KEYS } from './moderation';
-import { ARRIVAL_SOURCES, EVENT_ID_LENGTH, EVENT_MAX_BYTES, EVENT_NAMES, EVENT_VERSION, PLACEHOLDER_EVENT_NAMES, SESSION_ID_LENGTH, eventBytes, eventDataIssues, flag, isEventName, validateEvent, type EventDataMap, type EventName, type SapEvent } from './events';
+import { ARRIVAL_SOURCES, EVENT_ID_LENGTH, EVENT_MAX_BYTES, EVENT_NAMES, EVENT_VERSION, FEED_SLOTS, PLACEHOLDER_EVENT_NAMES, SESSION_ID_LENGTH, eventBytes, eventDataIssues, flag, isEventName, validateEvent, type EventDataMap, type EventName, type SapEvent } from './events';
 
 // The worst realistic case for the size budget: a guest id (a v4 UUID), a game id of 24 characters
 // (the catalog's longest is 14), a template name of 12, big numbers everywhere.
@@ -22,7 +22,7 @@ const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
   'feed-order': { algo: 'shuffle-v1', mode: 'non-personalized', seed: 4_294_967_295, catalog: 'ffffffff', opening: 'returning', seen: 300, linked: true, taste: 255 },
   variant: { arm: 'swipe', how: 'override' },
   taste: { moods: ['quick-reflex', 'chill', 'brainy'], time: 'couple' },
-  impression: { position: 12_345, warm: true },
+  impression: { position: 12_345, warm: true, slot: 'opening', score: 123.4567 },
   'preview-watch': { kind: 'poster', seconds: 1234.5, ratio: 0.987, ended: 'left' },
   skip: { seconds: 12_345.6, under1s: true },
   'play-start': {},
@@ -79,7 +79,7 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('feed-order', { algo: 'hand', mode: 'non-personalized', seed: 0, catalog: '0a1b2c3d', opening: 'variety' }))).toEqual([]);
     // Step 20's taste code took 12 of the 27 bytes left: the largest realistic feed-order is 285.
     expect(eventBytes(event('feed-order')), 'the largest realistic feed-order').toBeLessThanOrEqual(EVENT_MAX_BYTES - 15);
-    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], algo: 'ranked' } as never))).toEqual(['data.algo: one of shuffle-v1, hand']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], algo: 'ranked' } as never))).toEqual(['data.algo: one of shuffle-v1, hand, ranked-v1']);
     // Step 32: the Settings screen's switch: `personalized` (the default) or `non-personalized`.
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], mode: 'personalized' }))).toEqual([]);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], mode: 'profiled' } as never))).toEqual(['data.mode: one of non-personalized, personalized']);
@@ -93,6 +93,13 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], ids: ['a', 'b'] } as never)), 'the order is never listed').toEqual(['data.ids: not a field of feed-order']);
     const { seed: _seed, ...noSeed } = SAMPLES['feed-order'];
     expect(issuesOf(event('feed-order', noSeed as never))).toEqual(['data.seed: required']);
+  });
+
+  it('step 25: feed-order names the ranked feed (ranked-v1); an impression of a ranked card carries its slot and score', () => {
+    expect(issuesOf(event('feed-order', { algo: 'ranked-v1', mode: 'personalized', seed: 7, catalog: '0a1b2c3d', opening: 'variety', taste: 16 }))).toEqual([]);
+    for (const slot of FEED_SLOTS) expect(issuesOf(event('impression', { position: 0, slot, score: 0.0987 })), slot).toEqual([]);
+    expect(issuesOf(event('impression', { position: 0 })), 'the device’s own order carries neither').toEqual([]);
+    expect(eventBytes(event('impression')), 'the largest impression (264 bytes)').toBeLessThanOrEqual(EVENT_MAX_BYTES - 30);
   });
 
   it('variant (step 18): the arm and how it was decided, app-level, far under the budget; app-open may carry the arm', () => {
@@ -227,6 +234,8 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('skip', { seconds: Number.NaN }))).toEqual(['data.seconds: a finite number']);
     expect(issuesOf(event('skip', {} as never))).toEqual(['data.seconds: required']);
     expect(issuesOf(event('impression', { position: 1.5 }))).toEqual(['data.position: a whole number']);
+    expect(issuesOf(event('impression', { position: 3, slot: 'promoted' } as never))).toEqual(['data.slot: one of ranked, explore, opening, linked']);
+    expect(issuesOf(event('impression', { position: 3, score: -1 }))).toEqual(['data.score: between 0 and 1000']);
     expect(issuesOf(event('preview-watch', { kind: 'gif', seconds: 1, ratio: 2, ended: 'left' } as never))).toEqual(['data.kind: one of clip, live, poster', 'data.ratio: between 0 and 1']);
     expect(issuesOf(event('play-exit', { reason: 'quit', secondsPlayed: 1, exitSecond: 1 } as never))).toEqual(['data.reason: one of swipe, handle, escape, next, over, back']);
     expect(issuesOf(event('play-start', [] as never))).toEqual(['data: an object']);

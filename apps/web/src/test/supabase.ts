@@ -4,14 +4,17 @@ import { vi } from 'vitest';
 /**
  * A fake Supabase client for unit tests (step 23): no network, ever. It implements the few calls the
  * app makes (`auth.getSession`, `auth.signInAnonymously`, `auth.signOut`, and `from(table)` with
- * `insert`, `upsert`, `select`, `delete`, `eq`, `in`, `limit`, `maybeSingle`) over an in-memory
+ * `insert`, `upsert`, `select`, `delete`, `eq`, `in`, `limit`, `maybeSingle`; step 25: `rpc(fn, args)`,
+ * answered by the `rpc` option, refused without a session like the real grant) over an in-memory
  * "server": rows per table, owned by the session's user like the real tables' `user_id` default and
  * row level security. `respond(call)` can answer a call instead (an error, a status) to script
  * failures. Every call is recorded in `calls`.
  */
 export interface FakeCall {
   table: string;
-  op: 'insert' | 'upsert' | 'select' | 'delete';
+  op: 'insert' | 'upsert' | 'select' | 'delete' | 'rpc';
+  /** An rpc's named arguments (`table` is the function's name). */
+  args?: Record<string, unknown>;
   rows?: Record<string, unknown>[];
   options?: { onConflict?: string; ignoreDuplicates?: boolean };
   columns?: string;
@@ -39,6 +42,8 @@ export interface FakeSupabaseOptions {
   respond?: (call: FakeCall) => FakeResponse | undefined;
   /** Rows already on the server, per table. */
   tables?: Record<string, Record<string, unknown>[]>;
+  /** Step 25: answers `rpc(fn, args)` for a signed-in user (undefined: the function does not exist). */
+  rpc?: (fn: string, args: Record<string, unknown>, user: string) => FakeResponse | undefined;
 }
 
 export interface FakeSupabase {
@@ -81,6 +86,10 @@ export function fakeSupabase(options: FakeSupabaseOptions = {}): FakeSupabase {
   const serve = (call: FakeCall): FakeResponse => {
     const scripted = respond?.(call);
     if (scripted) return scripted;
+    if (call.op === 'rpc') {
+      if (!call.user) return { error: { message: 'permission denied for function', code: '42501' }, status: 401 };
+      return options.rpc?.(call.table, call.args ?? {}, call.user) ?? { error: { message: `function ${call.table} not found`, code: 'PGRST202' }, status: 404 };
+    }
     const rows = rowsOf(call.table);
     const owner = OWNER[call.table];
     const readOwner = OWNED_READ[call.table];
@@ -153,6 +162,7 @@ export function fakeSupabase(options: FakeSupabaseOptions = {}): FakeSupabase {
 
   const client = {
     auth,
+    rpc: (fn: string, args?: Record<string, unknown>) => start(fn, 'rpc', { args: { ...(args ?? {}) } }),
     from: (table: string) => ({
       insert: (rows: unknown, opts?: FakeCall['options']) => start(table, 'insert', { rows: asRows(rows), ...(opts ? { options: opts } : {}) }),
       upsert: (rows: unknown, opts?: FakeCall['options']) => start(table, 'upsert', { rows: asRows(rows), ...(opts ? { options: opts } : {}) }),

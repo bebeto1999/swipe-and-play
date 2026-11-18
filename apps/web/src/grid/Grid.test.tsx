@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { liftPerf } from '../events/fromPerf';
 import { DAY_MS, SEEN_KEY } from '../events/visits';
+import type { FeedNext, FeedNextRequest, RankedPage } from '../feed/ranked';
 import { applyPlan, feedOrderData, type FeedPlan } from '../feed/session';
 import { createPerf, type Perf } from '../perf/perf';
 import { createReactionsStore } from '../social/reactions';
@@ -336,5 +337,36 @@ describe('Grid (step 34): the interstitial, the same policy as the feed', () => 
     back(view);
     expect(screen.queryByTestId('grid-ad'), 'left mid-run').toBeNull();
     expect(named(view.events.recent(), 'ad')).toHaveLength(0);
+  });
+});
+
+describe('Grid (step 25): the ranked order, the same deal as the feed', () => {
+  it('shows the server’s order once its first page is here (the finding note before), asks for the next tiles near the end; impressions carry slot and score', async () => {
+    const pages: { request: FeedNextRequest; resolve: (page: RankedPage) => void }[] = [];
+    const next = vi.fn<FeedNext>((request) => new Promise<RankedPage>((resolve) => void pages.push({ request, resolve })));
+    const ids = CATALOG.map((game) => game.id).reverse();
+    const page = (from: number, to: number): RankedPage => ({ cards: ids.slice(from, to).map((game, i) => ({ game, slot: from + i === 0 ? 'opening' : 'ranked', score: 0.3 })), cursor: `v1:${ids.slice(0, to).join(',')}`, done: to >= ids.length, opening: true });
+    const { events } = pipeline();
+    render(<Grid games={CATALOG} order={{ ...PLAN, mode: 'personalized' }} ranking={next} gamesOrigin={GAMES} events={events} />);
+    expect(screen.getByText('Finding the games')).toBeTruthy();
+    await act(async () => {
+      pages[0]?.resolve(page(0, 5));
+      await Promise.resolve();
+    });
+    expect(screen.getAllByTestId('tile').map((tile) => tile.closest('li')?.getAttribute('data-game'))).toEqual(ids.slice(0, 5));
+    expect(named(events.recent(), 'feed-order')[0]?.data).toMatchObject({ algo: 'ranked-v1', mode: 'personalized' });
+    show([0]);
+    expect(named(events.recent(), 'impression')[0]).toMatchObject({ game: ids[0], data: { position: 0, slot: 'opening', score: 0.3 } });
+    expect(pages, 'the first tile is far from the end').toHaveLength(1);
+    show([1, 2]);
+    expect(pages).toHaveLength(2);
+    expect(pages[1]?.request.cursor).toBe(page(0, 5).cursor);
+    await act(async () => {
+      pages[1]?.resolve(page(5, 6));
+      await Promise.resolve();
+    });
+    expect(screen.getAllByTestId('tile')).toHaveLength(6);
+    show([3, 4, 5]);
+    expect(pages, 'done: nothing more to ask').toHaveLength(2);
   });
 });

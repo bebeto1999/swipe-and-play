@@ -13,8 +13,10 @@ import { useVisibleGames } from '../moderation/useReports';
 import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
 import { GameCard, type CardStatus } from './GameCard';
 import { gamePrefetcher, prefetchEntry, type Prefetcher } from './prefetch';
-import { GAME_PARAM, applyPlan, feedOrderData, trackFeedOrder, type FeedPlan } from './session';
+import { FEED_PAGE_AHEAD, appFeedNext, type FeedNext, type RankedCard } from './ranked';
+import { GAME_PARAM, trackFeedOrder, type FeedPlan } from './session';
 import { createSettleTracker, type SettleTracker } from './settle';
+import { useArrangedGames } from './useRanked';
 
 /**
  * Feed: the home screen, a vertical snap scroller of GameCards over the catalog (TikTok's one card
@@ -53,7 +55,11 @@ import { createSettleTracker, type SettleTracker } from './settle';
  *   when its game was seen in an earlier session; the cards' own signals come from their perf ring.
  * - the order (step 17): with the app's plan (`order`), the catalog in the session's order and one
  *   `feed-order` event per app open before the first impression; `impression.position` is then the
- *   card's place in that order.
+ *   card's place in that order. Step 25 (`ranked.ts`, `useRanked.ts`): with Supabase the order is the
+ *   server's ranked deal, ten cards at a time (the next ten asked for `FEED_PAGE_AHEAD` cards before the
+ *   end, appended below the card in view without moving it), each impression with its slot and score;
+ *   offline or on any failure the device's own order, unchanged. While a page is on its way the closing
+ *   card reads `MORE_TITLE` instead of `END_TITLE`.
  * - the interstitial (step 34, `ads/`): when a card's run reaches game over and the app's frequency
  *   policy says a break is due (never in the first games, at most one every few games and minutes), an
  *   ad card is put in the flow right after it, out of sight below; Next or a swipe on from the result
@@ -131,6 +137,8 @@ export const supportsScrollEnd = (win: Window = window): boolean => 'onscrollend
  */
 export const FEED_MOVE_GRACE_MS = 200;
 export const END_TITLE = 'You’ve played them all';
+/** Step 25: the closing card while the ranked feed is still dealing (the next cards are on their way). */
+export const MORE_TITLE = 'Finding more games';
 
 export interface FeedProps {
   /** Adds `debug=1` to the player pages (`/?debug=1`, for the e2e proofs). */
@@ -163,6 +171,11 @@ export interface FeedProps {
   ads?: Ads | null;
   /** Step 34: the design lint's seeds (dev and lint builds only; the app decides). */
   seed?: FeedSeed;
+  /**
+   * Step 25: where the ranked order comes from (`feed_next`); the app's (Supabase, when configured) by
+   * default, `null`: the device's own order (tests pass a fake).
+   */
+  ranking?: FeedNext | null;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -171,19 +184,15 @@ function found(games: CatalogEntry[]): Lookup {
   return games.length ? { status: 'found', games } : { status: 'empty' };
 }
 
-/** The games in the plan's order, and the plan's record over the catalog as published. */
-function arrange(games: CatalogEntry[], plan: FeedPlan | undefined): { games: CatalogEntry[]; feedOrder?: EventDataMap['feed-order'] } {
-  return plan ? { games: applyPlan(games, plan), feedOrder: feedOrderData(games, plan) } : { games };
-}
-
-export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports, ads, seed }: FeedProps) {
+export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports, ads, seed, ranking }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   // Keyed on the list itself (a repeat `found` of the same games keeps the same order object, so
   // the memoised cards and the feed's handlers keep their identity).
   const listed = lookup.status === 'found' ? lookup.games : null;
-  const arranged = useMemo(() => (listed ? arrange(listed, order) : null), [listed, order]);
+  // Step 25: the server's ranked deal when there is one for this plan, else the device's own order.
+  const arranged = useArrangedGames(listed, order, ranking === undefined ? appFeedNext() : ranking);
   // Step 32: the games hidden on this device leave the dealt order (the same list while none is hidden).
-  const visible = useVisibleGames(arranged?.games, reports ?? appReports());
+  const visible = useVisibleGames(arranged?.status === 'ready' ? arranged.games : null, reports ?? appReports());
 
   useEffect(() => {
     if (games) {
@@ -200,7 +209,8 @@ export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, per
     return () => controller.abort();
   }, [games]);
 
-  if (lookup.status === 'loading') return <p className="feed__note">Finding a game</p>;
+  // Step 25: the ranked deal's first page is on its way: the finding note stays a moment longer.
+  if (lookup.status === 'loading' || arranged?.status === 'waiting') return <p className="feed__note">Finding a game</p>;
   if (lookup.status === 'empty') {
     return (
       <p className="feed__note" role="alert">
@@ -215,8 +225,26 @@ export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, per
       </p>
     );
   }
-  if (!arranged || !visible) return null; // found, so always arranged
-  return <FeedList games={visible} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} events={events} challenge={challenge} ads={ads} seed={seed} />;
+  if (!arranged || arranged.status !== 'ready' || !visible) return null; // found, so always arranged
+  return (
+    <FeedList
+      games={visible}
+      feedOrder={arranged.feedOrder}
+      slots={arranged.slots}
+      more={arranged.more}
+      onMore={arranged.onMore}
+      debug={debug}
+      gamesOrigin={gamesOrigin}
+      prefetcher={prefetcher}
+      perf={perf}
+      settle={settle}
+      paused={paused}
+      events={events}
+      challenge={challenge}
+      ads={ads}
+      seed={seed}
+    />
+  );
 }
 
 /** The index the scroller has settled on: items are one scroller height each. */
@@ -301,6 +329,17 @@ export interface FeedListProps {
   ads?: Ads | null;
   /** Step 34: see `FeedProps.seed`. */
   seed?: FeedSeed;
+  /** Step 25: the ranked cards' slots and scores (their impressions carry them). */
+  slots?: ReadonlyMap<string, RankedCard>;
+  /** Step 25: more cards may come (the ranked feed is still dealing): the closing card says so. */
+  more?: boolean;
+  /** Step 25: asks for the next cards; called when the card in view is `FEED_PAGE_AHEAD` from the end. */
+  onMore?: () => void;
+}
+
+/** Step 25: whether `next` is `previous` with items added at the end (a page of the ranked feed arrived). */
+export function isAppended(previous: readonly { id: string }[], next: readonly { id: string }[]): boolean {
+  return next.length > previous.length && previous.every((item, i) => next[i]?.id === item.id);
 }
 
 /** The break's state: armed (out of sight after its game), entered (on screen), and whether it can be skipped yet. */
@@ -320,7 +359,7 @@ const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false };
 const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode && a.rewarding === b.rewarding;
 
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
-export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder, challenge, ads: adsProp, seed }: FeedListProps) {
+export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder, challenge, ads: adsProp, seed, slots, more = false, onMore }: FeedListProps) {
   const events = eventsProp ?? appEvents();
   // Step 34: the app's ads (none without them: no break is ever armed).
   const ads = useAds(adsProp);
@@ -339,6 +378,10 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   const items = useMemo(() => withAdBreak(games, adId === null ? null : { id: adId, after: adAfter }), [games, adId, adAfter]);
   const itemsRef = useRef(items);
   itemsRef.current = items;
+  // Step 25: a ranked card's slot and score, for its impression.
+  const slotsRef = useRef(slots);
+  slotsRef.current = slots;
+  const rankOf = (entry: CatalogEntry | null): RankedCard | undefined => (entry ? slotsRef.current?.get(entry.id) : undefined);
   const total = items.length;
   const endIndex = total; // the closing card
   const count = total + 1;
@@ -379,18 +422,27 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   // moves; the break in view skipped: the card after it takes its place; a break passed: the card in view
   // keeps its place, one item up).
   const [shown, setShown] = useState<readonly FeedItem[]>(items);
-  const [arrived, setArrived] = useState<{ id: string | null } | null>(null);
+  const [arrived, setArrived] = useState<{ id: string | null; warm?: boolean } | null>(null);
   if (shown !== items) {
     setShown(items);
-    const was = shown[index]?.id;
-    const at = was === undefined ? items.length : items.findIndex((item) => item.id === was);
-    if (at >= 0) {
-      if (at !== index) setIndex(at);
+    if (isAppended(shown, items)) {
+      // Step 25: the ranked feed's next cards arrived below: the card in view keeps its place. A player
+      // already on the closing card now stands on the first new card (the scroller did not move).
+      if (index >= shown.length) {
+        setActiveStatus(IDLE_STATUS);
+        setArrived({ id: items[index]?.id ?? null, warm: false });
+      }
     } else {
-      const next = Math.min(index, items.length);
-      if (next !== index) setIndex(next);
-      setActiveStatus(IDLE_STATUS);
-      setArrived({ id: items[next]?.id ?? null });
+      const was = shown[index]?.id;
+      const at = was === undefined ? items.length : items.findIndex((item) => item.id === was);
+      if (at >= 0) {
+        if (at !== index) setIndex(at);
+      } else {
+        const next = Math.min(index, items.length);
+        if (next !== index) setIndex(next);
+        setActiveStatus(IDLE_STATUS);
+        setArrived({ id: items[next]?.id ?? null });
+      }
     }
   }
   // A keyboard move or Next wants focus on the new card's control once it has rendered.
@@ -407,8 +459,10 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
       const warm = next === warmIndexOf(items, indexRef.current);
       const entry = gameOf(items[next]);
       perf.settle(entry?.id ?? null, warm);
-      visits.settle(entry, positionOf(items, next), warm);
+      visits.settle(entry, positionOf(items, next), warm, rankOf(entry));
     },
+    // rankOf reads a ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, perf, visits],
   );
 
@@ -426,7 +480,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
     if (feedOrder) trackFeedOrder(events, feedOrder);
     const first = gameOf(itemsRef.current[indexRef.current]);
     perf.settle(first?.id ?? null, false);
-    visits.settle(first, positionOf(itemsRef.current, indexRef.current), false);
+    visits.settle(first, positionOf(itemsRef.current, indexRef.current), false, rankOf(first));
     if (debug || import.meta.env.DEV) exposePerf();
     // Once per feed: the first card's settle mark (a repeat, React's development re-run, is ignored).
   }, []);
@@ -466,7 +520,10 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   const placed = useRef(items);
   useLayoutEffect(() => {
     if (placed.current === items) return;
+    const previous = placed.current;
     placed.current = items;
+    // Step 25: cards added below (the next page) move nothing: the statuses and the scroll stand.
+    if (isAppended(previous, items)) return;
     statuses.current.clear();
     const el = scroller.current;
     if (el) scrollFeedTo(el, indexRef.current * el.clientHeight, 'instant');
@@ -477,11 +534,19 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   useEffect(() => {
     if (!arrived) return;
     const entry = gameOf(items[indexRef.current]);
-    perf.settle(entry?.id ?? null, true);
-    visits.settle(entry, positionOf(items, indexRef.current), true);
+    const warm = arrived.warm ?? true;
+    perf.settle(entry?.id ?? null, warm);
+    visits.settle(entry, positionOf(items, indexRef.current), warm, rankOf(entry));
     // Once per arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrived]);
+
+  // Step 25: the next page of the ranked feed, asked for before the player reaches the last card dealt
+  // (and again from the closing card while more may come).
+  useEffect(() => {
+    if (!more || !onMore) return;
+    if (positionOf(items, index) >= games.length - FEED_PAGE_AHEAD) onMore();
+  }, [more, onMore, index, items, games.length]);
 
   // Step 34: a break is armed when the card in view reached game over and the policy says one is due:
   // out of sight right after it, so Next or a swipe on lands on it. Never mid-swipe (the scroller rests
@@ -675,7 +740,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   const { first, last } = windowAround(index, total);
   const active = items[index];
   const warmIndex = warmIndexOf(items, index);
-  const announcement = isAdBreakItem(active) ? AD_ANNOUNCEMENT : active ? `${active.title}, ${positionOf(items, index) + 1} of ${games.length}` : END_TITLE;
+  const announcement = isAdBreakItem(active) ? AD_ANNOUNCEMENT : active ? `${active.title}, ${positionOf(items, index) + 1} of ${games.length}` : more ? MORE_TITLE : END_TITLE;
   const atEnd = index === endIndex;
   // The game a break follows: the `ad` events' game.
   const adGame = adSlot?.after ? (games.find((game) => game.id === adSlot.after) ?? undefined) : undefined;
@@ -706,7 +771,13 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
             </li>
           );
         })}
-        <li className={atEnd ? 'feed__item feed__item--active' : 'feed__item'} data-index={endIndex} data-active={atEnd ? 'true' : 'false'} aria-label={END_TITLE} aria-current={atEnd ? 'true' : undefined} inert={!atEnd}>
+        <li className={atEnd ? 'feed__item feed__item--active' : 'feed__item'} data-index={endIndex} data-active={atEnd ? 'true' : 'false'} aria-label={more ? MORE_TITLE : END_TITLE} aria-current={atEnd ? 'true' : undefined} inert={!atEnd}>
+          {more ? (
+            // Step 25: the ranked feed is still dealing; its next cards land here.
+            <p className="feed__note" data-testid="feed-more">
+              {MORE_TITLE}
+            </p>
+          ) : (
           <section className="card card--end" aria-labelledby={endId} data-testid="feed-end">
             <div className="feed__end diecut">
               <h2 className="feed__end-title" id={endId}>
@@ -718,6 +789,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
               </button>
             </div>
           </section>
+          )}
         </li>
       </ol>
       <p className="visually-hidden" aria-live="polite" aria-atomic="true" data-testid="feed-live">

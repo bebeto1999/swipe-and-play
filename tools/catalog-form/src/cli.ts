@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { clipSummary } from './clips/manifest';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { buildCatalog, checkCatalog, writeCatalog } from './form';
+import { gamesSqlUpToDate, writeGamesSql } from './games-sql';
 
 // The internal catalog form's command line. `npm run catalog` (root) or `npm run write -w
 // @sap/catalog-form` writes apps/web/public/catalog from src/definitions.ts; `--check` only
@@ -26,6 +27,8 @@ const library = builtLibrary();
 for (const warning of built.warnings) console.warn(`length: ${warning}`);
 if (check) {
   const problems = [...checkLibrary(LIBRARY_DIR, library), ...checkCatalog(CATALOG_DIR, built)];
+  // Step 25: the Supabase games mirror's upsert follows the catalog (npm run games:sql writes it).
+  if (problems.length === 0 && !gamesSqlUpToDate()) problems.push('supabase/seed/games.sql: out of date with the catalog (npm run games:sql, then apply it in the SQL editor)');
   if (problems.length === 0) {
     console.log(`catalog up to date: ${built.index.games.length} games (${summary}), ${built.files.length} files`);
     // Step 22: every game's clip is there, within the budget, the files clips.json describes.
@@ -43,6 +46,8 @@ if (check) {
   console.log(`written ${report.written.length}, unchanged ${report.unchanged.length}, removed ${report.removed.length}`);
   for (const path of report.written) console.log(`  + ${path}`);
   for (const path of report.removed) console.log(`  - ${path}`);
+  // Step 25: the games mirror's upsert (supabase/seed/games.sql), from the catalog just written.
+  if (writeGamesSql()) console.log('games.sql: written, apply supabase/seed/games.sql in the Supabase SQL editor');
   if (report.missing.length) {
     console.log(`clips to record (${report.missing.length}), run: npm run catalog:clips`);
     for (const path of report.missing) console.log(`  ? ${path}`);

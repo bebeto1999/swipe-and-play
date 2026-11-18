@@ -89,6 +89,8 @@ export const AD_SEED_PARAM = 'ad';
 export const CONTINUE_SEED_PARAM = 'continue';
 /** How long the report's thanks stays up. */
 export const REPORT_NOTE_MS = 4000;
+/** Step 25: how long focus waits for the home's first control after onboarding (the ranked feed's first page). */
+export const FOCUS_WAIT_MS = 3000;
 
 const fullLoad = (href: string) => window.location.replace(href);
 
@@ -328,12 +330,21 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   }, [devRoute]);
 
   // After Play as guest (and the mood-and-session screen): keyboard and screen reader users land on
-  // the first card's Play, or the grid's first tile (when the catalog was ready behind the welcome;
-  // otherwise the home is still finding it and focus stays put).
+  // the first card's Play, or the grid's first tile. Step 25: the ranked feed's first page may still be
+  // on its way (the home shows its finding note), so the control is looked for over a few frames, up to
+  // `FOCUS_WAIT_MS`; past that (the catalog itself still loading) focus stays put.
   useEffect(() => {
     if (onboarding || !focusPlay.current) return;
     focusPlay.current = false;
-    document.querySelector<HTMLElement>(grid ? '[data-testid="grid"] .tile' : '[data-active="true"] .card__play')?.focus({ preventScroll: true });
+    const until = performance.now() + FOCUS_WAIT_MS;
+    let frame = 0;
+    const look = () => {
+      const target = document.querySelector<HTMLElement>(grid ? '[data-testid="grid"] .tile' : '[data-active="true"] .card__play');
+      if (target) target.focus({ preventScroll: true });
+      else if (performance.now() < until) frame = requestAnimationFrame(look);
+    };
+    look();
+    return () => cancelAnimationFrame(frame);
   }, [onboarding, grid]);
 
   /** The URL without the onboarding parameters (`?welcome=1`, `?taste=1`), in place. */

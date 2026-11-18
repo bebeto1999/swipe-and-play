@@ -1,4 +1,4 @@
-import { flag, type ArrivalSource, type EventDataMap, type SapEvent, type VariantArm } from '@sap/shared';
+import { flag, type ArrivalSource, type EventDataMap, type FeedSlot, type SapEvent, type VariantArm } from '@sap/shared';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
 import { SKIP_UNDER_MS } from '../perf/perf';
 import type { Tracker } from './track';
@@ -144,9 +144,21 @@ export interface VisitEntry {
   template: string;
 }
 
+/** Step 25: why the ranked feed dealt a card (its `impression` carries both). */
+export interface VisitRank {
+  slot: FeedSlot;
+  score?: number;
+}
+
+/** A score as an impression carries it: four decimals, never negative. */
+export const impressionScore = (score: number): number => Math.max(0, Math.round(score * 10_000) / 10_000);
+
 export interface VisitSignals {
-  /** The card at `position` settled on screen (null: the closing card): the previous visit ends, this one begins. A repeat for the open visit is ignored. */
-  settle(entry: VisitEntry | null, position: number, warm: boolean): void;
+  /**
+   * The card at `position` settled on screen (null: the closing card): the previous visit ends, this one
+   * begins. A repeat for the open visit is ignored. `rank` (step 25): the ranked feed's slot and score.
+   */
+  settle(entry: VisitEntry | null, position: number, warm: boolean, rank?: VisitRank): void;
   /** Listens for `play-start` on the tracker (a played visit is no skip); returns the way to stop. */
   listen(): () => void;
   /** The feed goes: the open visit ends as a leave. */
@@ -173,13 +185,14 @@ export function createVisitSignals(tracker: Pick<Tracker, 'track' | 'subscribe' 
   };
 
   return {
-    settle(entry, position, warm) {
+    settle(entry, position, warm, rank) {
       if (entry && visit && visit.entry.id === entry.id && visit.position === position) return;
       end();
       if (!entry) return;
       visit = { entry, position, at: now(), played: false };
       const context = { game: entry.id, template: entry.template };
-      tracker.track('impression', { position, warm: flag(warm) }, context);
+      const ranked = rank ? { slot: rank.slot, ...(rank.score !== undefined && Number.isFinite(rank.score) ? { score: impressionScore(rank.score) } : {}) } : {};
+      tracker.track('impression', { position, warm: flag(warm), ...ranked }, context);
       const back = seen.visit(entry.id);
       if (back) tracker.track('return', back, context);
     },

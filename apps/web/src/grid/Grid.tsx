@@ -6,8 +6,10 @@ import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import type { CardPhase, CardStatus } from '../feed/GameCard';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
-import { createSeenGames } from '../events/visits';
-import { applyPlan, feedOrderData, trackFeedOrder, type FeedPlan } from '../feed/session';
+import { createSeenGames, impressionScore } from '../events/visits';
+import { FEED_PAGE_AHEAD, appFeedNext, type FeedNext, type RankedCard } from '../feed/ranked';
+import { trackFeedOrder, type FeedPlan } from '../feed/session';
+import { useArrangedGames } from '../feed/useRanked';
 import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
 import type { ReactionsStore } from '../social/reactions';
 import { appReports, type ReportsStore } from '../moderation/reports';
@@ -32,6 +34,11 @@ import { useOpenGame } from './openGame';
  * in an earlier session; the card's own `preview-watch`, `play-start`, `replay`, `score`, `hold-20s`
  * and `play-exit` (reason `back` when the player leaves a run for the grid). No `skip`: nothing is
  * swiped past.
+ *
+ * The order (step 25): the same as the feed's for the same plan (one deal for both arms, `feed/ranked.ts`):
+ * the server's ranked deal ten tiles at a time when Supabase is configured (the next ten asked for when
+ * a tile `FEED_PAGE_AHEAD` from the end is in view), the device's own order otherwise; each impression
+ * carries a ranked tile's slot and score.
  *
  * Ads (step 34): the same frequency policy as the feed's (one per app open, shared by both arms so the
  * swipe-versus-grid test stays fair) and the same natural break: when the player goes back to the grid
@@ -69,18 +76,21 @@ export interface GridProps {
   reports?: ReportsStore;
   /** Step 34: the app's ads; the context's by default, `null`: none. */
   ads?: Ads | null;
+  /** Step 25: where the ranked order comes from (`feed_next`); the app's by default, `null`: the device's own order. */
+  ranking?: FeedNext | null;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
 
 const found = (games: CatalogEntry[]): Lookup => (games.length ? { status: 'found', games } : { status: 'empty' });
 
-export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions, challenge, reports, ads }: GridProps) {
+export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions, challenge, reports, ads, ranking }: GridProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   const listed = lookup.status === 'found' ? lookup.games : null;
-  const arranged = useMemo(() => (listed ? (order ? { games: applyPlan(listed, order), feedOrder: feedOrderData(listed, order) } : { games: listed }) : null), [listed, order]);
+  // Step 25: the feed's order for the same plan (the server's ranked deal when there is one).
+  const arranged = useArrangedGames(listed, order, ranking === undefined ? appFeedNext() : ranking);
   // Step 32: the games hidden on this device leave the dealt order (the rest keep theirs).
-  const visible = useVisibleGames(arranged?.games, reports ?? appReports());
+  const visible = useVisibleGames(arranged?.status === 'ready' ? arranged.games : null, reports ?? appReports());
 
   useEffect(() => {
     if (games) {
@@ -97,7 +107,7 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
     return () => controller.abort();
   }, [games]);
 
-  if (lookup.status === 'loading') return <p className="feed__note">Finding the games</p>;
+  if (lookup.status === 'loading' || arranged?.status === 'waiting') return <p className="feed__note">Finding the games</p>;
   if (lookup.status === 'empty') {
     return (
       <p className="feed__note" role="alert">
@@ -112,8 +122,8 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
       </p>
     );
   }
-  if (!arranged || !visible) return null;
-  return <GridList games={visible} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} ads={ads} />;
+  if (!arranged || arranged.status !== 'ready' || !visible) return null;
+  return <GridList games={visible} feedOrder={arranged.feedOrder} slots={arranged.slots} more={arranged.more} onMore={arranged.onMore} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} ads={ads} />;
 }
 
 export interface GridListProps {
@@ -131,10 +141,16 @@ export interface GridListProps {
   challenge?: Challenge;
   /** Step 34: see `GridProps.ads`. */
   ads?: Ads | null;
+  /** Step 25: the ranked tiles' slots and scores (their impressions carry them). */
+  slots?: ReadonlyMap<string, RankedCard>;
+  /** Step 25: more tiles may come. */
+  more?: boolean;
+  /** Step 25: asks for the next tiles. */
+  onMore?: () => void;
 }
 
 /** The grid over a loaded, ordered list, and the player over it when a tile is open. */
-export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions, challenge, ads: adsProp }: GridListProps) {
+export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions, challenge, ads: adsProp, slots, more = false, onMore }: GridListProps) {
   const events = eventsProp ?? appEvents();
   const ads = useAds(adsProp);
   const titleId = useId();
@@ -169,6 +185,9 @@ export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = 
   };
   const seen = useMemo(() => createSeenGames({ since: events.startedAt }), [events]);
   const impressed = useRef(new Set<string>());
+  // Step 25: read by the impressions' observer without re-creating it.
+  const ranking = useRef({ slots, more, onMore });
+  ranking.current = { slots, more, onMore };
 
   // An event about a catalog game gets its template from here.
   useEffect(() => {
@@ -199,7 +218,10 @@ export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = 
       if (!entry || impressed.current.has(entry.id)) return;
       impressed.current.add(entry.id);
       const context = { game: entry.id, template: entry.template };
-      events.track('impression', { position }, context);
+      const rank = ranking.current.slots?.get(entry.id);
+      events.track('impression', { position, ...(rank ? { slot: rank.slot, score: impressionScore(rank.score) } : {}) }, context);
+      // Step 25: a tile near the end of what was dealt is in view: the next tiles.
+      if (ranking.current.more && position >= games.length - FEED_PAGE_AHEAD) ranking.current.onMore?.();
       const back = seen.visit(entry.id);
       if (back) events.track('return', back, context);
     };

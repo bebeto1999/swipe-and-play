@@ -25,3 +25,6 @@ dist-types/
 .hallmark/before.json
 .hallmark/before.txt
 .hallmark/compare.html
+
+# OAuth client secrets downloaded from a provider console (never commit)
+*secret*.json

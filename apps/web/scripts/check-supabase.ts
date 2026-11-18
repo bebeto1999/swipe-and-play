@@ -9,6 +9,12 @@
 // aggregates, then signs out. Prints one PASS or FAIL line per check and never the key. Exit code 1
 // on any FAIL. Each run leaves one anonymous user, its profile and one event in the DEV project
 // (the event goes with the 14-day retention).
+//
+// Step 25, the feed API (`public.feed_next` through the app's `feed/ranked.ts`): the first page is 10
+// cards, the next page continues the deal with nothing twice, Personalized feed off deals 10 too, a game
+// this session reports (Report and hide, through the app's reports sync) never comes back in a fresh
+// deal, and the scores and taste profiles are not readable. Each run also leaves that one report
+// (reason other, note "npm run check:supabase (automated check)") for the review of step 33.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +22,9 @@ import { parseEnv } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 import { EVENT_ID_LENGTH, EVENT_VERSION, SESSION_ID_LENGTH, validateEvent, type SapEvent } from '@sap/shared';
 import { randomToken } from '../src/events/track';
+import { FEED_PAGE_SIZE, supabaseFeedNext, type FeedNext, type RankedCard } from '../src/feed/ranked';
 import { randomGuestId } from '../src/identity/guest';
+import { createSupabaseReportsSync } from '../src/supabase/reportsSync';
 import { createSupabaseClient, supabaseConfig } from '../src/supabase/client';
 import { createCloudSession } from '../src/supabase/session';
 import { createSupabaseSink } from '../src/supabase/sink';
@@ -146,9 +154,80 @@ async function main(): Promise<void> {
     fail('read aggregates', error instanceof Error ? error.message : String(error));
   }
 
+  await checkFeed(client, supabaseFeedNext({ client: async () => client, session }), guest, () => session.ready());
+
   const { error } = await client.auth.signOut();
   if (error) fail('sign out', error.message);
   else pass('signed out');
+}
+
+/** Every page of a deal (at most 20 pages). */
+async function dealAll(next: FeedNext, personalized: boolean, seed: number): Promise<RankedCard[]> {
+  const cards: RankedCard[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 20; page += 1) {
+    const result = await next({ cursor, size: FEED_PAGE_SIZE, personalized, seed });
+    cards.push(...result.cards);
+    cursor = result.cursor;
+    if (result.done || result.cards.length === 0) break;
+  }
+  return cards;
+}
+
+const slotsOf = (cards: readonly RankedCard[]) => {
+  const counts = new Map<string, number>();
+  for (const card of cards) counts.set(card.slot, (counts.get(card.slot) ?? 0) + 1);
+  return [...counts.entries()].map(([slot, n]) => `${n} ${slot}`).join(', ');
+};
+
+/** Step 25: the feed API, as the app calls it. */
+async function checkFeed(client: ReturnType<typeof createClient>, next: FeedNext, guest: string, ready: Parameters<typeof createSupabaseReportsSync>[0]['ready']): Promise<void> {
+  const seed = Math.floor(Math.random() * 2 ** 32);
+  let first: RankedCard[] = [];
+  try {
+    const page = await next({ cursor: null, size: FEED_PAGE_SIZE, personalized: true, seed });
+    first = page.cards;
+    if (page.cards.length !== FEED_PAGE_SIZE) throw new Error(`${page.cards.length} cards (is supabase/seed/games.sql applied?)`);
+    if (page.done) throw new Error('done after the first page');
+    if (!page.opening) throw new Error('a new player got no opening');
+    const second = await next({ cursor: page.cursor, size: FEED_PAGE_SIZE, personalized: true, seed });
+    const ids = [...page.cards, ...second.cards].map((card) => card.game);
+    if (new Set(ids).size !== ids.length) throw new Error('a card came twice');
+    pass(`feed_next dealt 10 cards (${slotsOf(page.cards)}), then ${second.cards.length} more with nothing twice (done ${second.done})`);
+  } catch (error) {
+    fail('feed_next pages', error instanceof Error ? error.message : String(error));
+    return;
+  }
+
+  try {
+    const page = await next({ cursor: null, size: FEED_PAGE_SIZE, personalized: false, seed });
+    if (page.cards.length !== FEED_PAGE_SIZE) throw new Error(`${page.cards.length} cards`);
+    pass(`feed_next with Personalized feed off dealt 10 cards (${slotsOf(page.cards)})`);
+  } catch (error) {
+    fail('feed_next not personalized', error instanceof Error ? error.message : String(error));
+  }
+
+  const hidden = first[0]?.game ?? '';
+  try {
+    const reports = createSupabaseReportsSync({ client: async () => client, ready });
+    await reports.push(guest, [{ id: randomToken(EVENT_ID_LENGTH), game: hidden, reason: 'other', note: 'npm run check:supabase (automated check)', at: Date.now() }]);
+    const deal = await dealAll(next, true, seed);
+    const plain = await dealAll(next, false, seed);
+    if (deal.some((card) => card.game === hidden) || plain.some((card) => card.game === hidden)) throw new Error(`${hidden} came back`);
+    if (deal.length === 0) throw new Error('an empty deal');
+    pass(`a game this session reported (hidden) never comes back: ${hidden} absent from fresh deals of ${deal.length} and ${plain.length} cards`);
+  } catch (error) {
+    fail('feed_next with a hidden game', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const scores = await client.from('game_scores').select('game').limit(1);
+    const tastes = await client.from('player_taste').select('user_id').limit(1);
+    if (!scores.error || !tastes.error) throw new Error('a read was allowed');
+    pass(`a client cannot read the scores or the taste profiles (${scores.error.code ?? 'refused'}, ${tastes.error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('read scores', error instanceof Error ? error.message : String(error));
+  }
 }
 
 main()

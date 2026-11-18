@@ -85,9 +85,11 @@ type NoData = Record<string, never>;
 /**
  * The feed's ordering rules (step 17): `shuffle-v1` is v0.1's seeded shuffle of the hand-made
  * catalog (`apps/web/src/feed/order.ts`); `hand` is the catalog's hand order, the deterministic
- * switch for the e2e and the design lint (`?order=hand`). A changed rule gets a new version.
+ * switch for the e2e and the design lint (`?order=hand`). A changed rule gets a new version. Step 25:
+ * `ranked-v1` is the server's ranked feed (`public.feed_next`, `docs/supabase.md`); when it cannot be
+ * had the device deals `shuffle-v1` as before. Append only.
  */
-export const FEED_ALGOS = ['shuffle-v1', 'hand'] as const;
+export const FEED_ALGOS = ['shuffle-v1', 'hand', 'ranked-v1'] as const;
 export type FeedAlgo = (typeof FEED_ALGOS)[number];
 /**
  * Whether the order may use the player (step 32: the Settings screen's "Personalized feed"):
@@ -98,6 +100,15 @@ export type FeedAlgo = (typeof FEED_ALGOS)[number];
  */
 export const FEED_MODES = ['non-personalized', 'personalized'] as const;
 export type FeedModeName = (typeof FEED_MODES)[number];
+/**
+ * Step 25: why the ranked feed dealt a card there (`impression.slot`): `ranked` by its score,
+ * `explore` the exploration slot (a new or low-data game, every 5th to 8th card), `opening` the
+ * new player's variety opening, `linked` a deep link's game. Append only.
+ */
+export const FEED_SLOTS = ['ranked', 'explore', 'opening', 'linked'] as const;
+export type FeedSlot = (typeof FEED_SLOTS)[number];
+/** The largest `impression.score` the validator takes (the ranked feed's scores are well under 10). */
+export const FEED_SCORE_MAX = 1000;
 /** Which opening the order dealt: `variety` (a new player: the templates round-robin first) or `returning`. */
 export const FEED_OPENINGS = ['variety', 'returning'] as const;
 export type FeedOpeningName = (typeof FEED_OPENINGS)[number];
@@ -144,8 +155,12 @@ export interface EventDataMap {
    * `skipped` with nothing picked. App-level: no game.
    */
   taste: { moods: MoodId[]; time?: TasteTime; skipped?: true };
-  /** A card settled on screen at `position` in the feed's order (0 = the first card); `warm` when it was preloaded. */
-  impression: { position: number; warm?: true };
+  /**
+   * A card settled on screen at `position` in the feed's order (0 = the first card); `warm` when it was
+   * preloaded. Step 25, a card the ranked feed dealt: its `slot` and `score` (absent for the device's
+   * own order).
+   */
+  impression: { position: number; warm?: true; slot?: FeedSlot; score?: number };
   /** The preview ended: `seconds` watched (tenths), `ratio` of its length (0 to 1), what it was, and whether the card was `left` or Play started the game. */
   'preview-watch': { kind: PreviewKindName; seconds: number; ratio: number; ended: PreviewEndName };
   /** The card was left without Play after `seconds` on screen; `under1s`: a flick past it, the strong no. */
@@ -259,7 +274,12 @@ const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> 
   },
   variant: { arm: { kind: 'enum', values: VARIANT_ARMS }, how: { kind: 'enum', values: VARIANT_HOWS } },
   taste: { moods: { kind: 'list', values: MOODS, max: TASTE_MOODS_MAX }, time: { kind: 'enum', values: TASTE_TIMES, optional: true }, skipped: { kind: 'flag' } },
-  impression: { position: { kind: 'number', min: 0, max: 100_000, integer: true }, warm: { kind: 'flag' } },
+  impression: {
+    position: { kind: 'number', min: 0, max: 100_000, integer: true },
+    warm: { kind: 'flag' },
+    slot: { kind: 'enum', values: FEED_SLOTS, optional: true },
+    score: { kind: 'number', min: 0, max: FEED_SCORE_MAX, optional: true },
+  },
   'preview-watch': { kind: { kind: 'enum', values: ['clip', 'live', 'poster'] }, seconds: SECONDS, ratio: { kind: 'number', min: 0, max: 1 }, ended: { kind: 'enum', values: ['left', 'play'] } },
   skip: { seconds: SECONDS, under1s: { kind: 'flag' } },
   'play-start': {},

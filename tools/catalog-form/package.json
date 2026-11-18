@@ -12,7 +12,8 @@
   "scripts": {
     "write": "vite-node src/cli.ts",
     "check": "vite-node src/cli.ts -- --check",
-    "clips": "vite-node src/clips-cli.ts --"
+    "clips": "vite-node src/clips-cli.ts --",
+    "games-sql": "vite-node src/games-sql-cli.ts --"
   },
   "dependencies": {
     "@sap/assets": "*",
