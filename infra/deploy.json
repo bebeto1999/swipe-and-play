@@ -1,0 +1,18 @@
+{
+  "$comment": "Step 42: the two static sites on Cloudflare Pages (free plan) and how npm run deploy builds them. URLs are public; secrets stay in apps/web/.env.local. See docs/deploy.md.",
+  "branch": "main",
+  "web": {
+    "project": "swipeandplay",
+    "origin": "https://swipeandplay.pages.dev",
+    "dist": "apps/web/dist-deploy"
+  },
+  "games": {
+    "project": "swipeandplay-games",
+    "origin": "https://swipeandplay-games.pages.dev",
+    "dist": "apps/games/dist-deploy"
+  },
+  "r2": {
+    "bucket": "swipeandplay-media",
+    "cors": "infra/r2-cors.json"
+  }
+}

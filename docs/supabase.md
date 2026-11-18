@@ -6,7 +6,7 @@ Step 23 (`b8nb7q2`, "Decision, hosting and storage"). What was decided, what the
 
 - **Data and auth: Supabase.** Two free projects, dev and prod; the prod project moves to Pro at launch. Postgres holds the players' profiles, the games catalog mirror (engine games with their JSON definitions, 5 to 50 KB each), raw events and their hourly aggregates, likes, saves, follows and reports. Supabase Auth signs players in (anonymously now; Google in step 24).
 - **Media: Cloudflare R2 behind a CDN** (step 28): clips, posters, art. Never in Supabase Storage.
-- **The PWA: static files on Cloudflare** (step 42), talking to Supabase directly with the publishable key. Third-party games on their own origin.
+- **The PWA: static files on Cloudflare** (step 42), talking to Supabase directly with the publishable key. Third-party games on their own origin. Live since 2026-11-18 at https://swipeandplay.pages.dev (game origin https://swipeandplay-games.pages.dev), built against the DEV project until the owner makes prod (`docs/deploy.md`).
 - **The ranking's scoring job** (step 25) runs next to the data as plain SQL functions on `pg_cron` (every 5 minutes), not an Edge Function: no CLI, deploy or service key is needed, everything lives in `supabase/migrations/` and goes in through the SQL editor like the rest, and the job reads tables no client may read without leaving the database.
 - **No Docker, no local Supabase stack.** Development runs against the hosted DEV project.
 
@@ -25,7 +25,9 @@ Step 23 (`b8nb7q2`, "Decision, hosting and storage"). What was decided, what the
 
 With both values set the app talks to Supabase in every build it runs in, dev included. It never does when either value is missing, under `VITE_SUPABASE_OFF`, in a test or lint build (`MODE` test or lint), or in a dev build driven by automation (`navigator.webdriver`: Playwright, the design lint, the clip recorder). The e2e's dev servers set `VITE_SUPABASE_OFF=1` (`tests/e2e/playwright.config.ts`), so `npm test` never reaches the network. The rules live in `apps/web/src/supabase/client.ts` (`supabaseConfig`).
 
-The connections the built pages may make: the feed's `index.html` carries `connect-src 'self' <the Supabase URL>` (`apps/web/vite.config.ts`, built pages only; the feed has no other CSP directive yet); the game origin's policy adds the same URL to its `connect-src` (`apps/games/vite.config.ts`, reading `apps/web/.env.local` when `apps/games` has no value of its own). Nothing else was opened.
+The connections the built pages may make: the feed's `index.html` carries `connect-src 'self' <the Supabase URL>` (`apps/web/vite.config.ts`, built pages only), and since step 42 its CSP header in `_headers` repeats it (`apps/web/src/hosting/headers.ts`); the game origin's policy adds the same URL to its `connect-src` (`apps/games/vite.config.ts`, reading `apps/web/.env.local` when `apps/games` has no value of its own). Nothing else was opened.
+
+**Auth URLs** (step 42, for Google sign-in in step 24; the owner sets them in Authentication, URL Configuration): Site URL `https://swipeandplay.pages.dev`; Redirect URLs `https://swipeandplay.pages.dev/**` and `http://localhost:5173/**`. Anonymous sign-ins need neither.
 
 ## The schema
 
@@ -173,7 +175,7 @@ At the time of writing the free plan gives each project a 500 MB database, 5 GB 
 ## Open decisions for the owner
 
 - **Captcha for anonymous sign-ins.** Supabase recommends it: anyone can create anonymous users with the publishable key (the default rate limit is 30 anonymous sign-ins an hour per IP). Turning it on (Cloudflare Turnstile or hCaptcha in Auth settings) needs a token from a captcha widget at `signInAnonymously({ options: { captchaToken } })`: a small client change and a visible or invisible widget. Not set up.
-- **The prod project before launch.** Make it (free, then Pro at launch), apply the six migrations in order (then `supabase/seed/games.sql`), turn on anonymous sign-ins, and give the production build its URL and publishable key.
+- **The prod project before launch.** Make it (free, then Pro at launch), apply the six migrations in order (then `supabase/seed/games.sql`), turn on anonymous sign-ins, set its Auth URLs, and give the production build its URL and publishable key (the env `npm run deploy` reads, `docs/deploy.md`). Until then the live site at https://swipeandplay.pages.dev uses the DEV project: every visitor there is an anonymous user in dev.
 - **Old anonymous users.** Every guest that ever opened the app (and every "Clear everything") leaves an anonymous user; a periodic clean-up of users inactive for, say, 30 days (deleting them deletes their profile, events, likes, saves and follows; their reports stay without a reporter) keeps the auth table and the MAU count small. Needs a server job with admin rights (an Edge Function with the service role, set up by the owner) or the dashboard.
 - **How long a report's note is kept** after review, and **the pull threshold for proven games** (step 33; `docs/safety.md`).
 - **Step 25.** The Personalized feed is still on by default (`PERSONALIZED_DEFAULT`, `docs/safety.md`); for a player under 16 it may need to be off once step 24 knows ages. `feed_next` builds a small temporary table per call: fine at this scale, worth replacing by an array-based pass if the API ever serves thousands of requests a minute.

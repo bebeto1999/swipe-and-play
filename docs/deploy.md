@@ -1,0 +1,102 @@
+# Deploy: the app online
+
+Step 42 (`7xeoepr`, "Web-first, no download required"). Players open a link and play: no store, no install, no account. The app is two static sites on Cloudflare Pages (free plan) on the owner's Cloudflare account, built and uploaded from this PC with `npm run deploy`.
+
+| Site | URL | Pages project | Built from |
+| --- | --- | --- | --- |
+| The web PWA (the feed) | https://swipeandplay.pages.dev | `swipeandplay` | `apps/web` into `apps/web/dist-deploy` |
+| The game origin (player and third-party builds) | https://swipeandplay-games.pages.dev | `swipeandplay-games` | `apps/games` into `apps/games/dist-deploy` |
+
+Both live in `infra/deploy.json` (public values, committed). First deployed on 2026-11-18.
+
+## Deploy again
+
+Once per PC: `npx wrangler login` (a browser approval; Wrangler keeps the OAuth token). `apps/web/.env.local` must hold `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (and `VITE_MEDIA_BASE`).
+
+```powershell
+npm run deploy           # build both apps for production, check the output, upload the game origin, then the web app
+npm run e2e:live         # the live smoke test (below)
+```
+
+`npm run deploy` (`scripts/deploy.mjs`):
+
+1. Reads `infra/deploy.json` and `apps/web/.env.local`. It prints names, never values. It refuses a secret key in the publishable slot (`sb_secret_...` or a `service_role` JWT).
+2. Builds each app (type-check, then `vite build --outDir dist-deploy`) with the production env in the child process only: `VITE_GAMES_ORIGIN` = the game origin, `VITE_HOST_ORIGINS` = the web origin (no localhost: dev runs its own game origin), the Supabase URL and publishable key, `VITE_MEDIA_BASE`, and `VITE_SUPABASE_OFF` empty. The local `dist` folders stay localhost builds for `npm run preview`.
+3. Checks the output before anything goes up: each `_headers` has the noindex rule and the CORS detach, the web's CSP names the game origin and Supabase, the game origin's names the web origin, `robots.txt` disallows everything, `sw.js` and the manifest exist, the bundle names the game origin, and no dev fixture is in the game origin's build.
+4. Uploads with `wrangler pages deploy <dist> --project-name <project> --branch main` (the production branch), the game origin first, so a web build that names it is never live before it. Stdin is closed: Wrangler can never wait on a question.
+
+Flags: `--dry-run` (build and check only), `--skip-build` (upload what `dist-deploy` holds), `--only=web` or `--only=games`.
+
+The publishable key ends up in the built JavaScript by design (it is the browser's key; row level security limits it, `docs/supabase.md`). It is in no committed file: `dist-deploy/` and `.env.local` are git-ignored.
+
+### First time (done on 2026-11-18)
+
+The two projects were made with `npx wrangler pages project create <name> --production-branch main --force`. Wrangler 4.164 hands new Pages projects to Workers static assets unless `--force` is given (and from the repo root its detection stops at the workspace); with the projects in place, later commands go to Pages directly and need no `--force`. Pages needs no workers.dev subdomain and its free plan allows commercial use. A new project whose name is taken gets a different `*.pages.dev` address: then update `infra/deploy.json` and `infra/r2-cors.json` before the first deploy.
+
+## What is public now
+
+- Anyone with the link can open the app and play every catalog game; nothing is behind a login. The catalog, the library, the clips and the built code are public files, as they must be for the game origin to read them.
+- Not indexed yet (below): search engines are asked to leave both sites out.
+- The live app talks to the Supabase **dev** project (`snlqgkthdmxovzfccoko`): every visitor gets an anonymous user there, and their events, likes, saves and reports land in dev, under the same rules as in development (`docs/supabase.md`). A separate prod project is the owner's decision before launch (`docs/supabase.md` "Open decisions"); switching is a new URL and key in the env the deploy reads, then `npm run deploy`, plus the Auth URLs below in the new project.
+- Ads are the app's own placeholder cards (`docs/ads.md`); no network code ships.
+- Each upload also gets its own address, `https://<id>.<project>.pages.dev` (printed by Wrangler). Use those only to inspect files: the game origin lets only the production web origin frame it, so games do not load on a web preview address.
+
+## Not indexed yet
+
+Until the owner decides to launch, both sites send `X-Robots-Tag: noindex` on every response and serve a `robots.txt` that disallows everything. To launch: set `SEARCH_INDEXING = true` in `apps/web/src/hosting/headers.ts` and in `apps/games/vite.config.ts`, rewrite both `public/robots.txt` (`Allow: /` for the web app; the game origin can stay disallowed), drop the noindex checks from `scripts/deploy.mjs` and `tests/e2e/live/smoke.live.ts`, and deploy.
+
+## Headers
+
+Both `_headers` files are generated by the builds (Cloudflare Pages format): the web app's by `apps/web/vite.config.ts` from `apps/web/src/hosting/headers.ts` (unit-tested), the game origin's by `apps/games/vite.config.ts`. Pages joins the values when two matching rules set the same header, so no header is set by two rules that can match one path. Pages adds `Access-Control-Allow-Origin: *` to every file by default: each site detaches it on `/*` (`! Access-Control-Allow-Origin`) and sets it again only where another origin must read.
+
+| Path | Web app (the feed) | Game origin |
+| --- | --- | --- |
+| Every path | CSP `connect-src 'self' <Supabase>; frame-src <game origin>; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, USB off), `X-Robots-Tag: noindex`, no CORS | The full game CSP (`docs/game-host.md`: scripts and styles from itself, data from the web origin, `frame-ancestors <web origin>`), CORP cross-origin, `nosniff`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`, no CORS |
+| HTML, `sw.js`, the manifest (web) / `/`, `/play/`, `/builds/*` (games) | `Cache-Control: no-cache`: a deploy reaches a returning player on the next open (the service worker updates itself) | `no-cache` |
+| `/catalog/*`, `/library/*` | CORS `*`, CORP cross-origin, `public, max-age=300, stale-while-revalidate=86400`, `Timing-Allow-Origin: *`, no `Vary` (the player reads them) | |
+| `/assets/*` | `public, max-age=31536000, immutable` | the same, plus CORS `*` (a sandboxed build's module scripts) |
+
+The feed's CSP is narrow on purpose: it closes framing, plugins and base rewrites and keeps step 23's connections, without restricting scripts, styles or media until the ads origin is known (a real network adds `frame-src <ads origin>`, `docs/ads.md`). The built `index.html` still carries `connect-src` as a `<meta>`.
+
+The game origin's dev fixtures (`apps/games/public/dev/`) are dropped from every build: they serve the dev server and the e2e only.
+
+### The two origins are two sites
+
+`pages.dev` is a public suffix, so `swipeandplay.pages.dev` and `swipeandplay-games.pages.dev` are different sites. Isolation is what the game origin is for, so that is fine, with one cost: Chrome keys its HTTP cache by the top site and the frame's site, so the player's requests for a game's JSON and assets do not hit what the feed prefetched (the warm card's held frame still hides the load). A custom domain with the game origin on a subdomain of the web app's (`play.<domain>` beside `<domain>`) brings the sharing back; buying a domain is the owner's call (setup 4) and nothing else changes but `infra/deploy.json`, `infra/r2-cors.json` and the Supabase Auth URLs.
+
+## R2 CORS
+
+The media bucket `swipeandplay-media` is public on its r2.dev address (`VITE_MEDIA_BASE`). Its CORS policy is `infra/r2-cors.json`: GET and HEAD from the two deployed origins and the two dev origins, any request header, 24 h preflight cache. Apply a change with:
+
+```powershell
+npx wrangler r2 bucket cors set swipeandplay-media --file infra/r2-cors.json --force
+npx wrangler r2 bucket cors list swipeandplay-media
+```
+
+Before step 42 it allowed `http://localhost:5173` and `http://localhost:5174` only; since 2026-11-18 also `https://swipeandplay.pages.dev` and `https://swipeandplay-games.pages.dev`. Nothing reads the bucket yet (step 28 moves the clips there).
+
+## Supabase Auth URLs (the owner, in the dashboard)
+
+Google sign-in (step 24) returns to a URL Supabase allows. In the project's dashboard, Authentication, URL Configuration:
+
+- **Site URL**: `https://swipeandplay.pages.dev`
+- **Redirect URLs**: `https://swipeandplay.pages.dev/**` and `http://localhost:5173/**`
+
+Anonymous sign-ins need neither: the live site's guests work without them.
+
+## The live smoke test
+
+`npm run e2e:live` (`tests/e2e/live.config.ts`, `tests/e2e/live/smoke.live.ts`; NOT part of `npm test`) opens the deployed web app on the Pixel 7 profile: the headers of both sites (the CSPs, noindex, caching, CORS only on the shared data, no dev fixtures), then a first visit: the welcome, Play as guest (and Skip on the mood screen), the feed, a vertical swipe to the next card, Play until the game reaches `playing` in its cross-origin sandboxed frame, the service worker activated, the manifest installable (Chrome's own installability check over CDP: no errors), the anonymous Supabase session (`sap:auth`, `sap:cloud`, the sign-up and `feed_next` answering 200), no CSP violation in the page or any frame and no console error, and the shell opening offline. Each run leaves one anonymous user in the dev project, like `npm run check:supabase`.
+
+## Rolling back
+
+Pages keeps every upload. To go back:
+
+- **Dashboard** (fastest): Workers & Pages, the project, Deployments, the "..." menu of an earlier production deployment, "Rollback to this deployment". It is live in seconds; do the same on the other project when the release touched both (the game origin first when the bridge changed).
+- **From the code**: `git checkout <earlier commit>`, `npm install`, `npm run deploy`, then back to `main`. `npx wrangler pages deployment list --project-name swipeandplay` lists the uploads with their commit.
+
+A rollback never needs a cache purge: the HTML and the service worker are revalidated on every load and the hashed assets of every deployment stay addressable.
+
+## Costs
+
+$0. Cloudflare Pages' free plan: unlimited static requests and bandwidth, direct uploads from Wrangler, 20,000 files per site (the web app has about 225) and 25 MiB per file; R2's free tier (10 GB stored, no egress fees); Supabase's free plan (`docs/supabase.md` for its limits). No custom domain, Worker, route or paid feature was created. Check the providers' pricing pages before relying on a number.

@@ -600,6 +600,9 @@ describe('moderation and minors in the app (step 32)', () => {
     render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
     await screen.findByTestId('feed');
     expect(screen.getByTestId('offline-tag').textContent).toBe('Offline ready');
+    // The feed rendered after the catalog's async load: flush that commit's effects (the host's bridge
+    // listener) before the game speaks, or a busy run drops `sap:ready` (step 42 saw it under load).
+    await act(async () => {});
     const { say } = gameIn(activeCard());
     say({ type: 'sap:ready', needsVerticalInput: false });
     act(() => within(activeCard()).getByRole('button', { name: 'Play' }).click());

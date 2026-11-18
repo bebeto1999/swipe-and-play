@@ -1,6 +1,8 @@
 // @sap/templates: what a template declares (manifest), how a game JSON is checked against
 // it (validateGame), and random valid games for the harness (randomGame). The editor, the
 // AI draft agent and the runtime all read the same manifests.
+// First: zod without its eval probe (step 42; the game origin's CSP forbids eval).
+import './jitless';
 export * from './manifest';
 export * from './validation';
 export * from './game';

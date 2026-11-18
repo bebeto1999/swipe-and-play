@@ -65,8 +65,9 @@ frame-ancestors <feed origins>
 - No inline script anywhere; the pages' styles are files (`play/play.css`, `src/index.css`) so `style-src` stays `'self'`.
 - `frame-ancestors` is header-only by spec, so the build emits `dist/_headers` (Cloudflare Pages format) with the full header plus `Cross-Origin-Resource-Policy: cross-origin` and `X-Content-Type-Options: nosniff`; the `<meta>` in each built page carries the resource rules as a second line of defence. Another host must send the same header for `/*`. `X-Frame-Options` is not needed: `frame-ancestors` supersedes it.
 - Dev only: `style-src` adds `'unsafe-inline'` (Vite's HMR client injects `<style>` tags and its error overlay), `connect-src` adds `ws://localhost:5174` (HMR), `frame-src 'self'` and `frame-ancestors 'self'` so the dev fixture `public/dev/scroll.html` can frame the player. `vite preview` sends the production header.
+- Step 42 (online, `docs/deploy.md`): `dist/_headers` also sends `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex` everywhere, `Cache-Control: no-cache` on the pages (`/`, `/play/`, `/builds/*`), and detaches the `Access-Control-Allow-Origin: *` Cloudflare Pages adds to every file, so CORS stays on `/assets/*` alone. The dev fixtures (`public/dev/`) are dropped from every build. `@sap/templates` runs zod `jitless`: zod's probe for `new Function` was reported as a `script-src eval` violation in every player frame (caught by zod, so nothing broke and the console stayed quiet; the live smoke test saw it, and `host.spec.ts` now records violations inside the frame).
 
-The feed origin's own CSP (with `frame-src <games origin>`) is a later step; nothing in the feed's shell needs one yet.
+The feed origin's own CSP header (step 42, `apps/web/src/hosting/headers.ts`): `frame-src <games origin>`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` and step 23's `connect-src`; scripts, styles and media stay unrestricted until the ads origin is known (`docs/deploy.md` "Headers").
 
 ## Proof
 

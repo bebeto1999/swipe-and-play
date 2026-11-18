@@ -16,6 +16,8 @@ declare global {
     __hostMessages: HostSeen[];
     __hostStates: string[];
     __hostTouches: HostTouch[];
+    /** Step 42: every CSP violation in this document (a caught one, such as zod's eval probe, logs nothing). */
+    __hostCsp: string[];
   }
 }
 
@@ -28,6 +30,8 @@ async function record(page: Page) {
     window.__hostMessages = [];
     window.__hostStates = [];
     window.__hostTouches = [];
+    window.__hostCsp = [];
+    document.addEventListener('securitypolicyviolation', (event) => window.__hostCsp.push(`${event.violatedDirective} ${event.blockedURI}`));
     window.addEventListener('message', (event) => {
       const data = event.data as { type?: unknown };
       if (typeof data?.type === 'string' && data.type.startsWith('sap:')) {
@@ -116,6 +120,10 @@ test('a catalog game runs inside the sandboxed host: cross-origin, handshake, pl
   // Play again restarts through the bridge.
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect.poll(() => messagesOf(frame)).toContainEqual(expect.objectContaining({ type: 'sap:restart' }));
+
+  // Step 42: no violation inside either document either (the live smoke test found zod's caught eval probe).
+  expect(await frame.evaluate(() => window.__hostCsp), 'no CSP violation in the game frame').toEqual([]);
+  expect(await page.evaluate(() => window.__hostCsp), 'no CSP violation on the feed page').toEqual([]);
 
   // Close: the frame is gone from the page and from the browser.
   await page.getByRole('button', { name: 'Close' }).click();

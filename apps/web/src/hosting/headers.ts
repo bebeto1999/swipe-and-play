@@ -1,0 +1,127 @@
+/**
+ * The feed origin's HTTP headers (step 42, docs/deploy.md). Node-safe, no DOM: `apps/web/vite.config.ts`
+ * uses it for the dev and preview servers and writes `dist/_headers`, the file Cloudflare Pages reads.
+ * Nothing in the app imports it.
+ *
+ * - The catalog (`/catalog/*`: game JSON, index and assets) and the built-in asset library (`/library/*`)
+ *   are public data the game origin's player reads: wildcard CORS, CORP cross-origin, a short freshness
+ *   with revalidation and no `Vary: Origin`, so the feed's prefetch and the player share one cached copy
+ *   (step 11). The only paths another origin may read.
+ * - The built shell's hashed `/assets/*` are immutable; the HTML, the service worker and the manifest
+ *   are revalidated on every load (a new deploy reaches players on their next open).
+ * - Every page: the feed's CSP header (below), `nosniff`, a referrer policy, the features the app never
+ *   uses turned off, and `X-Robots-Tag: noindex` while the site is not launched (`SEARCH_INDEXING`).
+ *
+ * Cloudflare Pages joins the values of a header that two matching rules both set, so no header is set
+ * by two rules that can match one path: `/*` sets no `Cache-Control`. Pages' own default
+ * `Access-Control-Allow-Origin: *` is detached on `/*` (`DETACHED_DEFAULTS`) and set again on the
+ * shared data only: a more specific rule's header survives the detach (checked on the live site).
+ */
+
+/** The feed origin's paths that the game origin reads: public game data, CORS-readable and cacheable. */
+export const SHARED_DATA_PATHS = ['/catalog/', '/library/'] as const;
+export const isSharedData = (url: string | undefined): boolean => SHARED_DATA_PATHS.some((prefix) => url?.startsWith(prefix) === true);
+export const CATALOG_CACHE_CONTROL = 'public, max-age=300, stale-while-revalidate=86400';
+export const ASSETS_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+/** The HTML, `sw.js` and the manifest: always revalidated, so a deploy is picked up on the next open. */
+export const REVALIDATE_CACHE_CONTROL = 'no-cache';
+/** Paths answered with `REVALIDATE_CACHE_CONTROL` (Pages serves `index.html` at `/`). */
+export const REVALIDATE_PATHS = ['/', '/index.html', '/sw.js', '/manifest.webmanifest'] as const;
+
+/**
+ * Step 42: the deployed sites ask search engines not to index them until the owner decides to launch
+ * (docs/deploy.md "Not indexed yet"). Launching flips this, the game origin's twin in
+ * `apps/games/vite.config.ts` and both `public/robots.txt`.
+ */
+export const SEARCH_INDEXING = false;
+export const NOINDEX_HEADER = { 'X-Robots-Tag': 'noindex' } as const;
+
+/** Features the app never uses, off for the page and every frame (the game frames' sensors and autoplay stay delegable). */
+export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
+
+export function catalogHeaders(): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+    'Cache-Control': CATALOG_CACHE_CONTROL,
+    // Public data: the player page may read its resource timings (the e2e proves the cache hits).
+    'Timing-Allow-Origin': '*',
+  };
+}
+
+/**
+ * Step 23: where the built feed may connect (`fetch`, XHR, WebSocket): `'self'` (the catalog, the
+ * library) plus the Supabase project of the env, nothing else. A test or lint build, or
+ * `VITE_SUPABASE_OFF`, has no Supabase origin. Step 28 adds the media origin if the feed ever fetches
+ * from R2.
+ */
+export function connectSrc(supabaseOrigin: string | null): string {
+  return ['connect-src', "'self'", ...(supabaseOrigin ? [supabaseOrigin] : [])].join(' ');
+}
+
+export interface FeedCspOptions {
+  /** The game origin the feed frames (`VITE_GAMES_ORIGIN`). */
+  gamesOrigin: string;
+  /** The Supabase project's origin, or null when the build has none. */
+  supabaseOrigin: string | null;
+}
+
+/**
+ * The feed's CSP header (step 42). Narrow on purpose: the directives that cannot break a screen and
+ * close real holes. Frames come from the game origin only (every game, engine or build, runs there),
+ * no site may frame the feed, no plugins, no `<base>` rewrites, forms post nowhere else, and the
+ * connections are step 23's. Scripts, styles and media stay unrestricted until the ads origin is known
+ * (a real ad network adds `frame-src <ads origin>`, docs/ads.md); the built `index.html` repeats
+ * `connect-src` as a `<meta>` for hosts that drop the header.
+ */
+export function feedCsp({ gamesOrigin, supabaseOrigin }: FeedCspOptions): string {
+  return [
+    connectSrc(supabaseOrigin),
+    `frame-src ${new URL(gamesOrigin).origin}`,
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
+/** Headers of every page and file of the feed origin. */
+export function siteHeaders(options: FeedCspOptions, { indexing = SEARCH_INDEXING } = {}): Record<string, string> {
+  return {
+    'Content-Security-Policy': feedCsp(options),
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': PERMISSIONS_POLICY,
+    ...(indexing ? {} : NOINDEX_HEADER),
+  };
+}
+
+/**
+ * Headers Cloudflare Pages adds to every response that the feed removes (`! Name` in `_headers`):
+ * Pages sends `Access-Control-Allow-Origin: *` on every file by default, and CORS belongs on the
+ * shared game data only (the more specific `/catalog/*` and `/library/*` rules put it back; checked
+ * on the live site in step 42).
+ */
+export const DETACHED_DEFAULTS = ['Access-Control-Allow-Origin'] as const;
+
+function block(path: string, headers: Record<string, string>, detach: readonly string[] = []): string[] {
+  return [path, ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ...detach.map((name) => `  ! ${name}`), ''];
+}
+
+/** `_headers` for Cloudflare Pages (the feed origin), written into the build by `apps/web/vite.config.ts`. */
+export function feedHeadersFile(options: FeedCspOptions, { indexing = SEARCH_INDEXING } = {}): string {
+  return [
+    '# Headers for the feed origin (Cloudflare Pages format). Generated by apps/web/vite.config.ts from',
+    '# src/hosting/headers.ts; see docs/deploy.md. No header is set by two rules that can match one path',
+    '# (Pages would join the values). Pages adds Access-Control-Allow-Origin: * everywhere: detached on /*,',
+    '# set again on the shared game data only.',
+    ...block('/*', siteHeaders(options, { indexing }), DETACHED_DEFAULTS),
+    '# The HTML, the service worker and the manifest: revalidated on every load.',
+    ...REVALIDATE_PATHS.flatMap((path) => block(path, { 'Cache-Control': REVALIDATE_CACHE_CONTROL })),
+    '# Public game data read by the game origin: CORS, shared through the HTTP cache with the prefetch.',
+    ...SHARED_DATA_PATHS.flatMap((prefix) => block(`${prefix}*`, catalogHeaders())),
+    '# The hashed bundle.',
+    ...block('/assets/*', { 'Cache-Control': ASSETS_CACHE_CONTROL }),
+  ].join('\n');
+}

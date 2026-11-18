@@ -3,11 +3,14 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { supabaseConfig } from './src/supabase/client';
+import { ASSETS_CACHE_CONTROL, catalogHeaders, connectSrc, feedHeadersFile, isSharedData } from './src/hosting/headers';
 
 /**
  * The catalog (`/catalog/*`: game JSON, index and assets) is public data read by the game
  * origin's player page, another origin: it needs CORS. Dev and preview servers add the headers
- * here; `public/_headers` carries the same for the production host (Cloudflare Pages, step 42).
+ * here; the build writes the same into `dist/_headers` for the production host (Cloudflare Pages,
+ * step 42: `feedHeadersFile`, which also carries the feed's CSP header, the security headers and
+ * the noindex rule; docs/deploy.md).
  *
  * Caching (step 11): the feed prefetches the next card's JSON and assets so the player's own
  * requests hit the HTTP cache. For one cached copy to serve both origins the response must not
@@ -19,23 +22,13 @@ import { supabaseConfig } from './src/supabase/client';
  * The built-in asset library (step 19, `/library/*`: `library.json` and the pictures and sounds the
  * games name) is the same kind of data, read by the same player: it gets the same headers, and the
  * same place outside the precache.
+ *
+ * The header helpers live in `src/hosting/headers.ts` (step 42, unit-tested), re-exported here.
  */
-/** The feed origin's paths that the game origin reads: public game data, CORS-readable and cacheable. */
-export const SHARED_DATA_PATHS = ['/catalog/', '/library/'] as const;
-export const isSharedData = (url: string | undefined): boolean => SHARED_DATA_PATHS.some((prefix) => url?.startsWith(prefix) === true);
-export const CATALOG_CACHE_CONTROL = 'public, max-age=300, stale-while-revalidate=86400';
-export const ASSETS_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+export { ASSETS_CACHE_CONTROL, CATALOG_CACHE_CONTROL, SHARED_DATA_PATHS, catalogHeaders, connectSrc, isSharedData } from './src/hosting/headers';
 
-export function catalogHeaders(): Record<string, string> {
-  return {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
-    'Cross-Origin-Resource-Policy': 'cross-origin',
-    'Cache-Control': CATALOG_CACHE_CONTROL,
-    // Public data: the player page may read its resource timings (the e2e proves the cache hits).
-    'Timing-Allow-Origin': '*',
-  };
-}
+/** The dev game origin (`DEV_ORIGINS.games` in @sap/shared; this file runs in Node). */
+const DEV_GAMES_ORIGIN = 'http://localhost:5174';
 
 function catalogCors(): Plugin {
   const headers =
@@ -61,18 +54,13 @@ function catalogCors(): Plugin {
 }
 
 /**
- * Step 23: where the built feed may connect (`fetch`, XHR, WebSocket). The feed origin has no full
- * CSP yet (the board's later step adds one with `frame-src <games origin>`); this one directive is
- * there so the only other origin the app talks to is the Supabase project of the env: `'self'` (the
- * catalog, the library) plus that origin, nothing else. Built pages only (a `<meta>` in index.html):
- * the dev server stays unrestricted. A test or lint build, or `VITE_SUPABASE_OFF`, has no Supabase
- * origin (`supabaseConfig`). Step 28 adds the media origin here if the feed ever fetches from R2.
+ * Step 23: where the built feed may connect (`connectSrc`: `'self'` plus the Supabase project of the
+ * env), as a `<meta>` in the built index.html; the dev server stays unrestricted. Step 42: the build
+ * also writes `_headers` (`feedHeadersFile`): the feed's CSP header (the same `connect-src`, frames
+ * from the game origin only, nobody frames the feed), the security headers, the noindex rule and the
+ * caching of every path, for Cloudflare Pages.
  */
-export function connectSrc(supabaseOrigin: string | null): string {
-  return ['connect-src', "'self'", ...(supabaseOrigin ? [supabaseOrigin] : [])].join(' ');
-}
-
-function connectCsp(supabaseOrigin: string | null): Plugin {
+function connectCsp(supabaseOrigin: string | null, gamesOrigin: string): Plugin {
   return {
     name: 'sap:connect-csp',
     apply: 'build',
@@ -80,64 +68,71 @@ function connectCsp(supabaseOrigin: string | null): Plugin {
       order: 'pre',
       handler: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: connectSrc(supabaseOrigin) }, injectTo: 'head-prepend' }],
     },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: '_headers', source: feedHeadersFile({ gamesOrigin, supabaseOrigin }) });
+    },
   };
 }
 
 const WEB_DIR = fileURLToPath(new URL('.', import.meta.url));
 
 // The feed PWA. The game origin (apps/games) runs on 5174 so iframes stay cross-origin.
-export default defineConfig(({ mode }) => ({
-  plugins: [
-    connectCsp(supabaseConfig({ ...loadEnv(mode, WEB_DIR, 'VITE_'), MODE: mode })?.url ?? null),
-    catalogCors(),
-    react(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['icons/icon.svg', 'icons/maskable.svg'],
-      manifest: {
-        name: 'Swipe And Play',
-        short_name: 'SwipeAndPlay',
-        description: 'Swipe. Play. No more choosing.',
-        start_url: '/',
-        scope: '/',
-        display: 'standalone',
-        orientation: 'portrait',
-        background_color: '#f5f0e7',
-        theme_color: '#f5f0e7',
-        icons: [
-          { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-          { src: 'icons/maskable.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
-          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-        ],
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
-        // The catalog (game JSON and stand-in assets) is game data, fetched by the game origin's
-        // player: not part of the shell, not precached (the feed will cache what it prefetches).
-        globIgnores: ['**/node_modules/**', 'catalog/**', 'library/**'],
-        navigateFallback: '/index.html',
-        // Games live on another origin and are never cached by the shell's service worker.
-        navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/library\//],
-        // What the feed itself reads from the catalog (the index, the prefetched JSON and assets)
-        // is kept stale-while-revalidate, so a revisit opens the feed offline. The player's own
-        // requests come from the game origin and never pass through this worker; they rely on the
-        // HTTP cache the prefetch fills.
-        runtimeCaching: [
-          {
-            // Inline on purpose: Workbox copies this function's source into sw.js, so it may not
-            // reference anything outside itself (SHARED_DATA_PATHS spelled out).
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && (url.pathname.startsWith('/catalog/') || url.pathname.startsWith('/library/')),
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'sap-catalog', expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600 } },
-          },
-        ],
-      },
-      devOptions: { enabled: true, type: 'module' },
-    }),
-  ],
-  // Vite's own CORS (any localhost origin may read any dev file) is off: only /catalog/* and
-  // /library/* are meant to be read cross-origin, and catalogCors() answers for them.
-  server: { port: 5173, strictPort: true, cors: false },
-  preview: { port: 5173, strictPort: true, cors: false },
-}));
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, WEB_DIR, 'VITE_');
+  const gamesOrigin = env.VITE_GAMES_ORIGIN?.trim().replace(/\/+$/, '') || DEV_GAMES_ORIGIN;
+  return {
+    plugins: [
+      connectCsp(supabaseConfig({ ...env, MODE: mode })?.url ?? null, gamesOrigin),
+      catalogCors(),
+      react(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['icons/icon.svg', 'icons/maskable.svg'],
+        manifest: {
+          name: 'Swipe And Play',
+          short_name: 'SwipeAndPlay',
+          description: 'Swipe. Play. No more choosing.',
+          start_url: '/',
+          scope: '/',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#f5f0e7',
+          theme_color: '#f5f0e7',
+          icons: [
+            { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+            { src: 'icons/maskable.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
+            { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+          // The catalog (game JSON and stand-in assets) is game data, fetched by the game origin's
+          // player: not part of the shell, not precached (the feed will cache what it prefetches).
+          globIgnores: ['**/node_modules/**', 'catalog/**', 'library/**'],
+          navigateFallback: '/index.html',
+          // Games live on another origin and are never cached by the shell's service worker.
+          navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/library\//],
+          // What the feed itself reads from the catalog (the index, the prefetched JSON and assets)
+          // is kept stale-while-revalidate, so a revisit opens the feed offline. The player's own
+          // requests come from the game origin and never pass through this worker; they rely on the
+          // HTTP cache the prefetch fills.
+          runtimeCaching: [
+            {
+              // Inline on purpose: Workbox copies this function's source into sw.js, so it may not
+              // reference anything outside itself (SHARED_DATA_PATHS spelled out).
+              urlPattern: ({ url, sameOrigin }) => sameOrigin && (url.pathname.startsWith('/catalog/') || url.pathname.startsWith('/library/')),
+              handler: 'StaleWhileRevalidate',
+              options: { cacheName: 'sap-catalog', expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600 } },
+            },
+          ],
+        },
+        devOptions: { enabled: true, type: 'module' },
+      }),
+    ],
+    // Vite's own CORS (any localhost origin may read any dev file) is off: only /catalog/* and
+    // /library/* are meant to be read cross-origin, and catalogCors() answers for them.
+    server: { port: 5173, strictPort: true, cors: false },
+    preview: { port: 5173, strictPort: true, cors: false },
+  };
+});

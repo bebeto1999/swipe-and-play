@@ -21,6 +21,7 @@
     "test:watch": "vitest",
     "e2e": "playwright test -c tests/e2e/playwright.config.ts",
     "e2e:report": "playwright show-report playwright-report",
+    "e2e:live": "playwright test -c tests/e2e/live.config.ts",
     "catalog": "npm run write -w @sap/catalog-form",
     "catalog:check": "npm run check -w @sap/catalog-form",
     "catalog:clips": "npm run clips -w @sap/catalog-form --",
@@ -28,7 +29,8 @@
     "library": "npm run write -w @sap/assets",
     "library:check": "npm run check -w @sap/assets",
     "lint:design": "node scripts/lint-design.mjs",
-    "check:supabase": "vite-node apps/web/scripts/check-supabase.ts"
+    "check:supabase": "vite-node apps/web/scripts/check-supabase.ts",
+    "deploy": "node scripts/deploy.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

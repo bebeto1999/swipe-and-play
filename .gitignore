@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-lint/
+dist-deploy/
 build/
 .env
 .env.*

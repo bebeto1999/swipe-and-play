@@ -13,7 +13,7 @@ Written 2026-11-17 by the planning chat. The board's build record (`builds/swipe
 | 1 | done | Hallmark design skill installed (`~/.claude/skills/hallmark`) | M0 step 3 |
 | 2 | done | Free Supabase project `swipeandplay-dev`: Project URL + anon key into `apps/web/.env.local`; turn on Anonymous sign-ins | M3 step 23 |
 | 3 | you | Google sign-in enabled in Supabase Auth (Google Cloud OAuth client) | M3 step 24 |
-| 4 | you | Cloudflare account, R2 bucket `swipeandplay-media` on a custom domain; `VITE_MEDIA_BASE` in `.env.local` | M3 step 28, M6 step 42 |
+| 4 | done | Cloudflare account (Wrangler signed in), R2 bucket `swipeandplay-media` public on its r2.dev address (a custom domain later, the owner's call); `VITE_MEDIA_BASE` in `apps/web/.env.local` | M3 step 28, M6 step 42 |
 | 5 | you | Anthropic API key as a Supabase Edge Function secret `ANTHROPIC_API_KEY` (never in the web app) | M5 step 38 |
 | 6 | you | Apply to an ad network for HTML5 game ads (approval takes weeks; start now) | M4 step 34 |
 
@@ -110,7 +110,7 @@ Scores are the board's. "Done" = tests pass, the step's own check below holds, b
 ### M6 · Developers and launch (v1.0)
 40. `dvtl9kq` Developer onboarding tool → `@sap/sdk` v1, checker CLI (sandbox, portrait, touch, load budget, external calls, autoplay audio, vertical-swipe use), wrap + package, handle-mode tagging.
 41. `u70s587` Creator and developer submissions → upload a build, run the checker, wrap, publish behind a flag.
-42. `7xeoepr` Web-first, no download required → deploy the PWA and the game origin to Cloudflare as static assets, install prompt, offline shell. Needs setup 4.
+42. ✅ `7xeoepr` Web-first, no download required (sub-agent 42, 2026-11-18, moved up by the owner to finish v0.1) → live at https://swipeandplay.pages.dev (game origin https://swipeandplay-games.pages.dev), two Cloudflare Pages projects on the free plan; `npm run deploy` (`scripts/deploy.mjs`, `infra/deploy.json`: production env from `apps/web/.env.local`, `dist-deploy`, output checks, games first); generated `_headers` for both (the feed's CSP header with `frame-src` the game origin, security headers, noindex, caching, CORS on the shared data only); disallow-all robots; dev fixtures out of the build; zod jitless (no eval probe under the game CSP); R2 CORS for the live origins (`infra/r2-cors.json`); `npm run e2e:live` (Pixel 7: welcome, guest, swipe, a game playing in its sandboxed frame, SW, installable manifest, anonymous Supabase session, no CSP violation, offline shell); `docs/deploy.md`. The owner adds the Supabase Auth URLs.
 
 ## Not in this build
 

@@ -13,6 +13,8 @@ Retention (do they come back the next day, D1/D7) needs the backend of step 23. 
 
 ## 1. Put the build on your Wi-Fi (once, about 10 minutes)
 
+Since step 42 the app is online (`docs/deploy.md`): testers can use `https://swipeandplay.pages.dev/?variant=swipe` and `https://swipeandplay.pages.dev/?variant=grid` from anywhere, and `https://swipeandplay.pages.dev/?results=1` on their phone for step 5; then skip this section and read `http://192.168.1.20:5173` below as `https://swipeandplay.pages.dev`. The live site sends its events to the Supabase dev project and keeps a copy on the phone for the results page. The Wi-Fi setup stays for a build you have not deployed.
+
 The phones load the app from your PC over your Wi-Fi. Use the production build: it keeps every event on the phone for the results page. (The dev build sends them to the console every 10 seconds, so the results page would miss most of them.)
 
 1. Put the PC and the phones on the same Wi-Fi.
