@@ -176,7 +176,7 @@ describe('GameHost: the handshake', () => {
     expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
     expect(states).toEqual(['ready', 'playing']);
     expect(state()).toBe('playing');
-    expect(onReady).toHaveBeenCalledWith({ needsVerticalInput: false });
+    expect(onReady).toHaveBeenCalledWith({ needsVerticalInput: false, rewards: [] });
   });
 
   it('sends play when asked to play, on ready and on a later change', () => {
@@ -329,6 +329,37 @@ describe('GameHost: while the game runs', () => {
     expect(state()).toBe('paused');
     act(() => ref.current?.resume());
     expect(ref.current?.state).toBe('playing');
+  });
+
+  it('step 34, the ad hook: passes the declared rewards and an over’s own, and grants one only at a game over in play mode', () => {
+    const ref = createRef<GameHostHandle>();
+    const onReady = vi.fn();
+    const onOver = vi.fn();
+    const { posted, state, fromGame } = mount({ ref, mode: 'play', onReady, onOver });
+    expect(ref.current?.reward('continue'), 'not ready').toBe(false);
+    fromGame({ type: 'sap:ready', needsVerticalInput: false, rewards: ['continue', 'a-future-one'] });
+    expect(onReady).toHaveBeenCalledWith({ needsVerticalInput: false, rewards: ['continue'] });
+    let granted: boolean | undefined;
+    act(() => void (granted = ref.current?.reward('continue')));
+    expect(granted, 'mid-run: nothing to continue').toBe(false);
+    fromGame({ type: 'sap:over', score: 4, seconds: 3, rewards: ['continue'] });
+    expect(onOver).toHaveBeenLastCalledWith({ score: 4, seconds: 3, rewards: ['continue'] });
+    expect(state()).toBe('over');
+    act(() => void (granted = ref.current?.reward('continue')));
+    expect(granted).toBe(true);
+    expect(posted.at(-1)).toEqual({ type: 'sap:reward', reward: 'continue' });
+    expect(state()).toBe('playing');
+    fromGame({ type: 'sap:over', score: 9, seconds: 6 });
+    expect(onOver, 'an over without rewards says nothing about them').toHaveBeenLastCalledWith({ score: 9, seconds: 6 });
+  });
+
+  it('never grants a reward to a preview', () => {
+    const ref = createRef<GameHostHandle>();
+    const { posted, ready, fromGame } = mount({ ref });
+    ready();
+    fromGame({ type: 'sap:over', score: 1, seconds: 1 });
+    act(() => void ref.current?.reward('continue'));
+    expect(posted.some((m) => (m as { type?: string }).type === 'sap:reward')).toBe(false);
   });
 });
 

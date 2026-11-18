@@ -3,19 +3,30 @@
  * third-party games speak exactly this protocol, so the feed, the preview recorder and the
  * harness treat every game alike. Every message is a flat object whose `type` starts with `sap:`.
  */
+import { isRewardKind, type RewardKind } from '@sap/shared';
+
 export type Mode = 'preview' | 'play';
+export type { RewardKind };
 
 /**
  * `sap:sound {on}` (step 32): the player's sound setting, sent after `sap:ready` when sound is off and
  * whenever it changes, so a running game follows it at once. The engine player mutes or unmutes
  * (`Player.setMuted`); a third-party build may ignore it (its sound is its own).
+ *
+ * `sap:reward {reward}` (step 34, the games' ad hook): the player watched a rewarded ad the game offered
+ * at its game over, and the game grants it now (`continue`: the run that just ended goes on, the
+ * runner's extra life). Sent only to a game that declared the reward (`sap:ready.rewards`, and the
+ * over's own `rewards` when it sent them), only in play mode, only after its `sap:over`, and at most
+ * once per run. The game resumes the run itself; a game that cannot grant it any more ignores it.
+ * A game never shows or loads ads of its own: the host owns every ad slot.
  */
 export type HostMessage =
   | { type: 'sap:mode'; mode: Mode }
   | { type: 'sap:pause' }
   | { type: 'sap:resume' }
   | { type: 'sap:restart' }
-  | { type: 'sap:sound'; on: boolean };
+  | { type: 'sap:sound'; on: boolean }
+  | { type: 'sap:reward'; reward: RewardKind };
 
 /**
  * `sap:ready.needsVerticalInput` is the input rule's one escape hatch. Engine games always send
@@ -23,22 +34,30 @@ export type HostMessage =
  * tagged as needing a vertical swipe or drag says `true`, and the host runs it in handle mode
  * (an edge handle to leave, step 13) instead of letting the game fight the feed for the swipe.
  * Missing means `false`.
+ *
+ * Step 34, the ad hook: `sap:ready.rewards` lists what the game can grant for a rewarded ad (`continue`);
+ * missing means none, and the host never offers one. `sap:over.rewards` may narrow it for that game over
+ * (an empty list: nothing to continue, say a finished run); missing means what `sap:ready` declared.
+ * Unknown reward names are ignored by the host.
  */
 export type GameMessage =
-  | { type: 'sap:ready'; needsVerticalInput?: boolean }
+  | { type: 'sap:ready'; needsVerticalInput?: boolean; rewards?: string[] }
   | { type: 'sap:score'; score: number }
-  | { type: 'sap:over'; score: number; seconds: number }
+  | { type: 'sap:over'; score: number; seconds: number; rewards?: string[] }
   | { type: 'sap:event'; name: string; data?: unknown };
 
-export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound'] as const;
+export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward'] as const;
 export const GAME_MESSAGE_TYPES = ['sap:ready', 'sap:score', 'sap:over', 'sap:event'] as const;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+/** An optional list of reward names: absent, or an array of strings (unknown names are the host's to drop). */
+const isRewardList = (value: unknown): boolean => value === undefined || (Array.isArray(value) && value.every((item) => typeof item === 'string'));
 
 export function isHostMessage(value: unknown): value is HostMessage {
   if (!isRecord(value) || typeof value.type !== 'string') return false;
   if (value.type === 'sap:mode') return value.mode === 'preview' || value.mode === 'play';
   if (value.type === 'sap:sound') return typeof value.on === 'boolean';
+  if (value.type === 'sap:reward') return isRewardKind(value.reward);
   return (HOST_MESSAGE_TYPES as ReadonlyArray<string>).includes(value.type);
 }
 
@@ -46,11 +65,11 @@ export function isGameMessage(value: unknown): value is GameMessage {
   if (!isRecord(value) || typeof value.type !== 'string') return false;
   switch (value.type) {
     case 'sap:ready':
-      return value.needsVerticalInput === undefined || typeof value.needsVerticalInput === 'boolean';
+      return (value.needsVerticalInput === undefined || typeof value.needsVerticalInput === 'boolean') && isRewardList(value.rewards);
     case 'sap:score':
       return typeof value.score === 'number';
     case 'sap:over':
-      return typeof value.score === 'number' && typeof value.seconds === 'number';
+      return typeof value.score === 'number' && typeof value.seconds === 'number' && isRewardList(value.rewards);
     case 'sap:event':
       return typeof value.name === 'string';
     default:

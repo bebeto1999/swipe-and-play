@@ -1,5 +1,5 @@
 import type { Game, TemplateManifest } from '@sap/templates';
-import type { Mode } from './bridge';
+import type { Mode, RewardKind } from './bridge';
 
 /**
  * What the input layer hands a template. Only the kinds the manifest lists arrive; a vertical
@@ -57,12 +57,29 @@ export interface TemplateInstance {
   tick(dt: number, t: number): void;
   input?(event: GameInput): void;
   destroy?(): void;
-  /** A flat snapshot of the game's state for tests and the editor's debug panel; the player never calls it. */
+  /** A flat snapshot of the game's state for tests and the editor's debug panel (and the player page's `?debug=1` hook). */
   inspect?(): Record<string, number | boolean | string>;
+  /**
+   * Step 34, the ad hook: the rewards this game over can still take (the run just ended; `continue` after a
+   * crash, none after a finish). Asked once per game over in play mode; absent means the template's
+   * declared `rewards`.
+   */
+  rewards?(): RewardKind[];
+  /**
+   * Step 34: grants a reward the player watched an ad for, at a game over: `continue` puts the run back on
+   * its feet where it ended (score and clock kept) and returns true; false when it cannot (the Player then
+   * stays over). Called by the Player only.
+   */
+  reward?(kind: RewardKind): boolean;
 }
 
 /** A template implementation: the code behind one manifest id. Added by the team, never by creators. */
 export interface Template {
   id: string;
   create(ctx: TemplateContext): TemplateInstance;
+  /**
+   * Step 34: what the template can grant for a rewarded ad (the Player declares it in `sap:ready`, so the
+   * host may offer "Continue" at a game over). Absent: none.
+   */
+  rewards?: readonly RewardKind[];
 }

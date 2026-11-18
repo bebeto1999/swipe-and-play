@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { adsOff } from './ads';
 
 /**
  * The swipe-versus-grid test (step 18): each guest's home after the welcome is the swipe feed or the
@@ -8,10 +9,12 @@ import type { Page } from '@playwright/test';
  * A `?variant=grid` or `?variant=swipe` in the URL, and an override stored by one, still win. The
  * welcome and order helpers (`skipWelcome`, `handOrder`, `feedSeed`) call it, so every spec written for
  * the feed stays on the feed; a spec about the test itself names its arm with `?variant=`.
+ * Step 34: it also turns the placeholder ads off (`adsOff`), so the older specs meet no break.
  */
 export const VARIANT_KEY = 'sap:variant';
 
 export async function swipeArm(page: Page) {
+  await adsOff(page);
   await page.addInitScript(() => {
     window.__sapVariant = 'swipe';
   });

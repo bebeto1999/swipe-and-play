@@ -1,6 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Challenge, EventDataMap } from '@sap/shared';
+import { AdCard } from '../ads/AdCard';
+import { useAds, type Ads } from '../ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import type { CardPhase, CardStatus } from '../feed/GameCard';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { createSeenGames } from '../events/visits';
@@ -29,6 +32,12 @@ import { useOpenGame } from './openGame';
  * in an earlier session; the card's own `preview-watch`, `play-start`, `replay`, `score`, `hold-20s`
  * and `play-exit` (reason `back` when the player leaves a run for the grid). No `skip`: nothing is
  * swiped past.
+ *
+ * Ads (step 34): the same frequency policy as the feed's (one per app open, shared by both arms so the
+ * swipe-versus-grid test stays fair) and the same natural break: when the player goes back to the grid
+ * (Back, Escape, the browser's Back) from a game whose run reached game over and a break is due, the
+ * interstitial card shows in the player's place first; its skip (or Next game) returns to the grid,
+ * focus on the game's tile. Never after a game left without a finished run.
  */
 export const GRID_TITLE = 'Pick a game';
 export const BACK_TO_GRID = 'Back to the grid';
@@ -58,13 +67,15 @@ export interface GridProps {
   challenge?: Challenge;
   /** Step 32: the games reported on this device are left out (after the order, so the rest keep their places); the app's store by default. */
   reports?: ReportsStore;
+  /** Step 34: the app's ads; the context's by default, `null`: none. */
+  ads?: Ads | null;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
 
 const found = (games: CatalogEntry[]): Lookup => (games.length ? { status: 'found', games } : { status: 'empty' });
 
-export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions, challenge, reports }: GridProps) {
+export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions, challenge, reports, ads }: GridProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   const listed = lookup.status === 'found' ? lookup.games : null;
   const arranged = useMemo(() => (listed ? (order ? { games: applyPlan(listed, order), feedOrder: feedOrderData(listed, order) } : { games: listed }) : null), [listed, order]);
@@ -102,7 +113,7 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
     );
   }
   if (!arranged || !visible) return null;
-  return <GridList games={visible} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} />;
+  return <GridList games={visible} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} ads={ads} />;
 }
 
 export interface GridListProps {
@@ -118,16 +129,44 @@ export interface GridListProps {
   reactions?: ReactionsStore;
   /** Step 31: see `GridProps.challenge`. */
   challenge?: Challenge;
+  /** Step 34: see `GridProps.ads`. */
+  ads?: Ads | null;
 }
 
 /** The grid over a loaded, ordered list, and the player over it when a tile is open. */
-export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions, challenge }: GridListProps) {
+export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions, challenge, ads: adsProp }: GridListProps) {
   const events = eventsProp ?? appEvents();
+  const ads = useAds(adsProp);
   const titleId = useId();
   const scroller = useRef<HTMLElement>(null);
   // The open game: a history entry, focus to its Play and back to its tile (openGame.ts, shared with the Saved screen).
   const { openId, open: openTile, back } = useOpenGame(GRID_GAME_STATE, '[data-testid="grid-player"] .card__play');
   const open = openId === null ? null : (games.find((game) => game.id === openId) ?? null);
+  // Step 34: the open card's last phase, and the break shown on the way back from a run that reached game over.
+  const lastPhase = useRef<CardPhase | null>(null);
+  const shownGame = useRef<CatalogEntry | null>(null);
+  const [adBreak, setAdBreak] = useState<CatalogEntry | null>(null);
+  const followPhase = useCallback((status: CardStatus) => {
+    lastPhase.current = status.phase;
+  }, []);
+  useEffect(() => {
+    if (open) {
+      shownGame.current = open;
+      return;
+    }
+    const left = shownGame.current;
+    const ended = lastPhase.current === 'over';
+    shownGame.current = null;
+    lastPhase.current = null;
+    // The player went back (not a game hidden by a report, which closes the player itself).
+    if (openId === null && left && ended && ads?.provider.ready() && ads.policy.interstitialDue()) setAdBreak(left);
+  }, [open, openId, ads]);
+  /** The break is over: the grid again, focus on the game's tile. */
+  const endBreak = () => {
+    const game = adBreak;
+    setAdBreak(null);
+    if (game) requestAnimationFrame(() => scroller.current?.querySelector<HTMLElement>(`li[data-game="${game.id}"] .tile`)?.focus({ preventScroll: true }));
+  };
   const seen = useMemo(() => createSeenGames({ since: events.startedAt }), [events]);
   const impressed = useRef(new Set<string>());
 
@@ -180,8 +219,8 @@ export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = 
   }, [games, events, seen]);
 
   return (
-    <div className="grid-home" data-testid="grid-home" data-open={open ? 'true' : undefined}>
-      <section ref={scroller} className={open ? 'grid grid--behind' : 'grid'} aria-labelledby={titleId} data-testid="grid" inert={open !== null}>
+    <div className="grid-home" data-testid="grid-home" data-open={open || adBreak ? 'true' : undefined}>
+      <section ref={scroller} className={open || adBreak ? 'grid grid--behind' : 'grid'} aria-labelledby={titleId} data-testid="grid" inert={open !== null || adBreak !== null}>
         <div className="grid__head">
           <h2 className="grid__title" id={titleId}>
             {GRID_TITLE}
@@ -196,7 +235,28 @@ export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = 
           ))}
         </ol>
       </section>
-      {open ? <GamePlayer entry={open} backLabel={BACK_TO_GRID} onBack={back} perf={perf} events={events} reactions={reactions} debug={debug} gamesOrigin={gamesOrigin} paused={paused} challenge={challenge?.game === open.id ? challenge : undefined} /> : null}
+      {open ? (
+        <GamePlayer
+          entry={open}
+          backLabel={BACK_TO_GRID}
+          onBack={back}
+          perf={perf}
+          events={events}
+          reactions={reactions}
+          debug={debug}
+          gamesOrigin={gamesOrigin}
+          paused={paused}
+          challenge={challenge?.game === open.id ? challenge : undefined}
+          ads={ads}
+          onStatus={followPhase}
+        />
+      ) : null}
+      {adBreak && ads ? (
+        // Step 34: the break on the way back to the grid, in the player's place.
+        <section className="grid-player grid-ad" data-testid="grid-ad" aria-label={adBreak.title}>
+          <AdCard ads={ads} active events={events} game={adBreak} onDone={endBreak} />
+        </section>
+      ) : null}
     </div>
   );
 }

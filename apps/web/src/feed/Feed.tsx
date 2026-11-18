@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Challenge, EventDataMap } from '@sap/shared';
+import { AdCard } from '../ads/AdCard';
+import { useAds, type Ads } from '../ads/ads';
+import { AD_LABEL } from '../ads/placeholder';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
@@ -51,7 +54,56 @@ import { createSettleTracker, type SettleTracker } from './settle';
  * - the order (step 17): with the app's plan (`order`), the catalog in the session's order and one
  *   `feed-order` event per app open before the first impression; `impression.position` is then the
  *   card's place in that order.
+ * - the interstitial (step 34, `ads/`): when a card's run reaches game over and the app's frequency
+ *   policy says a break is due (never in the first games, at most one every few games and minutes), an
+ *   ad card is put in the flow right after it, out of sight below; Next or a swipe on from the result
+ *   lands on it (a natural break), Play again or a move elsewhere takes it away unseen. A card left
+ *   without play, a swipe mid-run, the first games of a session: never a break. While the ad counts down
+ *   the scroller is locked (`data-lock`); once it can be skipped a swipe on moves on exactly as the skip
+ *   does, and the card that was next takes its place (warm). Positions and impressions count games only.
  */
+/** The live region's words while the break is on screen. */
+export const AD_ANNOUNCEMENT = 'Ad break';
+/** Step 34, the design lint's seeds (dev and lint builds): a break before the first card, or a card on its result with a Continue offer. */
+export interface FeedSeed {
+  /** The feed opens on a placeholder break before the first card. */
+  adBreak?: boolean;
+  /** The card the feed opens on starts on its result sticker (`SEED_OVER`), offering Continue. */
+  over?: boolean;
+}
+/** The seeded result: a run that scored and ended. */
+export const SEED_OVER = { score: 42, seconds: 18.5 } as const;
+
+/** Step 34: the break in the scroller, an item of its own after the game `after` (null: before the first). */
+export interface AdBreakItem {
+  id: string;
+  adBreak: true;
+  after: string | null;
+}
+export type FeedItem = CatalogEntry | AdBreakItem;
+export const isAdBreakItem = (item: FeedItem | undefined): item is AdBreakItem => item !== undefined && 'adBreak' in item;
+const gameOf = (item: FeedItem | undefined): CatalogEntry | null => (item && !isAdBreakItem(item) ? item : null);
+
+/** The scroller's items: the games, with the break after its game (the same list when there is none, or its game is gone). */
+export function withAdBreak(games: CatalogEntry[], slot: { id: string; after: string | null } | null): FeedItem[] {
+  if (!slot) return games;
+  const at = slot.after === null ? 0 : games.findIndex((game) => game.id === slot.after) + 1;
+  if (at <= 0 && slot.after !== null) return games;
+  return [...games.slice(0, at), { id: slot.id, adBreak: true, after: slot.after }, ...games.slice(at)];
+}
+
+/** A game item's place among the games (the break takes no place: impressions and positions count games). */
+export function positionOf(items: readonly FeedItem[], index: number): number {
+  let breaks = 0;
+  for (let i = 0; i < index && i < items.length; i += 1) if (isAdBreakItem(items[i])) breaks += 1;
+  return index - breaks;
+}
+
+/** The warm card for `index`: the next game item after it (past a break), or -1. */
+export function warmIndexOf(items: readonly FeedItem[], index: number): number {
+  for (let i = index + 1; i < items.length; i += 1) if (!isAdBreakItem(items[i])) return i;
+  return -1;
+}
 export const FEED_WINDOW = { before: 1, after: 8 } as const;
 /**
  * During play, the scroller must rest at least this fraction of a screen past the playing card for
@@ -107,6 +159,10 @@ export interface FeedProps {
    * app's store by default.
    */
   reports?: ReportsStore;
+  /** Step 34: the app's ads (provider and frequency policy); the context's by default, `null`: none. */
+  ads?: Ads | null;
+  /** Step 34: the design lint's seeds (dev and lint builds only; the app decides). */
+  seed?: FeedSeed;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -120,7 +176,7 @@ function arrange(games: CatalogEntry[], plan: FeedPlan | undefined): { games: Ca
   return plan ? { games: applyPlan(games, plan), feedOrder: feedOrderData(games, plan) } : { games };
 }
 
-export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports }: FeedProps) {
+export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports, ads, seed }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   // Keyed on the list itself (a repeat `found` of the same games keeps the same order object, so
   // the memoised cards and the feed's handlers keep their identity).
@@ -160,7 +216,7 @@ export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, per
     );
   }
   if (!arranged || !visible) return null; // found, so always arranged
-  return <FeedList games={visible} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} events={events} challenge={challenge} />;
+  return <FeedList games={visible} feedOrder={arranged.feedOrder} debug={debug} gamesOrigin={gamesOrigin} prefetcher={prefetcher} perf={perf} settle={settle} paused={paused} events={events} challenge={challenge} ads={ads} seed={seed} />;
 }
 
 /** The index the scroller has settled on: items are one scroller height each. */
@@ -241,6 +297,18 @@ export interface FeedListProps {
   feedOrder?: EventDataMap['feed-order'];
   /** Step 31: a friend's challenge (see `FeedProps.challenge`). */
   challenge?: Challenge;
+  /** Step 34: see `FeedProps.ads`. */
+  ads?: Ads | null;
+  /** Step 34: see `FeedProps.seed`. */
+  seed?: FeedSeed;
+}
+
+/** The break's state: armed (out of sight after its game), entered (on screen), and whether it can be skipped yet. */
+interface AdSlotState {
+  id: string;
+  after: string | null;
+  entered: boolean;
+  skippable: boolean;
 }
 
 /** The cards whose game JSON and assets are prefetched around `index`: the next and the previous. */
@@ -249,11 +317,13 @@ export function prefetchTargets(index: number, total: number): number[] {
 }
 
 const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false };
-const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode;
+const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode && a.rewarding === b.rewarding;
 
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
-export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder, challenge }: FeedListProps) {
+export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder, challenge, ads: adsProp, seed }: FeedListProps) {
   const events = eventsProp ?? appEvents();
+  // Step 34: the app's ads (none without them: no break is ever armed).
+  const ads = useAds(adsProp);
   // The card visits (impression, skip, return), one set per pipeline.
   const visits = useMemo(() => createVisitSignals(events), [events]);
   const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -261,10 +331,20 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   const scroller = useRef<HTMLOListElement>(null);
   // The settle decision of the moment (settle.ts); the cards' finger reports go to it.
   const tracker = useRef<SettleTracker | null>(null);
-  const total = games.length;
+  // Step 34: the interstitial break, an item of the scroller's own (none most of the time: the items are then the games themselves).
+  const [adSlot, setAdSlot] = useState<AdSlotState | null>(() => (seed?.adBreak && ads?.provider.ready() ? { id: 'ad-break-seed', after: null, entered: false, skippable: false } : null));
+  const adCount = useRef(0);
+  const adId = adSlot?.id ?? null;
+  const adAfter = adSlot?.after ?? null;
+  const items = useMemo(() => withAdBreak(games, adId === null ? null : { id: adId, after: adAfter }), [games, adId, adAfter]);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const total = items.length;
   const endIndex = total; // the closing card
   const count = total + 1;
-  const [index, setIndex] = useState(() => Math.min(initialIndex(games, window.location.search), endIndex));
+  const [index, setIndex] = useState(() => (adSlot?.after === null ? 0 : Math.min(initialIndex(games, window.location.search), endIndex)));
+  // Step 34, the design lint's seed: the card the feed opens on starts on its result.
+  const [seededOver] = useState(() => (seed?.over ? (items[index]?.id ?? null) : null));
   const indexRef = useRef(index);
   indexRef.current = index;
   // What each card last reported (phase, handle mode); the active card's copy drives the scroller's regime.
@@ -295,19 +375,22 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   // a frame: the card in view keeps its place when it is still listed (its index follows it); when it
   // was the one that left, the card after it takes its place (it was warm: no load) and arrives with a
   // short slide (`data-arrived`, transform only, none under reduced motion).
-  const [shown, setShown] = useState(games);
+  // Step 34: the break comes and goes through the same path (an item below the card in view: nothing
+  // moves; the break in view skipped: the card after it takes its place; a break passed: the card in view
+  // keeps its place, one item up).
+  const [shown, setShown] = useState<readonly FeedItem[]>(items);
   const [arrived, setArrived] = useState<{ id: string | null } | null>(null);
-  if (shown !== games) {
-    setShown(games);
+  if (shown !== items) {
+    setShown(items);
     const was = shown[index]?.id;
-    const at = was === undefined ? games.length : games.findIndex((game) => game.id === was);
+    const at = was === undefined ? items.length : items.findIndex((item) => item.id === was);
     if (at >= 0) {
       if (at !== index) setIndex(at);
     } else {
-      const next = Math.min(index, games.length);
+      const next = Math.min(index, items.length);
       if (next !== index) setIndex(next);
       setActiveStatus(IDLE_STATUS);
-      setArrived({ id: games[next]?.id ?? null });
+      setArrived({ id: items[next]?.id ?? null });
     }
   }
   // A keyboard move or Next wants focus on the new card's control once it has rendered.
@@ -316,14 +399,17 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   const lastMove = useRef<{ target: number; at: number } | null>(null);
   // The moment a card becomes the active one, for the load-time measurements: here, before the
   // index changes, so the host's `sap:mode` (an effect of that change) comes after the mark.
+  // A break is no game: it settles as the closing card does (nothing to measure, no impression), and
+  // the games after it keep their places in the order.
   const settle = useCallback(
     (next: number) => {
       if (next === indexRef.current) return;
-      const warm = next === indexRef.current + 1;
-      perf.settle(games[next]?.id ?? null, warm);
-      visits.settle(games[next] ?? null, next, warm);
+      const warm = next === warmIndexOf(items, indexRef.current);
+      const entry = gameOf(items[next]);
+      perf.settle(entry?.id ?? null, warm);
+      visits.settle(entry, positionOf(items, next), warm);
     },
-    [games, perf, visits],
+    [items, perf, visits],
   );
 
   // An event about a catalog game gets its template from here.
@@ -338,8 +424,9 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   // order is logged first (once per app open), so every impression follows the order it belongs to.
   useEffect(() => {
     if (feedOrder) trackFeedOrder(events, feedOrder);
-    perf.settle(games[indexRef.current]?.id ?? null, false);
-    visits.settle(games[indexRef.current] ?? null, indexRef.current, false);
+    const first = gameOf(itemsRef.current[indexRef.current]);
+    perf.settle(first?.id ?? null, false);
+    visits.settle(first, positionOf(itemsRef.current, indexRef.current), false);
     if (debug || import.meta.env.DEV) exposePerf();
     // Once per feed: the first card's settle mark (a repeat, React's development re-run, is ignored).
   }, []);
@@ -361,11 +448,11 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   // next frame loads from it and a swipe back finds the previous game's files already there.
   useEffect(() => {
     for (const i of prefetchTargets(index, total)) {
-      const entry = games[i];
+      const entry = gameOf(items[i]);
       // A third-party build has no engine JSON to warm: its held frame is its prefetch (step 21).
       if (entry) void prefetchEntry(prefetcher, entry);
     }
-  }, [index, total, games, prefetcher]);
+  }, [index, total, items, prefetcher]);
 
   // The start card from the URL, in place before the first paint (no smooth scroll on load).
   useLayoutEffect(() => {
@@ -376,24 +463,64 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
 
   // Step 32: after a change of list, the scroller stands on the card's place at once (no glide), and
   // the cards' statuses (kept by index) are read afresh: each card reports again to its new handler.
-  const placed = useRef(games);
+  const placed = useRef(items);
   useLayoutEffect(() => {
-    if (placed.current === games) return;
-    placed.current = games;
+    if (placed.current === items) return;
+    placed.current = items;
     statuses.current.clear();
     const el = scroller.current;
     if (el) scrollFeedTo(el, indexRef.current * el.clientHeight, 'instant');
-  }, [games]);
+  }, [items]);
 
   // Step 32: the card that took a reported card's place counts as settled there (it was the warm one).
+  // Step 34: the same for the card after a skipped break.
   useEffect(() => {
     if (!arrived) return;
-    const entry = games[indexRef.current] ?? null;
+    const entry = gameOf(items[indexRef.current]);
     perf.settle(entry?.id ?? null, true);
-    visits.settle(entry, indexRef.current, true);
+    visits.settle(entry, positionOf(items, indexRef.current), true);
     // Once per arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrived]);
+
+  // Step 34: a break is armed when the card in view reached game over and the policy says one is due:
+  // out of sight right after it, so Next or a swipe on lands on it. Never mid-swipe (the scroller rests
+  // on the card), never on a card left without play (its phase never reached over).
+  useEffect(() => {
+    if (!ads || adSlot || activeStatus.phase !== 'over' || activeStatus.rewarding) return;
+    const item = items[index];
+    if (!item || isAdBreakItem(item)) return;
+    if (!ads.provider.ready() || !ads.policy.interstitialDue()) return;
+    const el = scroller.current;
+    if (el && Math.abs(el.scrollTop - index * el.clientHeight) > 1) return;
+    adCount.current += 1;
+    setAdSlot({ id: `ad-break-${adCount.current}`, after: item.id, entered: false, skippable: false });
+  }, [ads, adSlot, activeStatus.phase, activeStatus.rewarding, index, items]);
+
+  // Step 34: the break's life. On screen: entered. Left (a swipe on once it could be skipped, or back):
+  // gone, the card in view keeps its place. Armed but the natural break passed (Play again, a move
+  // elsewhere): gone unseen.
+  useEffect(() => {
+    if (!adSlot) return;
+    const at = items.findIndex((item) => item.id === adSlot.id);
+    if (at < 0) {
+      setAdSlot(null);
+      return;
+    }
+    if (index === at) {
+      if (!adSlot.entered) setAdSlot({ ...adSlot, entered: true });
+      return;
+    }
+    if (adSlot.entered || items[index]?.id !== adSlot.after || activeStatus.phase !== 'over' || activeStatus.rewarding) setAdSlot(null);
+  }, [adSlot, items, index, activeStatus.phase, activeStatus.rewarding]);
+
+  /** The break can be skipped now: the swipe is the feed's again. */
+  const adSkippable = useCallback(() => setAdSlot((slot) => (slot && !slot.skippable ? { ...slot, skippable: true } : slot)), []);
+  /** The player ended the break on the card: it goes, the card after it takes its place (focus on its Play). */
+  const adDone = useCallback(() => {
+    focusWanted.current = indexRef.current;
+    setAdSlot(null);
+  }, []);
 
   // The active card is the item the scroller settled on. Chrome and Firefox say so with
   // `scrollend` (after the snap, after a fling); elsewhere a short quiet spell after the last scroll
@@ -495,34 +622,42 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
 
   // One stable Next handler per card, so a memoised GameCard whose `active`/`warm` did not change
   // skips its render when the index moves.
-  const nextHandlers = useMemo(() => games.map((_, i) => () => goTo(i + 1, true)), [games, goTo]);
+  const nextHandlers = useMemo(() => items.map((_, i) => () => goTo(i + 1, true)), [items, goTo]);
   // One stable status handler per card: the active card's report drives the scroller's regime.
   const statusHandlers = useMemo(
     () =>
-      games.map((_, i) => (status: CardStatus) => {
+      items.map((_, i) => (status: CardStatus) => {
         statuses.current.set(i, status);
         if (i === indexRef.current) setActiveStatus((current) => (sameStatus(current, status) ? current : status));
       }),
-    [games],
+    [items],
   );
   // One stable finger handler per card: a touch on its game frame holds the settle until the lift.
-  const fingerHandlers = useMemo(() => games.map((_, i) => (down: boolean) => tracker.current?.finger(`card:${i}`, down)), [games]);
+  const fingerHandlers = useMemo(() => items.map((_, i) => (down: boolean) => tracker.current?.finger(`card:${i}`, down)), [items]);
 
-  // The URL names the active game so a reload returns to it and a link can open one.
+  // The URL names the active game so a reload returns to it and a link can open one (a break leaves it on the game before it).
   useEffect(() => {
-    const id = games[index]?.id ?? null;
+    const item = items[index];
+    if (isAdBreakItem(item)) return;
+    const id = item?.id ?? null;
     const url = new URL(window.location.href);
     if (id) url.searchParams.set(GAME_PARAM, id);
     else url.searchParams.delete(GAME_PARAM);
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
-  }, [index, games]);
+  }, [index, items]);
+
+  // Step 34: while a break counts down, the feed holds still (the scroller locked, the keys ignored);
+  // once it can be skipped, the swipe and the keys move on as before.
+  const adLocked = isAdBreakItem(items[index]) && adSlot?.skippable !== true;
+  const adLockedRef = useRef(adLocked);
+  adLockedRef.current = adLocked;
 
   // Keyboard paging from anywhere on the page that is not a text field.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || isTyping(event.target)) return;
       const target = keyTarget(event.key, indexRef.current, endIndex);
-      if (target === null) return;
+      if (target === null || adLockedRef.current) return;
       event.preventDefault();
       goTo(target, true);
     };
@@ -535,25 +670,36 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
     focusWanted.current = null;
     const control = scroller.current?.querySelector<HTMLElement>(`[data-index="${index}"] .card__play, [data-index="${index}"] .btn`);
     control?.focus({ preventScroll: true });
-  }, [index]);
+  }, [index, arrived]);
 
   const { first, last } = windowAround(index, total);
-  const active = games[index];
-  const announcement = active ? `${active.title}, ${index + 1} of ${total}` : END_TITLE;
+  const active = items[index];
+  const warmIndex = warmIndexOf(items, index);
+  const announcement = isAdBreakItem(active) ? AD_ANNOUNCEMENT : active ? `${active.title}, ${positionOf(items, index) + 1} of ${games.length}` : END_TITLE;
   const atEnd = index === endIndex;
+  // The game a break follows: the `ad` events' game.
+  const adGame = adSlot?.after ? (games.find((game) => game.id === adSlot.after) ?? undefined) : undefined;
 
   return (
     <>
-      <ol className="feed" ref={scroller} role="list" aria-label="Games" data-testid="feed" data-active-index={index} data-play={playing ? 'true' : undefined} data-lock={locked ? 'true' : undefined}>
-        {games.map((entry, i) => {
+      <ol className="feed" ref={scroller} role="list" aria-label="Games" data-testid="feed" data-active-index={index} data-play={playing ? 'true' : undefined} data-lock={locked || adLocked ? 'true' : undefined}>
+        {items.map((entry, i) => {
           const isActive = i === index;
+          if (isAdBreakItem(entry)) {
+            return (
+              <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-ad="true" data-active={isActive ? 'true' : 'false'} aria-label={AD_LABEL} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
+                {ads ? <AdCard ads={ads} active={isActive} events={events} game={adGame} onSkippable={adSkippable} onDone={adDone} /> : <div className="card card--blank" aria-hidden="true" />}
+              </li>
+            );
+          }
           // Only the next card is warm: one held frame beside the running one (a swipe back gets a
-          // cold host on a hot cache; the grace period covers the quick return to a game mid-run).
-          const isWarm = i === index + 1;
+          // cold host on a hot cache; the grace period covers the quick return to a game mid-run). A
+          // break in between does not count: the game after it is the one warmed.
+          const isWarm = i === warmIndex;
           return (
             <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-game={entry.id} data-active={isActive ? 'true' : 'false'} data-arrived={isActive && arrived?.id === entry.id ? 'true' : undefined} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
               {i >= first && i <= last ? (
-                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} events={events} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} challenge={challenge?.game === entry.id ? challenge : undefined} />
+                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} events={events} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} challenge={challenge?.game === entry.id ? challenge : undefined} ads={ads} seedOver={seededOver === entry.id ? SEED_OVER : undefined} />
               ) : (
                 <div className="card card--blank" aria-hidden="true" />
               )}

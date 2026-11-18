@@ -35,6 +35,36 @@ describe('message guards', () => {
     expect(isGameMessage('sap:ready')).toBe(false);
     expect(isGameMessage(null)).toBe(false);
   });
+
+  it('carry the ad hook (step 34): the host grants a known reward; the game declares rewards as a list', () => {
+    expect(isHostMessage({ type: 'sap:reward', reward: 'continue' })).toBe(true);
+    expect(isHostMessage({ type: 'sap:reward', reward: 'coins' })).toBe(false);
+    expect(isHostMessage({ type: 'sap:reward' })).toBe(false);
+    expect(isGameMessage({ type: 'sap:ready', needsVerticalInput: false, rewards: ['continue'] })).toBe(true);
+    expect(isGameMessage({ type: 'sap:ready', rewards: ['continue', 'a-future-one'] }), 'unknown names are the host’s to drop').toBe(true);
+    expect(isGameMessage({ type: 'sap:ready', rewards: 'continue' })).toBe(false);
+    expect(isGameMessage({ type: 'sap:ready', rewards: [1] })).toBe(false);
+    expect(isGameMessage({ type: 'sap:over', score: 3, seconds: 4, rewards: [] })).toBe(true);
+    expect(isGameMessage({ type: 'sap:over', score: 3, seconds: 4, rewards: {} })).toBe(false);
+  });
+
+  it('round-trip a declared reward and its grant (step 34)', () => {
+    const { feedWindow, gameWindow, iframeWindow, parentWindow } = pair();
+    const host = new HostBridge({ gameOrigin: GAMES, target: iframeWindow, source: gameWindow, listen: feedWindow });
+    const game = new GameBridge({ hostOrigins: [FEED], target: parentWindow, listen: gameWindow });
+    const fromGame: GameMessage[] = [];
+    const fromHost: HostMessage[] = [];
+    host.on((m) => fromGame.push(m));
+    game.on((m) => fromHost.push(m));
+    game.send({ type: 'sap:ready', needsVerticalInput: false, rewards: ['continue'] });
+    host.send({ type: 'sap:mode', mode: 'play' });
+    game.send({ type: 'sap:over', score: 4, seconds: 3.5, rewards: ['continue'] });
+    host.send({ type: 'sap:reward', reward: 'continue' });
+    expect(fromGame.map((m) => m.type)).toEqual(['sap:ready', 'sap:over']);
+    expect(fromHost).toEqual([{ type: 'sap:mode', mode: 'play' }, { type: 'sap:reward', reward: 'continue' }]);
+    host.close();
+    game.close();
+  });
 });
 
 describe('GameBridge and HostBridge', () => {

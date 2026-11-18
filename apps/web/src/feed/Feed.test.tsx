@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
-import { END_TITLE, FEED_MOVE_GRACE_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, indexAt, initialIndex, keyTarget, prefetchTargets, supportsScrollEnd, windowAround, type FeedProps } from './Feed';
-import { GRACE_MS, HANDLE_LABEL, PAUSED_CUE } from './GameCard';
+import { AD_ANNOUNCEMENT, END_TITLE, FEED_MOVE_GRACE_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, indexAt, initialIndex, isAdBreakItem, keyTarget, positionOf, prefetchTargets, supportsScrollEnd, warmIndexOf, windowAround, withAdBreak, type FeedProps } from './Feed';
+import { GRACE_MS, HANDLE_LABEL, PAUSED_CUE, WATCH_TO_CONTINUE } from './GameCard';
+import { createAds } from '../ads/ads';
+import { INTERSTITIAL_SKIP_SECONDS, createPlaceholderProvider } from '../ads/placeholder';
+import { AD_POLICY, createAdPolicy } from '../ads/policy';
 import { catalogHash } from './order';
 import type { Prefetcher } from './prefetch';
 import { applyPlan, type FeedPlan } from './session';
@@ -863,5 +866,160 @@ describe('Feed: a game reported on this device leaves it (step 32)', () => {
     const again = mount('/?g=game-12', { reports });
     expect(dealt(again.feed)).not.toContain('game-12');
     expect(again.activeTitle(), 'the link’s game is hidden: the feed opens on its first card').toBe('Game 1');
+  });
+});
+
+describe('Feed (step 34): the interstitial between games', () => {
+  const dueAlways = () => createAds({ provider: createPlaceholderProvider(), policy: createAdPolicy({ firstAfterGames: 0, everyGames: 0, everyMs: 0 }) });
+  const adItems = (feed: HTMLElement) => feed.querySelectorAll('li[data-ad="true"]');
+
+  /** Plays the card at item `i` to its game over (the game frame spoken for). */
+  function finishAt(view: ReturnType<typeof mount>, i: number, score = 3) {
+    const game = gameIn(view.frameAt(i));
+    game.ready();
+    const card = view.feed.querySelector<HTMLElement>(`[data-index="${i}"] [data-testid="game-card"]`)!;
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    game.say({ type: 'sap:over', score, seconds: 2.5 });
+    return card;
+  }
+  const next = (card: HTMLElement) => act(() => within(card).getByRole('button', { name: 'Next' }).click());
+
+  it('never in the first games; after the 3rd completed game moving on lands on a break, locked until it can be skipped; the skip brings the next card', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const events = testTracker();
+      const ads = createAds({ provider: createPlaceholderProvider(), policy: createAdPolicy(AD_POLICY) });
+      const view = mount('/', { ads, events });
+      const { feed, activeTitle, live, param, key } = view;
+      for (const i of [0, 1]) {
+        next(finishAt(view, i));
+        expect(adItems(feed), `after game ${i + 1}`).toHaveLength(0);
+        expect(activeTitle()).toBe(`Game ${i + 2}`);
+      }
+      const third = finishAt(view, 2);
+      // Armed out of sight right after the card that ended: the card in view stays where it is.
+      expect(adItems(feed)).toHaveLength(1);
+      expect(adItems(feed)[0]?.getAttribute('data-index')).toBe('3');
+      expect(activeTitle()).toBe('Game 3');
+      expect(feed.getAttribute('data-active-index')).toBe('2');
+      expect(view.items()).toHaveLength(14);
+      next(third);
+      const ad = adItems(feed)[0] as HTMLElement;
+      expect(ad.getAttribute('data-active')).toBe('true');
+      expect(ad.hasAttribute('inert')).toBe(false);
+      expect(within(ad).getByTestId('house-ad')).toBeDefined();
+      expect(live()).toBe(AD_ANNOUNCEMENT);
+      expect(param(), 'the URL keeps the game before the break').toBe('game-3');
+      expect(feed.getAttribute('data-lock'), 'the swipe waits for the skip').toBe('true');
+      expect(document.activeElement, 'Next moves focus to the break’s control').toBe(within(ad).getByTestId('ad-skip'));
+      key('ArrowDown');
+      expect(feed.getAttribute('data-active-index'), 'the keys wait too').toBe('3');
+      // The game after the break is the warm one.
+      expect(feed.querySelector('[data-index="4"] [data-testid="game-card"]')?.getAttribute('data-warm')).toBe('true');
+      act(() => void vi.advanceTimersByTime(INTERSTITIAL_SKIP_SECONDS * 1000));
+      expect(feed.getAttribute('data-lock')).toBeNull();
+      await act(async () => within(ad).getByTestId('ad-skip').click());
+      expect(adItems(feed)).toHaveLength(0);
+      expect(activeTitle()).toBe('Game 4');
+      expect(feed.getAttribute('data-active-index')).toBe('3');
+      expect(view.items()).toHaveLength(13);
+      expect(param()).toBe('game-4');
+      expect(named(events.recent(), 'ad').map((e) => [e.data, e.game])).toEqual([
+        [{ kind: 'interstitial', act: 'shown', provider: 'placeholder' }, 'game-3'],
+        [{ kind: 'interstitial', act: 'skipped', provider: 'placeholder' }, 'game-3'],
+      ]);
+      // Positions count games, never the break: Game 4 is the fourth card.
+      expect(named(events.recent(), 'impression').map((e) => [e.game, e.data.position])).toEqual([
+        ['game-1', 0],
+        ['game-2', 1],
+        ['game-3', 2],
+        ['game-4', 3],
+      ]);
+      expect(ads.policy.state()).toMatchObject({ completed: 3, sinceBreak: 0 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a swipe on once the break can be skipped moves on as the skip does, and the break goes', async () => {
+    // `performance` too: the feed ignores a settle elsewhere just after Next (FEED_MOVE_GRACE_MS); the countdown outlasts it.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      const events = testTracker();
+      const view = mount('/', { ads: dueAlways(), events });
+      next(finishAt(view, 0));
+      expect(adItems(view.feed)[0]?.getAttribute('data-active')).toBe('true');
+      act(() => void vi.advanceTimersByTime(INTERSTITIAL_SKIP_SECONDS * 1000));
+      view.settleAt(2);
+      await act(async () => void vi.advanceTimersByTime(1)); // the break left is aborted a tick later
+      expect(adItems(view.feed)).toHaveLength(0);
+      expect(view.activeTitle()).toBe('Game 2');
+      expect(view.feed.getAttribute('data-active-index'), 'one item up: the break above is gone').toBe('1');
+      expect(named(events.recent(), 'ad').map((e) => e.data.act)).toEqual(['shown', 'skipped']);
+      expect(named(events.recent(), 'impression').at(-1)?.data).toEqual({ position: 1, warm: true });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never after a card left without play, never mid-run, and Play again takes an armed break away unseen', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const events = testTracker();
+    const view = mount('/', { ads: dueAlways(), events });
+    const { feed, settleAt, key } = view;
+    // Swiped and keyed past, never played: no break anywhere.
+    settleAt(1);
+    settleAt(2);
+    key('ArrowDown');
+    key('ArrowUp');
+    expect(adItems(feed)).toHaveLength(0);
+    act(() => void vi.advanceTimersByTime(FEED_MOVE_GRACE_MS + 1)); // the key moves' glide is over
+    // Played, then swiped away mid-run: no break.
+    const game = gameIn(view.frameAt(2));
+    game.ready();
+    act(() => within(view.activeCard()!).getByRole('button', { name: 'Play' }).click());
+    settleAt(3);
+    expect(adItems(feed)).toHaveLength(0);
+    // A finished run arms one; Play again (no natural break after all) takes it away.
+    const card = finishAt(view, 3);
+    expect(adItems(feed)).toHaveLength(1);
+    act(() => within(card).getByRole('button', { name: 'Play again' }).click());
+    expect(adItems(feed)).toHaveLength(0);
+    expect(named(events.recent(), 'ad')).toHaveLength(0);
+  });
+
+  it('without ads (the default outside the app) nothing is ever armed', () => {
+    const view = mount('/', { ads: null });
+    next(finishAt(view, 0));
+    expect(adItems(view.feed)).toHaveLength(0);
+    expect(view.activeTitle()).toBe('Game 2');
+  });
+
+  it('the helpers count games only, and warm the game after a break', () => {
+    const games = CATALOG.slice(0, 3);
+    const items = withAdBreak(games, { id: 'ad-1', after: 'game-1' });
+    expect(items.map((item) => item.id)).toEqual(['game-1', 'ad-1', 'game-2', 'game-3']);
+    expect(withAdBreak(games, null)).toBe(games);
+    expect(withAdBreak(games, { id: 'ad-1', after: 'gone' }), 'its game left the list').toBe(games);
+    expect(withAdBreak(games, { id: 'ad-0', after: null }).map((item) => item.id)[0]).toBe('ad-0');
+    expect(isAdBreakItem(items[1])).toBe(true);
+    expect([0, 2, 3].map((i) => positionOf(items, i))).toEqual([0, 1, 2]);
+    expect(warmIndexOf(items, 0)).toBe(2);
+    expect(warmIndexOf(items, 1)).toBe(2);
+    expect(warmIndexOf(items, 3)).toBe(-1);
+  });
+
+  it('the design lint’s seeds: a break before the first card, and a card on its result with the Continue offer', () => {
+    const ads = createAds({ provider: createPlaceholderProvider(), policy: createAdPolicy() });
+    const view = mount('/?g=game-1', { ads, seed: { adBreak: true } });
+    expect(adItems(view.feed)[0]?.getAttribute('data-active')).toBe('true');
+    expect(view.live()).toBe(AD_ANNOUNCEMENT);
+    view.unmount();
+    const over = mount('/?g=game-1', { ads, seed: { over: true } });
+    const card = over.activeCard()!;
+    expect(card.getAttribute('data-phase')).toBe('over');
+    expect(within(card).getByTestId('continue-offer').textContent).toBe(WATCH_TO_CONTINUE);
+    expect(card.querySelector('iframe'), 'a picture: no frame loads').toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AD_ACTS, AD_KINDS } from './ads';
 import { REPORT_REASONS, SETTING_KEYS } from './moderation';
 import { ARRIVAL_SOURCES, EVENT_ID_LENGTH, EVENT_MAX_BYTES, EVENT_NAMES, EVENT_VERSION, PLACEHOLDER_EVENT_NAMES, SESSION_ID_LENGTH, eventBytes, eventDataIssues, flag, isEventName, validateEvent, type EventDataMap, type EventName, type SapEvent } from './events';
 
@@ -37,6 +38,7 @@ const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
   best: { score: 999_999_999, prev: -999_999_999 },
   report: { reason: 'hateful' },
   settings: { key: 'reduce-motion', value: 'off' },
+  ad: { kind: 'interstitial', act: 'completed', provider: 'placeholder' },
 };
 
 /** The app-level events: they never carry a game (and `feed-order` would not fit the budget with one). */
@@ -194,6 +196,19 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('settings', { key: 'sound', value: true } as never))).toEqual(['data.value: one of on, off']);
     expect(issuesOf(event('settings', { key: 'sound', value: 'off', all: { sound: false } } as never))).toEqual(['data.all: not a field of settings']);
     expect(eventBytes(event('settings')), 'the largest settings').toBeLessThanOrEqual(EVENT_MAX_BYTES - 100);
+  });
+
+  it('ad (step 34): the format, what happened and who served it; declined and granted are rewarded only; far under the budget', () => {
+    for (const kind of AD_KINDS) for (const act of AD_ACTS) {
+      const expected = kind === 'interstitial' && (act === 'declined' || act === 'granted') ? [`data.act: ${act} is a rewarded ad's only`] : [];
+      expect(issuesOf(event('ad', { kind, act, provider: 'placeholder' })), `${kind} ${act}`).toEqual(expected);
+    }
+    expect(issuesOf(event('ad', { kind: 'banner', act: 'shown', provider: 'placeholder' } as never))).toEqual(['data.kind: one of interstitial, rewarded']);
+    expect(issuesOf(event('ad', { kind: 'rewarded', act: 'clicked', provider: 'placeholder' } as never))).toEqual([`data.act: one of ${AD_ACTS.join(', ')}`]);
+    expect(issuesOf(event('ad', { kind: 'rewarded', act: 'shown', provider: 'some-network' } as never)), 'a provider is named in the closed list first').toEqual(['data.provider: one of placeholder']);
+    expect(issuesOf(event('ad', { kind: 'rewarded', act: 'shown', provider: 'placeholder', creative: 'x' } as never)), 'nothing about the ad itself').toEqual(['data.creative: not a field of ad']);
+    expect(issuesOf({ ...event('ad'), game: undefined, template: undefined }), 'app-level is allowed too').toEqual([]);
+    expect(eventBytes(event('ad')), 'the largest ad (258 bytes)').toBeLessThanOrEqual(EVENT_MAX_BYTES - 40);
   });
 
   it('play-exit takes the reason back (step 18: the grid’s Back), and still no unknown reason', () => {

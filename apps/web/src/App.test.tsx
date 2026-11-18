@@ -15,6 +15,9 @@ import { GUEST_KEY } from './identity/guest';
 import { createReportsStore } from './moderation/reports';
 import { reportedNote } from './moderation/ReportSheet';
 import { createSettingsStore } from './settings/prefs';
+import { createAds } from './ads/ads';
+import { createPlaceholderProvider } from './ads/placeholder';
+import { createAdPolicy } from './ads/policy';
 
 const INDEX: CatalogIndex = {
   games: [
@@ -667,5 +670,22 @@ describe('moderation and minors in the app (step 32)', () => {
     render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
     const sheet = await screen.findByRole('dialog', { name: 'Report this game' });
     expect(within(sheet).getByText(/Neon Metronome/)).toBeDefined();
+  });
+
+  it('step 34: hands its ads to the feed (none by default in this build); the lint seeds show a break and a Continue offer', async () => {
+    window.history.replaceState({}, '', '/?g=neon-metronome&ad=seed');
+    const quiet = render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
+    await screen.findByTestId('feed');
+    expect(document.querySelector('li[data-ad]'), 'unit-test builds default to no ads').toBeNull();
+    quiet.unmount();
+    const ads = createAds({ provider: createPlaceholderProvider(), policy: createAdPolicy() });
+    window.history.replaceState({}, '', '/?g=neon-metronome&ad=seed');
+    const seeded = render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} ads={ads} />);
+    const feed = await screen.findByTestId('feed');
+    expect(feed.querySelector('li[data-ad][data-active="true"] [data-testid="house-ad"]')).not.toBeNull();
+    seeded.unmount();
+    window.history.replaceState({}, '', '/?g=neon-metronome&continue=seed');
+    render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} ads={ads} />);
+    expect((await screen.findByTestId('continue-offer')).textContent).toBe('Watch an ad to continue');
   });
 });

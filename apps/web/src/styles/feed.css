@@ -552,8 +552,11 @@
   margin-top: var(--space-2xs);
 }
 
+/* 44px (the primary's hit target): the sticker is tilted a degree, so a pill across its row reads ~7px
+   taller in its bounding box; 44px keeps every one under gate 39b's 52px (step 34 put the result sticker
+   in the design lint's pages). */
 .card__result-actions .btn {
-  min-height: 48px;
+  min-height: 44px;
 }
 
 /* Step 31: how the run did against a friend's challenge, one line under the score; and Challenge a friend

@@ -1,7 +1,8 @@
 import type { Challenge } from '@sap/shared';
+import type { Ads } from '../ads/ads';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { Tracker } from '../events/track';
-import { GameCard } from '../feed/GameCard';
+import { GameCard, type CardStatus } from '../feed/GameCard';
 import { ChevronIcon } from '../feed/icons';
 import type { Perf } from '../perf/perf';
 import type { HistoryStore } from '../profile/history';
@@ -34,6 +35,10 @@ export interface GamePlayerProps {
   challenge?: Challenge;
   /** Where the card keeps its challenges (step 31); the app's store by default. */
   challenges?: ChallengesStore;
+  /** Step 34: the card's phase as it changes (the grid's interstitial follows a run that reached game over). */
+  onStatus?: (status: CardStatus) => void;
+  /** Step 34: the app's ads; the context's by default. */
+  ads?: Ads | null;
 }
 
 export function GamePlayer({
@@ -50,6 +55,8 @@ export function GamePlayer({
   paused,
   challenge,
   challenges,
+  onStatus,
+  ads,
 }: GamePlayerProps) {
   return (
     <section className="grid-player" data-testid={testId} aria-label={entry.title}>
@@ -73,6 +80,8 @@ export function GamePlayer({
         onBack={onBack}
         challenge={challenge}
         challenges={challenges}
+        onStatus={onStatus}
+        ads={ads}
         className="grid-player__card"
       />
     </section>

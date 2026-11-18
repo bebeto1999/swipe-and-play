@@ -28,8 +28,16 @@ import {
  * the hazards. A crash or a fall ends the run; clearing the last level is a finish.
  * Sounds (step 19): `jump` on take-off, `pickup` for coins, `crash` on a crash or a fall; the Player
  * adds the `over` sting.
+ * Rewarded continue (step 34): after a crash or a fall (never after a finish) the run can take an extra
+ * life (`reward('continue')`, the host's `sap:reward` once the player watched a rewarded ad): the runner
+ * is back on its feet where it ended (out of a hole: on the ground past it), score, level and clock
+ * kept, and blinks through crates for `SHIELD_SECONDS` so the same crate does not end it again.
  */
 const RUNNER_X = 0.22;
+/** After a continue, the runner passes through crates this long (it blinks meanwhile). */
+export const SHIELD_SECONDS = 1.5;
+/** How long the "Extra life" toast stays after a continue. */
+const REVIVE_TOAST_SECONDS = 1.2;
 const GROUND_Y = 0.74;
 const JUMP_HEIGHT = 105;
 const RUNNER_W = 28;
@@ -84,6 +92,7 @@ const THEMES: Record<string, Theme> = {
 
 export const runner: Template = {
   id: 'runner',
+  rewards: ['continue'],
   create(ctx: TemplateContext): TemplateInstance {
     const speedParam = clamp(ctx.num('speed') || 6, 1, 20);
     const gravity = clamp(ctx.num('gravity') || 1, 0.3, 3) * 1500;
@@ -122,6 +131,10 @@ export const runner: Template = {
     let ending: 'none' | 'crash' | 'fall' | 'won' = 'none';
     let levelToast = 0;
     let legPhase = 0;
+    /** Step 34: seconds of passing through crates left after a continue, the toast, and how many continues this run took. */
+    let shield = 0;
+    let reviveToast = 0;
+    let continues = 0;
 
     const size = () => ctx.size();
     const baseY = () => size().h * GROUND_Y;
@@ -263,6 +276,9 @@ export const runner: Template = {
       lastEmit = -1;
       ending = 'none';
       levelToast = 0;
+      shield = 0;
+      reviveToast = 0;
+      continues = 0;
       enterLevel(0);
       genX = 0;
       // A clear start: the runner is on screen and the first hazard is nearly two seconds away.
@@ -318,7 +334,8 @@ export const runner: Template = {
       const left = wx - RUNNER_W / 2 + 4;
       const right = wx + RUNNER_W / 2 - 4;
       const top = py - RUNNER_H + 6;
-      for (const o of obstacles) {
+      // Step 34: just after a continue the runner passes through crates (it blinks).
+      if (shield <= 0) for (const o of obstacles) {
         if (o.x + o.w < left || o.x > right) continue;
         if (py > o.base - o.h + 4 && top < o.base) {
           ending = 'crash';
@@ -449,6 +466,9 @@ export const runner: Template = {
       const rx = w * RUNNER_X;
       const squash = grounded ? 1 : 0.92;
       const cy = py - RUNNER_H / 2;
+      // Step 34: the shield after a continue blinks the runner.
+      ctx.g.save();
+      if (shield > 0 && Math.floor(shield * 8) % 2 === 1) ctx.g.globalAlpha = 0.4;
       sprite(ctx, images.runner, rx, cy, 46, 46 * squash, () => {
         const swing = Math.sin(legPhase) * (grounded ? 8 : 2);
         rect(ctx, rx - 10 + swing, py - 12, 7, 12, NIGHT, 2);
@@ -457,6 +477,7 @@ export const runner: Template = {
         disc(ctx, rx + 6, py - RUNNER_H + 12, 3, NIGHT);
         rect(ctx, rx + 2, py - RUNNER_H + 20, 9, 2, NIGHT);
       });
+      ctx.g.restore();
 
       if (ending === 'crash' || ending === 'fall') {
         ctx.g.save();
@@ -468,6 +489,7 @@ export const runner: Template = {
       if (ending === 'won') toast(ctx, 'Finish!', h * 0.38, 34 * u, '#b6f542');
       hud(ctx, { score, note: level.index > 0 ? `level ${level.index + 1}` : '', accent: '#f7c873' });
       if (levelToast > 0) toast(ctx, `Level ${level.index + 1}`, h * 0.3, 28 * u, INK, levelToast);
+      if (reviveToast > 0 && ending === 'none') toast(ctx, 'Extra life', h * 0.38, 30 * u, '#b6f542', reviveToast);
       titleCard(ctx, title, t, preview);
       rect(ctx, 0, h - 4 * u, w * progress(), 4 * u, '#f7c873');
     };
@@ -477,6 +499,8 @@ export const runner: Template = {
       tick(dt, elapsed) {
         t = elapsed;
         levelToast = decay(levelToast, dt);
+        shield = decay(shield, dt);
+        reviveToast = decay(reviveToast, dt);
         if (ending === 'none') {
           buildAhead();
           physics(dt);
@@ -508,7 +532,31 @@ export const runner: Template = {
           nextHazardIn: next ? (next.x - wx) / speed() : -1,
           nextHazardHold: next?.hold ?? false,
           ending,
+          continues,
+          shield,
         };
+      },
+      // Step 34: a crash or a fall can take an extra life; a finish cannot.
+      rewards: () => (ending === 'crash' || ending === 'fall' ? ['continue'] : []),
+      reward(kind) {
+        if (kind !== 'continue' || (ending !== 'crash' && ending !== 'fall')) return false;
+        if (ending === 'fall') {
+          // Out of the hole it fell in: on the ground just past it.
+          const wx = runnerX();
+          const hole = holes.find((g) => g.x1 > wx - RUNNER_W);
+          if (hole) dist += Math.max(0, hole.x1 + RUNNER_W - wx);
+        }
+        py = groundY(runnerX()) ?? baseY();
+        vy = 0;
+        grounded = true;
+        coyote = 0;
+        buffered = 0;
+        holding = false;
+        ending = 'none';
+        shield = SHIELD_SECONDS;
+        reviveToast = REVIVE_TOAST_SECONDS;
+        continues += 1;
+        return true;
       },
     };
   },

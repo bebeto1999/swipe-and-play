@@ -1,6 +1,6 @@
 import type { Game, TemplateManifest } from '@sap/templates';
 import { SoundBank, type SoundBankOptions } from './audio';
-import type { GameMessage, Mode } from './bridge';
+import type { GameMessage, Mode, RewardKind } from './bridge';
 import { attachInput } from './input';
 import type { GameInput, Template, TemplateContext, TemplateInstance } from './template';
 import { TITLE_CARD_SECONDS } from './templates/shared';
@@ -97,6 +97,8 @@ export class Player {
   private firstFramePending = false;
   /** The run opens on the title card: a run the host started, not a preview's silent loop (step 22). */
   private introOn = true;
+  /** What the template can grant for a rewarded ad (step 34), declared in `sap:ready`. */
+  private readonly declaredRewards: RewardKind[];
 
   constructor(options: PlayerOptions) {
     this.canvas = options.canvas;
@@ -163,11 +165,14 @@ export class Player {
       intro: () => this.introOn,
     };
     this.instance = options.template.create(ctx);
+    this.declaredRewards = [...new Set(options.template.rewards ?? [])];
     this.detachInput = attachInput({ element: this.canvas, kinds: manifest.inputs, onInput: (event) => this.onInput(event) });
     // Engine games never need vertical input: the manifest cannot even ask for it. The game JSON's
     // `handleMode` (step 13) is forwarded all the same, so a stand-in for a licensed game can put
-    // the feed into handle mode end to end; it changes nothing in the input layer.
-    this.send({ type: 'sap:ready', needsVerticalInput: game.handleMode === true });
+    // the feed into handle mode end to end; it changes nothing in the input layer. Step 34: a template
+    // that can grant a reward for a rewarded ad says so (`rewards`), so the host may offer it at game over.
+    const rewards = this.declaredRewards.length ? { rewards: [...this.declaredRewards] } : {};
+    this.send({ type: 'sap:ready', needsVerticalInput: game.handleMode === true, ...rewards });
   }
 
   get state(): PlayerState {
@@ -232,6 +237,27 @@ export class Player {
     this.start(this._mode ?? 'play');
   }
 
+  /**
+   * Step 34, the ad hook (`sap:reward`): grants a reward the player watched a rewarded ad for. Only at a
+   * game over in play mode, only one the template declared and its instance takes (`continue`: the run
+   * goes on where it ended, score and clock kept, no title card). The run is playing again and says so
+   * with `sap:event reward {reward}`; its next end is a new `sap:over`. Returns whether it was granted.
+   */
+  reward(kind: RewardKind): boolean {
+    if (this._state !== 'over' || this._mode !== 'play' || !this.declaredRewards.includes(kind)) return false;
+    if (this.instance.reward?.(kind) !== true) return false;
+    this.sounds.resume();
+    this.setState('playing');
+    this.runLoop();
+    this.send({ type: 'sap:event', name: 'reward', data: { reward: kind } });
+    return true;
+  }
+
+  /** The template's own snapshot (`TemplateInstance.inspect`), for tests and the player page's debug hook. */
+  inspect(): Record<string, number | boolean | string> {
+    return this.instance.inspect?.() ?? {};
+  }
+
   destroy(): void {
     this.stopLoop();
     this.detachInput();
@@ -294,7 +320,9 @@ export class Player {
     this.stopLoop();
     this.sounds.play(OVER_SOUND_SLOT, OVER_STING_DELAY);
     this.setState('over');
-    this.send({ type: 'sap:over', score, seconds: Math.round(this.elapsed * 10) / 10 });
+    // Step 34: a template with rewards says which this game over can still take (none after a finish).
+    const rewards = this.declaredRewards.length ? { rewards: (this.instance.rewards?.() ?? this.declaredRewards).filter((kind) => this.declaredRewards.includes(kind)) } : {};
+    this.send({ type: 'sap:over', score, seconds: Math.round(this.elapsed * 10) / 10, ...rewards });
   }
 
   /**

@@ -1,6 +1,9 @@
 import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
-import { challengeOutcome, clipSources, isChallengeTarget, moodLabel, type Challenge, type ChallengeOutcome, type ClipSource } from '@sap/shared';
+import { challengeOutcome, clipSources, isChallengeTarget, moodLabel, type Challenge, type ChallengeOutcome, type ClipSource, type RewardKind } from '@sap/shared';
+import { AdBreak } from '../ads/AdBreak';
+import { trackAd, useAds, type Ads } from '../ads/ads';
+import type { AdResult } from '../ads/provider';
 import { absoluteGameUrl, previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import { createScoreReporter } from '../events/score';
@@ -91,6 +94,14 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * shows its target as a lime sticker ("Beat 1,240", and under the live score during the run); each run
  * that ends says whether it beat, tied or missed it, logs the outcome, and offers "Challenge back".
  *
+ * Rewarded continue (step 34, `ads/`): when the game declared it (`sap:ready.rewards: ['continue']`, the
+ * engine's runner) and the app's ad provider is ready, the result sticker after a game over offers
+ * "Watch an ad to continue", once per run. Only a tap on it shows the ad (over the card); watched to the
+ * end, the reward reaches the game over the bridge (`sap:reward`) and the run goes on where it ended (a
+ * new play session in the ring, no new play in the history). Declined (Play again, Next, a swipe away
+ * with the offer up) or closed early: nothing changes. Every run that reaches game over counts toward the
+ * app's interstitial policy (a continued run once).
+ *
  * Handle mode (step 13): a licensed game that needs vertical input of its own (`handleMode` in the
  * catalog index, or `sap:ready { needsVerticalInput: true }`) keeps the whole play area; the feed
  * locks its scroller while such a game plays, and the slim white handle on the right edge (drag it
@@ -104,6 +115,8 @@ export type CardPhase = 'loading' | 'preview' | 'playing' | 'paused' | 'over' | 
 export interface CardStatus {
   phase: CardPhase;
   handleMode: boolean;
+  /** Step 34: a rewarded ad the player asked for is on the card (no interstitial is armed meanwhile). Absent: no. */
+  rewarding?: true;
 }
 
 /** A card that leaves mid-run keeps its game alive, paused, this long: a swipe back within it resumes. */
@@ -118,6 +131,8 @@ export const HANDLE_LABEL = 'Leave the game';
 export const PAUSED_CUE = 'Paused, swipe back to resume';
 /** The result sticker's tag when the run beat the player's best on this game (step 30). */
 export const NEW_BEST = 'New best';
+/** Step 34: the result sticker's rewarded offer. */
+export const WATCH_TO_CONTINUE = 'Watch an ad to continue';
 
 /** The two page hints that keep a clip from moving. */
 export interface PreviewEnv {
@@ -281,6 +296,10 @@ export interface GameCardProps {
   challenges?: ChallengesStore;
   /** The player's settings (step 32: Sound off mutes the game, a running one included); the app's store by default (tests pass their own). */
   settings?: SettingsStore;
+  /** Step 34: the app's ads (the rewarded offer, the interstitial policy's game count); the context's by default, `null`: none. */
+  ads?: Ads | null;
+  /** Step 34, the design lint's seed (dev and lint builds): the card opens on this result with the Continue offer, no frame loaded. */
+  seedOver?: GameOverResult;
   className?: string;
 }
 
@@ -320,8 +339,10 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
+  // Step 34: the app's ads (none without them: no offer, nothing counted).
+  const ads = useAds(adsProp);
   const history = historyProp ?? appHistory();
   const reactions = reactionsProp ?? appReactions();
   const challenges = challengesProp ?? appChallenges();
@@ -344,10 +365,18 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const soonId = useId();
   const host = useRef<GameHostHandle>(null);
   const clip = useRef<HTMLVideoElement>(null);
-  const [mode, setMode] = useState<Mode>('preview');
-  const [hostState, setHostState] = useState<GameHostState>('loading');
-  const [score, setScore] = useState<number | null>(null);
-  const [result, setResult] = useState<GameOverResult | null>(null);
+  // Step 34: the design lint's seed opens the card on a result, no frame loaded, until the player acts.
+  const [seeded, setSeeded] = useState(seedOver !== undefined);
+  const [mode, setMode] = useState<Mode>(seedOver ? 'play' : 'preview');
+  const [hostState, setHostState] = useState<GameHostState>(seedOver ? 'over' : 'loading');
+  const [score, setScore] = useState<number | null>(seedOver?.score ?? null);
+  const [result, setResult] = useState<GameOverResult | null>(seedOver ?? null);
+  // Step 34: what the game can grant for a rewarded ad (its `sap:ready`), whether this run's offer was
+  // taken, the rewarded break on screen, and whether the run took its continue (counted once).
+  const [rewards, setRewards] = useState<RewardKind[]>(seedOver ? ['continue'] : []);
+  const [continueTried, setContinueTried] = useState(false);
+  const [rewarding, setRewarding] = useState(false);
+  const continued = useRef(false);
   // The run that just ended beat the player's best on this game (step 30): the best it beat, for the result sticker.
   const [beaten, setBeaten] = useState<number | null>(null);
   const [error, setError] = useState<GameHostError | null>(null);
@@ -375,8 +404,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   // a swipe away in its grace). Written to the ring when the run is final; cleared by a resume.
   const pendingExit = useRef<ExitReason | null>(null);
   // The latest props and run state, for the cleanups that outlive a render.
-  const latest = useRef({ perf, events, history, entry, onNext, onFinger, onBack, mode, hostState });
-  latest.current = { perf, events, history, entry, onNext, onFinger, onBack, mode, hostState };
+  const latest = useRef({ perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, ads });
+  latest.current = { perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, ads };
   // Standalone (the grid's player, step 18): Back instead of Next, and an open run closes as `back`.
   const standalone = onBack !== undefined;
   // The run's last reported score (step 16: every exit carries it), and its debounced `score` events.
@@ -402,6 +431,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
 
   /** The card as it was before any run: preview, the Play pill, a fresh host. */
   const reset = () => {
+    setSeeded(false);
     setMode('preview');
     setHostState('loading');
     setScore(null);
@@ -413,6 +443,9 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setExited(false);
     setInGrace(false);
     setHint(false);
+    setContinueTried(false);
+    setRewarding(false);
+    continued.current = false;
     setGeneration((g) => g + 1);
   };
   /**
@@ -458,7 +491,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const playing = phase === 'playing';
   // The chrome is out of the way while the game plays, and while the card waits off screen in its grace.
   const hidden = playing || inGrace;
-  const hostMounted = active || warm || inGrace;
+  const hostMounted = (active || warm || inGrace) && !seeded;
   // A clip (or a still) game keeps its host held until Play: the clip is the preview, the game loop is not running.
   // A card in its grace keeps the mode it ran in (`play`), paused, so the swipe back resumes instead of restarting.
   const hostMode: HostMode = !active ? (inGrace ? mode : 'hold') : kind === 'live' || mode === 'play' ? mode : 'hold';
@@ -591,8 +624,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
 
   // The feed follows the card's phase and handle mode (the deliberate exit, the lock).
   useEffect(() => {
-    onStatus?.({ phase, handleMode });
-  }, [phase, handleMode, onStatus]);
+    onStatus?.(rewarding ? { phase, handleMode, rewarding } : { phase, handleMode });
+  }, [phase, handleMode, rewarding, onStatus]);
 
   // Step 32: the app learns that this card's run is in play (the shell's offline tag steps aside in the same paint), and that it stopped.
   const inPlay = active && playing;
@@ -682,6 +715,11 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   // Play again closes the run it replaces (one paused in place keeps its route; one that ended closed at
   // game over) and opens a new session with the `replay` signal.
   const play = () => {
+    // The design lint's seeded result is a picture: acting on it starts the card over, as a fresh one.
+    if (seeded) {
+      reset();
+      return;
+    }
     const replay = mode === 'play';
     if (pendingExit.current) finish(pendingExit.current, { replayed: true });
     setResult(null);
@@ -689,6 +727,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setChallengeResult(null);
     setScore(0);
     setExited(false);
+    setContinueTried(false);
+    continued.current = false;
     runScore.current = undefined;
     scores.reset();
     perf.playTapped(entry.id);
@@ -724,6 +764,63 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   };
   // Step 31: this run can be a challenge (a whole score, and a game that keeps score).
   const offerChallenge = phase === 'over' && result !== null && canChallenge(entry, result.score, scoredLive.current || history.get(entry.id)?.scored === true);
+
+  // Step 34: the rewarded offer, once per run: the game declared `continue`, this game over can take it
+  // (a finished run cannot), and the app's provider can show an ad now.
+  const offerContinue = phase === 'over' && result !== null && mode === 'play' && !continueTried && !rewarding && ads !== null && rewards.includes('continue') && (result.rewards ?? rewards).includes('continue') && ads.provider.ready();
+  // The offer was up: when it goes without being taken (Play again, Next, a swipe away, the card leaving), that is `declined`, once.
+  const offered = useRef(false);
+  const declineLater = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const decline = () => {
+    if (!offered.current) return;
+    offered.current = false;
+    const { ads: current, events: tracker, entry: game } = latest.current;
+    if (current) trackAd(tracker, current.provider, 'rewarded', 'declined', game);
+  };
+  useEffect(() => {
+    if (offerContinue) offered.current = true;
+    else if (!continueTried) decline();
+    else offered.current = false; // taken: the break logs the rest
+    // `decline` reads refs only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offerContinue]);
+  // The card leaves the DOM with the offer up: declined, a tick later (React's development re-mount cancels it).
+  useEffect(() => {
+    if (declineLater.current !== null) clearTimeout(declineLater.current);
+    declineLater.current = null;
+    return () => {
+      declineLater.current = setTimeout(() => {
+        declineLater.current = null;
+        decline();
+      }, 0);
+    };
+    // Once per card.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  /** The player chose to watch: the rewarded break shows over the card. */
+  const watchForContinue = () => {
+    if (!offerContinue) return;
+    setContinueTried(true);
+    setRewarding(true);
+  };
+  /**
+   * The rewarded break ended on the ad itself. Watched to its end: the reward reaches the game
+   * (`sap:reward`), the run goes on (a new session in the ring, `granted` logged). Closed early: the
+   * result stays, without the offer.
+   */
+  const onRewardResult = (outcome: AdResult) => {
+    setRewarding(false);
+    if (outcome.outcome !== 'completed' || !ads) return;
+    const handle = host.current;
+    if (!handle || handle.state !== 'over') return;
+    perf.playStarted(entry.id);
+    if (!handle.reward('continue')) return;
+    continued.current = true;
+    trackAd(events, ads.provider, 'rewarded', 'granted', entry);
+    setResult(null);
+    setBeaten(null);
+    setChallengeResult(null);
+  };
 
   const classes = ['card', `card--${phase}`];
   if (standalone) classes.push('card--standalone');
@@ -771,9 +868,11 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               if (mode === 'play' && next === 'paused') perf.playPaused(entry.id);
               else if (mode === 'play' && next === 'playing') perf.playResumed(entry.id);
             }}
-            onReady={({ needsVerticalInput }) => {
+            onReady={({ needsVerticalInput, rewards: declared }) => {
               // A game that asks for vertical input runs in handle mode for its whole run; the index may have said so already.
               if (needsVerticalInput) setHandleMode(true);
+              // Step 34: what it can grant for a rewarded ad (the result sticker's Continue offer).
+              setRewards(declared);
             }}
             onScore={(value) => {
               setScore(value);
@@ -789,6 +888,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               if (mode === 'play') {
                 runScore.current = over.score;
                 scores.report(over.score);
+                // Step 34: a completed game for the interstitial policy (a continued run counted once).
+                if (!continued.current) ads?.policy.gameCompleted();
               }
               const outcome = finish('over', { score: over.score });
               setBeaten(outcome?.newBest && outcome.prev !== undefined ? outcome.prev : null);
@@ -881,7 +982,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
         </p>
       ) : null}
 
-      <div className="card__chrome" inert={hidden}>
+      <div className="card__chrome" inert={hidden || rewarding}>
         {goal ? (
           // Step 31: a friend's challenge, a small lime sticker on the panel's shoulder.
           <p className="tag card__target" data-testid="challenge-target">
@@ -955,6 +1056,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                     Next
                   </button>
                 )}
+                {offerContinue ? (
+                  // Step 34: the rewarded offer, the row's width; nothing is shown until the player taps it.
+                  <button type="button" className="btn btn--ghost card__span" data-testid="continue-offer" onClick={watchForContinue}>
+                    {WATCH_TO_CONTINUE}
+                  </button>
+                ) : null}
                 {offerChallenge ? (
                   // Step 31: this score as a challenge (Challenge back when the run answered one); the row's width.
                   <button type="button" className="btn btn--ghost card__span" data-testid="challenge-send" onClick={challengeFriend}>
@@ -977,6 +1084,10 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           Coming soon
         </p>
       </div>
+      {rewarding && ads ? (
+        // Step 34: the rewarded break the player asked for, over the whole card (the chrome inert under it).
+        <AdBreak kind="rewarded" provider={ads.provider} running={active} events={events} game={entry} autoFocus onShown={() => ads.policy.rewardedShown()} onResult={onRewardResult} className="card__ad card__ad--rewarded" testId="ad-rewarded" />
+      ) : null}
     </article>
   );
 });

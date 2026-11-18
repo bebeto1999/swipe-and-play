@@ -117,6 +117,70 @@ describe('Player', () => {
     expect(player.score).toBe(0);
   });
 
+  it('declares its rewards and grants a continue at a game over (step 34, the ad hook)', () => {
+    let ended = false;
+    let granted = 0;
+    const fake: Template = {
+      id: 'runner',
+      rewards: ['continue'],
+      create(ctx) {
+        let n = 0;
+        return {
+          start: () => {
+            n = 0;
+            ended = false;
+          },
+          tick: () => {
+            n += 1;
+            if (n === 3 || n === 4) ended = true;
+            if (ended) ctx.emit.over(n);
+          },
+          rewards: () => (granted === 0 ? ['continue'] : []),
+          reward: (kind) => {
+            if (kind !== 'continue' || !ended || granted > 0) return false;
+            ended = false;
+            granted += 1;
+            return true;
+          },
+          inspect: () => ({ n, granted }),
+        };
+      },
+    };
+    const { player, sent, c } = setup('runner', fake);
+    expect(sent[0]).toEqual({ type: 'sap:ready', needsVerticalInput: false, rewards: ['continue'] });
+    expect(player.reward('continue'), 'not before a game over').toBe(false);
+    player.start('play');
+    c.frames(3);
+    expect(player.state).toBe('over');
+    expect(sent.at(-1)).toEqual({ type: 'sap:over', score: 3, seconds: 0, rewards: ['continue'] });
+    const clockAtOver = player.seconds;
+    expect(player.reward('continue')).toBe(true);
+    expect(player.state).toBe('playing');
+    expect(sent.at(-1)).toEqual({ type: 'sap:event', name: 'reward', data: { reward: 'continue' } });
+    expect(c.pending, 'the loop runs again').toBe(1);
+    expect(player.inspect()).toEqual({ n: 3, granted: 1 });
+    // The run goes on from where it was (score and clock kept, no new first-frame), and its next end is a new over, with nothing left to grant.
+    c.frames(1);
+    expect(player.seconds).toBeGreaterThanOrEqual(clockAtOver);
+    expect(sent.filter((m) => m.type === 'sap:event' && m.name === 'first-frame')).toHaveLength(1);
+    expect(player.state).toBe('over');
+    expect(sent.at(-1)).toMatchObject({ type: 'sap:over', score: 4, rewards: [] });
+    expect(player.reward('continue'), 'the instance refuses a second one').toBe(false);
+    expect(player.state).toBe('over');
+  });
+
+  it('never grants a reward the template did not declare, nor in preview', () => {
+    const { player, sent, c } = setup('tap-timing', { id: 'tap-timing', create: (ctx) => ({ start: () => undefined, tick: () => ctx.emit.over(1), reward: () => true }) });
+    expect(sent[0]).toEqual({ type: 'sap:ready', needsVerticalInput: false });
+    player.start('play');
+    c.frames(1);
+    expect(player.state).toBe('over');
+    expect(sent.find((m) => m.type === 'sap:over'), 'no rewards field at all').toEqual({ type: 'sap:over', score: 1, seconds: 0 });
+    expect(player.reward('continue')).toBe(false);
+    expect(player.state).toBe('over');
+    expect(setup('runner').sent[0], 'the real runner declares its continue').toEqual({ type: 'sap:ready', needsVerticalInput: false, rewards: ['continue'] });
+  });
+
   it('announces the first frame of every run once, with its mode, and lets an observer count frames', () => {
     const frames: number[] = [];
     const fake: Template = { id: 'runner', create: () => ({ start: () => undefined, tick: () => undefined }) };

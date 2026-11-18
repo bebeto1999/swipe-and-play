@@ -9,6 +9,9 @@ import { createPerf, type Perf } from '../perf/perf';
 import { createReactionsStore } from '../social/reactions';
 import { labels, named, testTracker } from '../test/events';
 import { BACK_TO_GRID, GRID_GAME_STATE, GRID_TITLE, Grid, IMPRESSION_RATIO } from './Grid';
+import { createAds, type Ads } from '../ads/ads';
+import { INTERSTITIAL_SKIP_SECONDS, createPlaceholderProvider } from '../ads/placeholder';
+import { AD_POLICY, createAdPolicy } from '../ads/policy';
 
 // The grid arm of the swipe-versus-grid test (step 18) in jsdom. jsdom has no IntersectionObserver:
 // a fake one stands in and reports tiles in view on demand. The open game's frame is spoken for with
@@ -69,9 +72,9 @@ function pipeline() {
   return { perf, events, tick: (ms: number) => void (t += ms) };
 }
 
-function mount(options: { strict?: boolean; plan?: FeedPlan | undefined } = {}) {
+function mount(options: { strict?: boolean; plan?: FeedPlan | undefined; ads?: Ads } = {}) {
   const { perf, events, tick } = pipeline();
-  const grid = <Grid games={CATALOG} order={'plan' in options ? options.plan : PLAN} gamesOrigin={GAMES} perf={perf} events={events} />;
+  const grid = <Grid games={CATALOG} order={'plan' in options ? options.plan : PLAN} gamesOrigin={GAMES} perf={perf} events={events} ads={options.ads} />;
   const utils = render(options.strict ? <StrictMode>{grid}</StrictMode> : grid);
   const tiles = () => screen.getAllByTestId('tile');
   const tile = (position: number) => tiles()[position] as HTMLAnchorElement;
@@ -276,5 +279,62 @@ describe('Grid (step 18): playing a tile', () => {
     act(() => screen.getByRole('button', { name: 'Play' }).click());
     rerender(<Grid games={CATALOG} gamesOrigin={GAMES} perf={perf} events={events} paused />);
     expect(game.posted.at(-1)).toEqual({ type: 'sap:pause' });
+  });
+});
+
+describe('Grid (step 34): the interstitial, the same policy as the feed', () => {
+  /** Opens tile `p`, plays it and lets the game end its run. */
+  function finish(view: ReturnType<typeof mount>, p: number) {
+    act(() => view.tile(p).click());
+    const game = gameIn();
+    game.ready();
+    act(() => within(view.player()!).getByRole('button', { name: 'Play' }).click());
+    game.say({ type: 'sap:over', score: 5, seconds: 4 });
+  }
+  const back = (view: ReturnType<typeof mount>) => act(() => within(view.player()!).getByRole('button', { name: BACK_TO_GRID }).click());
+  const adActs = (events: ReturnType<typeof testTracker>) => named(events.recent(), 'ad').map((e) => `${e.data.act}:${e.game}`);
+
+  it('never on the first games; after the 3rd completed game, Back shows the break in the player’s place; its skip returns to the grid', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const ads = createAds({ provider: createPlaceholderProvider(), policy: createAdPolicy(AD_POLICY) });
+      const view = mount({ ads });
+      for (const p of [0, 1]) {
+        finish(view, p);
+        back(view);
+        expect(screen.queryByTestId('grid-ad'), `after game ${p + 1}`).toBeNull();
+      }
+      finish(view, 2);
+      back(view);
+      const ad = screen.getByTestId('grid-ad');
+      expect(within(ad).getByTestId('house-ad')).toBeDefined();
+      const grid = screen.getByTestId('grid');
+      expect(grid.hasAttribute('inert')).toBe(true);
+      expect(grid.classList.contains('grid--behind')).toBe(true);
+      expect(adActs(view.events)).toEqual([`shown:${ORDERED[2]!.id}`]);
+      act(() => void vi.advanceTimersByTime(INTERSTITIAL_SKIP_SECONDS * 1000));
+      await act(async () => within(ad).getByTestId('ad-skip').click());
+      expect(screen.queryByTestId('grid-ad')).toBeNull();
+      expect(grid.hasAttribute('inert')).toBe(false);
+      expect(adActs(view.events)).toEqual([`shown:${ORDERED[2]!.id}`, `skipped:${ORDERED[2]!.id}`]);
+      expect(ads.policy.state()).toMatchObject({ completed: 3, sinceBreak: 0 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never after a game left without a finished run, even when a break is due', () => {
+    const ads = createAds({ provider: createPlaceholderProvider(), policy: createAdPolicy({ firstAfterGames: 0, everyGames: 0, everyMs: 0 }) });
+    const view = mount({ ads });
+    act(() => view.tile(0).click());
+    back(view);
+    expect(screen.queryByTestId('grid-ad'), 'opened and left').toBeNull();
+    act(() => view.tile(1).click());
+    const game = gameIn();
+    game.ready();
+    act(() => within(view.player()!).getByRole('button', { name: 'Play' }).click());
+    back(view);
+    expect(screen.queryByTestId('grid-ad'), 'left mid-run').toBeNull();
+    expect(named(view.events.recent(), 'ad')).toHaveLength(0);
   });
 });

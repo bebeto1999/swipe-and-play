@@ -127,6 +127,49 @@ describe('runner template', () => {
     expect(crashed.sounds.at(-1)).toBe('crash');
   });
 
+  it('takes a rewarded continue after a crash (step 34): an extra life where it ended, score kept, through the crate, until the next one', () => {
+    expect(runner.rewards).toEqual(['continue']);
+    const h = run(runner, 'play', { overrides: track('flat') });
+    expect(h.instance.rewards?.(), 'nothing to continue mid-run').toEqual([]);
+    h.frames(600);
+    expect(h.over).toBe(true);
+    expect(h.inspect().ending).toBe('crash');
+    expect(h.instance.rewards?.()).toEqual(['continue']);
+    const score = h.score;
+    const t = h.t;
+    expect(h.reward('continue')).toBe(true);
+    expect(h.inspect()).toMatchObject({ ending: 'none', continues: 1, grounded: true });
+    expect(Number(h.inspect().shield)).toBeGreaterThan(0);
+    // It passes through the crate it hit (the shield), keeps its score and clock, and runs on.
+    h.frames(30);
+    expect(h.over).toBe(false);
+    expect(h.score).toBeGreaterThanOrEqual(score);
+    expect(h.t).toBeGreaterThan(t);
+    // Nobody jumps: the next crate ends it again, a second game over.
+    h.frames(1200);
+    expect(h.over).toBe(true);
+    expect(h.overs).toHaveLength(2);
+    expect(h.inspect().continues).toBe(1);
+  });
+
+  it('continues out of a hole onto the ground past it (step 34), and refuses after a finish', () => {
+    const fallen = run(runner, 'play', { overrides: track('gaps') });
+    fallen.frames(900);
+    expect(fallen.over).toBe(true);
+    expect(fallen.reward('continue')).toBe(true);
+    expect(fallen.inspect().ending).toBe('none');
+    fallen.frames(5);
+    expect(fallen.over).toBe(false);
+    expect(fallen.inspect().grounded).toBe(true);
+
+    const won = run(runner, 'play', { overrides: { ...track('hills'), levels: [{ pattern: 'flat', seed: 3, speed: 2 }] } });
+    playWell(won, 20);
+    expect(won.inspect().ending).toBe('won');
+    expect(won.instance.rewards?.()).toEqual([]);
+    expect(won.reward('continue')).toBe(false);
+    expect(won.over).toBe(true);
+  });
+
   it('tiles a ground strip at its own aspect (step 19): a 720x160 library strip repeats every 720 px, not every 160', async () => {
     const strip = { width: 720, height: 160 } as HTMLImageElement;
     const calls: Array<{ name: string; args: unknown[] }> = [];

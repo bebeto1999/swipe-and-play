@@ -24,6 +24,8 @@ export interface Harness {
   until(seconds: number): void;
   input(event: GameInput): void;
   inspect(): Record<string, number | boolean | string>;
+  /** Step 34: grants a rewarded ad's reward at a game over, as the Player does on `sap:reward`; the run goes on when the template takes it. */
+  reward(kind: 'continue'): boolean;
   readonly over: boolean;
   readonly score: number;
 }
@@ -140,6 +142,11 @@ export function harness(template: Template, options: HarnessOptions = {}): Harne
       if (!ended) made.input?.(event);
     },
     inspect: () => made.inspect?.() ?? {},
+    reward(kind) {
+      if (!ended || mode !== 'play' || made.reward?.(kind) !== true) return false;
+      ended = false;
+      return true;
+    },
     get over() {
       return ended;
     },

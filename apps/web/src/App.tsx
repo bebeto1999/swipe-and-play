@@ -2,11 +2,12 @@ import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { APP_NAME, createChallenge, type ReportReason, type Taste as PlayerTaste } from '@sap/shared';
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
+import { AdsContext, appAds, type Ads } from './ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
 import { appEvents, exposeEvents } from './events/app';
 import type { Tracker } from './events/track';
 import { trackAppOpen } from './events/visits';
-import { Feed, initialIndex } from './feed/Feed';
+import { Feed, initialIndex, type FeedSeed } from './feed/Feed';
 import { gamePrefetcher, prefetchEntry } from './feed/prefetch';
 import { applyPlan, planFeed, planWithMode, planWithTaste, type FeedPlan } from './feed/session';
 import { PersonIcon, SaveIcon } from './feed/icons';
@@ -70,6 +71,8 @@ export interface AppProps {
   reports?: ReportsStore;
   /** How the app starts over after Clear everything (step 32): a full page load of `href` by default (tests pass a spy). */
   navigate?: (href: string) => void;
+  /** Step 34: the ads of this app open (provider and frequency policy); the app's own by default (tests pass theirs, `null`: none). */
+  ads?: Ads | null;
 }
 
 /** The screens that open in place of the home: Saved (step 29) and the profile (step 30) from the top bar, Settings (step 32) from the profile. */
@@ -80,6 +83,10 @@ const panelOf = (search: string): Panel | null => (settingsWanted(search) ? 'set
 
 /** Dev and design-lint builds: `/?g=<id>&report=seed` opens the report sheet on that game's card at load (the lint renders the sheet). */
 export const REPORT_SEED_PARAM = 'report';
+/** Step 34, dev and design-lint builds (with `ads=placeholder`): `?ad=seed` opens the feed on a placeholder break before its first card. */
+export const AD_SEED_PARAM = 'ad';
+/** Step 34, the same builds: `?continue=seed` opens the feed's first card in view on its result sticker with the rewarded Continue offer. */
+export const CONTINUE_SEED_PARAM = 'continue';
 /** How long the report's thanks stays up. */
 export const REPORT_NOTE_MS = 4000;
 
@@ -124,8 +131,11 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // Settings pill: the feed's mode, sound, motion, hidden games, Clear everything, a privacy note); the
 // rail's Report on every card opens the report sheet here (`moderation/ReportSheet.tsx`, through
 // `ReportContext`): Report and hide hides the game on this device, queues the report and logs `report`;
-// the offline tag hides while a game is played (`PlayingContext`).
-export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad }: AppProps = {}) {
+// the offline tag hides while a game is played (`PlayingContext`). Step 34 (ads between games, `ads/`):
+// one ad provider (this build: the placeholder house cards) and one frequency policy per app open reach
+// the feed, the grid and every card through `AdsContext`: the interstitial between games, the rewarded
+// Continue on a result sticker; `?ads=off` in dev and lint builds (lint and unit tests default to off).
+export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad, ads: adsProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   const reactions = reactionsProp ?? appReactions();
   const history = historyProp ?? appHistory();
@@ -191,6 +201,10 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // The guest's arm of the swipe-versus-grid test, once per app open (stored per guest; `?variant=` overrides and sticks).
   const [variant] = useState<Variant | null>(() => (devRoute ? null : decideVariant({ search, guestId: getGuestId() })));
   const grid = variant?.arm === 'grid';
+  // Step 34: one provider and one frequency policy per app open, for both arms (none on the tool routes).
+  const [ads] = useState<Ads | null>(() => (adsProp !== undefined ? adsProp : devRoute ? null : appAds(search)));
+  // Step 34: the design lint's seeds (dev and lint builds): a break before the first card, or the first card on its result with the Continue offer.
+  const [feedSeed] = useState<FeedSeed | undefined>(() => (SEED_ALLOWED && !devRoute ? { adBreak: query.get(AD_SEED_PARAM) === 'seed', over: query.get(CONTINUE_SEED_PARAM) === 'seed' } : undefined));
   // The catalog (as published), loaded while the welcome is up so Play lands on a ready first card.
   const [catalog, setCatalog] = useState<CatalogEntry[]>();
   // Play as guest asked for focus on the first card's Play once the feed shows.
@@ -509,7 +523,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   else if (savedOpen) stage = <Saved games={catalog} backLabel={backHome} onBack={leavePanel} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
   else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} onSettings={openSettings} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} />;
   else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
-  else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} />;
+  else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} seed={feedSeed} />;
 
   // The recorder's page has no shell: every pixel in the viewport is the game's.
   if (recordPage && RecordPage) {
@@ -553,7 +567,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       <main className={stageClass} inert={held}>
         <SettingsContext.Provider value={settingsStore}>
           <PlayingContext.Provider value={reportPlaying}>
-            <ReportContext.Provider value={devRoute ? null : openReport}>{stage}</ReportContext.Provider>
+            <AdsContext.Provider value={ads}>
+              <ReportContext.Provider value={devRoute ? null : openReport}>{stage}</ReportContext.Provider>
+            </AdsContext.Provider>
           </PlayingContext.Provider>
         </SettingsContext.Provider>
       </main>

@@ -13,13 +13,16 @@ import { describeIssues } from '@sap/templates';
 // starts it muted, and since step 32 the host's `sap:sound {on}` (the player's Sound setting) mutes or
 // unmutes it at any time, a running game included (`player.setMuted`). With `?debug=1` the page
 // exposes `window.__sapSound`: every sound request (slot, heard or not), the bank's state, whether it
-// is muted, the audio context's state and how many files are decoded.
+// is muted, the audio context's state and how many files are decoded. Step 34: the host's `sap:reward`
+// (a rewarded ad the player watched at a game over) goes to `player.reward`; `?debug=1` also exposes
+// `window.__sapInspect()`, the template's snapshot.
 
 declare global {
   interface Window {
     __sapInputs?: GameInput[];
     __sapTicks?: number;
     __sapSound?: SoundDebug;
+    __sapInspect?: () => Record<string, number | boolean | string>;
   }
 }
 
@@ -96,6 +99,8 @@ async function boot(): Promise<void> {
       : undefined,
   });
   if (debug) window.__sapSound = { log: [], state: () => player.sound.state, muted: () => player.sound.isMuted, context: () => player.sound.contextState, ready: () => player.sound.ready };
+  // Step 34: the template's own snapshot (the runner's `continues` after a rewarded continue), for the e2e.
+  if (debug) window.__sapInspect = () => player.inspect();
   player.onChange((state) => setState(state));
   setState(player.state);
   document.title = `${game.title} · Swipe And Play`;
@@ -116,6 +121,10 @@ async function boot(): Promise<void> {
         break;
       case 'sap:sound':
         player.setMuted(!message.on);
+        break;
+      case 'sap:reward':
+        // Step 34: the player watched a rewarded ad at this game over (the runner's extra life).
+        player.reward(message.reward);
         break;
     }
   });

@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { HostBridge, type GameMessage, type Mode } from '@sap/engine/bridge';
-import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isThirdPartySource, type GameSource } from '@sap/shared';
+import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isThirdPartySource, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { GAMES_ORIGIN } from './origin';
 
 /**
@@ -34,6 +34,10 @@ import { GAMES_ORIGIN } from './origin';
  *   this way; when the card becomes active the mode turns to `preview` and the same frame (no
  *   remount, no reload) starts at once. A game that was running when the mode turns to `hold` is
  *   paused (the card decides whether to keep or replace it).
+ * - The ad hook (step 34): `onReady` passes the rewards the game declared (`sap:ready.rewards`),
+ *   `onOver` the ones that game over can take; the handle's `reward()` sends `sap:reward` after a game
+ *   over in play mode (the player watched a rewarded ad) and the run is `playing` again. No ad ever
+ *   loads in a game frame: the host owns every ad slot.
  */
 export type GameHostState = 'loading' | 'ready' | 'playing' | 'paused' | 'over' | 'error';
 
@@ -49,6 +53,18 @@ export interface GameHostError {
 export interface GameOverResult {
   score: number;
   seconds: number;
+  /**
+   * Step 34: the rewards this game over can take (`sap:over.rewards`, known names only), when the game
+   * said; absent: what it declared at `sap:ready`.
+   */
+  rewards?: RewardKind[];
+}
+
+/** What the game said in `sap:ready`. */
+export interface GameReadyInfo {
+  needsVerticalInput: boolean;
+  /** Step 34: what the game can grant for a rewarded ad (known names only; none when it declared nothing). */
+  rewards: RewardKind[];
 }
 
 /** Imperative controls for the few things that are actions, not state. */
@@ -58,6 +74,11 @@ export interface GameHostHandle {
   restart(): void;
   pause(): void;
   resume(): void;
+  /**
+   * Step 34, the ad hook: grants a reward the player watched a rewarded ad for (`sap:reward`), at a game
+   * over in play mode only. The run goes on: the state is `playing` again. Returns whether it was sent.
+   */
+  reward(kind: RewardKind): boolean;
 }
 
 export interface GameHostProps {
@@ -92,7 +113,7 @@ export interface GameHostProps {
   className?: string;
   ref?: Ref<GameHostHandle>;
   onStateChange?: (state: GameHostState) => void;
-  onReady?: (info: { needsVerticalInput: boolean }) => void;
+  onReady?: (info: GameReadyInfo) => void;
   onScore?: (score: number) => void;
   onOver?: (result: GameOverResult) => void;
   onEvent?: (name: string, data: unknown) => void;
@@ -275,7 +296,7 @@ export function GameHost(props: GameHostProps) {
           readyRef.current = true;
           disarm();
           setState('ready');
-          latest.current.onReady?.({ needsVerticalInput: message.needsVerticalInput ?? false });
+          latest.current.onReady?.({ needsVerticalInput: message.needsVerticalInput ?? false, rewards: rewardKinds(message.rewards) });
           // Step 32: sound off goes out before the first mode, so the run starts silent.
           if (latest.current.muted) sendSound(false);
           startMode(latest.current.mode ?? 'preview');
@@ -285,7 +306,7 @@ export function GameHost(props: GameHostProps) {
           break;
         case 'sap:over':
           setState('over');
-          latest.current.onOver?.({ score: message.score, seconds: message.seconds });
+          latest.current.onOver?.({ score: message.score, seconds: message.seconds, ...(message.rewards ? { rewards: rewardKinds(message.rewards) } : {}) });
           break;
         case 'sap:event':
           if (message.name === 'load-error') {
@@ -370,6 +391,13 @@ export function GameHost(props: GameHostProps) {
       },
       pause: pauseNow,
       resume: resumeNow,
+      reward: (kind: RewardKind) => {
+        if (!readyRef.current || stateRef.current !== 'over' || latest.current.mode !== 'play') return false;
+        send({ type: 'sap:reward', reward: kind });
+        setState('playing');
+        if (latest.current.paused) pauseNow();
+        return true;
+      },
     }),
     [],
   );

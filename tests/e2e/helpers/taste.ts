@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { adsOff } from './ads';
 
 /**
  * The mood-and-session screen (step 20, apps/web/src/taste/): a new player meets it once, right after
@@ -13,6 +14,7 @@ export const TASTE_KEY = 'sap:taste';
 export const SKIPPED_TASTE = JSON.stringify({ moods: [], skipped: true });
 
 export async function skipTaste(page: Page) {
+  await adsOff(page); // step 34: the older specs meet no ads (helpers/ads.ts)
   await page.addInitScript(
     ({ key, value }) => {
       try {

@@ -20,6 +20,7 @@
  * keeps the largest event (`play-exit`) under the size budget with room for longer game ids.
  */
 
+import { AD_ACTS, AD_KINDS, AD_PROVIDERS, REWARDED_ONLY_ACTS, type AdAct, type AdKind, type AdProviderName } from './ads';
 import { CHALLENGE_ACTS, CHALLENGE_TARGET_MAX, challengeOutcome, type ChallengeAct } from './challenge';
 import { REPORT_REASONS, SETTING_KEYS, SETTING_VALUES, type ReportReason, type SettingKey, type SettingValue } from './moderation';
 import { MOODS, TASTE_CODE_MAX, TASTE_MOODS_MAX, TASTE_TIMES, type MoodId, type TasteTime } from './vocabulary';
@@ -54,6 +55,7 @@ export const EVENT_NAMES = [
   'best',
   'report',
   'settings',
+  'ad',
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
@@ -191,6 +193,13 @@ export interface EventDataMap {
   report: { reason: ReportReason };
   /** Step 32: a setting changed on the Settings screen: which one and its new value. App-level: no game. */
   settings: { key: SettingKey; value: SettingValue };
+  /**
+   * Step 34, ads between games (`docs/ads.md`): an ad slot's moment. `kind` the format, `act` what
+   * happened (`declined` and `granted` are a rewarded ad's only), `provider` who served it (the app's own
+   * placeholder cards in this build). Game-level: the game the break followed, or the game the reward
+   * was for. Nothing about the player and nothing about the ad's content.
+   */
+  ad: { kind: AdKind; act: AdAct; provider: AdProviderName };
 }
 
 export type EventData<N extends EventName> = EventDataMap[N];
@@ -273,6 +282,7 @@ const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> 
   best: { score: SCORE, prev: SCORE },
   report: { reason: { kind: 'enum', values: REPORT_REASONS } },
   settings: { key: { kind: 'enum', values: SETTING_KEYS }, value: { kind: 'enum', values: SETTING_VALUES } },
+  ad: { kind: { kind: 'enum', values: AD_KINDS }, act: { kind: 'enum', values: AD_ACTS }, provider: { kind: 'enum', values: AD_PROVIDERS } },
 };
 
 const TOKEN = /^[A-Za-z0-9_-]+$/;
@@ -320,6 +330,8 @@ export function eventDataIssues(name: EventName, data: unknown): string[] {
   // A skipped mood-and-session screen picked nothing.
   if (name === 'taste' && data.skipped === true && ((Array.isArray(data.moods) && data.moods.length > 0) || data.time !== undefined)) issues.push('data.skipped: a skip picks nothing');
   if (name === 'challenge') issues.push(...challengeIssues(data));
+  // Step 34: an interstitial is never declined or granted (only a rewarded ad is offered and rewards).
+  if (name === 'ad' && data.kind === 'interstitial' && (REWARDED_ONLY_ACTS as readonly unknown[]).includes(data.act)) issues.push(`data.act: ${String(data.act)} is a rewarded ad's only`);
   return issues;
 }
 
