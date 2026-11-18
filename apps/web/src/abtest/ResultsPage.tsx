@@ -19,6 +19,8 @@ import { exportResults, mergeResults, parseResults, sessionResults, summarize, t
 export const ARM_LABEL: Record<VariantArm, string> = { swipe: 'Swipe', grid: 'Grid' };
 export const COPIED = 'Copied. Paste it into a message to yourself, or use Download.';
 export const COPY_BY_HAND = 'Select the summary below and copy it, or use Download.';
+/** Step 27: where the numbers of every player live (the owner reads them in the Supabase SQL editor; no admin page yet). */
+export const SERVER_METRICS_NOTE = 'Every player’s numbers, retention included, are on the server: docs/metrics.md in the project says how to read them.';
 
 export interface ResultsPageProps {
   /** The pipeline whose queue is read; the app's by default (tests pass theirs). */
@@ -150,6 +152,9 @@ export function ResultsPage({ events: eventsProp, sink: sinkProp, now = () => ne
       </h2>
       <p className="results__line">
         This phone’s own sessions, read from its event queue. A session is one app open that reached the feed or the grid; times run from the moment it showed to the first Play. Nothing personal is shown or exported.
+      </p>
+      <p className="results__line" data-testid="results-server">
+        {SERVER_METRICS_NOTE}
       </p>
       {failed ? (
         <p className="results__line" role="alert">

@@ -9,7 +9,7 @@ What the build measures on each phone:
 - **Held past 20 s**: the share of plays that lasted 20 seconds or more.
 - **Quick exits under 5 s**: the share of plays left before the game ended, inside 5 seconds.
 
-Retention (do they come back the next day, D1/D7) needs the backend of step 23. The phones already record each visit with its arm, so it can be read later.
+Retention (do they come back the next day, D1/D7) is read on the server since step 27, per arm, for every player of the live site: `docs/metrics.md` ("Comparing swipe and grid"). The table below is each phone's own sessions.
 
 ## 1. Put the build on your Wi-Fi (once, about 10 minutes)
 

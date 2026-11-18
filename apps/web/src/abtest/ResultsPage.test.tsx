@@ -5,7 +5,7 @@ import { createMemoryStore } from '../events/store';
 import type { DevSink } from '../events/sink';
 import type { Tracker } from '../events/track';
 import { testTracker } from '../test/events';
-import { COPIED, COPY_BY_HAND, ResultsPage } from './ResultsPage';
+import { COPIED, COPY_BY_HAND, ResultsPage, SERVER_METRICS_NOTE } from './ResultsPage';
 import { RESULTS_KIND, exportResults, type ResultsExport, type SessionResult } from './results';
 
 // The results page (step 18) over a device's queue: two app opens tracked into one memory store (a
@@ -75,6 +75,9 @@ describe('the results page (step 18)', () => {
     expect(cells(rowOf(table, 'swipe'))).toEqual(['Swipe', '1', '1', '4.0 s', '4.0 s', '1.0', '1', '1 (100%)', '0 (0%)']);
     expect(cells(rowOf(table, 'grid'))).toEqual(['Grid', '1', '1', '12.0 s', '12.0 s', '1.0', '1', '0 (0%)', '1 (100%)']);
     expect(rowOf(table, 'swipe').dataset.sessions).toBe('1');
+    // Step 27: one line points to the server's numbers of every player.
+    expect(screen.getByTestId('results-server').textContent).toBe(SERVER_METRICS_NOTE);
+    expect(SERVER_METRICS_NOTE).toContain('docs/metrics.md');
   });
 
   it('shows both arms even with nothing yet, and counts what the dev sink took once', async () => {

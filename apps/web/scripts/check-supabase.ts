@@ -30,6 +30,12 @@
 // cron tables and the scores stay unreadable) the scoring job's last three finished runs succeeded, the
 // newest within two 5-minute cycles, and every score was written by the new formula (so a run after the
 // change succeeded); a request without a session cannot read it; then feed_next still deals 10 cards.
+//
+// Step 27, metrics: through `public.metrics_status()` (signed-in users only) the player-days rollup is
+// scheduled, its last finished runs (up to three) succeeded, the newest within an hourly cycle, and it
+// has rolled up to within that cycle; a request without a session cannot read the status; a client
+// cannot read metrics.player_days or any metrics view (the schema is not exposed) or run the rollup;
+// delete_my_data reports the player-days it removed.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -172,6 +178,8 @@ async function main(): Promise<void> {
 
   await checkScoring(client, config);
 
+  await checkMetrics(client, config);
+
   await checkFeed(client, supabaseFeedNext({ client: async () => client, session }), guest, () => session.ready());
 
   await checkAccounts(client, config, userId, event.id);
@@ -232,6 +240,71 @@ async function checkScoring(client: SupabaseClient, config: NonNullable<ReturnTy
     pass(`a request without a session cannot read the ranking status (${error.code ?? 'refused'})`);
   } catch (error) {
     fail('ranking status without a session', error instanceof Error ? error.message : String(error));
+  }
+}
+
+/** Step 27: the player-days rollup runs hourly (`12 * * * *`): its newest finished run and how far it rolled must be within one cycle, plus 10 minutes. */
+const ROLLUP_FRESH_MS = 70 * 60_000;
+/** The owner's metrics (supabase/migrations/20261118230000_metrics.sql, docs/metrics.md): no client may read any of them. */
+const METRICS_RELATIONS = ['player_days', 'summary', 'retention', 'time_to_first_play', 'games_per_session', 'engagement'] as const;
+
+/** What `public.metrics_status()` answers. */
+interface MetricsStatus {
+  v: number;
+  now: string;
+  scheduled: boolean;
+  runs: { status: string; start: string; end: string | null }[];
+  rolled_until: string | null;
+}
+
+/**
+ * Step 27: the player-days rollup (the durable daily table the retention numbers need once raw events
+ * expire) is scheduled and its last finished runs succeeded, recently; nobody without a session reads
+ * that; and the table and the views stay the owner's: a client reads none of them and cannot run the job.
+ */
+async function checkMetrics(client: SupabaseClient, config: NonNullable<ReturnType<typeof supabaseConfig>>): Promise<void> {
+  try {
+    const { data, error } = await client.rpc('metrics_status');
+    if (error) throw new Error(`${error.code ?? ''} ${error.message} (is supabase/migrations/20261118230000_metrics.sql applied?)`);
+    const status = data as MetricsStatus | null;
+    if (!status || !Array.isArray(status.runs) || typeof status.now !== 'string') throw new Error(`the status reads ${JSON.stringify(status)}`);
+    if (!status.scheduled) throw new Error('sap-player-days is not scheduled and active');
+    const now = Date.parse(status.now);
+    const runs = status.runs;
+    if (runs.length < 1) throw new Error('no finished run of sap-player-days yet (it runs at 12 minutes past each hour)');
+    if (runs.some((run) => run.status !== 'succeeded')) throw new Error(`the last runs: ${runs.map((run) => run.status).join(', ')}`);
+    const newest = minutesAgo(now, runs[0]?.start);
+    if (!(newest <= ROLLUP_FRESH_MS / 60_000)) throw new Error(`the newest run started ${newest.toFixed(1)} min ago`);
+    const rolled = minutesAgo(now, status.rolled_until);
+    if (!(rolled <= ROLLUP_FRESH_MS / 60_000)) throw new Error(`the player-days are rolled up to ${rolled.toFixed(1)} min ago`);
+    pass(`the player-days rollup's last ${runs.length} run${runs.length === 1 ? '' : 's'} succeeded (newest ${newest.toFixed(1)} min ago); events rolled up to ${rolled.toFixed(1)} min ago`);
+  } catch (error) {
+    fail('the player-days rollup', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const stranger = createSupabaseClient(config, createClient, { storage: memoryStorage() });
+    const { error } = await stranger.rpc('metrics_status');
+    if (!error) throw new Error('the call was allowed');
+    pass(`a request without a session cannot read the rollup's status (${error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('metrics status without a session', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const codes: string[] = [];
+    for (const relation of METRICS_RELATIONS) {
+      const { data, error } = await client.schema('metrics').from(relation).select('*').limit(1);
+      if (!error) throw new Error(`metrics.${relation} was readable (${JSON.stringify(data)})`);
+      codes.push(error.code ?? 'refused');
+    }
+    const exposed = await client.from('player_days').select('*').limit(1);
+    if (!exposed.error) throw new Error('a player_days table is readable in the public schema');
+    const rollup = await client.rpc('rollup_player_days');
+    if (!rollup.error) throw new Error('the rollup ran');
+    pass(`a client cannot read metrics.player_days or any of the ${METRICS_RELATIONS.length - 1} metrics views, or run the rollup (${[...new Set(codes)].join(', ')}; ${exposed.error.code ?? 'refused'}; ${rollup.error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('the metrics out of reach', error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -421,6 +494,8 @@ async function checkAccounts(client: SupabaseClient, config: NonNullable<ReturnT
     if (left.error) throw new Error(left.error.message);
     const row = await profile();
     if (counts?.events !== 1 || left.count !== 0) throw new Error(`deleted ${JSON.stringify(counts)}, ${String(left.count)} events left`);
+    // Step 27: the player-days go too (0 unless the hourly rollup ran during the check).
+    if (typeof counts.days !== 'number') throw new Error(`delete_my_data does not report the player-days (${JSON.stringify(counts)}): is the step 27 migration applied?`);
     if (!row?.deleted_at || row.former_guest_id !== null || row.age_band !== null) throw new Error(`the profile reads ${JSON.stringify(row)}`);
     pass(`delete_my_data() on the check user: its event deleted (${JSON.stringify(counts)}), the profile marked deleted with no guest id and no band`);
   } catch (error) {

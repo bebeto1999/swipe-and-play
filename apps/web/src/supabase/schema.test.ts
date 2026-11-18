@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CATEGORIES, EVENT_NAMES, FEED_SLOTS, GAME_LENGTHS, GAME_SOURCES, MOODS, REPORT_REASONS } from '@sap/shared';
+import { CATEGORIES, EVENT_NAMES, FEED_SLOTS, GAME_LENGTHS, GAME_SOURCES, MOODS, REPORT_REASONS, VARIANT_ARMS } from '@sap/shared';
 import { AGE_BANDS } from '../identity/age';
 import { isPermanentError } from './rows';
 
@@ -52,11 +52,11 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
-    // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status.
-    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()']) {
+    // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's.
+    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()']) {
       expect(sql).toContain(`revoke all on function ${fn} from public, anon;`);
       expect(sql).toContain(`grant execute on function ${fn} to authenticated;`);
     }
@@ -130,6 +130,30 @@ describe('the migrations', () => {
     // THE formula takes the five rates; step 25's three-argument one is dropped.
     expect(sql).toContain('create or replace function private.quality_score(p_play_rate double precision, p_hold_rate double precision, p_replay_rate double precision, p_return_rate double precision, p_quick_exit_rate double precision)');
     expect(sql).toContain('drop function if exists private.quality_score(double precision, double precision, double precision);');
+  });
+
+  it('step 27: the player-days and the metrics views stay the owner’s; the rollup runs before retention may delete; delete_my_data takes the player-days', () => {
+    // The owner's schema: no client grant on it or anything in it (and the Data API does not expose it).
+    expect(sql).toContain('revoke all on schema metrics from anon, authenticated;');
+    expect(sql).toContain('revoke all on table metrics.player_days from public, anon, authenticated;');
+    const views = [...sql.matchAll(/create or replace view (metrics\.[a-z_]+) with \(security_invoker = true\) as/g)].map((m) => m[1]);
+    expect(views).toEqual(['metrics.time_to_first_play', 'metrics.games_per_session', 'metrics.engagement', 'metrics.retention', 'metrics.summary']);
+    for (const view of views) expect(sql, view).toContain(`revoke all on table ${view} from public, anon, authenticated;`);
+    // No view in the exposed schema: a view there would be readable through the API by default grants.
+    expect(sql).not.toMatch(/create (?:or replace )?view public\./);
+    // The arms are the test's.
+    expect(listAfter(/arm is null or arm in \(/)).toEqual([...VARIANT_ARMS]);
+    // The rollup is a private job on its own schedule; the last retention waits for it.
+    expect(sql).toContain("select cron.schedule('sap-player-days', '12 * * * *', 'select private.rollup_player_days()');");
+    const retention = [...sql.matchAll(/create or replace function private\.delete_old_events\([\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(retention).toContain("where s.job = 'player_days'");
+    expect(retention).toContain('and e.received_at <= v_rolled;');
+    // The last delete_my_data keeps every step 24 deletion and adds the player-days.
+    const bodies = [...sql.matchAll(/create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/g)].map((m) => m[0]);
+    const first = bodies[0] ?? '';
+    const last = bodies.at(-1) ?? '';
+    for (const line of first.match(/(?:delete from|update) [^;]*where[^;]*;/g) ?? []) expect(last, line).toContain(line);
+    expect(last).toContain('delete from metrics.player_days where user_id = v_user;');
   });
 
   it('step 25: the feed API reads the mood picks in MOODS order and deals the slots of FEED_SLOTS', () => {
