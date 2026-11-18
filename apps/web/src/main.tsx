@@ -8,6 +8,7 @@ import { appHistory } from './profile/history';
 import { appChallenges } from './social/challenges';
 import { appReactions } from './social/reactions';
 import { appCloud, startCloud } from './supabase/cloud';
+import { appCreations } from './create/creations';
 // Self-hosted faces (latin subsets) so the PWA keeps the theme offline. See design.md.
 import '@fontsource/bowlby-one-sc/latin-400.css';
 import '@fontsource/sofia-sans/latin-400.css';
@@ -46,7 +47,7 @@ if (cloud) {
       // On the way to Google again (another device's account), or signed in with the seams just run.
       if (finished.outcome === 'leaving' || finished.outcome === 'linked' || finished.outcome === 'merged') return;
     } else await accounts.resume();
-    const result = await startCloud(cloud, { reactions: appReactions(), reports: appReports(), history: appHistory(), challenges: appChallenges(), onAccountLost: () => accounts.lost() });
+    const result = await startCloud(cloud, { reactions: appReactions(), reports: appReports(), history: appHistory(), challenges: appChallenges(), creations: appCreations(), onAccountLost: () => accounts.lost() });
     if (import.meta.env.DEV && result.error) console.info(`[sap:cloud] start: ${result.error}`);
   })();
 }

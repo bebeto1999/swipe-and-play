@@ -12,6 +12,8 @@ import type { Prefetcher } from './prefetch';
 import { applyPlan, type FeedPlan } from './session';
 import { labels, named, testTracker } from '../test/events';
 import { createReportsStore } from '../moderation/reports';
+import { CREATION_FIRST_AT, createCreationsStore } from '../create/creations';
+import { memoryKeyValue } from '../test/supabase';
 
 // The feed in jsdom: the scroller has no layout here, so its height is stubbed (`clientHeight`),
 // `Element.scrollTo` (missing in jsdom) is installed as a spy that moves `scrollTop`, and a settled
@@ -1021,5 +1023,37 @@ describe('Feed (step 34): the interstitial between games', () => {
     expect(card.getAttribute('data-phase')).toBe('over');
     expect(within(card).getByTestId('continue-offer').textContent).toBe(WATCH_TO_CONTINUE);
     expect(card.querySelector('iframe'), 'a picture: no frame loads').toBeNull();
+  });
+});
+
+describe('Feed (step 35): the creator’s games published on this device join it', () => {
+  const published = () => {
+    const store = createCreationsStore({ storage: memoryKeyValue(), owner: () => 'guest-1' });
+    const game = { id: 'c-mine00001', template: 'runner', version: '1.1.0', title: 'My Run', creator: 'a guest', source: 'engine', tags: ['silly'], length: 'short', assets: {}, params: {}, texts: {}, levels: [{ pattern: 'flat' }] };
+    store.create(game, 'runner');
+    void store.publish('c-mine00001', game);
+    return store;
+  };
+
+  it('a linked creation (the page opened on ?g=<its id>, as after Publish) is the first card, played over the inline route with its creator', () => {
+    const { activeTitle, items } = mount('/?g=c-mine00001', { creations: published() });
+    expect(items()[0]?.getAttribute('data-game')).toBe('c-mine00001');
+    expect(activeTitle()).toBe('My Run');
+    const card = document.querySelector('[data-testid="game-card"][data-active="true"]') as HTMLElement;
+    expect(within(card).getByText('by a guest')).toBeTruthy();
+    const host = within(card).getByTestId('game-host');
+    expect(host.getAttribute('data-inline')).toBe('true');
+    expect(host.querySelector('iframe')?.getAttribute('src')).toBe(`${GAMES}/play/?game=inline`);
+    expect(card.getAttribute('data-preview')).toBe('live');
+  });
+
+  it('otherwise takes the place after the opening; the catalog keeps its order around it; nothing is prefetched for it', () => {
+    window.history.replaceState({}, '', '/');
+    const { prefetcher, urls } = fakePrefetcher();
+    render(<Feed games={CATALOG} gamesOrigin={GAMES} prefetcher={prefetcher} creations={published()} />);
+    const ids = [...document.querySelectorAll('ol[data-testid="feed"] > li[data-game]')].map((li) => li.getAttribute('data-game'));
+    expect(ids[CREATION_FIRST_AT]).toBe('c-mine00001');
+    expect(ids.filter((id) => id !== 'c-mine00001')).toEqual(CATALOG.map((g) => g.id));
+    expect(urls.some((url) => url.includes('c-mine00001'))).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GameBridge, HostBridge, OPAQUE_ORIGIN, isGameMessage, isHostMessage, type GameMessage, type HostMessage } from './bridge';
+import { GameBridge, HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, OPAQUE_ORIGIN, isGameMessage, isHostMessage, type GameMessage, type HostMessage } from './bridge';
 
 const FEED = 'http://feed.test';
 const GAMES = 'http://games.test';
@@ -195,5 +195,55 @@ describe('GameBridge and HostBridge', () => {
     game.send({ type: 'sap:score', score: 1 });
     expect(target.postMessage).toHaveBeenCalledTimes(1);
     expect(target.postMessage).toHaveBeenCalledWith({ type: 'sap:score', score: 1 }, 'http://staging.test');
+  });
+});
+
+describe('the inline route (step 35): a game handed over the bridge', () => {
+  const game = { id: 'draft-1', template: 'runner' };
+  const deliver = (listen: EventTarget, origin: string, source: unknown, data: unknown = { type: 'sap:game', game }) =>
+    listen.dispatchEvent(new MessageEvent('message', { data, origin, source: source as Window }));
+
+  it('is a host message only with a game object', () => {
+    expect(isHostMessage({ type: 'sap:game', game })).toBe(true);
+    expect(isHostMessage({ type: 'sap:game' })).toBe(false);
+    expect(isHostMessage({ type: 'sap:game', game: '{"id":"x"}' })).toBe(false);
+    expect(isHostMessage({ type: 'sap:game', game: [1] })).toBe(false);
+    expect(isHostMessage({ type: 'sap:game', game: null })).toBe(false);
+    expect(INLINE_GAME).toBe('inline');
+    expect(INLINE_WANTED_EVENT).toBe('game-wanted');
+  });
+
+  it('is accepted from an allowed host origin AND the embedder window only', () => {
+    const parent = { postMessage: vi.fn() };
+    const listen = new EventTarget();
+    const bridge = new GameBridge({ hostOrigins: [FEED], target: parent, listen });
+    const seen: HostMessage[] = [];
+    bridge.on((m) => seen.push(m));
+
+    deliver(listen, FEED, parent);
+    expect(seen).toEqual([{ type: 'sap:game', game }]);
+
+    deliver(listen, 'http://evil.test', parent); // another origin, even from the parent window
+    deliver(listen, FEED, { postMessage: vi.fn() }); // an allowed origin, another window (an opener, a sibling)
+    deliver(listen, FEED, null); // no window at all
+    expect(seen).toHaveLength(1);
+
+    // The other messages keep step 8's rule (an allowed origin, any window).
+    deliver(listen, FEED, null, { type: 'sap:pause' });
+    expect(seen.map((m) => m.type)).toEqual(['sap:game', 'sap:pause']);
+    bridge.close();
+  });
+
+  it('travels from a HostBridge to the frame like any host message', () => {
+    const { feedWindow, gameWindow, iframeWindow } = pair();
+    const host = new HostBridge({ gameOrigin: GAMES, target: iframeWindow, source: gameWindow, listen: feedWindow });
+    // The frame's parent is the window the host's messages come from (feedWindow in this pair).
+    const frame = new GameBridge({ hostOrigins: [FEED], target: feedWindow as unknown as { postMessage: () => void }, listen: gameWindow });
+    const seen: HostMessage[] = [];
+    frame.on((m) => seen.push(m));
+    host.send({ type: 'sap:game', game });
+    expect(seen).toEqual([{ type: 'sap:game', game }]);
+    host.close();
+    frame.close();
   });
 });

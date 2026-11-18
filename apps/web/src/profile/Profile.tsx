@@ -4,7 +4,8 @@ import { loadCatalogIndex, previewUrl, type CatalogEntry } from '../catalog/cata
 import { mediaCrossOrigin } from '../media/media';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
-import { ChevronIcon, SlidersIcon } from '../feed/icons';
+import { CREATE_ENTRY, CREATE_HREF } from '../create/route';
+import { ChevronIcon, PlusIcon, SlidersIcon } from '../feed/icons';
 import { appReports, type ReportsStore } from '../moderation/reports';
 import { useVisibleGames } from '../moderation/useReports';
 import { SETTINGS_ENTRY, SETTINGS_HREF } from '../settings/Settings';
@@ -172,6 +173,8 @@ export interface ProfileProps {
    * the screen in place on a plain click (`preventDefault`), a new tab opens the link.
    */
   onSettings?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /** Step 35: the Create pill (the game editor), beside Settings; absent without it. */
+  onCreate?: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** Step 32: the games reported on this device are left out; the app's store by default. */
   reports?: ReportsStore;
   /** The catalog as published (tests, or what the app loaded); loaded from `/catalog/index.json` without it. */
@@ -230,7 +233,7 @@ export interface ProfileViewProps extends Omit<ProfileProps, 'games'> {
 }
 
 /** The profile over a loaded catalog, and the player over it when a game is open. */
-export function ProfileView({ games: published, backLabel, onBack, onSignIn, onSettings, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now, accounts: accountsProp }: ProfileViewProps) {
+export function ProfileView({ games: published, backLabel, onBack, onSignIn, onSettings, onCreate, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now, accounts: accountsProp }: ProfileViewProps) {
   // Step 24: signed in, the header greets the account by its first name (or not at all) and offers Sign out.
   const accounts = useAccount(accountsProp ?? appAccounts());
   const account = accounts.view();
@@ -362,6 +365,13 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
                   <button type="button" className="btn btn--ghost profile__sign-in" aria-haspopup="dialog" onClick={onSignIn}>
                     Sign in
                   </button>
+                ) : null}
+                {onCreate ? (
+                  // Step 35: the creator's place (the game editor) lives under the profile too: the phone's top bar stays two entries wide.
+                  <a className="btn btn--ghost profile__create" href={CREATE_HREF} data-testid="profile-create" onClick={onCreate}>
+                    <PlusIcon width={20} height={20} />
+                    {CREATE_ENTRY}
+                  </a>
                 ) : null}
                 {onSettings ? (
                   // Step 32: Settings lives under the profile (the top bar stays two entries wide).

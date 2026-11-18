@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES, EVENT_NAMES, FEED_SLOTS, GAME_LENGTHS, GAME_SOURCES, MOODS, REPORT_REASONS, VARIANT_ARMS } from '@sap/shared';
+import { MANIFESTS, templateShape } from '@sap/templates';
 import { AGE_BANDS } from '../identity/age';
+import { SUBMIT_LIMIT_CONSTRAINT } from './gamesSync';
 import { isPermanentError } from './rows';
 
 /**
@@ -52,11 +54,11 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
     // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's.
-    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()']) {
+    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()', 'public.submit_game(jsonb)', 'public.my_games()', 'public.withdraw_game(text)']) {
       expect(sql).toContain(`revoke all on function ${fn} from public, anon;`);
       expect(sql).toContain(`grant execute on function ${fn} to authenticated;`);
     }
@@ -160,5 +162,27 @@ describe('the migrations', () => {
     expect(listAfter(/from unnest\(array\[/)).toEqual([...MOODS]);
     const slots = new Set([...sql.matchAll(/v_slot := '([a-z]+)'/g)].map((m) => m[1]));
     expect(slots).toEqual(new Set(FEED_SLOTS));
+  });
+
+  it('step 35: creator games go in by submit_game only, in review, checked against the templates as @sap/templates sees them; delete_my_data takes them', () => {
+    // The shapes the server checks are the manifests' (templateShape), template by template.
+    const body = /create or replace function private\.template_shape\(p_template text\)[\s\S]*?\n\$\$;/.exec(sql)?.[0] ?? '';
+    const shapes = Object.fromEntries([...body.matchAll(/when '([a-z-]+)' then '(\{.*?\})'::jsonb/g)].map((m) => [m[1], JSON.parse(m[2] ?? '{}') as unknown]));
+    expect(Object.keys(shapes)).toEqual(MANIFESTS.map((m) => m.id));
+    for (const manifest of MANIFESTS) expect(shapes[manifest.id], manifest.id).toEqual(templateShape(manifest));
+    // Stored in review, under the caller, never published by the call; the daily limit refuses for good (23514).
+    const submit = /create or replace function public\.submit_game\(p_game jsonb\)[\s\S]*?\n\$\$;/.exec(sql)?.[0] ?? '';
+    expect(submit).toContain('security definer');
+    expect(submit).toContain("status = 'review'");
+    expect(submit).not.toContain("'published'");
+    expect(submit).toContain(`errcode = 'check_violation', constraint = '${SUBMIT_LIMIT_CONSTRAINT}'`);
+    expect(submit).toMatch(/v_creator := private\.creator_name\(v_user, v_anonymous\)/);
+    expect(sql).toMatch(/when 'submits_per_day' then 10 /);
+    // No client writes games: the grants stay select only.
+    expect(sql).not.toMatch(/grant (?:insert|update|delete)[^;]*on table public\.games/);
+    // The last delete_my_data keeps step 27's and deletes the caller's submitted games.
+    const last = [...sql.matchAll(/create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(last).toContain('delete from metrics.player_days where user_id = v_user;');
+    expect(last).toContain('delete from public.games where submitted_by = v_user;');
   });
 });

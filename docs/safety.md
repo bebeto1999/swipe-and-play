@@ -1,6 +1,6 @@
 # Safety: moderation and minors
 
-Step 32 (`wuu4zho`, "Risk: moderation and minors"). The audience is young and the app has social features, so the defaults are safe ones, chat is absent and reporting is one tap away. Safety and legality stay the platform's job, never the creator's. This page records what is in place now, how it was checked, and what waits for the server or for the owner. Step 33 (`crqual9`) added the server's part: pull on first report, the review, and first impressions from proven games ("The server's part" below). Step 24 (`uk5ydpn`) added accounts, the age question and Delete my data ("Accounts and age" below).
+Step 32 (`wuu4zho`, "Risk: moderation and minors"). The audience is young and the app has social features, so the defaults are safe ones, chat is absent and reporting is one tap away. Safety and legality stay the platform's job, never the creator's. This page records what is in place now, how it was checked, and what waits for the server or for the owner. Step 33 (`crqual9`) added the server's part: pull on first report, the review, and first impressions from proven games ("The server's part" below). Step 24 (`uk5ydpn`) added accounts, the age question and Delete my data ("Accounts and age" below). Step 35 (`engmakr`) added creator games: made in the editor, published on the device at once, reviewed by hand before anyone else sees them ("Creator games" below).
 
 ## Safe defaults, checked
 
@@ -67,6 +67,32 @@ select at, game, action, from_status, to_status, reports, reason, actor from pri
 
 A removed engine game stays in the catalog files until the catalog form drops it (`tools/catalog-form/src/definitions.ts`, then `npm run catalog` and `npm run games:sql`): the mirror keeps its `hidden` status. The notes are free text from players who may be minors: read them in the editor, never copy them elsewhere.
 
+## Creator games (step 35): made on the device, reviewed before anyone else sees them
+
+The editor (`/?create=1`, from the profile's Create pill) lets anyone, guests included, make a game from a template: the library's pictures and sounds, the template's texts, params and level patterns, nothing else (no free-form logic, no uploads yet). What holds by construction, and what waits:
+
+- **The technical floor, by construction.** A creator game is a template plus values: the form is generated from the manifest, so it cannot offer what the template lacks (a vertical input, a clip, a picture from elsewhere); `validateCreatorGame` checks the template's schema plus the creator rules (an engine game, no `preview`, no `handleMode`, every asset a library path of its own slot, at most 64 KB) in the editor, again in the game frame (`resolveInlineGame`) and as far as SQL can on the server (`private.creator_game_issue`). It always loads, runs and obeys the input rule (`docs/input-rule.md`), so it never needs the onboarding gate.
+- **Published on this device at once, for everyone only after review.** Publish puts the game in the creator's own feed and grid (first when it opens on it, else every fifth card after the opening) and sends it to the server with `public.submit_game`, where it waits with status `review`: `feed_next` deals published games only and clients read published games only, so no other player sees it. **Published for everyone stays a manual review for now** (the owner, in the SQL editor, below), because two things it needs are not built: **image screening of uploaded art (step 37)** and **the preview recorder for creator games** (a clip from real play: a creator never supplies one; the catalog's clips are recorded by `npm run catalog:clips`). Until both exist, the review is the safety: the title and the start card's words are free text another player will read.
+- **The name on the card is the server's**: an account's first name from its sign-in (never the email), else "a guest"; a creator never types it.
+- **The abuse guard.** At most 10 submissions a day per player (`submits_per_day`, refused with 23514 `games_daily_limit`, the game stays published on the creator's device and goes again another day); a game belongs to its sender (`games.submitted_by`): no one else can overwrite it or take a catalog game's id; a game removed by the review cannot be sent again; `withdraw_game` takes one back while it is in review. Anonymous players can submit (the board: signed-in users, anonymous included), so the captcha for anonymous sign-ins (an open owner decision, `docs/supabase.md`) is also what keeps submission spam down.
+- **Under 16.** The board's rule (creators under 16 limited to library assets and their own drawings, step 24 stores the age band) holds trivially today: the library is the only source of pictures and sounds. Steps 36 (photos) and 37 (screening) must read `profiles.age_band` (`teen`) before offering anything else.
+- **Delete my data** deletes the caller's submitted games and submission rows too.
+
+**How to review a creator game** (the SQL editor of the project, as the owner):
+
+```sql
+-- 1. The games waiting: every creator game in review, newest first (the review queue lists them too).
+select id, title, creator, template, moods, length, submitted_by, updated_at, definition
+from public.games where submitted_by is not null and status = 'review' order by updated_at desc;
+-- 2. Read the title and the definition's texts; check every asset is a /library/ path (submit_game refuses anything else).
+-- 3a. Fine: published for everyone (logged). Its trial in the exploration slot starts with the next scoring run.
+select private.publish_game('<game id>', 'optional note');
+-- 3b. Not fine: out for good (the reason is logged; the creator cannot send it again).
+select private.remove_game('<game id>', 'why, in a few words');
+```
+
+A game published here reaches other players' feeds once their app can play a game it does not ship: today the app plays the catalog's games and its OWN creations only (a dealt id the app does not know is skipped), so loading a published creator game's `definition` from `games` is part of making publishing for everyone real (with the recorder, after step 37).
+
 ## Accounts and age (step 24)
 
 A guest becomes an account without signing up: the Sign in screen (from the profile, the welcome, or the gentle prompt after a personal best or a saved game, at most once a session) links Google to the guest's own anonymous user, so everything the guest did stays with it (`docs/supabase.md` "Accounts"). Before linking, the player answers one question.
@@ -110,8 +136,8 @@ order by p.deleted_at;
 ## Waits for the server
 
 - An admin screen for the review (accounts exist since step 24; a role check in SQL is still to build): today the review is the SQL above.
-- Image screening of uploaded art: step 37.
-- Creator accounts under 16 limited to library assets and their own drawings: steps 36 and 37 (the board's decision, recorded here so those steps enforce it in the editor and on upload).
+- Image screening of uploaded art: step 37; with the preview recorder for creator games, the condition for publishing creator games for everyone without the manual review ("Creator games" above).
+- Creator accounts under 16 limited to library assets and their own drawings: steps 36 and 37 (the board's decision, recorded here so those steps enforce it in the editor and on upload; step 35's editor offers the library only).
 - Server-side checks of scores before anything is shown to others (leaderboards): after step 23 (`docs/challenges.md`).
 
 ## For the owner to decide later

@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
-import { HostBridge, type GameMessage, type Mode } from '@sap/engine/bridge';
+import { HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, type GameMessage, type Mode } from '@sap/engine/bridge';
 import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isThirdPartySource, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { GAMES_ORIGIN } from './origin';
 
@@ -38,6 +38,12 @@ import { GAMES_ORIGIN } from './origin';
  *   `onOver` the ones that game over can take; the handle's `reward()` sends `sap:reward` after a game
  *   over in play mode (the player watched a rewarded ad) and the run is `playing` again. No ad ever
  *   loads in a game frame: the host owns every ad slot.
+ * - The inline route (step 35): `game` (a game JSON object with no URL: the editor's draft, a creation
+ *   published on this device) frames the engine player as `/play/?game=inline` (`inlinePlayPageUrl`) and
+ *   hands it the game over the bridge (`sap:game`): on the frame's `load`, when the page asks for it
+ *   (`sap:event game-wanted`) and whenever `game` changes (a new object: the live preview), on the SAME
+ *   frame. The page checks it again and answers `sap:ready` with each new game, which sends the mode
+ *   again. Same sandbox, same bridge, same origin checks; `gameUrl` is unused.
  */
 export type GameHostState = 'loading' | 'ready' | 'playing' | 'paused' | 'over' | 'error';
 
@@ -82,12 +88,18 @@ export interface GameHostHandle {
 }
 
 export interface GameHostProps {
-  /** The game JSON's URL; a relative one resolves against the feed page. Unused for a third-party build (`source`, `build`). */
-  gameUrl: string;
+  /** The game JSON's URL; a relative one resolves against the feed page. Unused for a third-party build (`source`, `build`) and for a game handed over as JSON (`game`, step 35), so optional then. */
+  gameUrl?: string;
   /** Where the game comes from (step 21): `engine` by default; `submitted` or `licensed` frames `build` instead of the engine player. */
   source?: GameSource;
   /** A third-party build's page: a root-relative path on the game origin (`/builds/<id>/`), from the catalog entry. */
   build?: string;
+  /**
+   * Step 35, the inline route: the game JSON itself, for a game with no URL (a draft, a creation on this
+   * device). Sent over the bridge (`sap:game`) to the player page opened as `/play/?game=inline`; a new
+   * object is sent again on the same frame (the editor's live preview). Engine games only.
+   */
+  game?: Record<string, unknown>;
   /**
    * Sent on `sap:ready` and whenever it changes: `preview` on the card, `play` after the Play tap.
    * `hold` sends nothing: the frame is loaded and ready for the mode that follows (the warm next card).
@@ -149,6 +161,14 @@ export function playPageUrl(gamesOrigin: string, gameUrl: string, options: { deb
   return url.toString();
 }
 
+/** Step 35: the player page for a game handed over the bridge: `<games origin>/play/?game=inline[&debug=1]`. */
+export function inlinePlayPageUrl(gamesOrigin: string, options: { debug?: boolean } = {}): string {
+  const url = new URL('/play/', gamesOrigin);
+  url.searchParams.set('game', INLINE_GAME);
+  if (options.debug) url.searchParams.set('debug', '1');
+  return url.toString();
+}
+
 /**
  * A third-party build's page as an absolute URL on the game origin, or null when `build` is not a
  * root-relative path (`isBuildPath`) or would resolve to any other origin: the feed never frames a
@@ -173,12 +193,15 @@ export interface HostPage {
   sandbox: string;
   /** The frame has an opaque origin (`'null'`): the bridge accepts it from the frame's own window only. */
   opaque: boolean;
+  /** Step 35: the engine player's inline page, which takes its game over the bridge (`sap:game`). */
+  inline?: boolean;
   problem?: string;
 }
 
-/** The one loading path (step 21): the engine player for engine games, the build's own page for third-party ones. */
-export function hostPage(options: { gamesOrigin: string; gameUrl: string; source?: GameSource; build?: string; debug?: boolean }): HostPage {
+/** The one loading path (step 21): the engine player for engine games, the build's own page for third-party ones; step 35: the inline page for a game with no URL. */
+export function hostPage(options: { gamesOrigin: string; gameUrl: string; source?: GameSource; build?: string; debug?: boolean; inline?: boolean }): HostPage {
   const source = options.source ?? ENGINE_SOURCE;
+  if (!isThirdPartySource(source) && options.inline) return { source, src: inlinePlayPageUrl(options.gamesOrigin, { debug: options.debug }), sandbox: ENGINE_SANDBOX, opaque: false, inline: true };
   if (!isThirdPartySource(source)) return { source, src: playPageUrl(options.gamesOrigin, options.gameUrl, { debug: options.debug }), sandbox: ENGINE_SANDBOX, opaque: false };
   const src = buildPageUrl(options.gamesOrigin, options.build);
   return src
@@ -188,7 +211,7 @@ export function hostPage(options: { gamesOrigin: string; gameUrl: string; source
 
 export function GameHost(props: GameHostProps) {
   const {
-    gameUrl,
+    gameUrl = '',
     source,
     build,
     mode = 'preview',
@@ -223,10 +246,23 @@ export function GameHost(props: GameHostProps) {
     latest.current.onStateChange?.(next);
   };
 
-  const page = useMemo(() => hostPage({ gamesOrigin, gameUrl, source, build, debug }), [gamesOrigin, gameUrl, source, build, debug]);
+  // Step 35: a game handed over as JSON frames the inline page (whatever `gameUrl` says).
+  const inline = props.game !== undefined;
+  const page = useMemo(() => hostPage({ gamesOrigin, gameUrl, source, build, debug, inline }), [gamesOrigin, gameUrl, source, build, debug, inline]);
   const { src, opaque } = page;
+  // The game object the frame was last handed (the inline route).
+  const sentGameRef = useRef<Record<string, unknown> | null>(null);
+  // Whether the frame's own page has spoken (until then its window is still the blank one: nothing goes out).
+  const heardRef = useRef(false);
 
   const send = (message: Parameters<HostBridge['send']>[0]) => bridgeRef.current?.send(message);
+  /** Step 35: hands the frame its game (the inline page asks, the frame loads, the game changes). */
+  const sendGame = () => {
+    const game = latest.current.game;
+    if (!page.inline || !game) return;
+    send({ type: 'sap:game', game });
+    sentGameRef.current = game;
+  };
   const sendSound = (on: boolean) => {
     send({ type: 'sap:sound', on });
     sentSoundRef.current = on;
@@ -261,6 +297,8 @@ export function GameHost(props: GameHostProps) {
     readyRef.current = false;
     sentModeRef.current = null;
     sentSoundRef.current = null;
+    sentGameRef.current = null;
+    heardRef.current = false;
     hiddenPausedRef.current = false;
     setState('loading');
 
@@ -286,11 +324,15 @@ export function GameHost(props: GameHostProps) {
     // at its first cross-origin document (`contentDocument` is null once the game origin is in).
     if (loading === 'eager') arm();
     const onLoad = () => {
-      if (iframe.contentDocument === null) arm();
+      if (iframe.contentDocument !== null) return; // not the game origin's page yet
+      arm();
+      // Step 35: the inline page's scripts have run by its `load`: it listens for its game now.
+      sendGame();
     };
     iframe.addEventListener('load', onLoad);
 
     const onMessage = (message: GameMessage) => {
+      heardRef.current = true;
       switch (message.type) {
         case 'sap:ready':
           readyRef.current = true;
@@ -309,6 +351,8 @@ export function GameHost(props: GameHostProps) {
           latest.current.onOver?.({ score: message.score, seconds: message.seconds, ...(message.rewards ? { rewards: rewardKinds(message.rewards) } : {}) });
           break;
         case 'sap:event':
+          // Step 35: the inline page listens and asks for its game.
+          if (message.name === INLINE_WANTED_EVENT) sendGame();
           if (message.name === 'load-error') {
             disarm();
             setState('error');
@@ -354,6 +398,13 @@ export function GameHost(props: GameHostProps) {
     setState('error');
     latest.current.onError?.({ kind: 'load-error', message: page.problem ?? 'The game cannot be framed', data: { source: page.source, build: latest.current.build } });
   }, [src]);
+
+  // Step 35: a new game object (the editor's live preview) goes to the same frame; the page answers
+  // `sap:ready` with a new player and the mode goes out again.
+  useEffect(() => {
+    if (!page.inline || !props.game || !bridgeRef.current || !heardRef.current || sentGameRef.current === props.game) return;
+    sendGame();
+  }, [props.game]);
 
   // A mode change after the handshake: the player restarts in the new mode (`hold`: it waits).
   // `sentModeRef` is reset when the hold begins so the mode that follows always goes out.
@@ -408,6 +459,7 @@ export function GameHost(props: GameHostProps) {
       data-state={state}
       data-held={mode === 'hold' ? 'true' : undefined}
       data-source={page.source}
+      data-inline={page.inline ? 'true' : undefined}
       data-testid="game-host"
       aria-busy={state === 'loading'}
     >

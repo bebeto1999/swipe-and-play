@@ -17,7 +17,9 @@
 // `ads=placeholder` asks) and `/?g=<first catalog game>&ads=placeholder&continue=seed&order=hand&variant=swipe`
 // (the first card on its result sticker with the rewarded Continue offer), and since step 24 `/?profile=1&seed=<first catalog game>&signin=1&variant=swipe`
 // (the Sign in screen over the profile) and, last, `/?profile=1&seed=<first catalog game>&account=seed&variant=swipe` (the profile
-// signed in to a stand-in account: its line, Sign out, Delete my data). The seed works only in dev builds and the lint's own build, so the app is built here with `--mode lint` into
+// signed in to a stand-in account: its line, Sign out, Delete my data); since step 35, before that last one, the Create screens:
+// `/?create=1&seed=runner&variant=swipe` (your games with a seeded runner draft), `/?create=1&new=1&variant=swipe` (the template
+// pick, three live previews) and `/?create=1&seed=runner&draft=seed-runner&variant=swipe` (the editor on that draft). The seed works only in dev builds and the lint's own build, so the app is built here with `--mode lint` into
 // `apps/web/dist-lint` (git-ignored; production's `dist` is never a lint build). The results
 // page (`/?results=1`) is a tool page and is left out of the render tier; the static tier reads its source.
 // Env: HALLMARK_DIR (default ~/.claude/skills/hallmark), CHROME_PATH (default Playwright's Chromium),
@@ -45,6 +47,10 @@ const REPORT_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&report=seed&orde
 const AD_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&ads=placeholder&ad=seed&order=hand&variant=swipe`;
 const CONTINUE_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&ads=placeholder&continue=seed&order=hand&variant=swipe`;
 // Step 24: the Sign in screen over the profile, and (last: it signs the lint's browser in to a stand-in account) the signed-in profile.
+// Step 35: the Create screens (the game editor, from the profile): your games with one seeded draft, the template pick, the editor on that draft.
+const CREATE_URL = `${URL_}?create=1&seed=runner&variant=swipe`;
+const PICK_URL = `${URL_}?create=1&new=1&variant=swipe`;
+const EDITOR_URL = `${URL_}?create=1&seed=runner&draft=seed-runner&variant=swipe`;
 const SIGN_IN_URL = `${URL_}?profile=1&seed=${encodeURIComponent(FIRST_GAME)}&signin=1&variant=swipe`;
 const ACCOUNT_URL = `${URL_}?profile=1&seed=${encodeURIComponent(FIRST_GAME)}&account=seed&variant=swipe`;
 const OUT_DIR = 'dist-lint';
@@ -113,7 +119,7 @@ async function waitForServer(url, ms) {
 }
 await waitForServer(URL_, 20_000);
 
-const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', ACCOUNT_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', ACCOUNT_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
 const run = spawnSync(process.execPath, args, {
   cwd: ROOT,
   encoding: 'utf8',
@@ -136,7 +142,7 @@ for (const f of report.findings ?? []) {
   console.log(`  ${f.grade} ${f.gate} ${rel(f.file)}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ''}`);
 }
 const s = report.summary ?? {};
-console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL} and ${ACCOUNT_URL}`);
+console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL} and ${ACCOUNT_URL}`);
 if (typeof s.render === 'string' && s.render.startsWith('not run')) fail(`the render tier did not run: ${s.render}`);
 if ((s.fails ?? 0) > 0) fail('fix every FAIL before the step is marked done (design.md)');
 if ((s.reflex ?? 0) > 0) fail('fix or waive every REFLEX (a waiver line in apps/web/src/styles/app.css with a reason)');

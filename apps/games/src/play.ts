@@ -1,6 +1,6 @@
-import { GameBridge, GameLoadError, Player, getTemplate, loadGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
-import { DEV_ORIGINS, loadMediaResolver, mediaConfig } from '@sap/shared';
-import { describeIssues } from '@sap/templates';
+import { GameBridge, GameLoadError, INLINE_GAME, INLINE_WANTED_EVENT, Player, getTemplate, loadGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
+import { DEV_ORIGINS, loadMediaResolver, mediaConfig, type MediaResolver } from '@sap/shared';
+import { describeIssues, type Game, type TemplateManifest } from '@sap/templates';
 
 // The engine player page. Boots one game from `?game=<url>`, speaks the bridge with the host
 // (the feed) and otherwise waits for `sap:mode`. `?mode=play|preview` starts it at once, for
@@ -15,7 +15,13 @@ import { describeIssues } from '@sap/templates';
 // exposes `window.__sapSound`: every sound request (slot, heard or not), the bank's state, whether it
 // is muted, the audio context's state and how many files are decoded. Step 34: the host's `sap:reward`
 // (a rewarded ad the player watched at a game over) goes to `player.reward`; `?debug=1` also exposes
-// `window.__sapInspect()`, the template's snapshot.
+// `window.__sapInspect()`, the template's snapshot. Step 35, the inline route: `?game=inline` (`INLINE_GAME`)
+// has no URL to fetch: the page asks the host for its game (`sap:event game-wanted`) and takes it from
+// `sap:game {game}`, only from an allowed host origin and the parent window (the bridge checks both),
+// checks it again (`resolveInlineGame`: the template's schema, the creator rules, the size cap), resolves
+// its library paths and media against the host's origin, and starts a new player on the same canvas for
+// every new game (the editor's live preview), which says `sap:ready` again. A game the page refuses is a
+// `load-error` like a URL's; the next good one clears it.
 
 declare global {
   interface Window {
@@ -23,6 +29,9 @@ declare global {
     __sapTicks?: number;
     __sapSound?: SoundDebug;
     __sapInspect?: () => Record<string, number | boolean | string>;
+    /** Step 35, `debug=1`: the game the player runs (resolved: absolute asset URLs), and how many games the page has started. */
+    __sapGame?: () => Game | null;
+    __sapGames?: number;
   }
 }
 
@@ -86,29 +95,29 @@ const bridge = new GameBridge({ hostOrigins: [...envOrigins, DEV_ORIGINS.web, lo
 const finger = (event: TouchEvent) => bridge.send({ type: 'sap:event', name: 'finger', data: { down: event.type === 'touchstart' || event.touches.length > 0 } });
 for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) window.addEventListener(type, finger, { passive: true });
 
-async function boot(): Promise<void> {
+/** The game running on the page (one at a time; the inline route replaces it with each new game). */
+let player: Player | null = null;
+/** The host's sound setting as last said (`sap:sound`), kept for the next player of the inline route. */
+let soundOff = muted;
+
+/** A new player for `game` on the page's canvas, the old one gone: it says `sap:ready` at once. */
+function startPlayer(game: Game, manifest: TemplateManifest): Player | null {
   if (!canvas) throw new Error('No canvas on the page');
-  if (!gameUrl) {
-    showError('No game given', 'Open this page as /play/?game=<url of a game JSON>');
-    return;
-  }
-  // Step 28: with a media base the media manifest is read beside the game JSON (its origin's
-  // /catalog/media.json, in parallel) and the game's library pictures and sounds load from the R2 bucket.
-  const [loaded, media] = await Promise.all([loadGame(gameUrl), loadMediaResolver({ config: mediaBase, origin: originOf(gameUrl) })]);
-  const { manifest } = loaded;
-  const game = media.active ? withResolvedMedia(loaded.game, media.resolve) : loaded.game;
   const template = getTemplate(game.template);
   if (!template) {
     showError(`No implementation for template "${game.template}"`, '');
-    return;
+    return null;
   }
-  const player = new Player({
+  player?.destroy();
+  player = null;
+  if (errorBox) errorBox.textContent = '';
+  const next = new Player({
     canvas,
     game,
     manifest,
     template,
     send: (message) => bridge.send(message),
-    muted,
+    muted: soundOff,
     audio: debug ? { onPlay: (slot, played) => window.__sapSound?.log.push({ slot, played }) } : undefined,
     onInput: debug ? (event) => window.__sapInputs?.push(event) : undefined,
     onFrame: debug
@@ -117,42 +126,22 @@ async function boot(): Promise<void> {
         }
       : undefined,
   });
-  if (debug) window.__sapSound = { log: [], state: () => player.sound.state, muted: () => player.sound.isMuted, context: () => player.sound.contextState, ready: () => player.sound.ready };
+  player = next;
+  if (debug) window.__sapSound = { log: window.__sapSound?.log ?? [], state: () => next.sound.state, muted: () => next.sound.isMuted, context: () => next.sound.contextState, ready: () => next.sound.ready };
   // Step 34: the template's own snapshot (the runner's `continues` after a rewarded continue), for the e2e.
-  if (debug) window.__sapInspect = () => player.inspect();
-  player.onChange((state) => setState(state));
-  setState(player.state);
+  if (debug) window.__sapInspect = () => next.inspect();
+  if (debug) {
+    window.__sapGame = () => player?.game ?? null;
+    window.__sapGames = (window.__sapGames ?? 0) + 1;
+  }
+  next.onChange((state) => setState(state));
+  setState(next.state);
   document.title = `${game.title} · Swipe And Play`;
-
-  bridge.on((message) => {
-    switch (message.type) {
-      case 'sap:mode':
-        player.start(message.mode);
-        break;
-      case 'sap:pause':
-        player.pause();
-        break;
-      case 'sap:resume':
-        player.resume();
-        break;
-      case 'sap:restart':
-        player.restart();
-        break;
-      case 'sap:sound':
-        player.setMuted(!message.on);
-        break;
-      case 'sap:reward':
-        // Step 34: the player watched a rewarded ad at this game over (the runner's extra life).
-        player.reward(message.reward);
-        break;
-    }
-  });
-  window.addEventListener('pagehide', () => player.destroy(), { once: true });
-
-  if (autoMode === 'play' || autoMode === 'preview') player.start(autoMode as Mode);
+  return next;
 }
 
-boot().catch((error: unknown) => {
+/** The load failure as the page and the host see it (`sap:event load-error`). */
+function reportFailure(error: unknown): void {
   if (error instanceof GameLoadError) {
     showError(error.message, describeIssues(error.issues));
     bridge.send({ type: 'sap:event', name: 'load-error', data: { url: error.url, issues: error.issues } });
@@ -160,4 +149,95 @@ boot().catch((error: unknown) => {
     showError('The player could not start', error instanceof Error ? error.message : String(error));
     bridge.send({ type: 'sap:event', name: 'load-error', data: { url: gameUrl, issues: [{ path: '', message: String(error) }] } });
   }
+}
+
+// Step 35: one media resolver per host origin (its /catalog/media.json, read once).
+const resolvers = new Map<string, Promise<MediaResolver>>();
+const resolverFor = (origin: string): Promise<MediaResolver> => {
+  let pending = resolvers.get(origin);
+  if (!pending) {
+    pending = loadMediaResolver({ config: mediaBase, origin });
+    resolvers.set(origin, pending);
+  }
+  return pending;
+};
+
+// The inline route's last game (its JSON text): the same game sent twice (the frame's load and the
+// page's own ask) starts one player; `inlineTurn` drops a game overtaken while its media was loading.
+let inlineText: string | null = null;
+let inlineTurn = 0;
+
+async function loadInline(input: Record<string, unknown>): Promise<void> {
+  const text = JSON.stringify(input);
+  if (text === inlineText) return;
+  inlineText = text;
+  const turn = ++inlineTurn;
+  const host = bridge.host ?? location.origin;
+  try {
+    const loaded = resolveInlineGame(input, host);
+    const media = await resolverFor(host);
+    if (turn !== inlineTurn) return;
+    const game = media.active ? withResolvedMedia(loaded.game, media.resolve) : loaded.game;
+    const next = startPlayer(game, loaded.manifest);
+    if (next && (autoMode === 'play' || autoMode === 'preview')) next.start(autoMode as Mode);
+  } catch (error) {
+    if (turn !== inlineTurn) return;
+    player?.destroy();
+    player = null;
+    reportFailure(error);
+  }
+}
+
+bridge.on((message) => {
+  if (message.type === 'sap:game') {
+    // Step 35: only the inline page takes a game over the bridge; a page opened on a URL ignores it.
+    if (gameUrl === INLINE_GAME) void loadInline(message.game);
+    return;
+  }
+  if (message.type === 'sap:sound') soundOff = !message.on;
+  const current = player;
+  if (!current) return;
+  switch (message.type) {
+    case 'sap:mode':
+      current.start(message.mode);
+      break;
+    case 'sap:pause':
+      current.pause();
+      break;
+    case 'sap:resume':
+      current.resume();
+      break;
+    case 'sap:restart':
+      current.restart();
+      break;
+    case 'sap:sound':
+      current.setMuted(!message.on);
+      break;
+    case 'sap:reward':
+      // Step 34: the player watched a rewarded ad at this game over (the runner's extra life).
+      current.reward(message.reward);
+      break;
+  }
 });
+window.addEventListener('pagehide', () => player?.destroy(), { once: true });
+
+async function boot(): Promise<void> {
+  if (!canvas) throw new Error('No canvas on the page');
+  if (!gameUrl) {
+    showError('No game given', 'Open this page as /play/?game=<url of a game JSON>');
+    return;
+  }
+  if (gameUrl === INLINE_GAME) {
+    // Step 35: listening already (the handler above); ask the host for the game.
+    bridge.send({ type: 'sap:event', name: INLINE_WANTED_EVENT });
+    return;
+  }
+  // Step 28: with a media base the media manifest is read beside the game JSON (its origin's
+  // /catalog/media.json, in parallel) and the game's library pictures and sounds load from the R2 bucket.
+  const [loaded, media] = await Promise.all([loadGame(gameUrl), resolverFor(originOf(gameUrl))]);
+  const game = media.active ? withResolvedMedia(loaded.game, media.resolve) : loaded.game;
+  const started = startPlayer(game, loaded.manifest);
+  if (started && (autoMode === 'play' || autoMode === 'preview')) started.start(autoMode as Mode);
+}
+
+boot().catch(reportFailure);

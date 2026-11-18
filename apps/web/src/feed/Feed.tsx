@@ -5,6 +5,8 @@ import { AdCard } from '../ads/AdCard';
 import { useAds, type Ads } from '../ads/ads';
 import { AD_LABEL } from '../ads/placeholder';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import { appCreations, type CreationsStore } from '../create/creations';
+import { useWithCreations } from '../create/useCreations';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { createVisitSignals } from '../events/visits';
@@ -176,6 +178,11 @@ export interface FeedProps {
    * default, `null`: the device's own order (tests pass a fake).
    */
   ranking?: FeedNext | null;
+  /**
+   * Step 35: the creator's games published on this device join the dealt order (`withCreations`: a linked
+   * one first, else every fifth card after the opening). The app's store by default.
+   */
+  creations?: CreationsStore;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -184,15 +191,17 @@ function found(games: CatalogEntry[]): Lookup {
   return games.length ? { status: 'found', games } : { status: 'empty' };
 }
 
-export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports, ads, seed, ranking }: FeedProps) {
+export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports, ads, seed, ranking, creations }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   // Keyed on the list itself (a repeat `found` of the same games keeps the same order object, so
   // the memoised cards and the feed's handlers keep their identity).
   const listed = lookup.status === 'found' ? lookup.games : null;
   // Step 25: the server's ranked deal when there is one for this plan, else the device's own order.
   const arranged = useArrangedGames(listed, order, ranking === undefined ? appFeedNext() : ranking);
+  // Step 35: the device's own published creations join the dealt order (the same list while there are none).
+  const mixed = useWithCreations(arranged?.status === 'ready' ? arranged.games : null, creations ?? appCreations());
   // Step 32: the games hidden on this device leave the dealt order (the same list while none is hidden).
-  const visible = useVisibleGames(arranged?.status === 'ready' ? arranged.games : null, reports ?? appReports());
+  const visible = useVisibleGames(mixed, reports ?? appReports());
 
   useEffect(() => {
     if (games) {

@@ -239,3 +239,10 @@
   pointer-events: auto;
   user-select: text;
 }
+
+/* Step 35: the profile's Create pill (the game editor), beside Sign in and Settings. */
+.profile__create {
+  gap: var(--space-2xs);
+  padding: 0 var(--space-md) 0 var(--space-sm);
+  text-decoration: none;
+}

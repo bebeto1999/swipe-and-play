@@ -4,6 +4,7 @@ import { APP_NAME, createChallenge, type ReportReason, type Taste as PlayerTaste
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { AdsContext, appAds, type Ads } from './ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
+import { BACK_TO_PROFILE_FROM_CREATE, CREATE_PARAM, CREATE_PARAMS, createWanted, publishedNote } from './create/route';
 import { appEvents, exposeEvents } from './events/app';
 import type { Tracker } from './events/track';
 import { trackAppOpen } from './events/visits';
@@ -60,6 +61,8 @@ const LibraryPage = import.meta.env.DEV ? lazy(() => import('./library/LibraryPa
 const RecordPage = import.meta.env.DEV ? lazy(() => import('./record/RecordPage').then((module) => ({ default: module.RecordPage }))) : null;
 // The results page is its own chunk (and stylesheet), loaded only on `/?results=1`.
 const ResultsPage = lazy(() => import('./abtest/ResultsPage').then((module) => ({ default: module.ResultsPage })));
+// Step 35: the Create screens (the game editor) are their own chunk: they carry the templates and zod, which the feed never loads.
+const CreatePage = lazy(() => import('./create/Create').then((module) => ({ default: module.Create })));
 
 export interface AppProps {
   /** The event pipeline; the app's own by default (tests pass theirs). */
@@ -82,11 +85,11 @@ export interface AppProps {
   accounts?: Accounts;
 }
 
-/** The screens that open in place of the home: Saved (step 29) and the profile (step 30) from the top bar, Settings (step 32) from the profile. */
-type Panel = 'saved' | 'profile' | 'settings';
+/** The screens that open in place of the home: Saved (step 29) and the profile (step 30) from the top bar, Settings (step 32) and Create (step 35) from the profile. */
+type Panel = 'saved' | 'profile' | 'settings' | 'create';
 
 /** The screen the URL asks for, if any. */
-const panelOf = (search: string): Panel | null => (settingsWanted(search) ? 'settings' : profileWanted(search) ? 'profile' : savedWanted(search) ? 'saved' : null);
+const panelOf = (search: string): Panel | null => (settingsWanted(search) ? 'settings' : createWanted(search) ? 'create' : profileWanted(search) ? 'profile' : savedWanted(search) ? 'saved' : null);
 
 /** Dev and design-lint builds: `/?g=<id>&report=seed` opens the report sheet on that game's card at load (the lint renders the sheet). */
 export const REPORT_SEED_PARAM = 'report';
@@ -104,6 +107,8 @@ export const SIGN_IN_SEED_PARAM = 'signin';
 export const ACCOUNT_SEED_PARAM = 'account';
 /** The seeded account (never a real user id) and its first name. */
 export const SEED_ACCOUNT = { id: 'seed-account', name: 'Sam' } as const;
+/** Step 35: how long the note after Publish stays up. */
+export const PUBLISH_NOTE_MS = 6000;
 /** Step 25: how long focus waits for the home's first control after onboarding (the ranked feed's first page). */
 export const FOCUS_WAIT_MS = 3000;
 
@@ -183,6 +188,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const openReport = useCallback((entry: CatalogEntry) => setReporting(entry), []);
   // Settings opened from the profile is a history entry this page pushed (its Back then pops it).
   const settingsPushed = useRef(false);
+  // Step 35: Create opened from the profile is a history entry this page pushed too; the note after Publish.
+  const createPushed = useRef(false);
+  const [publishNote, setPublishNote] = useState('');
   const search = window.location.search;
   const query = new URLSearchParams(search);
   const eventsPage = EventsPage !== null && query.get(EVENTS_PARAM) === '1';
@@ -204,6 +212,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const savedOpen = panel === 'saved';
   const profileOpen = panel === 'profile';
   const settingsOpen = panel === 'settings';
+  const createOpen = panel === 'create';
   // Whether the screen is a history entry this page pushed (its Back then pops it).
   const panelPushed = useRef(false);
   // How the visitor arrived, read once from the URL the app opened on (step 29: `?s=share`).
@@ -316,6 +325,13 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Step 35: the note after Publish goes after a moment.
+  useEffect(() => {
+    if (!publishNote) return;
+    const timer = setTimeout(() => setPublishNote(''), PUBLISH_NOTE_MS);
+    return () => clearTimeout(timer);
+  }, [publishNote]);
+
   // The report's thanks goes after a moment.
   useEffect(() => {
     if (!reportNote) return;
@@ -387,6 +403,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       const next = !back && !taste ? panelOf(window.location.search) : null;
       if (!next) panelPushed.current = false;
       if (next !== 'settings') settingsPushed.current = false;
+      if (next !== 'create') createPushed.current = false;
       setWelcome(back);
       setTasteOpen(taste);
       setPanel(next);
@@ -472,6 +489,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     url.searchParams.delete(SAVED_PARAM);
     url.searchParams.delete(PROFILE_PARAM);
     url.searchParams.delete(SETTINGS_PARAM);
+    for (const name of CREATE_PARAMS) url.searchParams.delete(name);
     url.searchParams.set(WELCOME_PARAM, '1');
     window.history.pushState(window.history.state, '', url);
     setTasteOpen(false);
@@ -486,6 +504,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     url.searchParams.delete(PROFILE_PARAM);
     url.searchParams.delete(SETTINGS_PARAM);
     url.searchParams.delete(SAVED_SEED_PARAM);
+    for (const name of CREATE_PARAMS) url.searchParams.delete(name);
     return url;
   };
 
@@ -521,6 +540,43 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     window.history.pushState(window.history.state, '', url);
     settingsPushed.current = true;
     setPanel('settings');
+  };
+
+  // Step 35: the profile's Create pill: the Create screens over the profile, as a history entry (Back returns to it).
+  const openCreate = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    const url = homeUrl();
+    url.searchParams.set(CREATE_PARAM, '1');
+    window.history.pushState(window.history.state, '', url);
+    createPushed.current = true;
+    setPanel('create');
+  };
+
+  // Create's Back: to the profile (our entry pops; a page that opened on `?create=1` swaps it in place).
+  const leaveCreate = () => {
+    if (createPushed.current) {
+      createPushed.current = false;
+      window.history.back();
+      return;
+    }
+    const url = homeUrl();
+    url.searchParams.set(PROFILE_PARAM, '1');
+    window.history.replaceState(window.history.state, '', url);
+    setPanel('profile');
+  };
+
+  // Step 35: Publish puts the game in this device's feed: the home opens on it (`?g=<id>`: the feed and the
+  // grid put a linked creation first) and the note says where it stands.
+  const showPublished = (id: string, title: string) => {
+    const url = homeUrl();
+    url.searchParams.set('g', id);
+    window.history.replaceState(null, '', url);
+    createPushed.current = false;
+    settingsPushed.current = false;
+    panelPushed.current = false;
+    setPanel(null);
+    setPublishNote(publishedNote(title));
   };
 
   // Settings' Back: to the profile (our entry pops; a page that opened on `?settings=1` swaps it in place).
@@ -603,9 +659,15 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   } else if (hostDemo) stage = <HostDemo search={search} />;
   else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} onTaste={answer ? openTaste : undefined} />;
   else if (tasteOpen) stage = <Taste initial={answer} onDone={finishTaste} onChange={warmTaste} events={events} />;
-  else if (settingsOpen) stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} />;
+  else if (createOpen) {
+    stage = (
+      <Suspense fallback={<p className="feed__note">Opening the editor</p>}>
+        <CreatePage backLabel={BACK_TO_PROFILE_FROM_CREATE} onBack={leaveCreate} onPublished={showPublished} debug={debug} paused={held} seedAllowed={SEED_ALLOWED} />
+      </Suspense>
+    );
+  } else if (settingsOpen) stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} />;
   else if (savedOpen) stage = <Saved games={catalog} backLabel={backHome} onBack={leavePanel} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
-  else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} onSettings={openSettings} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
+  else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} onSettings={openSettings} onCreate={openCreate} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
   else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
   else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} seed={feedSeed} />;
 
@@ -662,6 +724,10 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       {/* Step 32: the report's thanks, a white note under the top bar (a polite live region, empty at rest). */}
       <p className="app__toast" aria-live="polite" data-testid="report-note">
         {reportNote ? <span className="card__note">{reportNote}</span> : null}
+      </p>
+      {/* Step 35: the note after Publish, a white note under the top bar. */}
+      <p className="app__toast" aria-live="polite" data-testid="publish-note">
+        {publishNote ? <span className="card__note">{publishNote}</span> : null}
       </p>
       {/* Step 24: the account's line (signed in, merged, signed out, deleted), a white note under the top bar. */}
       <p className="app__toast" aria-live="polite" data-testid="account-note">

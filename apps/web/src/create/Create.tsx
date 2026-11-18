@@ -1,0 +1,352 @@
+import { useEffect, useId, useMemo, useState } from 'react';
+import { CATEGORY_LABELS, INPUT_LABELS, isCategory } from '@sap/shared';
+import { MANIFESTS, getManifest, starterGame, validateCreatorGame, type Game, type Library, type TemplateManifest } from '@sap/templates';
+import type { CatalogEntry } from '../catalog/catalog';
+import { createMemoryStore } from '../events/store';
+import { createTracker } from '../events/track';
+import { ChevronIcon, PlusIcon } from '../feed/icons';
+import { GameHost } from '../game/GameHost';
+import { GamePlayer } from '../grid/GamePlayer';
+import { loadAppMedia } from '../media/media';
+import { ReportContext } from '../moderation/useReports';
+import { createPerf } from '../perf/perf';
+import { createHistoryStore } from '../profile/history';
+import { dayLabel } from '../profile/Profile';
+import { createChallengesStore } from '../social/challenges';
+import { createReactionsStore } from '../social/reactions';
+import { GUEST_CREATOR, appCreations, creatorName, newCreationId, type Creation, type CreationsStore, type SubmissionState } from './creations';
+import { Editor } from './Editor';
+import { loadLibrary } from './library';
+import { CREATE_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView } from './route';
+import { useCreations } from './useCreations';
+import '../styles/create.css';
+
+/**
+ * The Create screens (step 35, `engmakr`), a lazy chunk (it carries `@sap/templates` and zod, which the
+ * feed's bundle never does): reached from the profile's Create pill, in place of the home like Settings.
+ * - Your games (`/?create=1`): the head, the pink New game (the screen's one action) and the creator's
+ *   games on this device, the last edited first, each with where it stands (a draft, in your feed, in
+ *   review...). A row opens the editor.
+ * - Pick a template (`&new=1`): the three templates as paper stickers, each with a LIVE preview (the real
+ *   engine player in GameHost, handed a starter draft over the bridge), what it makes and what players do.
+ * - The editor (`&draft=<id>`, `Editor.tsx`): the form generated from the manifest, the live preview,
+ *   Test on this phone and Publish.
+ * - Test on this phone (`&draft=<id>&test=1`): the draft full-screen in play mode, exactly like a feed card
+ *   (the grid's player: the feed's own GameCard standalone, Play, the result), on throwaway stores so a
+ *   test run never enters the play history, the likes or the events.
+ * Moves between them are history entries (the phone's back works): a screen this module pushed carries
+ * where it came from (`sapCreateFrom`), so its Back pops the entry; on a page opened at that address it
+ * replaces it instead.
+ */
+export const CREATE_TITLE = 'Make a game';
+export const CREATE_LINE = 'Pick a template, swap the pictures and sounds, tune the rules. Your games stay on this device until you publish one.';
+export const NEW_GAME = 'New game';
+export const YOUR_GAMES = 'Your games';
+export const NO_GAMES = 'No games yet. Start one with New game: it plays in a minute.';
+export const PICK_TITLE = 'Pick a template';
+export const PICK_LINE = 'Each one is a game that already works. Make it yours.';
+export const BACK_TO_GAMES = 'Back to your games';
+export const BACK_TO_EDITOR = 'Back to the editor';
+export const MISSING_GAME = 'This game is not on this device any more.';
+
+/** Where a game stands, in a few words (the row's tag). */
+export const STATE_WORDS: Readonly<Record<'draft' | SubmissionState, string>> = {
+  draft: 'Draft',
+  local: 'In your feed',
+  sending: 'Sending for review',
+  waiting: 'Sends when online',
+  review: 'In review',
+  published: 'Published',
+  refused: 'Not accepted',
+};
+
+export const stateOf = (creation: Creation): 'draft' | SubmissionState => (creation.published ? (creation.submission?.state ?? 'local') : 'draft');
+
+/** The row's line: the template and when it was last edited (or, refused, why). */
+export function rowLine(creation: Creation, manifest: TemplateManifest | undefined, now: number): string {
+  if (creation.submission?.state === 'refused' && creation.submission.message) return creation.submission.message;
+  const name = manifest?.name ?? creation.template;
+  return `${name}, edited ${dayLabel(creation.updatedAt, now).toLowerCase()}`;
+}
+
+/** Players' inputs in words ("tap and hold"). */
+const inputsLine = (manifest: TemplateManifest) => {
+  const words = manifest.inputs.map((i) => INPUT_LABELS[i]);
+  return `Players ${words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : (words[0] ?? '')}.`;
+};
+
+interface FromState {
+  sapCreateFrom?: CreateView;
+}
+const sameView = (a: CreateView | undefined, b: CreateView): boolean => !!a && a.kind === b.kind && ('id' in a ? a.id : '') === ('id' in b ? b.id : '');
+
+export interface CreateProps {
+  /** The Your games screen's Back ("Back to your profile"). */
+  backLabel: string;
+  onBack: () => void;
+  /** After Publish: the app opens the home on the game (and says so). */
+  onPublished: (id: string, title: string) => void;
+  store?: CreationsStore;
+  /** The library's manifest (tests pass one); loaded from `/library/library.json` without it. */
+  library?: Library;
+  debug?: boolean;
+  gamesOrigin?: string;
+  /** A sheet is over the app: previews hold still. */
+  paused?: boolean;
+  /** Dev and design-lint builds: `&seed=<template>` keeps a draft `seed-<template>`. */
+  seedAllowed?: boolean;
+  now?: () => number;
+  playSound?: (url: string) => void;
+}
+
+export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound }: CreateProps) {
+  const store = useCreations(storeProp ?? appCreations());
+  const [view, setView] = useState<CreateView>(() => createViewOf(window.location.search));
+  const [library, setLibrary] = useState<Library | null>(libraryProp ?? null);
+
+  // The lint's seed: a draft to list and edit (dev and lint builds only), once.
+  useState(() => {
+    if (!seedAllowed) return null;
+    const template = new URLSearchParams(window.location.search).get(CREATE_SEED_PARAM);
+    const manifest = template ? getManifest(template) : undefined;
+    if (manifest && !store.get(`seed-${manifest.id}`)) store.create(starterGame(manifest, { id: `seed-${manifest.id}`, creator: GUEST_CREATOR }) as unknown as Record<string, unknown>, manifest.category);
+    return null;
+  });
+
+  // The library's looks (and the media manifest, so the pictures come from where the games load them).
+  useEffect(() => {
+    void loadAppMedia();
+    if (libraryProp) return;
+    const controller = new AbortController();
+    loadLibrary(fetch, controller.signal)
+      .then((loaded) => {
+        if (!controller.signal.aborted) setLibrary(loaded);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [libraryProp]);
+
+  // Back and forward between the Create screens.
+  useEffect(() => {
+    const onPop = () => {
+      if (createWanted(window.location.search)) setView(createViewOf(window.location.search));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const go = (next: CreateView, how: 'push' | 'replace') => {
+    const url = createUrl(next, window.location.href);
+    if (how === 'push') window.history.pushState({ ...((window.history.state as object | null) ?? {}), sapCreateFrom: view } satisfies FromState, '', url);
+    else window.history.replaceState(window.history.state, '', url);
+    setView(next);
+  };
+  /** Back to `to`: our own entry pops; a page opened here goes there in place. */
+  const back = (to: CreateView) => {
+    const from = (window.history.state as FromState | null)?.sapCreateFrom;
+    if (sameView(from, to)) window.history.back();
+    else go(to, 'replace');
+  };
+
+  const pick = (manifest: TemplateManifest) => {
+    const draft = starterGame(manifest, { id: newCreationId(), creator: creatorName(), library });
+    const creation = store.create(draft as unknown as Record<string, unknown>, manifest.category);
+    go({ kind: 'edit', id: creation.id }, 'replace');
+  };
+
+  const creation = view.kind === 'edit' || view.kind === 'test' ? store.get(view.id) : undefined;
+  const manifest = creation ? getManifest(creation.template) : undefined;
+
+  return (
+    <div className="create-home" data-testid="create-home" data-view={view.kind}>
+      {view.kind === 'home' ? <CreateHome store={store} backLabel={backLabel} onBack={onBack} onNew={() => go({ kind: 'pick' }, 'push')} onOpen={(id) => go({ kind: 'edit', id }, 'push')} now={now} /> : null}
+      {view.kind === 'pick' ? <TemplatePick library={library} onBack={() => back({ kind: 'home' })} onPick={pick} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
+      {(view.kind === 'edit' || view.kind === 'test') && (!creation || !manifest) ? <Missing onBack={() => back({ kind: 'home' })} /> : null}
+      {view.kind === 'edit' && creation && manifest ? (
+        <Editor
+          key={creation.id}
+          creation={creation}
+          manifest={manifest}
+          library={library}
+          store={store}
+          backLabel={BACK_TO_GAMES}
+          onBack={() => back({ kind: 'home' })}
+          onTest={() => go({ kind: 'test', id: creation.id }, 'push')}
+          onPublished={onPublished}
+          onDeleted={() => back({ kind: 'home' })}
+          debug={debug}
+          gamesOrigin={gamesOrigin}
+          paused={paused}
+          playSound={playSound}
+        />
+      ) : null}
+      {view.kind === 'test' && creation && manifest ? <TestPlay creation={creation} manifest={manifest} onBack={() => back({ kind: 'edit', id: creation.id })} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
+    </div>
+  );
+}
+
+function Bar({ label, onBack }: { label: string; onBack: () => void }) {
+  return (
+    <nav className="grid-player__bar" aria-label="Create">
+      <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
+        <ChevronIcon width={20} height={20} />
+        {label}
+      </button>
+    </nav>
+  );
+}
+
+function Missing({ onBack }: { onBack: () => void }) {
+  return (
+    <div className="create__screen">
+      <Bar label={BACK_TO_GAMES} onBack={onBack} />
+      <section className="grid create">
+        <div className="create__body">
+          <p className="create__empty diecut" role="alert" data-testid="create-missing">
+            {MISSING_GAME}
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function CreateHome({ store, backLabel, onBack, onNew, onOpen, now }: { store: CreationsStore; backLabel: string; onBack: () => void; onNew: () => void; onOpen: (id: string) => void; now: () => number }) {
+  const titleId = useId();
+  const listId = useId();
+  const games = store.list();
+  const today = now();
+  return (
+    <div className="create__screen">
+      <Bar label={backLabel} onBack={onBack} />
+      <section className="grid create" aria-labelledby={titleId} data-testid="create">
+        <div className="create__body">
+          <div className="grid__head">
+            <h2 className="grid__title" id={titleId} tabIndex={-1}>
+              {CREATE_TITLE}
+            </h2>
+            <p className="grid__line">{CREATE_LINE}</p>
+          </div>
+          <button type="button" className="btn btn--primary create__new" data-testid="create-new" onClick={onNew}>
+            <PlusIcon width={20} height={20} />
+            {NEW_GAME}
+          </button>
+          <section className="create__games" aria-labelledby={listId}>
+            <h3 className="create__section-title" id={listId}>
+              {YOUR_GAMES}
+            </h3>
+            {games.length ? (
+              <ol className="create__list" role="list" aria-labelledby={listId}>
+                {games.map((creation) => {
+                  const state = stateOf(creation);
+                  const title = typeof creation.draft.title === 'string' && creation.draft.title.trim() ? creation.draft.title : 'Untitled game';
+                  return (
+                    <li key={creation.id} className="create__item" data-creation={creation.id} data-state={state}>
+                      <a
+                        className="create__row"
+                        href={createUrl({ kind: 'edit', id: creation.id }, window.location.href).toString()}
+                        data-testid="creation-row"
+                        onClick={(event) => {
+                          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                          event.preventDefault();
+                          onOpen(creation.id);
+                        }}
+                      >
+                        <span className="create__row-title">{title}</span>
+                        <span className="create__row-line">{rowLine(creation, getManifest(creation.template), today)}</span>
+                        <span className={state === 'draft' ? 'create__state' : 'tag create__state'} data-testid="creation-state">
+                          {STATE_WORDS[state]}
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="create__empty-line" data-testid="create-empty">
+                {NO_GAMES}
+              </p>
+            )}
+          </section>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function TemplatePick({ library, onBack, onPick, debug, gamesOrigin, paused }: { library: Library | null; onBack: () => void; onPick: (manifest: TemplateManifest) => void; debug?: boolean; gamesOrigin?: string; paused?: boolean }) {
+  const titleId = useId();
+  // One starter per template for its live preview (the library's first looks once it is in).
+  const starters = useMemo(() => new Map(MANIFESTS.map((m) => [m.id, starterGame(m, { id: `preview-${m.id}`, creator: GUEST_CREATOR, library }) as unknown as Record<string, unknown>])), [library]);
+  return (
+    <div className="create__screen">
+      <Bar label={BACK_TO_GAMES} onBack={onBack} />
+      <section className="grid create" aria-labelledby={titleId} data-testid="template-pick">
+        <div className="create__body">
+          <div className="grid__head">
+            <h2 className="grid__title" id={titleId} tabIndex={-1}>
+              {PICK_TITLE}
+            </h2>
+            <p className="grid__line">{PICK_LINE}</p>
+          </div>
+          <ol className="create__templates" role="list">
+            {MANIFESTS.map((manifest, i) => (
+              <li key={manifest.id} className="create__template diecut" data-template={manifest.id} data-index={i}>
+                <div className="create__template-screen">
+                  <GameHost className="create__host" game={starters.get(manifest.id)} mode="preview" paused={paused} loading="lazy" title={`${manifest.name} preview`} debug={debug} gamesOrigin={gamesOrigin} />
+                </div>
+                <div className="create__template-text">
+                  <h3 className="create__template-name">{manifest.name}</h3>
+                  <p className="create__template-line">{manifest.description}</p>
+                  <p className="create__template-meta">
+                    {isCategory(manifest.category) ? `${CATEGORY_LABELS[manifest.category]}. ` : ''}
+                    {inputsLine(manifest)}
+                  </p>
+                  <button type="button" className="btn btn--ghost create__use" data-testid="pick-template" data-template={manifest.id} onClick={() => onPick(manifest)}>
+                    Use {manifest.name}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** The draft full-screen in play mode: the feed's own card standalone, on throwaway stores. */
+function TestPlay({ creation, manifest, onBack, debug, gamesOrigin, paused }: { creation: Creation; manifest: TemplateManifest; onBack: () => void; debug?: boolean; gamesOrigin?: string; paused?: boolean }) {
+  const checked = useMemo(() => validateCreatorGame(manifest, creation.draft), [manifest, creation.draft]);
+  // Nothing a test run does is kept: its own play history, likes, challenges, events and load times.
+  const [kit] = useState(() => ({
+    history: createHistoryStore({ storage: null }),
+    reactions: createReactionsStore({ storage: null }),
+    challenges: createChallengesStore({ storage: null }),
+    events: createTracker({ store: createMemoryStore(), sink: null, flusher: { auto: false } }),
+    perf: createPerf(),
+  }));
+  useEffect(() => () => kit.events.stop(), [kit]);
+  if (!checked.ok) return <Missing onBack={onBack} />;
+  const game: Game = checked.value;
+  const entry: CatalogEntry = {
+    id: creation.id,
+    source: 'engine',
+    template: manifest.id,
+    category: manifest.category,
+    title: game.title,
+    creator: game.creator,
+    tags: [...game.tags],
+    length: game.length,
+    url: '',
+    game: game as unknown as Record<string, unknown>,
+  };
+  return (
+    // No report sheet for a draft (its Report stays the placeholder): it is the creator's own game.
+    <ReportContext.Provider value={null}>
+    <div className="create__test" data-testid="create-test">
+      <GamePlayer entry={entry} backLabel={BACK_TO_EDITOR} onBack={onBack} testId="test-player" perf={kit.perf} events={kit.events} reactions={kit.reactions} history={kit.history} challenges={kit.challenges} debug={debug} gamesOrigin={gamesOrigin} paused={paused} ads={null} />
+    </div>
+    </ReportContext.Provider>
+  );
+}

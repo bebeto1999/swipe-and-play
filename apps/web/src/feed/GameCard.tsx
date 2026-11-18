@@ -857,6 +857,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             gameUrl={absoluteGameUrl(entry)}
             source={entry.source}
             build={entry.build}
+            game={entry.game}
             mode={hostMode}
             paused={hostPaused}
             muted={!sound}

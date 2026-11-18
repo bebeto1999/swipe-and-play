@@ -13,6 +13,8 @@ import { BACK_TO_GRID, GRID_GAME_STATE, GRID_TITLE, Grid, IMPRESSION_RATIO } fro
 import { createAds, type Ads } from '../ads/ads';
 import { INTERSTITIAL_SKIP_SECONDS, createPlaceholderProvider } from '../ads/placeholder';
 import { AD_POLICY, createAdPolicy } from '../ads/policy';
+import { createCreationsStore } from '../create/creations';
+import { memoryKeyValue } from '../test/supabase';
 
 // The grid arm of the swipe-versus-grid test (step 18) in jsdom. jsdom has no IntersectionObserver:
 // a fake one stands in and reports tiles in view on demand. The open game's frame is spoken for with
@@ -368,5 +370,24 @@ describe('Grid (step 25): the ranked order, the same deal as the feed', () => {
     expect(screen.getAllByTestId('tile')).toHaveLength(6);
     show([3, 4, 5]);
     expect(pages, 'done: nothing more to ask').toHaveLength(2);
+  });
+});
+
+describe('Grid (step 35): the creator’s games published on this device join it', () => {
+  it('shows a published creation as a tile with its creator (first when the page opened on it) and plays it over the inline route', () => {
+    const store = createCreationsStore({ storage: memoryKeyValue(), owner: () => 'guest-1' });
+    const game = { id: 'c-mine00002', template: 'flick', version: '1.1.0', title: 'My Puck', creator: 'Sam', source: 'engine', tags: [], length: 'short', assets: {}, params: {}, texts: {}, levels: [{ pattern: 'open' }] };
+    store.create(game, 'physics');
+    void store.publish('c-mine00002', game);
+    window.history.replaceState({}, '', '/?g=c-mine00002');
+    const { perf, events } = pipeline();
+    render(<Grid games={CATALOG} order={PLAN} gamesOrigin={GAMES} perf={perf} events={events} creations={store} />);
+    const first = screen.getAllByTestId('tile')[0] as HTMLAnchorElement;
+    expect(first.textContent).toBe('My Puckby Sam');
+    expect(first.getAttribute('href')).toBe('/?g=c-mine00002');
+    expect(screen.getAllByTestId('tile')).toHaveLength(CATALOG.length + 1);
+    fireEvent.click(first);
+    const host = within(screen.getByTestId('grid-player')).getByTestId('game-host');
+    expect(host.getAttribute('data-inline')).toBe('true');
   });
 });

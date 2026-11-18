@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { fakeSupabase, memoryKeyValue, type FakeResponse } from '../test/supabase';
+import { SUBMIT_GAME_RPC, SUBMIT_REFUSALS, createSupabaseGamesSync, submitRefusal } from './gamesSync';
+import { createCloudSession } from './session';
+
+const game = { id: 'c-abcdef1234', template: 'runner', title: 'Mine' };
+
+function signedIn(answer: (fn: string, args: Record<string, unknown>) => FakeResponse | undefined) {
+  const fake = fakeSupabase({ session: { id: 'user-1', anonymous: true }, tables: { profiles: [{ id: 'user-1', former_guest_id: 'guest-1', kind: 'anon' }] }, rpc: (fn, args) => answer(fn, args) });
+  const session = createCloudSession({ client: async () => fake.client, guestId: () => 'guest-1', storage: memoryKeyValue() });
+  return { fake, sync: createSupabaseGamesSync({ client: async () => fake.client, ready: () => session.ready() }) };
+}
+
+describe('creator games to the server (step 35): submit_game', () => {
+  it('sends the game as p_game and reads the status the server gave (review)', async () => {
+    const { fake, sync } = signedIn(() => ({ data: { id: game.id, status: 'review' }, status: 200 }));
+    expect(await sync.submit(game)).toEqual({ ok: true, state: 'review' });
+    expect(fake.callsTo(SUBMIT_GAME_RPC, 'rpc')[0]?.args).toEqual({ p_game: game });
+  });
+
+  it('turns a refusal for good into plain words, and rejects (to try again later) on anything else', async () => {
+    const limit = signedIn(() => ({ error: { code: '23514', message: 'submit limit: at most 10 games a day per player' }, status: 400 }));
+    expect(await limit.sync.submit(game)).toEqual({ ok: false, message: SUBMIT_REFUSALS.limit });
+    const shape = signedIn(() => ({ error: { code: '22023', message: 'assets.runner is not a library picture of this slot' }, status: 400 }));
+    expect(await shape.sync.submit(game)).toEqual({ ok: false, message: `${SUBMIT_REFUSALS.shape}: assets.runner is not a library picture of this slot.` });
+    const down = signedIn(() => ({ error: { code: '57014', message: 'canceling statement due to statement timeout' }, status: 500 }));
+    await expect(down.sync.submit(game)).rejects.toThrow(/timeout/);
+  });
+
+  it('maps the server’s codes', () => {
+    expect(submitRefusal({ code: '42501', message: 'the game belongs to another player' })).toBe(SUBMIT_REFUSALS.owner);
+    expect(submitRefusal({ code: '42501', message: 'the game was removed by the review' })).toBe(SUBMIT_REFUSALS.removed);
+    expect(submitRefusal({ code: '42501', message: 'JWT expired' })).toBeNull();
+    expect(submitRefusal({ code: 'PGRST301', message: 'JWT expired' })).toBeNull();
+    expect(submitRefusal({ code: '08006', message: 'connection failure' })).toBeNull();
+  });
+
+  it('lists the caller’s games and withdraws one in review', async () => {
+    const { sync } = signedIn((fn, args) => (fn === 'my_games' ? { data: [{ id: game.id, status: 'review', title: 'Mine', updated_at: '2026-11-18T10:00:00Z' }, { id: 'x', status: 'odd' }], status: 200 } : fn === 'withdraw_game' ? { data: args.p_id === game.id, status: 200 } : undefined));
+    expect(await sync.mine()).toEqual([{ id: game.id, status: 'review', title: 'Mine', updatedAt: '2026-11-18T10:00:00Z' }]);
+    expect(await sync.withdraw(game.id)).toBe(true);
+    expect(await sync.withdraw('other')).toBe(false);
+  });
+});

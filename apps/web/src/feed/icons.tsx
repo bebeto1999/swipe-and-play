@@ -76,3 +76,31 @@ export function ChevronIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** The profile's Create entry and the New game pill (step 35): a plus. */
+export function PlusIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </Icon>
+  );
+}
+
+/** A sound in the editor's library picker (step 35): a speaker with one wave. */
+export function SoundIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 10v4h3l5 4V6L7 10H4Z" />
+      <path d="M16 9a4 4 0 0 1 0 6" />
+    </Icon>
+  );
+}
+
+/** The level list's move controls (step 35): an arrow up (turned for down). */
+export function ArrowIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 19V5m0 0-6 6m6-6 6 6" />
+    </Icon>
+  );
+}

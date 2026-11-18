@@ -3,10 +3,12 @@ import type { EventSink } from '../events/sink';
 import { currentIdentity, getGuestId, type KeyValueStore } from '../identity/guest';
 import type { ReportsStore, ReportsSync } from '../moderation/reports';
 import type { HistoryStore } from '../profile/history';
+import type { CreationsStore } from '../create/creations';
 import type { ChallengesStore } from '../social/challenges';
 import type { ReactionsStore } from '../social/reactions';
 import { createSupabaseChallengesSync, type SupabaseChallengesSync } from './challengesSync';
 import { appSupabase } from './client';
+import { createSupabaseGamesSync, type SupabaseGamesSync } from './gamesSync';
 import { createSupabaseHistorySync, type SupabaseHistorySync } from './historySync';
 import { createSupabaseReactionsSync, type ReconcileResult, type SupabaseReactionsSync } from './reactionsSync';
 import { createSupabaseReportsSync } from './reportsSync';
@@ -37,6 +39,8 @@ export interface Cloud {
   history: SupabaseHistorySync;
   /** Step 24: an account's challenges (a guest's stay on the device). */
   challenges: SupabaseChallengesSync;
+  /** Step 35: creator games sent for review (`submit_game`), any signed-in user. */
+  games: SupabaseGamesSync;
 }
 
 export interface CloudOptions {
@@ -72,6 +76,7 @@ export function createCloud(options: CloudOptions): Cloud {
     reports: createSupabaseReportsSync({ client: options.client, ready, onDrop: (row, error) => onDrop(`report ${row.id}`, error) }),
     history: createSupabaseHistorySync({ client: options.client, ready, account }),
     challenges: createSupabaseChallengesSync({ client: options.client, ready, account }),
+    games: createSupabaseGamesSync({ client: options.client, ready }),
   };
 }
 
@@ -94,6 +99,8 @@ export interface CloudStores {
   history?: HistoryStore;
   /** Step 24: synced for an account only. */
   challenges?: ChallengesStore;
+  /** Step 35: the creator games still waiting to be sent for review (a guest's too). */
+  creations?: Pick<CreationsStore, 'flush'>;
 }
 
 export interface AccountSyncResult {
@@ -103,6 +110,8 @@ export interface AccountSyncResult {
   /** Challenges of the account this device did not have. */
   challenges?: number;
   reportsSent?: boolean;
+  /** Step 35: whether no creator game is left waiting to be sent. */
+  gamesSent?: boolean;
   error?: string;
 }
 
@@ -136,12 +145,14 @@ export async function syncAccount(cloud: Cloud, stores: CloudStores, account: st
           return [...Object.values(server.sent), ...Object.values(server.received)].filter((r) => !before.has(`${r.kind}:${r.id}`)).length;
         })
       : Promise.resolve(undefined),
+    stores.creations ? stores.creations.flush() : Promise.resolve(undefined),
   ]);
-  const [reactions, reports, history, challenges] = steps;
+  const [reactions, reports, history, challenges, games] = steps;
   if (reactions?.status === 'fulfilled' && reactions.value) result.reactions = reactions.value;
   if (reports?.status === 'fulfilled' && typeof reports.value === 'boolean') result.reportsSent = reports.value;
   if (history?.status === 'fulfilled' && typeof history.value === 'number') result.history = history.value;
   if (challenges?.status === 'fulfilled' && typeof challenges.value === 'number') result.challenges = challenges.value;
+  if (games?.status === 'fulfilled' && typeof games.value === 'boolean') result.gamesSent = games.value;
   const failed = steps.find((r): r is PromiseRejectedResult => r.status === 'rejected');
   if (failed) result.error = failure(failed.reason);
   return result;

@@ -7,7 +7,7 @@
  * page; bodies are read to the end so the cache keeps them. `<link rel="prefetch">` was the
  * fallback considered: `fetch` is universal and `priority: 'low'` is ignored where unsupported.
  */
-import { absoluteGameUrl, isThirdParty, type CatalogEntry } from '../catalog/catalog';
+import { absoluteGameUrl, isInline, isThirdParty, type CatalogEntry } from '../catalog/catalog';
 import { mediaUrl } from '../media/media';
 
 export interface PrefetchResult {
@@ -99,10 +99,10 @@ export function createPrefetcher(fetchImpl: FetchLike = (input, init) => fetch(i
  * do not share the feed's HTTP cache partition (a page fetched by the feed is keyed apart from the
  * same page navigated in a frame), so a fetch from here would cost bandwidth and save nothing. The
  * warm next card's held frame is the build's prefetch: it loads the page and waits for its mode.
- * Returns null when nothing is fetched.
+ * Returns null when nothing is fetched (step 35: nor for a game handed over as JSON, which has no URL).
  */
-export function prefetchEntry(prefetcher: Prefetcher, entry: Pick<CatalogEntry, 'url' | 'source'>): Promise<PrefetchResult> | null {
-  if (isThirdParty(entry)) return null;
+export function prefetchEntry(prefetcher: Prefetcher, entry: Pick<CatalogEntry, 'url' | 'source' | 'game'>): Promise<PrefetchResult> | null {
+  if (isThirdParty(entry) || isInline(entry)) return null;
   return prefetcher.prefetch(absoluteGameUrl(entry));
 }
 

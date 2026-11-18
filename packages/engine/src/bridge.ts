@@ -19,6 +19,16 @@ export type { RewardKind };
  * over's own `rewards` when it sent them), only in play mode, only after its `sap:over`, and at most
  * once per run. The game resumes the run itself; a game that cannot grant it any more ignores it.
  * A game never shows or loads ads of its own: the host owns every ad slot.
+ *
+ * `sap:game {game}` (step 35, the editor's inline route): a game that has no URL the game origin could
+ * fetch (a draft in the editor, a creation published on this device) is handed to the engine player
+ * page opened as `/play/?game=inline` (`INLINE_GAME`). The page asks for it with `sap:event game-wanted`
+ * (`INLINE_WANTED_EVENT`) once it listens, and the host sends it then, on the frame's `load` and again
+ * whenever the game changes (the live preview). The player accepts it only from an allowed host origin
+ * AND from its parent window (the frame's embedder: `GameBridge` checks `source`), validates it again
+ * (`resolveInlineGame`: the template's schema, the creator rules, the size cap), resolves its library
+ * paths against the host's origin and starts a new player on the same canvas, which says `sap:ready`
+ * again (the host then sends the mode). The sandbox, the CSP and every other message are unchanged.
  */
 export type HostMessage =
   | { type: 'sap:mode'; mode: Mode }
@@ -26,7 +36,13 @@ export type HostMessage =
   | { type: 'sap:resume' }
   | { type: 'sap:restart' }
   | { type: 'sap:sound'; on: boolean }
-  | { type: 'sap:reward'; reward: RewardKind };
+  | { type: 'sap:reward'; reward: RewardKind }
+  | { type: 'sap:game'; game: Record<string, unknown> };
+
+/** The player page's `game` parameter for a game handed over the bridge (`/play/?game=inline`, step 35). */
+export const INLINE_GAME = 'inline';
+/** The `sap:event` an inline player page sends when it listens for its game (step 35). */
+export const INLINE_WANTED_EVENT = 'game-wanted';
 
 /**
  * `sap:ready.needsVerticalInput` is the input rule's one escape hatch. Engine games always send
@@ -46,7 +62,7 @@ export type GameMessage =
   | { type: 'sap:over'; score: number; seconds: number; rewards?: string[] }
   | { type: 'sap:event'; name: string; data?: unknown };
 
-export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward'] as const;
+export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward', 'sap:game'] as const;
 export const GAME_MESSAGE_TYPES = ['sap:ready', 'sap:score', 'sap:over', 'sap:event'] as const;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -58,6 +74,7 @@ export function isHostMessage(value: unknown): value is HostMessage {
   if (value.type === 'sap:mode') return value.mode === 'preview' || value.mode === 'play';
   if (value.type === 'sap:sound') return typeof value.on === 'boolean';
   if (value.type === 'sap:reward') return isRewardKind(value.reward);
+  if (value.type === 'sap:game') return isRecord(value.game) && !Array.isArray(value.game);
   return (HOST_MESSAGE_TYPES as ReadonlyArray<string>).includes(value.type);
 }
 
@@ -134,8 +151,11 @@ export class GameBridge {
   }
 
   private readonly onMessage = (event: Event): void => {
-    const { origin, data } = event as MessageEvent;
+    const { origin, data, source } = event as MessageEvent;
     if (!this.hostOrigins.includes(origin) || !isHostMessage(data)) return;
+    // Step 35: a whole game is taken from the embedder only (the window this bridge posts to), never
+    // from another window of an allowed origin (an opener, a popup, a sibling frame).
+    if (data.type === 'sap:game' && source !== this.target) return;
     this.hostOrigin = origin;
     for (const handler of this.handlers) handler(data);
   };

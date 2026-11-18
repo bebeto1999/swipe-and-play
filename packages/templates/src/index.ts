@@ -12,3 +12,4 @@ export * from './library';
 export * from './vocabulary';
 export * from './entry';
 export * from './clips';
+export * from './editor';

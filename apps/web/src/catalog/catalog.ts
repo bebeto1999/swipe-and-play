@@ -51,6 +51,17 @@ export interface CatalogEntry {
    * framed by GameHost with `sandbox="allow-scripts"` alone. Absent for engine games.
    */
   build?: string;
+  /**
+   * Step 35: the game JSON itself, for an engine game with no URL the game origin could fetch: a creation
+   * published on this device (`create/creations.ts`) or the editor's draft. GameHost hands it to the player
+   * over the bridge (the inline route, `sap:game`); `url` is then unused and nothing is prefetched.
+   */
+  game?: Record<string, unknown>;
+}
+
+/** Step 35: a game handed to the player as JSON (a creation on this device), not fetched from a URL. */
+export function isInline(entry: Pick<CatalogEntry, 'game'>): boolean {
+  return entry.game !== undefined;
 }
 
 /** A submitted or licensed build (step 21), not an engine game. */

@@ -1,7 +1,7 @@
 import { createMediaResolver } from '@sap/shared';
-import { describeIssues, randomGame, tapTiming } from '@sap/templates';
+import { describeIssues, randomGame, runner, starterGame, tapTiming } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
-import { GameLoadError, loadGame, resolveGame, withAbsoluteAssets, withResolvedMedia } from './loader';
+import { GameLoadError, loadGame, resolveGame, resolveInlineGame, withAbsoluteAssets, withResolvedMedia } from './loader';
 
 const fetchJson = (status: number, body: unknown): typeof fetch =>
   (async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })) as typeof fetch;
@@ -101,5 +101,40 @@ describe('loadGame', () => {
       throw new TypeError('Failed to fetch');
     }) as typeof fetch;
     await expect(loadGame('/down.json', down)).rejects.toMatchObject({ issues: [{ message: 'Failed to fetch' }] });
+  });
+});
+
+describe('resolveInlineGame (step 35: a game handed over the bridge is checked again in the frame)', () => {
+  const draft = () => starterGame(runner, { id: 'draft-1', creator: 'a guest' });
+
+  it('resolves the library paths against the host origin and fills the defaults', () => {
+    const { game, manifest } = resolveInlineGame(draft(), 'http://localhost:5173');
+    expect(manifest.id).toBe('runner');
+    expect(game.assets.runner).toBe('http://localhost:5173/library/runner/runner/neon.svg');
+    expect(game.texts.gameover).toBe('Ouch!');
+  });
+
+  it('refuses what the template or the creator rules refuse, naming the issues', () => {
+    const bad = (input: unknown) => {
+      try {
+        resolveInlineGame(input, 'http://localhost:5173');
+      } catch (error) {
+        expect(error).toBeInstanceOf(GameLoadError);
+        expect((error as GameLoadError).url).toBe('inline');
+        return (error as GameLoadError).issues.map((i) => i.path);
+      }
+      throw new Error('expected a refusal');
+    };
+    expect(bad({ id: 'x' })).toEqual(['template']);
+    expect(bad({ ...draft(), template: 'chess' })).toEqual(['template']);
+    expect(bad({ ...draft(), params: { speed: 99 } })).toEqual(['params.speed']);
+    expect(bad({ ...draft(), handleMode: true })).toEqual(['handleMode']);
+    expect(bad({ ...draft(), preview: { clip: '/x.mp4' } })).toEqual(['preview']);
+    expect(bad({ ...draft(), assets: { ...draft().assets, runner: 'https://elsewhere.test/a.svg' } })).toEqual(['assets.runner']);
+    expect(bad({ ...draft(), texts: { title: 'x', gameover: 'y'.repeat(70_000) } })).toEqual(['']);
+  });
+
+  it('refuses a host without an origin', () => {
+    expect(() => resolveInlineGame(draft(), 'not an origin')).toThrowError(/origin/);
   });
 });

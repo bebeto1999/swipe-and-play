@@ -1,3 +1,4 @@
+import { appCreations } from '../create/creations';
 import { appEvents } from '../events/app';
 import { appReports } from '../moderation/reports';
 import { appHistory } from '../profile/history';
@@ -25,7 +26,7 @@ const sessionStore = (): Storage | null => {
 export function appAccounts(): Accounts {
   if (app) return app;
   const cloud = appCloud();
-  const stores = () => ({ reactions: appReactions(), history: appHistory(), challenges: appChallenges(), reports: appReports() });
+  const stores = () => ({ reactions: appReactions(), history: appHistory(), challenges: appChallenges(), reports: appReports(), creations: appCreations() });
   app = createAccounts({
     client: cloud ? () => cloud.client() : null,
     session: cloud?.session ?? null,

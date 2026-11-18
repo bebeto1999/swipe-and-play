@@ -36,6 +36,12 @@
 // has rolled up to within that cycle; a request without a session cannot read the status; a client
 // cannot read metrics.player_days or any metrics view (the schema is not exposed) or run the rollup;
 // delete_my_data reports the player-days it removed.
+//
+// Step 35, creator games: a request without a session cannot call submit_game; a game made like the
+// editor's first draft goes through the app's games sync and lands in review under the check user (its
+// name on the card the server's: a guest), listed by my_games() and unreadable through the table; a game
+// with a clip is refused in plain words; withdraw_game() takes the game back (nothing is left); and
+// delete_my_data reports the games it removed.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +53,8 @@ import { FEED_PAGE_SIZE, supabaseFeedNext, type FeedNext, type RankedCard } from
 import { writeAgeBand } from '../src/identity/account';
 import { randomGuestId } from '../src/identity/guest';
 import { createSupabaseReportsSync } from '../src/supabase/reportsSync';
+import { createSupabaseGamesSync } from '../src/supabase/gamesSync';
+import { runner, starterGame } from '@sap/templates';
 import { createSupabaseClient, supabaseConfig } from '../src/supabase/client';
 import { createCloudSession } from '../src/supabase/session';
 import { createSupabaseSink } from '../src/supabase/sink';
@@ -181,6 +189,8 @@ async function main(): Promise<void> {
   await checkMetrics(client, config);
 
   await checkFeed(client, supabaseFeedNext({ client: async () => client, session }), guest, () => session.ready());
+
+  await checkSubmit(client, config, () => session.ready());
 
   await checkAccounts(client, config, userId, event.id);
 
@@ -436,6 +446,56 @@ async function checkReports(client: SupabaseClient, next: FeedNext, guest: strin
 }
 
 /**
+ * Step 35: a creator game through the app's games sync (`submit_game`), in review, then withdrawn. The id is
+ * fresh (`check-` and random letters and digits): it can never be a catalog game's, and the game never
+ * reaches a feed (only published games are dealt).
+ */
+async function checkSubmit(client: SupabaseClient, config: NonNullable<ReturnType<typeof supabaseConfig>>, ready: Parameters<typeof createSupabaseGamesSync>[0]['ready']): Promise<void> {
+  const id = `check-${randomToken(10).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`;
+  const game = { ...starterGame(runner, { id, creator: 'Someone typed this', title: 'Check run' }) } as unknown as Record<string, unknown>;
+  const sync = createSupabaseGamesSync({ client: async () => client, ready });
+
+  try {
+    const stranger = createSupabaseClient(config, createClient, { storage: memoryStorage() });
+    const { error } = await stranger.rpc('submit_game', { p_game: game });
+    if (!error) throw new Error('the call was allowed');
+    pass(`a request without a session cannot call submit_game (${error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('submit without a session', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const answer = await sync.submit(game);
+    if (!answer.ok || answer.state !== 'review') throw new Error(`the server answered ${JSON.stringify(answer)}`);
+    const mine = await sync.mine();
+    const row = mine.find((g) => g.id === id);
+    if (!row || row.status !== 'review' || mine.length !== 1) throw new Error(`my_games lists ${JSON.stringify(mine)}`);
+    const { data, error } = await client.from('games').select('id').eq('id', id);
+    if (error) throw new Error(error.message);
+    if ((data ?? []).length !== 0) throw new Error('the game in review is readable through the table');
+    pass(`a creator game sent through the app's games sync landed in review under the check user (${id}), listed by my_games(), unreadable through the table`);
+  } catch (error) {
+    fail('submit a creator game', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const answer = await sync.submit({ ...game, preview: { clip: '/x.mp4' } });
+    if (answer.ok) throw new Error('a game with a clip was accepted');
+    pass(`a game with a creator-supplied clip is refused in plain words ("${answer.message.slice(0, 70)}")`);
+  } catch (error) {
+    fail('refuse a clip', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    if (!(await sync.withdraw(id))) throw new Error('withdraw_game said nothing was taken back');
+    if ((await sync.mine()).length !== 0) throw new Error('my_games still lists it');
+    pass('withdraw_game() took the check game back: nothing is left on the server');
+  } catch (error) {
+    fail('withdraw the check game', error instanceof Error ? error.message : String(error));
+  }
+}
+
+/**
  * Step 24, accounts, as far as an anonymous session can go (the Google round trip itself needs the
  * owner's Google test users: docs/safety.md). Through the app's own `writeAgeBand` the guest stores the
  * band it gave before linking; it cannot claim the account kind, lift a teen band, or write play
@@ -496,6 +556,8 @@ async function checkAccounts(client: SupabaseClient, config: NonNullable<ReturnT
     if (counts?.events !== 1 || left.count !== 0) throw new Error(`deleted ${JSON.stringify(counts)}, ${String(left.count)} events left`);
     // Step 27: the player-days go too (0 unless the hourly rollup ran during the check).
     if (typeof counts.days !== 'number') throw new Error(`delete_my_data does not report the player-days (${JSON.stringify(counts)}): is the step 27 migration applied?`);
+    // Step 35: and the creator games (0: the check withdrew its own).
+    if (counts.games !== 0) throw new Error(`delete_my_data does not report the games as 0 (${JSON.stringify(counts)}): is the step 35 migration applied?`);
     if (!row?.deleted_at || row.former_guest_id !== null || row.age_band !== null) throw new Error(`the profile reads ${JSON.stringify(row)}`);
     pass(`delete_my_data() on the check user: its event deleted (${JSON.stringify(counts)}), the profile marked deleted with no guest id and no band`);
   } catch (error) {

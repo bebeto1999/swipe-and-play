@@ -285,3 +285,37 @@ test('Sign in: the age question, then Continue with Google leaves for Google’s
   expect(first.searchParams.get('redirect_uri') ?? '', 'Google returns to the project’s callback').toMatch(/^https:\/\/[a-z0-9]+\.supabase\.co\/auth\/v1\/callback$/);
   expect(violations, 'no CSP violation on the way').toEqual([]);
 });
+
+test('the editor (step 35): the template pick and a draft play in sandboxed engine frames over the inline route, their library sprites from R2, no CSP violation; nothing is published', async ({ page }) => {
+  const media: Array<{ url: string; status: number }> = [];
+  page.on('response', (response) => {
+    if (response.url().startsWith(`${LIVE_MEDIA_BASE}/`)) media.push({ url: response.url(), status: response.status() });
+  });
+  await page.addInitScript(() => {
+    window.__liveCsp = [];
+    document.addEventListener('securitypolicyviolation', (event) => window.__liveCsp?.push(`${event.violatedDirective} ${event.blockedURI}`));
+    if (window.top !== window) return;
+    window.localStorage.setItem('sap:welcomed', '1');
+    window.localStorage.setItem('sap:taste', JSON.stringify({ moods: [], skipped: true }));
+  });
+  await page.goto(`${LIVE_WEB_ORIGIN}/?create=1&new=1`);
+  const pick = page.getByTestId('template-pick');
+  await expect(pick.locator('[data-testid="game-host"][data-inline="true"]')).toHaveCount(3);
+  await expect(pick.locator('[data-template="runner"] [data-testid="game-host"]')).toHaveAttribute('data-state', 'playing', { timeout: 20_000 });
+  await pick.locator('[data-testid="pick-template"][data-template="runner"]').click();
+  const host = page.locator('[data-testid="create-preview"] [data-testid="game-host"]');
+  await expect(host).toHaveAttribute('data-state', 'playing', { timeout: 20_000 });
+  const frame = page.frames().find((f) => f.url() === `${LIVE_GAMES_ORIGIN}/play/?game=inline`);
+  if (!frame) throw new Error('no inline player frame');
+  expect(((await (await frame.frameElement()).getAttribute('sandbox')) ?? '').split(' ').sort()).toEqual(['allow-same-origin', 'allow-scripts']);
+  const libraryPrefix = `${LIVE_MEDIA_BASE}/library/runner/`;
+  const spritesIn = () => frame.evaluate((prefix) => performance.getEntriesByType('resource').map((e) => e.name).filter((name) => name.startsWith(prefix) && name.endsWith('.svg')), libraryPrefix);
+  await expect.poll(async () => (await spritesIn()).length, { timeout: 15_000 }).toBeGreaterThan(1);
+  await expect.poll(() => media.filter((r) => r.url.startsWith(libraryPrefix) && r.status === 200).length).toBeGreaterThan(1);
+  // A change reaches the same frame (the live preview) and nothing goes wrong on the way.
+  await page.locator('[data-asset-slot="runner"][data-look="ice"]').click();
+  await expect.poll(async () => (await spritesIn()).some((s) => s.includes('/library/runner/runner/ice.')), { timeout: 15_000 }).toBe(true);
+  const violations = [...(await page.evaluate(() => window.__liveCsp ?? [])), ...(await frame.evaluate(() => window.__liveCsp ?? []))];
+  expect(violations, 'no CSP violation in the page or the frame').toEqual([]);
+  test.info().annotations.push({ type: 'inline-sprites', description: `${(await spritesIn()).length} runner sprites from R2 in the editor's preview` });
+});

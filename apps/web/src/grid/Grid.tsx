@@ -4,6 +4,8 @@ import { AdCard } from '../ads/AdCard';
 import { useAds, type Ads } from '../ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import type { CardPhase, CardStatus } from '../feed/GameCard';
+import { appCreations, type CreationsStore } from '../create/creations';
+import { useWithCreations } from '../create/useCreations';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { createSeenGames, impressionScore } from '../events/visits';
@@ -78,19 +80,23 @@ export interface GridProps {
   ads?: Ads | null;
   /** Step 25: where the ranked order comes from (`feed_next`); the app's by default, `null`: the device's own order. */
   ranking?: FeedNext | null;
+  /** Step 35: the creator's games published on this device join the grid as they join the feed. The app's store by default. */
+  creations?: CreationsStore;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
 
 const found = (games: CatalogEntry[]): Lookup => (games.length ? { status: 'found', games } : { status: 'empty' });
 
-export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions, challenge, reports, ads, ranking }: GridProps) {
+export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions, challenge, reports, ads, ranking, creations }: GridProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   const listed = lookup.status === 'found' ? lookup.games : null;
   // Step 25: the feed's order for the same plan (the server's ranked deal when there is one).
   const arranged = useArrangedGames(listed, order, ranking === undefined ? appFeedNext() : ranking);
   // Step 32: the games hidden on this device leave the dealt order (the rest keep theirs).
-  const visible = useVisibleGames(arranged?.status === 'ready' ? arranged.games : null, reports ?? appReports());
+  // Step 35: the device's own published creations join it (a linked one first).
+  const mixed = useWithCreations(arranged?.status === 'ready' ? arranged.games : null, creations ?? appCreations());
+  const visible = useVisibleGames(mixed, reports ?? appReports());
 
   useEffect(() => {
     if (games) {

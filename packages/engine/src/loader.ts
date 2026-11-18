@@ -1,5 +1,5 @@
 import { isThirdPartySource } from '@sap/shared';
-import { getManifest, validateGame, type Game, type Issue, type TemplateManifest } from '@sap/templates';
+import { getManifest, validateCreatorGame, validateGame, type Game, type Issue, type TemplateManifest } from '@sap/templates';
 
 export interface LoadedGame {
   game: Game;
@@ -40,6 +40,32 @@ export function resolveGame(input: unknown, url: string | null = null): LoadedGa
   const checked = validateGame(manifest, input);
   if (!checked.ok) throw new GameLoadError(`The game does not fit template "${template}"`, checked.issues, url);
   return { game: url ? withAbsoluteAssets(checked.value, url) : checked.value, manifest };
+}
+
+/**
+ * Step 35, the inline route (`sap:game`, docs/game-host.md): a game handed over the bridge by the host
+ * (the editor's draft, a creation published on this device), checked again here whatever the host
+ * checked: its template's schema (`validateGame`) and the creator rules (`validateCreatorGame`: an engine
+ * game, no clip, no handle mode, every asset a library path of its own slot, at most 64 KB). Its library
+ * paths resolve against the HOST's origin (`hostOrigin`, the origin the message came from), which serves
+ * `/library/`, exactly as a catalog game's resolve against its JSON's URL there. Throws a GameLoadError
+ * (url `inline`) naming the issues.
+ */
+export function resolveInlineGame(input: unknown, hostOrigin: string): LoadedGame {
+  const url = 'inline';
+  const template = isRecord(input) && typeof input.template === 'string' ? input.template : null;
+  if (template === null) throw new GameLoadError('The game names no template', [{ path: 'template', message: 'missing' }], url);
+  const manifest = getManifest(template);
+  if (!manifest) throw new GameLoadError(`Unknown template "${template}"`, [{ path: 'template', message: `unknown template "${template}"` }], url);
+  const checked = validateCreatorGame(manifest, input);
+  if (!checked.ok) throw new GameLoadError(`The game does not fit template "${template}"`, checked.issues, url);
+  let base: string;
+  try {
+    base = new URL('/', hostOrigin).href;
+  } catch {
+    throw new GameLoadError('The host has no origin to load the game’s pictures from', [{ path: '', message: `not an origin: ${hostOrigin}` }], url);
+  }
+  return { game: withAbsoluteAssets(checked.value, base), manifest };
 }
 
 /**

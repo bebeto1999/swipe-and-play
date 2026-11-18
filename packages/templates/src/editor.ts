@@ -1,0 +1,384 @@
+import { GAME_MOODS_MAX, MOODS, type MoodId } from '@sap/shared';
+import { validateGame, type Game, type GameLevel, type ParamValue } from './game';
+import type { InputKind, Param, TemplateManifest } from './manifest';
+import { LIBRARY_EXTENSIONS, libraryUrl, slotEntries, type Library, type LibraryKind } from './library';
+import { fail, type Issue, type Validation } from './validation';
+import { checkLength, expectedRunSeconds, lengthFor, MEDIUM_MAX_SECONDS } from './vocabulary';
+
+/**
+ * The game editor's model (step 35, `engmakr`): everything the creator's form needs, generated from a
+ * template manifest and nothing else, so a new template, a new param type or a new kind of slot reaches
+ * the editor, the AI draft agent (step 38) and the test harness from the manifest without rework.
+ *
+ * - `editorForm(manifest)`: the form as sections of fields (name and moods, pictures, sounds, words,
+ *   rules, levels). Each manifest list becomes one kind of field; `PARAM_CONTROLS` maps every param type
+ *   the schema allows to a control (a slider for numbers, a switch for booleans, chips for choices).
+ *   That map is THE plug-in point for richer controls: a new param type in `ParamSchema` does not compile
+ *   until it has a control here, and the web editor renders controls by this name.
+ * - The creator rules (`creatorGameIssues`, `validateCreatorGame`): what every game made in the editor
+ *   obeys beyond `validateGame` (an engine game, no creator-supplied clip, no handle mode, every asset a
+ *   library path for its own slot, at most `CREATOR_GAME_MAX_BYTES`). The web editor, the game frame's
+ *   inline route and the server's `submit_game` check the same rules (the SQL mirrors `templateShape`).
+ * - Editing helpers that keep a draft valid by construction: `snapParam` (a slider's value on the
+ *   manifest's grid, within min and max), the level list's rules (`levelRules`, `addLevel`,
+ *   `removeLevel`, `moveLevel`: never fewer than `levels.min`, never more than `levels.max`), the title
+ *   that the start card's `title` text follows (`withTitle`), the length the levels' pacing gives
+ *   (`withDerivedLength`) and a valid starting draft (`starterGame`).
+ * - Plain words for every issue, keyed by the field they belong to (`fieldIssues`).
+ *
+ * No free-form logic: a game is a template plus values (the board's engine decision, templates only in
+ * version 1). Per-level settings (a level's speed) and new templates plug in here later.
+ */
+
+/** A creator game's JSON is at most this big (the server's `games.definition` cap). */
+export const CREATOR_GAME_MAX_BYTES = 64 * 1024;
+/** The asset rule, in the words the issues use. */
+export const CREATOR_ASSET_RULE = 'a picture or sound of the built-in library for this slot (/library/<template>/<slot>/<look>.svg or .wav)';
+
+/** The control each param type gets. The plug-in point for richer controls (see the module comment). */
+export type ParamControl = 'slider' | 'switch' | 'choice';
+export const PARAM_CONTROLS: { readonly [T in Param['type']]: ParamControl } = { number: 'slider', boolean: 'switch', choice: 'choice' };
+
+type NumberParam = Extract<Param, { type: 'number' }>;
+
+export interface LevelPatternChoice {
+  id: string;
+  label: string;
+  seconds: number;
+}
+
+export type EditorField =
+  | { kind: 'title'; path: 'title'; label: string; max: number }
+  | { kind: 'moods'; path: 'tags'; label: string; max: number; options: readonly MoodId[] }
+  | { kind: 'asset'; path: string; id: string; label: string; asset: LibraryKind; required: boolean; size?: { w: number; h: number } }
+  | { kind: 'text'; path: string; id: string; label: string; max: number; required: boolean; fallback?: string }
+  | { kind: 'param'; path: string; id: string; label: string; control: ParamControl; param: Param }
+  | { kind: 'levels'; path: 'levels'; label: string; min: number; max: number; patterns: readonly LevelPatternChoice[] };
+
+export type EditorFieldKind = EditorField['kind'];
+
+export const EDITOR_SECTIONS = ['about', 'pictures', 'sounds', 'words', 'rules', 'levels'] as const;
+export type EditorSectionId = (typeof EDITOR_SECTIONS)[number];
+export const EDITOR_SECTION_TITLES: Readonly<Record<EditorSectionId, string>> = {
+  about: 'Name and moods',
+  pictures: 'Pictures',
+  sounds: 'Sounds',
+  words: 'Words',
+  rules: 'Rules',
+  levels: 'Levels',
+};
+
+export interface EditorSection {
+  id: EditorSectionId;
+  title: string;
+  fields: EditorField[];
+}
+
+export interface EditorForm {
+  template: string;
+  /** The template's name and one line on what it makes. */
+  name: string;
+  description: string;
+  /** What players do (the input rule lives in the manifest: nothing vertical can be offered). */
+  inputs: readonly InputKind[];
+  /** In order; a section with no field is left out. */
+  sections: EditorSection[];
+}
+
+/** The longest game title (`GameSchema.title`). */
+export const TITLE_MAX = 60;
+
+/** The editor's form for a template, generated from its manifest alone. */
+export function editorForm(manifest: TemplateManifest): EditorForm {
+  const fields: Record<EditorSectionId, EditorField[]> = { about: [], pictures: [], sounds: [], words: [], rules: [], levels: [] };
+  fields.about.push({ kind: 'title', path: 'title', label: 'Name of your game', max: TITLE_MAX });
+  fields.about.push({ kind: 'moods', path: 'tags', label: `Moods (up to ${GAME_MOODS_MAX})`, max: GAME_MOODS_MAX, options: MOODS });
+  for (const slot of manifest.assetSlots) {
+    const field: EditorField = { kind: 'asset', path: `assets.${slot.id}`, id: slot.id, label: slot.label, asset: slot.kind, required: slot.optional !== true, ...(slot.size ? { size: slot.size } : {}) };
+    (slot.kind === 'image' ? fields.pictures : fields.sounds).push(field);
+  }
+  for (const slot of manifest.textSlots) {
+    fields.words.push({ kind: 'text', path: `texts.${slot.id}`, id: slot.id, label: slot.label, max: slot.max, required: slot.default === undefined, ...(slot.default !== undefined ? { fallback: slot.default } : {}) });
+  }
+  for (const param of manifest.params) {
+    fields.rules.push({ kind: 'param', path: `params.${param.id}`, id: param.id, label: param.label, control: PARAM_CONTROLS[param.type], param });
+  }
+  fields.levels.push({
+    kind: 'levels',
+    path: 'levels',
+    label: 'Levels, played in this order',
+    min: manifest.levels.min,
+    max: manifest.levels.max,
+    patterns: manifest.levelPatterns.map((p) => ({ id: p.id, label: p.label, seconds: p.seconds })),
+  });
+  return {
+    template: manifest.id,
+    name: manifest.name,
+    description: manifest.description,
+    inputs: manifest.inputs,
+    sections: EDITOR_SECTIONS.filter((id) => fields[id].length > 0).map((id) => ({ id, title: EDITOR_SECTION_TITLES[id], fields: fields[id] })),
+  };
+}
+
+const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
+
+/** A number param's value as a slider can hold it: within min and max, on the manifest's step grid. */
+export function snapParam(param: NumberParam, value: number): number {
+  if (!Number.isFinite(value)) return param.default;
+  const clamped = Math.min(param.max, Math.max(param.min, value));
+  const steps = Math.round((clamped - param.min) / param.step);
+  return Math.min(param.max, Math.max(param.min, round6(param.min + steps * param.step)));
+}
+
+/** How many steps a number param's slider has (its positions are one more). */
+export const sliderSteps = (param: NumberParam): number => Math.round((param.max - param.min) / param.step);
+
+/** A param's value in a game (its default when the game leaves it out). */
+export function paramValue(param: Param, game: Pick<Game, 'params'>): ParamValue {
+  return game.params[param.id] ?? param.default;
+}
+
+export interface LevelRules {
+  min: number;
+  max: number;
+  count: number;
+  canAdd: boolean;
+  canRemove: boolean;
+}
+
+/** What the level list may do next, within the manifest's `levels` bounds. */
+export function levelRules(manifest: Pick<TemplateManifest, 'levels'>, levels: readonly GameLevel[]): LevelRules {
+  const { min, max } = manifest.levels;
+  return { min, max, count: levels.length, canAdd: levels.length < max, canRemove: levels.length > min };
+}
+
+/** The list with a level on `pattern` added at the end; null at the maximum or for a pattern the template lacks. */
+export function addLevel(manifest: Pick<TemplateManifest, 'levels' | 'levelPatterns'>, levels: readonly GameLevel[], pattern: string, seed?: number): GameLevel[] | null {
+  if (!levelRules(manifest, levels).canAdd || !manifest.levelPatterns.some((p) => p.id === pattern)) return null;
+  const level: GameLevel = seed === undefined ? { pattern } : { pattern, seed: Math.max(0, Math.floor(seed)) };
+  return [...levels, level];
+}
+
+/** The list without level `index`; null at the minimum or out of range. */
+export function removeLevel(manifest: Pick<TemplateManifest, 'levels'>, levels: readonly GameLevel[], index: number): GameLevel[] | null {
+  if (!levelRules(manifest, levels).canRemove || index < 0 || index >= levels.length) return null;
+  return levels.filter((_, i) => i !== index);
+}
+
+/** The list with level `from` moved to `to` (each level keeps its pattern and seed); null out of range or in place. */
+export function moveLevel(levels: readonly GameLevel[], from: number, to: number): GameLevel[] | null {
+  if (from === to || from < 0 || to < 0 || from >= levels.length || to >= levels.length) return null;
+  const next = [...levels];
+  const [moved] = next.splice(from, 1);
+  if (!moved) return null;
+  next.splice(to, 0, moved);
+  return next;
+}
+
+/** The text slot that shows the game's name on its start card: it follows the title until the creator writes it. */
+export const TITLE_TEXT_SLOT = 'title';
+
+/** The game named `title`; the start card's `title` text follows when it showed the old name (or nothing). */
+export function withTitle(manifest: Pick<TemplateManifest, 'textSlots'>, game: Game, title: string): Game {
+  const slot = manifest.textSlots.find((t) => t.id === TITLE_TEXT_SLOT);
+  if (!slot) return { ...game, title };
+  const shown = game.texts[TITLE_TEXT_SLOT];
+  const followed = shown === undefined || shown === game.title.slice(0, slot.max);
+  return followed ? { ...game, title, texts: { ...game.texts, [TITLE_TEXT_SLOT]: title.slice(0, slot.max) } } : { ...game, title };
+}
+
+/** The game with the length its levels run (`short` up to 60 s, else `medium`): the creator never picks it. */
+export function withDerivedLength(manifest: Pick<TemplateManifest, 'levelPatterns'>, game: Game): Game {
+  const length = lengthFor(expectedRunSeconds(manifest, game.levels)) ?? 'medium';
+  return game.length === length ? game : { ...game, length };
+}
+
+/** The looks a starter draft takes when the library is not at hand (every slot of every template has them). */
+export const STARTER_LOOKS: Readonly<Record<LibraryKind, string>> = { image: 'neon', sound: 'chip' };
+
+export interface StarterOptions {
+  /** The draft's id (`IdSchema`: lower-case letters, digits and dashes, starting with a letter). */
+  id: string;
+  /** The name on the card: an account's first name, or "a guest". */
+  creator: string;
+  title?: string;
+  /** The library manifest: each slot takes its first look. Without it, `STARTER_LOOKS`. */
+  library?: Library | null;
+  /** The first level's seed. */
+  seed?: number;
+}
+
+/** A valid first draft of `manifest`: every slot filled from the library, the defaults, one level. */
+export function starterGame(manifest: TemplateManifest, options: StarterOptions): Game {
+  const assets: Record<string, string> = {};
+  for (const slot of manifest.assetSlots) {
+    const first = options.library ? slotEntries(options.library, manifest.id, slot.id)[0] : undefined;
+    assets[slot.id] = first?.url ?? libraryUrl(manifest.id, slot.id, STARTER_LOOKS[slot.kind], slot.kind);
+  }
+  const title = (options.title ?? `My ${manifest.name.toLowerCase()} game`).slice(0, TITLE_MAX);
+  const texts: Record<string, string> = {};
+  for (const slot of manifest.textSlots) if (slot.default === undefined) texts[slot.id] = slot.id === TITLE_TEXT_SLOT ? title.slice(0, slot.max) : slot.label.slice(0, slot.max);
+  const params: Record<string, ParamValue> = {};
+  for (const param of manifest.params) params[param.id] = param.default;
+  const first = manifest.levelPatterns[0];
+  const levels: GameLevel[] = Array.from({ length: Math.max(1, manifest.levels.min) }, (_, i) => ({ pattern: first?.id ?? 'level', seed: (options.seed ?? 1) + i }));
+  const game: Game = {
+    id: options.id,
+    template: manifest.id,
+    version: manifest.version,
+    title,
+    creator: options.creator,
+    source: 'engine',
+    tags: [],
+    length: 'short',
+    assets,
+    params,
+    texts,
+    levels,
+  };
+  return withDerivedLength(manifest, game);
+}
+
+const LIBRARY_PATH = /^\/library\/([a-z][a-z0-9-]*)\/([a-z][a-z0-9-]*)\/([a-z][a-z0-9-]*)\.([a-z0-9]+)$/;
+
+/** The parts of a library path (`/library/runner/coin/neon.svg`), or null for anything else. */
+export function libraryPathParts(path: string): { template: string; slot: string; look: string; ext: string } | null {
+  const match = LIBRARY_PATH.exec(path);
+  if (!match) return null;
+  const [, template = '', slot = '', look = '', ext = ''] = match;
+  return { template, slot, look, ext };
+}
+
+/** A game's JSON size in bytes (UTF-8). */
+export const gameBytes = (input: unknown): number => new TextEncoder().encode(JSON.stringify(input) ?? '').length;
+
+/**
+ * What a creator game obeys beyond `validateGame`: an engine game; no `preview` (a clip is recorded from
+ * real play, never supplied: docs/supabase.md); no `handleMode` (no template offers vertical input, so a
+ * creator game never needs it); every asset a library path of its own template, slot and kind (drafts and
+ * submissions store paths, never R2 URLs: the media manifest resolves them at play time).
+ */
+export function creatorGameIssues(manifest: TemplateManifest, game: Game): Issue[] {
+  const issues: Issue[] = [];
+  if (game.source !== 'engine') issues.push({ path: 'source', message: 'a game made in the editor is an engine game' });
+  if (game.preview !== undefined) issues.push({ path: 'preview', message: 'a creator never supplies a clip: the preview is recorded from real play' });
+  if (game.handleMode !== undefined) issues.push({ path: 'handleMode', message: 'an engine game never needs vertical input' });
+  for (const slot of manifest.assetSlots) {
+    const path = game.assets[slot.id];
+    if (path === undefined) continue;
+    const parts = libraryPathParts(path);
+    if (!parts || parts.template !== game.template || parts.slot !== slot.id || parts.ext !== LIBRARY_EXTENSIONS[slot.kind]) {
+      issues.push({ path: `assets.${slot.id}`, message: `is not ${CREATOR_ASSET_RULE}` });
+    }
+  }
+  return issues;
+}
+
+/** `validateGame`, the size cap and the creator rules: what the editor, the game frame and the server accept. */
+export function validateCreatorGame(manifest: TemplateManifest, input: unknown): Validation<Game> {
+  const bytes = gameBytes(input);
+  if (bytes > CREATOR_GAME_MAX_BYTES) return fail([{ path: '', message: `the game is ${bytes} bytes, at most ${CREATOR_GAME_MAX_BYTES}` }]);
+  const checked = validateGame(manifest, input);
+  if (!checked.ok) return checked;
+  const issues = creatorGameIssues(manifest, checked.value);
+  return issues.length ? fail(issues) : checked;
+}
+
+/** The field an issue belongs to: its path up to the slot, `levels` for the levels and the length, `game` for the rest. */
+export function fieldOf(path: string): string {
+  if (path === 'title' || path === 'tags' || path.startsWith('tags[')) return path === 'title' ? 'title' : 'tags';
+  if (path === 'length' || path === 'levels' || path.startsWith('levels[') || path.startsWith('levels.')) return 'levels';
+  const slot = /^(assets|texts|params)\.([a-z][a-z0-9-]*)/.exec(path);
+  if (slot) return `${slot[1]}.${slot[2]}`;
+  return 'game';
+}
+
+const quoted = (label: string) => `“${label}”`;
+
+/** One issue in plain words, for the field it belongs to. `game` gives the length message its numbers. */
+export function plainIssue(manifest: TemplateManifest, issue: Issue, game?: Pick<Game, 'levels'>): string {
+  const field = fieldOf(issue.path);
+  if (field === 'title') return `Give your game a name, up to ${TITLE_MAX} letters.`;
+  if (field === 'tags') return `Pick up to ${GAME_MOODS_MAX} moods from the list.`;
+  if (field === 'levels') {
+    if (issue.path === 'length') {
+      const seconds = game ? expectedRunSeconds(manifest, game.levels) : null;
+      return `${seconds !== null ? `Your levels run ${seconds} s. ` : ''}A game lasts at most ${MEDIUM_MAX_SECONDS} s: remove a level.`;
+    }
+    if (issue.path === 'levels') return `A ${manifest.name.toLowerCase()} game has ${manifest.levels.min} to ${manifest.levels.max} levels.`;
+    return 'Pick each level from the list.';
+  }
+  const [group, id] = field.split('.') as [string, string | undefined];
+  if (group === 'assets') {
+    const slot = manifest.assetSlots.find((s) => s.id === id);
+    if (!slot) return 'This template has no such picture or sound.';
+    const what = slot.kind === 'image' ? 'picture' : 'sound';
+    return /missing/.test(issue.message) ? `Pick a ${what} for ${quoted(slot.label)}.` : `Pick one of the library’s ${what}s for ${quoted(slot.label)}.`;
+  }
+  if (group === 'texts') {
+    const slot = manifest.textSlots.find((t) => t.id === id);
+    if (!slot) return 'This template has no such words.';
+    return /missing/.test(issue.message) ? `Write the ${quoted(slot.label)}.` : `${quoted(slot.label)} takes up to ${slot.max} letters.`;
+  }
+  if (group === 'params') {
+    const param = manifest.params.find((p) => p.id === id);
+    if (!param) return 'This template has no such rule.';
+    if (param.type === 'number') return `${quoted(param.label)} goes from ${param.min} to ${param.max}, in steps of ${param.step}.`;
+    if (param.type === 'boolean') return `${quoted(param.label)} is on or off.`;
+    return `Pick one of the choices for ${quoted(param.label)}.`;
+  }
+  return issue.path ? `${issue.path}: ${issue.message}` : issue.message;
+}
+
+/** Every issue in plain words, grouped by the field it belongs to (each message once). */
+export function fieldIssues(manifest: TemplateManifest, issues: readonly Issue[], game?: Pick<Game, 'levels'>): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const issue of issues) {
+    const field = fieldOf(issue.path);
+    const message = plainIssue(manifest, issue, game);
+    const list = (out[field] ??= []);
+    if (!list.includes(message)) list.push(message);
+  }
+  return out;
+}
+
+/** The length check of a draft, for the line under the levels (the levels' pacing against the length they give). */
+export function draftLength(manifest: Pick<TemplateManifest, 'levelPatterns'>, game: Pick<Game, 'levels' | 'length'>) {
+  return checkLength(manifest, game);
+}
+
+/**
+ * A template's shape as the server checks a submitted game (step 35's `private.template_shape` in SQL
+ * mirrors this, and a unit test keeps the two equal): the category, the version's major, every slot
+ * (and the required ones), text (its max, and the required ones), param (its bounds) and level pattern
+ * (its seconds at speed 1) the template has, and the level bounds.
+ */
+export interface TemplateShape {
+  category: string;
+  major: string;
+  assets: Record<string, LibraryKind>;
+  requiredAssets: string[];
+  texts: Record<string, number>;
+  requiredTexts: string[];
+  params: Record<string, { type: 'number'; min: number; max: number; step: number } | { type: 'boolean' } | { type: 'choice'; choices: string[] }>;
+  patterns: Record<string, number>;
+  levels: { min: number; max: number };
+}
+
+export function templateShape(manifest: TemplateManifest): TemplateShape {
+  const params: TemplateShape['params'] = {};
+  for (const p of manifest.params) {
+    params[p.id] = p.type === 'number' ? { type: 'number', min: p.min, max: p.max, step: p.step } : p.type === 'boolean' ? { type: 'boolean' } : { type: 'choice', choices: p.choices.map((c) => c.id) };
+  }
+  return {
+    category: manifest.category,
+    major: manifest.version.split('.')[0] ?? '0',
+    assets: Object.fromEntries(manifest.assetSlots.map((s) => [s.id, s.kind])),
+    requiredAssets: manifest.assetSlots.filter((s) => s.optional !== true).map((s) => s.id),
+    texts: Object.fromEntries(manifest.textSlots.map((t) => [t.id, t.max])),
+    requiredTexts: manifest.textSlots.filter((t) => t.default === undefined).map((t) => t.id),
+    params,
+    patterns: Object.fromEntries(manifest.levelPatterns.map((p) => [p.id, p.seconds])),
+    levels: { ...manifest.levels },
+  };
+}

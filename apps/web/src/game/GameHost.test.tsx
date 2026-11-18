@@ -9,6 +9,7 @@ import {
   THIRD_PARTY_SANDBOX,
   buildPageUrl,
   hostPage,
+  inlinePlayPageUrl,
   playPageUrl,
   sandboxFor,
   type GameHostHandle,
@@ -450,5 +451,64 @@ describe('GameHost: kill on exit', () => {
     unmount();
     act(() => void vi.advanceTimersByTime(5_000));
     expect(onError).not.toHaveBeenCalled();
+  });
+});
+
+describe('GameHost: the inline route (step 35, a game with no URL)', () => {
+  const draft = { id: 'draft-1', template: 'runner', title: 'Mine' };
+  const wanted = { type: 'sap:event', name: 'game-wanted' };
+  const gamesSent = (posted: unknown[]) => posted.filter((m) => (m as { type?: string }).type === 'sap:game');
+
+  it('frames the inline player page with the engine sandbox and hands the game over when the page asks and when it loads', () => {
+    const { iframe, host, posted, fromGame } = mount({ game: draft });
+    expect(iframe.getAttribute('src')).toBe(inlinePlayPageUrl(GAMES));
+    expect(inlinePlayPageUrl(GAMES, { debug: true })).toBe(`${GAMES}/play/?game=inline&debug=1`);
+    expect(iframe.getAttribute('sandbox')).toBe(ENGINE_SANDBOX);
+    expect(host.getAttribute('data-inline')).toBe('true');
+    expect(hostPage({ gamesOrigin: GAMES, gameUrl: GAME, inline: true })).toMatchObject({ src: `${GAMES}/play/?game=inline`, sandbox: ENGINE_SANDBOX, opaque: false, inline: true });
+    fromGame(wanted);
+    expect(gamesSent(posted)).toEqual([{ type: 'sap:game', game: draft }]);
+    // The frame's own page loaded (cross-origin: no document to read): the page listens now.
+    Object.defineProperty(iframe, 'contentDocument', { value: null, configurable: true });
+    act(() => void iframe.dispatchEvent(new Event('load')));
+    expect(gamesSent(posted)).toHaveLength(2);
+  });
+
+  it('answers an ask only from the game origin and its own frame, and sends nothing before the frame’s page has spoken', () => {
+    const { posted, fromGame, rerender } = mount({ game: draft });
+    rerender(<GameHost gameUrl={GAME} gamesOrigin={GAMES} title={TITLE} game={{ ...draft, title: 'Changed early' }} />);
+    fromGame(wanted, 'http://evil.test');
+    fromGame(wanted, GAMES, window);
+    expect(gamesSent(posted)).toEqual([]);
+  });
+
+  it('sends a changed game to the same frame (the live preview); the ready that follows gets the mode again', () => {
+    const { iframe, posted, fromGame, ready, rerender, state } = mount({ game: draft, mode: 'preview' });
+    fromGame(wanted);
+    ready();
+    expect(posted).toContainEqual({ type: 'sap:mode', mode: 'preview' });
+    const next = { ...draft, title: 'Mine, faster' };
+    rerender(<GameHost gameUrl={GAME} gamesOrigin={GAMES} title={TITLE} game={next} mode="preview" />);
+    expect(screen.getByTitle(TITLE)).toBe(iframe);
+    expect(gamesSent(posted).at(-1)).toEqual({ type: 'sap:game', game: next });
+    // The same object again sends nothing.
+    rerender(<GameHost gameUrl={GAME} gamesOrigin={GAMES} title={TITLE} game={next} mode="preview" />);
+    expect(gamesSent(posted)).toHaveLength(2);
+    const modes = () => posted.filter((m) => (m as { type?: string }).type === 'sap:mode').length;
+    const before = modes();
+    ready();
+    expect(modes()).toBe(before + 1);
+    expect(state()).toBe('playing');
+  });
+
+  it('shows a game the frame refuses as an error, and recovers with the next good one', () => {
+    const onError = vi.fn();
+    const { fromGame, ready, state } = mount({ game: draft, onError });
+    fromGame(wanted);
+    fromGame({ type: 'sap:event', name: 'load-error', data: { url: 'inline', issues: [{ path: 'params.speed', message: 'too fast' }] } });
+    expect(state()).toBe('error');
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ kind: 'load-error' }));
+    ready();
+    expect(state()).toBe('playing');
   });
 });
