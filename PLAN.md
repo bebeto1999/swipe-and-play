@@ -26,9 +26,9 @@ Live: **https://swipeandplay.pages.dev** (the feed PWA) and **https://swipeandpl
 |---|-----|------|-------------|
 | 1 | done | Hallmark design skill installed (`~/.claude/skills/hallmark`) | M0 step 3 |
 | 2 | done | Free Supabase project `swipeandplay-dev`: Project URL + anon key into `apps/web/.env.local`; turn on Anonymous sign-ins | M3 step 23 |
-| 3 | you | Google sign-in enabled in Supabase Auth (Google Cloud OAuth client) | M3 step 24 |
+| 3 | done | Google sign-in enabled in Supabase Auth (Google Cloud OAuth client), manual linking on, live Site URL and redirect URLs added; tested by the owner on the live site | M3 step 24 |
 | 4 | done | Cloudflare account (Wrangler signed in), R2 bucket `swipeandplay-media` public on its r2.dev address (a custom domain later, the owner's call); `VITE_MEDIA_BASE` in `apps/web/.env.local` | M3 step 28, M6 step 42 |
-| 5 | you | Anthropic API key as a Supabase Edge Function secret `ANTHROPIC_API_KEY` (never in the web app) | M5 step 38 |
+| 5 | next build | Anthropic API key (only for AI drafts, step 38, and step 40's AI integration agent, both moved to a separate later build) | next build |
 | 6 | you | Apply to an ad network for HTML5 game ads (approval takes weeks; start now) | M4 step 34 |
 
 Secrets go in `.env.local` files (git-ignored) or Supabase secrets, never in the chat, the board or git.
