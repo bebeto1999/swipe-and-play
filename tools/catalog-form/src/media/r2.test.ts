@@ -44,6 +44,17 @@ describe('the R2 client', () => {
     await expect(createR2Client(env, { fetchImpl: async () => new Response(null, { status: 403 }) }).head('clips/a.12345678.mp4')).rejects.toThrow(/HTTP 403/);
   });
 
+  it('step 41: GETs an object’s bytes, signed, null on 404, and fails on anything else', async () => {
+    const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) => new Response(new Uint8Array([80, 75, 5, 6]), { status: 200 }));
+    const key = `submissions/0f8c2d3e-1a2b-4c5d-8e9f-0123456789ab/${'a'.repeat(64)}.zip`;
+    expect(await createR2Client(env, { fetchImpl }).get(key)).toEqual(new Uint8Array([80, 75, 5, 6]));
+    expect(fetchImpl.mock.calls[0]![0]).toContain(`/${key}`);
+    expect(fetchImpl.mock.calls[0]![1]?.method).toBe('GET');
+    expect((fetchImpl.mock.calls[0]![1]?.headers as Record<string, string>).authorization).toMatch(/^AWS4-HMAC-SHA256 /);
+    expect(await createR2Client(env, { fetchImpl: async () => new Response('<Error><Code>NoSuchKey</Code></Error>', { status: 404 }) }).get(key)).toBeNull();
+    await expect(createR2Client(env, { fetchImpl: async () => new Response('<Error><Code>AccessDenied</Code></Error>', { status: 403 }) }).get(key)).rejects.toThrow(/HTTP 403 AccessDenied/);
+  });
+
   it('PUTs the body with its type, the immutable cache header and its signed SHA-256, and refuses bytes that changed', async () => {
     const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) => new Response(null, { status: 200 }));
     const client = createR2Client(env, { fetchImpl });

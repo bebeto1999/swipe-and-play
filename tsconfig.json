@@ -33,6 +33,9 @@
     },
     {
       "path": "tools/sap-check"
+    },
+    {
+      "path": "tools/submissions"
     }
   ]
 }

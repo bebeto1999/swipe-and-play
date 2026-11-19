@@ -19,14 +19,29 @@ export interface CspOptions {
   supabaseOrigin?: string | null;
   /** Step 28: the media bucket's origin (`VITE_MEDIA_BASE`), added to img-src, media-src and connect-src; null when media is local. */
   mediaOrigin?: string | null;
+  /**
+   * Step 41: the policy of a third-party build's pages (`/builds/*`, `BUILDS_PATH` in `headers.ts`): the same
+   * policy plus `BUILD_SCRIPT_SRC` in script-src, so a Unity WebGL or Godot web export can compile its
+   * WebAssembly. Never for the engine player (`/play/`) or any other page of the origin.
+   */
+  build?: boolean;
 }
 
-export function cspDirectives({ feedOrigins, dev, supabaseOrigin = null, mediaOrigin = null }: CspOptions): Record<string, string[]> {
+/**
+ * Step 41, the owner's decision ("Allow it", 2026-11-19): WebAssembly for submitted games, limited to their
+ * sandbox. A build page runs in `sandbox="allow-scripts"` alone (an opaque origin: no storage, no cookies,
+ * no same-origin access to the game origin or the feed), so compiling WebAssembly there reaches nothing the
+ * page's own scripts could not; `'wasm-unsafe-eval'` allows WebAssembly compilation only, never `eval` or
+ * `new Function`. The engine player keeps `script-src 'self'` exactly as before.
+ */
+export const BUILD_SCRIPT_SRC = "'wasm-unsafe-eval'";
+
+export function cspDirectives({ feedOrigins, dev, supabaseOrigin = null, mediaOrigin = null, build = false }: CspOptions): Record<string, string[]> {
   const feeds = [...new Set(feedOrigins)];
   const media = mediaOrigin ? [mediaOrigin] : [];
   return {
     'default-src': ["'self'"],
-    'script-src': ["'self'"],
+    'script-src': build ? ["'self'", BUILD_SCRIPT_SRC] : ["'self'"],
     'style-src': dev ? ["'self'", "'unsafe-inline'"] : ["'self'"],
     'img-src': ["'self'", 'data:', ...feeds, ...media],
     'media-src': ["'self'", 'blob:', ...feeds, ...media],

@@ -5,3 +5,4 @@
 *.webp binary
 *.zip binary
 *.exe binary
+*.wasm binary

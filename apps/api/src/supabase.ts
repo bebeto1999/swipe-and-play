@@ -95,3 +95,78 @@ export async function recordCheck(target: SupabaseTarget, caller: Caller, args: 
   }
   return { check: answer.check, key: answer.key, verdict, reused: answer.reused === true };
 }
+
+/** Step 41: what `open_submission` takes beside the secret (the fields the developer gave, the zip's facts). */
+export interface SubmissionBuild {
+  sha256: string;
+  bytes: number;
+  files: number;
+  entry: string;
+  title: string;
+  moods: string[];
+  length: string;
+  category: string;
+  note: string | null;
+  rights: true;
+  rules: true;
+}
+
+export type OpenedSubmission = { id: number; key: string; status: string; reused: boolean };
+export type SubmissionRefusal = { refused: 'limit' | 'not-allowed' | 'fields' };
+
+/** A PostgREST error's SQLSTATE (a refusal) or Unavailable (anything else). */
+async function rpcAnswer(response: Response, what: string): Promise<{ ok: true; body: unknown } | { ok: false; code: string }> {
+  const body = (await response.json().catch(() => null)) as unknown;
+  if (response.ok) return { ok: true, body };
+  const code = typeof (body as { code?: unknown } | null)?.code === 'string' ? String((body as { code: string }).code) : '';
+  if (code === '23514' || code === '42501' || code === '22023' || code === 'P0002' || response.status === 401 || response.status === 403) return { ok: false, code: code || '42501' };
+  throw new Unavailable(`${what} ${response.status} ${code}`);
+}
+
+const refusalOf = (code: string): SubmissionRefusal => ({ refused: code === '23514' ? 'limit' : code === '22023' ? 'fields' : 'not-allowed' });
+
+/**
+ * `public.open_submission` as the caller, with the service's secret: an account of 16 and over (not
+ * anonymous), the fields checked, the daily limit (3) BEFORE anything is stored; the same zip again answers
+ * its submission (`reused`).
+ */
+export async function openSubmission(target: SupabaseTarget, caller: Caller, secret: string, build: SubmissionBuild): Promise<OpenedSubmission | SubmissionRefusal> {
+  const response = await call(target, '/rest/v1/rpc/open_submission', { method: 'POST', headers: headers(target, caller.token, true), body: JSON.stringify({ p_secret: secret, p_build: build }) });
+  const answer = await rpcAnswer(response, 'open_submission');
+  if (!answer.ok) return refusalOf(answer.code);
+  const body = answer.body as Record<string, unknown> | null;
+  if (typeof body?.id !== 'number' || typeof body.key !== 'string' || typeof body.status !== 'string') throw new Unavailable('open_submission: an unexpected answer');
+  return { id: body.id, key: body.key, status: body.status, reused: body.reused === true };
+}
+
+/** `public.close_submission`: stored, the submission goes into review; not stored, it is dropped. */
+export async function closeSubmission(target: SupabaseTarget, caller: Caller, secret: string, id: number, stored: boolean): Promise<{ id: number; status: string } | SubmissionRefusal> {
+  const response = await call(target, '/rest/v1/rpc/close_submission', { method: 'POST', headers: headers(target, caller.token, true), body: JSON.stringify({ p_secret: secret, p_id: id, p_stored: stored }) });
+  const answer = await rpcAnswer(response, 'close_submission');
+  if (!answer.ok) return refusalOf(answer.code);
+  const body = answer.body as Record<string, unknown> | null;
+  if (typeof body?.status !== 'string') throw new Unavailable('close_submission: an unexpected answer');
+  return { id, status: body.status };
+}
+
+/** One row of the caller's list (`public.my_submissions`): an uploaded build or a creator game. */
+export interface SubmissionRow {
+  kind: 'build' | 'game';
+  id: string;
+  title: string;
+  status: string;
+  reason: string | null;
+  verdict: string | null;
+  game: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** `public.my_submissions()` with the caller's own token: its builds and creator games, nothing else. */
+export async function mySubmissions(target: SupabaseTarget, caller: Caller): Promise<SubmissionRow[] | SubmissionRefusal> {
+  const response = await call(target, '/rest/v1/rpc/my_submissions', { method: 'POST', headers: headers(target, caller.token, true), body: '{}' });
+  const answer = await rpcAnswer(response, 'my_submissions');
+  if (!answer.ok) return refusalOf(answer.code);
+  if (!Array.isArray(answer.body)) throw new Unavailable('my_submissions: an unexpected answer');
+  return answer.body as SubmissionRow[];
+}

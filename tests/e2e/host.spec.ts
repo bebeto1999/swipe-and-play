@@ -151,6 +151,17 @@ test('the game origin answers with a CSP that only the feed may frame', async ({
     expect(html, `${path} has no inline script`).not.toMatch(/<script\b(?![^>]*\bsrc=)[^>]*>/i);
     expect(html, `${path} has no inline style block`).not.toMatch(/<style\b/i);
   }
+  // Step 41 (the owner's decision): a third-party build's pages, and only they, may compile WebAssembly; they
+  // answer CORS to their own opaque origin (`null`: module scripts, fetches and wasm of their own files).
+  for (const path of ['/builds/pop-parade/', '/builds/pop-parade/pop-parade.js']) {
+    const response = await request.get(`${GAMES_ORIGIN}${path}`, { headers: { Origin: 'null' } });
+    expect(response.ok(), path).toBe(true);
+    const directives = new Map((response.headers()['content-security-policy'] ?? '').split(';').map((d) => d.trim().split(/\s+/)).map(([name, ...values]) => [name, values]));
+    expect(directives.get('script-src'), `${path} script-src`).toEqual(["'self'", "'wasm-unsafe-eval'"]);
+    expect(directives.get('worker-src')).toEqual(["'none'"]);
+    expect(directives.get('frame-ancestors')).toContain(WEB_ORIGIN);
+    expect(response.headers()['access-control-allow-origin'], `${path} CORS for the opaque origin`).toBe('null');
+  }
 });
 
 test('a vertical swipe over the hosted game scrolls the feed page and tells the game nothing', async ({ page }) => {

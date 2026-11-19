@@ -6,6 +6,7 @@ import { appChallenges } from '../social/challenges';
 import { appReactions } from '../social/reactions';
 import { appCloud, syncAccount } from '../supabase/cloud';
 import { deleteServerPhotos } from '../supabase/photosApi';
+import { deleteServerSubmissions } from '../supabase/submissionsApi';
 import { createAccounts, type Accounts } from './account';
 import { appGuestStore } from './guest';
 
@@ -36,8 +37,9 @@ export function appAccounts(): Accounts {
     ...(cloud ? { sync: () => syncAccount(cloud, stores()) } : {}),
     events: () => appEvents(),
     notes: sessionStore(),
-    // Step 37: Delete my data takes the account's checked pictures out of the media bucket too.
-    ...(cloud ? { deletePhotos: (token: string) => deleteServerPhotos(token) } : {}),
+    // Step 37: Delete my data takes the account's checked pictures out of the media bucket too; step 41: and
+    // its uploaded zips (both best effort, at once; the answer is the pictures').
+    ...(cloud ? { deletePhotos: async (token: string) => (await Promise.all([deleteServerPhotos(token), deleteServerSubmissions(token)]))[0] } : {}),
   });
   return app;
 }

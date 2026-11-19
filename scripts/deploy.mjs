@@ -10,7 +10,7 @@
 //   bucket as on disk, `catalog/media.json`), and the media bucket's origin must be in both CSPs and the SW;
 // - the game origin goes up first, so the web build that names it is never live before it;
 // - step 37: the web app is deployed from apps/api, whose functions/ (POST /api/photos/check, DELETE
-//   /api/photos) and wrangler.toml (Workers AI and R2 bindings, the Supabase URL) go up with it; the two
+//   /api/photos; step 41: /api/submissions) and wrangler.toml (Workers AI and R2 bindings, the Supabase URL) go up with it; the two
 //   Pages secrets are set once with `npm run photo:secret` (their names are checked here, never values).
 // Wrangler must be signed in (`npx wrangler login`, once per PC). Flags: `--dry-run` builds and checks only,
 // `--skip-build` deploys the folders already built, `--only=web` or `--only=games` one site.
@@ -151,6 +151,10 @@ for (const site of SITES) {
     // Step 37: the server function's config names this project, the Supabase project the build talks to and
     // the media bucket (nothing secret in it: the secrets are Pages secrets).
     if (!existsSync(path.join(API_DIR, 'functions', 'api', 'photos', 'check.ts'))) fail('apps/api/functions/api/photos/check.ts is missing');
+    // Step 41: the developer submissions' function (POST, GET and DELETE /api/submissions).
+    if (!existsSync(path.join(API_DIR, 'functions', 'api', 'submissions', 'index.ts'))) fail('apps/api/functions/api/submissions/index.ts is missing');
+    // Step 41: the SDK download on Submit a game (kept in step with packages/sdk by npm run sdk).
+    read(site, 'sdk/sap-sdk.js');
     const apiConfig = readFileSync(API_CONFIG, 'utf8');
     expectIn(apiConfig, `name = "${CONFIG.web.project}"`, 'apps/api/wrangler.toml');
     expectIn(apiConfig, `pages_build_output_dir = "${path.relative(API_DIR, path.join(ROOT, site.dist)).replaceAll('\\', '/')}"`, 'apps/api/wrangler.toml');

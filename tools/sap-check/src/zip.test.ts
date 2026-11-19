@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { readZip, safeEntryName, writeZip, ZipError } from './zip';
+import { inspectZip, storedZip, SUBMISSION_MAX_BYTES, SUBMISSION_ZIP_LIMITS } from '@sap/shared';
+import { BUDGET } from './judge';
+import { readZip, safeEntryName, writeZip, ZIP_LIMITS, ZipError } from './zip';
 
 const text = (value: string) => new TextEncoder().encode(value);
 
@@ -37,5 +39,21 @@ describe('the zip reader and writer', () => {
     damaged[central + 16] = (damaged[central + 16] ?? 0) ^ 0xff; // the central directory's CRC no longer matches the data
     expect(() => readZip(damaged)).toThrow(/checksum/);
     expect(() => readZip(text('not a zip at all, just words'))).toThrow(/not a zip/);
+  });
+});
+
+describe('step 41: the checker and the upload agree', () => {
+  it('unpacks with the upload’s zip limits, and its size budget is the upload’s cap (15 MB)', () => {
+    expect(ZIP_LIMITS).toEqual(SUBMISSION_ZIP_LIMITS);
+    expect(BUDGET.transferBytes).toBe(SUBMISSION_MAX_BYTES);
+  });
+
+  it('reads every zip the upload takes (a stored zip with a wrapping folder) and the upload refuses what it refuses', () => {
+    const zip = storedZip([['game/index.html', '<!doctype html>'], ['game/game.js', 'SAP.ready()']]);
+    expect(inspectZip(zip)).toMatchObject({ ok: true, entry: 'game/index.html', files: 2 });
+    expect(readZip(zip).map((e) => e.name)).toEqual(['game/index.html', 'game/game.js']);
+    const climbing = storedZip([['../x.js', 'x'], ['index.html', 'x']]);
+    expect(inspectZip(climbing)).toMatchObject({ ok: false, problem: 'unsafe-path' });
+    expect(() => readZip(climbing)).toThrow(ZipError);
   });
 });

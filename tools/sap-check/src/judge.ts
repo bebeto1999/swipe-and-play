@@ -65,7 +65,7 @@ const local = (url: string) => /^(data|blob|about|chrome|devtools):/.test(url);
 
 /** What a CSP violation means for a developer. */
 function explainViolation(directive: string, blocked: string): string {
-  if (blocked === 'wasm-eval') return `${directive}: the game compiles WebAssembly, which the game origin's policy does not allow yet (script-src 'self' without 'wasm-unsafe-eval'; an open platform decision, see docs/sdk.md)`;
+  if (blocked === 'wasm-eval') return `${directive}: the game compiles WebAssembly where the game origin's policy does not allow it (since step 41 only the build pages under /builds/ have 'wasm-unsafe-eval'; see docs/sdk.md)`;
   if (blocked === 'eval') return `${directive}: eval or new Function (not allowed: build without them)`;
   if (blocked === 'inline') return `${directive}: an inline script or style (not allowed: move it into a file of the build)`;
   if (directive.startsWith('worker-src')) return `${directive}: a Web Worker (not allowed on the game origin; Construct: set "Use worker" to No)`;

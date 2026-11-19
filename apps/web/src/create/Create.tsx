@@ -25,11 +25,13 @@ import { Editor } from './Editor';
 import { loadLibrary } from './library';
 import { appStatsSource } from './appStats';
 import { appPhotoCheck, type PhotoCheck } from './photoCheck';
-import { ChartIcon } from './photoIcons';
+import { ChartIcon, UploadIcon } from './photoIcons';
 import { photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
 import type { PhotoStore } from './photos';
 import { CREATE_SEED_PARAM, PHOTO_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
 import { STATS_ENTRY, Stats } from './Stats';
+import { Submit } from './Submit';
+import { SUBMIT_COPY, appSubmissionsApi, submitAccess, type SubmissionsApi, type SubmitAccess } from './submissions';
 import type { StatsSource } from './gameStats';
 import { useCreations } from './useCreations';
 import '../styles/create.css';
@@ -122,11 +124,15 @@ export interface CreateProps {
   seedAllowed?: boolean;
   /** Step 39: where a game's stats come from (the app's, `appStatsSource()`, by default; null: none here). */
   statsSource?: StatsSource | null;
+  /** Step 41: the submissions function (the app's, `appSubmissionsApi()`, by default; null: none here). */
+  submissions?: SubmissionsApi | null;
+  /** Step 41, tests: who may upload, instead of the account's view. */
+  submitAccess?: SubmitAccess;
   now?: () => number;
   playSound?: (url: string) => void;
 }
 
-export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore, photoCheck: checkProp, statsSource: statsProp }: CreateProps) {
+export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore, photoCheck: checkProp, statsSource: statsProp, submissions: submissionsProp, submitAccess: submitAccessProp }: CreateProps) {
   const store = useCreations(storeProp ?? appCreations());
   const [view, setView] = useState<CreateView>(() => createViewOf(window.location.search));
   const [library, setLibrary] = useState<Library | null>(libraryProp ?? null);
@@ -167,6 +173,10 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
     };
     return appStatsSource({ seedAllowed, titleOf });
   });
+
+  // Step 41: the submissions function, and who may upload (the same rule as the photo tool's: an account of 16 and over).
+  const [submissions] = useState<SubmissionsApi | null>(() => (submissionsProp === undefined ? appSubmissionsApi({ seedAllowed }) : submissionsProp));
+  const uploadAccess: SubmitAccess = submitAccessProp ?? submitAccess(account.kind === 'account' && serverBand ? { ...account, band: serverBand } : account);
 
   // The lint's seed: a draft to list and edit (dev and lint builds only), once.
   useState(() => {
@@ -223,7 +233,8 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
 
   return (
     <div className="create-home" data-testid="create-home" data-view={view.kind}>
-      {view.kind === 'home' ? <CreateHome store={store} backLabel={backLabel} onBack={onBack} onNew={() => go({ kind: 'pick' }, 'push')} onOpen={(id) => go({ kind: 'edit', id }, 'push')} onStats={(id) => go({ kind: 'stats', id }, 'push')} now={now} /> : null}
+      {view.kind === 'home' ? <CreateHome store={store} backLabel={backLabel} onBack={onBack} onNew={() => go({ kind: 'pick' }, 'push')} onOpen={(id) => go({ kind: 'edit', id }, 'push')} onStats={(id) => go({ kind: 'stats', id }, 'push')} onSubmit={() => go({ kind: 'submit' }, 'push')} now={now} /> : null}
+      {view.kind === 'submit' ? <Submit access={uploadAccess} api={submissions} onBack={() => back({ kind: 'home' })} now={now} /> : null}
       {view.kind === 'stats' ? <Stats key={view.id} id={view.id} creation={store.get(view.id)} source={stats} onBack={() => back({ kind: 'home' })} /> : null}
       {view.kind === 'pick' ? <TemplatePick library={library} onBack={() => back({ kind: 'home' })} onPick={pick} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
       {(view.kind === 'edit' || view.kind === 'test') && (!creation || !manifest) ? <Missing onBack={() => back({ kind: 'home' })} /> : null}
@@ -283,9 +294,10 @@ function Missing({ onBack }: { onBack: () => void }) {
 /** A plain left click (not a new tab or window): the screens move in place. */
 const plainClick = (event: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
-function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, now }: { store: CreationsStore; backLabel: string; onBack: () => void; onNew: () => void; onOpen: (id: string) => void; onStats: (id: string) => void; now: () => number }) {
+function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, onSubmit, now }: { store: CreationsStore; backLabel: string; onBack: () => void; onNew: () => void; onOpen: (id: string) => void; onStats: (id: string) => void; onSubmit: () => void; now: () => number }) {
   const titleId = useId();
   const listId = useId();
+  const submitId = useId();
   const games = store.list();
   const today = now();
   return (
@@ -356,6 +368,26 @@ function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, now }: {
                 {NO_GAMES}
               </p>
             )}
+          </section>
+          {/* Step 41: a game made elsewhere (an HTML5 build) is uploaded from Submit a game, which also lists where every submission stands. */}
+          <section className="create__section create__elsewhere" aria-labelledby={submitId}>
+            <h3 className="create__section-title" id={submitId}>
+              {SUBMIT_COPY.entryTitle}
+            </h3>
+            <p className="create__hint">{SUBMIT_COPY.entryLine}</p>
+            <a
+              className="btn btn--ghost create__submit"
+              href={createUrl({ kind: 'submit' }, window.location.href).toString()}
+              data-testid="create-submit"
+              onClick={(event) => {
+                if (!plainClick(event)) return;
+                event.preventDefault();
+                onSubmit();
+              }}
+            >
+              <UploadIcon width={20} height={20} />
+              {SUBMIT_COPY.entry}
+            </a>
           </section>
         </div>
       </section>

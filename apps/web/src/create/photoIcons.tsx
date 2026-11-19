@@ -18,3 +18,12 @@ export function ChartIcon(props: Omit<SVGProps<SVGSVGElement>, 'children'>) {
     </svg>
   );
 }
+
+/** Step 41: the arrow into a tray on "Submit a game" and "Pick a zip" (the same build: 24px strokes in the current ink, decorative). */
+export function UploadIcon(props: Omit<SVGProps<SVGSVGElement>, 'children'>) {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+    </svg>
+  );
+}

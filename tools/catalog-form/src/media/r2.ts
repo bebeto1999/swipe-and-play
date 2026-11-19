@@ -3,7 +3,7 @@ import { EMPTY_SHA256, signRequest, uriEncode, type SigV4Credentials } from './s
 import { putHeaders, sha256Hex, type MediaFile, type Presence } from './plan';
 
 /**
- * The R2 bucket through its S3 API (step 28): HEAD, PUT and ListObjectsV2, signed with the key in the
+ * The R2 bucket through its S3 API (step 28): HEAD, PUT and ListObjectsV2 (and, step 41, GET for the owner's review CLI), signed with the key in the
  * ROOT `.env.local` (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`; Object
  * Read & Write on the one bucket). Nothing here prints, logs or returns a value of that file: errors
  * name the call, the key and the HTTP status or the S3 error code only. There is no delete.
@@ -66,6 +66,8 @@ export interface R2Client {
   put(file: MediaFile, body: Uint8Array): Promise<void>;
   /** Every object under `prefix` (the whole bucket by default): count and bytes. */
   list(prefix?: string): Promise<{ count: number; bytes: number }>;
+  /** Step 41: an object's bytes (the owner's review CLI downloads a submitted zip), or null when there is none. */
+  get(key: string): Promise<Uint8Array | null>;
 }
 
 export interface R2ClientOptions {
@@ -132,6 +134,15 @@ export function createR2Client(env: R2Env, { fetchImpl = (input, init) => fetch(
         if (!token) break;
       }
       return { count, bytes };
+    },
+    async get(key) {
+      const response = await send('GET', objectUrl(key), {}, EMPTY_SHA256);
+      if (response.status === 404) {
+        await response.arrayBuffer().catch(() => undefined);
+        return null;
+      }
+      if (!response.ok) throw new Error(`R2 GET ${key}: HTTP ${response.status} ${errorCode(await response.text())}`.trim());
+      return new Uint8Array(await response.arrayBuffer());
     },
   };
 }

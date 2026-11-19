@@ -22,8 +22,8 @@ export const ROOT_DIR = resolve(PACKAGE_DIR, '..', '..');
 export const BUNDLE_DIR = join(PACKAGE_DIR, 'bundle');
 export const SOURCE_FILE = join(PACKAGE_DIR, 'src', 'sdk.ts');
 export const SDK_SCRIPT = 'sap-sdk.js';
-/** Folders whose sub-folders (builds) may carry a copy of `sap-sdk.js`, relative to the repo root. */
-export const SDK_COPY_DIRS = ['apps/games/public/builds', 'tools/sap-check/fixtures'] as const;
+/** Folders whose sub-folders (builds) may carry a copy of `sap-sdk.js`, relative to the repo root (step 41: `apps/web/public/sdk/`, the download on Submit a game). */
+export const SDK_COPY_DIRS = ['apps/games/public/builds', 'tools/sap-check/fixtures', 'apps/web/public'] as const;
 
 export interface BundleFile {
   name: string;

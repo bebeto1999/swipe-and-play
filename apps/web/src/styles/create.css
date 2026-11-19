@@ -779,3 +779,18 @@
     grid-area: danger;
   }
 }
+
+/* Step 41: on Your games, under the list (which ends on its own dashed rule): a game made elsewhere goes through Submit a game (a ghost pill). */
+.create__section.create__elsewhere {
+  justify-items: start;
+  gap: var(--space-xs);
+  margin-top: var(--space-xl);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.create__submit {
+  gap: var(--space-2xs);
+  padding: 0 var(--space-md) 0 var(--space-sm);
+  text-decoration: none;
+}

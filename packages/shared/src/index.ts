@@ -11,6 +11,7 @@ export * from './ads';
 export * from './media';
 export * from './photo';
 export * from './photo-data';
+export * from './submissions';
 
 export const APP_NAME = 'Swipe And Play';
 export const TAGLINE = 'Swipe. Play. No more choosing.';

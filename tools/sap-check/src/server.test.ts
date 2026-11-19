@@ -20,7 +20,9 @@ describe("the checker's two origins", () => {
     const production = { feedOrigins: [servers.hostOrigin], dev: false, supabaseOrigin: null, mediaOrigin: null };
     for (const [name, value] of Object.entries(headersFor('/builds/good/', production))) expect(page.headers.get(name), name).toBe(value);
     expect(page.headers.get('content-security-policy')).toContain(`frame-ancestors ${servers.hostOrigin}`);
-    expect(page.headers.get('access-control-allow-origin')).toBeNull();
+    // Step 41: the builds' own policy (WebAssembly allowed) and CORS, as deployed.
+    expect(page.headers.get('content-security-policy')).toContain("script-src 'self' 'wasm-unsafe-eval';");
+    expect(page.headers.get('access-control-allow-origin')).toBe('*');
     expect(new URL(servers.gameOrigin).host).not.toBe(new URL(servers.hostOrigin).host);
   });
 

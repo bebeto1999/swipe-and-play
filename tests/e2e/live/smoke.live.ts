@@ -80,6 +80,17 @@ test('the headers: CSP on both origins, noindex, caching, CORS only on the share
   expect(gamesCsp).toContain("script-src 'self';");
   expect(header(player, 'X-Robots-Tag')).toBe('noindex');
   expect(header(player, 'Access-Control-Allow-Origin'), 'no CORS on the player page').toBeUndefined();
+  expect(gamesCsp, 'no WebAssembly on the player page').not.toContain('wasm');
+  // Step 41 (the owner's decision): the third-party builds, sandboxed, may compile WebAssembly and answer CORS.
+  const build = await request.get(`${LIVE_GAMES_ORIGIN}/builds/pop-parade/`, { headers: { Origin: 'null' } });
+  expect(build.ok()).toBe(true);
+  const buildCsp = header(build, 'Content-Security-Policy') ?? '';
+  expect(buildCsp, 'one policy, not joined with the origin’s').not.toContain(',');
+  expect(buildCsp).toContain("script-src 'self' 'wasm-unsafe-eval';");
+  expect(buildCsp).toContain(`frame-ancestors ${LIVE_WEB_ORIGIN}`);
+  expect(buildCsp).toContain("worker-src 'none'");
+  expect(header(build, 'Access-Control-Allow-Origin')).toBe('*');
+  expect(header(build, 'Cache-Control')).toBe('no-cache');
   expect(await (await request.get(`${LIVE_GAMES_ORIGIN}/robots.txt`)).text()).toContain('Disallow: /');
   const fixture = await request.get(`${LIVE_GAMES_ORIGIN}/dev/tap-timing.json`);
   expect(header(fixture, 'Content-Type') ?? '', 'the dev fixtures are not deployed').not.toContain('json');

@@ -52,7 +52,8 @@ const profile = (hostOrigin: string) => ({
   device: 'Pixel 7 (Playwright profile, touch, mobile user agent)',
   viewport: { ...VIEWPORT },
   sandbox: 'allow-scripts',
-  csp: cspHeader({ feedOrigins: [hostOrigin], dev: false, supabaseOrigin: null, mediaOrigin: null }),
+  // Step 41: the policy a build page runs under (the origin's plus 'wasm-unsafe-eval'; apps/games/src/headers.ts).
+  csp: cspHeader({ feedOrigins: [hostOrigin], dev: false, supabaseOrigin: null, mediaOrigin: null, build: true }),
   idleSeconds: IDLE_SECONDS,
 });
 

@@ -101,6 +101,7 @@ The r2.dev address is rate-limited and meant for development: Cloudflare does no
 2. A Cache Rule on that hostname, "Eligible for cache", respecting the origin's `Cache-Control` (the objects say a year, immutable). Without it Cloudflare caches by extension only, which leaves the `.wav` sounds out.
 3. `VITE_MEDIA_BASE=https://media.<domain>` in `apps/web/.env.local`, then `npm run deploy` and `npm run e2e:live`. The keys and `media.json` do not change; the CSPs and the service worker follow the env. `infra/r2-cors.json` lists the requesting origins, so it changes only if the web or game origin moves.
 4. Later, once no cached copy of the old app points at r2.dev, turn the r2.dev address off in the bucket's settings.
+5. Step 41: a WAF custom rule on that hostname blocking paths starting with `/submissions/` (developers' uploaded zips live there under keys nobody else can derive, but they are never meant to be served; the owner's CLI reads them through the S3 API, which the rule does not touch).
 
 With the game origin on a subdomain of the same domain ("The two origins are two sites" above), the player's and the feed's requests share the browser cache again.
 
@@ -112,15 +113,18 @@ The picture check (`docs/safety.md` "Pictures are checked") runs as **Cloudflare
 | --- | --- | --- |
 | `POST /api/photos/check` | `apps/api/functions/api/photos/check.ts` → `src/photoCheck.ts` | Screens a picture (body: the PNG or WebP, `Authorization: Bearer <the player's Supabase access token>`), stores an approved one in R2 at `photos/<user>/<sha256>.<ext>`, records every step in Supabase. Answers `{verdict: 'approved', key}` or `{verdict: 'refused'}`, else `{error}` with 401, 403, 405, 413, 415, 422, 429 or 503. |
 | `DELETE /api/photos` | `apps/api/functions/api/photos/index.ts` → `src/photoDelete.ts` | Deletes the caller's pictures under `photos/<user>/` (Delete my data calls it first). |
+| `POST`, `GET`, `DELETE /api/submissions` (step 41) | `apps/api/functions/api/submissions/index.ts` → `src/submissions.ts` | A developer's zipped HTML5 build (multipart: the fields and the zip; an account of 16 and over; at most 15 MB; 3 a day), stored at `submissions/<user>/<sha256>.zip` and recorded in review; the caller's list (builds and creator games); the caller's zips deleted. `docs/submissions.md`. |
 
-Pages generates the routing (`_routes.json`) from `functions/`: only `/api/photos/check` and `/api/photos` invoke a function; every other path is served as static files under `_headers` as before (`_headers` does not apply to function responses, which set `Cache-Control: no-store` and `nosniff` themselves).
+Pages generates the routing (`_routes.json`) from `functions/`: only `/api/photos/check`, `/api/photos` and (step 41) `/api/submissions` invoke a function; every other path is served as static files under `_headers` as before (`_headers` does not apply to function responses, which set `Cache-Control: no-store` and `nosniff` themselves).
 
 **Config, committed** (`apps/api/wrangler.toml`, public values only): `name = "swipeandplay"`, `pages_build_output_dir = "../web/dist-deploy"`, `compatibility_date`, the Workers AI binding `AI` (`[ai]`), the R2 binding `MEDIA` on `swipeandplay-media` (written under `photos/` only), and `[vars] SUPABASE_URL` (the dev project; change it with the prod project). With a config file the project's bindings are managed from it, not the dashboard.
 
 **Secrets, never in git** (Pages secrets of the production environment, read at deploy):
 
 - `SUPABASE_PUBLISHABLE_KEY`: the browser key of `apps/web/.env.local` (every call to Supabase also carries the player's own token; there is no service key).
-- `PHOTO_CHECK_SECRET`: 32 random bytes that `public.record_photo_check` wants. Supabase keeps only its SHA-256, in `private.photo_check_secrets` (no client can read it), so the secret itself exists only in the Pages project.
+- `PHOTO_CHECK_SECRET`: 32 random bytes that `public.record_photo_check` wants (and, since step 41, `open_submission` and `close_submission`: the web functions' service secret). Supabase keeps only its SHA-256, in `private.photo_check_secrets` (no client can read it), so the secret itself exists only in the Pages project.
+
+Step 41's owner side is not a Pages secret: the review CLI's `SAP_REVIEW_SECRET` lives in the ROOT `.env.local` of the owner's PC (`npm run submissions:secret`; Supabase keeps its SHA-256 in `private.review_secrets`), beside the R2 key the CLI downloads submitted zips with (`docs/submissions.md`).
 
 `npm run photo:secret` (`scripts/photo-secret.mjs`) sets both: it reads the publishable key from `apps/web/.env.local` (refusing a secret key), makes the new secret, pipes each value into `wrangler pages secret put` on stdin (never on a command line, never printed or written to a file) and prints the SQL that registers the new secret's hash. Set on 2026-11-18. `--key-only` sets the publishable key alone.
 

@@ -6,7 +6,8 @@ import { writeZip, type ZipEntry } from './zip';
 /**
  * The checker's fixture builds (step 40, `tools/sap-check/fixtures/`): `good`, `external` (a tracking
  * pixel and a beacon to other origins), `autoplay` (a tone before Play), `vertical` (a paddle dragged up
- * and down: handle mode), `native` (a Windows program) as folders, and `too-big.zip`, made here: a game
+ * and down: handle mode), `native` (a Windows program), (step 41) `wasm` (a module script that streams and
+ * compiles a WebAssembly file, as engine web exports do: it passes only under the builds' own policy) as folders, and `too-big.zip`, made here: a game
  * that speaks the raw protocol (no SDK) and loads a 16 MB script of blanks, which deflates to a few KB.
  * `SAP_WRITE_FIXTURES=1 npx vitest run --project sap-check src/fixtures.test.ts` rewrites the zip.
  */

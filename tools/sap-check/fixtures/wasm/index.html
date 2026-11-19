@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Fixture: wasm</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <!-- A checker fixture (step 41, tools/sap-check/fixtures/wasm): a build the way engine web exports load (a module script that streams and compiles a WebAssembly file). It passes only where the build pages allow 'wasm-unsafe-eval' and answer CORS. -->
+  <body>
+    <canvas id="stage"></canvas>
+    <script src="./sap-sdk.js"></script>
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>

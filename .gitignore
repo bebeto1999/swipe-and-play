@@ -38,3 +38,6 @@ dist-types/
 
 # Developer packages written by npm run sap:package (step 40)
 /sap-packages/
+
+# Developer submissions pulled for review by npm run submissions:pull (step 41)
+/sap-submissions/

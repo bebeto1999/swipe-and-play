@@ -5,7 +5,7 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 // By relative path: a config cannot load a workspace package's TypeScript (`@sap/shared` stays external).
 import { mediaConfig } from '../../packages/shared/src/media';
 import { cspHeader, supabaseOriginFrom, type CspOptions } from './src/csp';
-import { headersFile, headersFor } from './src/headers';
+import { BUILDS_PATH, headersFile, headersFor, matchesPath } from './src/headers';
 
 /**
  * The game origin: the engine player page (/play/) and third-party builds (/builds/<id>/, step 21;
@@ -50,7 +50,9 @@ function csp(feedOrigins: string[], supabaseOrigin: string | null, mediaOrigin: 
     (options: CspOptions): Connect.NextHandleFunction =>
     (req, res, next) => {
       if (options.dev) {
-        res.setHeader('Content-Security-Policy', cspHeader(options));
+        // Step 41: a third-party build's pages get its own policy (WebAssembly allowed), as in production; CORS
+        // in dev is Vite's `cors` (DEV_CORS: localhost and the opaque origin `null`).
+        res.setHeader('Content-Security-Policy', cspHeader({ ...options, build: matchesPath(BUILDS_PATH, req.url ?? '/') }));
         res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
         res.setHeader('X-Content-Type-Options', 'nosniff');
       } else {

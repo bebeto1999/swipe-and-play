@@ -97,8 +97,9 @@ export interface CheckRow {
 }
 
 /** Supabase as the functions see it, by token: `token-<user id>` is that user's live session. */
-export function fakeSupabase(users: FakeUser[], options: { limit?: number; down?: boolean } = {}) {
+export function fakeSupabase(users: FakeUser[], options: { limit?: number; down?: boolean; buildLimit?: number; creatorGames?: Record<string, unknown[]> } = {}) {
   const rows: CheckRow[] = [];
+  const submissions: SubmissionFake[] = [];
   const calls: Array<{ path: string; body?: unknown; authorization: string | null; apikey: string | null }> = [];
   const limit = options.limit ?? 20;
   const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -134,9 +135,48 @@ export function fakeSupabase(users: FakeUser[], options: { limit?: number; down?
       open.categories = (body.p_categories as string[]) ?? [];
       return answer(200, { check: rows.indexOf(open) + 1, key, verdict: open.verdict, reused: false });
     }
+    // Step 41: the submissions' functions, under the SQL's rules (the secret, an adult ACCOUNT, the daily limit, one submission per zip).
+    if (url.pathname === '/rest/v1/rpc/open_submission' && body) {
+      if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'open_submission: only the upload function opens a submission' });
+      if (user.anonymous || user.band !== 'adult' || user.deleted) return answer(403, { code: '42501', message: 'uploading games is for signed-in players of 16 and over' });
+      const build = body.p_build as Record<string, unknown>;
+      if (typeof build?.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(build.sha256) || build.rights !== true || build.rules !== true) return answer(400, { code: '22023', message: 'open_submission: a field' });
+      const mine = submissions.filter((s) => s.user === user.id);
+      const same = mine.find((s) => s.sha256 === build.sha256);
+      if (same) return answer(200, { id: same.id, key: same.key, status: same.status, reused: true });
+      if (mine.length >= (options.buildLimit ?? 3)) return answer(400, { code: '23514', message: 'upload limit: at most 3 builds a day per player' });
+      const row: SubmissionFake = { id: submissions.length + 1, user: user.id, key: `submissions/${user.id}/${build.sha256}.zip`, sha256: build.sha256, status: 'uploading', title: String(build.title), build };
+      submissions.push(row);
+      return answer(200, { id: row.id, key: row.key, status: 'uploading', reused: false });
+    }
+    if (url.pathname === '/rest/v1/rpc/close_submission' && body) {
+      if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'close_submission: only the upload function closes a submission' });
+      const row = submissions.find((s) => s.id === body.p_id && s.user === user.id);
+      if (!row) return answer(404, { code: 'P0002', message: 'no submission' });
+      if (!body.p_stored) {
+        if (row.status === 'uploading') submissions.splice(submissions.indexOf(row), 1);
+        return answer(200, { id: row.id, status: 'gone' });
+      }
+      if (row.status === 'uploading') row.status = 'review';
+      return answer(200, { id: row.id, status: row.status });
+    }
+    if (url.pathname === '/rest/v1/rpc/my_submissions') {
+      const own = submissions.filter((s) => s.user === user.id && s.status !== 'uploading').map((s) => ({ kind: 'build', id: String(s.id), title: s.title, status: s.status, reason: null, verdict: null, game: null, created_at: '2026-11-19T00:00:00Z', updated_at: '2026-11-19T00:00:00Z' }));
+      return answer(200, [...own, ...(options.creatorGames?.[user.id] ?? [])]);
+    }
     return answer(404, { message: 'not found' });
   });
-  return { fetch: fetchImpl as unknown as typeof fetch, rows, calls };
+  return { fetch: fetchImpl as unknown as typeof fetch, rows, calls, submissions };
+}
+
+export interface SubmissionFake {
+  id: number;
+  user: string;
+  key: string;
+  sha256: string;
+  status: string;
+  title: string;
+  build: Record<string, unknown>;
 }
 
 export function envWith(parts: Partial<Env> = {}): Env {

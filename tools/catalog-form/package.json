@@ -8,7 +8,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./record": "./src/clips/record.ts"
+    "./record": "./src/clips/record.ts",
+    "./r2": "./src/media/r2.ts"
   },
   "scripts": {
     "write": "vite-node src/cli.ts",

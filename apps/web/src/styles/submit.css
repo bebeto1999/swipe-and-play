@@ -1,0 +1,146 @@
+/* Step 41: Submit a game (`&submit=1`), imported by Submit.tsx in the lazy Create chunk. Inside the Create
+   frame (the grid player's 56px bar with a ghost way back, a scrolling body): the head "Submit a game"
+   (Bowlby) and one Sofia line; "Your submissions" (Bowlby, --text-lg) as plain rows on dashed rules (the
+   title in Sofia 700, what it is and what happened in ink-2 a step smaller, where it stands as a lime tag:
+   In review, Checked, Published, Not accepted); then "Upload a build" under the list's last rule: the rules as a
+   short plain list and a ghost "Download the SDK", the form (the editor's inputs, the mood chips for the
+   moods, the length and the kind of game, a three-line note, a ghost "Pick a zip" with the file's name
+   beside it, the two ticks in ink) and the pink "Send for review" (the screen's one action) with one polite
+   status line under it. A guest or a teen sees one ink-2 line in the form's place. Tokens only; no motion
+   of its own. */
+
+.submit__mine {
+  gap: var(--space-xs);
+  margin-bottom: var(--space-xl);
+}
+
+.submit__note {
+  max-width: 52ch;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.submit__problem {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-sm);
+}
+
+.submit__retry {
+  padding: 0 var(--space-md);
+}
+
+/* A row is not a link here: the editor's row grid without its hover nudge. */
+.submit__row {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title state"
+    "line state";
+  align-items: center;
+  gap: 0 var(--space-sm);
+  padding: var(--space-sm) var(--space-2xs);
+}
+
+/* The list above ends on its own dashed rule: no second rule here. */
+.create__section.submit__upload {
+  gap: var(--space-lg);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.submit__rules {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-xs);
+}
+
+.submit__rules-title {
+  margin: 0;
+}
+
+.submit__rule-list {
+  display: grid;
+  gap: var(--space-2xs);
+  max-width: 60ch;
+  margin: 0;
+  padding-inline-start: var(--space-lg);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.submit__sdk {
+  margin-top: var(--space-2xs);
+  padding: 0 var(--space-md);
+  text-decoration: none;
+}
+
+.submit__form {
+  display: grid;
+  gap: var(--space-lg);
+  min-width: 0;
+  padding-top: var(--space-md);
+  border-top: var(--rule-bar) dashed var(--color-rule);
+}
+
+.submit__note-field {
+  min-height: calc(var(--space-xl) * 3);
+  padding: var(--space-xs) var(--space-sm);
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.submit__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.submit__pick {
+  gap: var(--space-2xs);
+  padding: 0 var(--space-md) 0 var(--space-sm);
+}
+
+.submit__file-name {
+  min-width: 0;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.submit__ticks {
+  display: grid;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: var(--rule-bar) dashed var(--color-rule);
+}
+
+.submit__tick {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.submit__send {
+  justify-self: start;
+  padding: 0 var(--space-xl);
+}
+
+.submit__status {
+  max-width: 52ch;
+  min-height: 1.45em;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.submit__status--problem {
+  color: var(--color-error);
+}

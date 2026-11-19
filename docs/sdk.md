@@ -7,7 +7,7 @@ There are three ways in:
 | You have | What happens |
 |---|---|
 | A web game with its source | Add the SDK by hand (this guide). An AI agent that integrates it for you is a later build. |
-| A web build without source (Unity WebGL, Godot, Construct, GameMaker HTML5, Defold, Phaser...) | The checker checks it as is and wraps it: nothing is injected into your files. If it needs vertical swipes it is tagged handle mode. If it does not talk to the feed at all it fails the checker (no `sap:ready`): the SDK is one script tag to add to its page. |
+| A web build without source (Unity WebGL, Godot, Construct, GameMaker HTML5, Defold, Phaser...; WebAssembly is fine since step 41) | The checker checks it as is and wraps it: nothing is injected into your files. If it needs vertical swipes it is tagged handle mode. If it does not talk to the feed at all it fails the checker (no `sap:ready`): the SDK is one script tag to add to its page. |
 | A native game (an .exe, .apk, .ipa, a Unity or Godot project without a web build) | Not supported. Export it to the web first (Unity: WebGL; Godot: Web; Construct: Web (HTML5); GameMaker: HTML5 or GX.games; Defold: HTML5), then check that folder. The checker says so when you give it a native file. |
 
 ## Install
@@ -94,11 +94,11 @@ Your page runs in `<iframe sandbox="allow-scripts">`, never with `allow-same-ori
 - **An opaque origin.** `localStorage`, `sessionStorage`, IndexedDB and cookies throw or do nothing: keep state in memory (the platform keeps the player's history and bests).
 - **Nothing from another origin.** Every script, style, image, sound, font and data file comes from your build folder. No CDNs, web fonts, analytics or ad SDKs: requests to other origins are refused and fail the checker.
 - **Scripts and styles in files.** No inline `<script>` or `style` attribute, no `eval` or `new Function`.
-- **Classic scripts for now.** Because your page's origin is opaque, a module script (`type="module"`), `fetch` and `XMLHttpRequest` of your own files are CORS requests, and the game origin answers CORS on its own bundle (`/assets/*`) only. Load code with plain `<script src>` tags and data that way or embedded in a script. Images and audio elements load fine; an image you draw into WebGL needs CORS too.
-- **No WebAssembly and no workers yet.** The policy has no `'wasm-unsafe-eval'` and `worker-src 'none'`. This rules out today most Unity WebGL and Godot exports, and Construct's worker mode (set Use worker to No).
+- **Module scripts, fetch and XHR work (since step 41).** Because your page's origin is opaque, a module script (`type="module"`), `fetch` and `XMLHttpRequest` of your own files, and an image you draw into WebGL, are CORS requests: the game origin answers them on `/builds/*` (`Access-Control-Allow-Origin: *`; your files are public anyway, and no credentials are ever sent).
+- **WebAssembly yes, workers no.** Since step 41 your build's pages (and only they: the platform's own player keeps the strict policy) have `script-src 'self' 'wasm-unsafe-eval'`, so Unity WebGL, Godot (single-threaded web export) and other WebAssembly builds can compile their `.wasm` from your folder. `'wasm-unsafe-eval'` allows WebAssembly compilation only: `eval` and `new Function` stay refused. Workers stay off (`worker-src 'none'`): Godot's multi-threaded export and Construct's worker mode (set Use worker to No) do not run.
 - **Portrait.** The frame is a phone screen, 9:16 or taller (412×915 on the reference phone). Size your canvas to the window; never scroll sideways.
 
-Allowing WebAssembly (`'wasm-unsafe-eval'`) and CORS on `/builds/*` so engine web exports can run is an open decision for the platform's owner (security policy). The checker uses the deployed rules, so it tells you exactly which one stops your build.
+Why only your build's pages: they run in `sandbox="allow-scripts"` without `allow-same-origin`, an opaque origin with no storage, cookies or access to the game origin's other pages or the feed, so code your page compiles can reach nothing your own scripts could not (the owner's decision, 2026-11-19, `docs/safety.md`). The checker uses the deployed rules (`apps/games/src/headers.ts`), so it still tells you exactly which rule stops your build; its `wasm` fixture loads like an engine export (a module script streaming a WebAssembly file) and passes.
 
 ## What the checker checks
 
@@ -110,7 +110,7 @@ It serves your build on a local game origin at `/builds/<id>/` with the deployed
 
 | Check | Passes when | Fails (or warns) when |
 |---|---|---|
-| Sandbox | It says `sap:ready` within 10 s and runs with an opaque origin, without uncaught errors or anything the policy refused (inline code, eval, WebAssembly, workers, CORS) | No ready, an error, a refusal. Missing files (404): a warning. |
+| Sandbox | It says `sap:ready` within 10 s and runs with an opaque origin, without uncaught errors or anything the policy refused (inline code, eval, workers, files from elsewhere) | No ready, an error, a refusal. Missing files (404): a warning. |
 | Portrait | The page fits 412×915 with nothing to scroll sideways | Sideways overflow fails; a landscape or small canvas, or a landscape lock, warns. |
 | Touch | A tap in the middle during play reaches one of the game's own touch, pointer, mouse or click listeners (or an `on…` handler) | Nothing hears the tap. |
 | Load time | Load to the preview's first frame (to `sap:ready` without a first-frame event) within 3,000 ms on the checking machine | Over 3 s warns; no ready fails. |
@@ -122,7 +122,7 @@ It serves your build on a local game origin at `/builds/<id>/` with the deployed
 | Messages | Every `sap:` message is valid; scores and seconds are finite numbers, 0 or more | Malformed messages fail. No game over within 12 s without input, an over below the last score or longer than the run: warnings. |
 | Pause | The game holds still between `sap:pause` and `sap:resume` | It keeps moving: a warning. |
 
-Measured and recorded in the report: time to `sap:ready`, time to the first frame, bytes transferred, how long a run lasts without input. Fixture builds that pass or break each rule are in `tools/sap-check/fixtures/` (`good`, `external`, `autoplay`, `vertical`, `too-big.zip`, `native`).
+Measured and recorded in the report: time to `sap:ready`, time to the first frame, bytes transferred, how long a run lasts without input. Fixture builds that pass or break each rule are in `tools/sap-check/fixtures/` (`good`, `wasm` (step 41: a module script compiling WebAssembly), `external`, `autoplay`, `vertical`, `too-big.zip`, `native`).
 
 ## Packaging
 
@@ -133,6 +133,10 @@ npm run sap:package -- <build> --id <id> --title "<title>" --creator "<name>" --
 It runs the checker first and packages only a build that did not fail. Moods: chill, quick-reflex, aim, rhythm, brainy, silly (up to three). Length: short (a run up to a minute) or medium (up to five). The package (`sap-packages/<id>/` at the repository root by default, not committed) holds the build untouched under `builds/<id>/`, its catalog entry (`catalog/<id>.json`, a `submitted` entry validated by the catalog's own schema, with the checker's `handleMode`), a stand-in poster and the preview clip recorded from your preview mode (`catalog/assets/<id>/preview.mp4`, `.webm`, `.webp`, the catalog's recorder), `definition.json` for the catalog, `clip.json`, the checker's report and a `package.json` listing every file with its SHA-256 and the publishing steps. `--to-games` also copies the build into the game origin's folder (`apps/games/public/builds/<id>/`).
 
 **Wrapping without source means the checker plus handle-mode tagging.** Nothing is injected into your files: the SDK is yours to add.
+
+## Submitting your game (step 41)
+
+In the app: sign in (16 and over), open your profile, Create, then **Submit a game**. The page lists the rules above in short, offers the SDK file to download (`/sdk/sap-sdk.js`), and takes your title, one to three moods, how long a run is, what kind of game it is, an optional note, a zip of your build folder (`index.html` at the top or inside one folder, at most 15 MB) and two ticks: you made the game or have the rights to share it, and it follows the rules. The zip is checked as a zip on your phone and again on the server, then waits for review; the same page shows where it stands (In review, Checked, Published, or Not accepted with the reason). Three uploads a day per account. Every build is run through this checker before anyone plays it, and the reason you get names the rule that stopped it. The owner's side of the review: `docs/submissions.md`.
 
 ## Without the SDK
 

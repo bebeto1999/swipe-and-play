@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cspDirectives, cspHeader, supabaseOriginFrom } from './csp';
+import { BUILD_SCRIPT_SRC, cspDirectives, cspHeader, supabaseOriginFrom } from './csp';
 
 const WEB = 'https://swipeandplay.pages.dev';
 const SUPABASE = 'https://ref.supabase.co';
@@ -28,6 +28,21 @@ describe('the game origin CSP', () => {
       `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: ${WEB} ${MEDIA}; media-src 'self' blob: ${WEB} ${MEDIA}; connect-src 'self' ${WEB} ${SUPABASE} ${MEDIA}; font-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors ${WEB}`,
     );
     expect(cspHeader({ feedOrigins: [WEB], dev: false }, { frameAncestors: false })).not.toContain('frame-ancestors');
+  });
+
+  it('step 41: a third-party build’s policy adds WebAssembly compilation and nothing else; the player’s stays strict', () => {
+    const options = { feedOrigins: [WEB], dev: false, supabaseOrigin: SUPABASE, mediaOrigin: MEDIA };
+    const player = cspDirectives(options);
+    const build = cspDirectives({ ...options, build: true });
+    expect(BUILD_SCRIPT_SRC).toBe("'wasm-unsafe-eval'");
+    expect(player['script-src']).toEqual(["'self'"]);
+    expect(build['script-src']).toEqual(["'self'", "'wasm-unsafe-eval'"]);
+    // Every other directive is the same: no eval, no inline code, no workers, nothing from elsewhere.
+    expect({ ...build, 'script-src': player['script-src'] }).toEqual(player);
+    expect(Object.values(build).flat()).not.toContain("'unsafe-eval'");
+    expect(Object.values(build).flat()).not.toContain("'unsafe-inline'");
+    expect(build['worker-src']).toEqual(["'none'"]);
+    expect(cspHeader({ ...options, build: true })).toBe(cspHeader(options).replace("script-src 'self';", "script-src 'self' 'wasm-unsafe-eval';"));
   });
 
   it('adds only what Vite needs in dev', () => {

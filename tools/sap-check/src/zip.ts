@@ -1,3 +1,4 @@
+import { SUBMISSION_ZIP_LIMITS } from '@sap/shared';
 import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
 
 /**
@@ -21,7 +22,8 @@ export interface ZipLimits {
   maxTotalBytes: number;
 }
 
-export const ZIP_LIMITS: ZipLimits = { maxEntries: 10_000, maxEntryBytes: 100 * 1024 * 1024, maxTotalBytes: 250 * 1024 * 1024 };
+/** Step 41: the same limits the upload checks (`@sap/shared` `SUBMISSION_ZIP_LIMITS`, one source). */
+export const ZIP_LIMITS: ZipLimits = { ...SUBMISSION_ZIP_LIMITS };
 
 export class ZipError extends Error {}
 

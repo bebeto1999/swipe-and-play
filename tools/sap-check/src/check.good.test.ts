@@ -22,6 +22,17 @@ describe('the checker on a good build', () => {
   });
 });
 
+describe('the checker on a build that loads like an engine web export (step 41: WebAssembly allowed on /builds/*)', () => {
+  it('passes: its module script and its WebAssembly load with CORS and compile under the builds’ policy', async () => {
+    const report = await checkBuild(join(FIXTURES_DIR, 'wasm'), { compare: false });
+    expect(statuses(report.checks)).toMatchObject({ sandbox: 'pass', touch: 'pass', size: 'pass', network: 'pass', preview: 'pass', messages: 'pass' });
+    expect(report.checks.find((c) => c.id === 'sandbox')?.details.join('\n') ?? '').not.toMatch(/wasm|CORS/i);
+    expect(report.verdict).not.toBe('fail');
+    expect(report.profile.csp).toContain("script-src 'self' 'wasm-unsafe-eval';"); // the policy the build ran under
+    expect(report.measured.readyMs).not.toBeNull();
+  });
+});
+
 describe('the checker on a game that uses vertical drags', () => {
   it('tags handle mode instead of failing, from every signal', async () => {
     const report = await checkBuild(join(FIXTURES_DIR, 'vertical'));

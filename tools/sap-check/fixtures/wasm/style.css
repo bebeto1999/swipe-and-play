@@ -1,0 +1,3 @@
+/* A checker fixture (step 41, wasm): one canvas, styles in a file (the game origin's CSP refuses inline styles). */
+html, body { height: 100%; margin: 0; overflow: hidden; background: #12324a; }
+canvas { display: block; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; }

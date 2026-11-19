@@ -26,13 +26,36 @@ function fromFile(text: string, path: string): Record<string, string> {
 }
 
 describe('the game origin headers (step 40: one source for _headers, the preview server and the checker)', () => {
-  it('a build page: the policy, revalidated, no CORS', () => {
-    const headers = headersFor('/builds/pop-parade/', PRODUCTION);
-    expect(headers['Content-Security-Policy']).toBe(cspHeader(PRODUCTION));
-    expect(headers['Cache-Control']).toBe(REVALIDATE_CACHE_CONTROL);
-    expect(headers['Access-Control-Allow-Origin']).toBeUndefined();
-    expect(headers['X-Robots-Tag']).toBe('noindex');
-    expect(headers['Cross-Origin-Resource-Policy']).toBe('cross-origin');
+  it('step 41: a build page gets its own policy (WebAssembly allowed) and CORS, revalidated', () => {
+    for (const path of ['/builds/pop-parade/', '/builds/pop-parade/game.wasm', '/builds/x/Build/x.loader.js']) {
+      const headers = headersFor(path, PRODUCTION);
+      expect(headers['Content-Security-Policy'], path).toBe(cspHeader({ ...PRODUCTION, build: true }));
+      expect(headers['Content-Security-Policy'], path).toContain("script-src 'self' 'wasm-unsafe-eval';");
+      expect(headers['Access-Control-Allow-Origin'], path).toBe('*');
+      expect(headers['Cache-Control']).toBe(REVALIDATE_CACHE_CONTROL);
+      expect(headers['X-Robots-Tag']).toBe('noindex');
+      expect(headers['Cross-Origin-Resource-Policy']).toBe('cross-origin');
+    }
+  });
+
+  it('step 41: every page but the builds keeps the strict policy, without WebAssembly or CORS', () => {
+    for (const path of ['/', '/play/', '/play/?game=x', '/robots.txt', '/buildsx']) {
+      const headers = headersFor(path, PRODUCTION);
+      expect(headers['Content-Security-Policy'], path).toBe(cspHeader(PRODUCTION));
+      expect(headers['Content-Security-Policy'], path).not.toContain('wasm');
+      expect(headers['Access-Control-Allow-Origin'], path).toBeUndefined();
+    }
+  });
+
+  it('step 41: the builds rule detaches the origin’s policy before it sets its own (Pages applies rules in file order: no joined policy)', () => {
+    const text = headersFile(PRODUCTION);
+    const builds = text.slice(text.indexOf('\n/builds/*\n') + 1).split('\n\n')[0] ?? '';
+    const lines = builds.split('\n').map((line) => line.trim());
+    expect(lines[0]).toBe('/builds/*');
+    expect(lines.indexOf('! Content-Security-Policy')).toBeGreaterThan(0);
+    expect(lines.indexOf('! Content-Security-Policy')).toBeLessThan(lines.findIndex((line) => line.startsWith('Content-Security-Policy:')));
+    expect(text.match(/^\s+Content-Security-Policy: /gm)).toHaveLength(2);
+    expect(text).toContain(`  Content-Security-Policy: ${cspHeader({ ...PRODUCTION, build: true })}\n  Access-Control-Allow-Origin: *`);
   });
 
   it('the runtime bundle: immutable and readable from any origin; the player page revalidated', () => {
@@ -43,7 +66,7 @@ describe('the game origin headers (step 40: one source for _headers, the preview
 
   it('agrees with the _headers file for every kind of path', () => {
     const text = headersFile(PRODUCTION);
-    for (const path of ['/', '/play/', '/builds/pop-parade/', '/builds/pop-parade/sap-sdk.js', '/assets/a.js', '/robots.txt']) expect(headersFor(path, PRODUCTION), path).toEqual(fromFile(text, path));
+    for (const path of ['/', '/play/', '/builds/pop-parade/', '/builds/pop-parade/sap-sdk.js', '/builds/x/x.wasm', '/assets/a.js', '/robots.txt']) expect(headersFor(path, PRODUCTION), path).toEqual(fromFile(text, path));
   });
 
   it('matches paths the way Pages does', () => {

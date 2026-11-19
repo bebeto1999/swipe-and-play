@@ -6,6 +6,7 @@ import { MANIFESTS, templateShape } from '@sap/templates';
 import { AGE_BANDS } from '../identity/age';
 import { EXIT_BUCKETS, STATS_MIN_SAMPLE } from '../create/gameStats';
 import { SUBMIT_LIMIT_CONSTRAINT } from './gamesSync';
+import { SUBMISSIONS_PER_DAY, SUBMISSION_STATUSES } from '@sap/shared';
 import { isPermanentError } from './rows';
 
 /**
@@ -55,11 +56,11 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
     // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's; step 37: the picture recorder (secret-gated).
-    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()', 'public.submit_game(jsonb)', 'public.my_games()', 'public.withdraw_game(text)', 'public.record_photo_check(text, text, text, text, text[], text)', 'public.my_game_stats(text)', 'public.my_games_stats()']) {
+    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()', 'public.submit_game(jsonb)', 'public.my_games()', 'public.withdraw_game(text)', 'public.record_photo_check(text, text, text, text, text[], text)', 'public.my_game_stats(text)', 'public.my_games_stats()', 'public.open_submission(text, jsonb)', 'public.close_submission(text, bigint, boolean)', 'public.my_submissions()']) {
       expect(sql).toContain(`revoke all on function ${fn} from public, anon;`);
       expect(sql).toContain(`grant execute on function ${fn} to authenticated;`);
     }
@@ -211,6 +212,44 @@ describe('the migrations', () => {
     expect(submit).toContain("c.user_id = v_user and c.key = v_path and c.verdict = 'approved'");
     expect(submit).toContain(`errcode = 'check_violation', constraint = '${SUBMIT_LIMIT_CONSTRAINT}'`);
     const last = [...sql.matchAll(/create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(last).toContain('delete from public.photo_checks where user_id = v_user;');
+  });
+
+  it('step 41: submissions go in through the upload function only (the service secret, accounts of 16 and over, the daily limit), move on through the owner’s review secret only, and leave with delete_my_data', () => {
+    const body = (fn: string) => new RegExp(`create or replace function public\\.${fn}\\([\\s\\S]*?\\n\\$\\$;`).exec(sql)?.[0] ?? '';
+    // No client grant on the table: the functions are the only way in or out.
+    expect(sql).toContain('revoke all on table public.submissions from public, anon, authenticated;');
+    expect(sql).not.toMatch(/grant [^;]*on table public\.submissions/);
+    expect(sql).toContain('revoke all on table private.review_secrets from public, anon, authenticated;');
+    // The upload's two calls: the service secret, an account (not anonymous) of 16 and over, the limit before anything is stored.
+    const open = body('open_submission');
+    expect(open).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    expect(open).toContain("if v_anonymous or v_kind is distinct from 'account' or v_band is distinct from 'adult' or v_deleted is not null then");
+    expect(open).toContain("errcode = 'check_violation', constraint = 'build_submissions_daily_limit'");
+    expect(open).toContain("'uploading'");
+    expect(sql).toMatch(new RegExp(`when 'build_submits_per_day' then ${SUBMISSIONS_PER_DAY} `));
+    expect(body('close_submission')).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    // The statuses a sender sees are the app's; the owner's functions alone move a status past review.
+    expect(listAfter(/status text not null default 'uploading' check \(status in \(/)).toEqual(['uploading', ...SUBMISSION_STATUSES]);
+    const review = body('review_submission');
+    expect(review).toContain('if not private.review_secret_ok(p_secret) then');
+    for (const status of ['checked', 'rejected', 'published']) {
+      const setters = [...sql.matchAll(new RegExp(`update public\\.submissions s set status = '${status}'`, 'g'))];
+      expect(setters.length, status).toBe(1);
+      expect(review, status).toContain(`update public.submissions s set status = '${status}'`);
+    }
+    expect(review).toContain("if v_status <> 'checked' or v_verdict not in ('pass', 'warn') then");
+    for (const fn of ['review_submissions(text, bigint)', 'review_submission(text, bigint, text, jsonb, text)']) {
+      expect(sql).toContain(`revoke all on function public.${fn} from public;`);
+      expect(sql).toContain(`grant execute on function public.${fn} to anon, authenticated;`);
+    }
+    // One list: the caller's builds and creator games.
+    const mine = body('my_submissions');
+    expect(mine).toContain('where s.user_id = (select auth.uid())');
+    expect(mine).toContain('where g.submitted_by = (select auth.uid())');
+    // The last delete_my_data takes the submissions.
+    const last = [...sql.matchAll(/create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(last).toContain('delete from public.submissions where user_id = v_user;');
     expect(last).toContain('delete from public.photo_checks where user_id = v_user;');
   });
 

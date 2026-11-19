@@ -149,6 +149,30 @@ So **published for everyone stays the owner's manual review** ("Creator games" a
 
 **Delete my data** removes the player's checked pictures from the bucket (`DELETE /api/photos`, called first) and the screenings (`delete_my_data`). The function logs one line per screening with the scores and token count only (no player, no key, no picture): `npx wrangler pages deployment tail <deployment URL> --project-name swipeandplay`.
 
+## Creator and developer submissions (step 41): uploaded builds, reviewed before anyone plays them
+
+The whole loop, the commands and the time it takes are in `docs/submissions.md`. What holds:
+
+- **Who uploads:** a signed-in account (a Google sign-in, never an anonymous session) whose profile says 16 and over, checked by the page, the function and SQL (`open_submission`). An anonymous player who answered 16 or over is refused: anyone can make anonymous users with the publishable key, and each upload is up to 15 MB. A guest or a teen still sees their list (their creator games). To change who may upload: `submitAccess` in `apps/web/src/create/submissions.ts`, the caller check in `apps/api/src/submissions.ts` and the profile check in `public.open_submission` together.
+- **The sender's word:** two required ticks, "I made this game, or I have the rights to share it." and "It follows the rules above" (nothing from other sites, no ads of its own, the feed's swipe left alone), stored with the submission (`rights_confirmed`, `rules_confirmed`). The terms' text behind them is the owner's to write.
+- **The abuse guard:** at most 3 builds per account per 24 hours (`build_submits_per_day`), counted before anything is stored; 15 MB per zip (the checker's size budget); the same zip twice is one submission; the zip's structure is checked before it is stored (a zip at all, the checker's limits, no path that climbs out, no password, an `index.html`, not a native app). A build is never run on the server: the checker runs it on the owner's PC, sandboxed in a headless browser under the deployed game origin's rules.
+- **Never public before review:** the zip sits in the media bucket under `submissions/<user>/<sha256>.zip`, a key nobody else can derive (the page never shows it); no client reads `public.submissions` or the zips. Published means the owner packaged the build, added it to the catalog and deployed it (`docs/submissions.md`), then marked it published. Statuses move only through the owner's review secret.
+- **What the checker cannot see** (why the owner looks too): copyright and licences of the art, music and code; hateful, sexual or violent content; a misleading title or note; impersonation. Report pulls a published game on the first report, as for every game (step 33).
+- **Delete my data** deletes the account's submissions and their zips (`DELETE /api/submissions`, then `delete_my_data`). A build already published stays in the catalog until the owner takes it out (it is part of the deployed app).
+
+**How to try it** (the owner, with a Google account listed as a test user, 16 or over): on https://swipeandplay.pages.dev sign in from the profile, open Create, "Submit a game", fill the form with a zip of `tools/sap-check/fixtures/good/` (zip the folder), Send for review: "In review" in the list. Then on the PC: `npm run submissions:list`, `npm run submissions:pull -- <id>`, the printed `sap:check`, `npm run submissions:report -- <id> sap-submissions/<id>/report.json` (the page says Checked), and `npm run submissions:reject -- <id> "A test upload, thanks."` (the page says Not accepted with that reason). Delete my data on that test account removes the row and the zip.
+
+### WebAssembly for submitted builds (step 41, the owner's decision)
+
+On 2026-11-19 the owner allowed WebAssembly for submitted games, limited to their sandbox. What changed: the game origin's pages under `/builds/*` (the third-party builds) are served with the origin's policy plus `'wasm-unsafe-eval'` in `script-src`, and with `Access-Control-Allow-Origin: *`; the engine player (`/play/`) and every other page keep `script-src 'self'` and no CORS (`apps/games/src/csp.ts` `BUILD_SCRIPT_SRC`, `src/headers.ts` `BUILDS_PATH`; checked by `csp.test`, `headers.test`, `host.spec` and the live smoke test). Why it is limited to the builds and safe enough there:
+
+- A build runs in `<iframe sandbox="allow-scripts">` without `allow-same-origin`: an opaque origin with no cookies, no storage, no access to the game origin's other pages, the player or the feed, and the feed talks to it only through `postMessage` (step 21). Code it compiles can do nothing its own scripts could not already do.
+- `'wasm-unsafe-eval'` allows compiling WebAssembly only; `eval`, `new Function` and inline scripts stay refused, workers stay off (`worker-src 'none'`), and every file still comes from the build's own folder (`default-src 'self'`): no code from elsewhere.
+- CORS `*` on the build files: they are public files of a public game, read without credentials; an opaque page needs CORS for its module scripts, its own fetches and `WebAssembly.instantiateStreaming`.
+- The engine player stays strict because it needs neither, and it runs with `allow-same-origin` (the game origin's own page): no reason to widen it.
+
+The checker serves builds with the same rules (`headersFor`), so Unity WebGL and Godot (single-threaded) web exports can pass; its `wasm` fixture (a module script compiling a WebAssembly file) passes, and fails without the change.
+
 ## Accounts and age (step 24)
 
 A guest becomes an account without signing up: the Sign in screen (from the profile, the welcome, or the gentle prompt after a personal best or a saved game, at most once a session) links Google to the guest's own anonymous user, so everything the guest did stays with it (`docs/supabase.md` "Accounts"). Before linking, the player answers one question.
@@ -191,12 +215,15 @@ order by p.deleted_at;
 
 ## Waits for the server
 
-- An admin screen for the review (accounts exist since step 24; a role check in SQL is still to build): today the review is the SQL above.
+- An admin screen for the review (accounts exist since step 24; a role check in SQL is still to build): today the review is the SQL above, and for uploaded builds the owner's CLI (step 41, `docs/submissions.md`).
 - Image screening of a creator's own pictures: built in step 37 ("Pictures are checked" above). The preview recorder for creator games is still to build; with it and an admin screen, publishing creator games for everyone could rest on the checks plus reports instead of the manual review (an owner decision; the screening's limits are listed above).
 - Creator accounts under 16 limited to library assets and their own drawings: enforced in the editor since step 36 and on the server since step 37 (the function and `record_photo_check` both want an adult band). Drawing tools are not built.
 - Server-side checks of scores before anything is shown to others (leaderboards): after step 23 (`docs/challenges.md`).
 
 ## For the owner to decide later
+
+- **Publishing creator games for everyone** (step 35, still manual) and **loading published creator games in other players' apps** (their `definition` from `games`; today an app plays the catalog and its own creations only): with the preview recorder for creator games, the open conditions for creator games to reach other players.
+- **Uploads (step 41):** the daily limit (3, `build_submits_per_day`), whether teens may upload (today 16 and over with an account), the terms behind the two ticks, and a rule refusing `/submissions/*` on the media custom domain at launch (`docs/submissions.md` "Where the zip lives"). WebAssembly for the builds was decided on 2026-11-19 (above).
 
 - **Who may use their own pictures (step 36, built as a default):** signed-in accounts of 16 and over only; teens and guests get the library. Change it in `photoAccess` (`apps/web/src/create/photoRules.ts`). Also: the terms' line that pictures of other people need their consent.
 - **The picture check (step 37):** (a) the thresholds (0.25, `FLAG_AT` and `SEVERAL_PEOPLE_AT` in `apps/api/src/screen.ts`) and whether any real person at all should be refused (stricter: no selfies); (b) the server accepts an anonymous session whose profile says adult (a guest who answered 16 or over at Continue with Google) because the brief allowed it and the live check relies on it, while the editor offers the tool to signed-in accounts only: to require an account on the server too, add `|| caller.anonymous` to the profile check in `apps/api/src/photoCheck.ts` (and turn `npm run check:photos` into an account test); (c) a Workers Paid plan if 300 checks a day ever run out; (d) the daily limit (20, `photo_checks_per_day` in `private.moderation_setting`).

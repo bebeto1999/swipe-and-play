@@ -116,7 +116,7 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
           // The catalog (game JSON and stand-in assets) is game data, fetched by the game origin's
           // player: not part of the shell, not precached (the feed will cache what it prefetches).
-          globIgnores: ['**/node_modules/**', 'catalog/**', 'library/**'],
+          globIgnores: ['**/node_modules/**', 'catalog/**', 'library/**', 'sdk/**'],
           navigateFallback: '/index.html',
           // Games live on another origin and are never cached by the shell's service worker.
           navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/library\//],
