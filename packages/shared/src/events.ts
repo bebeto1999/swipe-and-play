@@ -56,6 +56,7 @@ export const EVENT_NAMES = [
   'report',
   'settings',
   'ad',
+  'nav',
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
@@ -122,6 +123,14 @@ export type VariantArm = (typeof VARIANT_ARMS)[number];
 /** How the guest's arm was decided: `assigned` by the seeded split of the guest id, or `override` by a `?variant=` link (it sticks). */
 export const VARIANT_HOWS = ['assigned', 'override'] as const;
 export type VariantHow = (typeof VARIANT_HOWS)[number];
+
+/**
+ * v1.1 step 2 (`soctabs`): the bottom tab bar's tabs, in the bar's order (Create in the middle). The
+ * home a guest lands on is the arm's (`swipe`: the feed, `grid`: discover, the same grid); `nav` logs a
+ * move from one tab to another. Append only.
+ */
+export const NAV_TABS = ['feed', 'discover', 'create', 'activity', 'profile'] as const;
+export type NavTab = (typeof NAV_TABS)[number];
 
 /** The data each event carries. A flag (`?: true`) is present only when true. */
 export interface EventDataMap {
@@ -215,6 +224,11 @@ export interface EventDataMap {
    * was for. Nothing about the player and nothing about the ad's content.
    */
   ad: { kind: AdKind; act: AdAct; provider: AdProviderName };
+  /**
+   * v1.1 step 2: the player moved between the tab bar's tabs (a tap on the bar, the phone's back or a
+   * link): the `tab` now shown and the one it came `from`. App-level: no game.
+   */
+  nav: { tab: NavTab; from: NavTab };
 }
 
 export type EventData<N extends EventName> = EventDataMap[N];
@@ -303,6 +317,7 @@ const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> 
   report: { reason: { kind: 'enum', values: REPORT_REASONS } },
   settings: { key: { kind: 'enum', values: SETTING_KEYS }, value: { kind: 'enum', values: SETTING_VALUES } },
   ad: { kind: { kind: 'enum', values: AD_KINDS }, act: { kind: 'enum', values: AD_ACTS }, provider: { kind: 'enum', values: AD_PROVIDERS } },
+  nav: { tab: { kind: 'enum', values: NAV_TABS }, from: { kind: 'enum', values: NAV_TABS } },
 };
 
 const TOKEN = /^[A-Za-z0-9_-]+$/;
@@ -352,6 +367,8 @@ export function eventDataIssues(name: EventName, data: unknown): string[] {
   if (name === 'challenge') issues.push(...challengeIssues(data));
   // Step 34: an interstitial is never declined or granted (only a rewarded ad is offered and rewards).
   if (name === 'ad' && data.kind === 'interstitial' && (REWARDED_ONLY_ACTS as readonly unknown[]).includes(data.act)) issues.push(`data.act: ${String(data.act)} is a rewarded ad's only`);
+  // v1.1 step 2: a move is between two tabs.
+  if (name === 'nav' && data.tab !== undefined && data.tab === data.from) issues.push('data.from: another tab than data.tab');
   return issues;
 }
 

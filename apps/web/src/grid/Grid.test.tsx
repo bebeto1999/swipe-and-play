@@ -184,7 +184,7 @@ describe('Grid (step 18): playing a tile', () => {
     const grid = screen.getByTestId('grid');
     expect(grid.hasAttribute('inert')).toBe(true);
     expect(grid.classList.contains('grid--behind')).toBe(true);
-    expect(within(open!).getByRole('navigation', { name: 'Game' })).toBeDefined();
+    expect(within(open!).getByTestId('player-corner')).toBeDefined();
     expect(within(open!).getByRole('button', { name: BACK_TO_GRID })).toBeDefined();
     expect(window.history.length).toBe(before + 1);
     expect((window.history.state as Record<string, unknown>)[GRID_GAME_STATE]).toBe(entry.id);
@@ -204,12 +204,13 @@ describe('Grid (step 18): playing a tile', () => {
     act(() => tile(0).click());
     const game = gameIn();
     game.ready();
-    const overlay = within(player()!).getByTestId('player-overlay');
-    expect(overlay.hasAttribute('data-faded'), 'v1.1 step 1: the Back icon shows in preview').toBe(false);
+    const overlay = within(player()!).getByTestId('player-corner');
+    expect(overlay.hasAttribute('data-hidden'), 'v1.1 step 1: the Back icon shows in preview').toBe(false);
     act(() => within(player()!).getByRole('button', { name: 'Play' }).click());
     expect(game.posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
-    expect(overlay.getAttribute('data-faded'), 'and fades in play').toBe('true');
+    expect(overlay.getAttribute('data-hidden'), 'and fades in play').toBe('true');
     expect(overlay.hasAttribute('inert')).toBe(true);
+    expect(within(player()!).getByTestId('pause-corner'), 'v1.1 step 2: the pause corner instead').toBeDefined();
     tick(3400);
     act(() => window.history.back());
     await waitFor(() => expect(player()).toBeNull());

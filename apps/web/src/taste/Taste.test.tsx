@@ -183,7 +183,7 @@ describe('Taste in the app', () => {
     expect(JSON.parse(window.localStorage.getItem(TASTE_KEY) ?? 'null')).toEqual({ moods: ['brainy'], time: 'couple' });
 
     // Reachable again: About (the wordmark, on the profile's bar since v1.1 step 1) shows the welcome with a link back to the screen.
-    act(() => within(screen.getByTestId('overlay-icons')).getByRole('link', { name: 'Profile' }).click());
+    act(() => within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Profile' }).click());
     await screen.findByTestId('profile');
     fireEvent.click(within(banner()).getByRole('link', { name: APP_NAME }));
     const link = screen.getByRole('link', { name: CHANGE_MOODS });

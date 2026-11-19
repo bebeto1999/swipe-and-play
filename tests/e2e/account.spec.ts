@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { tap } from './helpers/gestures';
 import { skipWelcome } from './helpers/welcome';
 
 // Accounts (step 24), on a phone, with Supabase OFF (the e2e's dev servers): the Sign in screen from the
@@ -13,6 +14,17 @@ const ageChip = (page: Page, label: string) => sheet(page).getByRole('group', { 
 const google = (page: Page) => sheet(page).getByTestId('sign-in-google');
 const activeCard = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
 const railButton = (scope: Locator, action: string) => scope.locator(`.card__rail [data-action="${action}"]`);
+/**
+ * A finger's tap on a control of the feed's card (v1.1 step 2): Playwright's click retries a control that
+ * is still settling from the press before (its 1px press and hover nudge) with other scroll alignments,
+ * and one of them (`block: start`) pages the snapping feed on: a real tap never scrolls.
+ */
+async function tapOn(page: Page, locator: Locator) {
+  await expect(locator).toBeVisible();
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('no box');
+  await tap(page, { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) });
+}
 
 /** Every request the page makes, to prove nothing leaves localhost. */
 function recordRequests(page: Page): string[] {
@@ -101,12 +113,15 @@ test('a saved game offers, once a session, to keep your bests on any device: Not
   await prompt.getByRole('button', { name: 'Not now' }).click();
   await expect(prompt).toHaveCount(0);
   // Un-save and save again, and a reload in the same tab: no second prompt.
-  await railButton(activeCard(page), 'save').click();
-  await railButton(activeCard(page), 'save').click();
+  await tapOn(page, railButton(activeCard(page), 'save'));
+  await expect(railButton(activeCard(page), 'save')).toHaveAttribute('aria-pressed', 'false');
+  await tapOn(page, railButton(activeCard(page), 'save'));
   await expect(railButton(activeCard(page), 'save')).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
-  await railButton(activeCard(page), 'save').click();
-  await railButton(activeCard(page), 'save').click();
+  await tapOn(page, railButton(activeCard(page), 'save'));
+  await expect(railButton(activeCard(page), 'save')).toHaveAttribute('aria-pressed', 'false');
+  await tapOn(page, railButton(activeCard(page), 'save'));
+  await expect(railButton(activeCard(page), 'save')).toHaveAttribute('aria-pressed', 'true');
   await expect(prompt).toHaveCount(0);
   expect(offLocalhost(requests)).toEqual([]);
 });

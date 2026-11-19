@@ -138,9 +138,9 @@ describe('the welcome in the app', () => {
     expect(within(card!).getByRole('heading', { level: 2, name: 'Neon Metronome' })).toBeDefined();
     expect(document.activeElement, 'focus on the first card’s Play').toBe(within(card!).getByRole('button', { name: 'Play' }));
     expect(window.localStorage.getItem(WELCOME_KEY)).toBe('1');
-    // Step 30, v1.1 step 1: no bar over the feed; Saved and Profile are its overlay icons; Sign in lives on the profile (and here).
+    // Step 30, v1.1 step 1 and 2: no bar over the feed; the tab bar lies over its foot (Profile among its tabs); Sign in lives on the profile (and here).
     expect(screen.queryByRole('banner')).toBeNull();
-    expect(within(screen.getByTestId('overlay-icons')).getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toEqual(['Saved', 'Profile']);
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
     expect(screen.queryByRole('button', { name: SIGN_IN })).toBeNull();
   });
 
@@ -193,7 +193,7 @@ describe('the welcome in the app', () => {
     fireEvent.keyDown(document.body, { key: 'ArrowDown' });
     await waitFor(() => expect(window.location.search).toBe('?g=dune-dash'));
     expect(screen.queryByRole('link', { name: APP_NAME }), 'no wordmark over the feed').toBeNull();
-    act(() => within(screen.getByTestId('overlay-icons')).getByRole('link', { name: 'Profile' }).click());
+    act(() => within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Profile' }).click());
     await screen.findByTestId('profile');
 
     const wordmark = within(banner()).getByRole('link', { name: APP_NAME });
@@ -253,12 +253,12 @@ describe('the welcome in the app', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('past the welcome, Sign in sits on the profile (step 30: the bar’s Profile entry took its place); its sheet takes every key and gives focus back', async () => {
+  it('past the welcome, Sign in sits on the profile (step 30; v1.1 step 2: the tab bar’s Profile); its sheet takes every key and gives focus back', async () => {
     window.localStorage.setItem(WELCOME_KEY, '1');
     render(<App />);
     await screen.findByTestId('feed');
     expect(screen.queryByRole('button', { name: SIGN_IN })).toBeNull();
-    act(() => within(screen.getByTestId('overlay-icons')).getByRole('link', { name: 'Profile' }).click());
+    act(() => within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Profile' }).click());
     const profile = await screen.findByTestId('profile');
     const signIn = within(profile).getByRole('button', { name: SIGN_IN });
     expect(signIn.getAttribute('aria-haspopup')).toBe('dialog');

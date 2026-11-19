@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AD_ACTS, AD_KINDS } from './ads';
 import { REPORT_REASONS, SETTING_KEYS } from './moderation';
-import { ARRIVAL_SOURCES, EVENT_ID_LENGTH, EVENT_MAX_BYTES, EVENT_NAMES, EVENT_VERSION, FEED_SLOTS, PLACEHOLDER_EVENT_NAMES, SESSION_ID_LENGTH, eventBytes, eventDataIssues, flag, isEventName, validateEvent, type EventDataMap, type EventName, type SapEvent } from './events';
+import { ARRIVAL_SOURCES, EVENT_ID_LENGTH, NAV_TABS, EVENT_MAX_BYTES, EVENT_NAMES, EVENT_VERSION, FEED_SLOTS, PLACEHOLDER_EVENT_NAMES, SESSION_ID_LENGTH, eventBytes, eventDataIssues, flag, isEventName, validateEvent, type EventDataMap, type EventName, type SapEvent } from './events';
 
 // The worst realistic case for the size budget: a guest id (a v4 UUID), a game id of 24 characters
 // (the catalog's longest is 14), a template name of 12, big numbers everywhere.
@@ -39,10 +39,11 @@ const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
   report: { reason: 'hateful' },
   settings: { key: 'reduce-motion', value: 'off' },
   ad: { kind: 'interstitial', act: 'completed', provider: 'placeholder' },
+  nav: { tab: 'activity', from: 'discover' },
 };
 
 /** The app-level events: they never carry a game (and `feed-order` would not fit the budget with one). */
-const APP_LEVEL: readonly EventName[] = ['app-open', 'welcome-play', 'feed-order', 'variant', 'taste', 'settings'];
+const APP_LEVEL: readonly EventName[] = ['app-open', 'welcome-play', 'feed-order', 'variant', 'taste', 'settings', 'nav'];
 const { game: _game, template: _template, ...APP_ENVELOPE } = ENVELOPE;
 const event = <N extends EventName>(name: N, data: EventDataMap[N] = SAMPLES[name], extra: Record<string, unknown> = {}) => ({ ...(APP_LEVEL.includes(name) ? APP_ENVELOPE : ENVELOPE), name, data, ...extra });
 const issuesOf = (value: unknown) => {
@@ -216,6 +217,18 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('ad', { kind: 'rewarded', act: 'shown', provider: 'placeholder', creative: 'x' } as never)), 'nothing about the ad itself').toEqual(['data.creative: not a field of ad']);
     expect(issuesOf({ ...event('ad'), game: undefined, template: undefined }), 'app-level is allowed too').toEqual([]);
     expect(eventBytes(event('ad')), 'the largest ad (258 bytes)').toBeLessThanOrEqual(EVENT_MAX_BYTES - 40);
+  });
+
+  it('nav (v1.1 step 2): a move between two of the tab bar’s tabs, app-level, far under the budget', () => {
+    expect(NAV_TABS).toEqual(['feed', 'discover', 'create', 'activity', 'profile']);
+    for (const tab of NAV_TABS) for (const from of NAV_TABS) {
+      const expected = tab === from ? ['data.from: another tab than data.tab'] : [];
+      expect(issuesOf(event('nav', { tab, from })), `${from} to ${tab}`).toEqual(expected);
+    }
+    expect(issuesOf(event('nav', { tab: 'saved', from: 'feed' } as never))).toEqual(['data.tab: one of feed, discover, create, activity, profile']);
+    expect(issuesOf(event('nav', { tab: 'feed' } as never))).toEqual(['data.from: required']);
+    expect(issuesOf(event('nav', { tab: 'feed', from: 'profile', via: 'bar' } as never))).toEqual(['data.via: not a field of nav']);
+    expect(eventBytes(event('nav')), 'the largest nav').toBeLessThanOrEqual(EVENT_MAX_BYTES - 100);
   });
 
   it('play-exit takes the reason back (step 18: the grid’s Back), and still no unknown reason', () => {

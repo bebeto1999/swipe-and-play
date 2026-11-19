@@ -42,6 +42,12 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 
+/* The scrolling body keeps the second row, under the Profile tab's sub-tabs (v1.1 step 2). */
+.saved__screen > .grid,
+.profile__screen > .grid {
+  grid-row: 2;
+}
+
 .saved__screen.saved__screen--behind,
 .profile__screen.profile__screen--behind {
   visibility: hidden;

@@ -43,8 +43,8 @@ test('make a runner game: two pictures, a slider and a level changed with the pr
   test.setTimeout(150_000);
   await page.goto('/?profile=1&debug=1');
 
-  // The Create place hangs off the profile (the phone's top bar stays two entries wide).
-  await page.getByTestId('profile-create').click();
+  // The Create place is the tab bar's + Create (v1.1 step 2; the profile's pill before).
+  await page.getByTestId('tab-bar').getByRole('link', { name: 'Create', exact: true }).click(); // v1.1 step 2: the + Create tab
   await expect(page.getByTestId('create')).toBeVisible();
   await expect(page.getByTestId('create-empty')).toBeVisible();
   await page.getByTestId('create-new').click();

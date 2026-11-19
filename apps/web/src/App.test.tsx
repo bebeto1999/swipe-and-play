@@ -56,19 +56,22 @@ afterEach(() => {
 });
 
 describe('App shell', () => {
-  it('renders the feed with no top bar (v1.1 step 1): the stage is the screen, Saved and Profile are two overlay icons, the catalog as cards, the first one active', async () => {
+  it('renders the feed with no top bar (v1.1 step 1) and the tab bar over its foot (v1.1 step 2): the catalog as cards, the first one active', async () => {
     render(<App />);
     const shell = screen.getByTestId('shell');
     expect(shell.className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--feed', 'app--immersive']));
     expect(within(shell).queryByRole('banner'), 'no top bar on the feed').toBeNull();
     expect(within(shell).getByRole('heading', { level: 1, name: APP_NAME }).classList.contains('visually-hidden'), 'the page keeps its h1').toBe(true);
-    const overlay = within(shell).getByRole('navigation', { name: 'Your games' });
-    expect(within(overlay).getAllByRole('link').map((l) => l.getAttribute('aria-label')), 'two icons, no more').toEqual(['Saved', 'Profile']);
-    expect(within(overlay).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/?saved=1', '/?profile=1']);
-    expect(overlay.hasAttribute('data-faded')).toBe(false);
-    expect(overlay.hasAttribute('inert')).toBe(false);
+    expect(shell.className.split(' ')).toContain('app--tabs');
+    const bar = within(shell).getByRole('navigation', { name: 'Main' });
+    expect(bar.getAttribute('data-variant'), 'translucent over the feed').toBe('overlay');
+    expect(within(bar).getAllByRole('link').map((l) => l.textContent)).toEqual(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
+    expect(within(bar).getByRole('link', { name: 'Feed' }).getAttribute('aria-current')).toBe('page');
+    expect(bar.hasAttribute('data-hidden')).toBe(false);
+    expect(bar.hasAttribute('inert')).toBe(false);
+    expect(within(shell).queryByTestId('overlay-icons'), 'step 1’s icons went into the tab bar').toBeNull();
     const stage = within(shell).getByRole('main');
-    expect(stage.contains(overlay), 'over the stage (inert with it under a sheet)').toBe(true);
+    expect(stage.contains(bar), 'the bar is the shell’s, outside the stage').toBe(false);
     expect(stage.classList.contains('stage--feed')).toBe(true);
     const feed = await within(stage).findByRole('list', { name: 'Games' });
     expect(feed.querySelectorAll(':scope > li')).toHaveLength(3); // two games and the closing card
@@ -234,56 +237,70 @@ describe('App shell', () => {
 describe('Saved and shared links in the app (step 29)', () => {
   const memoryReactions = () => createReactionsStore({ storage: null, owner: () => 'guest-under-test' });
 
-  it('the feed’s Saved icon opens the Saved screen in place of the feed (one game at a time), as a history entry, under the top bar; Back returns to the same card', async () => {
+  it('v1.1 step 2: Saved is the Profile tab’s sub-tab: the tab bar’s Profile opens the profile (one history entry above the feed), Saved swaps in place, and the phone’s back returns to the same card', async () => {
     window.history.replaceState({}, '', '/?g=dune-dash');
     const reactions = memoryReactions();
     reactions.set('save', 'neon-metronome', true);
-    render(<App events={testTracker()} reactions={reactions} />);
+    const events = testTracker();
+    render(<App events={events} reactions={reactions} />);
     await screen.findByTestId('feed');
-    // v1.1 step 1: on the feed the entries are the overlay icons (Saved before Profile, as in the bar).
-    const entry = within(screen.getByTestId('overlay-icons')).getByRole('link', { name: 'Saved' });
-    expect(entry.getAttribute('href')).toBe('/?saved=1');
-    expect(entry.hasAttribute('aria-current')).toBe(false);
+    const bar = screen.getByRole('navigation', { name: 'Main' });
+    const profileTab = within(bar).getByRole('link', { name: 'Profile' });
+    expect(new URL(profileTab.getAttribute('href') ?? '', window.location.href).searchParams.get('profile'), 'a real link (a new tab opens the tab)').toBe('1');
     const before = window.history.length;
-    act(() => entry.click());
+    act(() => profileTab.click());
+    await screen.findByTestId('profile');
+    expect(window.history.length, 'one entry above the home').toBe(before + 1);
+    const tabs = screen.getByRole('navigation', { name: 'Your profile' });
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Played', 'Saved']);
+    expect(within(tabs).getByRole('link', { name: 'Played' }).getAttribute('aria-current')).toBe('page');
+    act(() => within(tabs).getByRole('link', { name: 'Saved' }).click());
     expect(await screen.findByTestId('saved')).toBeDefined();
+    expect(window.history.length, 'a sub-tab replaces, never pushes').toBe(before + 1);
     expect(screen.queryByTestId('feed')).toBeNull();
     expect(document.querySelector('iframe'), 'no game runs behind the list').toBeNull();
-    expect(screen.getByTestId('shell').className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--saved']));
+    expect(screen.getByTestId('shell').className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--saved', 'app--tabs']));
     expect(screen.getByTestId('shell').classList.contains('app--immersive'), 'the list has its bar').toBe(false);
-    expect(screen.queryByTestId('overlay-icons')).toBeNull();
     expect(screen.getByRole('main').classList.contains('stage--saved')).toBe(true);
-    const bar = screen.getByRole('banner');
-    expect(within(bar).getAllByRole('link').map((l) => l.textContent), 'beside the wordmark, before Profile (step 30)').toEqual([APP_NAME, 'Saved', 'Profile']);
-    expect(within(bar).getByRole('link', { name: 'Saved' }).getAttribute('aria-current')).toBe('page');
-    expect(within(bar).getByRole('link', { name: 'Profile' })).toBeDefined();
-    expect(window.history.length).toBe(before + 1);
+    // The top bar is the wordmark alone; the tab bar marks Profile, the sub-tabs Saved.
+    expect(within(screen.getByRole('banner')).getAllByRole('link').map((l) => l.textContent)).toEqual([APP_NAME]);
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Profile' }).getAttribute('aria-current')).toBe('page');
+    expect(within(screen.getByRole('navigation', { name: 'Your profile' })).getByRole('link', { name: 'Saved' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('button', { name: /^Back to/ }), 'no Back pill').toBeNull();
     expect(new URLSearchParams(window.location.search).get('saved')).toBe('1');
     expect(new URLSearchParams(window.location.search).get('g'), 'the home’s card stays in the URL').toBe('dune-dash');
     expect(within(screen.getByTestId('saved')).getAllByTestId('tile').map((t) => t.closest('li')?.dataset.game)).toEqual(['neon-metronome']);
-    act(() => screen.getByRole('button', { name: 'Back to the feed' }).click());
+    act(() => window.history.back());
     await screen.findByTestId('feed');
     expect(screen.queryByTestId('saved')).toBeNull();
     expect(window.location.search).toBe('?g=dune-dash');
     expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('dune-dash');
+    expect(named(events.recent(), 'nav').map((e) => e.data), 'two moves, the sub-tab none').toEqual([
+      { tab: 'profile', from: 'feed' },
+      { tab: 'feed', from: 'profile' },
+    ]);
   });
 
-  it('/?saved=1 opens the screen even before the welcome was answered; its Back drops the parameter in place', async () => {
+  it('/?saved=1 opens the screen even before the welcome was answered, with the home put under it: the phone’s back lands on the feed, not out of the app', async () => {
     window.localStorage.removeItem(WELCOME_KEY);
     window.history.replaceState({}, '', '/?saved=1');
     render(<App events={testTracker()} reactions={memoryReactions()} />);
     expect(await screen.findByTestId('saved-empty')).toBeDefined();
     expect(screen.queryByTestId('welcome')).toBeNull();
-    act(() => screen.getByRole('button', { name: 'Back to the feed' }).click());
-    expect(window.location.search).toBe('');
+    expect((window.history.state as { sapDepth?: number } | null)?.sapDepth, 'the home under the deep link').toBe(1);
+    expect(window.location.search).toBe('?saved=1');
+    act(() => window.history.back());
+    await screen.findByTestId('feed');
+    expect(new URLSearchParams(window.location.search).has('saved')).toBe(false);
   });
 
-  it('on the grid arm the screen goes back to the grid', async () => {
+  it('on the grid arm the phone’s back from Saved lands on Discover (the grid: that arm’s home)', async () => {
     window.history.replaceState({}, '', '/?variant=grid&saved=1');
     render(<App events={testTracker()} reactions={memoryReactions()} />);
     await screen.findByTestId('saved');
-    act(() => screen.getByRole('button', { name: 'Back to the grid' }).click());
+    act(() => window.history.back());
     expect(await screen.findByTestId('grid')).toBeDefined();
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Discover' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('dev builds: ?saved=1&seed=<id> saves that game first (the design lint’s list)', async () => {
@@ -320,7 +337,7 @@ describe('the profile in the app (step 30)', () => {
   const memoryReactions = () => createReactionsStore({ storage: null, owner: () => 'guest-under-test' });
   const memoryHistory = () => createHistoryStore({ storage: null, owner: () => 'guest-under-test' });
 
-  it('the feed’s Profile icon (in Sign in’s place) opens the profile in place of the feed, as a history entry; Back returns to the same card', async () => {
+  it('v1.1 step 2: the Profile tab is the profile (its history), Saved beside it as a sub-tab and Settings an entry; no Back pill and no Create pill (the + Create tab is)', async () => {
     window.history.replaceState({}, '', '/?g=dune-dash');
     const history = memoryHistory();
     history.started('neon-metronome');
@@ -328,26 +345,20 @@ describe('the profile in the app (step 30)', () => {
     render(<App events={testTracker()} reactions={memoryReactions()} history={history} />);
     await screen.findByTestId('feed');
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
-    const entry = within(screen.getByTestId('overlay-icons')).getByRole('link', { name: 'Profile' });
-    expect(entry.getAttribute('href')).toBe('/?profile=1');
-    act(() => entry.click());
+    act(() => within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Profile' }).click());
     const profile = await screen.findByTestId('profile');
-    const bar = screen.getByRole('banner');
     expect(screen.queryByTestId('feed')).toBeNull();
     expect(document.querySelector('iframe'), 'no game runs behind the profile').toBeNull();
     expect(screen.getByTestId('shell').className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--profile']));
     expect(screen.getByRole('main').classList.contains('stage--profile')).toBe(true);
-    expect(within(bar).getByRole('link', { name: 'Profile' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('navigation', { name: 'Main' }).getAttribute('data-variant'), 'solid on a screen that is not a game').toBe('solid');
     expect(new URLSearchParams(window.location.search).get('profile')).toBe('1');
     expect(new URLSearchParams(window.location.search).get('g')).toBe('dune-dash');
     expect(within(profile).getAllByTestId('history-row').map((r) => r.closest('li')?.dataset.game)).toEqual(['neon-metronome']);
-
-    // Saved from the profile and back replace the entry: one Back (the browser's here) still goes home.
-    act(() => within(bar).getByRole('link', { name: 'Saved' }).click());
-    await screen.findByTestId('saved');
-    act(() => within(bar).getByRole('link', { name: 'Profile' }).click());
-    await screen.findByTestId('profile');
-    expect(new URLSearchParams(window.location.search).has('saved')).toBe(false);
+    expect(within(screen.getByTestId('profile-tabs')).getByRole('link', { name: 'Saved' })).toBeDefined();
+    expect(screen.getByTestId('profile-settings').getAttribute('href')).toBe('/?settings=1');
+    expect(screen.queryByTestId('profile-create'), 'Create is a tab now').toBeNull();
+    expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
     act(() => window.history.back());
     await screen.findByTestId('feed');
     expect(window.location.search).toBe('?g=dune-dash');
@@ -362,14 +373,15 @@ describe('the profile in the app (step 30)', () => {
     expect(screen.getByTestId('sign-in-sheet')).toBeDefined();
   });
 
-  it('/?profile=1 opens it even before the welcome was answered; its Back drops the parameter in place', async () => {
+  it('/?profile=1 opens it even before the welcome was answered; the phone’s back lands on the feed', async () => {
     window.localStorage.removeItem(WELCOME_KEY);
     window.history.replaceState({}, '', '/?profile=1');
     render(<App events={testTracker()} reactions={memoryReactions()} history={memoryHistory()} />);
     expect(await screen.findByTestId('profile-empty')).toBeDefined();
     expect(screen.queryByTestId('welcome')).toBeNull();
-    act(() => screen.getByRole('button', { name: 'Back to the feed' }).click());
-    expect(window.location.search).toBe('');
+    act(() => window.history.back());
+    await screen.findByTestId('feed');
+    expect(new URLSearchParams(window.location.search).has('profile')).toBe(false);
   });
 
   it('dev builds: ?profile=1&seed=<id> records a run of that game with a best, once (the design lint’s profile)', async () => {
@@ -475,7 +487,7 @@ describe('friend challenges in the app (step 31)', () => {
 });
 
 describe('the swipe-versus-grid test in the app (step 18)', () => {
-  it('?variant=grid makes the home the grid: the same order as tiles, no game frame, the arm on app-open and in variant', async () => {
+  it('?variant=grid makes the home Discover (the grid): the same order as tiles, no game frame, the arm on app-open and in variant, the same tab bar', async () => {
     delete window.__sapFeedOrder;
     window.__sapFeedSeed = 7;
     vi.stubGlobal('fetch', answer(SIX));
@@ -491,8 +503,12 @@ describe('the swipe-versus-grid test in the app (step 18)', () => {
     expect(dealt(), 'the tiles in the session’s shuffle, as the feed would deal them').toEqual(orderFeed(SIX.games, { seed: 7, isNewPlayer: true }).map((g) => g.id));
     expect(within(grid).getAllByTestId('tile')).toHaveLength(6);
     expect(document.querySelector('iframe'), 'tiles are pictures: no game runs until one is opened').toBeNull();
-    // Saved and Profile stay in the top bar on the grid too.
-    expect(within(screen.getByRole('banner')).getAllByRole('link').map((l) => l.textContent)).toEqual([APP_NAME, 'Saved', 'Profile']);
+    // v1.1 step 2: the wordmark alone in the top bar; the same tab bar as the swipe arm's, Discover shown.
+    expect(within(screen.getByRole('banner')).getAllByRole('link').map((l) => l.textContent)).toEqual([APP_NAME]);
+    const bar = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(bar).getAllByRole('link').map((l) => l.textContent)).toEqual(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
+    expect(within(bar).getByRole('link', { name: 'Discover' }).getAttribute('aria-current')).toBe('page');
+    expect(new URL(within(bar).getByRole('link', { name: 'Feed' }).getAttribute('href') ?? '', window.location.href).searchParams.get('feed'), 'the grid arm reaches the feed at ?feed=1').toBe('1');
     await waitFor(() => expect(labels(events.recent()).slice(0, 3)).toEqual(['app-open', 'variant', 'feed-order']));
     expect(events.recent()[0]?.data).toEqual({ visit: 'first', arm: 'grid' });
     expect(events.recent()[1]?.data).toEqual({ arm: 'grid', how: 'override' });
@@ -625,7 +641,7 @@ describe('moderation and minors in the app (step 32)', () => {
     expect(screen.queryByTestId('offline-toast'), 'once per install').toBeNull();
   });
 
-  it('v1.1 step 1: in play the overlay icons fade (inert) and a game that starts takes the offline note away; both come back with the chrome', async () => {
+  it('v1.1 step 2: in play the tab bar fades (inert) and a game that starts takes the offline note away; the bar comes back with the result sticker', async () => {
     globalThis.__sapTestOfflineReady = true;
     render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
     await screen.findByTestId('feed');
@@ -637,13 +653,13 @@ describe('moderation and minors in the app (step 32)', () => {
     say({ type: 'sap:ready', needsVerticalInput: false });
     act(() => within(activeCard()).getByRole('button', { name: 'Play' }).click());
     expect(activeCard().getAttribute('data-phase')).toBe('playing');
-    const overlay = screen.getByTestId('overlay-icons');
-    expect(overlay.getAttribute('data-faded'), 'faded with the chrome').toBe('true');
+    const overlay = screen.getByTestId('tab-bar');
+    expect(overlay.getAttribute('data-hidden'), 'faded with the chrome').toBe('true');
     expect(overlay.hasAttribute('inert'), 'the game gets every touch').toBe(true);
     expect(screen.queryByTestId('offline-toast'), 'never during play').toBeNull();
     say({ type: 'sap:over', score: 2, seconds: 3 });
     expect(activeCard().getAttribute('data-phase')).toBe('over');
-    expect(overlay.hasAttribute('data-faded'), 'back with the result sticker').toBe(false);
+    expect(overlay.hasAttribute('data-hidden'), 'back with the result sticker').toBe(false);
     expect(overlay.hasAttribute('inert')).toBe(false);
     expect(screen.queryByTestId('offline-toast'), 'said once: a run does not bring it back').toBeNull();
   });
@@ -656,7 +672,7 @@ describe('moderation and minors in the app (step 32)', () => {
     expect(screen.getByRole('banner'), 'Settings keeps its top bar').toBeDefined();
   });
 
-  it('v1.1 step 1: a game opened from the grid owns the screen: the top bar steps aside, its Back is an overlay icon; Back brings the bar back', async () => {
+  it('v1.1 step 1: a game opened from the grid owns the screen: the top bar steps aside, its Back is one round over the card; v1.1 step 2: the tab bar lies over it; Back brings the top bar back', async () => {
     window.history.replaceState({}, '', '/?variant=grid');
     render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
     const grid = await screen.findByTestId('grid');
@@ -665,13 +681,15 @@ describe('moderation and minors in the app (step 32)', () => {
     const player = await screen.findByTestId('grid-player');
     expect(screen.queryByRole('banner'), 'no bar over the opened game').toBeNull();
     expect(screen.getByTestId('shell').classList.contains('app--immersive')).toBe(true);
-    const overlay = within(player).getByTestId('player-overlay');
+    const overlay = within(player).getByTestId('player-corner');
     expect(within(overlay).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Back to the grid']);
-    expect(screen.queryByTestId('overlay-icons'), 'the feed’s icons are the feed’s').toBeNull();
+    expect(screen.getByTestId('tab-bar').getAttribute('data-variant'), 'translucent over the opened game').toBe('overlay');
+    expect(within(screen.getByTestId('tab-bar')).getByRole('link', { name: 'Discover' }).getAttribute('aria-current')).toBe('page');
     act(() => within(overlay).getByRole('button', { name: 'Back to the grid' }).click());
     await waitFor(() => expect(screen.queryByTestId('grid-player')).toBeNull());
     expect(screen.getByRole('banner')).toBeDefined();
     expect(screen.getByTestId('shell').classList.contains('app--immersive')).toBe(false);
+    expect(screen.getByTestId('tab-bar').getAttribute('data-variant')).toBe('solid');
   });
 
   it('the profile’s Settings pill opens Settings over it (a history entry); Back returns to the profile', async () => {

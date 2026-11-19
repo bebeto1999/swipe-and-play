@@ -52,11 +52,11 @@
 }
 
 /* The gentle prompt: a white note sticker at the top of the card whose best or save offered it (the
-   share note's place: clear of the rail, the Play row and the overlay icons' row), one line and two
-   ghost pills. Touches pass through around it. */
+   share note's place: clear of the rail, the Play row, and an opened game's corner row), one line and
+   two ghost pills. Touches pass through around it. */
 .card__chrome > .card__prompt {
   position: absolute;
-  top: calc(var(--overlay-row) + var(--space-sm));
+  top: var(--space-md);
   left: calc(var(--space-md) + env(safe-area-inset-left, 0px));
   right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
   display: grid;

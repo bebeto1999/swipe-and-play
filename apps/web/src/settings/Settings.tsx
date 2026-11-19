@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
-import { ChevronIcon } from '../feed/icons';
+import { SubBack } from '../shell/SubBack';
 import { appReports, type ReportsStore } from '../moderation/reports';
 import { useReports } from '../moderation/useReports';
 import { OFFLINE_READY_LINE, OFFLINE_TITLE, OFFLINE_WAITING_LINE, offlineStatusLine, useOfflineReady } from '../shell/offline';
@@ -177,12 +177,7 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
   return (
     <div className="settings-home" data-testid="settings-home">
       <div className="settings__screen">
-        <nav className="grid-player__bar" aria-label={SETTINGS_ENTRY}>
-          <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
-            <ChevronIcon width={20} height={20} />
-            {backLabel}
-          </button>
-        </nav>
+        <SubBack label={backLabel} onBack={onBack} name={SETTINGS_ENTRY} />
         <section className="grid settings" aria-labelledby={titleId} data-testid="settings">
           <div className="settings__body">
             <div className="grid__head">

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { GAME_MOODS_MAX, MOODS, MOOD_LABELS, SUBMISSION_CATEGORIES, SUBMISSION_LENGTHS, SUBMISSION_NOTE_MAX, SUBMISSION_TITLE_MAX, type SubmissionIssues } from '@sap/shared';
-import { ChevronIcon } from '../feed/icons';
+import { SubBack } from '../shell/SubBack';
 import { dayLabel } from '../profile/Profile';
 import { UploadIcon } from './photoIcons';
 import { CATEGORY_WORDS, LENGTH_WORDS, STATUS_WORDS, SUBMIT_COPY, SUBMIT_RULES, formIssues, refusalWords, submissionLine, type SendResult, type SubmissionItem, type SubmissionsApi, type SubmitAccess } from './submissions';
@@ -103,12 +103,7 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
 
   return (
     <div className="create__screen">
-      <nav className="grid-player__bar" aria-label="Create">
-        <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
-          <ChevronIcon width={20} height={20} />
-          {backLabel}
-        </button>
-      </nav>
+      <SubBack label={backLabel} onBack={onBack} name="Create" />
       <section className="grid create submit" aria-labelledby={titleId} data-testid="submit" data-access={access}>
         <div className="create__body submit__body">
           <div className="grid__head">

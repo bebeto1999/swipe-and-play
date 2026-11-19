@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { deeperState } from '../shell/history';
 
 /**
  * The open game of a list screen (step 18's grid, step 29's Saved screen): one at a time, a history
@@ -33,11 +34,8 @@ export function useOpenGame(stateKey: string, playSelector: string): OpenGame {
       focusWanted.current = 'play';
       setOpenId(id);
       try {
-        const state: unknown = window.history.state;
-        window.history.pushState(
-          { ...(state && typeof state === 'object' ? state : {}), [stateKey]: id },
-          '',
-        );
+        // v1.1 step 2: one entry deeper than the list's (`shell/history.ts`): a tab switch knows how far back it is.
+        window.history.pushState(deeperState(window.history.state, { [stateKey]: id }), '');
         pushed.current = true;
       } catch {
         pushed.current = false;

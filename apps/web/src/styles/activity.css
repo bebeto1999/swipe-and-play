@@ -1,0 +1,102 @@
+/* Activity (v1.1 step 2, `soctabs`): the tab bar's fourth tab, in the profile's frame (one screen tall,
+   the list scrolling inside the stage) and built from its parts: the head "Activity" (Bowlby) and one
+   Sofia line, then "Challenges" (Bowlby, a step down) as the profile's plain rows on dashed rules (a
+   small poster, the title, one sentence, the day), one ink-2 line under them when a sent score's fate is
+   on a friend's phone, and "Likes on your games" with its one honest line. Empty: the profile's paper
+   sticker tilted -1.5deg, what fills it in one line, nothing that pushes. A row opens its game over the
+   list in the grid's player. No pink: nothing here is the screen's one action. Tokens only. */
+
+.app.app--activity {
+  height: 100dvh;
+  min-height: 0;
+}
+
+.stage.stage--activity {
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+  justify-items: stretch;
+  gap: 0;
+}
+
+.activity-home {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.activity__screen {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* A game is open over the list: the list keeps its layout and scroll, unseen and inert. */
+.activity__screen.activity__screen--behind {
+  visibility: hidden;
+}
+
+.activity__body {
+  max-width: 76rem;
+  margin-inline: auto;
+}
+
+.activity__section {
+  margin-top: var(--space-xl);
+}
+
+.activity__section:first-of-type {
+  margin-top: 0;
+}
+
+.activity__section-title {
+  max-width: none;
+  margin-bottom: var(--space-md);
+  font-size: var(--text-lg);
+}
+
+.activity__note {
+  max-width: 40rem;
+  margin-top: var(--space-sm);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.activity__section-title + .activity__note {
+  margin-top: 0;
+}
+
+/* Nothing yet: the profile's empty sticker, tilted a degree and a half, one line on how it fills. */
+.activity__empty {
+  display: grid;
+  gap: var(--space-xs);
+  max-width: 26rem;
+  padding: var(--space-md) var(--space-lg);
+  margin-inline: var(--space-2xs);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  rotate: -1.5deg;
+}
+
+.activity__empty-title {
+  max-width: none;
+  font-size: var(--text-lg);
+}
+
+.activity__empty-line {
+  max-width: 34ch;
+  color: var(--color-ink-2);
+  line-height: 1.45;
+}
+
+.activity__empty + .activity__section {
+  margin-top: var(--space-xl);
+}

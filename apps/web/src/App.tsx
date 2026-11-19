@@ -1,10 +1,11 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { APP_NAME, createChallenge, type ReportReason, type Taste as PlayerTaste } from '@sap/shared';
+import { Activity } from './activity/Activity';
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { AdsContext, appAds, type Ads } from './ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
-import { BACK_TO_PROFILE_FROM_CREATE, CREATE_PARAM, CREATE_PARAMS, createWanted, publishedNote, type PublishedInfo } from './create/route';
+import { publishedNote, type PublishedInfo } from './create/route';
 import { PHOTOS_DB_NAME } from './create/photoRefs';
 import { appEvents, exposeEvents } from './events/app';
 import type { Tracker } from './events/track';
@@ -12,10 +13,9 @@ import { trackAppOpen } from './events/visits';
 import { Feed, initialIndex, type FeedSeed } from './feed/Feed';
 import { gamePrefetcher, prefetchEntry } from './feed/prefetch';
 import { applyPlan, planFeed, planWithMode, planWithTaste, type FeedPlan } from './feed/session';
-import { PersonIcon, SaveIcon } from './feed/icons';
 import { PlayingContext } from './feed/playing';
 import { HostDemo } from './game/HostDemo';
-import { BACK_TO_GRID, Grid } from './grid/Grid';
+import { Grid } from './grid/Grid';
 import type { Accounts } from './identity/account';
 import { underAgeOnDevice } from './identity/age';
 import { appAccounts } from './identity/appAccounts';
@@ -29,19 +29,22 @@ import { ReportContext } from './moderation/useReports';
 import { clearEverything, pageStorages } from './settings/clear';
 import { applyReduceMotion } from './settings/motion';
 import { appSettings, type SettingsStore } from './settings/prefs';
-import { BACK_TO_PROFILE_FROM_SETTINGS, SETTINGS_PARAM, SETTINGS_SEED_PARAM, Settings, settingsWanted } from './settings/Settings';
+import { BACK_TO_PROFILE_FROM_SETTINGS, SETTINGS_SEED_PARAM, Settings } from './settings/Settings';
 import { SettingsContext, useSettings } from './settings/useSettings';
 import { appHistory, type HistoryStore } from './profile/history';
-import { PROFILE_ENTRY, PROFILE_HREF, PROFILE_PARAM, PROFILE_SEED_PARAM, Profile, profileWanted } from './profile/Profile';
-import { BACK_TO_FEED, SAVED_ENTRY, SAVED_HREF, SAVED_PARAM, SAVED_SEED_PARAM, Saved, savedWanted } from './saved/Saved';
+import { PROFILE_SEED_PARAM, Profile } from './profile/Profile';
+import { ProfileTabs, type ProfileSubTab } from './profile/ProfileTabs';
+import { SAVED_SEED_PARAM, Saved } from './saved/Saved';
 import { CHALLENGE_PARAM, readChallengeLink, trackChallengeArrival, type ChallengeArrival } from './social/challengeLink';
 import { appChallenges, type ChallengesStore } from './social/challenges';
 import { appReactions, type ReactionsStore } from './social/reactions';
 import { ARRIVAL_PARAM, arrivalOf } from './social/share';
+import { deeperState, depthOf, stateAt } from './shell/history';
 import { ImmersiveContext } from './shell/immersive';
 import { OfflineToast } from './shell/OfflineToast';
-import { OverlayIcons, OverlayLink } from './shell/OverlayIcons';
 import { useOfflineReady } from './shell/offline';
+import { TabBar } from './shell/TabBar';
+import { homeTab, namesTab, routeOf, sameRoute, tabHref, tabUrl, type Tab, type TabRoute } from './shell/tabs';
 import { Taste } from './taste/Taste';
 import { TASTE_PARAM, readTaste, saveTaste, tasteOf, tasteWanted, type TasteAnswer } from './taste/answer';
 import { WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './welcome/Welcome';
@@ -90,11 +93,17 @@ export interface AppProps {
   accounts?: Accounts;
 }
 
-/** The screens that open in place of the home: Saved (step 29) and the profile (step 30) from the top bar, Settings (step 32) and Create (step 35) from the profile. */
-type Panel = 'saved' | 'profile' | 'settings' | 'create';
+/** The shell's screen for a tab route (its `app--<screen>` and `stage--<screen>` classes): Discover is the step 18 grid. */
+const screenOf = (route: TabRoute): string => (route.tab === 'discover' ? 'grid' : route.tab === 'profile' ? (route.sub ?? 'profile') : route.tab);
 
-/** The screen the URL asks for, if any. */
-const panelOf = (search: string): Panel | null => (settingsWanted(search) ? 'settings' : createWanted(search) ? 'create' : profileWanted(search) ? 'profile' : savedWanted(search) ? 'saved' : null);
+/** A move the app asked the history for (`history.go`): where it lands, and what it shows there. */
+interface PendingMove {
+  route: TabRoute;
+  /** The depth the move lands on (`shell/history.ts`). */
+  depth: number;
+  /** The address to show there (Publish: the home on the new game); the route's own otherwise. */
+  url?: string;
+}
 
 /** Dev and design-lint builds: `/?g=<id>&report=seed` opens the report sheet on that game's card at load (the lint renders the sheet). */
 export const REPORT_SEED_PARAM = 'report';
@@ -169,6 +178,16 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // list (`grid/GamePlayer.tsx` says so through `ImmersiveContext`; its Back is the same kind of icon). The
 // bar stays on the welcome, onboarding, the lists, Settings, Create and the tools. "Offline ready" is a
 // one-time note (`shell/OfflineToast.tsx`, never during play) and a line in Settings.
+// v1.1 step 2 (`soctabs`): a bottom tab bar (`shell/TabBar.tsx`) on every screen after onboarding: Feed,
+// Discover (the step 18 grid), + Create (Create's screens, their root Your games), Activity
+// (`activity/Activity.tsx`) and Profile (the profile and Saved as its two sub-tabs, Settings an entry on
+// it). One URL per tab (`shell/tabs.ts`); the guest's arm decides only the HOME tab (swipe: the Feed, grid:
+// Discover), so both arms see the same bar. The history stays shallow (`shell/history.ts`): another tab is
+// one entry above the home, tabs replace each other there, so the phone's back from any tab lands on the
+// home and a deep link to a tab gets the home put under it. Over a game card (the feed, a game opened
+// from a list) the bar lies translucent over the card's foot; it fades while a game plays and comes back
+// with the sticker. The "Back to ..." pill bars went; a screen inside a tab keeps one small way back to
+// the tab's root (`shell/SubBack.tsx`). Tab moves are logged as `nav {tab, from}`.
 export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad, ads: adsProp, accounts: accountsProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   // Step 24: the device's account (or guest), its status and the one line it has to say.
@@ -204,8 +223,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const openReport = useCallback((entry: CatalogEntry) => setReporting(entry), []);
   // Settings opened from the profile is a history entry this page pushed (its Back then pops it).
   const settingsPushed = useRef(false);
-  // Step 35: Create opened from the profile is a history entry this page pushed too; the note after Publish.
-  const createPushed = useRef(false);
+  // Step 35: the note after Publish.
   const [publishNote, setPublishNote] = useState('');
   const search = window.location.search;
   const query = new URLSearchParams(search);
@@ -219,18 +237,10 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const debug = query.get('debug') === '1';
   // The welcome: asked for, or a visitor who has not chosen to play yet, unless the URL asks for the
   // mood-and-session screen (step 20: `?taste=1` wins over that default; `?welcome=1` wins over it)
-  // or the Saved screen (step 29: `?saved=1`, the same way) or the profile (step 30: `?profile=1`).
-  const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search) && (query.get(WELCOME_PARAM) === '1' || (!tasteWanted(search) && !panelOf(search))));
+  // or names a tab or a screen in one (step 29's `?saved=1`, step 30's `?profile=1`, v1.1 step 2's tabs).
+  const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search) && (query.get(WELCOME_PARAM) === '1' || (!tasteWanted(search) && !namesTab(search))));
   // The mood-and-session screen (step 20): asked for by `?taste=1`, or reached by Play as guest.
   const [tasteOpen, setTasteOpen] = useState(() => !devRoute && !welcome && tasteWanted(search));
-  // The Saved screen (step 29: `?saved=1`) or the profile (step 30: `?profile=1`), or the top bar's entries.
-  const [panel, setPanel] = useState<Panel | null>(() => (!devRoute && !welcome && !tasteOpen ? panelOf(search) : null));
-  const savedOpen = panel === 'saved';
-  const profileOpen = panel === 'profile';
-  const settingsOpen = panel === 'settings';
-  const createOpen = panel === 'create';
-  // Whether the screen is a history entry this page pushed (its Back then pops it).
-  const panelPushed = useRef(false);
   // How the visitor arrived, read once from the URL the app opened on (step 29: `?s=share`).
   const [arrival] = useState(() => (devRoute ? undefined : arrivalOf(search)));
   // A friend's challenge in the link (step 31: `?c=<token>`), read once; one that does not read is ignored (no target).
@@ -271,7 +281,15 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const plan = useMemo(() => (basePlan ? planWithMode(planWithTaste(basePlan, tasteOf(answer)), settings.personalized) : null), [basePlan, answer, settings.personalized]);
   // The guest's arm of the swipe-versus-grid test, once per app open (stored per guest; `?variant=` overrides and sticks).
   const [variant] = useState<Variant | null>(() => (devRoute ? null : decideVariant({ search, guestId: getGuestId() })));
-  const grid = variant?.arm === 'grid';
+  // v1.1 step 2: the arm decides the HOME tab only (swipe: the Feed, grid: Discover, the same grid); both arms see the same tab bar.
+  const home = homeTab(variant?.arm);
+  const grid = home === 'discover';
+  // The tab on screen (and the app's own screen in it: Saved or Settings in the Profile tab), from the URL.
+  const [route, setRoute] = useState<TabRoute>(() => routeOf(search, home));
+  // Create's screens start over at Your games when its tab is tapped again (it keeps its own view).
+  const [createKey, setCreateKey] = useState(0);
+  // A move the app asked of the history (`history.go`), settled when the browser lands there.
+  const pending = useRef<PendingMove | null>(null);
   // Step 34: one provider and one frequency policy per app open, for both arms (none on the tool routes).
   const [ads] = useState<Ads | null>(() => (adsProp !== undefined ? adsProp : devRoute ? null : appAds(search)));
   // Step 34: the design lint's seeds (dev and lint builds): a break before the first card, or the first card on its result with the Continue offer.
@@ -303,18 +321,30 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     // Dev and design-lint builds: `?saved=1&seed=<id>` saves a game, so the screen shows a tile;
     // `?profile=1&seed=<id>` records a run of it with a best (once), so the profile shows its lists.
     // Step 32: `?settings=1&seed=<id>` hides that game (a report), so Settings lists it with Unhide.
-    const seed = SEED_ALLOWED && panel ? query.get(panel === 'saved' ? SAVED_SEED_PARAM : panel === 'settings' ? SETTINGS_SEED_PARAM : PROFILE_SEED_PARAM) : null;
-    if (seed && panel === 'settings' && !reports.isHidden(seed)) reports.report(seed, 'other');
-    if (seed && panel === 'saved') reactions.set('save', seed, true);
-    if (seed && panel === 'profile' && !history.get(seed)) {
+    // v1.1 step 2: `?activity=1&seed=<id>` lists the profile seed's two challenges on Activity.
+    const onTab = !devRoute && !welcome && !tasteOpen;
+    const seedName = route.sub === 'saved' ? SAVED_SEED_PARAM : route.sub === 'settings' ? SETTINGS_SEED_PARAM : route.tab === 'profile' || route.tab === 'activity' ? PROFILE_SEED_PARAM : null;
+    const seed = SEED_ALLOWED && onTab && seedName ? query.get(seedName) : null;
+    const profileRoot = route.tab === 'profile' && route.sub === null;
+    if (seed && route.sub === 'settings' && !reports.isHidden(seed)) reports.report(seed, 'other');
+    if (seed && route.sub === 'saved') reactions.set('save', seed, true);
+    if (seed && profileRoot && !history.get(seed)) {
       history.started(seed);
       history.ended(seed, SEED_RUN);
     }
-    if (seed && panel === 'profile' && challenges.list().length === 0) {
+    if (seed && (profileRoot || route.tab === 'activity') && challenges.list().length === 0) {
       const received = createChallenge({ game: seed, target: SEED_RECEIVED_TARGET });
       challenges.addReceived(received);
       challenges.addTry(received, SEED_RUN.score);
       challenges.addSent(createChallenge({ game: seed, target: SEED_RUN.score }));
+    }
+    // v1.1 step 2: a page opened on another tab than the home (a deep link, a new tab) gets the home put
+    // under it, so the phone's back from there lands on the home, not out of the app. Once: a reload keeps
+    // the entry's depth (and React's development re-run finds it set).
+    if (onTab && !sameRoute(route, { tab: home, sub: null }) && depthOf(window.history.state) === 0) {
+      const here = window.location.href;
+      window.history.replaceState(stateAt(0), '', tabUrl({ tab: home, sub: null }, here, home));
+      window.history.pushState(stateAt(1), '', here);
     }
     // Once per page load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -409,24 +439,53 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     return () => controller.abort();
   }, [onboarding, catalog, plan]);
 
-  // Back and forward between the feed and the welcome the wordmark opened (or the screen it links to).
+  /** Shows `next` at the history entry the browser is on (its depth kept, nothing of what was open over it). */
+  const settle = (next: TabRoute, url?: string) => {
+    const depth = depthOf(window.history.state);
+    window.history.replaceState(stateAt(depth), '', url ?? tabUrl(next, window.location.href, home));
+    if (next.sub !== 'settings') settingsPushed.current = false;
+    setRoute(next);
+  };
+
+  // Back and forward (the phone's back included): the welcome the wordmark opened, the mood screen, or a
+  // tab and its screen, as the URL says. A move the app asked for itself (`history.go`, a tab switch from
+  // deeper in the history) is settled where it lands: the tab it was for is shown there, in place.
+  const onPop = useRef<() => void>(() => undefined);
+  onPop.current = () => {
+    const move = pending.current;
+    if (move && depthOf(window.history.state) <= move.depth) {
+      pending.current = null;
+      setWelcome(false);
+      setTasteOpen(false);
+      settle(move.route, move.url);
+      return;
+    }
+    const query = new URLSearchParams(window.location.search);
+    const back = query.get(WELCOME_PARAM) === '1';
+    const taste = !back && tasteWanted(window.location.search);
+    const next = routeOf(window.location.search, home);
+    if (next.sub !== 'settings') settingsPushed.current = false;
+    setWelcome(back);
+    setTasteOpen(taste);
+    setRoute(next);
+  };
   useEffect(() => {
     if (devRoute) return;
-    const onPop = () => {
-      const query = new URLSearchParams(window.location.search);
-      const back = query.get(WELCOME_PARAM) === '1';
-      const taste = !back && tasteWanted(window.location.search);
-      const next = !back && !taste ? panelOf(window.location.search) : null;
-      if (!next) panelPushed.current = false;
-      if (next !== 'settings') settingsPushed.current = false;
-      if (next !== 'create') createPushed.current = false;
-      setWelcome(back);
-      setTasteOpen(taste);
-      setPanel(next);
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    const listener = () => onPop.current();
+    window.addEventListener('popstate', listener);
+    return () => window.removeEventListener('popstate', listener);
   }, [devRoute]);
+
+  // v1.1 step 2: every move between the tab bar's tabs is logged (`nav`, app-level), whatever made it:
+  // a tap on the bar, the phone's back, Publish. Not the first tab, nor the way in from onboarding.
+  const shownTab: Tab | null = devRoute || welcome || tasteOpen ? null : route.tab;
+  const lastTab = useRef<Tab | null>(shownTab);
+  useEffect(() => {
+    if (shownTab === null) return;
+    const from = lastTab.current;
+    lastTab.current = shownTab;
+    if (from && from !== shownTab) events.track('nav', { tab: shownTab, from });
+  }, [shownTab, events]);
 
   // After Play as guest (and the mood-and-session screen): keyboard and screen reader users land on
   // the first card's Play, or the grid's first tile. Step 25: the ranked feed's first page may still be
@@ -500,113 +559,94 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     if (!isPlainClick(event)) return; // a new tab or window opens the link itself
     event.preventDefault();
     if (welcome) return;
-    const url = new URL(window.location.href);
+    const url = tabUrl({ tab: home, sub: null }, window.location.href, home);
     url.searchParams.delete(TASTE_PARAM);
-    url.searchParams.delete(SAVED_PARAM);
-    url.searchParams.delete(PROFILE_PARAM);
-    url.searchParams.delete(SETTINGS_PARAM);
-    for (const name of CREATE_PARAMS) url.searchParams.delete(name);
     url.searchParams.set(WELCOME_PARAM, '1');
-    window.history.pushState(window.history.state, '', url);
+    window.history.pushState(deeperState(window.history.state), '', url);
     setTasteOpen(false);
-    setPanel(null);
+    setRoute({ tab: home, sub: null });
     setWelcome(true);
   };
 
-  /** The URL without the two screens' parameters (and the lint's seed). */
-  const homeUrl = () => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete(SAVED_PARAM);
-    url.searchParams.delete(PROFILE_PARAM);
-    url.searchParams.delete(SETTINGS_PARAM);
-    url.searchParams.delete(SAVED_SEED_PARAM);
-    for (const name of CREATE_PARAMS) url.searchParams.delete(name);
-    return url;
-  };
-
-  // The top bar's Saved and Profile entries: the screen in place of the home, as a history entry (the
-  // phone's back returns to the home; the URL keeps the home's `?g=`, so the feed comes back on the
-  // same card). From one of the two screens to the other the entry is replaced, so Back still goes home.
-  const openPanel = (which: Panel) => (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!isPlainClick(event)) return; // a new tab or window opens the link itself
-    event.preventDefault();
-    if (panel === which) return;
-    // From Settings (pushed over the profile) the profile is one step back.
-    if (which === 'profile' && settingsOpen && settingsPushed.current) {
-      window.history.back();
+  /**
+   * v1.1 step 2: a tab on the bar. Another tab than the home is one history entry above it, so: from the
+   * home a push, between two other tabs a replace, back to the home a step back; from deeper (a game opened
+   * over a list, Settings, a Create screen) the history first goes back to the tab's level (the opened
+   * game closes on the way) and the tab is shown where it lands. The tab on screen tapped again goes back
+   * to its root the same way (Create starts over at Your games).
+   */
+  const selectTab = (tab: Tab) => {
+    if (held) return;
+    const depth = depthOf(window.history.state);
+    const root = tab === home ? 0 : 1;
+    const target: TabRoute = { tab, sub: null };
+    if (tab === route.tab) {
+      if (tab === 'create') setCreateKey((key) => key + 1);
+      if (depth > root) {
+        pending.current = { route: target, depth: root };
+        window.history.go(root - depth);
+      } else if (!sameRoute(route, target) || tab === 'create') settle(target);
       return;
     }
-    const url = homeUrl();
-    url.searchParams.set(which === 'saved' ? SAVED_PARAM : PROFILE_PARAM, '1');
-    if (panel) window.history.replaceState(window.history.state, '', url);
-    else {
-      window.history.pushState(window.history.state, '', url);
-      panelPushed.current = true;
+    if (depth > root) {
+      pending.current = { route: target, depth: root };
+      window.history.go(root - depth);
+      return;
     }
-    setPanel(which);
+    if (depth < root) {
+      window.history.pushState(stateAt(root), '', tabUrl(target, window.location.href, home));
+      settingsPushed.current = false;
+      setRoute(target);
+      return;
+    }
+    settle(target);
   };
 
+  // The Profile tab's sub-tabs (Played, Saved): siblings in one tab, swapped in place.
+  const selectProfileSub = (sub: ProfileSubTab) => settle({ tab: 'profile', sub: sub === 'saved' ? 'saved' : null });
+  const profileStrip = (
+    <ProfileTabs
+      current={route.sub === 'saved' ? 'saved' : 'played'}
+      hrefOf={(sub) => {
+        const url = tabUrl({ tab: 'profile', sub: sub === 'saved' ? 'saved' : null }, window.location.href, home);
+        return `${url.pathname}${url.search}`;
+      }}
+      onSelect={selectProfileSub}
+    />
+  );
+
   // Step 32: the profile's Settings pill: Settings over the profile, as a history entry of its own (the
-  // phone's back and the screen's Back return to the profile).
+  // phone's back and the screen's way back return to the profile).
   const openSettings = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!isPlainClick(event)) return;
     event.preventDefault();
-    const url = homeUrl();
-    url.searchParams.set(SETTINGS_PARAM, '1');
-    window.history.pushState(window.history.state, '', url);
+    window.history.pushState(deeperState(window.history.state), '', tabUrl({ tab: 'profile', sub: 'settings' }, window.location.href, home));
     settingsPushed.current = true;
-    setPanel('settings');
-  };
-
-  // Step 35: the profile's Create pill: the Create screens over the profile, as a history entry (Back returns to it).
-  const openCreate = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!isPlainClick(event)) return;
-    event.preventDefault();
-    const url = homeUrl();
-    url.searchParams.set(CREATE_PARAM, '1');
-    window.history.pushState(window.history.state, '', url);
-    createPushed.current = true;
-    setPanel('create');
-  };
-
-  // Create's Back: to the profile (our entry pops; a page that opened on `?create=1` swaps it in place).
-  const leaveCreate = () => {
-    if (createPushed.current) {
-      createPushed.current = false;
-      window.history.back();
-      return;
-    }
-    const url = homeUrl();
-    url.searchParams.set(PROFILE_PARAM, '1');
-    window.history.replaceState(window.history.state, '', url);
-    setPanel('profile');
+    setRoute({ tab: 'profile', sub: 'settings' });
   };
 
   // Step 35: Publish puts the game in this device's feed: the home opens on it (`?g=<id>`: the feed and the
   // grid put a linked creation first) and the note says where it stands (step 36: a game with the
-  // creator's own picture stays on this device).
+  // creator's own picture stays on this device). v1.1 step 2: the history goes back to the home first.
   const showPublished = (id: string, title: string, info?: PublishedInfo) => {
-    const url = homeUrl();
+    const url = tabUrl({ tab: home, sub: null }, window.location.href, home);
     url.searchParams.set('g', id);
-    window.history.replaceState(null, '', url);
-    createPushed.current = false;
-    settingsPushed.current = false;
-    panelPushed.current = false;
-    setPanel(null);
+    const depth = depthOf(window.history.state);
     setPublishNote(publishedNote(title, info));
+    if (depth > 0) {
+      pending.current = { route: { tab: home, sub: null }, depth: 0, url: url.toString() };
+      window.history.go(-depth);
+    } else settle({ tab: home, sub: null }, url.toString());
   };
 
-  // Settings' Back: to the profile (our entry pops; a page that opened on `?settings=1` swaps it in place).
+  // Settings' way back: to the profile (our entry pops; a page that opened on `?settings=1` swaps it in place).
   const leaveSettings = () => {
     if (settingsPushed.current) {
       settingsPushed.current = false;
       window.history.back();
       return;
     }
-    const url = homeUrl();
-    url.searchParams.set(PROFILE_PARAM, '1');
-    window.history.replaceState(window.history.state, '', url);
-    setPanel('profile');
+    settle({ tab: 'profile', sub: null });
   };
 
   // Step 32: Report and hide. The game is hidden on this device at once (every list follows the
@@ -635,27 +675,16 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     navigate('/');
   };
 
-  // The screen's Back: our history entry pops (the popstate shows the home), or, on a page that opened
-  // on `?saved=1` or `?profile=1`, the parameter goes in place.
-  const leavePanel = () => {
-    if (panelPushed.current) {
-      window.history.back();
-      return;
-    }
-    window.history.replaceState(window.history.state, '', homeUrl());
-    setPanel(null);
-  };
-
-  const home = grid ? 'grid' : 'feed';
-  const screen = welcome ? 'welcome' : tasteOpen ? 'taste' : (panel ?? home);
+  const screen = welcome ? 'welcome' : tasteOpen ? 'taste' : screenOf(route);
   // A sheet is over the app (Sign in, or step 32's report): the rest is inert and the game under it holds still.
   const held = signIn || reporting !== null;
   // Step 24: who may be offered the prompt right now (read when a best or a save happens).
   promptEligible.current = () => accounts.view().kind === 'guest' && !underAgeOnDevice() && !onboarding && !devRoute && !held;
-  const backHome = grid ? BACK_TO_GRID : BACK_TO_FEED;
-  // v1.1 step 1: no top bar where a game owns the screen (the feed, a game opened over a list).
+  // v1.1 step 2: the tab bar on every screen after onboarding (not on the tool routes).
+  const tabsShown = !devRoute && !onboarding;
+  // v1.1 step 1: no top bar where a game owns the screen (the feed, a game opened over a list); the tab bar lies over it there.
   const immersive = !devRoute && (screen === 'feed' || immersed > 0);
-  const shellClass = devRoute ? 'app' : `app app--${screen}${immersive ? ' app--immersive' : ''}`;
+  const shellClass = devRoute ? 'app' : `app app--${screen}${tabsShown ? ' app--tabs' : ''}${immersive ? ' app--immersive' : ''}`;
   const stageClass = devRoute ? 'stage' : `stage stage--${screen}`;
   let stage: ReactNode;
   if (eventsPage && EventsPage) {
@@ -679,16 +708,17 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   } else if (hostDemo) stage = <HostDemo search={search} />;
   else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} onTaste={answer ? openTaste : undefined} />;
   else if (tasteOpen) stage = <Taste initial={answer} onDone={finishTaste} onChange={warmTaste} events={events} />;
-  else if (createOpen) {
+  else if (route.tab === 'create') {
     stage = (
       <Suspense fallback={<p className="feed__note">Opening the editor</p>}>
-        <CreatePage backLabel={BACK_TO_PROFILE_FROM_CREATE} onBack={leaveCreate} onPublished={showPublished} debug={debug} paused={held} seedAllowed={SEED_ALLOWED} accounts={accounts} />
+        <CreatePage key={createKey} onPublished={showPublished} debug={debug} paused={held} seedAllowed={SEED_ALLOWED} accounts={accounts} />
       </Suspense>
     );
-  } else if (settingsOpen) stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} offline={offline} />;
-  else if (savedOpen) stage = <Saved games={catalog} backLabel={backHome} onBack={leavePanel} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
-  else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} onSettings={openSettings} onCreate={openCreate} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
-  else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
+  } else if (route.sub === 'settings') stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} offline={offline} />;
+  else if (route.sub === 'saved') stage = <Saved games={catalog} strip={profileStrip} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
+  else if (route.tab === 'profile') stage = <Profile games={catalog} strip={profileStrip} onSignIn={() => setSignIn(true)} onSettings={openSettings} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
+  else if (route.tab === 'activity') stage = <Activity games={catalog} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} />;
+  else if (route.tab === 'discover') stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
   else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} seed={feedSeed} />;
 
   // The recorder's page has no shell: every pixel in the viewport is the game's.
@@ -712,31 +742,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
               {APP_NAME}
             </a>
           </h1>
-          <div className="topbar__end">
-            {onboarding || devRoute ? null : (
-              <a className="btn btn--ghost topbar__saved" href={SAVED_HREF} aria-current={savedOpen ? 'page' : undefined} onClick={openPanel('saved')}>
-                <SaveIcon width={20} height={20} />
-                <span className="topbar__saved-label">{SAVED_ENTRY}</span>
-              </a>
-            )}
-            {onboarding || devRoute ? null : (
-              // Step 30: the Profile entry takes Sign in's place (Sign in lives on the profile and the welcome).
-              <a className="btn btn--ghost topbar__profile" href={PROFILE_HREF} aria-current={profileOpen ? 'page' : undefined} onClick={openPanel('profile')}>
-                <PersonIcon width={20} height={20} />
-                <span className="topbar__profile-label">{PROFILE_ENTRY}</span>
-              </a>
-            )}
-          </div>
         </header>
       )}
       <main className={stageClass} inert={held}>
-        {screen === 'feed' && !devRoute ? (
-          // v1.1 step 1: the feed's Saved and Profile, over the card's top right (step 2's tab bar takes them over).
-          <OverlayIcons label="Your games" faded={playing.size > 0}>
-            <OverlayLink label={SAVED_ENTRY} icon={<SaveIcon width={22} height={22} />} href={SAVED_HREF} onClick={openPanel('saved')} />
-            <OverlayLink label={PROFILE_ENTRY} icon={<PersonIcon width={22} height={22} />} href={PROFILE_HREF} onClick={openPanel('profile')} />
-          </OverlayIcons>
-        ) : null}
         <SettingsContext.Provider value={settingsStore}>
           <PlayingContext.Provider value={reportPlaying}>
             <ImmersiveContext.Provider value={devRoute ? null : reportImmersive}>
@@ -749,6 +757,10 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
           </PlayingContext.Provider>
         </SettingsContext.Provider>
       </main>
+      {tabsShown ? (
+        // v1.1 step 2: the bottom tab bar; over a game card translucent, faded and inert while a game plays.
+        <TabBar current={route.tab} hrefOf={(tab) => tabHref(tab, window.location.href, home)} onSelect={selectTab} variant={immersive ? 'overlay' : 'solid'} hidden={playing.size > 0} inert={held} />
+      ) : null}
       {/* Step 32: the report's thanks, a white note under the top bar (a polite live region, empty at rest). */}
       <p className="app__toast" aria-live="polite" data-testid="report-note">
         {reportNote ? <span className="card__note">{reportNote}</span> : null}

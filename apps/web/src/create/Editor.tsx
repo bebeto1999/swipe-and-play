@@ -19,7 +19,8 @@ import {
   type Library,
   type TemplateManifest,
 } from '@sap/templates';
-import { ArrowIcon, ChevronIcon, SoundIcon } from '../feed/icons';
+import { ArrowIcon, SoundIcon } from '../feed/icons';
+import { SubBack } from '../shell/SubBack';
 import { GameHost } from '../game/GameHost';
 import { mediaCrossOrigin, mediaUrl } from '../media/media';
 import { GUEST_CREATOR, creatorName, hasDevicePhotos, type Creation, type CreationsStore } from './creations';
@@ -305,12 +306,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
 
   return (
     <div className="create__screen" data-testid="create-editor" data-template={manifest.id} data-valid={ok ? 'true' : 'false'} data-photos={photoAccess}>
-      <nav className="grid-player__bar" aria-label="Your games">
-        <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
-          <ChevronIcon width={20} height={20} />
-          {backLabel}
-        </button>
-      </nav>
+      <SubBack label={backLabel} onBack={onBack} name="Your games" />
       <section className="grid create create--editor" aria-labelledby={titleId}>
         <div className="create__editor">
           <div className="grid__head create__head">

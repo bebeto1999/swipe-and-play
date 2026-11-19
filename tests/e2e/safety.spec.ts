@@ -37,7 +37,7 @@ async function centreOf(locator: Locator) {
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
 }
 
-/** From the feed to Settings the way a player goes: the feed's Profile icon (v1.1 step 1), then the profile's Settings pill. */
+/** From the feed to Settings the way a player goes: the tab bar's Profile (v1.1 step 2), then the profile's Settings pill. */
 async function openSettings(page: Page) {
   await entry(page, 'Profile').click();
   await expect(page.getByTestId('profile-home')).toBeVisible();
@@ -107,7 +107,8 @@ test.describe('settings and reports', () => {
     await row.getByRole('button', { name: `Unhide ${first.title}` }).click();
     await expect(page.getByTestId('hidden-game')).toHaveCount(0);
     await page.getByRole('button', { name: 'Back to your profile' }).click();
-    await page.getByRole('button', { name: 'Back to the feed' }).click();
+    // v1.1 step 2: no Back pill on the profile: the tab bar's Feed.
+    await page.getByTestId('tab-bar').getByRole('link', { name: 'Feed', exact: true }).click();
     await expect(page.getByTestId('feed')).toBeVisible();
     await expect(page.getByTestId('feed').locator(`li[data-game="${first.id}"]`)).toHaveCount(1);
   });

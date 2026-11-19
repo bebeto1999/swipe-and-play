@@ -4,12 +4,14 @@ import { MANIFESTS, getManifest, starterGame, validateCreatorGame, type Game, ty
 import type { CatalogEntry } from '../catalog/catalog';
 import { createMemoryStore } from '../events/store';
 import { createTracker } from '../events/track';
-import { ChevronIcon, PlusIcon } from '../feed/icons';
+import { PlusIcon } from '../feed/icons';
 import { GameHost } from '../game/GameHost';
 import { GamePlayer } from '../grid/GamePlayer';
 import { loadAppMedia } from '../media/media';
 import { ReportContext } from '../moderation/useReports';
 import { createPerf } from '../perf/perf';
+import { deeperState } from '../shell/history';
+import { SubBack } from '../shell/SubBack';
 import { createHistoryStore } from '../profile/history';
 import { dayLabel } from '../profile/Profile';
 import { createChallengesStore } from '../social/challenges';
@@ -38,7 +40,8 @@ import '../styles/create.css';
 
 /**
  * The Create screens (step 35, `engmakr`), a lazy chunk (it carries `@sap/templates` and zod, which the
- * feed's bundle never does): reached from the profile's Create pill, in place of the home like Settings.
+ * feed's bundle never does): since v1.1 step 2 the tab bar's + Create tab (Your games is its root, with no
+ * way back but the tabs; the screens over it keep one small way back to it, `shell/SubBack.tsx`).
  * - Your games (`/?create=1`): the head, the pink New game (the screen's one action) and the creator's
  *   games on this device, the last edited first, each with where it stands (a draft, in your feed, in
  *   review...). A row opens the editor.
@@ -100,9 +103,9 @@ interface FromState {
 const sameView = (a: CreateView | undefined, b: CreateView): boolean => !!a && a.kind === b.kind && ('id' in a ? a.id : '') === ('id' in b ? b.id : '');
 
 export interface CreateProps {
-  /** The Your games screen's Back ("Back to your profile"). */
-  backLabel: string;
-  onBack: () => void;
+  /** A way back from Your games (its name); with `onBack`. v1.1 step 2: the app passes none (Your games is the + Create tab's root). */
+  backLabel?: string;
+  onBack?: () => void;
   /** After Publish: the app opens the home on the game (and says so; step 36: `info.photos`, it stays on this device). */
   onPublished: (id: string, title: string, info?: PublishedInfo) => void;
   store?: CreationsStore;
@@ -211,7 +214,8 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
 
   const go = (next: CreateView, how: 'push' | 'replace') => {
     const url = createUrl(next, window.location.href);
-    if (how === 'push') window.history.pushState({ ...((window.history.state as object | null) ?? {}), sapCreateFrom: view } satisfies FromState, '', url);
+    // v1.1 step 2: one entry deeper (`shell/history.ts`), so a tab switch knows how far back the tab's root is.
+    if (how === 'push') window.history.pushState(deeperState(window.history.state, { sapCreateFrom: view } satisfies FromState), '', url);
     else window.history.replaceState(window.history.state, '', url);
     setView(next);
   };
@@ -265,15 +269,9 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
   );
 }
 
+/** The screens over Your games keep one small way back to it (v1.1 step 2: the pill bar went). */
 function Bar({ label, onBack }: { label: string; onBack: () => void }) {
-  return (
-    <nav className="grid-player__bar" aria-label="Create">
-      <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
-        <ChevronIcon width={20} height={20} />
-        {label}
-      </button>
-    </nav>
-  );
+  return <SubBack label={label} onBack={onBack} name="Create" />;
 }
 
 function Missing({ onBack }: { onBack: () => void }) {
@@ -294,7 +292,7 @@ function Missing({ onBack }: { onBack: () => void }) {
 /** A plain left click (not a new tab or window): the screens move in place. */
 const plainClick = (event: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
-function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, onSubmit, now }: { store: CreationsStore; backLabel: string; onBack: () => void; onNew: () => void; onOpen: (id: string) => void; onStats: (id: string) => void; onSubmit: () => void; now: () => number }) {
+function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, onSubmit, now }: { store: CreationsStore; backLabel?: string; onBack?: () => void; onNew: () => void; onOpen: (id: string) => void; onStats: (id: string) => void; onSubmit: () => void; now: () => number }) {
   const titleId = useId();
   const listId = useId();
   const submitId = useId();
@@ -302,7 +300,7 @@ function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, onSubmit
   const today = now();
   return (
     <div className="create__screen">
-      <Bar label={backLabel} onBack={onBack} />
+      {onBack ? <Bar label={backLabel ?? BACK_TO_GAMES} onBack={onBack} /> : null}
       <section className="grid create" aria-labelledby={titleId} data-testid="create">
         <div className="create__body">
           <div className="grid__head">

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { ChevronIcon } from '../feed/icons';
+import { SubBack } from '../shell/SubBack';
 import type { Creation } from './creations';
 import {
   EMPTY_COPY,
@@ -102,12 +102,7 @@ export function Stats({ id, creation, source, backLabel = STATS_BACK, onBack, in
 
   return (
     <div className="create__screen">
-      <nav className="grid-player__bar" aria-label="Create">
-        <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
-          <ChevronIcon width={20} height={20} />
-          {backLabel}
-        </button>
-      </nav>
+      <SubBack label={backLabel} onBack={onBack} name="Create" />
       <section className="grid create stats" aria-labelledby={titleId} data-testid="stats" data-view={view} data-game={id} data-window={days}>
         <div className="create__body stats__body">
           <div className="grid__head">

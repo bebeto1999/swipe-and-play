@@ -105,6 +105,47 @@ export function ArrowIcon(props: IconProps) {
   );
 }
 
+/** v1.1 step 2, the tab bar's Feed: a phone-shaped card with a play mark (one game a screen). */
+export function FeedIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="5" y="3" width="14" height="18" rx="3" />
+      <path d="M10.5 9.5v5l4-2.5-4-2.5Z" />
+    </Icon>
+  );
+}
+
+/** v1.1 step 2, the tab bar's Discover: four tiles (the grid of posters). */
+export function DiscoverIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </Icon>
+  );
+}
+
+/** v1.1 step 2, the tab bar's Activity: a bell. */
+export function BellIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </Icon>
+  );
+}
+
+/** v1.1 step 2, an opened game's pause corner during play: two bars. */
+export function PauseIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M9 6v12M15 6v12" />
+    </Icon>
+  );
+}
+
 /** A note's way to dismiss it (v1.1 step 1: the one-time offline note): a cross. */
 export function CloseIcon(props: IconProps) {
   return (

@@ -101,7 +101,7 @@ test('a creator opens a published game’s stats from Your games: the funnel, wh
   await seed(page, 'review', ROWS);
   const away = outside(page);
   await page.goto('/?profile=1');
-  await page.getByTestId('profile-create').click();
+  await page.getByTestId('tab-bar').getByRole('link', { name: 'Create', exact: true }).click(); // v1.1 step 2: the + Create tab
   await expect(page.getByTestId('create')).toBeVisible();
 
   const item = page.locator(`li[data-creation="${GAME}"]`);

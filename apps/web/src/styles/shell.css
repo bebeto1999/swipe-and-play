@@ -1,15 +1,21 @@
-/* The shell without its top bar (v1.1 step 1, `socnobar`): where a game owns the screen (the feed, and a
-   game opened over the grid, Saved, the profile or Create's test) the card fills the screen from the top
-   safe area down and the game runs full-bleed. Over the card's top corner sit at most two small round
-   icons (the feed's Saved and Profile, an opened game's Back): the one translucent chrome, the dim's 60%
-   ink under a white ring and a white icon, so they read on any game; they fade with the card's chrome
-   during play (opacity only; reduced motion ends it at once, base.css and settings.css). "Offline ready"
-   is a one-time white note in the app's toast place. Tokens only. */
+/* The shell's chrome (v1.1 step 1 `socnobar`, v1.1 step 2 `soctabs`). Where a game owns the screen (the
+   feed, and a game opened over Discover, Saved, the profile, Activity or Create's test) there is no top
+   bar: the card fills the screen from the top safe area down and the game runs full-bleed. Since step 2
+   a bottom tab bar (Feed, Discover, + Create, Activity, Profile) sits on every screen after onboarding:
+   in the shell's flow under the other screens (paper under a dashed rule), and over a game card the one
+   translucent band of the app (the dim's 60% ink, white icons and words) so the game keeps the whole
+   screen behind it; it fades and steps aside while a game plays (opacity only; reduced motion ends it at
+   once, base.css and settings.css) and comes back with the sticker. An opened game keeps one small round
+   Back at its top left (fading in play) and, in play, a faint pause corner at its top right. A screen
+   inside a tab keeps one small round way back. "Offline ready" is a one-time white note in the app's
+   toast place. Tokens only. */
 
 :root {
-  /* The overlay icons' row, from the card's top edge: 8px, then the 44px icons. The card's own notes
-     (Link copied, the sign-in prompt) start under it. */
+  /* The corner row over an opened game, from the card's top edge: 8px, then a 44px round. The card's own
+     notes there (Link copied, the sign-in prompt) start under it. */
   --overlay-row: calc(var(--space-xs) + 44px);
+  /* The tab bar's own height (the 48px tabs and 4px above and below), the safe area under it. */
+  --tabbar-height: calc(48px + var(--space-xs));
 }
 
 /* No top bar: the stage is the whole screen. Its top padding keeps the card under a notch's safe area
@@ -22,23 +28,183 @@
   padding-top: env(safe-area-inset-top, 0px);
 }
 
+/* The screens that are not a game, with the tab bar: the top bar, the stage, the bar in the flow. */
+.app.app--tabs:not(.app--immersive) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
 /* The app's notes (the report's thanks, Publish, the account's line, the offline note) start under the
-   overlay icons' row instead of under a bar. */
+   corner row where there is no top bar. */
 .app.app--immersive > .app__toast {
   top: calc(var(--overlay-row) + var(--space-sm) + env(safe-area-inset-top, 0px));
 }
 
-/* The icons' row: the card's column (a phone's width, centred on wider screens), the icons in one top
-   corner; empty space lets every touch through to the game. */
-.overlay-icons {
+/* Over a game card the tab bar lies on the card's foot: the card's chrome (the panel, the rail, the Play
+   pill, the result and Paused stickers) sits on it, the game keeps the screen under it. */
+.app.app--tabs .card__chrome {
+  padding-bottom: calc(var(--space-md) + var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
+}
+
+/* An opened game's own notes at the top (Link copied, the sign-in prompt) start under its corner row. */
+.card--standalone .card__chrome > .card__toast,
+.card--standalone .card__chrome > .card__prompt {
+  top: calc(var(--overlay-row) + var(--space-sm));
+}
+
+/* The ad card's sticker and pill stay clear of the bar over its foot. */
+.app.app--tabs .house {
+  padding-bottom: calc(var(--space-lg) + var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
+}
+
+/* The tab bar: five equal tabs in the card's column (a phone's width, centred on wider screens). */
+.tabbar {
+  position: relative;
+  z-index: var(--z-sticky);
+  padding: var(--space-2xs) calc(var(--space-xs) + env(safe-area-inset-right, 0px)) calc(var(--space-2xs) + env(safe-area-inset-bottom, 0px)) calc(var(--space-xs) + env(safe-area-inset-left, 0px));
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+
+.tabbar__list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2xs);
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.tabbar__item {
+  display: grid;
+  min-width: 0;
+}
+
+/* In the flow on the screens that are not a game: paper under a dashed rule, like the top bar's, pinned
+   to the screen's foot (sticky: the shell itself never scrolls, so it stays in its row while the screen's
+   list scrolls above it). */
+.tabbar--solid {
+  position: sticky;
+  bottom: 0;
+  border-top: var(--rule-bar) dashed var(--color-rule);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* Over a game card: fixed to the screen's foot in the card's column, the dim's ink at 60% behind white
+   icons and words (a pseudo-element, so they stay white and opaque): it reads on a light game and a dark
+   one, and it is the one band of the app over a game. */
+.tabbar--overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 30rem;
+  margin-inline: auto;
+  color: var(--color-white);
+}
+
+.tabbar--overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-ink);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* A game in play: the bar fades with the card's chrome (and is inert: every touch is the game's). */
+.tabbar[data-hidden="true"] {
+  opacity: 0;
+}
+
+/* A tab: the icon over its word, at least 48px a side, the whole cell the target. */
+.tabbar__tab {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3xs);
+  min-width: 48px;
+  min-height: 48px;
+  padding: var(--space-3xs) 0;
+  border-radius: var(--radius-card);
+  color: inherit;
+  text-decoration: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.tabbar__tab:active {
+  translate: 0 1px;
+}
+
+/* The ring inside the tab's own cell, so it reads on the paper and on the band. */
+.tabbar__tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.tabbar--overlay .tabbar__tab:focus-visible {
+  outline-color: var(--color-white);
+}
+
+/* The icon's pill (a chip): empty at rest; the shown tab's is filled (a chosen chip: ink on the paper, paper on the band). */
+.tabbar__pill {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+}
+
+.tabbar__label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.tabbar--solid .tabbar__tab[aria-current="page"] .tabbar__pill {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.tabbar--overlay .tabbar__tab[aria-current="page"] .tabbar__pill {
+  background: var(--color-white);
+  color: var(--color-ink);
+}
+
+/* + Create, dead centre: the plus on a pink sticker with the white ring and the hard shadow, the app's
+   one standing action. Its tab shown, the sticker turns ink (a chosen chip), so the screen's own action
+   (New game) keeps the one pink fill there. */
+.tabbar__tab--create .tabbar__pill {
+  border: 2px solid var(--color-white);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: var(--shadow-press);
+}
+
+.tabbar--solid .tabbar__tab--create[aria-current="page"] .tabbar__pill,
+.tabbar--overlay .tabbar__tab--create[aria-current="page"] .tabbar__pill {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.tabbar__tab--create:hover .tabbar__pill {
+  translate: 0 -1px;
+}
+
+/* An opened game's corner (its Back at the top left): over the card, in the card's column. */
+.player-corner {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: var(--z-sticky);
   display: flex;
-  justify-content: flex-end;
-  gap: var(--space-xs);
+  justify-content: flex-start;
   max-width: 30rem;
   margin-inline: auto;
   padding: var(--space-xs) calc(var(--space-sm) + env(safe-area-inset-right, 0px)) 0 calc(var(--space-sm) + env(safe-area-inset-left, 0px));
@@ -46,25 +212,14 @@
   transition: opacity var(--dur-short) var(--ease-out);
 }
 
-/* The feed's: over the scroller, which moves under it (a card's top is always the screen's). */
-.stage--feed > .overlay-icons {
-  position: fixed;
-  top: env(safe-area-inset-top, 0px);
-}
-
-/* An opened game's Back: the other corner. */
-.overlay-icons--start {
-  justify-content: flex-start;
-}
-
-/* In play the icons fade with the card's chrome (and are inert: the game gets every touch). */
-.overlay-icons[data-faded="true"] {
+/* In play the Back fades with the card's chrome (and is inert: it would sit on the engine's lives). */
+.player-corner[data-hidden="true"] {
   opacity: 0;
 }
 
-/* One icon: a 44px round, its ring white, its fill the dim's ink at 60% (a pseudo-element, so the icon
-   itself stays white and opaque), the icon white. Dark on a light game, ringed on a dark one. */
-.overlay-icon {
+/* One round over a game: 44px, its ring white, its fill the dim's ink at 60% (a pseudo-element, so the
+   icon itself stays white and opaque), the icon white. Dark on a light game, ringed on a dark one. */
+.corner-icon {
   position: relative;
   display: grid;
   place-items: center;
@@ -81,10 +236,10 @@
   touch-action: manipulation;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: translate var(--dur-micro) var(--ease-out);
+  transition: translate var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out);
 }
 
-.overlay-icon::before {
+.corner-icon::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -93,32 +248,133 @@
   opacity: 0.6;
 }
 
-.overlay-icon > svg {
+.corner-icon > svg {
   position: relative;
 }
 
-/* Its screen shows: the fill goes solid (a chosen chip's ink). */
-.overlay-icon[aria-current="page"]::before {
-  opacity: 1;
-}
-
-.overlay-icon:hover:not(:disabled) {
+.corner-icon:hover:not(:disabled) {
   translate: 0 -2px;
 }
 
-.overlay-icon:active:not(:disabled) {
+.corner-icon:active:not(:disabled) {
   translate: 1px 1px;
 }
 
 /* The ring sits right on the white ring, so it reads whatever the game behind. */
-.overlay-icon:focus-visible {
+.corner-icon:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 0;
 }
 
-.overlay-icon:disabled {
+.corner-icon:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+
+/* The pause corner of an opened game in play: the top right, in the top band the SDK keeps for the app
+   (never the engine's lives at the top left), faint until a finger or the keyboard finds it. */
+.card__pause {
+  position: absolute;
+  top: var(--space-xs);
+  right: calc(var(--space-sm) + env(safe-area-inset-right, 0px));
+  z-index: var(--z-raised);
+  opacity: 0.55;
+}
+
+.card__pause:hover,
+.card__pause:focus-visible {
+  opacity: 1;
+}
+
+/* The live score and a challenge's target step left of it on an opened game. */
+.card--standalone .card__score,
+.card--standalone .card__goal {
+  right: calc(var(--space-sm) + 44px + var(--space-xs) + env(safe-area-inset-right, 0px));
+}
+
+/* A screen inside a tab: one small round way back to the tab's root, at the top left. */
+.sub-back {
+  display: flex;
+  align-items: center;
+  padding: var(--space-xs) var(--gutter) 0;
+}
+
+.sub-back__btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.sub-back__btn:hover:not(:disabled) {
+  translate: -2px 0;
+}
+
+.sub-back__btn:active:not(:disabled) {
+  translate: 1px 1px;
+}
+
+.sub-back__btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sub-back__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* The Profile tab's sub-tabs (Played, Saved): the Controls' chips in the row the Back bar had. */
+.subtabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 56px;
+  padding: var(--space-xs) var(--gutter) calc(var(--space-xs) - var(--rule-bar));
+  border-bottom: var(--rule-bar) dashed var(--color-rule);
+}
+
+.subtabs__chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  color: var(--color-ink);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.subtabs__chip:hover {
+  translate: 0 -1px;
+}
+
+.subtabs__chip:active {
+  translate: 0 1px;
+}
+
+.subtabs__chip[aria-current="page"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.subtabs__chip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 /* The one-time offline note: the card note's white sticker with its line and a round ghost Dismiss. */

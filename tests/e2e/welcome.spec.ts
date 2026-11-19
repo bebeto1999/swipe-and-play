@@ -150,7 +150,7 @@ test('?welcome=1 shows it again to a returning visitor; the wordmark (on the pro
   await page.evaluate(() => window.history.back());
   await expect(welcome(page)).toHaveCount(0);
   await expect(page.getByTestId('profile')).toBeVisible();
-  await page.getByRole('button', { name: 'Back to the feed' }).click();
+  await page.getByTestId('tab-bar').getByRole('link', { name: 'Feed', exact: true }).click(); // v1.1 step 2: the tab bar, not a Back pill
   await expect(activeTitle(page)).toHaveText(game(0).title);
 });
 
@@ -184,7 +184,7 @@ test('the Sign in screen (step 24) opens and closes, on the welcome and (step 30
   await sheet(page).getByRole('button', { name: 'Not now' }).click();
   await expect(sheet(page)).toHaveCount(0);
   await expect(profileSignIn).toBeFocused();
-  await page.getByRole('button', { name: 'Back to the feed' }).click();
+  await page.getByTestId('tab-bar').getByRole('link', { name: 'Feed', exact: true }).click(); // v1.1 step 2: the tab bar, not a Back pill
   await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
 });
 

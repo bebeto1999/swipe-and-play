@@ -33,8 +33,16 @@ describe('the migrations', () => {
     for (const name of files) expect(name).toMatch(/^\d{14}_[a-z0-9_]+\.sql$/);
   });
 
-  it('accept exactly the event names of the schema', () => {
-    expect(listAfter(/name text not null check \(name in \(/)).toEqual([...EVENT_NAMES]);
+  it('accept exactly the event names of the schema (the last list in force: v1.1 step 2 re-made the check with nav)', () => {
+    const lists = [...sql.matchAll(/(?:name text not null|add constraint events_name_check) check \(name in \(/g)];
+    expect(lists.length).toBeGreaterThanOrEqual(2);
+    const last = lists.at(-1);
+    const rest = sql.slice((last?.index ?? 0) + (last?.[0].length ?? 0));
+    const names = [...rest.slice(0, rest.search(/\)/)).matchAll(/'([^']+)'/g)].map((m) => m[1] ?? '');
+    expect(names).toEqual([...EVENT_NAMES]);
+    // Re-made, never edited in place: the first list is step 23's, without nav.
+    expect(listAfter(/name text not null check \(name in \(/)).not.toContain('nav');
+    expect(sql).toContain('alter table public.events drop constraint if exists events_name_check;');
   });
 
   it('accept exactly the report reasons', () => {

@@ -1,8 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
-import { ChevronIcon } from '../feed/icons';
 import { GamePlayer } from '../grid/GamePlayer';
 import { GameTile, gameHref } from '../grid/GameTile';
 import { useOpenGame } from '../grid/openGame';
@@ -16,12 +15,14 @@ import {
 import { useReactions } from '../social/useReactions';
 import { appReports, type ReportsStore } from '../moderation/reports';
 import { useVisibleGames } from '../moderation/useReports';
+import { SubBack } from '../shell/SubBack';
 
 /**
- * Saved (step 29): the player's own list, reached from the top bar's Saved entry (`/?saved=1`). The
+ * Saved (step 29): the player's own list (`/?saved=1`); since v1.1 step 2 the Profile tab's Saved
+ * sub-tab (the app hands it the sub-tabs as `strip`, where the "Back to the feed" bar was). The
  * games saved on a card's rail, newest first, as the grid's poster tiles; a second filter chip shows
  * the liked ones. A tap opens the game in the same card and GameHost as the feed (the grid's player:
- * a bar with Back to Saved; Escape and the browser's Back go back too); the list stays behind it with
+ * its Back to Saved; Escape and the browser's Back go back too); the list stays behind it with
  * its scroll. Only one game runs: the feed (or the grid) is not mounted while this screen shows. The
  * list is the device's (`social/reactions.ts`): no network, no counts but the player's own.
  *
@@ -87,10 +88,12 @@ export function savedGames(
 }
 
 export interface SavedProps {
-  /** The bar's way back home ("Back to the feed" or "Back to the grid"). */
-  backLabel: string;
-  /** Leaves the screen for the guest's home. */
-  onBack: () => void;
+  /** A way back's name ("Back to your profile"); with `onBack`. v1.1 step 2: the app passes none (Saved is a sub-tab of the Profile tab). */
+  backLabel?: string;
+  /** A way back (a small round chevron at the top); none without it. */
+  onBack?: () => void;
+  /** v1.1 step 2: the row at the top of the screen (the Profile tab's sub-tabs, Played and Saved), in the old bar's place. */
+  strip?: ReactNode;
   /** The catalog as published (tests, or what the app loaded); loaded from `/catalog/index.json` without it. */
   games?: CatalogEntry[];
   reactions?: ReactionsStore;
@@ -155,6 +158,7 @@ export function SavedList({
   reports,
   backLabel,
   onBack,
+  strip,
   reactions: reactionsProp,
   events: eventsProp,
   perf = appPerf,
@@ -201,12 +205,7 @@ export function SavedList({
         className={opened ? 'saved__screen saved__screen--behind' : 'saved__screen'}
         inert={opened !== null}
       >
-        <nav className="grid-player__bar saved__bar" aria-label={SAVED_ENTRY}>
-          <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
-            <ChevronIcon width={20} height={20} />
-            {backLabel}
-          </button>
-        </nav>
+        {strip ?? (onBack ? <SubBack label={backLabel ?? SAVED_ENTRY} onBack={onBack} name={SAVED_ENTRY} /> : null)}
         <section
           className="grid saved"
           aria-labelledby={titleId}

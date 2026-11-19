@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { entry } from './helpers/chrome';
+import { entry, tab, tabBar } from './helpers/chrome';
 import { tap } from './helpers/gestures';
 import { skipWelcome } from './helpers/welcome';
 
@@ -81,7 +81,7 @@ test('a run that beats the stored best says New best (the first score does not);
   await expect(sticker.getByTestId('new-best')).toHaveText('New best');
   await expect.poll(async () => (await of(page, 'best')).map((e) => e.data)).toEqual([{ score: best, prev: 0 }]);
 
-  // The feed's Profile icon (v1.1 step 1: the top bar's entry before): the game among the bests and the recent games; no game runs behind it.
+  // The tab bar's Profile (v1.1 step 2): the game among the bests and the recent games; no game runs behind it.
   await tap(page, await centreOf(entry(page, 'Profile')));
   const profile = page.getByTestId('profile');
   await expect(profile).toBeVisible();
@@ -124,24 +124,29 @@ test('a run that beats the stored best says New best (the first score does not);
   expect(await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('sap:history:')))).toEqual([]);
 });
 
-test('the top bar keeps one 56px row with Saved and Profile from 320px (the feed has the two icons instead); Sign in sits on the profile', async ({ page }) => {
+test('from 320px the top bar keeps one 56px row (the wordmark) and the tab bar its five 48px tabs on one row; Saved is the Profile tab’s sub-tab; Sign in sits on the profile', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(`/?g=${first.id}`);
   await expect(activeCard(page)).toBeVisible();
-  // v1.1 step 1: no bar on the feed; its two icons lead to the screens that keep one.
+  // v1.1 step 1: no top bar on the feed; v1.1 step 2: the tab bar leads to the screens that keep one.
   await expect(page.getByRole('banner')).toHaveCount(0);
+  await tap(page, await centreOf(tab(page, 'Profile')));
+  await expect(page.getByTestId('profile-empty'), 'a new guest').toBeVisible();
   await tap(page, await centreOf(entry(page, 'Saved')));
   await expect(page.getByTestId('saved')).toBeVisible();
   const bar = page.getByRole('banner');
-  const links = bar.getByRole('link');
-  await expect(links).toHaveText(['Swipe And Play', 'Saved', 'Profile']);
+  await expect(bar.getByRole('link')).toHaveText(['Swipe And Play']);
   expect((await bar.boundingBox())?.height).toBeLessThanOrEqual(57);
-  const tops = await Promise.all([links.nth(0), links.nth(1), links.nth(2)].map(async (l) => Math.round((await l.boundingBox())?.y ?? -1)));
-  expect(Math.max(...tops) - Math.min(...tops), 'one row').toBeLessThan(16);
   await expect(bar.getByRole('button', { name: 'Sign in' })).toHaveCount(0);
+  const tabs = tabBar(page).getByRole('link');
+  await expect(tabs).toHaveText(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
+  const boxes = await Promise.all((await tabs.all()).map(async (l) => (await l.boundingBox()) ?? { x: -1, y: -1, width: 0, height: 0 }));
+  expect(Math.max(...boxes.map((b) => b.y)) - Math.min(...boxes.map((b) => b.y)), 'one row').toBeLessThan(2);
+  for (const b of boxes) expect(Math.min(b.width, b.height), 'a 48px target').toBeGreaterThanOrEqual(48);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await tap(page, await centreOf(links.nth(2)));
-  await expect(page.getByTestId('profile-empty'), 'a new guest').toBeVisible();
-  await expect(bar.getByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
+  await expect(tab(page, 'Profile')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('profile-tabs').getByRole('link', { name: 'Saved' })).toHaveAttribute('aria-current', 'page');
+  await tap(page, await centreOf(page.getByTestId('profile-tabs').getByRole('link', { name: 'Played' })));
   await expect(page.getByTestId('profile').getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
+

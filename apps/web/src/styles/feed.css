@@ -463,11 +463,11 @@
 }
 
 /* The share note (step 29): "Link copied" for a moment, a white sticker at the top of the card, clear
-   of the rail and the Play row (v1.1 step 1: and under the overlay icons' row); a polite live region
-   that is empty (and lets touches through) at rest. */
+   of the rail and the Play row (v1.1 step 2: from the card's top again on the feed; under the corner row
+   on an opened game, shell.css); a polite live region that is empty (and lets touches through) at rest. */
 .card__chrome > .card__toast {
   position: absolute;
-  top: calc(var(--overlay-row) + var(--space-sm));
+  top: var(--space-md);
   left: calc(var(--space-md) + env(safe-area-inset-left, 0px));
   right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
   display: grid;

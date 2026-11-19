@@ -93,6 +93,23 @@ describe('the swipe-versus-grid results (step 18)', () => {
     expect(sessionResults(later)[0]?.firstPlayS, 'a welcome after the first play (About) is not the start').toBe(7.3);
   });
 
+  it('v1.1 step 2: the arm is the tab a session LANDED on (intent to treat): a swipe session that moves to Discover and plays from the grid, or a grid session that plays on the Feed, stays in its arm', () => {
+    const events = [
+      open('s', 0, 'swipe'), variant('s', 1, 'swipe'), order('s', 10),
+      ev('s', 4_000, 'nav', { tab: 'discover', from: 'feed' }), ev('s', 5_000, 'impression', { position: 0 }, 'a'), start('s', 8_000, 'a'),
+      open('g', 0, 'grid'), variant('g', 1, 'grid'), order('g', 10),
+      ev('g', 2_000, 'nav', { tab: 'feed', from: 'discover' }), start('g', 3_000, 'b'),
+    ];
+    const results = sessionResults(events);
+    const by = Object.fromEntries(results.map((r) => [r.id, r]));
+    expect(by['s']).toMatchObject({ arm: 'swipe', firstPlayS: 8, games: 1, plays: 1 });
+    expect(by['g']).toMatchObject({ arm: 'grid', firstPlayS: 3, games: 1, plays: 1 });
+    expect(summarize(results).map((arm) => [arm.arm, arm.sessions])).toEqual([
+      ['swipe', 1],
+      ['grid', 1],
+    ]);
+  });
+
   it('ignores the order events come in and events listed twice (the queue and the dev sink overlap)', () => {
     const events = day();
     const shuffled = [...events].reverse();

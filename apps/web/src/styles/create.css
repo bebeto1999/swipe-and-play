@@ -43,6 +43,12 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 
+/* The scrolling body keeps the second row, with or without a way back above it (v1.1 step 2: Your games,
+   the + Create tab's root, has none). */
+.create__screen > .grid {
+  grid-row: 2;
+}
+
 .create__body {
   max-width: 48rem;
   margin-inline: auto;

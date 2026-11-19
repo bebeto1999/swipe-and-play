@@ -24,7 +24,7 @@ import { SignInPrompt } from '../identity/SignInPrompt';
 import { appReducesMotion } from '../settings/motion';
 import { appSettings, type SettingsStore } from '../settings/prefs';
 import { SettingsContext, useSettings } from '../settings/useSettings';
-import { ChevronIcon } from './icons';
+import { ChevronIcon, PauseIcon } from './icons';
 import { PlayingContext } from './playing';
 
 /** The rail's actions (moved to `social/ActionRail.tsx` in step 29; still exported here). */
@@ -131,6 +131,14 @@ export const HINT_MS = 4000;
 export const HINT_SESSION_KEY = 'sap:handle-hint';
 export const HANDLE_HINT = 'Vertical swipes belong to this game. Use the edge handle to leave.';
 export const HANDLE_LABEL = 'Leave the game';
+/**
+ * v1.1 step 2: a standalone card's way out mid-run (a game opened from Discover, Saved, the profile,
+ * Activity or Create's test has no feed swipe, and an iPhone no back button): a small round pause corner
+ * at the card's top right, faint while the game plays (never over the engine's lives at the top left, in
+ * the top band the SDK keeps for the app), that stops the run in place like the handle: the Paused
+ * sticker, with the player's Back and the tab bar again. Logged as the handle's stop (`handle`).
+ */
+export const PAUSE_LABEL = 'Pause the game';
 export const PAUSED_CUE = 'Paused, swipe back to resume';
 /** The result sticker's tag when the run beat the player's best on this game (step 30). */
 export const NEW_BEST = 'New best';
@@ -980,6 +988,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
         // Handle mode: the one way out while the game keeps the swipes. A drag on the 44px strip is the handle's (touch-action: none), never a scroll.
         <button type="button" className="card__handle" aria-label={HANDLE_LABEL} data-testid="handle" onClick={() => leave('handle')} onPointerDown={onHandleDown} onPointerMove={onHandleMove} onPointerUp={onHandleEnd} onPointerCancel={onHandleEnd}>
           <ChevronIcon />
+        </button>
+      ) : null}
+      {standalone && active && playing && !handleMode ? (
+        // v1.1 step 2: the opened game's way out mid-run (no feed swipe here): faint, in the top right corner, a stop in place.
+        <button type="button" className="corner-icon card__pause" aria-label={PAUSE_LABEL} data-testid="pause-corner" onClick={() => leave('handle')}>
+          <PauseIcon width={22} height={22} />
         </button>
       ) : null}
       {hint ? (

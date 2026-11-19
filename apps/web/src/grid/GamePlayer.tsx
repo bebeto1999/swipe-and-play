@@ -7,7 +7,6 @@ import { GameCard, type CardPhase, type CardStatus } from '../feed/GameCard';
 import { ChevronIcon } from '../feed/icons';
 import type { Perf } from '../perf/perf';
 import type { HistoryStore } from '../profile/history';
-import { OverlayButton, OverlayIcons } from '../shell/OverlayIcons';
 import { useImmersive } from '../shell/immersive';
 import type { ChallengesStore } from '../social/challenges';
 import type { ReactionsStore } from '../social/reactions';
@@ -17,9 +16,12 @@ import type { ReactionsStore } from '../social/reactions';
  * on this phone): the feed's own card standalone (the same preview, Play pill, rail, result and Paused
  * stickers, the same GameHost; Escape goes back, no Next). Since v1.1 step 1 it owns the whole screen
  * like a feed card: no bar (the app's top bar steps aside too, `useImmersive`), the way back a
- * translucent round icon over the card's top left (`shell/OverlayIcons.tsx`) that fades with the
- * card's chrome while the game plays; mid-run the way back is the phone's back (the list's history
- * entry), Escape, or the run's end. Styles: `styles/grid.css` (`.grid-player`), `styles/shell.css`.
+ * translucent round chevron over the card's top left that fades with the card's chrome while the game
+ * plays (it would cover the engine's lives). v1.1 step 2: the tab bar lies over the card's foot like the
+ * feed's (its tab takes the player back to the list too), and mid-run the card's own pause corner, faint
+ * at the top right, stops the run in place (the Paused sticker, with this Back and the tab bar again);
+ * the phone's back (the list's history entry), Escape or the run's end still work. Styles:
+ * `styles/grid.css` (`.grid-player`), `styles/shell.css` (`.player-corner`, `.corner-icon`).
  */
 export interface GamePlayerProps {
   entry: CatalogEntry;
@@ -73,11 +75,15 @@ export function GamePlayer({
     setPhase(status.phase);
     statusTo.current?.(status);
   }, []);
+  // In play the Back fades and steps aside (inert): every touch near it is the game's.
+  const faded = phase === 'playing';
   return (
     <section className="grid-player" data-testid={testId} aria-label={entry.title}>
-      <OverlayIcons label="Game" faded={phase === 'playing'} align="start" testId="player-overlay">
-        <OverlayButton label={backLabel} icon={<ChevronIcon width={22} height={22} />} onClick={onBack} />
-      </OverlayIcons>
+      <div className="player-corner" data-testid="player-corner" data-hidden={faded ? 'true' : undefined} inert={faded}>
+        <button type="button" className="corner-icon" aria-label={backLabel} data-testid="player-back" onClick={onBack}>
+          <ChevronIcon width={22} height={22} />
+        </button>
+      </div>
       <GameCard
         key={entry.id}
         entry={entry}

@@ -12,7 +12,7 @@ Board version "v1.1 Social shell": make the live app read as an app a teen lives
 
 ### M7 · v1.1 Shell
 - [x] 1. `socnobar` Feed chrome: no top bar on the feed; controls drawn over the game, translucent, fading during play; "Offline ready" becomes a one-time toast plus a line in Settings; the game owns the viewport. Wordmark stays on welcome, profile and editor.
-- [ ] 2. `soctabs` Bottom tab bar: Feed, Discover (the A/B grid), + Create (centre: New game, Submit a game, your games), Activity (challenges, beaten scores, likes on your games; honest empty state), Profile (absorbs Saved and Settings). Hides during play. The "Back to..." pills go; the phone's back returns to the feed.
+- [x] 2. `soctabs` Bottom tab bar: Feed, Discover (the A/B grid), + Create (centre: New game, Submit a game, your games), Activity (challenges, beaten scores, likes on your games; honest empty state), Profile (absorbs Saved and Settings). Hides during play. The "Back to..." pills go; the phone's back returns to the feed.
 
 ### M8 · v1.1 People
 - [ ] 3. `soccrtr` Creators are people: avatar, handle and Follow on every card; a creator page with their published games, total plays and followers; real like and play counts once a game has 20 plays (no invented counts); "how many beat your score" on the result. Handle and avatar chosen at sign-in (teens: library avatars only), report path on creator pages. Includes loading published creator games in other players' apps (needed for real creator pages) and crediting the first-party catalog honestly (the owner's choice in the planning chat).

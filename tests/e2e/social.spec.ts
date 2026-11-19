@@ -94,9 +94,10 @@ test.describe('like and save', () => {
     const kept = await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('sap:reactions:')));
     expect(kept, 'one record, keyed by the guest id').toHaveLength(1);
 
-    // Saved, from the feed's Saved icon (v1.1 step 1: the top bar's entry before): the list in place of the feed (no game frame behind it).
+    // Saved, the Profile tab's sub-tab (v1.1 step 2): the list in place of the feed (no game frame behind it).
+    await tap(page, await centreOf(chromeEntry(page, 'Profile')));
     await tap(page, await centreOf(chromeEntry(page, 'Saved')));
-    const entry = page.getByRole('banner').getByRole('link', { name: 'Saved' });
+    const entry = page.getByTestId('profile-tabs').getByRole('link', { name: 'Saved' });
     const saved = page.getByTestId('saved');
     await expect(saved).toBeVisible();
     await expect(entry).toHaveAttribute('aria-current', 'page');
@@ -126,15 +127,15 @@ test.describe('like and save', () => {
     await expect(saved).toBeVisible();
     await expect(page.locator('iframe')).toHaveCount(0);
 
-    // Back to the feed: the same card.
-    await tap(page, await centreOf(page.getByRole('button', { name: 'Back to the feed' })));
+    // The tab bar's Feed (the Back pill went in v1.1 step 2): the same card.
+    await tap(page, await centreOf(page.getByTestId('tab-bar').getByRole('link', { name: 'Feed', exact: true })));
     await expect(page.getByTestId('feed')).toBeVisible();
     await expect(activeCard(page).getByRole('heading', { level: 2 })).toHaveText(first.title);
   });
 });
 
 test.describe('the grid arm', () => {
-  test('the grid’s opened game has the same rail; its save is listed on Saved, which goes back to the grid', async ({ page }) => {
+  test('the grid’s opened game has the same rail; its save is listed on Saved, and the phone’s back from Saved lands on the grid (the arm’s home)', async ({ page }) => {
     await skipWelcome(page);
     await page.goto('/?variant=grid');
     const tile = page.getByTestId('grid').getByTestId('tile').first();
@@ -146,9 +147,10 @@ test.describe('the grid arm', () => {
     await tap(page, await centreOf(railButton(card, 'save')));
     await expect(railButton(card, 'save')).toHaveAttribute('aria-pressed', 'true');
     await tap(page, await centreOf(page.getByRole('button', { name: 'Back to the grid' })));
-    await tap(page, await centreOf(page.getByRole('banner').getByRole('link', { name: 'Saved' })));
+    await tap(page, await centreOf(chromeEntry(page, 'Profile')));
+    await tap(page, await centreOf(chromeEntry(page, 'Saved')));
     await expect(page.getByTestId('saved').locator(`li[data-game="${id}"]`)).toBeVisible();
-    await tap(page, await centreOf(page.getByRole('button', { name: 'Back to the grid' })));
+    await page.goBack();
     await expect(page.getByTestId('grid')).toBeVisible();
   });
 });

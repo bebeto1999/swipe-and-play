@@ -1,11 +1,12 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { Challenge } from '@sap/shared';
 import { loadCatalogIndex, previewUrl, type CatalogEntry } from '../catalog/catalog';
 import { mediaCrossOrigin } from '../media/media';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { CREATE_ENTRY, CREATE_HREF } from '../create/route';
-import { ChevronIcon, PlusIcon, SlidersIcon } from '../feed/icons';
+import { PlusIcon, SlidersIcon } from '../feed/icons';
+import { SubBack } from '../shell/SubBack';
 import { appReports, type ReportsStore } from '../moderation/reports';
 import { useVisibleGames } from '../moderation/useReports';
 import { SETTINGS_ENTRY, SETTINGS_HREF } from '../settings/Settings';
@@ -27,7 +28,9 @@ import { appHistory, type HistoryStore, type PlayRecord } from './history';
 import { useHistory } from './useHistory';
 
 /**
- * Profile (step 30): the player's own page, reached from the top bar's Profile entry (`/?profile=1`).
+ * Profile (step 30): the player's own page (`/?profile=1`); since v1.1 step 2 the root of the tab bar's
+ * Profile tab, its Played sub-tab beside Saved (the app hands the sub-tabs in as `strip`), Settings an
+ * entry on it.
  * Private by default and local-first: everything on it is this device's play history
  * (`profile/history.ts`), shown to the player only, and nothing leaves the device until the account
  * steps (23, 24). No name and no avatar: a guest has none, and nothing about the player is shown to
@@ -162,10 +165,12 @@ export function profileGames(records: readonly PlayRecord[], games: readonly Cat
 }
 
 export interface ProfileProps {
-  /** The bar's way back home ("Back to the feed" or "Back to the grid"). */
-  backLabel: string;
-  /** Leaves the screen for the guest's home. */
-  onBack: () => void;
+  /** A way back's name; with `onBack`. v1.1 step 2: the app passes none (the profile is the Profile tab's root). */
+  backLabel?: string;
+  /** A way back (a small round chevron at the top); none without it. */
+  onBack?: () => void;
+  /** v1.1 step 2: the row at the top of the screen (the Profile tab's sub-tabs, Played and Saved), in the old bar's place. */
+  strip?: ReactNode;
   /** Opens the Sign in sheet (the app's; absent: no Sign in on the screen). */
   onSignIn?: () => void;
   /**
@@ -233,7 +238,7 @@ export interface ProfileViewProps extends Omit<ProfileProps, 'games'> {
 }
 
 /** The profile over a loaded catalog, and the player over it when a game is open. */
-export function ProfileView({ games: published, backLabel, onBack, onSignIn, onSettings, onCreate, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now, accounts: accountsProp }: ProfileViewProps) {
+export function ProfileView({ games: published, backLabel, onBack, strip, onSignIn, onSettings, onCreate, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now, accounts: accountsProp }: ProfileViewProps) {
   // Step 24: signed in, the header greets the account by its first name (or not at all) and offers Sign out.
   const accounts = useAccount(accountsProp ?? appAccounts());
   const account = accounts.view();
@@ -341,12 +346,7 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
   return (
     <div className="profile-home" data-testid="profile-home" data-open={opened ? 'true' : undefined}>
       <div className={opened ? 'profile__screen profile__screen--behind' : 'profile__screen'} inert={opened !== null}>
-        <nav className="grid-player__bar" aria-label={PROFILE_ENTRY}>
-          <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
-            <ChevronIcon width={20} height={20} />
-            {backLabel}
-          </button>
-        </nav>
+        {strip ?? (onBack ? <SubBack label={backLabel ?? PROFILE_ENTRY} onBack={onBack} name={PROFILE_ENTRY} /> : null)}
         <section className="grid profile" aria-labelledby={titleId} data-testid="profile" data-empty={empty ? 'true' : undefined}>
           <div className="profile__body">
             <div className="grid__head profile__head">
@@ -367,7 +367,7 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
                   </button>
                 ) : null}
                 {onCreate ? (
-                  // Step 35: the creator's place (the game editor) lives under the profile too: the phone's top bar stays two entries wide.
+                  // Step 35: the creator's place (the game editor) under the profile; since v1.1 step 2 the tab bar's + Create (the app passes no onCreate).
                   <a className="btn btn--ghost profile__create" href={CREATE_HREF} data-testid="profile-create" onClick={onCreate}>
                     <PlusIcon width={20} height={20} />
                     {CREATE_ENTRY}
@@ -574,7 +574,7 @@ function HistoryRow({ entry, record, today, eager = false, onOpen }: HistoryRowP
   return <ProfileRow entry={entry} line={`${playsLabel(record.plays)}, ${playTimeLabel(record.seconds)}`} at={record.last} today={today} eager={eager} testId="history-row" onOpen={onOpen} />;
 }
 
-interface ProfileRowProps {
+export interface ProfileRowProps {
   entry: CatalogEntry;
   /** The line under the title. */
   line: string;
@@ -586,8 +586,8 @@ interface ProfileRowProps {
   onOpen: (row: HTMLAnchorElement) => void;
 }
 
-/** A row of the profile's lists (recent games, step 31's challenges): a small poster, the title, one line, the day; the whole row is the link. */
-function ProfileRow({ entry, line, at, today, eager = false, testId, onOpen }: ProfileRowProps) {
+/** A row of the profile's lists (recent games, step 31's challenges; v1.1 step 2 Activity's too): a small poster, the title, one line, the day; the whole row is the link. */
+export function ProfileRow({ entry, line, at, today, eager = false, testId, onOpen }: ProfileRowProps) {
   const [posterFailed, setPosterFailed] = useState(false);
   const poster = posterFailed ? undefined : previewUrl(entry, entry.preview?.poster);
   return (

@@ -2,16 +2,17 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { adsOff } from './helpers/ads';
-import { OFFLINE_TOLD_KEY, entry, overlayIcons } from './helpers/chrome';
+import { OFFLINE_TOLD_KEY, tab, tabBar } from './helpers/chrome';
 import { tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 
 // v1.1 step 1 (`socnobar`): the feed chrome, on a phone at the board's 412x915 and a small 375x667.
 // No top bar on the feed: the card's top edge is the screen's and the game frame covers the screen;
-// the only thing of the app over the top of the card at rest is the two overlay icons (Saved, Profile),
-// which fade (opacity, inert) while the game plays and come back with the chrome. A game opened from
-// the grid owns the screen the same way. "Offline ready" is a one-time note on a fresh install, never
+// nothing of the app sits over the top of the card at rest. v1.1 step 2 (`soctabs`): the tab bar lies
+// over the card's foot (translucent), fades (opacity, inert) while the game plays and comes back with
+// the chrome. A game opened from the grid owns the screen the same way, its Back a small round at the
+// top left. "Offline ready" is a one-time note on a fresh install, never
 // during play, not again after a reload, and a line in Settings. The screens that are not a game keep
 // their wordmark bar. Pacing-independent: a run is proved by the card's phase, never a game's clock.
 
@@ -35,7 +36,7 @@ async function centreOf(locator: Locator) {
 /**
  * Everything of the app's own document that paints inside the top band and is not the game: an element
  * with a fill, a border, an image or text of its own, seen (not faded out), outside the card's screen
- * (the poster, the clip and the game frame are the game's picture) and not one of the overlay icons.
+ * (the poster, the clip and the game frame are the game's picture).
  * The card itself and the wrappers it sits in are the game's backdrop, not cover.
  */
 function coverOfTopBand(page: Page, band: number) {
@@ -46,7 +47,6 @@ function coverOfTopBand(page: Page, band: number) {
       const r = el.getBoundingClientRect();
       if (r.width * r.height <= 1 || r.bottom <= 0 || r.top >= band || r.right <= 0 || r.left >= window.innerWidth) continue;
       if (card && (el === card || el.contains(card) || el.closest('.card__screen'))) continue;
-      if (el.closest('.overlay-icon')) continue;
       if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const style = getComputedStyle(el);
       const fill = style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent';
@@ -71,7 +71,7 @@ for (const viewport of [
       await handOrder(page);
     });
 
-    test('no top bar: the card starts at the top of the screen, the game frame covers it, and only the two overlay icons sit over its top', async ({ page }) => {
+    test('no top bar: the card starts at the top of the screen, the game frame covers it, nothing sits over its top; the tab bar lies over its foot', async ({ page }) => {
       await page.goto('/');
       const card = activeCard(page);
       await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
@@ -87,41 +87,48 @@ for (const viewport of [
       expect(metrics.scrollHeight, 'no page scroll').toBeLessThanOrEqual(metrics.innerHeight);
       expect(metrics.scrollWidth, 'nothing sideways').toBeLessThanOrEqual(metrics.innerWidth);
 
-      // The two icons: 44px rounds in the top right corner, named Saved and Profile, nothing else.
-      const icons = overlayIcons(page).locator('.overlay-icon');
-      await expect(icons).toHaveCount(2);
-      await expect(overlayIcons(page).getByRole('link', { name: 'Saved', exact: true })).toBeVisible();
-      await expect(overlayIcons(page).getByRole('link', { name: 'Profile', exact: true })).toBeVisible();
-      for (const icon of await icons.all()) {
-        const r = await icon.boundingBox();
-        if (!r) throw new Error('an icon has no box');
-        expect(Math.round(r.width)).toBeGreaterThanOrEqual(44);
-        expect(Math.round(r.height)).toBeGreaterThanOrEqual(44);
-        expect(r.y + r.height, 'in the top corner').toBeLessThanOrEqual(60);
-        expect(r.x, 'on the right').toBeGreaterThan(viewport.width / 2);
+      await expect(page.getByTestId('overlay-icons'), 'step 1’s icons went into the tab bar').toHaveCount(0);
+      expect(await coverOfTopBand(page, TOP_BAND_PX), `nothing of the app over the card's top ${TOP_BAND_PX}px`).toEqual([]);
+      // The tab bar: five tabs at the foot, each at least 48px, the feed's marked; the Play pill sits above it.
+      const bar = tabBar(page);
+      await expect(bar).toHaveAttribute('data-variant', 'overlay');
+      const barBox = await bar.boundingBox();
+      if (!barBox) throw new Error('no tab bar');
+      expect(Math.round(barBox.y + barBox.height), 'at the screen’s foot').toBe(viewport.height);
+      const tabs = bar.getByRole('link');
+      await expect(tabs).toHaveText(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
+      for (const link of await tabs.all()) {
+        const r = await link.boundingBox();
+        if (!r) throw new Error('a tab has no box');
+        expect(Math.round(r.width), 'a 48px target').toBeGreaterThanOrEqual(48);
+        expect(Math.round(r.height), 'a 48px target').toBeGreaterThanOrEqual(48);
       }
-      expect(await coverOfTopBand(page, TOP_BAND_PX), `nothing else of the app over the card's top ${TOP_BAND_PX}px`).toEqual([]);
+      await expect(tab(page, 'Feed')).toHaveAttribute('aria-current', 'page');
+      const create = await tab(page, 'Create').boundingBox();
+      expect(create && Math.abs(create.x + create.width / 2 - viewport.width / 2) <= 2, 'Create dead centre').toBe(true);
+      const play = await card.locator('.card__play').boundingBox();
+      expect(play && play.y + play.height <= barBox.y, 'the Play pill clear of the bar').toBe(true);
     });
 
-    test('the icons fade with the chrome during play (inert: taps reach the game) and come back when it stops', async ({ page }) => {
+    test('the tab bar fades with the chrome during play (inert: taps reach the game) and comes back when it stops', async ({ page }) => {
       await page.goto('/');
       const card = activeCard(page);
       await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-      const overlay = overlayIcons(page);
+      const overlay = tabBar(page);
       await expect(overlay).toHaveCSS('opacity', '1');
       await tap(page, await centreOf(card.locator('.card__play')));
       await expect(card).toHaveAttribute('data-phase', /^(playing|over)$/);
       if ((await card.getAttribute('data-phase')) === 'playing') {
-        await expect(overlay).toHaveAttribute('data-faded', 'true');
+        await expect(overlay).toHaveAttribute('data-hidden', 'true');
         await expect(overlay).toHaveAttribute('inert', '');
         await expect(overlay).toHaveCSS('opacity', '0');
-        // Escape stops the run in place: the Paused sticker, and the icons with it (or the run ended first).
+        // Escape stops the run in place: the Paused sticker, and the bar with it (or the run ended first).
         await page.keyboard.press('Escape');
       }
       await expect(card).toHaveAttribute('data-phase', /^(paused|over)$/);
-      await expect(overlay).not.toHaveAttribute('data-faded', 'true');
+      await expect(overlay).not.toHaveAttribute('data-hidden', 'true');
       await expect(overlay).toHaveCSS('opacity', '1');
-      await tap(page, await centreOf(overlay.getByRole('link', { name: 'Profile', exact: true })));
+      await tap(page, await centreOf(tab(page, 'Profile')));
       await expect(page.getByTestId('profile')).toBeVisible();
     });
   });
@@ -130,7 +137,7 @@ for (const viewport of [
 test.describe('a game opened from the grid at 412x915', () => {
   test.use({ viewport: { width: 412, height: 915 } });
 
-  test('owns the screen like a feed card: no bar, the frame full-bleed, one Back icon; the bar returns with the grid', async ({ page }) => {
+  test('owns the screen like a feed card: no top bar, the frame full-bleed, one Back round, the tab bar over its foot; the top bar returns with the grid', async ({ page }) => {
     await skipWelcome(page);
     await handOrder(page);
     await page.goto('/?variant=grid');
@@ -145,7 +152,9 @@ test.describe('a game opened from the grid at 412x915', () => {
     if (!box || !frame) throw new Error('no card or frame box');
     expect([box.x, box.y, box.width, box.height].map(Math.round)).toEqual([0, 0, 412, 915]);
     expect([frame.x, frame.y, frame.width, frame.height].map(Math.round)).toEqual([0, 0, 412, 915]);
-    const back = player.getByTestId('player-overlay').getByRole('button', { name: 'Back to the grid' });
+    await expect(tabBar(page)).toHaveAttribute('data-variant', 'overlay');
+    await expect(tab(page, 'Discover')).toHaveAttribute('aria-current', 'page');
+    const back = player.getByTestId('player-corner').getByRole('button', { name: 'Back to the grid' });
     await expect(back).toBeVisible();
     const r = await back.boundingBox();
     expect(r && r.x < 206 && r.y + r.height <= 60, 'the top left corner').toBe(true);
@@ -183,7 +192,7 @@ test.describe('Offline ready, once', () => {
     await expect(toast).toHaveText('Swipe And Play now works offline.');
     await expect(toast.getByRole('button', { name: 'Dismiss' })).toBeVisible();
     const box = await toast.boundingBox();
-    expect(box && box.y >= 52, 'under the overlay icons’ row').toBe(true);
+    expect(box && box.y >= 52, 'under the corner row').toBe(true);
     expect(await page.evaluate((key) => window.localStorage.getItem(key), OFFLINE_TOLD_KEY), 'remembered at once').toBe('1');
 
     // A game that starts takes it away: never during play.
@@ -198,7 +207,7 @@ test.describe('Offline ready, once', () => {
     await page.reload();
     await expect(activeCard(page)).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
     await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.active)), { timeout: 20_000 }).toBe(true);
-    await tap(page, await centreOf(entry(page, 'Profile')));
+    await tap(page, await centreOf(tab(page, 'Profile')));
     await tap(page, await centreOf(page.getByTestId('profile-settings')));
     await expect(page.getByTestId('offline-status')).toHaveText('Works offline: ready');
     const reloaded = await page.evaluate(() => (window as unknown as { __chromeToast: { shown: number; told: string | null } }).__chromeToast);
@@ -210,7 +219,7 @@ test.describe('Offline ready, once', () => {
 test.describe('the screens that are not a game keep the wordmark bar', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
-  test('welcome, mood and session, Saved, the profile, Settings, Create and the results page', async ({ page }) => {
+  test('welcome, mood and session, Saved, the profile, Settings, Create, Activity, Discover and the results page; a solid tab bar on the tabs, none during onboarding or on a tool page', async ({ page }) => {
     test.setTimeout(60_000);
     await skipWelcome(page);
     for (const [url, screen] of [
@@ -220,6 +229,8 @@ test.describe('the screens that are not a game keep the wordmark bar', () => {
       ['/?profile=1', 'profile'],
       ['/?settings=1', 'settings'],
       ['/?create=1', 'create-home'],
+      ['/?activity=1', 'activity'],
+      ['/?discover=1', 'grid'],
       ['/?results=1', 'results'],
     ] as const) {
       await page.goto(url);
@@ -230,6 +241,13 @@ test.describe('the screens that are not a game keep the wordmark bar', () => {
       const r = await bar.boundingBox();
       expect(r && Math.round(r.y) === 0 && r.height <= 57, `${url}: 56px at the top`).toBe(true);
       await expect(page.getByTestId('overlay-icons'), `${url}: no overlay icons`).toHaveCount(0);
+      const tabbed = !['welcome', 'taste', 'results'].includes(screen);
+      await expect(tabBar(page), `${url}: the tab bar`).toHaveCount(tabbed ? 1 : 0);
+      if (tabbed) {
+        await expect(tabBar(page)).toHaveAttribute('data-variant', 'solid');
+        const t = await tabBar(page).boundingBox();
+        expect(t && Math.round(t.y + t.height) === 667, `${url}: at the foot`).toBe(true);
+      }
     }
   });
 });

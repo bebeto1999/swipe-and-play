@@ -1,21 +1,42 @@
 import type { Locator, Page } from '@playwright/test';
 
 /**
- * The shell's chrome since v1.1 step 1 (`socnobar`, apps/web/src/shell/): no top bar where a game owns
- * the screen (the feed, a game opened over a list); there Saved and Profile are small overlay icons over
- * the card's top right (`[data-testid=overlay-icons]`) and an opened game's Back one over its top left
- * (`[data-testid=player-overlay]`). The icons fade (and are inert) while the game plays. Every other
- * screen keeps its 56px top bar (`header.topbar`, the banner).
+ * The shell's chrome (apps/web/src/shell/). v1.1 step 1 (`socnobar`): no top bar where a game owns the
+ * screen (the feed, a game opened over a list); an opened game's Back is a small round over its top left
+ * (`[data-testid=player-corner]`), fading in play. v1.1 step 2 (`soctabs`): a bottom tab bar
+ * (`[data-testid=tab-bar]`, the navigation "Main": Feed, Discover, Create, Activity, Profile) on every
+ * screen after onboarding, translucent over a game card and faded (inert) while a game plays; Saved is the
+ * Profile tab's sub-tab (`[data-testid=profile-tabs]`), Settings an entry on the profile; mid-run an opened
+ * game has a faint pause corner (`[data-testid=pause-corner]`). The screens that are not a game keep the
+ * 56px wordmark bar (`header.topbar`, the banner).
  */
 export const OFFLINE_TOLD_KEY = 'sap:offline-told';
 
-/** Saved or Profile wherever the screen shows it: the top bar's entry, or the feed's overlay icon. */
-export function entry(page: Page, name: 'Saved' | 'Profile'): Locator {
-  return page.locator('header.topbar, [data-testid="overlay-icons"]').getByRole('link', { name, exact: true });
+export type TabName = 'Feed' | 'Discover' | 'Create' | 'Activity' | 'Profile';
+
+/** The bottom tab bar. */
+export const tabBar = (page: Page): Locator => page.getByTestId('tab-bar');
+
+/** A tab of the bar, by its word. */
+export function tab(page: Page, name: TabName): Locator {
+  return tabBar(page).getByRole('link', { name, exact: true });
 }
 
-/** The feed's overlay icons (Saved, Profile). */
-export const overlayIcons = (page: Page): Locator => page.getByTestId('overlay-icons');
+/**
+ * Saved or Profile, as the specs before v1.1 step 2 named them: the Profile tab, or the Saved sub-tab on
+ * the Profile tab (open the profile first: `openSaved`).
+ */
+export function entry(page: Page, name: 'Saved' | 'Profile'): Locator {
+  return name === 'Profile' ? tab(page, 'Profile') : page.getByTestId('profile-tabs').getByRole('link', { name: 'Saved', exact: true });
+}
+
+/** The Saved list from anywhere with the tab bar: the Profile tab, then its Saved sub-tab. */
+export async function openSaved(page: Page, click: (target: Locator) => Promise<void> = (target) => target.click()) {
+  await click(tab(page, 'Profile'));
+  await page.getByTestId('profile').waitFor();
+  await click(entry(page, 'Saved'));
+  await page.getByTestId('saved').waitFor();
+}
 
 /**
  * "Offline ready" is a one-time note (`shell/OfflineToast.tsx`), shown a few seconds into a fresh

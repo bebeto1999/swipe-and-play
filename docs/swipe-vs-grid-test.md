@@ -1,6 +1,6 @@
 # Swipe versus grid: running the test
 
-The question (board step 18, `fznq864`): do people find and play games faster, and play more of them, when the next game is one swipe away than when they pick from a grid of thumbnails like Poki or CrazyGames? This build has both homes. Each tester gets one: the **swipe** feed or the **grid**. Both arms show the same 13 games in the same order and play them in the same full-screen card with the same Play button. The only difference is how a game is found.
+The question (board step 18, `fznq864`): do people find and play games faster, and play more of them, when the next game is one swipe away than when they pick from a grid of thumbnails like Poki or CrazyGames? This build has both homes. Each tester gets one: the **swipe** feed or the **grid**. Both arms show the same 13 games in the same order and play them in the same full-screen card with the same Play button. The only difference is how a game is found. Since v1.1 step 2 both arms see the same bottom tab bar (Feed, Discover, + Create, Activity, Profile): Discover IS the grid, for every player. The arm decides only the tab a tester LANDS on (swipe: the Feed, grid: Discover) and the home the phone's back returns to; a tester may still open the other tab, and their session keeps counting in the arm they landed in (each tab move is logged as `nav`, so how often that happens can be read). Ask testers to stay on the screen they get.
 
 What the build measures on each phone:
 
