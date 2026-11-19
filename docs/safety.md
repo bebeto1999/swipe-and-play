@@ -7,7 +7,7 @@ Step 32 (`wuu4zho`, "Risk: moderation and minors"). The audience is young and th
 | Default | Where it holds | Checked by |
 | --- | --- | --- |
 | No public profile | The profile (`/?profile=1`) is the device's own history, shown to the player only (step 30). Nothing about a player is ever shown to another player. | `Profile.test.tsx`, `profile.spec.ts` |
-| No display names | A guest has a random id and nothing else: no name, no avatar, no email (`identity/guest.ts`). An account (step 24) shows its first name to the player only, on the device that signed in; the email is never shown, and nothing about an account is shown to anyone else. | `guest.test.ts`, `Profile.account.test.tsx` |
+| No display names | A guest has a random id and nothing else: no name, no avatar, no email (`identity/guest.ts`). An account (step 24) shows its first name to the player only, on the device that signed in; the email is never shown. v1.1 step 3: an account may pick a creator handle and a library avatar (never a photo, at any age), shown on its published games and its creator page; nothing else about it is public (`public.creators`: handle, name, avatar, house). | `guest.test.ts`, `Profile.account.test.tsx` |
 | Accounts ask the age, keep only a band | Before linking Google: a neutral age question; under 13 makes no account, 13 to 15 is marked `teen`, 16 and over `adult` (below). | `age.test.ts`, `account.test.ts`, `account.spec.ts`, `supabase/tests/accounts.sql` |
 | No free text shown to other players | Share and challenge texts are generated ("Beat my 1,240 on Dune Dash"), never typed (steps 29, 31). The one free text field in the app is the report's optional note: at most 200 characters, kept in the device's report queue for the review team, never in an event, never shown to anyone. | `share.test.ts`, `challengeLink.test.ts`, `ReportSheet.test.tsx`, `reports.test.ts`, `safety.spec.ts` |
 | No chat | There is no messaging of any kind; a challenge is a link carrying a game, a score, a random id and a time. | `docs/challenges.md` |
@@ -92,7 +92,7 @@ select private.publish_game('<game id>', 'optional note');
 select private.remove_game('<game id>', 'why, in a few words');
 ```
 
-A game published here reaches other players' feeds once their app can play a game it does not ship: today the app plays the catalog's games and its OWN creations only (a dealt id the app does not know is skipped), so loading a published creator game's `definition` from `games` is part of making publishing for everyone real (with the recorder).
+A game published here reaches other players' feeds (v1.1 step 3): every app reads published creator games' definitions (`public.creator_games`), checks each against its template's schema and the creator rules before it may play, and plays it inline in the same sandbox with the same media resolver. Publishing stays this manual review.
 
 ## Your own pictures (step 36): adults only, on the device, checked before sharing
 
@@ -173,6 +173,24 @@ On 2026-11-19 the owner allowed WebAssembly for submitted games, limited to thei
 
 The checker serves builds with the same rules (`headersFor`), so Unity WebGL and Godot (single-threaded) web exports can pass; its `wasm` fixture (a module script compiling a WebAssembly file) passes, and fails without the change.
 
+## Creators and their pages (v1.1 step 3)
+
+Creators are people: an account's handle and avatar on its published games (the card's creator line), a creator page with its games, Follow. What holds:
+
+- **Handles**: lower-case letters, digits and underscores, 3 to 20, unique; the app's own words and roles reserved, look-alikes of the house account ("swipe_and_play_tv", "the0fficial") and a basic bad-word list refused, by the same rules on the device and the server (`@sap/shared` `handleProblem`, `private.handle_issue`). Accounts only: a guest has no handle and no creator page. **Avatars**: twelve library avatars drawn in code, for every age; a photo avatar for 16 and over was left out (the step 37 screening would need its own path; not simple: an owner decision for later).
+- **The house account** "Swipe And Play" (the team) is credited with every first-party catalog game, with its own page; no invented creator is presented as a person. Its reports go to the review and hide nothing (one report must not take the whole catalog out of every feed); its games are reported one by one from their cards.
+- **Teens** (a creator whose profile is not adult, or unknown): the page shows the handle, the avatar and the games only, never follower or play counts, and their games' cards show no like or save counts.
+- **Counts** are real and never small: the server sends a game's plays, likes and saves, a creator's plays and followers (accounts only), and how many players beat a score only from 20; below that nothing is shown.
+- **Report a creator**: the creator page's Report opens the same sheet (reasons, an optional note for the review team); on this device the page and every game of theirs are hidden at once (Settings lists "@handle" with Unhide); on the server the first report holds the page and games for every player pending review (the same threshold and dismissed-reporter rule as games). The review, in the SQL editor:
+
+```sql
+select * from private.creator_review_queue;                    -- held pages and creators with open reports
+select private.restore_creator('<handle>', 'optional note');   -- fine: back, open reports dismissed
+select private.remove_creator('<handle>', 'why');              -- not fine: page and games out for good
+```
+
+- **Follows** are an account's (the app asks a guest to sign in); the feed ranks a followed creator's games higher in the personalized feed only. Delete my data frees the handle and deletes the follows of it.
+
 ## Accounts and age (step 24)
 
 A guest becomes an account without signing up: the Sign in screen (from the profile, the welcome, or the gentle prompt after a personal best or a saved game, at most once a session) links Google to the guest's own anonymous user, so everything the guest did stays with it (`docs/supabase.md` "Accounts"). Before linking, the player answers one question.
@@ -222,7 +240,7 @@ order by p.deleted_at;
 
 ## For the owner to decide later
 
-- **Publishing creator games for everyone** (step 35, still manual) and **loading published creator games in other players' apps** (their `definition` from `games`; today an app plays the catalog and its own creations only): with the preview recorder for creator games, the open conditions for creator games to reach other players.
+- **Publishing creator games for everyone** (step 35, still manual; since v1.1 step 3 a published one loads in every player's app from its definition): with the preview recorder for creator games, the open condition for publishing without a manual review. **Photo avatars** for 16 and over (library avatars only today).
 - **Uploads (step 41):** the daily limit (3, `build_submits_per_day`), whether teens may upload (today 16 and over with an account), the terms behind the two ticks, and a rule refusing `/submissions/*` on the media custom domain at launch (`docs/submissions.md` "Where the zip lives"). WebAssembly for the builds was decided on 2026-11-19 (above).
 
 - **Who may use their own pictures (step 36, built as a default):** signed-in accounts of 16 and over only; teens and guests get the library. Change it in `photoAccess` (`apps/web/src/create/photoRules.ts`). Also: the terms' line that pictures of other people need their consent.

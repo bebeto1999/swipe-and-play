@@ -5,7 +5,7 @@ import {
   EMPTY_COPY,
   NOT_ENOUGH,
   STATS_DEFAULT_WINDOW,
-  STATS_REACH_NOTE,
+  STATS_COUNTED_NOTE,
   STATS_WINDOWS,
   STATUS_LINES,
   WINDOW_LABELS,
@@ -149,8 +149,8 @@ function Numbers({ stats, days, onDays }: { stats: GameStats; days: StatsWindow;
   const advice = adviceFor(stats);
   return (
     <>
-      <p className="stats__note" data-testid="stats-reach">
-        {STATS_REACH_NOTE}
+      <p className="stats__note" data-testid="stats-counted">
+        {STATS_COUNTED_NOTE}
       </p>
       <div className="stats__windows" role="group" aria-label={PERIOD_LABEL} data-testid="stats-windows">
         {STATS_WINDOWS.map((window) => (

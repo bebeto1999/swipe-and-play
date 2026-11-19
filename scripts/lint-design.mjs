@@ -45,6 +45,8 @@ const SAVED_URL = `${URL_}?saved=1&seed=${encodeURIComponent(FIRST_GAME)}&varian
 const PROFILE_URL = `${URL_}?profile=1&seed=${encodeURIComponent(FIRST_GAME)}&variant=swipe`;
 // v1.1 step 2: the Activity tab, listing the profile seed's two challenges (a received one beaten, a sent one) and the likes line.
 const ACTIVITY_URL = `${URL_}?activity=1&seed=${encodeURIComponent(FIRST_GAME)}&variant=swipe`;
+// v1.1 step 3: the house account's creator page (from the catalog: no server in the lint build, so no counts), after Activity.
+const CREATOR_URL = `${URL_}?creator=swipeandplay&variant=swipe`;
 const CHALLENGE_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&c=seed&order=hand&variant=swipe`;
 const SETTINGS_URL = `${URL_}?settings=1&seed=${encodeURIComponent(FIRST_GAME)}&variant=swipe`;
 const REPORT_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&report=seed&order=hand&variant=swipe`;
@@ -59,6 +61,8 @@ const EDITOR_URL = `${URL_}?create=1&seed=runner&draft=seed-runner&variant=swipe
 const STATS_URL = `${URL_}?create=1&seed=runner&stats=seed-runner&variant=swipe`;
 const SIGN_IN_URL = `${URL_}?profile=1&seed=${encodeURIComponent(FIRST_GAME)}&signin=1&variant=swipe`;
 const ACCOUNT_URL = `${URL_}?profile=1&seed=${encodeURIComponent(FIRST_GAME)}&account=seed&variant=swipe`;
+// v1.1 step 3 (after the account page, the same stand-in account): the handle and avatar sheet over the profile.
+const IDENTITY_URL = `${URL_}?profile=1&seed=${encodeURIComponent(FIRST_GAME)}&account=seed&handle=seed&variant=swipe`;
 // Step 36 (after the account page, signed in to the same stand-in account, 16 and over): the editor's photo tool open on a drawn picture, its background cut.
 const PHOTO_URL = `${URL_}?create=1&seed=runner&draft=seed-runner&photo=seed&account=seed&variant=swipe`;
 // Step 41 (last, the same stand-in account of 16 and over): Submit a game, with the seeded list (a checked build, a creator game in review, a rejected build) and the upload form.
@@ -129,7 +133,7 @@ async function waitForServer(url, ms) {
 }
 await waitForServer(URL_, 20_000);
 
-const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
 const run = spawnSync(process.execPath, args, {
   cwd: ROOT,
   encoding: 'utf8',
@@ -152,7 +156,7 @@ for (const f of report.findings ?? []) {
   console.log(`  ${f.grade} ${f.gate} ${rel(f.file)}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ''}`);
 }
 const s = report.summary ?? {};
-console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${STATS_URL}, ${ACCOUNT_URL} and ${PHOTO_URL}`);
+console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${STATS_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${PHOTO_URL} and ${SUBMIT_URL}`);
 if (typeof s.render === 'string' && s.render.startsWith('not run')) fail(`the render tier did not run: ${s.render}`);
 if ((s.fails ?? 0) > 0) fail('fix every FAIL before the step is marked done (design.md)');
 if ((s.reflex ?? 0) > 0) fail('fix or waive every REFLEX (a waiver line in apps/web/src/styles/app.css with a reason)');

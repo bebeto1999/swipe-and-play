@@ -1,5 +1,5 @@
 import type { ImageLookId, SoundLookId } from '@sap/assets';
-import type { CategoryId, GameLength, MoodId, ThirdPartySource } from '@sap/shared';
+import { HOUSE_HANDLE, HOUSE_NAME, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
 import type { Palette } from './assets';
 
 /**
@@ -15,6 +15,8 @@ export interface GameDefinition {
   template: 'tap-timing' | 'runner' | 'flick';
   title: string;
   creator: string;
+  /** v1.1 step 3: the creator's handle (`@sap/shared` `HOUSE_HANDLE` for every first-party game: the house account, the team). */
+  creatorHandle?: string;
   /**
    * Moods from the vocabulary (step 20, `@sap/shared` `MOODS`): what the game feels like, at most
    * three. The category is not typed here: it is the template's (its manifest's `category`).
@@ -71,7 +73,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'neon-metronome',
     template: 'tap-timing',
     title: 'Neon Metronome',
-    creator: 'Studio SAP',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['rhythm', 'chill'],
     length: 'medium',
     params: { bpm: 100, 'hit-window': 130, lives: 3, mirror: false, beat: 'pulse' },
@@ -90,7 +93,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'ring-of-fire',
     template: 'tap-timing',
     title: 'Ring Of Fire',
-    creator: 'Mina',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['rhythm', 'quick-reflex'],
     length: 'short',
     params: { bpm: 120, 'hit-window': 100, lives: 3, mirror: true, beat: 'ring' },
@@ -109,7 +113,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'bouncy-bongo',
     template: 'tap-timing',
     title: 'Bouncy Bongo',
-    creator: 'Kofi',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['rhythm', 'silly', 'chill'],
     length: 'medium',
     params: { bpm: 90, 'hit-window': 160, lives: 4, mirror: false, beat: 'bounce' },
@@ -128,7 +133,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'disco-drops',
     template: 'tap-timing',
     title: 'Disco Drops',
-    creator: 'Ada',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['rhythm', 'quick-reflex', 'silly'],
     length: 'short',
     params: { bpm: 140, 'hit-window': 90, lives: 2, mirror: true, beat: 'pulse' },
@@ -146,7 +152,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'dune-dash',
     template: 'runner',
     title: 'Dune Dash',
-    creator: 'Studio SAP',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['quick-reflex', 'silly'],
     length: 'short',
     params: { speed: 6, gravity: 1, coins: true, theme: 'day' },
@@ -164,7 +171,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'midnight-rooftops',
     template: 'runner',
     title: 'Midnight Rooftops',
-    creator: 'Mina',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['quick-reflex'],
     length: 'short',
     params: { speed: 7.5, gravity: 1.2, coins: true, theme: 'night' },
@@ -182,7 +190,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'dusk-dino',
     template: 'runner',
     title: 'Dusk Dino',
-    creator: 'Kofi',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['chill', 'silly'],
     length: 'medium',
     params: { speed: 5, gravity: 0.8, coins: false, theme: 'dusk' },
@@ -202,7 +211,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'moon-hop',
     template: 'runner',
     title: 'Moon Hop',
-    creator: 'Ada',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['chill'],
     length: 'medium',
     params: { speed: 4.5, gravity: 0.5, coins: true, theme: 'night' },
@@ -223,7 +233,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'backyard-hoops',
     template: 'flick',
     title: 'Backyard Hoops',
-    creator: 'Studio SAP',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['aim'],
     length: 'short',
     params: { friction: 0.05, power: 3, walls: 1, 'tilt-assist': false, table: 'felt' },
@@ -243,7 +254,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'ice-puck-panic',
     template: 'flick',
     title: 'Ice Puck Panic',
-    creator: 'Mina',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['aim', 'quick-reflex'],
     length: 'short',
     params: { friction: 0.03, power: 3.5, walls: 3, 'tilt-assist': true, table: 'ice' },
@@ -263,7 +275,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'sandcastle-siege',
     template: 'flick',
     title: 'Sandcastle Siege',
-    creator: 'Kofi',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['aim', 'chill'],
     length: 'medium',
     params: { friction: 0.08, power: 4, walls: 2, 'tilt-assist': false, table: 'sand' },
@@ -283,7 +296,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'pinball-alley',
     template: 'flick',
     title: 'Pinball Alley',
-    creator: 'Ada',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['aim', 'brainy'],
     length: 'medium',
     params: { friction: 0.02, power: 2.5, walls: 5, 'tilt-assist': false, table: 'felt' },
@@ -307,7 +321,8 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     id: 'rope-drop',
     template: 'flick',
     title: 'Rope Drop',
-    creator: 'Orbit Arcade',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     tags: ['aim', 'brainy'],
     length: 'short',
     params: { friction: 0.05, power: 3, walls: 4, 'tilt-assist': false, table: 'ice' },
@@ -339,6 +354,8 @@ export interface ExternalDefinition {
   source: ThirdPartySource;
   title: string;
   creator: string;
+  /** v1.1 step 3: the creator's handle (the house account's for a first-party build; absent for a developer without one). */
+  creatorHandle?: string;
   /** What kind of game it is: declared, since a build has no manifest. */
   category: CategoryId;
   tags: MoodId[];
@@ -369,7 +386,8 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     id: 'pop-parade',
     source: 'submitted',
     title: 'Pop Parade',
-    creator: 'Kite Lab',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
     category: 'timing',
     tags: ['quick-reflex', 'silly'],
     length: 'short',

@@ -1,0 +1,118 @@
+import { useEffect, useSyncExternalStore } from 'react';
+import { appSocial, type GameCounts, type SocialSource } from './creators';
+
+/**
+ * v1.1 step 3: real counts on the card's rail (likes and saves) from the hourly tables, never invented:
+ * the server answers only for a game with `COUNTS_MIN` plays (and never for a teen creator's game), and
+ * the rail shows nothing else. The cards ask one game at a time; this cache batches what a frame's cards
+ * ask into one request (at most `COUNTS_BATCH`), keeps an answer `COUNTS_TTL_MS`, and a failure as
+ * "nothing to show" for `COUNTS_RETRY_MS`. Without a server, nothing is asked and nothing shown.
+ */
+export const COUNTS_BATCH = 50;
+export const COUNTS_TTL_MS = 5 * 60_000;
+export const COUNTS_RETRY_MS = 60_000;
+
+export interface CountsCache {
+  /** The counts known for a game (null: nothing to show), undefined while unknown. */
+  get(id: string): GameCounts | null | undefined;
+  /** Asks for a game's counts (batched with the others asked in the same tick). */
+  request(id: string): void;
+  version(): number;
+  subscribe(listener: () => void): () => void;
+}
+
+export interface CountsCacheOptions {
+  source: SocialSource | null;
+  now?: () => number;
+  /** How a batch waits for the others (a microtask by default). */
+  schedule?: (run: () => void) => void;
+}
+
+export function createCountsCache(options: CountsCacheOptions): CountsCache {
+  const now = options.now ?? (() => Date.now());
+  const schedule = options.schedule ?? ((run: () => void) => void Promise.resolve().then(run));
+  const known = new Map<string, { counts: GameCounts | null; until: number }>();
+  const waiting = new Set<string>();
+  const asking = new Set<string>();
+  const listeners = new Set<() => void>();
+  let version = 0;
+  let queued = false;
+
+  const notify = () => {
+    version += 1;
+    for (const listener of listeners) listener();
+  };
+
+  const run = () => {
+    queued = false;
+    const source = options.source;
+    const ids = [...waiting].slice(0, COUNTS_BATCH);
+    for (const id of ids) {
+      waiting.delete(id);
+      asking.add(id);
+    }
+    if (waiting.size) {
+      queued = true;
+      schedule(run);
+    }
+    if (!source || !ids.length) return;
+    source
+      .counts(ids)
+      .then((found) => {
+        const until = now() + COUNTS_TTL_MS;
+        for (const id of ids) known.set(id, { counts: found.get(id) ?? null, until });
+      })
+      .catch(() => {
+        const until = now() + COUNTS_RETRY_MS;
+        for (const id of ids) known.set(id, { counts: null, until });
+      })
+      .finally(() => {
+        for (const id of ids) asking.delete(id);
+        notify();
+      });
+  };
+
+  return {
+    get(id) {
+      const entry = known.get(id);
+      return entry ? entry.counts : undefined;
+    },
+    request(id) {
+      if (!options.source || asking.has(id) || waiting.has(id)) return;
+      const entry = known.get(id);
+      if (entry && entry.until > now()) return;
+      waiting.add(id);
+      if (!queued) {
+        queued = true;
+        schedule(run);
+      }
+    },
+    version: () => version,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+}
+
+let appCache: CountsCache | null = null;
+
+/** The app's counts cache (on the app's social source). */
+export function appCounts(): CountsCache {
+  appCache ??= createCountsCache({ source: appSocial() });
+  return appCache;
+}
+
+/** Tests only: forget the app's cache. */
+export function resetAppCounts(): void {
+  appCache = null;
+}
+
+/** A game's real counts, or null (nothing to show): asked once the component shows. */
+export function useGameCounts(id: string, cache: CountsCache = appCounts()): GameCounts | null {
+  useSyncExternalStore(cache.subscribe, cache.version, cache.version);
+  useEffect(() => {
+    cache.request(id);
+  }, [cache, id]);
+  return cache.get(id) ?? null;
+}

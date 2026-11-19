@@ -6,6 +6,8 @@ import { labels, named, testTracker } from '../test/events';
 import { ActionRail, SIDE_ACTIONS } from './ActionRail';
 import { createReactionsStore, type ReactionsStore } from './reactions';
 import { LINK_COPIED, SHARE_NOTE_MS, shareUrl, type ShareEnv } from './share';
+import { createCountsCache } from './counts';
+import type { SocialSource } from './creators';
 
 // The card's side rail (step 29) on its own: the toggles, their events, Share's routes and its note.
 
@@ -160,5 +162,23 @@ describe('ActionRail (step 31): the card’s one note', () => {
     await act(async () => screen.getByRole('button', { name: 'Share' }).click());
     expect(onNote).toHaveBeenLastCalledWith({ text: LINK_COPIED, ms: SHARE_NOTE_MS });
     expect(onNote).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('the rail’s real counts (v1.1 step 3)', () => {
+  it('shows the server’s like and save counts under the icons, only for a game with 20 plays; else the words', async () => {
+    const source = {
+      counts: vi.fn(async () => new Map([['dune-dash', { plays: 40, likes: 1240, saves: 12 }]])),
+    } as unknown as SocialSource;
+    const counts = createCountsCache({ source });
+    render(<ActionRail entry={ENTRY} reactions={createReactionsStore({ storage: null, owner: () => 'guest-1' })} events={testTracker()} soonId="soon" counts={counts} />);
+    const like = await screen.findByRole('button', { name: 'Like, 1,240 likes' });
+    expect(like.textContent).toContain('1,240');
+    expect(like.getAttribute('data-count')).toBe('1240');
+    expect(screen.getByRole('button', { name: 'Save, 12 saves' }).textContent).toContain('12');
+    render(<ActionRail entry={{ id: 'moon-hop', title: 'Moon Hop', template: 'runner' }} reactions={createReactionsStore({ storage: null, owner: () => 'guest-1' })} events={testTracker()} soonId="soon2" counts={counts} />);
+    await waitFor(() => expect(source.counts).toHaveBeenCalledTimes(2));
+    const rails = screen.getAllByRole('list', { name: 'Actions' });
+    expect(within(rails[1]!).getByRole('button', { name: 'Like' }).textContent).toBe('Like');
   });
 });

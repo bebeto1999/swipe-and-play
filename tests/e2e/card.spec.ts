@@ -114,7 +114,9 @@ test('one card fills the phone screen from its top edge (v1.1 step 1: no top bar
 
   // The first catalog game's facts, on the card.
   await expect(card.getByRole('heading', { level: 2 })).toHaveText(first.title);
-  await expect(card.getByText(`by ${first.creator}`)).toBeVisible();
+  // v1.1 step 3: the creator line in place of "by <creator>": the house account, its mark, a link to its page.
+  await expect(card.getByTestId('creator-link')).toHaveText(first.creator);
+  await expect(card.getByTestId('creator-link')).toHaveAttribute('href', '/?creator=swipeandplay');
   // Step 20: the tags are moods, shown by their labels; each chip names its mood in `data-tag`.
   for (const tag of first.tags) await expect(card.getByRole('list', { name: 'Tags' }).locator(`[data-tag="${tag}"]`)).toBeVisible();
 

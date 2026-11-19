@@ -6,13 +6,16 @@ import { FlagIcon, HeartIcon, SaveIcon, ShareIcon } from '../feed/icons';
 import type { ReactionKind, ReactionsStore } from './reactions';
 import { browserShareEnv, shareEventData, shareGame, shareNoteFor, type ShareEnv, type ShareNote } from './share';
 import { useReactions } from './useReactions';
+import { appCounts, useGameCounts, type CountsCache } from './counts';
+import { formatCount } from './creators';
 import { useShareNote } from './useShareNote';
 
 /**
  * The card's side rail (step 9's stickers, made real in step 29): Like and Save are toggles
  * (`aria-pressed`), optimistic and instant (the local store answers at once, `reactions.ts`), with a
- * small pop of the icon when one turns on (transform only, gone under reduced motion); no counts
- * (no shared data yet, and the Floor forbids invented numbers). Each toggle is tracked as `like` or
+ * small pop of the icon when one turns on (transform only, gone under reduced motion). v1.1 step 3: the
+ * real like and save counts from the server's hourly tables under the icons, once a game has 20 plays
+ * (`counts.ts`; never an invented number: below that the words stay). Each toggle is tracked as `like` or
  * `save` (`undo` when taken back). Share hands the game on as a deep link (`share.ts`: the share
  * sheet, else a copied link with a polite note) and is tracked as `share` with the route. Report (step
  * 32) opens the app's report sheet for the game (`onReport`); without it (a card outside the app) it
@@ -47,12 +50,15 @@ export interface ActionRailProps {
   onNote?: (note: ShareNote | null) => void;
   /** Step 32: opens the report sheet for this game (the app's). Without it Report is the "Coming soon" placeholder. */
   onReport?: () => void;
+  /** v1.1 step 3: where the real counts come from; the app's cache by default (tests pass theirs). */
+  counts?: CountsCache;
 }
 
 type Pops = Record<ReactionKind, number>;
 
-export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, onReport }: ActionRailProps) {
+export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, onReport, counts: countsProp }: ActionRailProps) {
   const store = useReactions(reactions);
+  const counts = useGameCounts(entry.id, countsProp ?? appCounts());
   // Bumped when a reaction turns on: the icon re-mounts and pops once (never on mount).
   const [pops, setPops] = useState<Pops>({ like: 0, save: 0 });
   const [ownNote, setOwnNote] = useShareNote();
@@ -90,13 +96,16 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
         {SIDE_ACTIONS.map(({ id, label, Icon }) => {
           if (id === 'like' || id === 'save') {
             const on = store.has(id, entry.id);
+            const shown = counts ? (id === 'like' ? counts.likes : counts.saves) : null;
             return (
               <li key={id}>
                 <button
                   type="button"
                   className="rail__btn"
                   aria-pressed={on}
+                  aria-label={shown === null ? undefined : `${label}, ${shown.toLocaleString('en-US')} ${id === 'like' ? 'likes' : 'saves'}`}
                   data-action={id}
+                  data-count={shown === null ? undefined : shown}
                   onClick={() => react(id)}
                 >
                   <span
@@ -106,7 +115,7 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
                   >
                     <Icon />
                   </span>
-                  <span>{label}</span>
+                  <span className={shown === null ? undefined : 'rail__count'}>{shown === null ? label : formatCount(shown)}</span>
                 </button>
               </li>
             );

@@ -1040,7 +1040,8 @@ describe('Feed (step 35): the creator’s games published on this device join it
     expect(items()[0]?.getAttribute('data-game')).toBe('c-mine00001');
     expect(activeTitle()).toBe('My Run');
     const card = document.querySelector('[data-testid="game-card"][data-active="true"]') as HTMLElement;
-    expect(within(card).getByText('by a guest')).toBeTruthy();
+    expect(within(card).getByTestId('creator-line')).toBeTruthy();
+    expect(within(card).getByText('a guest')).toBeTruthy();
     const host = within(card).getByTestId('game-host');
     expect(host.getAttribute('data-inline')).toBe('true');
     expect(host.querySelector('iframe')?.getAttribute('src')).toBe(`${GAMES}/play/?game=inline`);

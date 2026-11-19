@@ -5,13 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { FloorError, GAMES_SQL_CATALOG_DIR, GAMES_SQL_FILE, catalogFloor, checkFloor, gamesSql, gamesSqlFromDisk, gamesSqlUpToDate, mirrorRow, sqlText, writeGamesSql, type MirrorIndexEntry } from './games-sql';
 import { INDEX_FILE } from './form';
 
-const ENGINE: MirrorIndexEntry = { id: 'neon-test', template: 'tap-timing', category: 'timing', title: 'Neon Test', creator: 'Studio SAP', tags: ['rhythm', 'chill'], length: 'short', url: '/catalog/neon-test.json', preview: { poster: '/catalog/assets/neon-test/poster.svg', seconds: 7 } };
-const BUILD: MirrorIndexEntry = { id: 'pop-test', source: 'submitted', template: 'html5', category: 'timing', title: 'Pop Test', creator: 'Kite Lab', tags: ['silly'], length: 'short', url: '/catalog/pop-test.json', build: '/builds/pop-test/', handleMode: true };
+const ENGINE: MirrorIndexEntry = { id: 'neon-test', template: 'tap-timing', category: 'timing', title: 'Neon Test', creator: 'Swipe And Play', creatorHandle: 'swipeandplay', tags: ['rhythm', 'chill'], length: 'short', url: '/catalog/neon-test.json', preview: { poster: '/catalog/assets/neon-test/poster.svg', seconds: 7 } };
+const BUILD: MirrorIndexEntry = { id: 'pop-test', source: 'submitted', template: 'html5', category: 'timing', title: 'Pop Test', creator: 'A Developer', tags: ['silly'], length: 'short', url: '/catalog/pop-test.json', build: '/builds/pop-test/', handleMode: true };
 const readGame = (url: string) => ({ id: url.replace(/^\/catalog\/|\.json$/g, ''), template: 'tap-timing', title: "It's a test" });
 
 describe('games.sql (step 25): the Supabase games mirror from the catalog', () => {
   it('an engine game carries its JSON as the definition; a build its path, html5 and no definition', () => {
-    expect(mirrorRow(ENGINE, readGame)).toEqual({ id: 'neon-test', source: 'engine', template: 'tap-timing', title: 'Neon Test', creator: 'Studio SAP', category: 'timing', moods: ['rhythm', 'chill'], length: 'short', definition: readGame('/catalog/neon-test.json'), buildUrl: null, preview: ENGINE.preview, handleMode: false });
+    expect(mirrorRow(ENGINE, readGame)).toEqual({ id: 'neon-test', source: 'engine', template: 'tap-timing', title: 'Neon Test', creator: 'Swipe And Play', creatorHandle: 'swipeandplay', category: 'timing', moods: ['rhythm', 'chill'], length: 'short', definition: readGame('/catalog/neon-test.json'), buildUrl: null, preview: ENGINE.preview, handleMode: false });
     expect(mirrorRow(BUILD, () => { throw new Error('a build has no JSON to read'); })).toMatchObject({ source: 'submitted', template: 'html5', definition: null, buildUrl: '/builds/pop-test/', preview: null, handleMode: true });
   });
 
@@ -23,11 +23,14 @@ describe('games.sql (step 25): the Supabase games mirror from the catalog', () =
     expect(() => mirrorRow({ ...ENGINE, category: 'puzzle' }, readGame)).toThrow(/category/);
     expect(() => mirrorRow({ ...BUILD, build: 'https://elsewhere.example/' }, readGame)).toThrow(/path/);
     expect(() => mirrorRow(ENGINE, () => ({ blob: 'x'.repeat(70_000) }))).toThrow(/64 KB/);
+    // v1.1 step 3: the creator's handle fits the mirror's check (a build by a developer without one writes null).
+    expect(() => mirrorRow({ ...ENGINE, creatorHandle: 'Not A Handle' }, readGame)).toThrow(/handle/);
+    expect(mirrorRow(BUILD, readGame).creatorHandle).toBeNull();
   });
 
   it('writes one idempotent upsert: new rows published, existing rows updated only when a field changed, their status never touched', () => {
     const sql = gamesSql([mirrorRow(ENGINE, readGame), mirrorRow(BUILD, readGame)]);
-    expect(sql).toContain('insert into public.games as g (id, source, template, title, creator, category, moods, length, definition, build_url, preview, handle_mode, status)');
+    expect(sql).toContain('insert into public.games as g (id, source, template, title, creator, creator_handle, category, moods, length, definition, build_url, preview, handle_mode, status)');
     expect(sql).toContain("array['rhythm', 'chill']::text[]");
     expect(sql).toContain(`'{"id":"neon-test","template":"tap-timing","title":"It''s a test"}'::jsonb`);
     expect(sql).toContain("'/builds/pop-test/'");

@@ -1,0 +1,495 @@
+/* Creators are people (v1.1 step 3, design.md "Creators"): the library avatars (a glyph on one of the
+   sheet's tones, drawn in code), the card's creator line (avatar, handle, the Follow pill) in place of the
+   grey byline, real counts under the rail's Like and Save, the result sticker's line on how many players
+   beat the score, a creator's page (the profile's build: the head, a scorecard of real counts, Follow,
+   Report, the grid's tiles), the handle and avatar sheet (the Sign in sheet's build) and the profile's
+   identity row. Tokens only; nothing moves on load; controls lift on hover and press onto their shadow. */
+
+/* ---------- Avatars ---------- */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-white);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+.avatar svg {
+  inline-size: 64%;
+  block-size: 64%;
+  fill: currentColor;
+}
+
+.avatar--md {
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+.avatar--lg {
+  inline-size: 72px;
+  block-size: 72px;
+  box-shadow: 0 0 0 4px var(--color-white), var(--shadow-press);
+}
+
+.avatar--pink {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.avatar--lime {
+  background: var(--color-accent-2);
+  color: var(--color-ink);
+}
+
+.avatar--ink {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.avatar--paper {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+.avatar--none {
+  background: var(--color-paper-2);
+}
+
+/* ---------- The card's creator line ---------- */
+.creator-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.creator-line__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  min-height: 44px;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.creator-line__name {
+  overflow: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.creator-line__who:hover .creator-line__name {
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+a.creator-line__who:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-card);
+}
+
+a.creator-line__who:active {
+  translate: 0 1px;
+}
+
+/* Follow: the Controls' chip (a 2px inset ink rule), 36px in the sticker; Following is the chosen, ink-filled. */
+.follow-pill {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 36px;
+  margin-inline-start: auto;
+  padding: 0 var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.follow-pill:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.follow-pill:active:not(:disabled) {
+  translate: 0 1px;
+}
+
+.follow-pill:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.follow-pill:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.follow-pill[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+/* ---------- The rail's real counts and the result sticker's line ---------- */
+.rail__count {
+  font-variant-numeric: tabular-nums;
+}
+
+.card__rank {
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* ---------- A creator's page ---------- */
+/* The shell in creator form: one screen tall like Saved and the profile; the page scrolls in the stage. */
+.app.app--creator {
+  height: 100dvh;
+  min-height: 0;
+}
+
+.stage.stage--creator {
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+  justify-items: stretch;
+  gap: 0;
+}
+
+.creator-home {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* The way back over the scrolling page; both stay laid out (unseen, inert) behind an open game. */
+.creator__screen {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.creator__screen > .grid {
+  grid-row: 2;
+}
+
+.creator__screen.creator__screen--behind {
+  visibility: hidden;
+}
+
+.creator__body {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 76rem;
+  margin-inline: auto;
+}
+
+.creator__body > .grid__list {
+  margin-inline: 0;
+}
+
+.creator__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.creator__who {
+  display: grid;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.creator__name {
+  overflow-wrap: anywhere;
+}
+
+.creator__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.creator__follow {
+  min-height: 40px;
+  margin-inline-start: 0;
+  padding: 0 var(--space-md);
+}
+
+.creator__report {
+  padding: 0 var(--space-md);
+}
+
+/* The scorecard: the profile's paper sticker tilted a degree, the real counts in Sofia 700 (data: never Bowlby). */
+.creator__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 24rem;
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  rotate: -1deg;
+}
+
+.creator__stat {
+  display: grid;
+  gap: var(--space-3xs);
+  padding: var(--space-2xs) var(--space-sm);
+}
+
+.creator__stat + .creator__stat {
+  border-inline-start: var(--rule-bar) dashed var(--color-rule);
+}
+
+.creator__stat dt {
+  order: 2;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.creator__stat dd {
+  order: 1;
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.creator__section {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
+}
+
+.creator__empty {
+  display: grid;
+  gap: var(--space-2xs);
+  max-width: 28rem;
+  padding: var(--space-md);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  rotate: -1.5deg;
+}
+
+.creator__empty-title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
+}
+
+.creator__empty-line,
+.creator__finding {
+  color: var(--color-ink-2);
+}
+
+/* ---------- The handle and avatar sheet ---------- */
+.identity {
+  gap: var(--space-sm);
+  max-height: calc(100dvh - var(--space-md) - var(--space-lg) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.identity__line {
+  color: var(--color-ink-2);
+  line-height: 1.45;
+}
+
+.identity__preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-block: var(--space-2xs);
+}
+
+.identity__handle {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.identity__label,
+.handle-picker__label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.identity__problem {
+  color: var(--color-error);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.identity__save {
+  width: 100%;
+  margin-top: var(--space-2xs);
+}
+
+.handle-picker {
+  display: grid;
+  gap: var(--space-2xs);
+  padding-top: var(--space-xs);
+  border-top: var(--rule-bar) dashed var(--color-rule);
+}
+
+.handle-picker__field {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding-inline: var(--space-sm);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  background: var(--color-white);
+}
+
+.handle-picker__field[data-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--color-error);
+}
+
+.handle-picker__field:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.handle-picker__at {
+  color: var(--color-muted);
+  font-weight: 700;
+}
+
+.handle-picker__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.handle-picker__input:focus-visible {
+  outline: none;
+}
+
+.handle-picker__input:disabled {
+  background: var(--color-paper-2);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.handle-picker__hint {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.handle-picker__problem {
+  color: var(--color-error);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.avatar-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: var(--space-xs);
+}
+
+.avatar-picker__choice {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  padding: var(--space-3xs);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.avatar-picker__choice:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.avatar-picker__choice:active:not(:disabled) {
+  translate: 0 1px;
+}
+
+.avatar-picker__choice:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.avatar-picker__choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.avatar-picker__choice[aria-checked="true"] {
+  box-shadow: inset 0 0 0 3px var(--color-ink);
+}
+
+/* ---------- The profile's identity row ---------- */
+.profile__identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.profile__handle {
+  font-weight: 700;
+}
+
+.profile__identity-edit {
+  padding: 0 var(--space-md);
+}
+
+.profile__creator-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.profile__creator-link:hover {
+  text-decoration-color: var(--color-accent);
+}
+
+.profile__creator-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.profile__creator-link:active {
+  translate: 0 1px;
+}

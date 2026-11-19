@@ -9,7 +9,8 @@ import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
 import { LINK_COPIED, type ShareEnv } from '../social/share';
 import { named, testTracker } from '../test/events';
-import { GameCard, type GameCardProps } from './GameCard';
+import { GameCard, rankLine, type GameCardProps } from './GameCard';
+import type { SocialSource } from '../social/creators';
 
 // Friend challenges on the card (step 31), in jsdom: the game side is spoken for with MessageEvents
 // whose `source` is the frame's window (the GameCard.test pattern; a build's come from origin 'null').
@@ -169,5 +170,31 @@ describe('GameCard: a friend’s challenge (step 31)', () => {
     expect(named(events.recent(), 'challenge').map((e) => e.data)).toEqual([{ act: 'sent', target: 5, via: 'native', cancelled: true }]);
     expect(challenges.list()).toEqual([]);
     expect(within(card).getByTestId('share-note').textContent).toBe('');
+  });
+});
+
+describe('GameCard: how many players beat the score (v1.1 step 3)', () => {
+  it('says it under the score when the server knows (20 players and more), and asks again for the next run', async () => {
+    const scoreRank = vi.fn(async (_game: string, score: number) => (score > 100 ? { players: 25, beaten: 3 } : null));
+    const { card, start, over, press } = mount({ social: { scoreRank } as unknown as SocialSource });
+    start();
+    over(150);
+    await act(async () => {});
+    expect(scoreRank).toHaveBeenCalledWith('dune-dash', 150);
+    expect(within(card).getByTestId('score-rank').textContent).toBe(rankLine({ players: 25, beaten: 3 }));
+    expect(within(card).getByTestId('score-rank').textContent).toBe('3 of 25 players beat this score.');
+    press('Play again');
+    over(40);
+    await act(async () => {});
+    expect(scoreRank).toHaveBeenLastCalledWith('dune-dash', 40);
+    expect(within(card).queryByTestId('score-rank')).toBeNull();
+  });
+
+  it('says nothing without a server; the line for a score nobody beat', () => {
+    const { card, start, over } = mount({ social: null });
+    start();
+    over(150);
+    expect(within(card).queryByTestId('score-rank')).toBeNull();
+    expect(rankLine({ players: 1240, beaten: 0 })).toBe('None of 1,240 players beat this score.');
   });
 });

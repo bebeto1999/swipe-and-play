@@ -42,6 +42,8 @@ export interface CatalogIndexEntry {
   category: CategoryId;
   title: string;
   creator: string;
+  /** v1.1 step 3: the creator's handle, the card's link to the creator page (every first-party game: the house account's). */
+  creatorHandle?: string;
   /** Moods from the vocabulary (step 20). */
   tags: MoodId[];
   length: GameLength;
@@ -223,7 +225,7 @@ export function buildExternal(def: ExternalDefinition): { entry: ThirdPartyGame;
 }
 
 /** The index line of a third-party build: its source, the shared `html5` key as its template, and its build path. */
-function externalIndexEntry(entry: ThirdPartyGame): CatalogIndexEntry {
+function externalIndexEntry(entry: ThirdPartyGame, creatorHandle?: string): CatalogIndexEntry {
   return {
     id: entry.id,
     source: entry.source,
@@ -231,6 +233,7 @@ function externalIndexEntry(entry: ThirdPartyGame): CatalogIndexEntry {
     category: entry.category,
     title: entry.title,
     creator: entry.creator,
+    ...(creatorHandle ? { creatorHandle } : {}),
     tags: entry.tags,
     length: entry.length,
     url: `${CATALOG_URL_BASE}/${entry.id}.json`,
@@ -253,7 +256,9 @@ export function buildCatalog(definitions: ReadonlyArray<CatalogDefinition>): Bui
   const files: CatalogFile[] = [];
   const recorded: string[] = [];
   const warnings: string[] = [];
+  const handles = new Map<string, string>();
   for (const def of definitions) {
+    if (def.creatorHandle) handles.set(def.id, def.creatorHandle);
     if (ids.has(def.id)) throw new CatalogFormError('duplicate id', def.id);
     if (titles.has(def.title.toLowerCase())) throw new CatalogFormError(`duplicate title "${def.title}"`, def.id);
     ids.add(def.id);
@@ -281,13 +286,14 @@ export function buildCatalog(definitions: ReadonlyArray<CatalogDefinition>): Bui
   const index: CatalogIndex = {
     games: entries.map((g) =>
       g.source !== 'engine'
-        ? externalIndexEntry(g)
+        ? externalIndexEntry(g, handles.get(g.id))
         : {
             id: g.id,
             template: g.template,
             category: category(g.template),
             title: g.title,
             creator: g.creator,
+            ...(handles.has(g.id) ? { creatorHandle: handles.get(g.id) } : {}),
             tags: g.tags,
             length: g.length,
             url: `${CATALOG_URL_BASE}/${g.id}.json`,

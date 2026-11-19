@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, useSyncExternalStore } from 'react';
 import type { Challenge } from '@sap/shared';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { appCreations, type CreationsStore } from '../create/creations';
@@ -16,6 +16,8 @@ import { formatScore } from '../social/challengeLink';
 import { appChallenges, receivedOutcome, type ChallengeRecord, type ChallengesStore } from '../social/challenges';
 import type { ReactionsStore } from '../social/reactions';
 import { useChallenges } from '../social/useChallenges';
+import { appCounts, type CountsCache } from '../social/counts';
+import { formatCount } from '../social/creators';
 
 /**
  * Activity (v1.1 step 2, `soctabs`): the tab bar's fourth tab (`/?activity=1`), what happened around the
@@ -43,9 +45,12 @@ export const LIKES_TITLE = 'Likes on your games';
 export const LIKES_LINES = {
   /** No game of the player's is published yet. */
   none: 'Publish a game from Create and the likes it gets from other players show here.',
-  /** Published, but no other player's app deals creator games yet: nothing honest to count. */
-  waiting: 'Your published games are in your own feed only for now, so there are no likes from other players to show yet.',
+  /** v1.1 step 3: published, but no game of the player's has the 20 plays real counts wait for. */
+  waiting: 'Likes show here once a game of yours has 20 plays: before that, no number is shown.',
 } as const;
+
+/** v1.1 step 3: the real likes of the player's games that have counts (the server's, from 20 plays). */
+export const likesCountLine = (likes: number): string => (likes === 0 ? 'No likes on your games yet.' : `Your games have ${formatCount(likes)} ${likes === 1 ? 'like' : 'likes'}.`);
 export const BACK_TO_ACTIVITY = 'Back to Activity';
 /** The history state key of a game opened from Activity: the browser's Back closes it. */
 export const ACTIVITY_GAME_STATE = 'sapActivityGame';
@@ -82,8 +87,23 @@ export function activityItems(records: readonly ChallengeRecord[], games: readon
     .sort((a, b) => b.at - a.at);
 }
 
-/** The likes line: none published yet, or published and waiting for other players' apps. */
-export const likesLine = (published: number): string => (published > 0 ? LIKES_LINES.waiting : LIKES_LINES.none);
+/** The likes line: none published yet, the real count (v1.1 step 3: games with 20 plays), or waiting for it. */
+export const likesLine = (published: number, likes: number | null = null): string => (published === 0 ? LIKES_LINES.none : likes === null ? LIKES_LINES.waiting : likesCountLine(likes));
+
+/** v1.1 step 3: the likes of `ids` the server counts (null while none of them has real counts). */
+export function usePublishedLikes(ids: readonly string[], cache: CountsCache = appCounts()): number | null {
+  useSyncExternalStore(cache.subscribe, cache.version, cache.version);
+  const key = ids.join(',');
+  useEffect(() => {
+    for (const id of key ? key.split(',') : []) cache.request(id);
+  }, [cache, key]);
+  let total: number | null = null;
+  for (const id of ids) {
+    const counts = cache.get(id);
+    if (counts) total = (total ?? 0) + counts.likes;
+  }
+  return total;
+}
 
 export interface ActivityProps {
   /** The catalog as published (tests, or what the app loaded); loaded from `/catalog/index.json` without it. */
@@ -102,6 +122,8 @@ export interface ActivityProps {
   paused?: boolean;
   /** The clock the days are read against (tests). */
   now?: () => number;
+  /** v1.1 step 3: where the real likes come from; the app's counts by default (tests pass theirs). */
+  counts?: CountsCache;
 }
 
 type Lookup = { status: 'loading' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -140,11 +162,14 @@ export interface ActivityViewProps extends Omit<ActivityProps, 'games'> {
 }
 
 /** The list over a loaded catalog, and the player over it when a row is open. */
-export function ActivityView({ games: published, challenges: challengesProp, creations: creationsProp, reports, reactions, history, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now }: ActivityViewProps) {
+export function ActivityView({ games: published, challenges: challengesProp, creations: creationsProp, counts: countsProp, reports, reactions, history, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now }: ActivityViewProps) {
   // A game reported on this device is left out (and an open one closes).
   const games = useVisibleGames(published, reports ?? appReports());
   const challenges = useChallenges(challengesProp ?? appChallenges());
   const creations = useCreations(creationsProp ?? appCreations());
+  // v1.1 step 3: real likes on the player's published games, once one has 20 plays.
+  const mine = creations.published();
+  const likes = usePublishedLikes(mine.map((c) => c.id), countsProp ?? appCounts());
   const events = eventsProp ?? appEvents();
   const titleId = useId();
   const listId = useId();
@@ -220,7 +245,7 @@ export function ActivityView({ games: published, challenges: challengesProp, cre
                 {LIKES_TITLE}
               </h3>
               <p className="activity__note" data-testid="activity-likes-line">
-                {likesLine(creations.published().length)}
+                {likesLine(mine.length, likes)}
               </p>
             </section>
           </div>

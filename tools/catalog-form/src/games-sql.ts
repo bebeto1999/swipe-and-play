@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LIBRARY_DIR, builtLibrary, checkLibrary } from '@sap/assets';
-import { CATEGORIES, GAME_MOODS_MAX, MOODS, THIRD_PARTY_TEMPLATE, isBuildPath, isThirdPartySource } from '@sap/shared';
+import { CATEGORIES, GAME_MOODS_MAX, MOODS, THIRD_PARTY_TEMPLATE, isBuildPath, isHandle, isThirdPartySource } from '@sap/shared';
 import { describeIssues, validateEntry } from '@sap/templates';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { INDEX_FILE, buildCatalog, checkCatalog } from './form';
@@ -40,6 +40,8 @@ export interface MirrorIndexEntry {
   category?: string;
   title: string;
   creator: string;
+  /** v1.1 step 3: the creator's handle (the house account's for the catalog). */
+  creatorHandle?: string;
   tags?: string[];
   length: string;
   url: string;
@@ -55,6 +57,7 @@ export interface MirrorRow {
   template: string;
   title: string;
   creator: string;
+  creatorHandle: string | null;
   category: string;
   moods: string[];
   length: string;
@@ -94,7 +97,8 @@ export function mirrorRow(entry: MirrorIndexEntry, readGame: (url: string) => un
     if (!definition || typeof definition !== 'object' || Array.isArray(definition)) throw new Error(`${where}: the game JSON is not an object`);
     if (Buffer.byteLength(JSON.stringify(definition), 'utf8') > DEFINITION_MAX_BYTES) throw new Error(`${where}: the game JSON is over 64 KB`);
   }
-  return { id: entry.id, source, template, title: entry.title, creator: entry.creator, category: entry.category, moods: [...moods], length: entry.length, definition, buildUrl, preview: entry.preview ?? null, handleMode: entry.handleMode === true };
+  if (entry.creatorHandle !== undefined && !isHandle(entry.creatorHandle)) throw new Error(`${where}: the creator handle does not fit the mirror`);
+  return { id: entry.id, source, template, title: entry.title, creator: entry.creator, creatorHandle: entry.creatorHandle ?? null, category: entry.category, moods: [...moods], length: entry.length, definition, buildUrl, preview: entry.preview ?? null, handleMode: entry.handleMode === true };
 }
 
 /** A SQL string literal (standard strings: a quote is doubled). */
@@ -102,7 +106,7 @@ export const sqlText = (text: string): string => `'${text.replaceAll("'", "''")}
 const sqlJson = (value: unknown): string => (value === null || value === undefined ? 'null' : `${sqlText(JSON.stringify(value))}::jsonb`);
 const sqlMoods = (moods: readonly string[]): string => (moods.length ? `array[${moods.map(sqlText).join(', ')}]::text[]` : `'{}'::text[]`);
 
-const COLUMNS = ['source', 'template', 'title', 'creator', 'category', 'moods', 'length', 'definition', 'build_url', 'preview', 'handle_mode'] as const;
+const COLUMNS = ['source', 'template', 'title', 'creator', 'creator_handle', 'category', 'moods', 'length', 'definition', 'build_url', 'preview', 'handle_mode'] as const;
 
 /** The upsert for `rows` (one statement), then a check query naming what the mirror holds for them. */
 export function gamesSql(rows: readonly MirrorRow[]): string {
@@ -117,6 +121,7 @@ export function gamesSql(rows: readonly MirrorRow[]): string {
         sqlText(row.template),
         sqlText(row.title),
         sqlText(row.creator),
+        row.creatorHandle === null ? 'null' : sqlText(row.creatorHandle),
         sqlText(row.category),
         sqlMoods(row.moods),
         sqlText(row.length),

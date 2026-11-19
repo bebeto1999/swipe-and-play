@@ -11,6 +11,9 @@ import { REPORT_NOTE_MAX, REPORT_REASONS, REPORT_REASON_LABELS, isReportReason, 
  * Cancel close it; focus starts on the select and returns to Report on a cancel.
  */
 export const REPORT_TITLE = 'Report this game';
+/** v1.1 step 3: the same sheet on a creator's page. */
+export const REPORT_CREATOR_TITLE = 'Report this creator';
+export const reportCreatorLead = (name: string): string => `Tell us what’s wrong with ${name}. Their page and games disappear from this device right away.`;
 export const REPORT_REASON_LABEL = 'What’s wrong?';
 export const REPORT_REASON_UNSAID = 'Pick a reason';
 export const REPORT_NOTE_LABEL = 'Anything else? (optional)';
@@ -35,9 +38,11 @@ export interface ReportSheetProps {
   /** Report and hide: the reason and the note as typed (the store trims and caps it). */
   onReport: (reason: ReportReason, note: string) => void;
   onCancel: () => void;
+  /** v1.1 step 3: what is reported (a creator's page reads "Report this creator"). */
+  target?: 'game' | 'creator';
 }
 
-export function ReportSheet({ title, onReport, onCancel }: ReportSheetProps) {
+export function ReportSheet({ title, onReport, onCancel, target = 'game' }: ReportSheetProps) {
   const titleId = useId();
   const leadId = useId();
   const reasonId = useId();
@@ -95,10 +100,10 @@ export function ReportSheet({ title, onReport, onCancel }: ReportSheetProps) {
     >
       <section className="sheet__panel report diecut" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={leadId}>
         <h2 className="sheet__title" id={titleId}>
-          {REPORT_TITLE}
+          {target === 'creator' ? REPORT_CREATOR_TITLE : REPORT_TITLE}
         </h2>
         <p className="report__lead" id={leadId}>
-          {reportLead(title)}
+          {target === 'creator' ? reportCreatorLead(title) : reportLead(title)}
         </p>
         <form className="report__form" onSubmit={submit} noValidate>
           <label className="report__label" htmlFor={reasonId}>

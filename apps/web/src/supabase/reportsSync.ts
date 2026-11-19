@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { QueuedReport, ReportsSync } from '../moderation/reports';
+import { reportedCreator, type QueuedReport, type ReportsSync } from '../moderation/reports';
 import { iso, writeTolerant, type RowError } from './rows';
 import type { CloudUser } from './session';
 
@@ -16,7 +16,9 @@ export const REPORTS_TABLE = 'reports';
 /** One row of `public.reports` as the client writes it. */
 export interface ReportRow {
   id: string;
-  game: string;
+  /** The game reported, or null for a creator's report (v1.1 step 3: `creator` names the handle). */
+  game: string | null;
+  creator?: string;
   reason: string;
   note: string | null;
   created_at: string;
@@ -24,7 +26,7 @@ export interface ReportRow {
 
 export const reportRow = (report: QueuedReport): ReportRow => ({
   id: report.id,
-  game: report.game,
+  ...(reportedCreator(report.game) ? { game: null, creator: reportedCreator(report.game) ?? '' } : { game: report.game }),
   reason: report.reason,
   note: report.note ?? null,
   created_at: iso(report.at),

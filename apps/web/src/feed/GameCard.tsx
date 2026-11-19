@@ -17,6 +17,8 @@ import { CHALLENGE_A_FRIEND, CHALLENGE_BACK, canChallenge, outcomeLine, sendChal
 import { appChallenges, type ChallengesStore } from '../social/challenges';
 import { appReactions, type ReactionsStore } from '../social/reactions';
 import { browserShareEnv, type ShareEnv } from '../social/share';
+import { CreatorLine } from '../social/CreatorLine';
+import { appSocial, formatCount, type ScoreRank, type SocialSource } from '../social/creators';
 import { useShareNote } from '../social/useShareNote';
 import { ReportContext } from '../moderation/useReports';
 import { SignInPromptContext } from '../identity/prompt';
@@ -142,6 +144,13 @@ export const PAUSE_LABEL = 'Pause the game';
 export const PAUSED_CUE = 'Paused, swipe back to resume';
 /** The result sticker's tag when the run beat the player's best on this game (step 30). */
 export const NEW_BEST = 'New best';
+
+/** v1.1 step 3: the result sticker's line on how many other players beat the score (the server's numbers). */
+export function rankLine({ players, beaten }: ScoreRank): string {
+  const of = `${formatCount(players)} players`;
+  if (beaten === 0) return `None of ${of} beat this score.`;
+  return `${formatCount(beaten)} of ${of} beat this score.`;
+}
 /** Step 34: the result sticker's rewarded offer. */
 export const WATCH_TO_CONTINUE = 'Watch an ad to continue';
 
@@ -311,6 +320,8 @@ export interface GameCardProps {
   ads?: Ads | null;
   /** Step 34, the design lint's seed (dev and lint builds): the card opens on this result with the Continue offer, no frame loaded. */
   seedOver?: GameOverResult;
+  /** v1.1 step 3: where "how many players beat your score" is asked; the app's by default (`null`: never; tests pass theirs). */
+  social?: SocialSource | null;
   className?: string;
 }
 
@@ -350,7 +361,7 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, social: socialProp, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
   // Step 34: the app's ads (none without them: no offer, nothing counted).
   const ads = useAds(adsProp);
@@ -383,6 +394,25 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const [hostState, setHostState] = useState<GameHostState>(seedOver ? 'over' : 'loading');
   const [score, setScore] = useState<number | null>(seedOver?.score ?? null);
   const [result, setResult] = useState<GameOverResult | null>(seedOver ?? null);
+  // v1.1 step 3: how many other players beat this run's score (the server's word, from 20 players), for the result sticker.
+  const [rank, setRank] = useState<{ score: number; rank: ScoreRank } | null>(null);
+  const social = socialProp === undefined ? appSocial() : socialProp;
+  useEffect(() => {
+    if (!social || !result || seedOver) return;
+    let live = true;
+    const score = result.score;
+    social
+      .scoreRank(entry.id, score)
+      .then((answer) => {
+        if (live && answer) setRank({ score, rank: answer });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+    // Once per result (a new run's result asks again).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result, social, entry.id]);
   // Step 34: what the game can grant for a rewarded ad (its `sap:ready`), whether this run's offer was
   // taken, the rewarded break on screen, and whether the run took its continue (counted once).
   const [rewards, setRewards] = useState<RewardKind[]>(seedOver ? ['continue'] : []);
@@ -1013,7 +1043,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           <h2 className="card__title" id={titleId}>
             {entry.title}
           </h2>
-          <p className="card__by">by {entry.creator}</p>
+          {/* v1.1 step 3: the creator line (avatar, handle, Follow) in place of the grey "by <creator>". */}
+          <CreatorLine entry={entry} />
           <ul className="card__chips" aria-label="Tags">
             {entry.tags.map((tag) => (
               <li key={tag} className="tag" data-tag={tag}>
@@ -1061,6 +1092,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               <p className="card__result-line">
                 <strong className="card__figure">{result.score}</strong> points in {result.seconds} s
               </p>
+              {rank && rank.score === result.score ? (
+                // v1.1 step 3: how many other players beat this score (the server's count, from 20 players).
+                <p className="card__rank" data-testid="score-rank">
+                  {rankLine(rank.rank)}
+                </p>
+              ) : null}
               {goal && challengeResult ? (
                 // Step 31: how the run did against the friend's challenge.
                 <p className="card__challenge" data-testid="challenge-result" data-outcome={challengeResult}>

@@ -1,6 +1,6 @@
 import { createContext, useMemo, useSyncExternalStore } from 'react';
 import type { CatalogEntry } from '../catalog/catalog';
-import type { ReportsStore } from './reports';
+import { creatorReportTarget, type ReportsStore } from './reports';
 
 /** Re-renders the component whenever the reports change (a report, an unhide, another tab); returns the store. */
 export function useReports(store: ReportsStore): ReportsStore {
@@ -9,9 +9,11 @@ export function useReports(store: ReportsStore): ReportsStore {
 }
 
 /** `games` without the hidden ones; the very same array when none of them is hidden (lists keep their identity). */
-export function withoutHidden<T extends { id: string }>(games: readonly T[], hidden: ReadonlySet<string>): T[] {
-  if (hidden.size === 0 || !games.some((game) => hidden.has(game.id))) return games as T[];
-  return games.filter((game) => !hidden.has(game.id));
+export function withoutHidden<T extends { id: string; creatorHandle?: string }>(games: readonly T[], hidden: ReadonlySet<string>): T[] {
+  // v1.1 step 3: a creator reported here (`@<handle>` in the hidden set) takes every game of theirs with it.
+  const out = (game: T) => hidden.has(game.id) || (game.creatorHandle !== undefined && hidden.has(creatorReportTarget(game.creatorHandle)));
+  if (hidden.size === 0 || !games.some(out)) return games as T[];
+  return games.filter((game) => !out(game));
 }
 
 /**

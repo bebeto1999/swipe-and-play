@@ -9,7 +9,9 @@ import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
 import { testTracker } from '../test/events';
 import { createHistoryStore } from './history';
-import { CLEAR_CONFIRM, CLEAR_CONFIRM_ACCOUNT_LINE, CLEAR_HISTORY, DELETE_CONFIRM, DELETE_FAILED, DELETE_MY_DATA, PROFILE_PRIVATE, Profile, SIGN_OUT, accountLine } from './Profile';
+import { CLEAR_CONFIRM, CLEAR_CONFIRM_ACCOUNT_LINE, CLEAR_HISTORY, DELETE_CONFIRM, DELETE_FAILED, DELETE_MY_DATA, EDIT_HANDLE, NO_HANDLE_LINE, PICK_HANDLE, PROFILE_PRIVATE, Profile, SIGN_OUT, accountLine } from './Profile';
+import { CreatorContext } from '../social/CreatorLine';
+import { createFollowsStore } from '../social/follows';
 
 // Step 24: the profile of a signed-in account: its first name (or nothing; never the email), Sign
 // out, and Delete my data behind a confirmation.
@@ -75,5 +77,38 @@ describe('Profile, signed in (step 24)', () => {
     fireEvent.click(within(screen.getByTestId('delete-confirm')).getByRole('button', { name: DELETE_CONFIRM.no }));
     await act(async () => void (await new Promise((resolve) => requestAnimationFrame(resolve))));
     expect(document.activeElement).toBe(screen.getByTestId('delete-my-data'));
+  });
+});
+
+describe('Profile, signed in: the creator identity (v1.1 step 3)', () => {
+  it('an account without a handle is offered one; with one, its avatar, @handle, Edit and its creator page', () => {
+    const guest = createGuestStore({ storage: null, randomId: () => 'guest-1' });
+    guest.upgrade('acct-1', { name: 'Mia' });
+    const accounts = createAccounts({ client: null, session: null, guest, stores: () => ({}) as never, notes: null });
+    const onIdentity = vi.fn();
+    const open = vi.fn();
+    const owner = () => guest.who();
+    render(
+      <CreatorContext.Provider value={{ follows: createFollowsStore({ storage: null, owner }), account: {}, open, signIn: () => {} }}>
+        <Profile games={CATALOG} onIdentity={onIdentity} history={createHistoryStore({ storage: null, owner })} reactions={createReactionsStore({ storage: null, owner })} challenges={createChallengesStore({ storage: null, owner })} reports={createReportsStore({ storage: null, owner })} events={testTracker()} accounts={accounts} />
+      </CreatorContext.Provider>,
+    );
+    const row = screen.getByTestId('profile-identity');
+    expect(row.textContent).toContain(NO_HANDLE_LINE);
+    fireEvent.click(within(row).getByRole('button', { name: PICK_HANDLE }));
+    expect(onIdentity).toHaveBeenCalledTimes(1);
+    expect(within(row).queryByTestId('own-creator-page')).toBeNull();
+    act(() => accounts.setCreatorIdentity('mia_plays', 'star-pink'));
+    expect(row.textContent).toContain('@mia_plays');
+    expect(row.querySelector('[data-avatar="star-pink"]')).not.toBeNull();
+    expect(within(row).getByTestId('identity-open').textContent).toContain(EDIT_HANDLE);
+    fireEvent.click(within(row).getByTestId('own-creator-page'));
+    expect(open).toHaveBeenCalledWith('mia_plays');
+  });
+
+  it('a guest has no handle and no identity row', () => {
+    const owner = () => 'guest-1';
+    render(<Profile games={CATALOG} onIdentity={() => {}} history={createHistoryStore({ storage: null, owner })} reactions={createReactionsStore({ storage: null, owner })} challenges={createChallengesStore({ storage: null, owner })} reports={createReportsStore({ storage: null, owner })} events={testTracker()} accounts={createAccounts({ client: null, session: null, guest: createGuestStore({ storage: null, randomId: () => 'guest-1' }), stores: () => ({}) as never, notes: null })} />);
+    expect(screen.queryByTestId('profile-identity')).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLIP_BUDGET_BYTES, CLIP_FPS, MEDIA_MANIFEST_FILE, MOODS, THIRD_PARTY_TEMPLATE, isThirdPartySource } from '@sap/shared';
+import { CLIP_BUDGET_BYTES, CLIP_FPS, MEDIA_MANIFEST_FILE, HOUSE_HANDLE, MOODS, THIRD_PARTY_TEMPLATE, isThirdPartySource } from '@sap/shared';
 import { CLIP_MANIFEST_FILE, CLIP_STILL_BUDGET_BYTES, MANIFESTS, categoryOf, checkLength, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateClipManifest, validateEntry, validateGame, type ClipManifest, type Game, type Library, type ThirdPartyGame } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_DEFINITIONS } from './definitions';
@@ -58,13 +58,14 @@ describe('the catalog on disk', () => {
     for (const entry of index.games) {
       if (entry.source) {
         const build = readJson<ThirdPartyGame>(join(DIR, `${entry.id}.json`));
-        const line = { id: build.id, source: build.source, template: THIRD_PARTY_TEMPLATE, category: build.category, title: build.title, creator: build.creator, tags: build.tags, length: build.length, url: `/catalog/${build.id}.json`, build: build.build, preview: build.preview };
+        const line = { id: build.id, source: build.source, template: THIRD_PARTY_TEMPLATE, category: build.category, title: build.title, creator: build.creator, creatorHandle: HOUSE_HANDLE, tags: build.tags, length: build.length, url: `/catalog/${build.id}.json`, build: build.build, preview: build.preview };
         expect(entry, 'a build: its source, the html5 key, its build path').toEqual({ ...line, ...(build.handleMode ? { handleMode: true } : {}) });
         continue;
       }
       const game = readJson<Game>(join(DIR, `${entry.id}.json`));
       const category = categoryOf(getManifest(game.template)!);
-      expect(entry).toEqual({ id: game.id, template: game.template, category, title: game.title, creator: game.creator, tags: game.tags, length: game.length, url: `/catalog/${game.id}.json`, preview: game.preview, ...(game.handleMode ? { handleMode: true } : {}) });
+      // v1.1 step 3: every first-party game is credited to the house account, linked by its handle.
+      expect(entry).toEqual({ id: game.id, template: game.template, category, title: game.title, creator: game.creator, creatorHandle: HOUSE_HANDLE, tags: game.tags, length: game.length, url: `/catalog/${game.id}.json`, preview: game.preview, ...(game.handleMode ? { handleMode: true } : {}) });
     }
   });
 

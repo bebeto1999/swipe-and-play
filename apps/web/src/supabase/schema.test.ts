@@ -7,6 +7,7 @@ import { AGE_BANDS } from '../identity/age';
 import { EXIT_BUCKETS, STATS_MIN_SAMPLE } from '../create/gameStats';
 import { SUBMIT_LIMIT_CONSTRAINT } from './gamesSync';
 import { SUBMISSIONS_PER_DAY, SUBMISSION_STATUSES } from '@sap/shared';
+import { AVATARS, COUNTS_MIN, HANDLE_BLOCKED_SEGMENTS, HANDLE_BLOCKED_WORDS, HANDLE_MAX, HANDLE_MIN, HANDLE_PATTERN, HANDLE_PLATFORM_WORDS, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, RESERVED_HANDLES } from '@sap/shared';
 import { isPermanentError } from './rows';
 
 /**
@@ -64,7 +65,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
     // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's; step 37: the picture recorder (secret-gated).
@@ -124,7 +125,8 @@ describe('the migrations', () => {
   });
 
   it('step 26: every number the ranking reads is a row of private.rank_config (tuned with an UPDATE, no migration), read by a stable rank_setting; quality is built on hold and return', () => {
-    const seed = /insert into private\.rank_config \(name, value, note\) values([\s\S]*?)on conflict \(name\) do nothing;/.exec(sql)?.[1] ?? '';
+    // Every seed of the table (v1.1 step 3 adds follow_boost in a seed of its own).
+    const seed = [...sql.matchAll(/insert into private\.rank_config \(name, value, note\) values([\s\S]*?)on conflict \(name\) do nothing;/g)].map((m) => m[1] ?? '').join('\n');
     const seeded = new Set([...seed.matchAll(/\('([a-z_]+)', /g)].map((m) => m[1]));
     const asked = new Set([...sql.replace(/--[^\n]*/g, '').matchAll(/rank_setting\('([a-z_]+)'\)/g)].map((m) => m[1]));
     expect(asked.size).toBeGreaterThanOrEqual(38);
@@ -152,8 +154,8 @@ describe('the migrations', () => {
     const views = [...sql.matchAll(/create or replace view (metrics\.[a-z_]+) with \(security_invoker = true\) as/g)].map((m) => m[1]);
     expect(views).toEqual(['metrics.time_to_first_play', 'metrics.games_per_session', 'metrics.engagement', 'metrics.retention', 'metrics.summary']);
     for (const view of views) expect(sql, view).toContain(`revoke all on table ${view} from public, anon, authenticated;`);
-    // No view in the exposed schema: a view there would be readable through the API by default grants.
-    expect(sql).not.toMatch(/create (?:or replace )?view public\./);
+    // No view in the exposed schema but v1.1 step 3's public creator fields: a view there is readable through the API.
+    expect([...sql.matchAll(/create (?:or replace )?view (public\.[a-z_]+)/g)].map((m) => m[1])).toEqual(['public.creators']);
     // The arms are the test's.
     expect(listAfter(/arm is null or arm in \(/)).toEqual([...VARIANT_ARMS]);
     // The rollup is a private job on its own schedule; the last retention waits for it.
@@ -290,5 +292,54 @@ describe('the migrations', () => {
       expect(body, fn).toContain(`raise exception '${fn} needs a signed-in user' using errcode = '42501';`);
       expect(body, fn).toMatch(/private\.creator_game_stats\(v_user, /);
     }
+  });
+
+  it('v1.1 step 3: the handle rules and the avatars are @sap/shared’s; the public creator fields only; counts from COUNTS_MIN; bests and handles go with delete_my_data', () => {
+    const creators = readFileSync(join(DIR, '20261119040000_creators.sql'), 'utf8');
+    const arrayIn = (body: string, name: string) => {
+      const start = body.indexOf(`${name} constant text[] := array[`);
+      expect(start, name).toBeGreaterThan(0);
+      const rest = body.slice(start);
+      return [...rest.slice(0, rest.indexOf('];')).matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    };
+    const issue = /create or replace function private\.handle_issue\(p_handle text\)[\s\S]*?\n\$\$;/.exec(creators)?.[0] ?? '';
+    expect(arrayIn(issue, 'v_reserved')).toEqual([...RESERVED_HANDLES]);
+    expect(arrayIn(issue, 'v_platform')).toEqual([...HANDLE_PLATFORM_WORDS]);
+    expect(arrayIn(issue, 'v_blocked')).toEqual([...HANDLE_BLOCKED_WORDS]);
+    expect(arrayIn(issue, 'v_segments')).toEqual([...HANDLE_BLOCKED_SEGMENTS]);
+    expect(issue).toContain(`char_length(p_handle) < ${HANDLE_MIN}`);
+    expect(issue).toContain(`char_length(p_handle) > ${HANDLE_MAX}`);
+    expect(creators).toContain(`handle ~ '${HANDLE_PATTERN.source}'`);
+    expect(listAfter(/avatar is null or avatar in \(/)).toEqual([...AVATARS]);
+    const library = /create or replace function private\.library_avatars\(\)[\s\S]*?\n\$\$;/.exec(creators)?.[0] ?? '';
+    expect([...library.matchAll(/'([a-z-]+)'/g)].map((m) => m[1]).filter((id) => id !== 'text')).toEqual([...AVATARS]);
+    expect(creators).toContain(`values ('${HOUSE_HANDLE}', '${HOUSE_NAME}', '${HOUSE_AVATAR}')`);
+    expect(creators).toMatch(new RegExp(`counts_min\\(\\)[\\s\\S]*?select ${COUNTS_MIN}\\n`));
+    // The view: four public fields, no player id, the house account and visible creators only.
+    const view = /create or replace view public\.creators[\s\S]*?;\n/.exec(creators)?.[0] ?? '';
+    expect(view).toContain('select h.handle, h.name, h.avatar, true as house');
+    expect(view).toContain('select p.handle, p.handle as name, p.avatar, false as house');
+    expect(view).not.toMatch(/^select [^\n]*p\.id/m);
+    // games.submitted_by is no longer readable by clients; published games of held creators are not readable.
+    expect(creators).toMatch(/grant select \(id, source, template, title, creator, creator_handle, category, moods, length, definition, build_url, preview, handle_mode, status, created_at, updated_at\)\s+on table public\.games to anon, authenticated;/);
+    expect(creators).toContain("using (status = 'published' and not creator_hidden);");
+    // The last delete_my_data takes the bests, frees the handle and its followers' rows.
+    const body = [...sql.matchAll(/create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(body).toContain('delete from public.game_bests where user_id = v_user;');
+    expect(body).toContain('delete from public.follows where creator = v_handle;');
+    expect(body).toContain('update public.profiles set handle = null, avatar = null where id = v_user;');
+    // The feed: held creators skipped, the follow boost personalized only, the house account's games capped apart.
+    const feed = [...sql.matchAll(/create or replace function public\.feed_next\([\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(feed).toContain('and not g.creator_hidden');
+    expect(feed).toContain('left join public.follows fo on v_personal and fo.user_id = v_user and fo.creator = g.creator_handle');
+    expect(feed.match(new RegExp(`case when g\\.creator_handle = '${HOUSE_HANDLE}' then 'house:' \\|\\| g\\.id`, 'g'))).toHaveLength(2);
+    // Every new public function keeps a fixed search_path and the security model it says.
+    for (const fn of ['creator_page', 'creator_games', 'game_counts', 'check_handle', 'set_creator_identity', 'score_rank']) {
+      const fnBody = new RegExp(`create or replace function public\\.${fn}\\([\\s\\S]*?\\n\\$\\$;`).exec(creators)?.[0] ?? '';
+      expect(fnBody, fn).toContain('security definer');
+      expect(fnBody, fn).toContain("set search_path = ''");
+    }
+    expect(creators).toContain('grant execute on function public.set_creator_identity(text, text) to authenticated;');
+    expect(creators).toContain('revoke all on function public.set_creator_identity(text, text) from public, anon;');
   });
 });

@@ -19,7 +19,8 @@ const ENTRY: CatalogEntry = {
   id: 'neon-metronome',
   template: 'tap-timing',
   title: 'Neon Metronome',
-  creator: 'Studio SAP',
+  creator: 'Swipe And Play',
+  creatorHandle: 'swipeandplay',
   tags: ['rhythm', 'quick-reflex', 'neon'],
   length: 'short',
   url: '/catalog/neon-metronome.json',
@@ -76,7 +77,11 @@ describe('GameCard: the chrome', () => {
     const { card } = mount();
     expect(within(card).getByRole('heading', { level: 2, name: 'Neon Metronome' })).toBeDefined();
     expect(card.getAttribute('aria-labelledby')).toBe(within(card).getByRole('heading', { level: 2 }).id);
-    expect(within(card).getByText('by Studio SAP')).toBeDefined();
+    // v1.1 step 3: the creator line (the house account's name and mark, a link to its page) replaced "by <creator>".
+    const line = within(card).getByTestId('creator-line');
+    expect(within(line).getByRole('link', { name: 'Swipe And Play' }).getAttribute('href')).toBe('/?creator=swipeandplay');
+    expect(line.querySelector('[data-avatar="mark"]')).not.toBeNull();
+    expect(within(card).queryByText(/^by /)).toBeNull();
     const chips = within(within(card).getByRole('list', { name: 'Tags' })).getAllByRole('listitem');
     // Step 20: the tags are moods, shown by their labels (a tag outside the vocabulary reads as itself).
     expect(chips.map((c) => c.textContent)).toEqual(['Rhythm', 'Quick reflexes', 'neon', LENGTH_LABEL.short]);

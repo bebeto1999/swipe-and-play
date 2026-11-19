@@ -99,7 +99,7 @@ export interface PendingLink {
 }
 
 /** What the screens show. Step 36: an account's age band when the device knows it (the editor's photo rule). */
-export type AccountView = { kind: 'guest' } | { kind: 'account'; id: string; name?: string; band?: AgeBand };
+export type AccountView = { kind: 'guest' } | { kind: 'account'; id: string; name?: string; band?: AgeBand; handle?: string; avatar?: string };
 export type AccountStatus = 'idle' | 'leaving' | 'finishing' | 'signing-out' | 'deleting';
 
 export type StartResult =
@@ -183,6 +183,8 @@ export interface Accounts {
   lost(): void;
   /** Where the page should be right after a return (the pending sign-in's `back`), read before the first render. */
   backFor(): string | null;
+  /** v1.1 step 3: the handle and avatar the server took (or already had) for this account, kept on the device. */
+  setCreatorIdentity(handle: string, avatar: string): void;
   version(): number;
   subscribe(listener: () => void): () => void;
 }
@@ -302,9 +304,21 @@ export function createAccounts(options: AccountsOptions): Accounts {
     }
   };
 
+  // v1.1 step 3: a handle and avatar read from an account's profile while signing in, for the upgrade after it.
+  const pickedIdentity = new Map<string, { handle: string; avatar: string }>();
+
   const view = (): AccountView => {
     const identity = options.guest.current();
-    return identity.kind === 'account' ? { kind: 'account', id: identity.id, ...(identity.name ? { name: identity.name } : {}), ...(identity.band ? { band: identity.band } : {}) } : { kind: 'guest' };
+    return identity.kind === 'account'
+      ? {
+          kind: 'account',
+          id: identity.id,
+          ...(identity.name ? { name: identity.name } : {}),
+          ...(identity.band ? { band: identity.band } : {}),
+          ...(identity.handle ? { handle: identity.handle } : {}),
+          ...(identity.avatar ? { avatar: identity.avatar } : {}),
+        }
+      : { kind: 'guest' };
   };
 
   /**
@@ -314,7 +328,10 @@ export function createAccounts(options: AccountsOptions): Accounts {
    * the band the profile now has (the device keeps it: the editor's photo rule reads it).
    */
   async function completeProfile(client: SupabaseClient, pending: PendingLink, account: string): Promise<AgeBand> {
-    const read = await client.from('profiles').select('age_band').eq('id', account).maybeSingle();
+    const read = await client.from('profiles').select('age_band, handle, avatar').eq('id', account).maybeSingle();
+    // v1.1 step 3: the handle and avatar the account already has (another device picked them), kept on the device.
+    const known = read.data as { handle?: unknown; avatar?: unknown } | null;
+    if (typeof known?.handle === 'string' && typeof known.avatar === 'string') pickedIdentity.set(account, { handle: known.handle, avatar: known.avatar });
     if (read.error) throw cloudError(read.error, read.status);
     if (!read.data) {
       const made = await client.from('profiles').insert({ id: account, former_guest_id: pending.guest, kind: 'account' });
@@ -480,7 +497,7 @@ export function createAccounts(options: AccountsOptions): Accounts {
       try {
         const band = await completeProfile(client, pending, user.id);
         // Step 36: the band the account's profile keeps, on the device too (the editor's photo rule).
-        options.guest.upgrade(user.id, { ...(name ? { name } : {}), band });
+        options.guest.upgrade(user.id, { ...(name ? { name } : {}), band, ...pickedIdentity.get(user.id) });
       } catch {
         profiled = false; // written at the next start (`resume`)
       }
@@ -508,7 +525,7 @@ export function createAccounts(options: AccountsOptions): Accounts {
       }
       try {
         const band = await completeProfile(await options.client(), pending, pending.account);
-        options.guest.upgrade(pending.account, { ...(identity.name ? { name: identity.name } : {}), band });
+        options.guest.upgrade(pending.account, { ...(identity.name ? { name: identity.name } : {}), band, ...pickedIdentity.get(pending.account) });
         remove(storage, LINK_KEY);
         notify();
       } catch {
@@ -569,6 +586,13 @@ export function createAccounts(options: AccountsOptions): Accounts {
     backFor() {
       const pending = readPending(storage, now());
       return pending && pending.step !== 'profile' ? pending.back : null;
+    },
+
+    setCreatorIdentity(handle, avatar) {
+      const identity = options.guest.current();
+      if (identity.kind !== 'account') return;
+      options.guest.upgrade(identity.id, { handle, avatar });
+      notify();
     },
 
     version: () => version,

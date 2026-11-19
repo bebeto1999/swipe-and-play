@@ -306,11 +306,11 @@ export const STATUS_LINES: Readonly<Record<ServerStatus, string>> = {
 };
 
 /**
- * Other players' feeds do not deal games made here yet (published creator games are not loaded from the
- * server's definition until a later step), so a creator's numbers are mostly their own plays: said on the
- * screen. Drop it once other players' apps play creator games.
+ * Who is counted. v1.1 step 3: published creator games reach every player's app (their definitions are
+ * loaded from the server), so step 39's reach note ("other players' feeds don't show games made here
+ * yet") went; the line says only who counts.
  */
-export const STATS_REACH_NOTE = 'Counted for every player, you included. Other players’ feeds don’t show games made here yet, so for now most of these are your own plays.';
+export const STATS_COUNTED_NOTE = 'Counted for every player who meets your game, you included.';
 
 /** The empty state for a game with no server rows, from its state on this device. */
 export function emptyOf(localState: 'draft' | 'local' | 'sending' | 'waiting' | 'review' | 'published' | 'refused' | 'held' | undefined): StatsEmpty {

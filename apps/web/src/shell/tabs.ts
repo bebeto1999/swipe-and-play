@@ -3,6 +3,7 @@ import { CREATE_PARAM, CREATE_PARAMS, CREATE_SEED_PARAM } from '../create/route'
 import { PROFILE_PARAM } from '../profile/Profile';
 import { SAVED_PARAM } from '../saved/Saved';
 import { SETTINGS_PARAM } from '../settings/Settings';
+import { CREATOR_PARAM } from '../social/CreatorLine';
 
 /**
  * The bottom tab bar's routes (v1.1 step 2, `soctabs`): Feed, Discover, + Create, Activity, Profile.
@@ -55,8 +56,8 @@ const PARAM_OF: Readonly<Record<Tab, string>> = {
   profile: PROFILE_PARAM,
 };
 
-/** Every parameter that names a tab or a screen in one (dropped when the app moves to another tab), and the lint's seed. */
-export const TAB_PARAMS: readonly string[] = [...new Set([FEED_PARAM, DISCOVER_PARAM, ACTIVITY_PARAM, PROFILE_PARAM, SAVED_PARAM, SETTINGS_PARAM, ...CREATE_PARAMS, CREATE_SEED_PARAM])];
+/** Every parameter that names a tab or a screen in one (dropped when the app moves to another tab), the lint's seed, and (v1.1 step 3) a creator page. */
+export const TAB_PARAMS: readonly string[] = [...new Set([FEED_PARAM, DISCOVER_PARAM, ACTIVITY_PARAM, PROFILE_PARAM, SAVED_PARAM, SETTINGS_PARAM, ...CREATE_PARAMS, CREATE_SEED_PARAM, CREATOR_PARAM])];
 
 export const isTab = (value: unknown): value is Tab => typeof value === 'string' && (TABS as readonly string[]).includes(value);
 

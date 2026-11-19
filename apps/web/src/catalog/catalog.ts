@@ -6,6 +6,7 @@
  */
 import { ENGINE_SOURCE, isThirdPartySource, type GameSource } from '@sap/shared';
 import { loadAppMedia, mediaUrl } from '../media/media';
+import { creatorEntriesWithin, withCreatorGames } from './creatorGames';
 /**
  * The card's preview (step 12), as the game JSON and the index carry it: a short muted clip
  * (MP4 or WebM) and a poster, URLs relative to the game JSON like its assets, and the clip's length.
@@ -35,6 +36,13 @@ export interface CatalogEntry {
   category?: string;
   title: string;
   creator: string;
+  /**
+   * v1.1 step 3: the creator's handle (the card's creator line links to its page; every first-party game is
+   * the house account's) and avatar (a library avatar id, or the house mark; the house account's need not be
+   * written). Absent for a game by a guest, who has no handle.
+   */
+  creatorHandle?: string;
+  creatorAvatar?: string;
   /** Moods from the vocabulary (step 20, `@sap/shared` `MOODS`); the card shows them by their labels. */
   tags: string[];
   length: 'short' | 'medium';
@@ -87,11 +95,14 @@ export const CATALOG_INDEX_URL = '/catalog/index.json';
  */
 export async function loadCatalogIndex(signal?: AbortSignal): Promise<CatalogIndex> {
   const media = loadAppMedia();
+  // v1.1 step 3: the published creator games join the catalog (`creatorGames.ts`; none without a server).
+  const creators = creatorEntriesWithin();
   const response = await fetch(new URL(CATALOG_INDEX_URL, window.location.href).toString(), { signal });
   if (!response.ok) throw new Error(`The catalog index answered ${response.status}`);
   const index = (await response.json()) as CatalogIndex;
   await media;
-  return index;
+  const published = await creators;
+  return published.length ? { games: withCreatorGames(index.games, published) } : index;
 }
 
 /** The absolute URL of a catalog game's JSON, the form the game origin needs. */

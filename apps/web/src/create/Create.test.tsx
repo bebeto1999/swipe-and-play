@@ -235,7 +235,8 @@ describe('Test on this phone and Publish', () => {
     const player = screen.getByTestId('test-player');
     const card = within(player).getByTestId('game-card');
     expect(within(card).getByRole('heading', { level: 2 }).textContent).toBe('My runner game');
-    expect(within(card).getByText('by a guest')).toBeTruthy();
+    expect(within(card).getByTestId('creator-line')).toBeTruthy();
+    expect(within(card).getByText('a guest')).toBeTruthy();
     expect(within(card).getByRole('button', { name: 'Play' })).toBeTruthy();
     expect(within(player).getByTestId('game-host').getAttribute('data-inline')).toBe('true');
   });

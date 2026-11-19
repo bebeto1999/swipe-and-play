@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { builtLibrary, imageFor, svgBody } from '@sap/assets';
-import { MOODS, THIRD_PARTY_TEMPLATE } from '@sap/shared';
+import { HOUSE_HANDLE, HOUSE_NAME, MOODS, THIRD_PARTY_TEMPLATE } from '@sap/shared';
 import { MANIFESTS, categoryOf, checkLength, findLibraryEntry, getManifest, isLibraryUrl, validateEntry, validateGame } from '@sap/templates';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildPosterFor } from './assets';
@@ -51,10 +51,11 @@ describe('buildCatalog', () => {
       const defs = DEFINITIONS.filter((d) => d.template === manifest.id);
       const palettes = new Set(defs.map((d) => `${d.palette.bg}/${d.palette.primary}`));
       const params = new Set(defs.map((d) => JSON.stringify(d.params)));
-      const creators = new Set(defs.map((d) => d.creator));
+      // v1.1 step 3: every first-party game is the house account's (the team), never an invented person.
+      const creators = new Set(defs.map((d) => `${d.creator}/${d.creatorHandle}`));
       expect(palettes.size, `${manifest.id} palettes`).toBe(defs.length);
       expect(params.size, `${manifest.id} params`).toBe(defs.length);
-      expect(creators.size, `${manifest.id} creators`).toBeGreaterThanOrEqual(3);
+      expect([...creators], `${manifest.id} creators`).toEqual([`${HOUSE_NAME}/${HOUSE_HANDLE}`]);
       const choices = manifest.params.filter((p) => p.type === 'choice');
       for (const choice of choices) {
         const used = new Set(defs.map((d) => d.params[choice.id]));
@@ -236,7 +237,7 @@ describe('the external kind: third-party builds (step 21)', () => {
     expect(validateEntry(entry)).toEqual({ ok: true, value: entry });
     const at = (file: string) => `/catalog/assets/pop-parade/${file}`;
     const preview = { poster: at(POSTER_FILE), clip: at('preview.webm'), clips: [at('preview.mp4'), at('preview.webm')], still: at('preview.webp'), seconds: CLIP_SECONDS };
-    expect(entry).toEqual({ id: 'pop-parade', source: 'submitted', title: 'Pop Parade', creator: 'Kite Lab', category: 'timing', tags: ['quick-reflex', 'silly'], length: 'short', build: '/builds/pop-parade/', preview });
+    expect(entry).toEqual({ id: 'pop-parade', source: 'submitted', title: 'Pop Parade', creator: HOUSE_NAME, category: 'timing', tags: ['quick-reflex', 'silly'], length: 'short', build: '/builds/pop-parade/', preview });
     expect('assets' in entry || 'levels' in entry || 'template' in entry).toBe(false);
     expect(files.map((f) => f.path)).toEqual([`assets/pop-parade/${POSTER_FILE}`, 'pop-parade.json']);
     expect(JSON.parse(String(files[1]!.content))).toEqual(entry);
@@ -251,7 +252,7 @@ describe('the external kind: third-party builds (step 21)', () => {
     const line = built.index.games.find((g) => g.id === 'pop-parade');
     const at = (file: string) => `/catalog/assets/pop-parade/${file}`;
     const preview = { poster: at(POSTER_FILE), clip: at('preview.webm'), clips: [at('preview.mp4'), at('preview.webm')], still: at('preview.webp'), seconds: CLIP_SECONDS };
-    expect(line).toEqual({ id: 'pop-parade', source: 'submitted', template: THIRD_PARTY_TEMPLATE, category: 'timing', title: 'Pop Parade', creator: 'Kite Lab', tags: ['quick-reflex', 'silly'], length: 'short', url: '/catalog/pop-parade.json', build: '/builds/pop-parade/', preview });
+    expect(line).toEqual({ id: 'pop-parade', source: 'submitted', template: THIRD_PARTY_TEMPLATE, category: 'timing', title: 'Pop Parade', creator: HOUSE_NAME, creatorHandle: HOUSE_HANDLE, tags: ['quick-reflex', 'silly'], length: 'short', url: '/catalog/pop-parade.json', build: '/builds/pop-parade/', preview });
     expect(built.index.games.map((g) => g.id)).toEqual(CATALOG_DEFINITIONS.map((d) => d.id));
     expect(built.games.map((g) => g.id), 'games: the engine games only').toEqual(DEFINITIONS.map((d) => d.id));
     expect(built.external.map((g) => g.id)).toEqual(['pop-parade']);

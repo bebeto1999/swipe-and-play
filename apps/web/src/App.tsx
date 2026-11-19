@@ -1,10 +1,11 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { APP_NAME, createChallenge, type ReportReason, type Taste as PlayerTaste } from '@sap/shared';
+import { APP_NAME, createChallenge, isHandle, type ReportReason, type Taste as PlayerTaste } from '@sap/shared';
 import { Activity } from './activity/Activity';
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { AdsContext, appAds, type Ads } from './ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
+import { CreatorPage } from './creator/CreatorPage';
 import { publishedNote, type PublishedInfo } from './create/route';
 import { PHOTOS_DB_NAME } from './create/photoRefs';
 import { appEvents, exposeEvents } from './events/app';
@@ -16,14 +17,15 @@ import { applyPlan, planFeed, planWithMode, planWithTaste, type FeedPlan } from 
 import { PlayingContext } from './feed/playing';
 import { HostDemo } from './game/HostDemo';
 import { Grid } from './grid/Grid';
-import type { Accounts } from './identity/account';
+import { ACCOUNT_NOTES, type Accounts } from './identity/account';
+import { CreatorIdentitySheet } from './identity/CreatorIdentitySheet';
 import { underAgeOnDevice } from './identity/age';
 import { appAccounts } from './identity/appAccounts';
 import { appGuestStore, forgetGuest, getGuest, getGuestId, isNewGuest } from './identity/guest';
 import { SignInPromptContext, createSignInPrompt, promptReason, type PromptOffer } from './identity/prompt';
 import { SignInSheet } from './identity/SignInSheet';
 import { useAccount } from './identity/useAccount';
-import { appReports, type ReportsStore } from './moderation/reports';
+import { appReports, creatorReportTarget, type ReportsStore } from './moderation/reports';
 import { ReportSheet, reportedNote } from './moderation/ReportSheet';
 import { ReportContext } from './moderation/useReports';
 import { clearEverything, pageStorages } from './settings/clear';
@@ -37,6 +39,9 @@ import { ProfileTabs, type ProfileSubTab } from './profile/ProfileTabs';
 import { SAVED_SEED_PARAM, Saved } from './saved/Saved';
 import { CHALLENGE_PARAM, readChallengeLink, trackChallengeArrival, type ChallengeArrival } from './social/challengeLink';
 import { appChallenges, type ChallengesStore } from './social/challenges';
+import { CREATOR_PARAM, CreatorContext, creatorLabel, type CreatorActions } from './social/CreatorLine';
+import { appSocial } from './social/creators';
+import { appFollows, type FollowsStore } from './social/follows';
 import { appReactions, type ReactionsStore } from './social/reactions';
 import { ARRIVAL_PARAM, arrivalOf } from './social/share';
 import { deeperState, depthOf, stateAt } from './shell/history';
@@ -91,6 +96,8 @@ export interface AppProps {
   ads?: Ads | null;
   /** Step 24: the accounts (Sign in with Google, sign out, delete my data); the app's own by default (tests pass theirs). */
   accounts?: Accounts;
+  /** v1.1 step 3: the account's follows; the app's store by default (tests pass theirs). */
+  follows?: FollowsStore;
 }
 
 /** The shell's screen for a tab route (its `app--<screen>` and `stage--<screen>` classes): Discover is the step 18 grid. */
@@ -121,6 +128,15 @@ export const SIGN_IN_SEED_PARAM = 'signin';
 export const ACCOUNT_SEED_PARAM = 'account';
 /** The seeded account (never a real user id), its first name and (step 36) its age band: 16 and over, so the lint renders the photo tool. */
 export const SEED_ACCOUNT = { id: 'seed-account', name: 'Sam', band: 'adult' } as const;
+/** v1.1 step 3, dev and design-lint builds: `?handle=seed` opens the handle and avatar sheet at load (with `account=seed`: the lint renders it). */
+export const IDENTITY_SEED_PARAM = 'handle';
+
+/** v1.1 step 3: the creator page a URL names (`?creator=<handle>`), or null. */
+export function creatorOf(search: string): string | null {
+  const value = new URLSearchParams(search).get(CREATOR_PARAM);
+  return isHandle(value) ? value : null;
+}
+
 /** Step 35: how long the note after Publish stays up. */
 export const PUBLISH_NOTE_MS = 6000;
 /** Step 25: how long focus waits for the home's first control after onboarding (the ranked feed's first page). */
@@ -188,7 +204,7 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // from a list) the bar lies translucent over the card's foot; it fades while a game plays and comes back
 // with the sticker. The "Back to ..." pill bars went; a screen inside a tab keeps one small way back to
 // the tab's root (`shell/SubBack.tsx`). Tab moves are logged as `nav {tab, from}`.
-export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad, ads: adsProp, accounts: accountsProp }: AppProps = {}) {
+export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad, ads: adsProp, accounts: accountsProp, follows: followsProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   // Step 24: the device's account (or guest), its status and the one line it has to say.
   const accounts = useAccount(accountsProp ?? appAccounts());
@@ -225,6 +241,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const settingsPushed = useRef(false);
   // Step 35: the note after Publish.
   const [publishNote, setPublishNote] = useState('');
+  // v1.1 step 3: the follows of the signed-in account (Follow on cards and creator pages).
+  const follows = followsProp ?? appFollows();
   const search = window.location.search;
   const query = new URLSearchParams(search);
   const eventsPage = EventsPage !== null && query.get(EVENTS_PARAM) === '1';
@@ -238,7 +256,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // The welcome: asked for, or a visitor who has not chosen to play yet, unless the URL asks for the
   // mood-and-session screen (step 20: `?taste=1` wins over that default; `?welcome=1` wins over it)
   // or names a tab or a screen in one (step 29's `?saved=1`, step 30's `?profile=1`, v1.1 step 2's tabs).
-  const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search) && (query.get(WELCOME_PARAM) === '1' || (!tasteWanted(search) && !namesTab(search))));
+  const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search) && (query.get(WELCOME_PARAM) === '1' || (!tasteWanted(search) && !namesTab(search) && creatorOf(search) === null)));
   // The mood-and-session screen (step 20): asked for by `?taste=1`, or reached by Play as guest.
   const [tasteOpen, setTasteOpen] = useState(() => !devRoute && !welcome && tasteWanted(search));
   // How the visitor arrived, read once from the URL the app opened on (step 29: `?s=share`).
@@ -255,6 +273,11 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   });
   // The Sign in screen (step 24; `?signin=1` opens it at load in dev and lint builds).
   const [signIn, setSignIn] = useState(() => SEED_ALLOWED && !devRoute && query.get(SIGN_IN_SEED_PARAM) === '1');
+  // v1.1 step 3: the creator page over the tab (`?creator=<handle>`), the creator a report sheet is for, and
+  // the handle and avatar sheet (right after a first sign-in, or from the profile; `?handle=seed` in dev and lint).
+  const [creator, setCreator] = useState<string | null>(() => (devRoute ? null : creatorOf(search)));
+  const [reportingCreator, setReportingCreator] = useState<string | null>(null);
+  const [identityOpen, setIdentityOpen] = useState(() => SEED_ALLOWED && !devRoute && query.get(IDENTITY_SEED_PARAM) === 'seed');
   // Step 24: the gentle prompt after a personal best or a saved game, once a session.
   // The game whose card shows it (null: none), and what its pills do.
   const [promptFor, setPromptFor] = useState<string | null>(null);
@@ -341,7 +364,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     // v1.1 step 2: a page opened on another tab than the home (a deep link, a new tab) gets the home put
     // under it, so the phone's back from there lands on the home, not out of the app. Once: a reload keeps
     // the entry's depth (and React's development re-run finds it set).
-    if (onTab && !sameRoute(route, { tab: home, sub: null }) && depthOf(window.history.state) === 0) {
+    if (onTab && (!sameRoute(route, { tab: home, sub: null }) || creator !== null) && depthOf(window.history.state) === 0) {
       const here = window.location.href;
       window.history.replaceState(stateAt(0), '', tabUrl({ tab: home, sub: null }, here, home));
       window.history.pushState(stateAt(1), '', here);
@@ -444,6 +467,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     const depth = depthOf(window.history.state);
     window.history.replaceState(stateAt(depth), '', url ?? tabUrl(next, window.location.href, home));
     if (next.sub !== 'settings') settingsPushed.current = false;
+    setCreator(null);
     setRoute(next);
   };
 
@@ -467,6 +491,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     if (next.sub !== 'settings') settingsPushed.current = false;
     setWelcome(back);
     setTasteOpen(taste);
+    setCreator(creatorOf(window.location.search));
     setRoute(next);
   };
   useEffect(() => {
@@ -596,6 +621,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     if (depth < root) {
       window.history.pushState(stateAt(root), '', tabUrl(target, window.location.href, home));
       settingsPushed.current = false;
+      setCreator(null);
       setRoute(target);
       return;
     }
@@ -649,6 +675,69 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     settle({ tab: 'profile', sub: null });
   };
 
+  // v1.1 step 3: a creator's page over the tab, one history entry deeper (the phone's back and its way
+  // back return to where it was opened: the feed keeps its card through `?g=`).
+  const openCreator = useCallback((handle: string) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set(CREATOR_PARAM, handle);
+    window.history.pushState(deeperState(window.history.state), '', url);
+    setCreator(handle);
+  }, []);
+  const leaveCreator = () => {
+    const root = route.tab === home ? 0 : 1;
+    if (depthOf(window.history.state) > root) {
+      window.history.back();
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete(CREATOR_PARAM);
+    window.history.replaceState(window.history.state, '', url);
+    setCreator(null);
+  };
+
+  // v1.1 step 3: Follow and the creator line's link, for every card and creator page (a guest's Follow asks to sign in).
+  const view = accounts.view();
+  const signedIn = view.kind === 'account';
+  const ownHandle = view.kind === 'account' ? view.handle : undefined;
+  const creatorActions = useMemo<CreatorActions>(
+    () => ({ follows, account: signedIn ? (ownHandle ? { handle: ownHandle } : {}) : null, open: openCreator, signIn: () => setSignIn(true) }),
+    [follows, signedIn, ownHandle, openCreator],
+  );
+
+  // v1.1 step 3: right after an account's first sign-in, the handle and avatar sheet (unless the server already has them).
+  useEffect(() => {
+    if (devRoute) return;
+    const account = accounts.view();
+    const note = accounts.note();
+    if (account.kind !== 'account' || account.handle || (note !== ACCOUNT_NOTES.linked && note !== ACCOUNT_NOTES.merged)) return;
+    const social = appSocial();
+    if (!social) {
+      setIdentityOpen(true);
+      return;
+    }
+    social
+      .myIdentity()
+      .then((known) => {
+        if (known) accounts.setCreatorIdentity(known.handle, known.avatar);
+        else setIdentityOpen(true);
+      })
+      .catch(() => setIdentityOpen(true));
+    // Once per page load (the sign-in's return is read before the first render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // v1.1 step 3: Report and hide on a creator's page: their page and games hidden on this device at once,
+  // the report queued (the server holds the page and games for review on the first report); back to where
+  // the page was opened, with the thanks.
+  const submitCreatorReport = (reason: ReportReason, note: string) => {
+    const handle = reportingCreator;
+    if (!handle) return;
+    reports.report(creatorReportTarget(handle), reason, note);
+    setReportingCreator(null);
+    setReportNote(reportedNote(creatorLabel(handle)));
+    leaveCreator();
+  };
+
   // Step 32: Report and hide. The game is hidden on this device at once (every list follows the
   // store) and the report queued with its note; the event carries the reason only. The sheet closes,
   // the thanks shows, focus moves to what took the card's place.
@@ -675,9 +764,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     navigate('/');
   };
 
-  const screen = welcome ? 'welcome' : tasteOpen ? 'taste' : screenOf(route);
-  // A sheet is over the app (Sign in, or step 32's report): the rest is inert and the game under it holds still.
-  const held = signIn || reporting !== null;
+  const screen = welcome ? 'welcome' : tasteOpen ? 'taste' : creator ? 'creator' : screenOf(route);
+  // A sheet is over the app (Sign in, step 32's report, v1.1 step 3's creator report and handle): the rest is inert and the game under it holds still.
+  const held = signIn || reporting !== null || reportingCreator !== null || identityOpen;
   // Step 24: who may be offered the prompt right now (read when a best or a save happens).
   promptEligible.current = () => accounts.view().kind === 'guest' && !underAgeOnDevice() && !onboarding && !devRoute && !held;
   // v1.1 step 2: the tab bar on every screen after onboarding (not on the tool routes).
@@ -708,6 +797,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   } else if (hostDemo) stage = <HostDemo search={search} />;
   else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} onTaste={answer ? openTaste : undefined} />;
   else if (tasteOpen) stage = <Taste initial={answer} onDone={finishTaste} onChange={warmTaste} events={events} />;
+  else if (creator) stage = <CreatorPage key={creator} handle={creator} games={catalog} actions={creatorActions} onBack={leaveCreator} onReport={setReportingCreator} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
   else if (route.tab === 'create') {
     stage = (
       <Suspense fallback={<p className="feed__note">Opening the editor</p>}>
@@ -716,7 +806,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     );
   } else if (route.sub === 'settings') stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} offline={offline} />;
   else if (route.sub === 'saved') stage = <Saved games={catalog} strip={profileStrip} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
-  else if (route.tab === 'profile') stage = <Profile games={catalog} strip={profileStrip} onSignIn={() => setSignIn(true)} onSettings={openSettings} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
+  else if (route.tab === 'profile') stage = <Profile games={catalog} strip={profileStrip} onSignIn={() => setSignIn(true)} onSettings={openSettings} onIdentity={() => setIdentityOpen(true)} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
   else if (route.tab === 'activity') stage = <Activity games={catalog} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} />;
   else if (route.tab === 'discover') stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
   else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} seed={feedSeed} />;
@@ -750,7 +840,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
             <ImmersiveContext.Provider value={devRoute ? null : reportImmersive}>
               <AdsContext.Provider value={ads}>
                 <ReportContext.Provider value={devRoute ? null : openReport}>
-                  <SignInPromptContext.Provider value={promptOffer}>{stage}</SignInPromptContext.Provider>
+                  <SignInPromptContext.Provider value={promptOffer}>
+                    <CreatorContext.Provider value={devRoute ? null : creatorActions}>{stage}</CreatorContext.Provider>
+                  </SignInPromptContext.Provider>
                 </ReportContext.Provider>
               </AdsContext.Provider>
             </ImmersiveContext.Provider>
@@ -777,6 +869,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       {devRoute ? null : <OfflineToast ready={offline} playing={playing.size > 0} />}
       {signIn ? <SignInSheet onClose={() => setSignIn(false)} accounts={accounts} /> : null}
       {reporting ? <ReportSheet title={reporting.title} onReport={submitReport} onCancel={() => setReporting(null)} /> : null}
+      {reportingCreator ? <ReportSheet target="creator" title={creatorLabel(reportingCreator)} onReport={submitCreatorReport} onCancel={() => setReportingCreator(null)} /> : null}
+      {identityOpen ? <CreatorIdentitySheet accounts={accounts} social={appSocial()} onClose={() => setIdentityOpen(false)} /> : null}
     </div>
   );
 }

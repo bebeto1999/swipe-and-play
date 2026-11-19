@@ -7,7 +7,7 @@ import { memoryKeyValue } from '../test/supabase';
 import { statsRow } from '../test/stats';
 import { Create } from './Create';
 import { createCreationsStore, type Creation, type CreationsStore, type GameJson } from './creations';
-import { ADVICE, EMPTY_COPY, NOT_ENOUGH, STATS_REACH_NOTE, STATUS_LINES, createRpcStatsSource, type StatsSource } from './gameStats';
+import { ADVICE, EMPTY_COPY, NOT_ENOUGH, STATS_COUNTED_NOTE, STATUS_LINES, createRpcStatsSource, type StatsSource } from './gameStats';
 import { STATS_FAILED, STATS_TITLE, Stats } from './Stats';
 
 // The stats screen in jsdom: the server is a fake stats source answering as my_game_stats would.
@@ -50,7 +50,9 @@ describe('a game’s stats', () => {
     expect(root.getAttribute('data-view')).toBe('numbers');
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(STATS_TITLE);
     expect(screen.getByTestId('stats-game').textContent).toBe(`Dune Dash. ${STATUS_LINES.published}`);
-    expect(screen.getByTestId('stats-reach').textContent).toBe(STATS_REACH_NOTE);
+    expect(screen.getByTestId('stats-counted').textContent).toBe(STATS_COUNTED_NOTE);
+    // v1.1 step 3: other players' feeds deal published creator games now: the reach note went.
+    expect(screen.queryByTestId('stats-reach')).toBeNull();
     const counts = () => screen.getAllByTestId('funnel-count').map((c) => c.textContent);
     const shares = () => screen.getAllByTestId('funnel-share').map((c) => c.textContent);
     expect(counts()).toEqual(['200', '100', '48', '9']);

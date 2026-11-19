@@ -3,7 +3,8 @@ import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { SubBack } from '../shell/SubBack';
-import { appReports, type ReportsStore } from '../moderation/reports';
+import { appReports, reportedCreator, type ReportsStore } from '../moderation/reports';
+import { creatorLabel } from '../social/CreatorLine';
 import { useReports } from '../moderation/useReports';
 import { OFFLINE_READY_LINE, OFFLINE_TITLE, OFFLINE_WAITING_LINE, offlineStatusLine, useOfflineReady } from '../shell/offline';
 import { systemReducesMotion } from './motion';
@@ -146,12 +147,15 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
   };
 
   const byId = new Map((games ?? []).map((game) => [game.id, game]));
-  const hidden = reports.hidden().flatMap(({ game }) => {
+  // v1.1 step 3: a creator reported here is listed too ("@handle"), unhidden the same way.
+  const hidden = reports.hidden().flatMap(({ game }): Array<Pick<CatalogEntry, 'id' | 'title'>> => {
+    const handle = reportedCreator(game);
+    if (handle) return [{ id: game, title: creatorLabel(handle) }];
     const entry = byId.get(game);
     return entry ? [entry] : [];
   });
 
-  const unhide = (entry: CatalogEntry) => {
+  const unhide = (entry: Pick<CatalogEntry, 'id' | 'title'>) => {
     if (!reports.unhide(entry.id)) return;
     setNote(unhiddenNote(entry.title));
     // The row is gone: the screen's head takes the focus.

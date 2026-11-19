@@ -184,10 +184,11 @@ function defaultRandom(): number {
   return Math.random();
 }
 
-/** The name a new game carries: the account's first name, or "a guest" (never typed, never the email). */
+/** The name a new game carries: the account's handle (v1.1 step 3), else its first name, or "a guest" (never typed, never the email). */
 export function creatorName(): string {
   const identity = currentIdentity();
-  return identity.kind === 'account' && identity.name ? identity.name : GUEST_CREATOR;
+  if (identity.kind !== 'account') return GUEST_CREATOR;
+  return identity.handle ?? identity.name ?? GUEST_CREATOR;
 }
 
 const newestEdited = (a: Creation, b: Creation) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : 1);
@@ -391,13 +392,17 @@ export function creationEntry(creation: Creation): CatalogEntry | null {
   if (!game) return null;
   const text = (value: unknown, fallback: string) => (typeof value === 'string' && value ? value : fallback);
   const tags = Array.isArray(game.tags) ? game.tags.filter((tag): tag is string => typeof tag === 'string') : [];
+  // v1.1 step 3: the account's handle and avatar on its own games (the creator line links to its page).
+  const identity = currentIdentity();
+  const mine = identity.kind === 'account' && identity.handle ? { creatorHandle: identity.handle, ...(identity.avatar ? { creatorAvatar: identity.avatar } : {}) } : {};
   return {
     id: creation.id,
     source: 'engine',
     template: creation.template,
     ...(creation.category ? { category: creation.category } : {}),
     title: text(game.title, 'Untitled game'),
-    creator: text(game.creator, GUEST_CREATOR),
+    creator: identity.kind === 'account' && identity.handle ? identity.handle : text(game.creator, GUEST_CREATOR),
+    ...mine,
     tags,
     length: game.length === 'medium' ? 'medium' : 'short',
     url: '',

@@ -27,6 +27,16 @@ export const REPORT_ID_LENGTH = 12;
 
 export const reportsKey = (owner: string): string => `${REPORTS_KEY_PREFIX}${owner}`;
 
+/**
+ * v1.1 step 3: a report on a CREATOR (their page's Report) rides the same store under the target
+ * `@<handle>` (no game id starts with "@"): it hides the creator's page and every game of theirs on this
+ * device (`withoutHidden`), Settings lists it with Unhide, and the sync stores it in `reports.creator`.
+ */
+export const CREATOR_REPORT_PREFIX = '@';
+export const creatorReportTarget = (handle: string): string => `${CREATOR_REPORT_PREFIX}${handle}`;
+/** The handle a report target names, or null for a game. */
+export const reportedCreator = (target: string): string | null => (target.startsWith(CREATOR_REPORT_PREFIX) && /^@[a-z0-9_]{3,20}$/.test(target) ? target.slice(1) : null);
+
 /** A report waiting for the review queue: its id, the game, the reason and the player's optional note. */
 export interface QueuedReport {
   id: string;

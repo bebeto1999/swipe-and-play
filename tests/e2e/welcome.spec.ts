@@ -139,11 +139,11 @@ test('?welcome=1 shows it again to a returning visitor; the wordmark (on the pro
   await playAsGuest(page).click();
   await expect(activeTitle(page)).toHaveText(game(0).title);
   await expect.poll(() => new URL(page.url()).searchParams.get('welcome')).toBeNull();
-  await expect(page.getByRole('link', { name: 'Swipe And Play' }), 'no wordmark over the feed').toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Swipe And Play' }), 'no wordmark over the feed').toHaveCount(0);
 
   await entry(page, 'Profile').click();
   await expect(page.getByTestId('profile')).toBeVisible();
-  await page.getByRole('link', { name: 'Swipe And Play' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Swipe And Play' }).click();
   await expect(welcome(page)).toBeVisible();
   await expect(page.locator('iframe')).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get('welcome')).toBe('1');

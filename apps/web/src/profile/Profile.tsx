@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { Challenge } from '@sap/shared';
 import { loadCatalogIndex, previewUrl, type CatalogEntry } from '../catalog/catalog';
 import { mediaCrossOrigin } from '../media/media';
@@ -24,6 +24,8 @@ import { useShareNote } from '../social/useShareNote';
 import type { Accounts } from '../identity/account';
 import { appAccounts } from '../identity/appAccounts';
 import { useAccount } from '../identity/useAccount';
+import { Avatar } from '../identity/Avatar';
+import { CreatorContext, creatorHref } from '../social/CreatorLine';
 import { appHistory, type HistoryStore, type PlayRecord } from './history';
 import { useHistory } from './useHistory';
 
@@ -83,6 +85,11 @@ export const CLEARED = 'Your history is cleared from this device.';
 /** Step 24: the header's line for an account: its first name or nothing (never the email). */
 export const accountLine = (name?: string): string => (name ? `Signed in as ${name}. Your games are saved to your account.` : 'Signed in. Your games are saved to your account.');
 export const SIGN_OUT = 'Sign out';
+/** v1.1 step 3: the signed-in profile's creator identity row. */
+export const PICK_HANDLE = 'Pick a handle';
+export const EDIT_HANDLE = 'Edit';
+export const NO_HANDLE_LINE = 'No handle yet: pick one to show your games as yours.';
+export const CREATOR_PAGE_LINK = 'Your creator page';
 export const SIGNING_OUT = 'Signing out';
 /** Step 24: Clear my history for an account reaches every device of it. */
 export const CLEAR_CONFIRM_ACCOUNT_LINE = 'Your played games, best scores, challenges, likes and saves go from your account, on every device. This can’t be undone.';
@@ -180,6 +187,8 @@ export interface ProfileProps {
   onSettings?: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** Step 35: the Create pill (the game editor), beside Settings; absent without it. */
   onCreate?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /** v1.1 step 3: opens the handle and avatar sheet (the app's); a signed-in profile shows its row only with it. */
+  onIdentity?: () => void;
   /** Step 32: the games reported on this device are left out; the app's store by default. */
   reports?: ReportsStore;
   /** The catalog as published (tests, or what the app loaded); loaded from `/catalog/index.json` without it. */
@@ -238,11 +247,12 @@ export interface ProfileViewProps extends Omit<ProfileProps, 'games'> {
 }
 
 /** The profile over a loaded catalog, and the player over it when a game is open. */
-export function ProfileView({ games: published, backLabel, onBack, strip, onSignIn, onSettings, onCreate, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now, accounts: accountsProp }: ProfileViewProps) {
+export function ProfileView({ games: published, backLabel, onBack, strip, onSignIn, onSettings, onCreate, onIdentity, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now, accounts: accountsProp }: ProfileViewProps) {
   // Step 24: signed in, the header greets the account by its first name (or not at all) and offers Sign out.
   const accounts = useAccount(accountsProp ?? appAccounts());
   const account = accounts.view();
   const signedIn = account.kind === 'account' ? account : null;
+  const creatorActions = useContext(CreatorContext);
   const accountBusy = accounts.status() === 'signing-out' || accounts.status() === 'deleting';
   // Step 32: a game reported on this device is left out of every list (and an open one closes).
   const games = useVisibleGames(published, reports ?? appReports());
@@ -381,6 +391,31 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
                   </a>
                 ) : null}
               </div>
+              {signedIn && onIdentity ? (
+                // v1.1 step 3: the account's creator identity (a handle and a library avatar), editable here.
+                <div className="profile__identity" data-testid="profile-identity">
+                  <Avatar id={signedIn.avatar} size="md" />
+                  <p className="profile__handle">{signedIn.handle ? `@${signedIn.handle}` : NO_HANDLE_LINE}</p>
+                  <button type="button" className="btn btn--ghost profile__identity-edit" data-testid="identity-open" aria-haspopup="dialog" onClick={onIdentity}>
+                    {signedIn.handle ? EDIT_HANDLE : PICK_HANDLE}
+                    {signedIn.handle ? <span className="visually-hidden"> your handle and avatar</span> : null}
+                  </button>
+                  {signedIn.handle && creatorActions ? (
+                    <a
+                      className="profile__creator-link"
+                      href={creatorHref(signedIn.handle)}
+                      data-testid="own-creator-page"
+                      onClick={(event) => {
+                        if (!isPlainClick(event) || !signedIn.handle) return;
+                        event.preventDefault();
+                        creatorActions.open(signedIn.handle);
+                      }}
+                    >
+                      {CREATOR_PAGE_LINK}
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
 
             {empty ? (

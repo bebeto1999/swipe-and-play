@@ -113,7 +113,7 @@ test('an adult account puts its own picture in the runner slot: the preview, a t
   await expect(page.getByTestId('publish-note')).toContainText('Selfie Sprint is in your feed on this device. Its picture wasn’t checked, so it stays here.');
   const active = page.locator('[data-testid="game-card"][data-active="true"]');
   await expect(active.getByRole('heading', { level: 2 })).toHaveText('Selfie Sprint');
-  await expect(active.getByText('by Robin')).toBeVisible();
+  await expect(active.getByTestId('creator-line').getByText('Robin')).toBeVisible(); // v1.1 step 3: the creator line (no handle picked yet: the first name, no link)
   await expect(active.locator('[data-testid="game-host"]')).toHaveAttribute('data-state', 'playing', { timeout: 15_000 });
   await expect.poll(() => runnerIn(inlineFrames(page)[0] as Frame), { timeout: 15_000 }).toMatch(/^data:image\//);
 

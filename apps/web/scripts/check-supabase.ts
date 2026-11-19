@@ -52,12 +52,19 @@
 // did not create (the catalog's first) returns no rows from the server, my_games_stats lists its own game
 // only, a request without a session is refused and the exit histogram is unreadable; then the game is
 // withdrawn as before (nothing left).
+//
+// v1.1 step 2/3: a `nav` event is stored (its migration applied). v1.1 step 3, creators (`checkCreators`):
+// the public creator fields only, the house account's page and games (the seed applied), a guest cannot
+// pick a handle while the picker's check says the house handle is not free, a follow inserted, read back
+// and deleted, real counts only from 20 plays, published creator games with definitions, score_rank, and
+// games.submitted_by unreadable.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { EVENT_ID_LENGTH, EVENT_VERSION, SESSION_ID_LENGTH, validateEvent, type SapEvent } from '@sap/shared';
+import { COUNTS_MIN, EVENT_ID_LENGTH, EVENT_VERSION, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, SESSION_ID_LENGTH, validateEvent, type SapEvent } from '@sap/shared';
+import { parseCreatorGames, parseCreatorPage, parseScoreRank } from '../src/social/creators';
 import { randomToken } from '../src/events/track';
 import { FEED_PAGE_SIZE, supabaseFeedNext, type FeedNext, type RankedCard } from '../src/feed/ranked';
 import { writeAgeBand } from '../src/identity/account';
@@ -180,6 +187,24 @@ async function main(): Promise<void> {
     fail('read without a filter', error instanceof Error ? error.message : String(error));
   }
 
+  // v1.1 step 2's app-level `nav {tab, from}` (20261119030000_nav_event.sql): stored through the same
+  // sink, not refused by the events table's name check (before the migration the sink dropped it, 23514).
+  let navStored = false;
+  try {
+    const nav = validateEvent({ v: EVENT_VERSION, id: randomToken(EVENT_ID_LENGTH), at: Date.now(), who: guest, session: event.session, name: 'nav', data: { tab: 'discover', from: 'feed' } });
+    if (!nav.ok) throw new Error(nav.issues.join('; '));
+    const dropped: string[] = [];
+    const navSink = createSupabaseSink({ client: async () => client, ready: () => session.ready(), onDrop: (row, error) => dropped.push(`${row.name} ${error.code ?? ''}`) });
+    await navSink.send([nav.event]);
+    const { count, error } = await client.from('events').select('id', { count: 'exact', head: true }).eq('id', nav.event.id).eq('name', 'nav');
+    if (error) throw new Error(error.message);
+    if (count !== 1) throw new Error(`the nav event was not stored (${dropped.join(', ') || 'no row'}): is 20261119030000_nav_event.sql applied?`);
+    navStored = true;
+    pass('a nav event (the tab bar) is accepted by the events table and stored');
+  } catch (error) {
+    fail('store a nav event', error instanceof Error ? error.message : String(error));
+  }
+
   try {
     const { error } = await client.from('games').insert({ id: 'check-game', source: 'submitted', template: 'html5', title: 'x', creator: 'x', category: 'timing', length: 'short', build_url: '/builds/x/' });
     if (!error) throw new Error('the insert was allowed');
@@ -196,6 +221,8 @@ async function main(): Promise<void> {
     fail('read aggregates', error instanceof Error ? error.message : String(error));
   }
 
+  await checkCreators(client, config);
+
   await checkScoring(client, config);
 
   await checkMetrics(client, config);
@@ -204,11 +231,102 @@ async function main(): Promise<void> {
 
   await checkSubmit(client, config, () => session.ready());
 
-  await checkAccounts(client, config, userId, event.id);
+  await checkAccounts(client, config, userId, event.id, navStored ? 2 : 1);
 
   const { error } = await client.auth.signOut();
   if (error) fail('sign out', error.message);
   else pass('signed out');
+}
+
+/**
+ * v1.1 step 3, creators are people (`20261119040000_creators.sql`), as far as an anonymous session goes:
+ * the public creator fields only (a request without a session reads `public.creators`: handle, name, avatar,
+ * house; the house account there), the house account's page (its games, the catalog's), a guest cannot pick
+ * a handle while the picker's check says the house handle is not free (uniqueness itself is SQL-tested:
+ * `supabase/tests/creators.sql`), a follow inserted, read back and deleted (the session's own row only; one
+ * for another player refused), real counts only from 20 plays, published creator games with definitions,
+ * how many beat a score (null below 20 players), and games.submitted_by unreadable.
+ */
+async function checkCreators(client: SupabaseClient, config: NonNullable<ReturnType<typeof supabaseConfig>>): Promise<void> {
+  const stranger = createSupabaseClient(config, createClient, { storage: memoryStorage() });
+  try {
+    const { data, error } = await stranger.from('creators').select('*');
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as Record<string, unknown>[];
+    const house = rows.find((row) => row.handle === HOUSE_HANDLE);
+    const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))].sort();
+    if (!house || house.name !== HOUSE_NAME || house.avatar !== HOUSE_AVATAR || house.house !== true) throw new Error(`the house account reads ${JSON.stringify(house)}`);
+    if (columns.join(',') !== 'avatar,handle,house,name') throw new Error(`the view has the columns ${columns.join(', ')}`);
+    pass(`a request without a session reads public.creators: only handle, name, avatar and house (${rows.length} creator${rows.length === 1 ? '' : 's'}, the house account among them)`);
+  } catch (error) {
+    fail('the public creator fields', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const { data, error } = await stranger.rpc('creator_page', { p_handle: HOUSE_HANDLE });
+    if (error) throw new Error(error.message);
+    const page = parseCreatorPage(data);
+    if (!page?.house || page.games.length < 1) throw new Error(`the page reads ${JSON.stringify(data)?.slice(0, 200)}`);
+    const counts = [page.plays, page.followers].filter((n) => n !== null);
+    if (counts.some((n) => (n ?? 0) < COUNTS_MIN)) throw new Error('a count under the threshold was sent');
+    const { count, error: published } = await stranger.from('games').select('id', { count: 'exact', head: true }).eq('creator_handle', HOUSE_HANDLE);
+    if (published) throw new Error(published.message);
+    if (count !== page.games.length) throw new Error(`${count} published games credit the house account, the page lists ${page.games.length}: is supabase/seed/games.sql applied?`);
+    pass(`the house account's page: ${page.games.length} games (every published catalog game credits it), plays ${page.plays ?? 'not shown (under 20)'}, followers ${page.followers ?? 'not shown (under 20)'}`);
+  } catch (error) {
+    fail('the house account’s page', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const pick = await client.rpc('set_creator_identity', { p_handle: `sapcheck_${randomToken(6).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`, p_avatar: 'star-pink' });
+    if (!pick.error || pick.error.code !== '42501') throw new Error(`a guest picked a handle (${pick.error?.code ?? 'allowed'})`);
+    const reserved = await client.rpc('check_handle', { p_handle: HOUSE_HANDLE });
+    const free = await client.rpc('check_handle', { p_handle: `free_${randomToken(8).toLowerCase().replace(/[^a-z0-9]/g, 'x')}` });
+    if (reserved.error || free.error) throw new Error((reserved.error ?? free.error)?.message);
+    if (reserved.data !== 'reserved' || free.data !== null) throw new Error(`check_handle says ${String(reserved.data)} and ${String(free.data)}`);
+    pass(`a guest cannot pick a handle (${pick.error.code}); the picker's check: the house handle is not free (${String(reserved.data)}), an unused one is`);
+  } catch (error) {
+    fail('handles', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const inserted = await client.from('follows').upsert({ creator: HOUSE_HANDLE }, { onConflict: 'user_id,creator', ignoreDuplicates: true });
+    if (inserted.error) throw new Error(inserted.error.message);
+    const mine = await client.from('follows').select('creator, user_id');
+    if (mine.error) throw new Error(mine.error.message);
+    const rows = (mine.data ?? []) as { creator: string }[];
+    if (rows.length !== 1 || rows[0]?.creator !== HOUSE_HANDLE) throw new Error(`the follows read back: ${JSON.stringify(rows)}`);
+    const other = await client.from('follows').insert({ user_id: '00000000-0000-4000-8000-000000000000', creator: HOUSE_HANDLE });
+    if (!other.error) throw new Error('a follow for another player was stored');
+    const removed = await client.from('follows').delete().eq('creator', HOUSE_HANDLE).select('creator');
+    if (removed.error) throw new Error(removed.error.message);
+    const left = await client.from('follows').select('creator', { count: 'exact', head: true });
+    if ((removed.data ?? []).length !== 1 || left.count !== 0) throw new Error(`deleted ${(removed.data ?? []).length}, ${String(left.count)} left`);
+    pass(`a follow of the house account inserted, read back (own row only) and deleted; one for another player refused (${other.error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('follow insert and delete', error instanceof Error ? error.message : String(error));
+  }
+
+  try {
+    const catalog = (await stranger.from('games').select('id').eq('creator_handle', HOUSE_HANDLE)).data as { id: string }[] | null;
+    const ids = (catalog ?? []).map((row) => row.id);
+    const counts = await stranger.rpc('game_counts', { p_games: ids });
+    if (counts.error) throw new Error(counts.error.message);
+    const rows = (counts.data ?? []) as { game: string; plays: number }[];
+    if (rows.some((row) => row.plays < COUNTS_MIN)) throw new Error('a game under 20 plays has counts');
+    const games = await stranger.rpc('creator_games', {});
+    if (games.error) throw new Error(games.error.message);
+    const published = parseCreatorGames(games.data);
+    if (published.length !== ((games.data as unknown[]) ?? []).length) throw new Error('a published creator game came without its definition');
+    const rank = await client.rpc('score_rank', { p_game: ids[0] ?? 'neon-metronome', p_score: 0 });
+    if (rank.error) throw new Error(rank.error.message);
+    if (rank.data !== null && parseScoreRank(rank.data) === null) throw new Error(`score_rank answered ${JSON.stringify(rank.data)}`);
+    const hidden = await stranger.from('games').select('submitted_by').limit(1);
+    if (!hidden.error) throw new Error('games.submitted_by is readable');
+    pass(`real counts only from ${COUNTS_MIN} plays (${rows.length} of ${ids.length} catalog games have them); ${published.length} published creator game${published.length === 1 ? '' : 's'} with definitions; score_rank ${rank.data === null ? 'says nothing under 20 players' : 'answers'}; games.submitted_by unreadable (${hidden.error.code ?? 'refused'})`);
+  } catch (error) {
+    fail('real counts and creator games', error instanceof Error ? error.message : String(error));
+  }
 }
 
 /** The formula step 26's scoring job writes on every row of `game_scores` (`plays-v1` before it). */
@@ -599,7 +717,7 @@ async function checkStats(client: SupabaseClient, config: NonNullable<ReturnType
  * history or challenges (those are an account's); a request without a session cannot delete anything;
  * then delete_my_data() on the check user removes its event and marks its profile deleted.
  */
-async function checkAccounts(client: SupabaseClient, config: NonNullable<ReturnType<typeof supabaseConfig>>, userId: string, eventId: string): Promise<void> {
+async function checkAccounts(client: SupabaseClient, config: NonNullable<ReturnType<typeof supabaseConfig>>, userId: string, eventId: string, events = 1): Promise<void> {
   const profile = async () => {
     const { data, error } = await client.from('profiles').select('kind, age_band, deleted_at, former_guest_id').eq('id', userId).maybeSingle();
     if (error) throw new Error(error.message);
@@ -650,7 +768,7 @@ async function checkAccounts(client: SupabaseClient, config: NonNullable<ReturnT
     const left = await client.from('events').select('id', { count: 'exact', head: true }).eq('id', eventId);
     if (left.error) throw new Error(left.error.message);
     const row = await profile();
-    if (counts?.events !== 1 || left.count !== 0) throw new Error(`deleted ${JSON.stringify(counts)}, ${String(left.count)} events left`);
+    if (counts?.events !== events || left.count !== 0) throw new Error(`deleted ${JSON.stringify(counts)}, ${String(left.count)} events left`);
     // Step 27: the player-days go too (0 unless the hourly rollup ran during the check).
     if (typeof counts.days !== 'number') throw new Error(`delete_my_data does not report the player-days (${JSON.stringify(counts)}): is the step 27 migration applied?`);
     // Step 35: and the creator games (0: the check withdrew its own).

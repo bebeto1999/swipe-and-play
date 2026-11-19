@@ -6,6 +6,10 @@ import type { HistoryStore } from '../profile/history';
 import type { CreationsStore } from '../create/creations';
 import type { ChallengesStore } from '../social/challenges';
 import type { ReactionsStore } from '../social/reactions';
+import type { SocialSource } from '../social/creators';
+import type { FollowsStore, FollowsSync } from '../social/follows';
+import { createSupabaseFollowsSync } from './followsSync';
+import { createSupabaseSocial } from './socialSource';
 import { createSupabaseChallengesSync, type SupabaseChallengesSync } from './challengesSync';
 import { appSupabase } from './client';
 import { createSupabaseGamesSync, type SupabaseGamesSync } from './gamesSync';
@@ -41,6 +45,10 @@ export interface Cloud {
   challenges: SupabaseChallengesSync;
   /** Step 35: creator games sent for review (`submit_game`), any signed-in user. */
   games: SupabaseGamesSync;
+  /** v1.1 step 3: an account's follows. */
+  follows: Required<FollowsSync>;
+  /** v1.1 step 3: creator pages, real counts, published creator games, handles. */
+  social: SocialSource;
 }
 
 export interface CloudOptions {
@@ -77,6 +85,8 @@ export function createCloud(options: CloudOptions): Cloud {
     history: createSupabaseHistorySync({ client: options.client, ready, account }),
     challenges: createSupabaseChallengesSync({ client: options.client, ready, account }),
     games: createSupabaseGamesSync({ client: options.client, ready }),
+    follows: createSupabaseFollowsSync({ client: options.client, ready, account }),
+    social: createSupabaseSocial({ client: options.client, ready }),
   };
 }
 
@@ -101,6 +111,8 @@ export interface CloudStores {
   challenges?: ChallengesStore;
   /** Step 35: the creator games still waiting to be sent for review (a guest's too). */
   creations?: Pick<CreationsStore, 'flush'>;
+  /** v1.1 step 3: an account's follows (pulled and merged, then the device's pushed). */
+  follows?: Pick<FollowsStore, 'merge' | 'flush'>;
 }
 
 export interface AccountSyncResult {
@@ -146,6 +158,12 @@ export async function syncAccount(cloud: Cloud, stores: CloudStores, account: st
         })
       : Promise.resolve(undefined),
     stores.creations ? stores.creations.flush() : Promise.resolve(undefined),
+    account && stores.follows
+      ? cloud.follows.pull(account).then(async (handles) => {
+          stores.follows?.merge(handles);
+          await stores.follows?.flush();
+        })
+      : Promise.resolve(undefined),
   ]);
   const [reactions, reports, history, challenges, games] = steps;
   if (reactions?.status === 'fulfilled' && reactions.value) result.reactions = reactions.value;

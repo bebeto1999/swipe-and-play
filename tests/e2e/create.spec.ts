@@ -99,7 +99,7 @@ test('make a runner game: two pictures, a slider and a level changed with the pr
   const player = page.getByTestId('test-player');
   const card = player.getByTestId('game-card');
   await expect(card.getByRole('heading', { level: 2 })).toHaveText('Ice Dash');
-  await expect(card.getByText('by a guest')).toBeVisible();
+  await expect(card.getByTestId('creator-line').getByText('a guest')).toBeVisible();
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: 15_000 });
   const playBox = await card.locator('.card__play').boundingBox();
   if (!playBox) throw new Error('no Play pill');
@@ -120,7 +120,7 @@ test('make a runner game: two pictures, a slider and a level changed with the pr
   await expect(first).toHaveAttribute('data-game', draftId ?? '');
   const active = page.locator('[data-testid="game-card"][data-active="true"]');
   await expect(active.getByRole('heading', { level: 2 })).toHaveText('Ice Dash');
-  await expect(active.getByText('by a guest')).toBeVisible();
+  await expect(active.getByTestId('creator-line').getByText('a guest')).toBeVisible();
   await expect(active.locator('[data-testid="game-host"]')).toHaveAttribute('data-inline', 'true');
   await expect(active.locator('[data-testid="game-host"]')).toHaveAttribute('data-state', 'playing', { timeout: 15_000 });
 

@@ -40,6 +40,9 @@ export interface AccountIdentity {
    * the device has read it (a sign-in writes it, the editor reads it again).
    */
   band?: 'teen' | 'adult';
+  /** v1.1 step 3: the account's creator handle and library avatar, as its profile on the server says (absent until picked). */
+  handle?: string;
+  avatar?: string;
   kind: 'account';
 }
 
@@ -49,9 +52,14 @@ export interface AccountDetails {
   name?: string;
   /** Step 36: the age band the server keeps for the account. */
   band?: 'teen' | 'adult';
+  /** v1.1 step 3: the handle and avatar the server keeps (undefined: keep the known ones; null: none). */
+  handle?: string | null;
+  avatar?: string | null;
 }
 
 const isBand = (value: unknown): value is 'teen' | 'adult' => value === 'teen' || value === 'adult';
+const isHandleText = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9_]{3,20}$/.test(value);
+const isAvatarText = (value: unknown): value is string => typeof value === 'string' && /^[a-z]+(-[a-z]+)?$/.test(value) && value.length <= 24;
 
 export type Identity = GuestIdentity | AccountIdentity;
 
@@ -147,7 +155,17 @@ export function cleanName(value: unknown): string | undefined {
 const parseAccount = (v: Record<string, unknown>): AccountIdentity | null => {
   if (!(isText(v.id) && isText(v.createdAt, 40) && isText(v.upgradedAt, 40) && isText(v.formerGuestId))) return null;
   const name = cleanName(v.name);
-  return { id: v.id, createdAt: v.createdAt, upgradedAt: v.upgradedAt, formerGuestId: v.formerGuestId, ...(name ? { name } : {}), ...(isBand(v.band) ? { band: v.band } : {}), kind: 'account' };
+  return {
+    id: v.id,
+    createdAt: v.createdAt,
+    upgradedAt: v.upgradedAt,
+    formerGuestId: v.formerGuestId,
+    ...(name ? { name } : {}),
+    ...(isBand(v.band) ? { band: v.band } : {}),
+    ...(isHandleText(v.handle) ? { handle: v.handle } : {}),
+    ...(isAvatarText(v.avatar) ? { avatar: v.avatar } : {}),
+    kind: 'account',
+  };
 };
 
 export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
@@ -201,7 +219,10 @@ export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
       const name = cleanName(details.name) ?? same?.name;
       // Step 36: the band the server keeps; an upgrade that does not say keeps the one known.
       const band = isBand(details.band) ? details.band : same?.band;
-      if (same && same.name === name && same.band === band) return same;
+      // v1.1 step 3: the handle and avatar likewise (null clears them).
+      const handle = details.handle === null ? undefined : isHandleText(details.handle) ? details.handle : same?.handle;
+      const avatar = details.avatar === null ? undefined : isAvatarText(details.avatar) ? details.avatar : same?.avatar;
+      if (same && same.name === name && same.band === band && same.handle === handle && same.avatar === avatar) return same;
       const next: AccountIdentity = {
         id: accountId,
         createdAt: from.createdAt,
@@ -209,10 +230,21 @@ export function createGuestStore(options: GuestStoreOptions = {}): GuestStore {
         formerGuestId: existing.kind === 'account' ? existing.formerGuestId : from.id,
         ...(name ? { name } : {}),
         ...(band ? { band } : {}),
+        ...(handle ? { handle } : {}),
+        ...(avatar ? { avatar } : {}),
         kind: 'account',
       };
       account = next;
-      write(storage, ACCOUNT_KEY, { id: next.id, createdAt: next.createdAt, upgradedAt: next.upgradedAt, formerGuestId: next.formerGuestId, ...(name ? { name } : {}), ...(band ? { band } : {}) });
+      write(storage, ACCOUNT_KEY, {
+        id: next.id,
+        createdAt: next.createdAt,
+        upgradedAt: next.upgradedAt,
+        formerGuestId: next.formerGuestId,
+        ...(name ? { name } : {}),
+        ...(band ? { band } : {}),
+        ...(handle ? { handle } : {}),
+        ...(avatar ? { avatar } : {}),
+      });
       return next;
     },
     persisted() {

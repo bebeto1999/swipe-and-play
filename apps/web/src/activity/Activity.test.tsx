@@ -9,6 +9,8 @@ import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
 import { testTracker } from '../test/events';
 import { ACTIVITY_EMPTY, ACTIVITY_GAME_STATE, ACTIVITY_TITLE, Activity, LIKES_LINES, SENT_NOTE, activityAt, activityItems, activityLine, likesLine } from './Activity';
+import { createCountsCache } from '../social/counts';
+import type { SocialSource } from '../social/creators';
 
 // v1.1 step 2: the Activity tab: what this device knows today (step 31's challenges), newest first, and
 // an honest line for likes on the player's games (other players' apps do not deal creator games yet).
@@ -82,10 +84,31 @@ describe('Activity (v1.1 step 2): the lines and the order', () => {
     ]);
   });
 
-  it('the likes line: nothing published yet, or published and waiting for other players’ apps (never a made-up count)', () => {
+  it('the likes line: nothing published yet, waiting for 20 plays, or the server’s real count (never a made-up number)', () => {
     expect(likesLine(0)).toBe(LIKES_LINES.none);
     expect(likesLine(2)).toBe(LIKES_LINES.waiting);
-    expect(LIKES_LINES.waiting).not.toMatch(/\d/);
+    expect(likesLine(2, 0)).toBe('No likes on your games yet.');
+    expect(likesLine(2, 1)).toBe('Your games have 1 like.');
+    expect(likesLine(2, 12_400)).toBe('Your games have 12.4K likes.');
+  });
+
+  it('counts the likes of the published games that have real counts (v1.1 step 3)', async () => {
+    const asked: string[][] = [];
+    const counts = createCountsCache({
+      source: {
+        counts: async (ids: readonly string[]) => {
+          asked.push([...ids]);
+          return new Map([['c-published', { plays: 25, likes: 7, saves: 2 }]]);
+        },
+      } as unknown as SocialSource,
+    });
+    const store = creations();
+    const draft = { ...starterGame(runner, { id: 'c-published', creator: GUEST_CREATOR, title: 'Mine' }) } as unknown as GameJson;
+    store.create(draft, 'runner');
+    await store.publish('c-published', draft);
+    render(<Activity games={CATALOG} creations={store} counts={counts} challenges={createChallengesStore({ storage: null, owner: () => 'guest-under-test' })} reports={createReportsStore({ storage: null, owner: () => 'guest-under-test' })} gamesOrigin={GAMES} now={() => NOW} />);
+    expect(await screen.findByText('Your games have 7 likes.')).toBeTruthy();
+    expect(asked).toEqual([['c-published']]);
   });
 });
 
