@@ -1,0 +1,19 @@
+{
+  "name": "@sap/sdk",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "The Swipe And Play game SDK (step 40): the game side of the platform bridge for third-party HTML5 games, dependency-free. Drop-in files in bundle/ (sap-sdk.js, one classic script; sap-sdk.mjs; sap-sdk.d.ts); developer guide docs/sdk.md.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "write": "vite-node src/bundle-cli.ts",
+    "check": "vite-node src/bundle-cli.ts -- --check"
+  },
+  "devDependencies": {
+    "@sap/engine": "*"
+  }
+}

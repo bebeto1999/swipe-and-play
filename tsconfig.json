@@ -8,6 +8,9 @@
       "path": "apps/games"
     },
     {
+      "path": "apps/games/tsconfig.builds.json"
+    },
+    {
       "path": "apps/api"
     },
     {
@@ -23,7 +26,13 @@
       "path": "packages/engine"
     },
     {
+      "path": "packages/sdk"
+    },
+    {
       "path": "tools/catalog-form"
+    },
+    {
+      "path": "tools/sap-check"
     }
   ]
 }

@@ -8,7 +8,7 @@ import { GAMES_ORIGIN } from './playwright.config';
 
 // Three ways a game enters the feed (step 21, `eng3way`), on a phone. The catalog holds one
 // third-party build beside the engine games: `pop-parade`, a `submitted` HTML5 game on the game origin
-// (`apps/games/builds/pop-parade/`, built on the game-side bridge). The proofs play it in the feed and
+// (`apps/games/public/builds/pop-parade/`, on the SDK since step 40). The proofs play it in the feed and
 // on the grid exactly like an engine game (the card, Play, a score through the bridge, the result
 // sticker, the same events stamped the same way, `template: 'html5'`) and check each frame's sandbox
 // by source: the engine player keeps the game origin (`allow-scripts allow-same-origin`), a build

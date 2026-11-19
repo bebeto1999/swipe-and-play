@@ -7,11 +7,12 @@
     <title>Pop Parade</title>
     <link rel="stylesheet" href="./pop-parade.css" />
   </head>
-  <!-- A third-party build (step 21): the dev fixture of a submitted game. Its own page on the game
-       origin, framed by the feed with sandbox="allow-scripts" alone; it speaks the bridge through the
-       game-side GameBridge. No inline script: the game origin's CSP is script-src 'self'. -->
+  <!-- The third-party reference build (step 21; on the SDK since step 40): a folder of plain files, as a
+       developer ships it. The SDK is one classic script from the build's own folder (the game origin's
+       CSP allows scripts from that origin only, never inline); the game script uses window.SAP. -->
   <body data-state="loading">
     <canvas id="stage" data-testid="stage" aria-label="Pop Parade"></canvas>
-    <script type="module" src="/src/builds/pop-parade.ts"></script>
+    <script src="./sap-sdk.js"></script>
+    <script src="./pop-parade.js"></script>
   </body>
 </html>

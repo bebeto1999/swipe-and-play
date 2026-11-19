@@ -328,8 +328,10 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
  * A third-party game (step 21): a submitted or licensed HTML5 build on the game origin, not a
  * template. The form writes its entry JSON (validated by `@sap/templates` `validateEntry`), its index
  * entry (template `html5`, the build path) and a stand-in poster; it writes no assets or levels (the
- * build brings its own) and checks no pacing (the declared length is trusted until step 40's checker).
- * The onboarding tool (step 40) will produce these from a developer's upload.
+ * build brings its own) and checks no pacing (the declared length is the developer's: there are no levels
+ * to pace; the checker of step 40 records how long a run without input lasts). Step 40's packager
+ * (`npm run sap:package`, `tools/sap-check`) makes one from a developer's checked build (its
+ * `definition.json`), with the checker's `handleMode`.
  */
 export interface ExternalDefinition {
   kind: 'external';
@@ -343,7 +345,7 @@ export interface ExternalDefinition {
   length: GameLength;
   /** The build's page, a root-relative path on the game origin (`/builds/<id>/`). */
   build: string;
-  /** The stand-in poster's colours (`buildPosterFor`); a real submission brings its own poster (step 40). */
+  /** The stand-in poster's colours (`buildPosterFor`; the packager picks one of a few by id); the card shows the recorded clip's still over it. */
   palette: Palette;
   /** A recorded clip under `assets/<id>/` (step 22 records builds too), and its length. */
   preview?: { clip?: string; seconds?: number };
@@ -356,9 +358,10 @@ export type CatalogDefinition = GameDefinition | ExternalDefinition;
 export const isExternalDefinition = (def: CatalogDefinition): def is ExternalDefinition => def.kind === 'external';
 
 /**
- * The third-party games. `pop-parade` is the dev fixture that proves the platform is source-agnostic:
- * `apps/games/builds/pop-parade/` (an `index.html` plus a script built on the game-side bridge,
- * `@sap/engine/bridge`, the SDK until step 40's `@sap/sdk`), tap only, no vertical input.
+ * The third-party games. `pop-parade` is the reference build that proves the platform is source-agnostic:
+ * `apps/games/public/builds/pop-parade/` (a folder of plain files on the SDK since step 40: `index.html`,
+ * its stylesheet, `pop-parade.js` and the SDK's drop-in `sap-sdk.js`), tap only, no vertical input; the
+ * checker passes it (`npm run sap:check -- apps/games/public/builds/pop-parade --id pop-parade`).
  */
 export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
   {

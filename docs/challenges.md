@@ -50,7 +50,7 @@ Designed, not built: it needs accounts from step 24 and a signing function on th
 
 1. **Signed scores from the game origin.** The engine player, which runs on the game origin and not in the feed's page, asks a server function for a short-lived run ticket at `sap:mode play`. At `sap:over` it returns the run's score, length and the template's own checks (levels reached, inputs counted) with that ticket. The server signs `{game, score, run, at}` with a key that never reaches a browser. A challenge then carries that signature, and a `v2` token says so.
 2. **Recorded runs.** The `play-start` and `play-exit` events of step 16 already describe every run (time played without pauses, last score, exit reason). The server cross-checks a challenged score against the sender's recorded run (a run that existed, lasted long enough for that score on that template, and ended with that score) and drops impossible scores.
-3. **Third-party builds** keep "unverified" until step 40's checker can attest how a build reports its score. Until then their challenges stay device-only.
+3. **Third-party builds** keep "unverified": step 40's checker proves a build's `sap:score` and `sap:over` are well formed (`npm run sap:check`, docs/sdk.md), not that a score is honest. Their challenges stay device-only.
 
 Until that exists, the token stays `v1` and every challenge is a private, device-trusted game between friends.
 

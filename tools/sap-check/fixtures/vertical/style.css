@@ -1,0 +1,4 @@
+/* A checker fixture (step 40): the paddle game claims every touch on its canvas (touch-action: none),
+   so a vertical swipe over it never reaches the feed. */
+html, body { height: 100%; margin: 0; overflow: hidden; background: #2a1440; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }

@@ -34,6 +34,11 @@ import { catalogPath, sha256 } from './manifest';
 export interface RecordOptions {
   /** The web app's dev origin (the record page) and the game origin. */
   web: string;
+  /**
+   * Step 40: another record page for a game (default `<web>/?record=<id>`): the developer checker's host
+   * page records a build that is not in the catalog yet. It must offer the same `window.__sapRecord`.
+   */
+  pageUrl?: (game: GameEntry) => string;
   /** The catalog folder the clips are written into (`apps/web/public/catalog`). */
   catalogDir: string;
   /** Scratch for the raw take (PNG frames), one folder per game, removed after encoding unless `keep`. */
@@ -129,7 +134,7 @@ export async function recordGame(browser: Browser, game: GameEntry, options: Rec
   try {
     await context.clock.install({ time: CLOCK_START });
     const page = await context.newPage();
-    await page.goto(`${options.web}/?record=${encodeURIComponent(game.id)}`);
+    await page.goto(options.pageUrl?.(game) ?? `${options.web}/?record=${encodeURIComponent(game.id)}`);
     try {
       await page.waitForFunction(() => ['ready', 'missing', 'error'].includes((window as RecordWindow).__sapRecord?.state ?? ''), undefined, { timeout: READY_TIMEOUT_MS });
     } catch {

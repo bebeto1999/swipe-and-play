@@ -3,6 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "exports": {
+    "./headers": "./src/headers.ts",
+    "./csp": "./src/csp.ts"
+  },
   "scripts": {
     "dev": "vite --port 5174 --strictPort",
     "build": "tsc -b && vite build",

@@ -35,3 +35,6 @@ dist-types/
 
 # Wrangler's local state and build scratch (step 37: apps/api deploys the web project)
 .wrangler/
+
+# Developer packages written by npm run sap:package (step 40)
+/sap-packages/

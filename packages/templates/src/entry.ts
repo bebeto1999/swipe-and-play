@@ -19,8 +19,8 @@ import { CategorySchema, GameTagsSchema, LengthSchema } from './vocabulary';
  *
  * Differences that follow from having no manifest: the category is declared on the entry (validated
  * by `CategorySchema`; an engine game's is its template's), and the declared `length` cannot be
- * checked against pacing (there are no levels to sum): it is trusted as declared until the onboarding
- * checker of step 40 measures real runs. `handleMode` is the checker's verdict for a build that needs
+ * checked against pacing (there are no levels to sum): it is trusted as declared (the onboarding
+ * checker of step 40 records how long a run without input lasts, a lower bound only). `handleMode` is the checker's verdict for a build that needs
  * vertical input (licensed games cannot be changed); the build also says so in `sap:ready`.
  *
  * Preview URLs are relative to the entry's own JSON (like an engine game's assets); `build` is not:
@@ -34,7 +34,7 @@ export const ThirdPartyGameSchema = z.strictObject({
   /** What kind of game it is (`CATEGORIES`): declared here, since a build has no manifest. */
   category: CategorySchema,
   tags: GameTagsSchema,
-  /** Trusted as declared (no levels to pace); step 40's checker measures it. */
+  /** Trusted as declared (no levels to pace; step 40's checker records a run without input as a lower bound). */
   length: LengthSchema,
   /** The build's page on the game origin, root-relative (`/builds/<id>/`). */
   build: z.string().refine(isBuildPath, { message: BUILD_PATH_RULE }),
