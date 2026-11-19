@@ -5,6 +5,7 @@ import type { Tracker } from '../events/track';
 import { ChevronIcon } from '../feed/icons';
 import { appReports, type ReportsStore } from '../moderation/reports';
 import { useReports } from '../moderation/useReports';
+import { OFFLINE_READY_LINE, OFFLINE_TITLE, OFFLINE_WAITING_LINE, offlineStatusLine, useOfflineReady } from '../shell/offline';
 import { systemReducesMotion } from './motion';
 import { appSettings, settingsEventData, type SettingName, type SettingsStore } from './prefs';
 import { useSettings } from './useSettings';
@@ -18,6 +19,8 @@ import { useSettings } from './useSettings';
  * - Sound: game sound on or off, sent to every game (a running one included);
  * - Motion: "Reduce motion", the app's own animations end at once; when the device already asks for
  *   less motion the switch shows on and says so;
+ * - Offline (v1.1 step 1): "Works offline: ready" or "not yet" (the shell's service worker; the
+ *   one-time note says it once, this line keeps saying it);
  * - Hidden games: the games reported on this device, each with Unhide (its report stays queued);
  * - Your data: "Clear everything on this device", asked first (a tilted paper sticker, Keep it focused);
  * then a short plain-language note on privacy.
@@ -83,9 +86,11 @@ export interface SettingsProps {
   events?: Tracker;
   /** Whether the device asks for less motion; read from the page by default (tests). */
   systemReducedMotion?: boolean;
+  /** v1.1 step 1: whether the app opens offline on this device (the app's); read from the page's service worker without it. */
+  offline?: boolean;
 }
 
-export function Settings({ backLabel, onBack, onClear, games: given, settings: settingsProp, reports: reportsProp, events: eventsProp, systemReducedMotion }: SettingsProps) {
+export function Settings({ backLabel, onBack, onClear, games: given, settings: settingsProp, reports: reportsProp, events: eventsProp, systemReducedMotion, offline: offlineProp }: SettingsProps) {
   const store = settingsProp ?? appSettings();
   const current = useSettings(store);
   const reports = useReports(reportsProp ?? appReports());
@@ -94,6 +99,9 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
   const hiddenId = useId();
   const dataId = useId();
   const privacyId = useId();
+  const offlineId = useId();
+  const offlineFound = useOfflineReady(false);
+  const offline = offlineProp ?? offlineFound;
   const confirmId = useId();
   const [games, setGames] = useState<CatalogEntry[] | null>(given ?? null);
   const [systemMotion, setSystemMotion] = useState(() => systemReducedMotion ?? systemReducesMotion());
@@ -193,6 +201,16 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
             <SettingGroup title={SETTING_TEXT.reduceMotion.group}>
               <SettingSwitch name="reduceMotion" on={motionOn} locked={systemMotion} line={systemMotion ? SYSTEM_MOTION_LINE : undefined} onFlip={() => flip('reduceMotion')} />
             </SettingGroup>
+
+            <section className="settings__group" aria-labelledby={offlineId} data-testid="settings-offline">
+              <h3 className="settings__group-title" id={offlineId}>
+                {OFFLINE_TITLE}
+              </h3>
+              <p className="settings__status" data-testid="offline-status" data-ready={offline ? 'true' : 'false'}>
+                {offlineStatusLine(offline)}
+              </p>
+              <p className="settings__line">{offline ? OFFLINE_READY_LINE : OFFLINE_WAITING_LINE}</p>
+            </section>
 
             <section className="settings__group" aria-labelledby={hiddenId} data-testid="settings-hidden">
               <h3 className="settings__group-title" id={hiddenId}>

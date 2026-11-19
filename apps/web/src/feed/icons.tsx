@@ -104,3 +104,12 @@ export function ArrowIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** A note's way to dismiss it (v1.1 step 1: the one-time offline note): a cross. */
+export function CloseIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </Icon>
+  );
+}

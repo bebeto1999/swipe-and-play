@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { entry } from './helpers/chrome';
 import { tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
 import { skipTaste } from './helpers/taste';
@@ -11,7 +12,8 @@ import { livePreviews } from './helpers/clips';
 // line, Play as guest and Sign in, all above the fold, nothing sideways, no game loading yet. Play as
 // guest lands on the feed with the first card running within the feed's ready budget, remembers the
 // choice (a reload goes straight to the feed) and the guest id rides on every sample of the ring. A
-// game link skips the welcome; `?welcome=1` and the wordmark bring it back. Sign in opens the
+// game link skips the welcome; `?welcome=1` and the wordmark (on the screens with a top bar: v1.1 step 1
+// took it off the feed) bring it back. Sign in opens the
 // Sign in screen (step 24; account.spec proves it) that closes again. The prototype's first test task closes the file. Nothing here
 // waits on a game's pacing: the samples in the ring stay after the game has ended.
 
@@ -130,20 +132,25 @@ test('a game link (/?g=dune-dash) skips the welcome and opens that game: the lin
   expect(await stored(page, WELCOME_KEY), 'the visitor has not chosen yet').toBeNull();
 });
 
-test('?welcome=1 shows it again to a returning visitor; the wordmark opens it from the feed and Back returns to the feed', async ({ page }) => {
+test('?welcome=1 shows it again to a returning visitor; the wordmark (on the profile, v1.1 step 1: none over the feed) opens it and Back returns there, then to the feed', async ({ page }) => {
   await skipWelcome(page);
   await page.goto('/?welcome=1');
   await expect(welcome(page)).toBeVisible();
   await playAsGuest(page).click();
   await expect(activeTitle(page)).toHaveText(game(0).title);
   await expect.poll(() => new URL(page.url()).searchParams.get('welcome')).toBeNull();
+  await expect(page.getByRole('link', { name: 'Swipe And Play' }), 'no wordmark over the feed').toHaveCount(0);
 
+  await entry(page, 'Profile').click();
+  await expect(page.getByTestId('profile')).toBeVisible();
   await page.getByRole('link', { name: 'Swipe And Play' }).click();
   await expect(welcome(page)).toBeVisible();
   await expect(page.locator('iframe')).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get('welcome')).toBe('1');
   await page.evaluate(() => window.history.back());
   await expect(welcome(page)).toHaveCount(0);
+  await expect(page.getByTestId('profile')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the feed' }).click();
   await expect(activeTitle(page)).toHaveText(game(0).title);
 });
 
@@ -167,8 +174,8 @@ test('the Sign in screen (step 24) opens and closes, on the welcome and (step 30
 
   await playAsGuest(page).click();
   await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' }), 'the bar carries Profile instead').toHaveCount(0);
-  await page.getByRole('banner').getByRole('link', { name: 'Profile' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in' }), 'the feed carries Profile instead').toHaveCount(0);
+  await entry(page, 'Profile').click();
   await expect(page.locator('iframe'), 'the profile replaces the feed: no game runs under the sheet').toHaveCount(0);
   const profileSignIn = page.getByTestId('profile').getByRole('button', { name: 'Sign in' });
   await profileSignIn.click();

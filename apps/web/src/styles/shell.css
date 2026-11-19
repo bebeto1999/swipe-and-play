@@ -1,0 +1,167 @@
+/* The shell without its top bar (v1.1 step 1, `socnobar`): where a game owns the screen (the feed, and a
+   game opened over the grid, Saved, the profile or Create's test) the card fills the screen from the top
+   safe area down and the game runs full-bleed. Over the card's top corner sit at most two small round
+   icons (the feed's Saved and Profile, an opened game's Back): the one translucent chrome, the dim's 60%
+   ink under a white ring and a white icon, so they read on any game; they fade with the card's chrome
+   during play (opacity only; reduced motion ends it at once, base.css and settings.css). "Offline ready"
+   is a one-time white note in the app's toast place. Tokens only. */
+
+:root {
+  /* The overlay icons' row, from the card's top edge: 8px, then the 44px icons. The card's own notes
+     (Link copied, the sign-in prompt) start under it. */
+  --overlay-row: calc(var(--space-xs) + 44px);
+}
+
+/* No top bar: the stage is the whole screen. Its top padding keeps the card under a notch's safe area
+   (zero on most phones, where the card's top edge is the screen's). */
+.app.app--immersive {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.app.app--immersive > .stage {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* The app's notes (the report's thanks, Publish, the account's line, the offline note) start under the
+   overlay icons' row instead of under a bar. */
+.app.app--immersive > .app__toast {
+  top: calc(var(--overlay-row) + var(--space-sm) + env(safe-area-inset-top, 0px));
+}
+
+/* The icons' row: the card's column (a phone's width, centred on wider screens), the icons in one top
+   corner; empty space lets every touch through to the game. */
+.overlay-icons {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: var(--space-xs) calc(var(--space-sm) + env(safe-area-inset-right, 0px)) 0 calc(var(--space-sm) + env(safe-area-inset-left, 0px));
+  pointer-events: none;
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+
+/* The feed's: over the scroller, which moves under it (a card's top is always the screen's). */
+.stage--feed > .overlay-icons {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+}
+
+/* An opened game's Back: the other corner. */
+.overlay-icons--start {
+  justify-content: flex-start;
+}
+
+/* In play the icons fade with the card's chrome (and are inert: the game gets every touch). */
+.overlay-icons[data-faded="true"] {
+  opacity: 0;
+}
+
+/* One icon: a 44px round, its ring white, its fill the dim's ink at 60% (a pseudo-element, so the icon
+   itself stays white and opaque), the icon white. Dark on a light game, ringed on a dark one. */
+.overlay-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--color-white);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-white);
+  text-decoration: none;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.overlay-icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-ink);
+  opacity: 0.6;
+}
+
+.overlay-icon > svg {
+  position: relative;
+}
+
+/* Its screen shows: the fill goes solid (a chosen chip's ink). */
+.overlay-icon[aria-current="page"]::before {
+  opacity: 1;
+}
+
+.overlay-icon:hover:not(:disabled) {
+  translate: 0 -2px;
+}
+
+.overlay-icon:active:not(:disabled) {
+  translate: 1px 1px;
+}
+
+/* The ring sits right on the white ring, so it reads whatever the game behind. */
+.overlay-icon:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.overlay-icon:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* The one-time offline note: the card note's white sticker with its line and a round ghost Dismiss. */
+.app__toast .offline-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  max-width: 26rem;
+  padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-md);
+  border-radius: var(--radius-card);
+  text-align: start;
+}
+
+.offline-toast__dismiss {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  cursor: pointer;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.offline-toast__dismiss:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.offline-toast__dismiss:active:not(:disabled) {
+  translate: 1px 1px;
+}
+
+.offline-toast__dismiss:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.offline-toast__dismiss:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}

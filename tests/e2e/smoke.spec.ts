@@ -61,11 +61,12 @@ test('a vertical finger swipe reaches the page as touch events', async ({ page }
       window.addEventListener(type, (event) => window.__touchTypes.push(event.type), { passive: true });
     }
   });
-  // Start on the feed's own chrome (the top bar): the screen's centre is the game's cross-origin
-  // frame since step 9, and touches that start there belong to that document.
-  const bar = await page.getByRole('banner').boundingBox();
-  if (!bar) throw new Error('the top bar has no box');
-  await swipe(page, 'down', { from: { x: Math.round(bar.x + bar.width / 2), y: Math.round(bar.y + bar.height / 2) }, distance: 200 });
+  // Start on the feed's own chrome (the card's panel sticker; v1.1 step 1 took the top bar off the feed):
+  // the screen's centre is the game's cross-origin frame since step 9, and touches that start there
+  // belong to that document.
+  const panel = await page.locator('[data-active="true"] .card__panel').boundingBox();
+  if (!panel) throw new Error('the card panel has no box');
+  await swipe(page, 'down', { from: { x: Math.round(panel.x + panel.width / 2), y: Math.round(panel.y + panel.height / 2) }, distance: 200 });
   await expect.poll(() => page.evaluate(() => window.__touchTypes)).toEqual(expect.arrayContaining(['touchstart', 'touchmove', 'touchend']));
   await expect(page.getByTestId('shell')).toBeVisible();
 });

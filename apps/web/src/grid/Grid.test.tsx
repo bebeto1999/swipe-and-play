@@ -198,17 +198,21 @@ describe('Grid (step 18): playing a tile', () => {
     expect(player()).toBeNull();
   });
 
-  it('Play, then Back to the grid: the run closes as back, the grid returns with focus on the tile, the frame goes, the history entry too', async () => {
+  it('Play, then the phone’s back (mid-run the Back icon has faded with the chrome): the run closes as back, the grid returns with focus on the tile, the frame goes, the history entry too', async () => {
     const { tile, player, events, tick } = mount();
     const entry = ORDERED[0]!;
     act(() => tile(0).click());
     const game = gameIn();
     game.ready();
+    const overlay = within(player()!).getByTestId('player-overlay');
+    expect(overlay.hasAttribute('data-faded'), 'v1.1 step 1: the Back icon shows in preview').toBe(false);
     act(() => within(player()!).getByRole('button', { name: 'Play' }).click());
     expect(game.posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+    expect(overlay.getAttribute('data-faded'), 'and fades in play').toBe('true');
+    expect(overlay.hasAttribute('inert')).toBe(true);
     tick(3400);
-    act(() => within(player()!).getByRole('button', { name: BACK_TO_GRID }).click());
-    expect(player()).toBeNull();
+    act(() => window.history.back());
+    await waitFor(() => expect(player()).toBeNull());
     expect(document.querySelector('iframe')).toBeNull();
     const grid = screen.getByTestId('grid');
     expect(grid.hasAttribute('inert')).toBe(false);

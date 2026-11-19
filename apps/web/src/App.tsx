@@ -13,7 +13,7 @@ import { Feed, initialIndex, type FeedSeed } from './feed/Feed';
 import { gamePrefetcher, prefetchEntry } from './feed/prefetch';
 import { applyPlan, planFeed, planWithMode, planWithTaste, type FeedPlan } from './feed/session';
 import { PersonIcon, SaveIcon } from './feed/icons';
-import { PlayingContext, offlineTagShown } from './feed/playing';
+import { PlayingContext } from './feed/playing';
 import { HostDemo } from './game/HostDemo';
 import { BACK_TO_GRID, Grid } from './grid/Grid';
 import type { Accounts } from './identity/account';
@@ -38,6 +38,10 @@ import { CHALLENGE_PARAM, readChallengeLink, trackChallengeArrival, type Challen
 import { appChallenges, type ChallengesStore } from './social/challenges';
 import { appReactions, type ReactionsStore } from './social/reactions';
 import { ARRIVAL_PARAM, arrivalOf } from './social/share';
+import { ImmersiveContext } from './shell/immersive';
+import { OfflineToast } from './shell/OfflineToast';
+import { OverlayIcons, OverlayLink } from './shell/OverlayIcons';
+import { useOfflineReady } from './shell/offline';
 import { Taste } from './taste/Taste';
 import { TASTE_PARAM, readTaste, saveTaste, tasteOf, tasteWanted, type TasteAnswer } from './taste/answer';
 import { WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './welcome/Welcome';
@@ -126,7 +130,7 @@ const SEED_ALLOWED = import.meta.env.DEV || import.meta.env.MODE === 'lint';
 const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 // The app shell in the locked Sticker theme (design.md): a top bar (the wordmark, which opens the
-// welcome; a compact Sign in on the right; the offline tag) and a stage. On `/` the stage is the
+// welcome; Saved and Profile on the right) and a stage. On `/` the stage is the
 // welcome on first open (step 15: until the visitor chooses Play as guest, or with `?welcome=1`),
 // then the feed, a vertical snap scroller of full-screen game cards over the catalog (`/?g=<id>`
 // opens on a game and skips the welcome; `/?debug=1` adds the player's input log to the games for
@@ -155,10 +159,16 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // Settings pill: the feed's mode, sound, motion, hidden games, Clear everything, a privacy note); the
 // rail's Report on every card opens the report sheet here (`moderation/ReportSheet.tsx`, through
 // `ReportContext`): Report and hide hides the game on this device, queues the report and logs `report`;
-// the offline tag hides while a game is played (`PlayingContext`). Step 34 (ads between games, `ads/`):
+// each card tells the app when its game is in play (`PlayingContext`). Step 34 (ads between games, `ads/`):
 // one ad provider (this build: the placeholder house cards) and one frequency policy per app open reach
 // the feed, the grid and every card through `AdsContext`: the interstitial between games, the rewarded
 // Continue on a result sticker; `?ads=off` in dev and lint builds (lint and unit tests default to off).
+// v1.1 step 1 (`socnobar`): where a game owns the screen there is no top bar: the feed (its card fills
+// the screen from the top; Saved and Profile are two translucent round icons over the card's top right,
+// `shell/OverlayIcons.tsx`, fading with the card's chrome while a game plays) and a game opened over a
+// list (`grid/GamePlayer.tsx` says so through `ImmersiveContext`; its Back is the same kind of icon). The
+// bar stays on the welcome, onboarding, the lists, Settings, Create and the tools. "Offline ready" is a
+// one-time note (`shell/OfflineToast.tsx`, never during play) and a line in Settings.
 export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad, ads: adsProp, accounts: accountsProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   // Step 24: the device's account (or guest), its status and the one line it has to say.
@@ -171,7 +181,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const settings = useSettings(settingsStore);
   const reports = reportsProp ?? appReports();
   const { offlineReady } = useRegisterSW();
-  // Step 32: the games being played right now (each card says so); the offline tag steps aside meanwhile.
+  // v1.1 step 1: whether the app opens offline on this device (the first install now, or a worker already active).
+  const offline = useOfflineReady(offlineReady[0]);
+  // Step 32: the games being played right now (each card says so); v1.1: the overlay icons fade and the offline note waits meanwhile.
   const [playing, setPlaying] = useState<ReadonlySet<string>>(() => new Set());
   const reportPlaying = useCallback((game: string, on: boolean) => {
     setPlaying((now) => {
@@ -182,6 +194,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       return next;
     });
   }, []);
+  // v1.1 step 1: how many games opened over a list own the screen right now (their players say so): no top bar meanwhile.
+  const [immersed, setImmersed] = useState(0);
+  const reportImmersive = useCallback((on: boolean) => setImmersed((now) => Math.max(0, now + (on ? 1 : -1))), []);
   // Step 32: the report sheet's game (null: closed), the thanks after a report, and focus to move after it.
   const [reporting, setReporting] = useState<CatalogEntry | null>(null);
   const [reportNote, setReportNote] = useState('');
@@ -638,7 +653,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // Step 24: who may be offered the prompt right now (read when a best or a save happens).
   promptEligible.current = () => accounts.view().kind === 'guest' && !underAgeOnDevice() && !onboarding && !devRoute && !held;
   const backHome = grid ? BACK_TO_GRID : BACK_TO_FEED;
-  const shellClass = devRoute ? 'app' : `app app--${screen}`;
+  // v1.1 step 1: no top bar where a game owns the screen (the feed, a game opened over a list).
+  const immersive = !devRoute && (screen === 'feed' || immersed > 0);
+  const shellClass = devRoute ? 'app' : `app app--${screen}${immersive ? ' app--immersive' : ''}`;
   const stageClass = devRoute ? 'stage' : `stage stage--${screen}`;
   let stage: ReactNode;
   if (eventsPage && EventsPage) {
@@ -668,7 +685,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
         <CreatePage backLabel={BACK_TO_PROFILE_FROM_CREATE} onBack={leaveCreate} onPublished={showPublished} debug={debug} paused={held} seedAllowed={SEED_ALLOWED} accounts={accounts} />
       </Suspense>
     );
-  } else if (settingsOpen) stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} />;
+  } else if (settingsOpen) stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} offline={offline} />;
   else if (savedOpen) stage = <Saved games={catalog} backLabel={backHome} onBack={leavePanel} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
   else if (profileOpen) stage = <Profile games={catalog} backLabel={backHome} onBack={leavePanel} onSignIn={() => setSignIn(true)} onSettings={openSettings} onCreate={openCreate} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
   else if (grid) stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
@@ -685,42 +702,50 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
 
   return (
     <div className={shellClass} data-testid="shell" data-arm={variant?.arm}>
-      <header className="topbar" inert={held}>
-        <h1 className="wordmark">
-          <a className="wordmark__link" href={ABOUT_HREF} title={`About ${APP_NAME}`} aria-current={welcome ? 'page' : undefined} onClick={openAbout}>
-            {APP_NAME}
-          </a>
-        </h1>
-        <div className="topbar__end">
-          {offlineTagShown(offlineReady[0], playing.size > 0) ? (
-            // Information for the idle shell: hidden while a game is played (step 32: it hung over the live score).
-            <p className="tag" role="status" data-testid="offline-tag">
-              Offline ready
-            </p>
-          ) : null}
-          {onboarding || devRoute ? null : (
-            <a className="btn btn--ghost topbar__saved" href={SAVED_HREF} aria-current={savedOpen ? 'page' : undefined} onClick={openPanel('saved')}>
-              <SaveIcon width={20} height={20} />
-              <span className="topbar__saved-label">{SAVED_ENTRY}</span>
+      {immersive ? (
+        // The page's one h1 stays (elsewhere it is the bar's wordmark).
+        <h1 className="visually-hidden">{APP_NAME}</h1>
+      ) : (
+        <header className="topbar" inert={held}>
+          <h1 className="wordmark">
+            <a className="wordmark__link" href={ABOUT_HREF} title={`About ${APP_NAME}`} aria-current={welcome ? 'page' : undefined} onClick={openAbout}>
+              {APP_NAME}
             </a>
-          )}
-          {onboarding || devRoute ? null : (
-            // Step 30: the Profile entry takes Sign in's place (Sign in lives on the profile and the welcome).
-            <a className="btn btn--ghost topbar__profile" href={PROFILE_HREF} aria-current={profileOpen ? 'page' : undefined} onClick={openPanel('profile')}>
-              <PersonIcon width={20} height={20} />
-              <span className="topbar__profile-label">{PROFILE_ENTRY}</span>
-            </a>
-          )}
-        </div>
-      </header>
+          </h1>
+          <div className="topbar__end">
+            {onboarding || devRoute ? null : (
+              <a className="btn btn--ghost topbar__saved" href={SAVED_HREF} aria-current={savedOpen ? 'page' : undefined} onClick={openPanel('saved')}>
+                <SaveIcon width={20} height={20} />
+                <span className="topbar__saved-label">{SAVED_ENTRY}</span>
+              </a>
+            )}
+            {onboarding || devRoute ? null : (
+              // Step 30: the Profile entry takes Sign in's place (Sign in lives on the profile and the welcome).
+              <a className="btn btn--ghost topbar__profile" href={PROFILE_HREF} aria-current={profileOpen ? 'page' : undefined} onClick={openPanel('profile')}>
+                <PersonIcon width={20} height={20} />
+                <span className="topbar__profile-label">{PROFILE_ENTRY}</span>
+              </a>
+            )}
+          </div>
+        </header>
+      )}
       <main className={stageClass} inert={held}>
+        {screen === 'feed' && !devRoute ? (
+          // v1.1 step 1: the feed's Saved and Profile, over the card's top right (step 2's tab bar takes them over).
+          <OverlayIcons label="Your games" faded={playing.size > 0}>
+            <OverlayLink label={SAVED_ENTRY} icon={<SaveIcon width={22} height={22} />} href={SAVED_HREF} onClick={openPanel('saved')} />
+            <OverlayLink label={PROFILE_ENTRY} icon={<PersonIcon width={22} height={22} />} href={PROFILE_HREF} onClick={openPanel('profile')} />
+          </OverlayIcons>
+        ) : null}
         <SettingsContext.Provider value={settingsStore}>
           <PlayingContext.Provider value={reportPlaying}>
-            <AdsContext.Provider value={ads}>
-              <ReportContext.Provider value={devRoute ? null : openReport}>
-                <SignInPromptContext.Provider value={promptOffer}>{stage}</SignInPromptContext.Provider>
-              </ReportContext.Provider>
-            </AdsContext.Provider>
+            <ImmersiveContext.Provider value={devRoute ? null : reportImmersive}>
+              <AdsContext.Provider value={ads}>
+                <ReportContext.Provider value={devRoute ? null : openReport}>
+                  <SignInPromptContext.Provider value={promptOffer}>{stage}</SignInPromptContext.Provider>
+                </ReportContext.Provider>
+              </AdsContext.Provider>
+            </ImmersiveContext.Provider>
           </PlayingContext.Provider>
         </SettingsContext.Provider>
       </main>
@@ -736,6 +761,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       <p className="app__toast" aria-live="polite" data-testid="account-note">
         {accountNote ? <span className="card__note">{accountNote}</span> : null}
       </p>
+      {/* v1.1 step 1: "Offline ready", once per install, never during play (the tool routes have none). */}
+      {devRoute ? null : <OfflineToast ready={offline} playing={playing.size > 0} />}
       {signIn ? <SignInSheet onClose={() => setSignIn(false)} accounts={accounts} /> : null}
       {reporting ? <ReportSheet title={reporting.title} onReport={submitReport} onCancel={() => setReporting(null)} /> : null}
     </div>

@@ -2,9 +2,10 @@
    same catalog in the same order as the feed. Tiles are paper stickers on the sheet (a white die-cut
    on the hard shadow, tilted a degree, alternately one way and the other): the poster on top, the
    title and the creator beneath in Sofia. Two columns on a phone, three from 40rem, four from 60rem,
-   five from 80rem. A tile opens the game over the grid: a bar with the ghost Back to the grid, then
-   the feed's own card, standalone. The grid stays laid out behind the game (hidden, inert) so it
-   keeps its scroll position. Tokens only; motion on translate and rotate only. */
+   five from 80rem. A tile opens the game over the grid: the feed's own card, standalone, filling the
+   screen with no bar (v1.1 step 1: the app's top bar steps aside too; the way back is a translucent
+   round Back over the card's top left, shell.css). The grid stays laid out behind the game (hidden,
+   inert) so it keeps its scroll position. Tokens only; motion on translate and rotate only. */
 
 /* The shell in grid form: one screen tall like the feed; the grid scrolls inside the stage. */
 .app.app--grid {
@@ -166,17 +167,19 @@
   line-height: 1.3;
 }
 
-/* The player: over the grid, a bar with the way back, then the feed's card filling the rest. */
+/* The player: over the grid, the feed's card filling it (v1.1 step 1: no bar; the Back is an overlay
+   icon over the card, `.overlay-icons` in shell.css). */
 .grid-player {
   position: absolute;
   inset: 0;
   z-index: var(--z-base);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   background: var(--color-paper);
 }
 
+/* The bar with a ghost way back: the screens over a list (Saved, the profile, Settings, Create) keep it. */
 .grid-player__bar {
   display: flex;
   align-items: center;
@@ -191,10 +194,10 @@
 }
 
 .grid-player__card {
-  grid-row: 2;
+  grid-row: 1;
 }
 
-/* The standalone card offers no Next (the bar's Back is the way out): its stickers' pills go full width. */
+/* The standalone card offers no Next (the Back over it is the way out): its stickers' pills go full width. */
 .card--standalone .card__result-actions {
   grid-template-columns: minmax(0, 1fr);
 }

@@ -6,6 +6,7 @@ import { feedSeed } from './helpers/order';
 import { TASTE_KEY } from './helpers/taste';
 import { swipeArm } from './helpers/variant';
 import { WELCOME_KEY } from './helpers/welcome';
+import { entry } from './helpers/chrome';
 
 // The mood-and-session screen (step 20) on a phone. A new player meets it right after Play as guest:
 // up to three moods as chips and how long they have, Start playing or Skip. It fits one screen with
@@ -155,6 +156,9 @@ test('three moods at most; the welcome (About) leads back to the screen with the
   await expect(feed(page)).toBeVisible();
   expect(JSON.parse((await stored(page, TASTE_KEY)) ?? 'null')).toEqual({ moods: ['silly', 'brainy', 'chill'] });
 
+  // v1.1 step 1: no top bar over the feed; the wordmark (About) is on the profile's bar.
+  await entry(page, 'Profile').click();
+  await expect(page.getByTestId('profile')).toBeVisible();
   await page.getByRole('link', { name: 'Swipe And Play' }).click();
   await expect(page.getByTestId('welcome')).toBeVisible();
   await page.getByRole('link', { name: 'Change your moods' }).click();

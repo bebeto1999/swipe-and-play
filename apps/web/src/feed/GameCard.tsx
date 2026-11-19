@@ -631,7 +631,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     onStatus?.(rewarding ? { phase, handleMode, rewarding } : { phase, handleMode });
   }, [phase, handleMode, rewarding, onStatus]);
 
-  // Step 32: the app learns that this card's run is in play (the shell's offline tag steps aside in the same paint), and that it stopped.
+  // Step 32: the app learns that this card's run is in play (v1.1: the feed's overlay icons fade in the same paint), and that it stopped.
   const inPlay = active && playing;
   useLayoutEffect(() => {
     if (!reportPlaying || !inPlay) return;

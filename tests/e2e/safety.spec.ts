@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { entry } from './helpers/chrome';
 import { tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
 import { skipTaste } from './helpers/taste';
@@ -12,9 +13,9 @@ import { GAMES_ORIGIN } from './playwright.config';
 // hook `window.__sapSound` on the game's own page, `?debug=1`): a game started after it is muted. The
 // rail's Report hides the game on this device at once (the card after it takes its place), logs the
 // reason only, and Settings' Unhide brings it back. Clear everything (asked first) empties the device
-// and the app starts over on the welcome as a new guest. The offline tag never shows while a game is in
-// play. Pacing-independent: nothing waits on a game's own clock (a run is proved by the card's phase;
-// the offline tag is watched by a recorder for the whole run, however short).
+// and the app starts over on the welcome as a new guest. (Step 32's offline-tag proof went with the tag
+// in v1.1 step 1: chrome.spec.ts proves the one-time note.) Pacing-independent: nothing waits on a
+// game's own clock (a run is proved by the card's phase).
 
 type SeenEvent = { name: string; game?: string; data: Record<string, unknown> };
 const READY_BUDGET_MS = 10_000;
@@ -36,19 +37,12 @@ async function centreOf(locator: Locator) {
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
 }
 
-/** From the feed to Settings the way a player goes: the top bar's Profile, then the profile's Settings pill. */
+/** From the feed to Settings the way a player goes: the feed's Profile icon (v1.1 step 1), then the profile's Settings pill. */
 async function openSettings(page: Page) {
-  await page.locator('.topbar__profile').click();
+  await entry(page, 'Profile').click();
   await expect(page.getByTestId('profile-home')).toBeVisible();
   await page.getByTestId('profile-settings').click();
   await expect(page.getByTestId('settings')).toBeVisible();
-}
-
-declare global {
-  interface Window {
-    /** Step 32's recorder: every moment the active card was in play, and whether the offline tag was on screen then. */
-    __safetyOffline?: { playing: number; tagWhilePlaying: number; tagSeen: number };
-  }
 }
 
 test.describe('settings and reports', () => {
@@ -116,31 +110,6 @@ test.describe('settings and reports', () => {
     await page.getByRole('button', { name: 'Back to the feed' }).click();
     await expect(page.getByTestId('feed')).toBeVisible();
     await expect(page.getByTestId('feed').locator(`li[data-game="${first.id}"]`)).toHaveCount(1);
-  });
-
-  test('the offline tag is never on screen while a game is in play', async ({ page }) => {
-    await page.goto(`/?g=${first.id}`);
-    const card = activeCard(page);
-    await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-    // The service worker reports in (the tag the idle shell shows).
-    await expect(page.getByTestId('offline-tag')).toBeVisible({ timeout: 20_000 });
-    await page.evaluate(() => {
-      const record = { playing: 0, tagWhilePlaying: 0, tagSeen: 0 };
-      window.__safetyOffline = record;
-      const check = () => {
-        const tag = document.querySelector('[data-testid="offline-tag"]');
-        if (tag) record.tagSeen += 1;
-        if (document.querySelector('[data-active="true"] [data-testid="game-card"][data-phase="playing"]')) {
-          record.playing += 1;
-          if (tag) record.tagWhilePlaying += 1;
-        }
-      };
-      new MutationObserver(check).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase'] });
-    });
-    await tap(page, await centreOf(card.locator('.card__play')));
-    await expect.poll(() => page.evaluate(() => window.__safetyOffline?.playing ?? 0)).toBeGreaterThan(0);
-    const record = await page.evaluate(() => window.__safetyOffline);
-    expect(record?.tagWhilePlaying, 'the tag stepped aside during play').toBe(0);
   });
 });
 

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createReportsStore } from '../moderation/reports';
 import { named, testTracker } from '../test/events';
+import { OFFLINE_READY_LINE, OFFLINE_WAITING_LINE } from '../shell/offline';
 import { createSettingsStore } from './prefs';
 import { CLEAR_EVERYTHING, CLEAR_EVERYTHING_CONFIRM, HIDDEN_EMPTY, PRIVACY_LINES, SETTINGS_TITLE, SYSTEM_MOTION_LINE, Settings, settingsWanted, unhiddenNote } from './Settings';
 
@@ -38,6 +39,24 @@ describe('Settings (step 32)', () => {
     const privacy = screen.getByTestId('settings-privacy');
     for (const line of PRIVACY_LINES) expect(within(privacy).getByText(line)).toBeDefined();
     expect(privacy.textContent).toMatch(/Your email is never shown/);
+  });
+
+  it('v1.1 step 1: an Offline group says whether the app works offline here (the one-time note’s lasting line)', () => {
+    const view = mount({ offline: true });
+    const group = screen.getByTestId('settings-offline');
+    expect(within(group).getByRole('heading', { level: 3, name: 'Offline' })).toBeDefined();
+    expect(screen.getByTestId('offline-status').textContent).toBe('Works offline: ready');
+    expect(screen.getByTestId('offline-status').getAttribute('data-ready')).toBe('true');
+    expect(within(group).getByText(OFFLINE_READY_LINE)).toBeDefined();
+    view.unmount();
+    mount({ offline: false });
+    expect(screen.getByTestId('offline-status').textContent).toBe('Works offline: not yet');
+    expect(within(screen.getByTestId('settings-offline')).getByText(OFFLINE_WAITING_LINE)).toBeDefined();
+  });
+
+  it('without the app’s word it asks the page (jsdom has no service worker: not yet)', () => {
+    mount();
+    expect(screen.getByTestId('offline-status').textContent).toBe('Works offline: not yet');
   });
 
   it('each switch persists its setting and logs settings with just the key and the value', () => {

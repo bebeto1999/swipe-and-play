@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
+import { entry as chromeEntry } from './helpers/chrome';
 import { swipe, tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
 import { swipeArm } from './helpers/variant';
@@ -93,9 +94,9 @@ test.describe('like and save', () => {
     const kept = await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('sap:reactions:')));
     expect(kept, 'one record, keyed by the guest id').toHaveLength(1);
 
-    // Saved, from the top bar: the list in place of the feed (no game frame behind it).
+    // Saved, from the feed's Saved icon (v1.1 step 1: the top bar's entry before): the list in place of the feed (no game frame behind it).
+    await tap(page, await centreOf(chromeEntry(page, 'Saved')));
     const entry = page.getByRole('banner').getByRole('link', { name: 'Saved' });
-    await tap(page, await centreOf(entry));
     const saved = page.getByTestId('saved');
     await expect(saved).toBeVisible();
     await expect(entry).toHaveAttribute('aria-current', 'page');
@@ -107,7 +108,7 @@ test.describe('like and save', () => {
     await expect(saved.locator(`li[data-game="${first.id}"]`)).toBeVisible();
     await tap(page, await centreOf(saved.getByRole('button', { name: 'Saved' })));
 
-    // A tap plays it in the same card and GameHost, one frame; Back to Saved returns to the list.
+    // A tap plays it in the same card and GameHost, one frame; the phone's back returns to the list.
     await tap(page, await centreOf(saved.getByTestId('tile').first()));
     const player = page.getByTestId('saved-player');
     await expect(player).toBeVisible();
@@ -119,7 +120,8 @@ test.describe('like and save', () => {
     await tap(page, await centreOf(player.locator('.card__play')));
     await expect(playerCard).toHaveAttribute('data-phase', /^(playing|over)$/);
     await expect.poll(async () => (await named(page, 'play-start')).filter((e) => e.game === first.id).length).toBe(1);
-    await tap(page, await centreOf(player.getByRole('button', { name: 'Back to Saved' })));
+    // Mid-run the Back icon has faded with the chrome (v1.1 step 1): the phone's back returns to the list.
+    await page.goBack();
     await expect(player).toHaveCount(0);
     await expect(saved).toBeVisible();
     await expect(page.locator('iframe')).toHaveCount(0);

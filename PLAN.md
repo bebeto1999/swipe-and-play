@@ -11,7 +11,7 @@ Written 2026-11-17 by the planning chat. The board's build record (`builds/swipe
 Board version "v1.1 Social shell": make the live app read as an app a teen lives in, not a site with games. Order from the board's roadmap box `socroad`. Prototype is still not the UI spec. No new setup is needed (Supabase, R2, Cloudflare Pages Functions and Workers AI are already in place).
 
 ### M7 · v1.1 Shell
-- [ ] 1. `socnobar` Feed chrome: no top bar on the feed; controls drawn over the game, translucent, fading during play; "Offline ready" becomes a one-time toast plus a line in Settings; the game owns the viewport. Wordmark stays on welcome, profile and editor.
+- [x] 1. `socnobar` Feed chrome: no top bar on the feed; controls drawn over the game, translucent, fading during play; "Offline ready" becomes a one-time toast plus a line in Settings; the game owns the viewport. Wordmark stays on welcome, profile and editor.
 - [ ] 2. `soctabs` Bottom tab bar: Feed, Discover (the A/B grid), + Create (centre: New game, Submit a game, your games), Activity (challenges, beaten scores, likes on your games; honest empty state), Profile (absorbs Saved and Settings). Hides during play. The "Back to..." pills go; the phone's back returns to the feed.
 
 ### M8 · v1.1 People

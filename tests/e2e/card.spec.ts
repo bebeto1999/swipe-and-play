@@ -90,18 +90,18 @@ test.beforeEach(async ({ page }) => {
   await livePreviews(page);
 });
 
-test('one card fills the phone screen under the top bar: the first game behind it, Play in the thumb zone', async ({ page }) => {
+test('one card fills the phone screen from its top edge (v1.1 step 1: no top bar on the feed): the first game behind it, Play in the thumb zone', async ({ page }) => {
   await page.goto('/');
   const card = activeCard(page);
   await expect(card).toBeVisible();
   await expect(card).toHaveCount(1);
   const viewport = page.viewportSize();
   const box = await card.boundingBox();
-  const topbar = await page.getByRole('banner').boundingBox();
-  if (!viewport || !box || !topbar) throw new Error('no viewport or boxes');
+  if (!viewport || !box) throw new Error('no viewport or boxes');
+  await expect(page.getByRole('banner')).toHaveCount(0);
   expect(Math.round(box.x)).toBe(0);
   expect(Math.round(box.width)).toBe(viewport.width);
-  expect(Math.round(box.y)).toBe(Math.round(topbar.y + topbar.height));
+  expect(Math.round(box.y)).toBe(0);
   expect(Math.abs(box.y + box.height - viewport.height)).toBeLessThanOrEqual(1);
   const metrics = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,

@@ -104,7 +104,8 @@
   min-height: 48px;
 }
 
-/* The card: a phone-shaped column, full width on a phone, capped and centred on wider screens. */
+/* The card: a phone-shaped column, full width on a phone, capped and centred on wider screens. Since
+   v1.1 step 1 nothing of the app sits above it on the feed: its top edge is the screen's. */
 .card {
   position: relative;
   width: 100%;
@@ -462,10 +463,11 @@
 }
 
 /* The share note (step 29): "Link copied" for a moment, a white sticker at the top of the card, clear
-   of the rail and the Play row; a polite live region that is empty (and lets touches through) at rest. */
+   of the rail and the Play row (v1.1 step 1: and under the overlay icons' row); a polite live region
+   that is empty (and lets touches through) at rest. */
 .card__chrome > .card__toast {
   position: absolute;
-  top: var(--space-md);
+  top: calc(var(--overlay-row) + var(--space-sm));
   left: calc(var(--space-md) + env(safe-area-inset-left, 0px));
   right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
   display: grid;

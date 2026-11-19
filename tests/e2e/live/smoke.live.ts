@@ -282,6 +282,8 @@ test('Sign in: the age question, then Continue with Google leaves for Google’s
   await page.addInitScript(() => {
     window.localStorage.setItem('sap:welcomed', '1');
     window.localStorage.setItem('sap:taste', JSON.stringify({ moods: [], skipped: true }));
+    // v1.1 step 1: the one-time offline note would sit over the profile's Sign in for a few seconds.
+    window.localStorage.setItem('sap:offline-told', '1');
   });
   await page.goto(`${LIVE_WEB_ORIGIN}/?profile=1`);
   await page.getByTestId('profile').getByRole('button', { name: 'Sign in' }).click();

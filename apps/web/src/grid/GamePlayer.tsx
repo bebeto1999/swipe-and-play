@@ -1,23 +1,29 @@
+import { useCallback, useRef, useState } from 'react';
 import type { Challenge } from '@sap/shared';
 import type { Ads } from '../ads/ads';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { Tracker } from '../events/track';
-import { GameCard, type CardStatus } from '../feed/GameCard';
+import { GameCard, type CardPhase, type CardStatus } from '../feed/GameCard';
 import { ChevronIcon } from '../feed/icons';
 import type { Perf } from '../perf/perf';
 import type { HistoryStore } from '../profile/history';
+import { OverlayButton, OverlayIcons } from '../shell/OverlayIcons';
+import { useImmersive } from '../shell/immersive';
 import type { ChallengesStore } from '../social/challenges';
 import type { ReactionsStore } from '../social/reactions';
 
 /**
- * A game opened from a list (step 18's grid, step 29's Saved screen, step 30's profile): a 56px bar with the ghost way
- * back and a chevron, then the feed's own card standalone (the same preview, Play pill, rail, result
- * and Paused stickers, the same GameHost; Escape goes back, no Next). Styles: `styles/grid.css`
- * (`.grid-player`).
+ * A game opened from a list (step 18's grid, step 29's Saved screen, step 30's profile, step 35's Test
+ * on this phone): the feed's own card standalone (the same preview, Play pill, rail, result and Paused
+ * stickers, the same GameHost; Escape goes back, no Next). Since v1.1 step 1 it owns the whole screen
+ * like a feed card: no bar (the app's top bar steps aside too, `useImmersive`), the way back a
+ * translucent round icon over the card's top left (`shell/OverlayIcons.tsx`) that fades with the
+ * card's chrome while the game plays; mid-run the way back is the phone's back (the list's history
+ * entry), Escape, or the run's end. Styles: `styles/grid.css` (`.grid-player`), `styles/shell.css`.
  */
 export interface GamePlayerProps {
   entry: CatalogEntry;
-  /** The bar's control, "Back to the grid" or "Back to Saved". */
+  /** The way back's name, "Back to the grid" or "Back to Saved". */
   backLabel: string;
   onBack: () => void;
   /** The section's test id (`grid-player` on the grid). */
@@ -58,14 +64,20 @@ export function GamePlayer({
   onStatus,
   ads,
 }: GamePlayerProps) {
+  useImmersive();
+  // The card's phase: the Back fades with its chrome while the game plays.
+  const [phase, setPhase] = useState<CardPhase>('loading');
+  const statusTo = useRef(onStatus);
+  statusTo.current = onStatus;
+  const follow = useCallback((status: CardStatus) => {
+    setPhase(status.phase);
+    statusTo.current?.(status);
+  }, []);
   return (
     <section className="grid-player" data-testid={testId} aria-label={entry.title}>
-      <nav className="grid-player__bar" aria-label="Game">
-        <button type="button" className="btn btn--ghost grid-player__back" onClick={onBack}>
-          <ChevronIcon width={20} height={20} />
-          {backLabel}
-        </button>
-      </nav>
+      <OverlayIcons label="Game" faded={phase === 'playing'} align="start" testId="player-overlay">
+        <OverlayButton label={backLabel} icon={<ChevronIcon width={22} height={22} />} onClick={onBack} />
+      </OverlayIcons>
       <GameCard
         key={entry.id}
         entry={entry}
@@ -80,7 +92,7 @@ export function GamePlayer({
         onBack={onBack}
         challenge={challenge}
         challenges={challenges}
-        onStatus={onStatus}
+        onStatus={follow}
         ads={ads}
         className="grid-player__card"
       />

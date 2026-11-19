@@ -138,10 +138,10 @@ describe('the welcome in the app', () => {
     expect(within(card!).getByRole('heading', { level: 2, name: 'Neon Metronome' })).toBeDefined();
     expect(document.activeElement, 'focus on the first card’s Play').toBe(within(card!).getByRole('button', { name: 'Play' }));
     expect(window.localStorage.getItem(WELCOME_KEY)).toBe('1');
-    // Step 30: the bar's right end is the Saved and Profile entries; Sign in lives on the profile (and here).
-    expect(within(banner()).getAllByRole('link').map((l) => l.textContent)).toEqual([APP_NAME, 'Saved', 'Profile']);
-    expect(within(banner()).queryByRole('button', { name: SIGN_IN })).toBeNull();
-    expect(within(banner()).getByRole('link', { name: APP_NAME }).hasAttribute('aria-current')).toBe(false);
+    // Step 30, v1.1 step 1: no bar over the feed; Saved and Profile are its overlay icons; Sign in lives on the profile (and here).
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(within(screen.getByTestId('overlay-icons')).getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toEqual(['Saved', 'Profile']);
+    expect(screen.queryByRole('button', { name: SIGN_IN })).toBeNull();
   });
 
   it('with the session’s shuffle (step 17), the game prefetched behind the welcome is the first card the feed deals', async () => {
@@ -186,19 +186,23 @@ describe('the welcome in the app', () => {
     await waitFor(() => expect(window.location.search).toBe('?g=neon-metronome'));
   });
 
-  it('the wordmark (About) opens the welcome over the feed, Play returns to the same card, and Back in the browser leaves it', async () => {
+  it('the wordmark (About; on the screens with a bar since v1.1 step 1, not over the feed) opens the welcome, Play returns to the feed’s card, and Back in the browser leaves it', async () => {
     window.localStorage.setItem(WELCOME_KEY, '1');
     render(<App />);
     await screen.findByTestId('feed');
     fireEvent.keyDown(document.body, { key: 'ArrowDown' });
     await waitFor(() => expect(window.location.search).toBe('?g=dune-dash'));
+    expect(screen.queryByRole('link', { name: APP_NAME }), 'no wordmark over the feed').toBeNull();
+    act(() => within(screen.getByTestId('overlay-icons')).getByRole('link', { name: 'Profile' }).click());
+    await screen.findByTestId('profile');
 
     const wordmark = within(banner()).getByRole('link', { name: APP_NAME });
     expect(wordmark.getAttribute('href')).toBe('/?welcome=1');
     fireEvent.click(wordmark);
     expect(screen.getByTestId('welcome')).toBeDefined();
-    expect(screen.queryByTestId('feed')).toBeNull();
+    expect(screen.queryByTestId('profile')).toBeNull();
     expect(new URLSearchParams(window.location.search).get('welcome')).toBe('1');
+    expect(new URLSearchParams(window.location.search).get('profile')).toBeNull();
     expect(new URLSearchParams(window.location.search).get('g')).toBe('dune-dash');
 
     fireEvent.click(screen.getByRole('button', { name: PLAY_AS_GUEST }));
@@ -206,7 +210,8 @@ describe('the welcome in the app', () => {
     expect(within(activeCard()!).getByRole('heading', { level: 2, name: 'Dune Dash' })).toBeDefined();
 
     // Back and forward: the URL decides (the wordmark pushed an entry).
-    fireEvent.click(within(banner()).getByRole('link', { name: APP_NAME }));
+    window.history.replaceState({}, '', '/?g=dune-dash&welcome=1');
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
     expect(screen.getByTestId('welcome')).toBeDefined();
     window.history.replaceState({}, '', '/?g=dune-dash');
     act(() => void window.dispatchEvent(new PopStateEvent('popstate')));
@@ -252,8 +257,8 @@ describe('the welcome in the app', () => {
     window.localStorage.setItem(WELCOME_KEY, '1');
     render(<App />);
     await screen.findByTestId('feed');
-    expect(within(banner()).queryByRole('button', { name: SIGN_IN })).toBeNull();
-    act(() => within(banner()).getByRole('link', { name: 'Profile' }).click());
+    expect(screen.queryByRole('button', { name: SIGN_IN })).toBeNull();
+    act(() => within(screen.getByTestId('overlay-icons')).getByRole('link', { name: 'Profile' }).click());
     const profile = await screen.findByTestId('profile');
     const signIn = within(profile).getByRole('button', { name: SIGN_IN });
     expect(signIn.getAttribute('aria-haspopup')).toBe('dialog');

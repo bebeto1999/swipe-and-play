@@ -106,7 +106,8 @@ test('make a runner game: two pictures, a slider and a level changed with the pr
   await tap(page, { x: Math.round(playBox.x + playBox.width / 2), y: Math.round(playBox.y + playBox.height / 2) });
   await expect(card).toHaveAttribute('data-phase', /playing|over/);
   await expect.poll(async () => (await gameIn(inlineFrames(page)[0] as Frame))?.title).toBe('Ice Dash');
-  await player.getByRole('button', { name: 'Back to the editor' }).click();
+  // Mid-run the Back icon has faded with the card's chrome (v1.1 step 1): Escape is the keyboard's way back.
+  await page.keyboard.press('Escape');
   await expect(editor).toBeVisible();
 
   // Publish: the feed opens on the game, first, with its creator; the note says where it stands.

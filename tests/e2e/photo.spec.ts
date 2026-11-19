@@ -104,7 +104,8 @@ test('an adult account puts its own picture in the runner slot: the preview, a t
   await tap(page, { x: Math.round(playBox.x + playBox.width / 2), y: Math.round(playBox.y + playBox.height / 2) });
   await expect(card).toHaveAttribute('data-phase', /playing|over/);
   await expect.poll(() => runnerIn(inlineFrames(page)[0] as Frame), { timeout: 15_000 }).toMatch(/^data:image\//);
-  await page.getByTestId('test-player').getByRole('button', { name: 'Back to the editor' }).click();
+  // Mid-run the Back icon has faded with the card's chrome (v1.1 step 1): Escape is the keyboard's way back.
+  await page.keyboard.press('Escape');
   await expect(editor).toBeVisible();
 
   // Publish: on this device only, said so; the feed opens on it and plays the picture.

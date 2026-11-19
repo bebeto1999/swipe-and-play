@@ -16,6 +16,7 @@ import { ACCOUNT_NOTES, ACCOUNT_NOTE_KEY, createAccounts, type Accounts } from '
 import { createReportsStore } from './moderation/reports';
 import { reportedNote } from './moderation/ReportSheet';
 import { createSettingsStore } from './settings/prefs';
+import { OFFLINE_TOAST, OFFLINE_TOLD_KEY } from './shell/offline';
 import { createAds } from './ads/ads';
 import { createPlaceholderProvider } from './ads/placeholder';
 import { createAdPolicy } from './ads/policy';
@@ -55,13 +56,19 @@ afterEach(() => {
 });
 
 describe('App shell', () => {
-  it('renders a top bar with the wordmark and a stage with the feed: the catalog as cards, the first one active', async () => {
+  it('renders the feed with no top bar (v1.1 step 1): the stage is the screen, Saved and Profile are two overlay icons, the catalog as cards, the first one active', async () => {
     render(<App />);
     const shell = screen.getByTestId('shell');
-    expect(shell.className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--feed']));
-    const topbar = within(shell).getByRole('banner');
-    expect(within(topbar).getByRole('heading', { level: 1, name: APP_NAME })).toBeDefined();
+    expect(shell.className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--feed', 'app--immersive']));
+    expect(within(shell).queryByRole('banner'), 'no top bar on the feed').toBeNull();
+    expect(within(shell).getByRole('heading', { level: 1, name: APP_NAME }).classList.contains('visually-hidden'), 'the page keeps its h1').toBe(true);
+    const overlay = within(shell).getByRole('navigation', { name: 'Your games' });
+    expect(within(overlay).getAllByRole('link').map((l) => l.getAttribute('aria-label')), 'two icons, no more').toEqual(['Saved', 'Profile']);
+    expect(within(overlay).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/?saved=1', '/?profile=1']);
+    expect(overlay.hasAttribute('data-faded')).toBe(false);
+    expect(overlay.hasAttribute('inert')).toBe(false);
     const stage = within(shell).getByRole('main');
+    expect(stage.contains(overlay), 'over the stage (inert with it under a sheet)').toBe(true);
     expect(stage.classList.contains('stage--feed')).toBe(true);
     const feed = await within(stage).findByRole('list', { name: 'Games' });
     expect(feed.querySelectorAll(':scope > li')).toHaveLength(3); // two games and the closing card
@@ -227,16 +234,15 @@ describe('App shell', () => {
 describe('Saved and shared links in the app (step 29)', () => {
   const memoryReactions = () => createReactionsStore({ storage: null, owner: () => 'guest-under-test' });
 
-  it('the top bar’s Saved entry opens the Saved screen in place of the feed (one game at a time), as a history entry; Back returns to the same card', async () => {
+  it('the feed’s Saved icon opens the Saved screen in place of the feed (one game at a time), as a history entry, under the top bar; Back returns to the same card', async () => {
     window.history.replaceState({}, '', '/?g=dune-dash');
     const reactions = memoryReactions();
     reactions.set('save', 'neon-metronome', true);
     render(<App events={testTracker()} reactions={reactions} />);
     await screen.findByTestId('feed');
-    const bar = screen.getByRole('banner');
-    const entry = within(bar).getByRole('link', { name: 'Saved' });
+    // v1.1 step 1: on the feed the entries are the overlay icons (Saved before Profile, as in the bar).
+    const entry = within(screen.getByTestId('overlay-icons')).getByRole('link', { name: 'Saved' });
     expect(entry.getAttribute('href')).toBe('/?saved=1');
-    expect(within(bar).getAllByRole('link').map((l) => l.textContent), 'beside the wordmark, before Profile (step 30)').toEqual([APP_NAME, 'Saved', 'Profile']);
     expect(entry.hasAttribute('aria-current')).toBe(false);
     const before = window.history.length;
     act(() => entry.click());
@@ -244,7 +250,11 @@ describe('Saved and shared links in the app (step 29)', () => {
     expect(screen.queryByTestId('feed')).toBeNull();
     expect(document.querySelector('iframe'), 'no game runs behind the list').toBeNull();
     expect(screen.getByTestId('shell').className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--saved']));
+    expect(screen.getByTestId('shell').classList.contains('app--immersive'), 'the list has its bar').toBe(false);
+    expect(screen.queryByTestId('overlay-icons')).toBeNull();
     expect(screen.getByRole('main').classList.contains('stage--saved')).toBe(true);
+    const bar = screen.getByRole('banner');
+    expect(within(bar).getAllByRole('link').map((l) => l.textContent), 'beside the wordmark, before Profile (step 30)').toEqual([APP_NAME, 'Saved', 'Profile']);
     expect(within(bar).getByRole('link', { name: 'Saved' }).getAttribute('aria-current')).toBe('page');
     expect(within(bar).getByRole('link', { name: 'Profile' })).toBeDefined();
     expect(window.history.length).toBe(before + 1);
@@ -310,19 +320,19 @@ describe('the profile in the app (step 30)', () => {
   const memoryReactions = () => createReactionsStore({ storage: null, owner: () => 'guest-under-test' });
   const memoryHistory = () => createHistoryStore({ storage: null, owner: () => 'guest-under-test' });
 
-  it('the top bar’s Profile entry (in Sign in’s place) opens the profile in place of the feed, as a history entry; Back returns to the same card', async () => {
+  it('the feed’s Profile icon (in Sign in’s place) opens the profile in place of the feed, as a history entry; Back returns to the same card', async () => {
     window.history.replaceState({}, '', '/?g=dune-dash');
     const history = memoryHistory();
     history.started('neon-metronome');
     history.ended('neon-metronome', { seconds: 12, score: 30, held: false });
     render(<App events={testTracker()} reactions={memoryReactions()} history={history} />);
     await screen.findByTestId('feed');
-    const bar = screen.getByRole('banner');
-    expect(within(bar).queryByRole('button', { name: 'Sign in' })).toBeNull();
-    const entry = within(bar).getByRole('link', { name: 'Profile' });
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+    const entry = within(screen.getByTestId('overlay-icons')).getByRole('link', { name: 'Profile' });
     expect(entry.getAttribute('href')).toBe('/?profile=1');
     act(() => entry.click());
     const profile = await screen.findByTestId('profile');
+    const bar = screen.getByRole('banner');
     expect(screen.queryByTestId('feed')).toBeNull();
     expect(document.querySelector('iframe'), 'no game runs behind the profile').toBeNull();
     expect(screen.getByTestId('shell').className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--profile']));
@@ -565,8 +575,8 @@ describe('moderation and minors in the app (step 32)', () => {
     expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('neon-metronome');
     act(() => within(activeCard()).getByRole('button', { name: 'Report' }).click());
     expect(screen.getByRole('dialog', { name: 'Report this game' })).toBeDefined();
-    expect(document.querySelector('header.topbar')?.hasAttribute('inert')).toBe(true);
-    expect(document.querySelector('main')?.hasAttribute('inert')).toBe(true);
+    expect(document.querySelector('header.topbar'), 'no top bar on the feed (v1.1 step 1)').toBeNull();
+    expect(document.querySelector('main')?.hasAttribute('inert'), 'the stage and its overlay icons').toBe(true);
     act(() => screen.getByRole('button', { name: 'Cancel' }).click());
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(reports.hidden(), 'a cancel hides nothing').toEqual([]);
@@ -596,11 +606,30 @@ describe('moderation and minors in the app (step 32)', () => {
     expect(reports.isHidden('dune-dash')).toBe(true);
   });
 
-  it('the offline tag shows on the idle shell and steps aside while a game is played', async () => {
+  it('v1.1 step 1: Offline ready is a one-time note, remembered on the device (the next app open says nothing); no tag anywhere', async () => {
+    globalThis.__sapTestOfflineReady = true;
+    window.history.replaceState({}, '', '/?variant=swipe');
+    const first = render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
+    await screen.findByTestId('feed');
+    expect((await screen.findByTestId('offline-toast')).textContent).toBe(OFFLINE_TOAST);
+    expect(window.localStorage.getItem(OFFLINE_TOLD_KEY)).toBe('1');
+    expect(screen.queryByTestId('offline-tag'), 'the step 32 tag is gone').toBeNull();
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).click());
+    expect(screen.queryByTestId('offline-toast')).toBeNull();
+    first.unmount();
+    // The next app open (a back() left over by the grid test before may land late: name the arm).
+    window.history.replaceState({}, '', '/?variant=swipe');
+    render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
+    await screen.findByTestId('feed');
+    await act(async () => {});
+    expect(screen.queryByTestId('offline-toast'), 'once per install').toBeNull();
+  });
+
+  it('v1.1 step 1: in play the overlay icons fade (inert) and a game that starts takes the offline note away; both come back with the chrome', async () => {
     globalThis.__sapTestOfflineReady = true;
     render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
     await screen.findByTestId('feed');
-    expect(screen.getByTestId('offline-tag').textContent).toBe('Offline ready');
+    expect(await screen.findByTestId('offline-toast')).toBeDefined();
     // The feed rendered after the catalog's async load: flush that commit's effects (the host's bridge
     // listener) before the game speaks, or a busy run drops `sap:ready` (step 42 saw it under load).
     await act(async () => {});
@@ -608,9 +637,41 @@ describe('moderation and minors in the app (step 32)', () => {
     say({ type: 'sap:ready', needsVerticalInput: false });
     act(() => within(activeCard()).getByRole('button', { name: 'Play' }).click());
     expect(activeCard().getAttribute('data-phase')).toBe('playing');
-    expect(screen.queryByTestId('offline-tag'), 'hidden during play').toBeNull();
+    const overlay = screen.getByTestId('overlay-icons');
+    expect(overlay.getAttribute('data-faded'), 'faded with the chrome').toBe('true');
+    expect(overlay.hasAttribute('inert'), 'the game gets every touch').toBe(true);
+    expect(screen.queryByTestId('offline-toast'), 'never during play').toBeNull();
     say({ type: 'sap:over', score: 2, seconds: 3 });
-    expect(screen.getByTestId('offline-tag'), 'back once the run is over').toBeDefined();
+    expect(activeCard().getAttribute('data-phase')).toBe('over');
+    expect(overlay.hasAttribute('data-faded'), 'back with the result sticker').toBe(false);
+    expect(overlay.hasAttribute('inert')).toBe(false);
+    expect(screen.queryByTestId('offline-toast'), 'said once: a run does not bring it back').toBeNull();
+  });
+
+  it('v1.1 step 1: Settings says whether the app works offline', async () => {
+    globalThis.__sapTestOfflineReady = true;
+    window.history.replaceState({}, '', '/?settings=1');
+    render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} settings={createSettingsStore({ storage: null })} />);
+    expect((await screen.findByTestId('offline-status')).textContent).toBe('Works offline: ready');
+    expect(screen.getByRole('banner'), 'Settings keeps its top bar').toBeDefined();
+  });
+
+  it('v1.1 step 1: a game opened from the grid owns the screen: the top bar steps aside, its Back is an overlay icon; Back brings the bar back', async () => {
+    window.history.replaceState({}, '', '/?variant=grid');
+    render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
+    const grid = await screen.findByTestId('grid');
+    expect(screen.getByRole('banner'), 'the grid itself keeps the bar').toBeDefined();
+    act(() => (grid.querySelector('li[data-game="dune-dash"] [data-testid="tile"]') as HTMLElement).click());
+    const player = await screen.findByTestId('grid-player');
+    expect(screen.queryByRole('banner'), 'no bar over the opened game').toBeNull();
+    expect(screen.getByTestId('shell').classList.contains('app--immersive')).toBe(true);
+    const overlay = within(player).getByTestId('player-overlay');
+    expect(within(overlay).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Back to the grid']);
+    expect(screen.queryByTestId('overlay-icons'), 'the feed’s icons are the feed’s').toBeNull();
+    act(() => within(overlay).getByRole('button', { name: 'Back to the grid' }).click());
+    await waitFor(() => expect(screen.queryByTestId('grid-player')).toBeNull());
+    expect(screen.getByRole('banner')).toBeDefined();
+    expect(screen.getByTestId('shell').classList.contains('app--immersive')).toBe(false);
   });
 
   it('the profile’s Settings pill opens Settings over it (a history entry); Back returns to the profile', async () => {

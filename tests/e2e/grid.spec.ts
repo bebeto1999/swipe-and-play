@@ -80,9 +80,13 @@ test('?variant=grid shows the grid after the welcome; a tile plays its game in t
   await expect(player(page).getByRole('heading', { level: 2 })).toHaveText(first.title);
   await playOpen(page, first.id);
 
-  await tap(page, await centreOf(player(page).getByRole('button', { name: 'Back to the grid' })));
+  // v1.1 step 1: the opened game owns the screen (no top bar) and its Back icon fades with the chrome in
+  // play: mid-run the phone's back returns to the grid; the bar comes back with it.
+  await expect(page.getByRole('banner')).toHaveCount(0);
+  await page.goBack();
   await expect(player(page)).toHaveCount(0);
   await expect(grid(page)).toBeVisible();
+  await expect(page.getByRole('banner')).toBeVisible();
   await expect(page.locator('iframe')).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get('variant'), 'still the app, on the grid’s page').toBe('grid');
   await expect.poll(async () => (await named(page, 'play-exit')).filter((e) => e.game === first.id).length, 'one exit for the run').toBe(1);

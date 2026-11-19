@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { entry } from './helpers/chrome';
 import { tap } from './helpers/gestures';
 import { skipWelcome } from './helpers/welcome';
 
@@ -80,8 +81,8 @@ test('a run that beats the stored best says New best (the first score does not);
   await expect(sticker.getByTestId('new-best')).toHaveText('New best');
   await expect.poll(async () => (await of(page, 'best')).map((e) => e.data)).toEqual([{ score: best, prev: 0 }]);
 
-  // The top bar's Profile entry: the game among the bests and the recent games; no game runs behind it.
-  await tap(page, await centreOf(page.getByRole('banner').getByRole('link', { name: 'Profile' })));
+  // The feed's Profile icon (v1.1 step 1: the top bar's entry before): the game among the bests and the recent games; no game runs behind it.
+  await tap(page, await centreOf(entry(page, 'Profile')));
   const profile = page.getByTestId('profile');
   await expect(profile).toBeVisible();
   await expect(page.locator('iframe')).toHaveCount(0);
@@ -123,10 +124,14 @@ test('a run that beats the stored best says New best (the first score does not);
   expect(await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('sap:history:')))).toEqual([]);
 });
 
-test('the top bar keeps one 56px row with Saved and Profile from 320px; Sign in sits on the profile', async ({ page }) => {
+test('the top bar keeps one 56px row with Saved and Profile from 320px (the feed has the two icons instead); Sign in sits on the profile', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(`/?g=${first.id}`);
   await expect(activeCard(page)).toBeVisible();
+  // v1.1 step 1: no bar on the feed; its two icons lead to the screens that keep one.
+  await expect(page.getByRole('banner')).toHaveCount(0);
+  await tap(page, await centreOf(entry(page, 'Saved')));
+  await expect(page.getByTestId('saved')).toBeVisible();
   const bar = page.getByRole('banner');
   const links = bar.getByRole('link');
   await expect(links).toHaveText(['Swipe And Play', 'Saved', 'Profile']);
@@ -137,5 +142,6 @@ test('the top bar keeps one 56px row with Saved and Profile from 320px; Sign in 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await tap(page, await centreOf(links.nth(2)));
   await expect(page.getByTestId('profile-empty'), 'a new guest').toBeVisible();
+  await expect(bar.getByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByTestId('profile').getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
