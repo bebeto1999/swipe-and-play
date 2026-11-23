@@ -85,5 +85,6 @@ describe('writing the library', () => {
     expect(again.removed).toEqual(['tap-timing/hero/old.svg']);
     rmSync(join(dir, 'runner', 'jump', 'chip.wav'));
     expect(checkLibrary(dir, built)).toEqual(['missing: library/runner/jump/chip.wav']);
-  });
+    // v1.2 step 2 doubled the library (212 entries): writing it twice under a busy suite takes longer than the default 5 s.
+  }, 30_000);
 });

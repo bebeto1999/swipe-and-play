@@ -11,8 +11,8 @@ const issuesOf = (input: unknown) => {
 };
 
 describe('template manifests', () => {
-  it('ships three valid first-party manifests with distinct ids', () => {
-    expect(MANIFESTS.map((m) => m.id)).toEqual(['tap-timing', 'runner', 'flick']);
+  it('ships five valid first-party manifests with distinct ids (v1.2 step 2 appended quiz and story)', () => {
+    expect(MANIFESTS.map((m) => m.id)).toEqual(['tap-timing', 'runner', 'flick', 'quiz', 'story']);
     for (const m of MANIFESTS) {
       const v = validateManifest(m);
       expect(v.ok, `${m.id}: ${v.ok ? '' : describeIssues(v.issues)}`).toBe(true);
@@ -88,10 +88,12 @@ describe('template manifests', () => {
       ['tap-timing', 'timing'],
       ['runner', 'runner'],
       ['flick', 'physics'],
+      ['quiz', 'quiz'],
+      ['story', 'story'],
     ]);
     const { category: _category, ...uncategorised } = tapTiming;
     expect(issuesOf(uncategorised).map((i) => i.path)).toEqual(['category']);
     const puzzle = issuesOf({ ...tapTiming, category: 'puzzle' });
-    expect(puzzle).toEqual([{ path: 'category', message: '"puzzle" is not a category (timing, runner, physics)' }]);
+    expect(puzzle).toEqual([{ path: 'category', message: '"puzzle" is not a category (timing, runner, physics, quiz, story)' }]);
   });
 });

@@ -169,3 +169,64 @@ describe('POST /api/games/publish (v1.2 step 1)', () => {
     expect(refusalReason({ refused: true, code: '42501', message: 'open_publish: only the publish function opens a publish' })).toBe('account');
   });
 });
+
+describe('the text templates publish through the same checks (v1.2 step 2)', () => {
+  const quizGame = () =>
+    runnerGame({
+      template: 'quiz',
+      version: '1.0.0',
+      title: 'Space Quiz',
+      assets: { backdrop: '/library/quiz/backdrop/neon.svg', right: '/library/quiz/right/chip.wav' },
+      params: { timer: 10 },
+      texts: { title: 'Space Quiz' },
+      levels: [{ pattern: 'quiz', seed: 1 }],
+      content: { kind: 'quiz', questions: [{ text: 'Which planet is red?', answers: ['Mars', 'Venus'], correct: 0 }, { text: 'Which planet has rings?', answers: ['Saturn', 'Mercury'], correct: 0 }] },
+    });
+  const storyGame = (scenes?: unknown) =>
+    runnerGame({
+      template: 'story',
+      version: '1.0.0',
+      title: 'The Key',
+      assets: Object.fromEntries([...['outside', 'inside', 'night', 'hero', 'friend'].map((slot) => [slot, `/library/story/${slot}/beach.svg`]), ['choose', '/library/story/choose/soft.wav']]),
+      params: { timer: 10 },
+      texts: { title: 'The Key' },
+      levels: [{ pattern: 'story', seed: 1 }],
+      content: {
+        kind: 'story',
+        scenes: scenes ?? [
+          { id: 's1', place: 'outside', who: 'hero', text: 'A key on the sand.', choices: [{ text: 'Take it', to: 's2' }, { text: 'Leave it', to: 's3' }] },
+          { id: 's2', place: 'inside', text: 'It opens a secret door.', ending: 'good' },
+          { id: 's3', place: 'night', text: 'The tide takes it away.', ending: 'other' },
+        ],
+      },
+    });
+
+  it('a quiz from a teen account with library art goes live; its questions and answers reach the filter', async () => {
+    const teen: FakeUser = { id: USER, band: 'teen', handle: 'robin_r' };
+    const { ai, publish } = setup([teen]);
+    const answer = await read(await publish({ game: quizGame() }));
+    expect(answer.body).toMatchObject({ verdict: 'live' });
+    expect(ai.run).toHaveBeenCalledTimes(2);
+    const words = (ai.run.mock.calls[1]?.[1] as { state?: { text?: string } } | undefined)?.state?.text;
+    expect(words?.split('\n').slice(0, 3)).toEqual(['Which planet is red?', 'Mars', 'Venus']);
+  });
+
+  it('a story whose words are refused stays a draft (reason words); a broken graph is refused before SQL (reason game)', async () => {
+    const { publish, supabase } = setup([ACCOUNT], {}, scriptedAi());
+    const rude = storyGame([
+      { id: 's1', place: 'outside', text: 'A key on the sand.', choices: [{ text: 'add me on snapchat', to: 's2' }, { text: 'Leave it', to: 's3' }] },
+      { id: 's2', place: 'inside', text: 'It opens a door.', ending: 'good' },
+      { id: 's3', place: 'night', text: 'Gone.', ending: 'other' },
+    ]);
+    expect((await read(await publish({ game: rude }))).body).toMatchObject({ verdict: 'refused', reason: 'words' });
+    const lost = storyGame([
+      { id: 's1', place: 'outside', text: 'A key.', choices: [{ text: 'Take it', to: 's2' }, { text: 'Leave it', to: 'nowhere' }] },
+      { id: 's2', place: 'inside', text: 'A door.', ending: 'good' },
+      { id: 's3', place: 'night', text: 'Gone.', ending: 'other' },
+    ]);
+    const before = rpcs(supabase).length;
+    expect((await read(await publish({ game: lost }))).body).toMatchObject({ verdict: 'refused', reason: 'game' });
+    expect(rpcs(supabase).length, 'no SQL for a game the template refuses').toBe(before);
+    expect((await read(await publish({ game: storyGame() }))).body).toMatchObject({ verdict: 'live' });
+  });
+});

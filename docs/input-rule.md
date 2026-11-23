@@ -13,6 +13,8 @@ You cannot break the rule by accident: a template only offers the four allowed i
 | horizontal drag | a finger moved sideways (start, moves with `dx` and `total`, end) | aim, steer, flick |
 | tilt | the phone leaning (x and y in -1..1) | nudge, balance |
 
+The text templates (v1.2 step 2: Quiz and Choice story) are tap only: a tap on an answer or a choice, nothing else; their pages never scroll inside the game.
+
 If a game idea needs an up-or-down gesture, turn it sideways (drag left/right instead of up/down) or make it a tap or a hold.
 
 The editor (step 35, `/?create=1`) is generated from the template's manifest, so it shows exactly the template's inputs ("Players tap and hold. Never a vertical swipe: that one is the feed’s.") and has no control that could add another; a game made there carries no `handleMode` (the creator rules refuse it in the editor, in the game frame and on the server). `tests/e2e/create.spec.ts` swipes over an editor-made game in the feed: the browser keeps the gesture and the engine produces nothing.

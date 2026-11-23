@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { POSTER_MAX_BYTES, POSTER_SIZE } from '@sap/shared';
-import { MANIFESTS, flick, runner, starterGame, tapTiming } from '@sap/templates';
+import { MANIFESTS, flick, quiz, runner, starterGame, story, tapTiming } from '@sap/templates';
 import { dataUrlBytes, makePoster, posterPlan, posterSources, renderPoster, type PosterCanvas, type PosterContext, type PosterDeps } from './poster';
 
 const starter = (manifest: typeof runner) => starterGame(manifest, { id: `c-${manifest.id.replace('-', '')}`, creator: 'a guest' });
@@ -54,8 +54,16 @@ describe('the poster a creator game goes live with (v1.2 step 1)', () => {
   });
 
   it('a template without its own layout gets its first picture on a dark scene', () => {
-    const plan = posterPlan({ id: 'quiz', assetSlots: [{ id: 'host', kind: 'image', label: 'Host' }] }, { params: {}, assets: { host: '/library/quiz/host/neon.svg' } });
+    const plan = posterPlan({ id: 'puzzle', assetSlots: [{ id: 'host', kind: 'image', label: 'Host' }] }, { params: {}, assets: { host: '/library/quiz/host/neon.svg' } });
     expect(plan.sprites.map((s) => s.slot)).toEqual(['host']);
+  });
+
+  it('v1.2 step 2: a quiz shows its backdrop and host; a story its first scene, place and character', () => {
+    expect(posterPlan(quiz, starter(quiz)).sprites.map((s) => s.slot)).toEqual(['backdrop', 'host']);
+    const tale = starter(story);
+    expect(posterPlan(story, tale).sprites.map((s) => s.slot)).toEqual(['outside', 'hero']);
+    const night = { ...tale, content: tale.content?.kind === 'story' ? { ...tale.content, scenes: [{ ...tale.content.scenes[0]!, place: 'night', who: undefined }, ...tale.content.scenes.slice(1)] } : tale.content };
+    expect(posterPlan(story, night).sprites.map((s) => s.slot)).toEqual(['night']);
   });
 
   it('loads library pictures from this origin and the creator’s pictures from the device’s copy, never from elsewhere', () => {

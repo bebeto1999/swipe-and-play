@@ -34,8 +34,21 @@ function svg(size: Size, body: string): string {
 
 const f2 = (n: number) => Math.round(n * 100) / 100;
 
+const TEXT_STAND_INS: Readonly<Record<string, string>> = {
+  'quiz/backdrop': 'backdrop',
+  'quiz/host': 'hero',
+  'story/outside': 'backdrop',
+  'story/inside': 'backdrop',
+  'story/night': 'backdrop',
+  'story/hero': 'hero',
+  'story/friend': 'hero',
+};
+
 /** The picture for one image slot, or null when the slot is unknown (the form then fails loudly). */
 export function svgFor(template: string, slot: string, size: Size, palette: Palette, seed: number): string | null {
+  // v1.2 step 2: the text templates' scenes and characters borrow tap-timing's stand-ins.
+  const borrowed = TEXT_STAND_INS[`${template}/${slot}`];
+  if (borrowed) return svgFor('tap-timing', borrowed, size, palette, seed);
   const r = rng(seed);
   const { w, h } = size;
   const cx = w / 2;
@@ -267,6 +280,44 @@ export function posterFor(template: string, palette: Palette, seed: number, size
         pic('puck', cx - 52, puckY - 52, 104, 104, puck),
       ].join(''));
     }
+    // v1.2 step 2, the text templates: their scene with the words as blank bars (a poster has no text).
+    case 'quiz': {
+      const sparks = Array.from({ length: 18 }, () => `<circle cx="${f2(r() * w)}" cy="${f2(r() * h * 0.24)}" r="${f2(3 + r() * 6)}" fill="${p.accent}" opacity="${f2(0.3 + r() * 0.5)}"/>`).join('');
+      const bars = (x: number, y: number, bw: number, n: number, color: string) => Array.from({ length: n }, (_, i) => `<rect x="${f2(x)}" y="${f2(y + i * 34)}" width="${f2(i === n - 1 ? bw * 0.6 : bw)}" height="16" rx="8" fill="${color}" opacity="0.35"/>`).join('');
+      const cardY = h * 0.26;
+      const answers = [p.primary, p.secondary, p.accent, p.bg2].map((color, i) => {
+        const y = h * 0.52 + i * 92;
+        return `<rect x="46" y="${f2(y + 6)}" width="${w - 92}" height="74" rx="22" fill="${p.ink}" opacity="0.35"/><rect x="40" y="${f2(y)}" width="${w - 92}" height="74" rx="22" fill="${color}"/><circle cx="84" cy="${f2(y + 37)}" r="20" fill="#fff" opacity="0.9"/>${bars(120, y + 29, w * 0.42, 1, p.ink)}`;
+      });
+      return svg(size, [
+        sprites.backdrop ? pic('backdrop', 0, 0, w, h, '', 'xMidYMid slice') : gradient,
+        `<rect width="${w}" height="${h}" fill="${p.ink}" opacity="0.15"/>`,
+        sparks,
+        `<rect x="38" y="${f2(cardY + 8)}" width="${w - 72}" height="170" rx="26" fill="${p.ink}" opacity="0.35"/><rect x="32" y="${f2(cardY)}" width="${w - 72}" height="170" rx="26" fill="#fffaf0"/>`,
+        bars(72, cardY + 50, w - 152, 3, p.ink),
+        ...answers,
+        pic('host', cx - 74, cardY - 150, 148, 148, `<circle cx="${cx}" cy="${f2(cardY - 76)}" r="62" fill="${p.accent}"/>`),
+        `<rect x="${w - 150}" y="40" width="110" height="56" rx="16" fill="#fff"/><rect x="${w - 146}" y="44" width="102" height="48" rx="13" fill="#b6f542"/>`,
+      ].join(''));
+    }
+    case 'story': {
+      const stars = Array.from({ length: 16 }, () => `<circle cx="${f2(r() * w)}" cy="${f2(r() * h * 0.3)}" r="${f2(2 + r() * 4)}" fill="${p.accent}" opacity="${f2(0.3 + r() * 0.5)}"/>`).join('');
+      const boxY = h * 0.56;
+      const lines = Array.from({ length: 3 }, (_, i) => `<rect x="64" y="${f2(boxY + 34 + i * 34)}" width="${f2(i === 2 ? w * 0.45 : w - 128)}" height="16" rx="8" fill="${p.ink}" opacity="0.35"/>`).join('');
+      const choices = [0, 1].map((i) => {
+        const y = boxY + 176 + i * 84;
+        return `<rect x="40" y="${f2(y)}" width="${w - 80}" height="66" rx="33" fill="${i ? p.secondary : p.primary}"/><rect x="${f2(w * 0.3)}" y="${f2(y + 25)}" width="${f2(w * 0.4)}" height="16" rx="8" fill="#fff" opacity="0.7"/>`;
+      });
+      return svg(size, [
+        sprites.place ? pic('place', 0, 0, w, h, '', 'xMidYMid slice') : gradient,
+        `<rect width="${w}" height="${h}" fill="${p.ink}" opacity="0.12"/>`,
+        stars,
+        sprites.who ? `<ellipse cx="${cx}" cy="${f2(boxY - 20)}" rx="90" ry="16" fill="${p.ink}" opacity="0.25"/>` + pic('who', cx - 120, boxY - 260, 240, 240, '') : '',
+        `<rect x="38" y="${f2(boxY + 6)}" width="${w - 72}" height="150" rx="26" fill="${p.ink}" opacity="0.32"/><rect x="32" y="${f2(boxY)}" width="${w - 72}" height="150" rx="26" fill="#fff"/>`,
+        lines,
+        ...choices,
+      ].join(''));
+    }
     default:
       return null;
   }
@@ -333,6 +384,15 @@ export function wavFor(slot: string, seed: number): Uint8Array | null {
       return wav(0.12, (t) => Math.sin(2 * Math.PI * (t < 0.05 ? 1320 : 1980) * t) * Math.exp(-t * 20));
     case 'launch':
       return wav(0.16, (t) => ((r() * 2 - 1) * 0.4 + Math.sin(2 * Math.PI * (200 + 2000 * t) * t) * 0.6) * Math.exp(-t * 12));
+    // v1.2 step 2, the text templates (for completeness, like the 1.1.0 slots).
+    case 'right':
+    case 'good':
+      return wavFor('score', seed);
+    case 'wrong':
+      return wavFor('miss', seed);
+    case 'tick':
+    case 'choose':
+      return wavFor('hit', seed);
     case 'over':
       return wav(0.5, (t) => Math.sign(Math.sin(2 * Math.PI * (t < 0.15 ? 392 : t < 0.3 ? 330 : 262) * t)) * 0.4 * Math.exp(-t * 4));
     default:

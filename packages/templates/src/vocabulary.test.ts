@@ -94,7 +94,7 @@ describe('the length is checked against the pacing', () => {
     for (const m of MANIFESTS) {
       for (let seed = 0; seed < 40; seed += 1) {
         const game = randomGame(m, seed);
-        expect(game.length, `${m.id} ${seed}`).toBe(lengthFor(expectedRunSeconds(m, game.levels)));
+        expect(game.length, `${m.id} ${seed}`).toBe(lengthFor(expectedRunSeconds(m, game.levels, game)));
         for (const tag of game.tags) expect(MOODS).toContain(tag);
       }
     }

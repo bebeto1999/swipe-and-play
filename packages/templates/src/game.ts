@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { contentIssues, GameContentSchema } from './content';
 import { IdSchema, VersionSchema, onStep, type TemplateManifest } from './manifest';
 import { fail, issuesOf, type Issue, type Validation } from './validation';
 import { GameTagsSchema, LengthSchema, checkLength } from './vocabulary';
@@ -103,6 +104,11 @@ export const GameSchema = z.strictObject({
    * an engine game carries it only as a stand-in (the catalog's handle-mode demo). Missing: false.
    */
   handleMode: z.boolean().optional(),
+  /**
+   * v1.2 step 2: the list-shaped words of a text-driven template (a quiz's questions, a story's scenes;
+   * `content.ts`), checked against the manifest's `content` spec. Absent for the action templates.
+   */
+  content: GameContentSchema.optional(),
 });
 export type Game = z.infer<typeof GameSchema>;
 export type GameLevel = z.infer<typeof GameLevelSchema>;
@@ -163,8 +169,11 @@ export function validateGame(manifest: TemplateManifest, input: unknown): Valida
     if (!patternIds.has(level.pattern)) add(`levels[${i}].pattern`, `unknown level pattern "${level.pattern}"`);
   });
 
-  // The declared length against the pacing (step 20), once the levels themselves are sound.
-  const levelsSound = !issues.some((issue) => issue.path === 'levels' || issue.path.startsWith('levels['));
+  // v1.2 step 2: a text template's content against its spec (a quiz's questions, a story's graph).
+  issues.push(...contentIssues(manifest, game));
+
+  // The declared length against the pacing (step 20), once the levels (and the content) themselves are sound.
+  const levelsSound = !issues.some((issue) => issue.path === 'levels' || issue.path.startsWith('levels[') || issue.path === 'content' || issue.path.startsWith('content.'));
   if (levelsSound) {
     const length = checkLength(manifest, game);
     if (length.verdict === 'reject' && length.message) add('length', length.message);

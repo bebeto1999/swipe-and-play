@@ -1,4 +1,5 @@
 import { GAME_MOODS_MAX, MOODS } from '@sap/shared';
+import type { GameContent, QuizSpec, StoryScene, StorySpec } from './content';
 import type { Game, ParamValue } from './game';
 import type { TemplateManifest } from './manifest';
 import { expectedRunSeconds, lengthFor } from './vocabulary';
@@ -93,6 +94,46 @@ export function randomGame(manifest: TemplateManifest, seed: number, options: Ra
     levels,
     ...options.overrides,
   };
-  if (options.overrides?.length === undefined) game.length = lengthFor(expectedRunSeconds(manifest, game.levels)) ?? 'medium';
+  // v1.2 step 2: a text template's content, drawn after everything else (the draws above stay the same per seed).
+  if (manifest.content && options.overrides?.content === undefined) game.content = randomContent(manifest.content, r);
+  if (options.overrides?.length === undefined) game.length = lengthFor(expectedRunSeconds(manifest, game.levels, game)) ?? 'medium';
   return game;
+}
+
+/** Random valid content for a spec: questions with distinct answers, or a story graph every scene of which is reached and reaches an ending. */
+export function randomContent(spec: QuizSpec | StorySpec, r: () => number): GameContent {
+  const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
+  if (spec.kind === 'quiz') {
+    const questions = Array.from({ length: int(spec.questions.min, spec.questions.max) }, () => {
+      const count = int(spec.answers.min, spec.answers.max);
+      const answers = Array.from({ length: count }, (_, j) => `${words(r, spec.answerMax - 3)} ${j + 1}`);
+      return { text: `${words(r, spec.questionMax - 1)}?`, answers, correct: int(0, count - 1) };
+    });
+    return { kind: 'quiz', questions };
+  }
+  const n = int(spec.scenes.min, Math.min(spec.scenes.max, 8));
+  const id = (i: number) => `s${i + 1}`;
+  // Endings last; the chain 0 → 1 → … → the first ending reaches every scene before the endings.
+  const wantEndings = int(spec.endings.min, Math.min(spec.endings.max, n - 1));
+  const counts = Array.from({ length: n }, () => int(spec.choices.min, spec.choices.max));
+  const nonEnd = n - wantEndings;
+  const spare: Array<[number, number]> = [];
+  for (let i = 0; i < nonEnd; i += 1) for (let c = 1; c < (counts[i] ?? 0); c += 1) spare.push([i, c]);
+  const endings = Math.min(wantEndings, spare.length + 1);
+  const firstEnding = n - endings;
+  const scenes: StoryScene[] = Array.from({ length: n }, (_, i) => {
+    const scene: StoryScene = { id: id(i), place: pick(r, spec.places), text: words(r, spec.textMax) };
+    if (spec.characters.length && r() < 0.6) scene.who = pick(r, spec.characters);
+    if (i >= firstEnding) scene.ending = i === firstEnding || r() < 0.5 ? 'good' : 'other';
+    else scene.choices = Array.from({ length: counts[i] ?? spec.choices.min }, (_, c) => ({ text: words(r, spec.choiceMax), to: id(c === 0 ? i + 1 : int(i + 1, n - 1)) }));
+    return scene;
+  });
+  // Every ending after the first gets a way in from a spare choice; a spare left over may loop back.
+  spare.forEach(([i, c], k) => {
+    const choice = scenes[i]?.choices?.[c];
+    if (!choice) return;
+    if (k < endings - 1) choice.to = id(firstEnding + 1 + k);
+    else if (r() < 0.2) choice.to = id(int(0, i));
+  });
+  return { kind: 'story', scenes };
 }

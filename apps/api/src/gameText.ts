@@ -1,4 +1,5 @@
 import type { CommentFlag } from '@sap/shared';
+import { contentTexts } from '@sap/templates';
 import { COMMENT_MODEL, COMMENT_MODEL_SELECTOR, readCommentVerdict, screenWords } from './commentFilter';
 import type { AiBinding } from './env';
 
@@ -58,13 +59,31 @@ export function gameTextInput(lines: readonly string[]): Record<string, unknown>
   return { model: COMMENT_MODEL_SELECTOR, state: { setting: GAME_TEXT_SETTING, text: lines.join('\n') }, questions: GAME_TEXT_QUESTIONS };
 }
 
+/** What the filter reads of a game: its title, its text slots and (v1.2 step 2) a text template's content. */
+export interface GameWords {
+  title?: unknown;
+  texts?: unknown;
+  content?: unknown;
+}
+
+/**
+ * The most characters of words one model call reads (v1.2 step 2): the "other words" group is cut into
+ * calls of at most this many characters, line by line in order. A quiz or a story at its manifest's limits
+ * (about 2.4 and 2.9 thousand characters) fits one call, so a publish still costs two calls at most; the cap
+ * only keeps any request to the model small.
+ */
+export const GAME_TEXT_CALL_MAX_CHARS = 4000;
+
 /**
  * A game's words by group: the title (the game's `title`, and a text slot that says the same), then every
- * other text slot's words, each once, empty ones left out.
+ * other text slot's words (by slot id, a stable order) and, v1.2 step 2, every word of a text template's
+ * content (a quiz's questions each followed by its answers, a story's scenes each followed by its choices:
+ * `@sap/templates` `contentTexts`), each once, empty ones left out.
  */
-export function gameTexts(game: { title?: unknown; texts?: unknown }): Record<GameTextField, string[]> {
+export function gameTexts(game: GameWords): Record<GameTextField, string[]> {
   const title = typeof game.title === 'string' ? game.title.trim() : '';
-  const texts = typeof game.texts === 'object' && game.texts !== null && !Array.isArray(game.texts) ? Object.values(game.texts as Record<string, unknown>) : [];
+  const slots = typeof game.texts === 'object' && game.texts !== null && !Array.isArray(game.texts) ? (game.texts as Record<string, unknown>) : {};
+  const texts = [...Object.keys(slots).sort().map((key) => slots[key]), ...contentTexts(game.content)];
   const words: string[] = [];
   for (const value of texts) {
     if (typeof value !== 'string') continue;
@@ -73,6 +92,28 @@ export function gameTexts(game: { title?: unknown; texts?: unknown }): Record<Ga
     words.push(line);
   }
   return { title: title ? [title] : [], words };
+}
+
+/** The lines cut into model calls of at most `max` characters (joined by newlines), in order; a line longer than that is cut into pieces (nothing is left out). */
+export function textCalls(lines: readonly string[], max = GAME_TEXT_CALL_MAX_CHARS): string[][] {
+  const calls: string[][] = [];
+  let current: string[] = [];
+  let size = 0;
+  for (const raw of lines) {
+    for (let at = 0; at < raw.length; at += max) {
+      const line = raw.slice(at, at + max);
+      const add = line.length + (current.length ? 1 : 0);
+      if (current.length && size + add > max) {
+        calls.push(current);
+        current = [];
+        size = 0;
+      }
+      size += line.length + (current.length ? 1 : 0);
+      current.push(line);
+    }
+  }
+  if (current.length) calls.push(current);
+  return calls;
 }
 
 export type GameTextVerdict = { passed: true; calls: number } | { passed: false; field: GameTextField; flags: CommentFlag[]; model: string; calls: number };
@@ -84,7 +125,7 @@ export class TextModelUnavailable extends Error {}
  * The filter over a game's words: first the word list and the patterns on every line (no model call for
  * what they refuse), then one model call per non-empty group, the title first. `log` gets numbers only.
  */
-export async function screenGameText(ai: AiBinding, game: { title?: unknown; texts?: unknown }, log: (line: string) => void = () => undefined): Promise<GameTextVerdict> {
+export async function screenGameText(ai: AiBinding, game: GameWords, log: (line: string) => void = () => undefined): Promise<GameTextVerdict> {
   const groups = gameTexts(game);
   const order: GameTextField[] = ['title', 'words'];
   for (const field of order) {
@@ -98,19 +139,19 @@ export async function screenGameText(ai: AiBinding, game: { title?: unknown; tex
   }
   let calls = 0;
   for (const field of order) {
-    const lines = groups[field];
-    if (!lines.length) continue;
-    let output: unknown;
-    try {
-      calls += 1;
-      output = await ai.run(COMMENT_MODEL, gameTextInput(lines));
-    } catch (error) {
-      throw new TextModelUnavailable(error instanceof Error ? error.message : 'the model failed');
+    for (const lines of textCalls(groups[field])) {
+      let output: unknown;
+      try {
+        calls += 1;
+        output = await ai.run(COMMENT_MODEL, gameTextInput(lines));
+      } catch (error) {
+        throw new TextModelUnavailable(error instanceof Error ? error.message : 'the model failed');
+      }
+      const verdict = readCommentVerdict(output);
+      const tokens = (output as { usage?: { input_tokens?: unknown } } | null)?.usage?.input_tokens;
+      log(JSON.stringify({ publish: COMMENT_MODEL, field, passed: verdict.passed, flagged: verdict.flags, scores: verdict.scores, tokens: typeof tokens === 'number' ? tokens : null }));
+      if (!verdict.passed) return { passed: false, field, flags: verdict.flags, model: COMMENT_MODEL, calls };
     }
-    const verdict = readCommentVerdict(output);
-    const tokens = (output as { usage?: { input_tokens?: unknown } } | null)?.usage?.input_tokens;
-    log(JSON.stringify({ publish: COMMENT_MODEL, field, passed: verdict.passed, flagged: verdict.flags, scores: verdict.scores, tokens: typeof tokens === 'number' ? tokens : null }));
-    if (!verdict.passed) return { passed: false, field, flags: verdict.flags, model: COMMENT_MODEL, calls };
   }
   return { passed: true, calls };
 }

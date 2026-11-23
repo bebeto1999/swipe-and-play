@@ -435,6 +435,222 @@
       }
     },
     {
+      "id": "planet-pop-quiz",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/planet-pop-quiz/preview.mp4",
+          "bytes": 123834,
+          "sha256": "5ecd5d869ad097c1d6477f39aa8e544499213bfd71f1b4f3287dbfa0f50b6474"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/planet-pop-quiz/preview.webm",
+          "bytes": 136585,
+          "sha256": "745e36f84e330fe9554320fb53995e1a873cc4727c9239be0cd6dba93b4f23b4"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/planet-pop-quiz/preview.webp",
+        "bytes": 22504,
+        "sha256": "22a54df5b294d04fa602b2c0971f15f562ae3c5bd79595b2b7db2c7e31975224"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 3.72,
+        "to": 10.72
+      },
+      "liveliness": 0.06,
+      "recordedAt": "2026-11-23T14:12:21.044Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "snack-smarts",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/snack-smarts/preview.mp4",
+          "bytes": 98254,
+          "sha256": "e6d30ce0dab4964e3b8d67fbe4d754074d4fca9192a40e128d7343896c8df0b8"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/snack-smarts/preview.webm",
+          "bytes": 96510,
+          "sha256": "3abbb55ba4404b62e950e1b966ed4b0f9535d37748c1922102bfa00e58d69668"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/snack-smarts/preview.webp",
+        "bytes": 19356,
+        "sha256": "6ce37ac877bf8147fef896688ada4ee545a559bef416e11f0783a19063b79e5f"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 12.12,
+        "to": 19.12
+      },
+      "liveliness": 0.043,
+      "recordedAt": "2026-11-23T14:13:01.138Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "animal-know-it-all",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/animal-know-it-all/preview.mp4",
+          "bytes": 103320,
+          "sha256": "98eeb195e059cea9390d36ceb9f05e213ea5768f39277c9c228f8adf7907fe3d"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/animal-know-it-all/preview.webm",
+          "bytes": 112777,
+          "sha256": "83cbac4824d19aad1f3dd7f3215a5294c5a669e0ed6316d4fd076a4b3e0ccbb1"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/animal-know-it-all/preview.webp",
+        "bytes": 20746,
+        "sha256": "1808c12d1dcf9e2b49ebdef48b448a15523d259f6b53011be0cb5d29bba5e1c2"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 11.16,
+        "to": 18.16
+      },
+      "liveliness": 0.044,
+      "recordedAt": "2026-11-23T14:13:48.654Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "lighthouse-key",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/lighthouse-key/preview.mp4",
+          "bytes": 173456,
+          "sha256": "84f4ee948cc159f20145b9500b8e21b16e111b1227d841a6297875ba2c24cdb7"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/lighthouse-key/preview.webm",
+          "bytes": 210305,
+          "sha256": "1d4017843bbc9b1c8842d21e8163e64379489e03704aec3ecbec4e375019e735"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/lighthouse-key/preview.webp",
+        "bytes": 12994,
+        "sha256": "1589120b196e73fc5a2ed4f921a01acc279c932018aeded614af3b4a442e2574"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 3.48,
+        "to": 10.48
+      },
+      "liveliness": 0.208,
+      "recordedAt": "2026-11-23T14:14:32.647Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "snow-day-detour",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/snow-day-detour/preview.mp4",
+          "bytes": 159293,
+          "sha256": "15fccc372be7e04a701af36a5115f9406cbda4b4f1820e8e2fddfa6a9c46c120"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/snow-day-detour/preview.webm",
+          "bytes": 207686,
+          "sha256": "7b180e2eb9c7ea8ba84d9318a4278052aef9d85962d21525f3aeb27258b8cd68"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/snow-day-detour/preview.webp",
+        "bytes": 7734,
+        "sha256": "e6531215abee40f5468de63107d2d38a2c3368d3205306a634f04d380e5d72db"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 2.64,
+        "to": 9.64
+      },
+      "liveliness": 0.22,
+      "recordedAt": "2026-11-23T14:15:14.064Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "robot-on-the-roof",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/robot-on-the-roof/preview.mp4",
+          "bytes": 222447,
+          "sha256": "59bf7de756e5afea0a177ff919d25c31816e8e6cd7d132404b19c9f0ed5c0338"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/robot-on-the-roof/preview.webm",
+          "bytes": 335343,
+          "sha256": "29725b4f5b9a7fddc3cbcba0b0b4ef66751f9fb19a435660ad366e4942500589"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/robot-on-the-roof/preview.webp",
+        "bytes": 17952,
+        "sha256": "06e9d79fe98f14383b9d1581c279ba8fa55fc1a12ac9a2da2f2bd68d323e9aa0"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 3.44,
+        "to": 10.44
+      },
+      "liveliness": 0.297,
+      "recordedAt": "2026-11-23T14:15:58.062Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "pop-parade",
       "files": [
         {

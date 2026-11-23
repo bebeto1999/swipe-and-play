@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { buildExternal, CLIP_PREVIEW, seedOf, type ExternalDefinition, type Palette } from '@sap/catalog-form';
-import { CATEGORIES, CLIP_FPS, GAME_LENGTHS, GAME_MOODS_MAX, isCategory, isMood, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
+import { CLIP_FPS, SUBMISSION_CATEGORIES, GAME_LENGTHS, GAME_MOODS_MAX, isCategory, isMood, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
 import type { ClipEntry } from '@sap/templates';
 import { checkBuild, CHECKER_VERSION, WRAPPING_NOTE, type Report } from './check';
 import { readBuild } from './input';
@@ -78,7 +78,8 @@ export function fieldProblems(args: Pick<PackageArgs, 'id' | 'title' | 'creator'
   if (args.moods.length < 1 || args.moods.length > GAME_MOODS_MAX || new Set(args.moods).size !== args.moods.length) problems.push(`--moods: 1 to ${GAME_MOODS_MAX} different moods, comma-separated`);
   for (const mood of args.moods) if (!isMood(mood)) problems.push(`--moods: "${mood}" is not a mood (chill, quick-reflex, aim, rhythm, brainy, silly)`);
   if (!(GAME_LENGTHS as ReadonlyArray<string>).includes(args.length)) problems.push(`--length: ${GAME_LENGTHS.join(' or ')} (a run up to 60 s, or up to 5 minutes)`);
-  if (!isCategory(args.category)) problems.push(`--category: one of ${CATEGORIES.join(', ')}`);
+  // v1.2 step 2: a build declares one of the action categories (quiz and story are the engine's text templates).
+  if (!isCategory(args.category) || !(SUBMISSION_CATEGORIES as ReadonlyArray<string>).includes(args.category)) problems.push(`--category: one of ${SUBMISSION_CATEGORIES.join(', ')}`);
   return problems;
 }
 

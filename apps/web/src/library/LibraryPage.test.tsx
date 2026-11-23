@@ -30,7 +30,7 @@ describe('the library gallery (step 19, dev builds)', () => {
     const summary = gallerySummary(ON_DISK);
     expect(entries).toHaveLength(summary.entries);
     expect(summary.entries).toBeGreaterThanOrEqual(100);
-    expect(screen.getAllByTestId('library-template').map((s) => s.dataset.template)).toEqual(['tap-timing', 'runner', 'flick']);
+    expect(screen.getAllByTestId('library-template').map((s) => s.dataset.template)).toEqual(['tap-timing', 'runner', 'flick', 'quiz', 'story']);
     expect(screen.getAllByTestId('library-play')).toHaveLength(summary.sounds);
     expect(screen.getAllByRole('img')).toHaveLength(summary.images);
     expect(screen.getByTestId('library-summary').textContent).toContain(`${summary.entries} entries`);

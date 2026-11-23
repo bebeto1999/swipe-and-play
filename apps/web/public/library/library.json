@@ -2513,6 +2513,1576 @@
           "bytes": 12524
         }
       ]
+    },
+    "quiz": {
+      "backdrop": [
+        {
+          "id": "quiz/backdrop/neon",
+          "template": "quiz",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "backdrop",
+            "quiz"
+          ],
+          "url": "/library/quiz/backdrop/neon.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 8608
+        },
+        {
+          "id": "quiz/backdrop/desert",
+          "template": "quiz",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "backdrop",
+            "quiz"
+          ],
+          "url": "/library/quiz/backdrop/desert.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 5231
+        },
+        {
+          "id": "quiz/backdrop/night-city",
+          "template": "quiz",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "backdrop",
+            "quiz"
+          ],
+          "url": "/library/quiz/backdrop/night-city.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 12470
+        },
+        {
+          "id": "quiz/backdrop/beach",
+          "template": "quiz",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "backdrop",
+            "quiz"
+          ],
+          "url": "/library/quiz/backdrop/beach.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 4925
+        },
+        {
+          "id": "quiz/backdrop/ice",
+          "template": "quiz",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "backdrop",
+            "quiz"
+          ],
+          "url": "/library/quiz/backdrop/ice.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7376
+        },
+        {
+          "id": "quiz/backdrop/candy",
+          "template": "quiz",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "backdrop",
+            "quiz"
+          ],
+          "url": "/library/quiz/backdrop/candy.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 9164
+        },
+        {
+          "id": "quiz/backdrop/ember",
+          "template": "quiz",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "backdrop",
+            "quiz"
+          ],
+          "url": "/library/quiz/backdrop/ember.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 6783
+        },
+        {
+          "id": "quiz/backdrop/jungle",
+          "template": "quiz",
+          "slot": "backdrop",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "backdrop",
+            "quiz"
+          ],
+          "url": "/library/quiz/backdrop/jungle.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7602
+        }
+      ],
+      "host": [
+        {
+          "id": "quiz/host/neon",
+          "template": "quiz",
+          "slot": "host",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "host",
+            "quiz"
+          ],
+          "url": "/library/quiz/host/neon.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1236
+        },
+        {
+          "id": "quiz/host/desert",
+          "template": "quiz",
+          "slot": "host",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "host",
+            "quiz"
+          ],
+          "url": "/library/quiz/host/desert.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1708
+        },
+        {
+          "id": "quiz/host/night-city",
+          "template": "quiz",
+          "slot": "host",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "host",
+            "quiz"
+          ],
+          "url": "/library/quiz/host/night-city.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1542
+        },
+        {
+          "id": "quiz/host/beach",
+          "template": "quiz",
+          "slot": "host",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "host",
+            "quiz"
+          ],
+          "url": "/library/quiz/host/beach.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 2106
+        },
+        {
+          "id": "quiz/host/ice",
+          "template": "quiz",
+          "slot": "host",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "host",
+            "quiz"
+          ],
+          "url": "/library/quiz/host/ice.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1113
+        },
+        {
+          "id": "quiz/host/candy",
+          "template": "quiz",
+          "slot": "host",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "host",
+            "quiz"
+          ],
+          "url": "/library/quiz/host/candy.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 2215
+        },
+        {
+          "id": "quiz/host/ember",
+          "template": "quiz",
+          "slot": "host",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "host",
+            "quiz"
+          ],
+          "url": "/library/quiz/host/ember.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1321
+        },
+        {
+          "id": "quiz/host/jungle",
+          "template": "quiz",
+          "slot": "host",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "host",
+            "quiz"
+          ],
+          "url": "/library/quiz/host/jungle.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1101
+        }
+      ],
+      "right": [
+        {
+          "id": "quiz/right/chip",
+          "template": "quiz",
+          "slot": "right",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "right",
+            "quiz"
+          ],
+          "url": "/library/quiz/right/chip.wav",
+          "seconds": 0.3,
+          "bytes": 4845
+        },
+        {
+          "id": "quiz/right/soft",
+          "template": "quiz",
+          "slot": "right",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "right",
+            "quiz"
+          ],
+          "url": "/library/quiz/right/soft.wav",
+          "seconds": 0.3,
+          "bytes": 4845
+        },
+        {
+          "id": "quiz/right/bubble",
+          "template": "quiz",
+          "slot": "right",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "right",
+            "quiz"
+          ],
+          "url": "/library/quiz/right/bubble.wav",
+          "seconds": 0.3,
+          "bytes": 4845
+        },
+        {
+          "id": "quiz/right/buzz",
+          "template": "quiz",
+          "slot": "right",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "right",
+            "quiz"
+          ],
+          "url": "/library/quiz/right/buzz.wav",
+          "seconds": 0.3,
+          "bytes": 4845
+        }
+      ],
+      "wrong": [
+        {
+          "id": "quiz/wrong/chip",
+          "template": "quiz",
+          "slot": "wrong",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "wrong",
+            "quiz"
+          ],
+          "url": "/library/quiz/wrong/chip.wav",
+          "seconds": 0.32,
+          "bytes": 5164
+        },
+        {
+          "id": "quiz/wrong/soft",
+          "template": "quiz",
+          "slot": "wrong",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "wrong",
+            "quiz"
+          ],
+          "url": "/library/quiz/wrong/soft.wav",
+          "seconds": 0.32,
+          "bytes": 5164
+        },
+        {
+          "id": "quiz/wrong/bubble",
+          "template": "quiz",
+          "slot": "wrong",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "wrong",
+            "quiz"
+          ],
+          "url": "/library/quiz/wrong/bubble.wav",
+          "seconds": 0.32,
+          "bytes": 5164
+        },
+        {
+          "id": "quiz/wrong/buzz",
+          "template": "quiz",
+          "slot": "wrong",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "wrong",
+            "quiz"
+          ],
+          "url": "/library/quiz/wrong/buzz.wav",
+          "seconds": 0.32,
+          "bytes": 5164
+        }
+      ],
+      "tick": [
+        {
+          "id": "quiz/tick/chip",
+          "template": "quiz",
+          "slot": "tick",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "tick",
+            "quiz"
+          ],
+          "url": "/library/quiz/tick/chip.wav",
+          "seconds": 0.055,
+          "bytes": 925
+        },
+        {
+          "id": "quiz/tick/soft",
+          "template": "quiz",
+          "slot": "tick",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "tick",
+            "quiz"
+          ],
+          "url": "/library/quiz/tick/soft.wav",
+          "seconds": 0.055,
+          "bytes": 925
+        },
+        {
+          "id": "quiz/tick/bubble",
+          "template": "quiz",
+          "slot": "tick",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "tick",
+            "quiz"
+          ],
+          "url": "/library/quiz/tick/bubble.wav",
+          "seconds": 0.055,
+          "bytes": 925
+        },
+        {
+          "id": "quiz/tick/buzz",
+          "template": "quiz",
+          "slot": "tick",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "tick",
+            "quiz"
+          ],
+          "url": "/library/quiz/tick/buzz.wav",
+          "seconds": 0.055,
+          "bytes": 925
+        }
+      ],
+      "over": [
+        {
+          "id": "quiz/over/chip",
+          "template": "quiz",
+          "slot": "over",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "over",
+            "quiz"
+          ],
+          "url": "/library/quiz/over/chip.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "quiz/over/soft",
+          "template": "quiz",
+          "slot": "over",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "over",
+            "quiz"
+          ],
+          "url": "/library/quiz/over/soft.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "quiz/over/bubble",
+          "template": "quiz",
+          "slot": "over",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "over",
+            "quiz"
+          ],
+          "url": "/library/quiz/over/bubble.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "quiz/over/buzz",
+          "template": "quiz",
+          "slot": "over",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "over",
+            "quiz"
+          ],
+          "url": "/library/quiz/over/buzz.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        }
+      ]
+    },
+    "story": {
+      "outside": [
+        {
+          "id": "story/outside/neon",
+          "template": "story",
+          "slot": "outside",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "outside",
+            "story"
+          ],
+          "url": "/library/story/outside/neon.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7226
+        },
+        {
+          "id": "story/outside/desert",
+          "template": "story",
+          "slot": "outside",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "outside",
+            "story"
+          ],
+          "url": "/library/story/outside/desert.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 3862
+        },
+        {
+          "id": "story/outside/night-city",
+          "template": "story",
+          "slot": "outside",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "outside",
+            "story"
+          ],
+          "url": "/library/story/outside/night-city.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 10470
+        },
+        {
+          "id": "story/outside/beach",
+          "template": "story",
+          "slot": "outside",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "outside",
+            "story"
+          ],
+          "url": "/library/story/outside/beach.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 3554
+        },
+        {
+          "id": "story/outside/ice",
+          "template": "story",
+          "slot": "outside",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "outside",
+            "story"
+          ],
+          "url": "/library/story/outside/ice.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 5993
+        },
+        {
+          "id": "story/outside/candy",
+          "template": "story",
+          "slot": "outside",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "outside",
+            "story"
+          ],
+          "url": "/library/story/outside/candy.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7789
+        },
+        {
+          "id": "story/outside/ember",
+          "template": "story",
+          "slot": "outside",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "outside",
+            "story"
+          ],
+          "url": "/library/story/outside/ember.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 5409
+        },
+        {
+          "id": "story/outside/jungle",
+          "template": "story",
+          "slot": "outside",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "outside",
+            "story"
+          ],
+          "url": "/library/story/outside/jungle.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 6220
+        }
+      ],
+      "inside": [
+        {
+          "id": "story/inside/neon",
+          "template": "story",
+          "slot": "inside",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "inside",
+            "story"
+          ],
+          "url": "/library/story/inside/neon.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 4447
+        },
+        {
+          "id": "story/inside/desert",
+          "template": "story",
+          "slot": "inside",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "inside",
+            "story"
+          ],
+          "url": "/library/story/inside/desert.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 4460
+        },
+        {
+          "id": "story/inside/night-city",
+          "template": "story",
+          "slot": "inside",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "inside",
+            "story"
+          ],
+          "url": "/library/story/inside/night-city.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 4473
+        },
+        {
+          "id": "story/inside/beach",
+          "template": "story",
+          "slot": "inside",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "inside",
+            "story"
+          ],
+          "url": "/library/story/inside/beach.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 4456
+        },
+        {
+          "id": "story/inside/ice",
+          "template": "story",
+          "slot": "inside",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "inside",
+            "story"
+          ],
+          "url": "/library/story/inside/ice.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 4447
+        },
+        {
+          "id": "story/inside/candy",
+          "template": "story",
+          "slot": "inside",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "inside",
+            "story"
+          ],
+          "url": "/library/story/inside/candy.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 4456
+        },
+        {
+          "id": "story/inside/ember",
+          "template": "story",
+          "slot": "inside",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "inside",
+            "story"
+          ],
+          "url": "/library/story/inside/ember.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 4455
+        },
+        {
+          "id": "story/inside/jungle",
+          "template": "story",
+          "slot": "inside",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "inside",
+            "story"
+          ],
+          "url": "/library/story/inside/jungle.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 4454
+        }
+      ],
+      "night": [
+        {
+          "id": "story/night/neon",
+          "template": "story",
+          "slot": "night",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "story"
+          ],
+          "url": "/library/story/night/neon.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7267
+        },
+        {
+          "id": "story/night/desert",
+          "template": "story",
+          "slot": "night",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "night",
+            "story"
+          ],
+          "url": "/library/story/night/desert.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7271
+        },
+        {
+          "id": "story/night/night-city",
+          "template": "story",
+          "slot": "night",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "story"
+          ],
+          "url": "/library/story/night/night-city.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7277
+        },
+        {
+          "id": "story/night/beach",
+          "template": "story",
+          "slot": "night",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "night",
+            "story"
+          ],
+          "url": "/library/story/night/beach.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7285
+        },
+        {
+          "id": "story/night/ice",
+          "template": "story",
+          "slot": "night",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "night",
+            "story"
+          ],
+          "url": "/library/story/night/ice.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7265
+        },
+        {
+          "id": "story/night/candy",
+          "template": "story",
+          "slot": "night",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "night",
+            "story"
+          ],
+          "url": "/library/story/night/candy.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7276
+        },
+        {
+          "id": "story/night/ember",
+          "template": "story",
+          "slot": "night",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "night",
+            "story"
+          ],
+          "url": "/library/story/night/ember.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7262
+        },
+        {
+          "id": "story/night/jungle",
+          "template": "story",
+          "slot": "night",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "night",
+            "story"
+          ],
+          "url": "/library/story/night/jungle.svg",
+          "width": 720,
+          "height": 1280,
+          "bytes": 7284
+        }
+      ],
+      "hero": [
+        {
+          "id": "story/hero/neon",
+          "template": "story",
+          "slot": "hero",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "hero",
+            "story"
+          ],
+          "url": "/library/story/hero/neon.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1029
+        },
+        {
+          "id": "story/hero/desert",
+          "template": "story",
+          "slot": "hero",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "hero",
+            "story"
+          ],
+          "url": "/library/story/hero/desert.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1501
+        },
+        {
+          "id": "story/hero/night-city",
+          "template": "story",
+          "slot": "hero",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "hero",
+            "story"
+          ],
+          "url": "/library/story/hero/night-city.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1335
+        },
+        {
+          "id": "story/hero/beach",
+          "template": "story",
+          "slot": "hero",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "hero",
+            "story"
+          ],
+          "url": "/library/story/hero/beach.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1899
+        },
+        {
+          "id": "story/hero/ice",
+          "template": "story",
+          "slot": "hero",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "hero",
+            "story"
+          ],
+          "url": "/library/story/hero/ice.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 906
+        },
+        {
+          "id": "story/hero/candy",
+          "template": "story",
+          "slot": "hero",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "hero",
+            "story"
+          ],
+          "url": "/library/story/hero/candy.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 2005
+        },
+        {
+          "id": "story/hero/ember",
+          "template": "story",
+          "slot": "hero",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "hero",
+            "story"
+          ],
+          "url": "/library/story/hero/ember.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1114
+        },
+        {
+          "id": "story/hero/jungle",
+          "template": "story",
+          "slot": "hero",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "hero",
+            "story"
+          ],
+          "url": "/library/story/hero/jungle.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 894
+        }
+      ],
+      "friend": [
+        {
+          "id": "story/friend/neon",
+          "template": "story",
+          "slot": "friend",
+          "kind": "image",
+          "look": "neon",
+          "tags": [
+            "neon",
+            "night",
+            "glow",
+            "synth",
+            "friend",
+            "story"
+          ],
+          "url": "/library/story/friend/neon.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 913
+        },
+        {
+          "id": "story/friend/desert",
+          "template": "story",
+          "slot": "friend",
+          "kind": "image",
+          "look": "desert",
+          "tags": [
+            "desert",
+            "sunny",
+            "warm",
+            "sand",
+            "friend",
+            "story"
+          ],
+          "url": "/library/story/friend/desert.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 933
+        },
+        {
+          "id": "story/friend/night-city",
+          "template": "story",
+          "slot": "friend",
+          "kind": "image",
+          "look": "night-city",
+          "tags": [
+            "city",
+            "night",
+            "urban",
+            "rooftops",
+            "friend",
+            "story"
+          ],
+          "url": "/library/story/friend/night-city.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 816
+        },
+        {
+          "id": "story/friend/beach",
+          "template": "story",
+          "slot": "friend",
+          "kind": "image",
+          "look": "beach",
+          "tags": [
+            "beach",
+            "summer",
+            "sea",
+            "sunny",
+            "friend",
+            "story"
+          ],
+          "url": "/library/story/friend/beach.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 822
+        },
+        {
+          "id": "story/friend/ice",
+          "template": "story",
+          "slot": "friend",
+          "kind": "image",
+          "look": "ice",
+          "tags": [
+            "ice",
+            "snow",
+            "cold",
+            "winter",
+            "friend",
+            "story"
+          ],
+          "url": "/library/story/friend/ice.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 647
+        },
+        {
+          "id": "story/friend/candy",
+          "template": "story",
+          "slot": "friend",
+          "kind": "image",
+          "look": "candy",
+          "tags": [
+            "candy",
+            "sweet",
+            "cute",
+            "pastel",
+            "friend",
+            "story"
+          ],
+          "url": "/library/story/friend/candy.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 999
+        },
+        {
+          "id": "story/friend/ember",
+          "template": "story",
+          "slot": "friend",
+          "kind": "image",
+          "look": "ember",
+          "tags": [
+            "fire",
+            "lava",
+            "hot",
+            "volcano",
+            "friend",
+            "story"
+          ],
+          "url": "/library/story/friend/ember.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 944
+        },
+        {
+          "id": "story/friend/jungle",
+          "template": "story",
+          "slot": "friend",
+          "kind": "image",
+          "look": "jungle",
+          "tags": [
+            "jungle",
+            "green",
+            "nature",
+            "wild",
+            "friend",
+            "story"
+          ],
+          "url": "/library/story/friend/jungle.svg",
+          "width": 256,
+          "height": 256,
+          "bytes": 1125
+        }
+      ],
+      "choose": [
+        {
+          "id": "story/choose/chip",
+          "template": "story",
+          "slot": "choose",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "choose",
+            "story"
+          ],
+          "url": "/library/story/choose/chip.wav",
+          "seconds": 0.12,
+          "bytes": 1965
+        },
+        {
+          "id": "story/choose/soft",
+          "template": "story",
+          "slot": "choose",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "choose",
+            "story"
+          ],
+          "url": "/library/story/choose/soft.wav",
+          "seconds": 0.12,
+          "bytes": 1965
+        },
+        {
+          "id": "story/choose/bubble",
+          "template": "story",
+          "slot": "choose",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "choose",
+            "story"
+          ],
+          "url": "/library/story/choose/bubble.wav",
+          "seconds": 0.12,
+          "bytes": 1965
+        },
+        {
+          "id": "story/choose/buzz",
+          "template": "story",
+          "slot": "choose",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "choose",
+            "story"
+          ],
+          "url": "/library/story/choose/buzz.wav",
+          "seconds": 0.12,
+          "bytes": 1965
+        }
+      ],
+      "good": [
+        {
+          "id": "story/good/chip",
+          "template": "story",
+          "slot": "good",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "good",
+            "story"
+          ],
+          "url": "/library/story/good/chip.wav",
+          "seconds": 0.76,
+          "bytes": 12204
+        },
+        {
+          "id": "story/good/soft",
+          "template": "story",
+          "slot": "good",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "good",
+            "story"
+          ],
+          "url": "/library/story/good/soft.wav",
+          "seconds": 0.76,
+          "bytes": 12204
+        },
+        {
+          "id": "story/good/bubble",
+          "template": "story",
+          "slot": "good",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "good",
+            "story"
+          ],
+          "url": "/library/story/good/bubble.wav",
+          "seconds": 0.76,
+          "bytes": 12204
+        },
+        {
+          "id": "story/good/buzz",
+          "template": "story",
+          "slot": "good",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "good",
+            "story"
+          ],
+          "url": "/library/story/good/buzz.wav",
+          "seconds": 0.76,
+          "bytes": 12204
+        }
+      ],
+      "over": [
+        {
+          "id": "story/over/chip",
+          "template": "story",
+          "slot": "over",
+          "kind": "sound",
+          "look": "chip",
+          "tags": [
+            "chiptune",
+            "retro",
+            "arcade",
+            "over",
+            "story"
+          ],
+          "url": "/library/story/over/chip.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "story/over/soft",
+          "template": "story",
+          "slot": "over",
+          "kind": "sound",
+          "look": "soft",
+          "tags": [
+            "soft",
+            "mellow",
+            "calm",
+            "over",
+            "story"
+          ],
+          "url": "/library/story/over/soft.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "story/over/bubble",
+          "template": "story",
+          "slot": "over",
+          "kind": "sound",
+          "look": "bubble",
+          "tags": [
+            "bubbly",
+            "cute",
+            "playful",
+            "over",
+            "story"
+          ],
+          "url": "/library/story/over/bubble.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        },
+        {
+          "id": "story/over/buzz",
+          "template": "story",
+          "slot": "over",
+          "kind": "sound",
+          "look": "buzz",
+          "tags": [
+            "buzzy",
+            "gritty",
+            "loud",
+            "over",
+            "story"
+          ],
+          "url": "/library/story/over/buzz.wav",
+          "seconds": 0.78,
+          "bytes": 12524
+        }
+      ]
     }
   }
 }

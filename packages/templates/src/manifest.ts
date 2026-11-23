@@ -1,5 +1,6 @@
 import { INPUT_KINDS } from '@sap/shared';
 import { z } from 'zod';
+import { ContentSpecSchema } from './content';
 import { CategorySchema } from './vocabulary';
 
 /**
@@ -95,6 +96,11 @@ export const TemplateManifestSchema = z
     params: z.array(ParamSchema).max(24),
     levelPatterns: z.array(LevelPatternSchema).min(1).max(16),
     levels: z.strictObject({ min: z.number().int().min(1), max: z.number().int().max(32) }),
+    /**
+     * v1.2 step 2: the list-shaped words of a text-driven template (a quiz's questions, a story's scenes)
+     * and their limits (`content.ts`). Absent for the action templates.
+     */
+    content: ContentSpecSchema.optional(),
   })
   .superRefine((m, ctx) => {
     uniqueIds(m.inputs.map((id) => ({ id })), 'inputs', ctx);
@@ -107,6 +113,24 @@ export const TemplateManifestSchema = z
       if (t.default !== undefined && t.default.length > t.max)
         ctx.addIssue({ code: 'custom', message: `default is longer than max (${t.max})`, path: ['textSlots', i, 'default'] });
     });
+    if (m.content) {
+      const c = m.content;
+      const ranges: Array<[string, { min: number; max: number }]> = c.kind === 'quiz' ? [['questions', c.questions], ['answers', c.answers]] : [['scenes', c.scenes], ['choices', c.choices], ['endings', c.endings]];
+      for (const [key, r] of ranges) if (r.min > r.max) ctx.addIssue({ code: 'custom', message: `content.${key}.max is below its min`, path: ['content', key, 'max'] });
+      const timer = m.params.find((p) => p.id === c.timer);
+      if (timer?.type !== 'number') ctx.addIssue({ code: 'custom', message: `content.timer names "${c.timer}", not a number param`, path: ['content', 'timer'] });
+      if (c.kind === 'story') {
+        const images = new Set(m.assetSlots.filter((slot) => slot.kind === 'image').map((slot) => slot.id));
+        const listed = new Set<string>();
+        (['places', 'characters'] as const).forEach((key) => {
+          c[key].forEach((id, i) => {
+            if (!images.has(id)) ctx.addIssue({ code: 'custom', message: `"${id}" is not an image slot`, path: ['content', key, i] });
+            if (listed.has(id)) ctx.addIssue({ code: 'custom', message: `"${id}" is listed twice`, path: ['content', key, i] });
+            listed.add(id);
+          });
+        });
+      }
+    }
     m.params.forEach((p, i) => {
       if (p.type === 'number') {
         if (!(p.min < p.max)) ctx.addIssue({ code: 'custom', message: 'min must be below max', path: ['params', i, 'min'] });

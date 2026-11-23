@@ -54,7 +54,10 @@ describe('the migrations', () => {
 
   it('describe games with the shared vocabularies', () => {
     expect(listAfter(/source text not null check \(source in \(/)).toEqual([...GAME_SOURCES]);
-    expect(listAfter(/category text not null check \(category in \(/)).toEqual([...CATEGORIES]);
+    // The first list (step 23) named the three action categories; v1.2 step 2 re-made the check with quiz and story: the last one is in force.
+    expect(listAfter(/category text not null check \(category in \(/)).toEqual(CATEGORIES.slice(0, 3));
+    const last = [...sql.matchAll(/add constraint games_category_check check \(category in \(([^)]*)\)/g)].at(-1)?.[1] ?? '';
+    expect([...last.matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...CATEGORIES]);
     expect(listAfter(/length text not null check \(length in \(/)).toEqual([...GAME_LENGTHS]);
     expect(listAfter(/moods <@ array\[/)).toEqual([...MOODS]);
   });
@@ -181,7 +184,8 @@ describe('the migrations', () => {
 
   it('step 35: creator games go in by submit_game only, in review, checked against the templates as @sap/templates sees them; delete_my_data takes them', () => {
     // The shapes the server checks are the manifests' (templateShape), template by template.
-    const body = /create or replace function private\.template_shape\(p_template text\)[\s\S]*?\n\$\$;/.exec(sql)?.[0] ?? '';
+    // v1.2 step 2: the last definition is in force (it added quiz and story).
+    const body = [...sql.matchAll(/create or replace function private\.template_shape\(p_template text\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
     const shapes = Object.fromEntries([...body.matchAll(/when '([a-z-]+)' then '(\{.*?\})'::jsonb/g)].map((m) => [m[1], JSON.parse(m[2] ?? '{}') as unknown]));
     expect(Object.keys(shapes)).toEqual(MANIFESTS.map((m) => m.id));
     for (const manifest of MANIFESTS) expect(shapes[manifest.id], manifest.id).toEqual(templateShape(manifest));

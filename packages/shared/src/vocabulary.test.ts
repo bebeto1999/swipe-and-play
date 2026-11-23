@@ -41,7 +41,7 @@ describe('the vocabulary (step 20)', () => {
   });
 
   it('names one category per first-party template, and two lengths', () => {
-    expect([...CATEGORIES]).toEqual(['timing', 'runner', 'physics']);
+    expect([...CATEGORIES]).toEqual(['timing', 'runner', 'physics', 'quiz', 'story']);
     for (const category of CATEGORIES) expect(CATEGORY_LABELS[category]).toBeTruthy();
     expect(isCategory('physics')).toBe(true);
     expect(isCategory('puzzle')).toBe(false);

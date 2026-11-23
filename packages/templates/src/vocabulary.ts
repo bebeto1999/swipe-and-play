@@ -1,5 +1,6 @@
 import { CATEGORIES, GAME_LENGTHS, GAME_MOODS_MAX, MOODS, type CategoryId, type GameLength } from '@sap/shared';
 import { z } from 'zod';
+import { contentRunSeconds, type ContentGame } from './content';
 import type { TemplateManifest } from './manifest';
 
 /**
@@ -51,15 +52,23 @@ export function categoryOf(manifest: Pick<TemplateManifest, 'category'>): Catego
   return manifest.category;
 }
 
-type Pacing = Pick<TemplateManifest, 'levelPatterns'>;
+type Pacing = Pick<TemplateManifest, 'levelPatterns'> & Partial<Pick<TemplateManifest, 'content' | 'params'>>;
 type LevelPace = { pattern: string; speed?: number };
+/** v1.2 step 2: what a text template's pacing reads of the game besides its levels (the content and the timer param). */
+type ContentPace = Partial<ContentGame>;
 
 /**
  * The full run of `levels` in seconds, tenths: the sum of each level's pattern seconds over its speed
  * (the engine's level clock). A level on an unknown pattern counts the first pattern's seconds, as the
- * engine plays it.
+ * engine plays it. v1.2 step 2: a text template (a manifest with `content`) paces by its content instead
+ * (`contentRunSeconds`: a quiz's questions times the timer and the reveal, a story's deepest ending times a
+ * scene's seconds) when `game` carries content of its kind; its one level is a placeholder.
  */
-export function expectedRunSeconds(manifest: Pacing, levels: ReadonlyArray<LevelPace>): number {
+export function expectedRunSeconds(manifest: Pacing, levels: ReadonlyArray<LevelPace>, game?: ContentPace): number {
+  if (manifest.content && game?.content) {
+    const seconds = contentRunSeconds({ content: manifest.content, params: manifest.params ?? [] }, { content: game.content, params: game.params ?? {} });
+    if (seconds !== null) return seconds;
+  }
   const fallback = manifest.levelPatterns[0]?.seconds ?? 0;
   let total = 0;
   for (const level of levels) {
@@ -96,14 +105,15 @@ const BANDS: Readonly<Record<GameLength, { min: number; max: number }>> = {
 const bandText = (length: GameLength) => (length === 'short' ? `up to ${SHORT_MAX_SECONDS} s` : `over ${SHORT_MAX_SECONDS} s and up to ${MEDIUM_MAX_SECONDS} s`);
 
 /** Checks a game's declared length against its levels' pacing (see the module comment for the rule). */
-export function checkLength(manifest: Pacing, game: { length: GameLength; levels: ReadonlyArray<LevelPace> }): LengthCheck {
-  const expected = expectedRunSeconds(manifest, game.levels);
+export function checkLength(manifest: Pacing, game: { length: GameLength; levels: ReadonlyArray<LevelPace> } & ContentPace): LengthCheck {
+  const expected = expectedRunSeconds(manifest, game.levels, game);
   const fits = lengthFor(expected);
   const band = BANDS[game.length];
   // Short's band includes 60 s, medium's starts above it.
   if (expected <= band.max && (game.length === 'short' || expected > band.min)) return { declared: game.length, expected, fits, verdict: 'ok' };
   const off = expected > band.max ? expected - band.max : band.min - expected;
   const verdict = off <= LENGTH_MARGIN_SECONDS ? 'warn' : 'reject';
-  const message = `declared ${game.length}, but its levels run ${expected} s (the sum of each level's seconds over its speed); ${game.length} is ${bandText(game.length)}${fits ? `, this is ${fits}` : ''}`;
+  const paced = manifest.content && game.content ? `its ${manifest.content.label.toLowerCase()} run ${expected} s (the template's pacing)` : `its levels run ${expected} s (the sum of each level's seconds over its speed)`;
+  const message = `declared ${game.length}, but ${paced}; ${game.length} is ${bandText(game.length)}${fits ? `, this is ${fits}` : ''}`;
   return { declared: game.length, expected, fits, verdict, message };
 }

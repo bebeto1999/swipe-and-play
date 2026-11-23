@@ -1,0 +1,144 @@
+{
+  "id": "lighthouse-key",
+  "template": "story",
+  "version": "1.0.0",
+  "title": "The Lighthouse Key",
+  "creator": "Swipe And Play",
+  "source": "engine",
+  "tags": [
+    "chill",
+    "brainy"
+  ],
+  "length": "medium",
+  "assets": {
+    "outside": "/library/story/outside/beach.svg",
+    "inside": "/library/story/inside/beach.svg",
+    "night": "/library/story/night/beach.svg",
+    "hero": "/library/story/hero/beach.svg",
+    "friend": "/library/story/friend/beach.svg",
+    "choose": "/library/story/choose/soft.wav",
+    "good": "/library/story/good/soft.wav",
+    "over": "/library/story/over/soft.wav"
+  },
+  "params": {
+    "timer": 15,
+    "typing": "type",
+    "frame": "bubble"
+  },
+  "texts": {
+    "title": "The Lighthouse Key",
+    "good-end": "A bright ending!",
+    "the-end": "The end"
+  },
+  "levels": [
+    {
+      "pattern": "story",
+      "seed": 1311
+    }
+  ],
+  "preview": {
+    "poster": "/catalog/assets/lighthouse-key/poster.svg",
+    "clip": "/catalog/assets/lighthouse-key/preview.webm",
+    "clips": [
+      "/catalog/assets/lighthouse-key/preview.mp4",
+      "/catalog/assets/lighthouse-key/preview.webm"
+    ],
+    "still": "/catalog/assets/lighthouse-key/preview.webp",
+    "seconds": 7
+  },
+  "content": {
+    "kind": "story",
+    "scenes": [
+      {
+        "id": "s1",
+        "place": "outside",
+        "who": "hero",
+        "text": "A storm blew in last night. On the sand you find a rusty key with a tiny lighthouse on it.",
+        "choices": [
+          {
+            "text": "Climb up to the lighthouse",
+            "to": "s2"
+          },
+          {
+            "text": "Show it to your friend",
+            "to": "s3"
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "place": "night",
+        "who": "hero",
+        "text": "The lighthouse door is locked, but the key fits. Stairs spiral up into the dark.",
+        "choices": [
+          {
+            "text": "Climb the stairs",
+            "to": "s4"
+          },
+          {
+            "text": "Wait for morning",
+            "to": "s6"
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "place": "inside",
+        "who": "friend",
+        "text": "Your friend gasps: the lighthouse lamp has been dark for years. Maybe the key can light it.",
+        "choices": [
+          {
+            "text": "Go together",
+            "to": "s4"
+          },
+          {
+            "text": "Hide the key",
+            "to": "s7"
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "place": "night",
+        "who": "hero",
+        "text": "At the top a dusty lamp waits. You turn the key and a warm beam sweeps over the waves.",
+        "choices": [
+          {
+            "text": "Signal the boats",
+            "to": "s5"
+          },
+          {
+            "text": "Make a wish",
+            "to": "s8"
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "place": "outside",
+        "who": "friend",
+        "text": "The fishing boats follow your light home safely. The whole town cheers on the dock.",
+        "ending": "good"
+      },
+      {
+        "id": "s6",
+        "place": "outside",
+        "text": "By morning the tide has taken the key. Maybe the next storm will bring it back.",
+        "ending": "other"
+      },
+      {
+        "id": "s7",
+        "place": "inside",
+        "text": "The key stays in a drawer. Some nights you dream about the dark lighthouse.",
+        "ending": "other"
+      },
+      {
+        "id": "s8",
+        "place": "night",
+        "who": "hero",
+        "text": "A shooting star crosses the beam. Somehow you know the lighthouse will never go dark again.",
+        "ending": "good"
+      }
+    ]
+  }
+}

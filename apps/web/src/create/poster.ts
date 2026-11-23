@@ -54,6 +54,7 @@ const FLICK_TABLES: Readonly<Record<string, { top: string; bottom: string }>> = 
   sand: { top: '#e3b878', bottom: '#b98646' },
 };
 const BEAT_STYLES: Readonly<Record<string, string>> = { pulse: '#1b1033', ring: '#0f2a2a', bounce: '#2a1a0f' };
+const QUIZ_STYLES: Readonly<Record<string, string>> = { show: '#2a1f4f', paper: '#3a3530', neon: '#120a2e' };
 
 const choice = (game: Pick<Game, 'params'>, id: string): string => {
   const value = game.params[id];
@@ -63,7 +64,7 @@ const choice = (game: Pick<Game, 'params'>, id: string): string => {
 const box = (slot: string, x: number, y: number, w: number, h: number, fit: PosterSprite['fit'] = 'contain'): PosterSprite => ({ slot, x: Math.round(x * S), y: Math.round(y * S), w: Math.round(w * S), h: Math.round(h * S), fit });
 
 /** The layout of a game's poster: its scene's colours and where each of its pictures goes. */
-export function posterPlan(manifest: Pick<TemplateManifest, 'id' | 'assetSlots'>, game: Pick<Game, 'params' | 'assets'>): PosterPlan {
+export function posterPlan(manifest: Pick<TemplateManifest, 'id' | 'assetSlots'>, game: Pick<Game, 'params' | 'assets'> & Partial<Pick<Game, 'content'>>): PosterPlan {
   const has = (slot: string) => typeof game.assets[slot] === 'string' && game.assets[slot] !== '';
   const keep = (sprites: PosterSprite[]) => sprites.filter((sprite) => has(sprite.slot));
   const w = 540;
@@ -95,6 +96,17 @@ export function posterPlan(manifest: Pick<TemplateManifest, 'id' | 'assetSlots'>
       const zoneY = h * 0.72;
       const notes = [0.12, 0.3, 0.48].map((k) => box('target', cx - 50, h * k - 50, 100, 100));
       return { width: W, height: H, top: bg, bottom: bg, sprites: keep([box('backdrop', 0, 0, w, h, 'cover'), ...notes, box('hero', cx - 80, zoneY - 80, 160, 160)]) };
+    }
+    // v1.2 step 2, the text templates: the scene behind, the host or the first scene's character over it.
+    case 'quiz': {
+      const style = QUIZ_STYLES[choice(game, 'style')] ?? QUIZ_STYLES.show!;
+      return { width: W, height: H, top: style, bottom: style, sprites: keep([box('backdrop', 0, 0, w, h, 'cover'), box('host', cx - 110, h * 0.3 - 110, 220, 220)]) };
+    }
+    case 'story': {
+      const first = game.content?.kind === 'story' ? game.content.scenes[0] : undefined;
+      const place = first?.place ?? 'outside';
+      const sprites = [box(place, 0, 0, w, h, 'cover'), ...(first?.who ? [box(first.who, cx - 130, h * 0.36 - 130, 260, 260)] : [])];
+      return { width: W, height: H, top: '#2b2140', bottom: '#14110f', sprites: keep(sprites) };
     }
     default: {
       // A template without its own layout (a new one): its first picture, large, on the paper's warm dark.

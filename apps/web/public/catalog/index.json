@@ -288,6 +288,151 @@
       }
     },
     {
+      "id": "planet-pop-quiz",
+      "template": "quiz",
+      "category": "quiz",
+      "title": "Planet Pop Quiz",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/planet-pop-quiz.json",
+      "preview": {
+        "poster": "/catalog/assets/planet-pop-quiz/poster.svg",
+        "clip": "/catalog/assets/planet-pop-quiz/preview.webm",
+        "clips": [
+          "/catalog/assets/planet-pop-quiz/preview.mp4",
+          "/catalog/assets/planet-pop-quiz/preview.webm"
+        ],
+        "still": "/catalog/assets/planet-pop-quiz/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "snack-smarts",
+      "template": "quiz",
+      "category": "quiz",
+      "title": "Snack Smarts",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "silly",
+        "quick-reflex"
+      ],
+      "length": "short",
+      "url": "/catalog/snack-smarts.json",
+      "preview": {
+        "poster": "/catalog/assets/snack-smarts/poster.svg",
+        "clip": "/catalog/assets/snack-smarts/preview.webm",
+        "clips": [
+          "/catalog/assets/snack-smarts/preview.mp4",
+          "/catalog/assets/snack-smarts/preview.webm"
+        ],
+        "still": "/catalog/assets/snack-smarts/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "animal-know-it-all",
+      "template": "quiz",
+      "category": "quiz",
+      "title": "Animal Know-It-All",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/animal-know-it-all.json",
+      "preview": {
+        "poster": "/catalog/assets/animal-know-it-all/poster.svg",
+        "clip": "/catalog/assets/animal-know-it-all/preview.webm",
+        "clips": [
+          "/catalog/assets/animal-know-it-all/preview.mp4",
+          "/catalog/assets/animal-know-it-all/preview.webm"
+        ],
+        "still": "/catalog/assets/animal-know-it-all/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "lighthouse-key",
+      "template": "story",
+      "category": "story",
+      "title": "The Lighthouse Key",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/lighthouse-key.json",
+      "preview": {
+        "poster": "/catalog/assets/lighthouse-key/poster.svg",
+        "clip": "/catalog/assets/lighthouse-key/preview.webm",
+        "clips": [
+          "/catalog/assets/lighthouse-key/preview.mp4",
+          "/catalog/assets/lighthouse-key/preview.webm"
+        ],
+        "still": "/catalog/assets/lighthouse-key/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "snow-day-detour",
+      "template": "story",
+      "category": "story",
+      "title": "Snow Day Detour",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "silly"
+      ],
+      "length": "short",
+      "url": "/catalog/snow-day-detour.json",
+      "preview": {
+        "poster": "/catalog/assets/snow-day-detour/poster.svg",
+        "clip": "/catalog/assets/snow-day-detour/preview.webm",
+        "clips": [
+          "/catalog/assets/snow-day-detour/preview.mp4",
+          "/catalog/assets/snow-day-detour/preview.webm"
+        ],
+        "still": "/catalog/assets/snow-day-detour/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "robot-on-the-roof",
+      "template": "story",
+      "category": "story",
+      "title": "Robot On The Roof",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "quick-reflex"
+      ],
+      "length": "short",
+      "url": "/catalog/robot-on-the-roof.json",
+      "preview": {
+        "poster": "/catalog/assets/robot-on-the-roof/poster.svg",
+        "clip": "/catalog/assets/robot-on-the-roof/preview.webm",
+        "clips": [
+          "/catalog/assets/robot-on-the-roof/preview.mp4",
+          "/catalog/assets/robot-on-the-roof/preview.webm"
+        ],
+        "still": "/catalog/assets/robot-on-the-roof/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
       "id": "pop-parade",
       "source": "submitted",
       "template": "html5",

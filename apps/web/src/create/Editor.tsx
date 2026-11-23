@@ -16,10 +16,12 @@ import {
   type EditorField,
   type Game,
   type GameLevel,
+  type Issue,
   type Library,
   type TemplateManifest,
 } from '@sap/templates';
 import { ArrowIcon, SoundIcon } from '../feed/icons';
+import { ContentField } from './ContentFields';
 import { SubBack } from '../shell/SubBack';
 import { GameHost } from '../game/GameHost';
 import { mediaCrossOrigin, mediaUrl } from '../media/media';
@@ -82,7 +84,8 @@ export const FIX_IT = 'Fix it';
 /** v1.2 step 1: where a refusal's fix starts (the field it is about), or null when there is no field to point at. */
 export function fixSelector(reason: PublishReason | undefined): string | null {
   if (reason === 'title') return '[data-field="title"] input';
-  if (reason === 'words') return '[data-section="words"] input';
+  // v1.2 step 2: a text template's words are mostly its content (questions, scenes): the first of them, else a text slot.
+  if (reason === 'words') return '[data-section="content"] textarea, [data-section="content"] input[type="text"], [data-section="words"] input';
   if (reason === 'picture') return '[data-section="pictures"] button[aria-pressed="true"], [data-section="pictures"] button';
   if (reason === 'game') return '[aria-invalid="true"], [data-section="about"] input';
   return null;
@@ -456,6 +459,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
                     manifest={manifest}
                     library={library}
                     errors={errorOf(field.path)}
+                    issues={field.kind === 'content' && !checked.ok ? checked.issues : undefined}
                     onChange={change}
                     playSound={playSound}
                     photo={allowed && field.kind === 'asset' && field.asset === 'image' ? { path: slotPhotos[field.id], data: photoData, onOpen: () => setPhotoSlot(field.id) } : undefined}
@@ -518,6 +522,8 @@ interface FieldProps {
   manifest: TemplateManifest;
   library: Library | null;
   errors: string[] | undefined;
+  /** v1.2 step 2: every issue of the draft, for a content field's per-item words. */
+  issues?: readonly Issue[];
   onChange: (next: Game) => void;
   playSound: (url: string) => void;
   /** The first pictures load at once (the screen's first images); the rest as they near the view. */
@@ -530,9 +536,11 @@ interface FieldProps {
 }
 
 /** One generated field: its label, its control by kind, and what is wrong with it in plain words. */
-function Field({ field, draft, manifest, library, errors, onChange, playSound, eager = false, photo }: FieldProps) {
+function Field({ field, draft, manifest, library, errors: allErrors, issues, onChange, playSound, eager = false, photo }: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
+  // v1.2 step 2: a content field says what is wrong next to each question or scene; under the field, the list's own words only.
+  const errors = field.kind === 'content' ? listErrors(manifest, issues) : allErrors;
   const invalid = errors?.length ? true : undefined;
   const describedBy = invalid ? errorId : undefined;
   let control: ReactNode;
@@ -693,6 +701,9 @@ function Field({ field, draft, manifest, library, errors, onChange, playSound, e
       }
       break;
     }
+    case 'content':
+      control = <ContentField manifest={manifest} draft={draft} issues={issues ?? []} labelId={`${id}-label`} onChange={onChange} />;
+      break;
     case 'levels':
       control = <LevelsControl field={field} draft={draft} manifest={manifest} labelId={`${id}-label`} describedBy={describedBy} onChange={onChange} />;
       break;
@@ -717,6 +728,12 @@ function Field({ field, draft, manifest, library, errors, onChange, playSound, e
       ) : null}
     </div>
   );
+}
+
+/** A content field's list-level words (the count of questions or scenes, the endings), each once. */
+function listErrors(manifest: TemplateManifest, issues: readonly Issue[] | undefined): string[] | undefined {
+  const lines = (issues ?? []).filter((issue) => issue.path === 'content' || issue.path === 'content.kind' || issue.path === 'content.questions' || issue.path === 'content.scenes' || issue.path === 'length').map((issue) => fieldIssues(manifest, [issue]).content?.[0] ?? issue.message);
+  return lines.length ? [...new Set(lines)] : undefined;
 }
 
 function LevelsControl({ field, draft, manifest, labelId, describedBy, onChange }: { field: Extract<EditorField, { kind: 'levels' }>; draft: Game; manifest: TemplateManifest; labelId: string; describedBy?: string; onChange: (next: Game) => void }) {

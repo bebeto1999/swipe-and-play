@@ -264,3 +264,177 @@ export function toast(ctx: TemplateContext, value: string, y: number, px: number
 
 /** Keeps a timer-like value ticking down to 0. */
 export const decay = (value: number, dt: number) => Math.max(0, value - dt);
+
+// ---- Text for the text templates (v1.2 step 2: quiz, story) ----------------------------------------
+
+/** The font the text templates write with (`family` defaults to the system UI face). */
+export function fontOf(px: number, weight = 700, family = "system-ui, -apple-system, 'Segoe UI', sans-serif"): string {
+  return `${weight} ${Math.round(px)}px ${family}`;
+}
+
+/** A string's width at the context's current font; an estimate (0.56 em a character) where the canvas cannot measure (tests). */
+export function measure(ctx: TemplateContext, value: string, px: number): number {
+  const width = (ctx.g.measureText?.(value) as TextMetrics | undefined)?.width;
+  return typeof width === 'number' && Number.isFinite(width) ? width : value.length * px * 0.56;
+}
+
+/**
+ * `value` word-wrapped to `maxWidth` at `px` (a word wider than a line is cut where it must be). Sets the
+ * context's font. Newlines in the text start new lines.
+ */
+export function wrapText(ctx: TemplateContext, value: string, maxWidth: number, px: number, weight = 700, family?: string): string[] {
+  ctx.g.font = fontOf(px, weight, family);
+  const lines: string[] = [];
+  for (const paragraph of value.split(/\n/)) {
+    let line = '';
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (measure(ctx, next, px) <= maxWidth) {
+        line = next;
+        continue;
+      }
+      if (line) lines.push(line);
+      // A word longer than the line: cut it into pieces that fit.
+      let rest = word;
+      while (measure(ctx, rest, px) > maxWidth && rest.length > 1) {
+        let cut = rest.length - 1;
+        while (cut > 1 && measure(ctx, rest.slice(0, cut), px) > maxWidth) cut -= 1;
+        lines.push(rest.slice(0, cut));
+        rest = rest.slice(cut);
+      }
+      line = rest;
+    }
+    if (line) lines.push(line);
+  }
+  return lines;
+}
+
+export interface FittedText {
+  lines: string[];
+  px: number;
+  /** Line height in pixels. */
+  lead: number;
+}
+
+/**
+ * The largest size from `maxPx` down to `minPx` at which `value` wraps into at most `maxLines`; at the
+ * smallest size, lines past the last are dropped and the last one ends in an ellipsis. Text sizes stay
+ * capped and long text never spills out of its box.
+ */
+export function fitText(ctx: TemplateContext, value: string, maxWidth: number, maxLines: number, maxPx: number, minPx: number, weight = 700, family?: string): FittedText {
+  let px = Math.max(minPx, maxPx);
+  for (;;) {
+    const lines = wrapText(ctx, value, maxWidth, px, weight, family);
+    if (lines.length <= maxLines || px <= minPx) {
+      if (lines.length > maxLines) {
+        const kept = lines.slice(0, maxLines);
+        let last = kept[maxLines - 1] ?? '';
+        while (last.length > 1 && measure(ctx, `${last}…`, px) > maxWidth) last = last.slice(0, -1);
+        kept[maxLines - 1] = `${last.trimEnd()}…`;
+        return { lines: kept, px, lead: Math.round(px * 1.24) };
+      }
+      return { lines, px, lead: Math.round(px * 1.24) };
+    }
+    px = Math.max(minPx, px - 1);
+  }
+}
+
+/** Draws fitted lines from `top` (the first line's top), left-aligned at `x` or centred on it. */
+export function drawLines(ctx: TemplateContext, text: FittedText, x: number, top: number, color: string, align: CanvasTextAlign = 'center', weight = 700, family?: string): void {
+  ctx.g.fillStyle = color;
+  ctx.g.font = fontOf(text.px, weight, family);
+  ctx.g.textAlign = align;
+  ctx.g.textBaseline = 'middle';
+  text.lines.forEach((line, i) => ctx.g.fillText(line, x, top + text.lead * (i + 0.5)));
+}
+
+/** A rounded rectangle's outline as the current path (fill or stroke it after). */
+export function roundPath(ctx: TemplateContext, x: number, y: number, w: number, h: number, radius: number): void {
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  ctx.g.beginPath();
+  ctx.g.moveTo(x + r, y);
+  ctx.g.arcTo(x + w, y, x + w, y + h, r);
+  ctx.g.arcTo(x + w, y + h, x, y + h, r);
+  ctx.g.arcTo(x, y + h, x, y, r);
+  ctx.g.arcTo(x, y, x + w, y, r);
+  ctx.g.closePath();
+}
+
+/** The score sticker of the text templates: a lime tag tilted a few degrees at the top centre (the feed keeps its own tags in the top corners), popping when the score grows. */
+export function scoreSticker(ctx: TemplateContext, score: number, pop: number, u: number): void {
+  const { w } = ctx.size();
+  const label = String(score);
+  const px = 22 * u;
+  ctx.g.font = fontOf(px, 900);
+  const bw = Math.max(64 * u, measure(ctx, label, px) + 30 * u);
+  const bh = 42 * u;
+  const k = 1 + Math.max(0, pop) * 0.5;
+  ctx.g.save();
+  ctx.g.translate(w / 2, 26 * u + bh / 2);
+  ctx.g.rotate(-0.07);
+  ctx.g.scale(k, k);
+  rect(ctx, -bw / 2 + 3 * u, -bh / 2 + 4 * u, bw, bh, 'rgba(16,20,24,0.55)', 12 * u);
+  rect(ctx, -bw / 2 - 3 * u, -bh / 2 - 3 * u, bw + 6 * u, bh + 6 * u, '#ffffff', 14 * u);
+  rect(ctx, -bw / 2, -bh / 2, bw, bh, '#b6f542', 11 * u);
+  text(ctx, label, 0, 1 * u, px, '#101418', 'center', 900);
+  ctx.g.restore();
+}
+
+/** A seeded order of `count` indexes (Fisher-Yates over `random`). */
+export function shuffledIndexes(count: number, random: () => number): number[] {
+  const out = Array.from({ length: count }, (_, i) => i);
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j] as number, out[i] as number];
+  }
+  return out;
+}
+
+/**
+ * `fitText` with a memory (the text templates fit the same words every frame): the same words, box and sizes
+ * give the same lines without measuring again. Forgets everything past `max` entries (a resize or many
+ * edits), so it never grows without bound.
+ */
+export function fitTextCache(max = 160): typeof fitText {
+  const memory = new Map<string, FittedText>();
+  return (ctx, value, maxWidth, maxLines, maxPx, minPx, weight = 700, family) => {
+    const key = `${Math.round(maxWidth)}|${maxLines}|${Math.round(maxPx * 10)}|${Math.round(minPx * 10)}|${weight}|${family ?? ''}|${value}`;
+    const known = memory.get(key);
+    if (known) return known;
+    if (memory.size >= max) memory.clear();
+    const fitted = fitText(ctx, value, maxWidth, maxLines, maxPx, minPx, weight, family);
+    memory.set(key, fitted);
+    return fitted;
+  };
+}
+
+/**
+ * `backdrop` drawn once into an offscreen bitmap per picture and canvas size, then copied every frame: a
+ * library backdrop is an SVG, and painting a detailed vector over the whole canvas every frame costs a phone
+ * more than the rest of a text template's frame (and delays its taps). Falls back to `backdrop` where no
+ * offscreen canvas can be made.
+ */
+export function backdropCache(): (ctx: TemplateContext, img: HTMLImageElement | null, color: string) => { w: number; h: number } {
+  let cached: { img: HTMLImageElement | null; color: string; pw: number; ph: number; canvas: HTMLCanvasElement } | null = null;
+  return (ctx, img, color) => {
+    const { w, h } = ctx.size();
+    const pw = ctx.canvas.width || Math.round(w);
+    const ph = ctx.canvas.height || Math.round(h);
+    const ready = img !== null && img.width > 0 && img.height > 0;
+    if (!ready || typeof document === 'undefined') return backdrop(ctx, img, color);
+    if (!cached || cached.img !== img || cached.color !== color || cached.pw !== pw || cached.ph !== ph) {
+      const canvas = cached?.canvas ?? document.createElement('canvas');
+      canvas.width = pw;
+      canvas.height = ph;
+      const g = canvas.getContext('2d');
+      if (!g) return backdrop(ctx, img, color);
+      g.fillStyle = color;
+      g.fillRect(0, 0, pw, ph);
+      const k = Math.max(pw / img.width, ph / img.height);
+      g.drawImage(img, (pw - img.width * k) / 2, (ph - img.height * k) / 2, img.width * k, img.height * k);
+      cached = { img, color, pw, ph, canvas };
+    }
+    ctx.g.drawImage(cached.canvas, 0, 0, w, h);
+    return { w, h };
+  };
+}

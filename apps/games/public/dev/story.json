@@ -1,0 +1,35 @@
+{
+  "id": "dev-story",
+  "template": "story",
+  "version": "1.0.0",
+  "title": "Dev Story",
+  "creator": "dev",
+  "source": "engine",
+  "tags": ["chill"],
+  "length": "short",
+  "assets": {
+    "outside": "/library/story/outside/beach.svg",
+    "inside": "/library/story/inside/beach.svg",
+    "night": "/library/story/night/beach.svg",
+    "hero": "/library/story/hero/beach.svg",
+    "friend": "/library/story/friend/beach.svg",
+    "choose": "/library/story/choose/soft.wav"
+  },
+  "params": {
+    "timer": 5,
+    "typing": "type",
+    "frame": "bubble"
+  },
+  "texts": {
+    "title": "Dev Story"
+  },
+  "levels": [{ "pattern": "story", "seed": 1 }],
+  "content": {
+    "kind": "story",
+    "scenes": [
+      { "id": "s1", "place": "outside", "who": "hero", "text": "A bottle washes up on the beach. There is a note inside.", "choices": [{ "text": "Read the note", "to": "s2" }, { "text": "Throw it back", "to": "s3" }] },
+      { "id": "s2", "place": "inside", "who": "friend", "text": "The note is a map of the bay. Your friend wants to come along.", "ending": "good" },
+      { "id": "s3", "place": "night", "text": "The bottle floats away under the stars.", "ending": "other" }
+    ]
+  }
+}

@@ -58,6 +58,9 @@ const CONTINUE_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&ads=placeholde
 const CREATE_URL = `${URL_}?create=1&seed=runner&variant=swipe`;
 const PICK_URL = `${URL_}?create=1&new=1&variant=swipe`;
 const EDITOR_URL = `${URL_}?create=1&seed=runner&draft=seed-runner&variant=swipe`;
+// v1.2 step 2: the text templates' editors (their seeded starter drafts): the quiz's question list, the story's map and scene list.
+const QUIZ_URL = `${URL_}?create=1&seed=quiz&draft=seed-quiz&variant=swipe`;
+const STORY_URL = `${URL_}?create=1&seed=story&draft=seed-story&variant=swipe`;
 // Step 39: a game's stats (the seeded draft's stand-in numbers: the funnel, the chart, the advice; no server in the lint build).
 const STATS_URL = `${URL_}?create=1&seed=runner&stats=seed-runner&variant=swipe`;
 const SIGN_IN_URL = `${URL_}?profile=1&seed=${encodeURIComponent(FIRST_GAME)}&signin=1&variant=swipe`;
@@ -141,7 +144,7 @@ async function waitForServer(url, ms) {
 }
 await waitForServer(URL_, 20_000);
 
-const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', PUBLISH_URL, '--url', REFUSED_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', QUIZ_URL, '--url', STORY_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', PUBLISH_URL, '--url', REFUSED_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
 const run = spawnSync(process.execPath, args, {
   cwd: ROOT,
   encoding: 'utf8',
@@ -164,7 +167,7 @@ for (const f of report.findings ?? []) {
   console.log(`  ${f.grade} ${f.gate} ${rel(f.file)}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ''}`);
 }
 const s = report.summary ?? {};
-console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${STATS_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${PHOTO_URL}, ${SUBMIT_URL}, ${COMMENTS_URL}, ${PUBLISH_URL} and ${REFUSED_URL}`);
+console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${QUIZ_URL}, ${STORY_URL}, ${STATS_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${PHOTO_URL}, ${SUBMIT_URL}, ${COMMENTS_URL}, ${PUBLISH_URL} and ${REFUSED_URL}`);
 if (typeof s.render === 'string' && s.render.startsWith('not run')) fail(`the render tier did not run: ${s.render}`);
 if ((s.fails ?? 0) > 0) fail('fix every FAIL before the step is marked done (design.md)');
 if ((s.reflex ?? 0) > 0) fail('fix or waive every REFLEX (a waiver line in apps/web/src/styles/app.css with a reason)');

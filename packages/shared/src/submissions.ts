@@ -78,15 +78,19 @@ export function submissionFieldIssues(fields: SubmissionFields): SubmissionIssue
   if (fields.moods.length < 1 || fields.moods.length > GAME_MOODS_MAX || new Set(fields.moods).size !== fields.moods.length) issues.moods = `Pick one to ${GAME_MOODS_MAX === 3 ? 'three' : GAME_MOODS_MAX} moods.`;
   else if (!fields.moods.every(isMood)) issues.moods = 'Pick moods from the list.';
   if (!(GAME_LENGTHS as ReadonlyArray<string>).includes(fields.length)) issues.length = 'Pick how long a run lasts.';
-  if (!isCategory(fields.category)) issues.category = 'Pick what kind of game it is.';
+  if (!isCategory(fields.category) || !(SUBMISSION_CATEGORIES as ReadonlyArray<string>).includes(fields.category)) issues.category = 'Pick what kind of game it is.';
   if (fields.note.trim().length > SUBMISSION_NOTE_MAX) issues.note = `Keep the note to ${SUBMISSION_NOTE_MAX} characters.`;
   if (fields.rights !== true) issues.rights = 'Tick that the game is yours to share.';
   if (fields.rules !== true) issues.rules = 'Tick that the game follows the rules.';
   return issues;
 }
 
-/** The categories and lengths, re-exported for the form's choices. */
-export const SUBMISSION_CATEGORIES = CATEGORIES;
+/**
+ * The categories an uploaded build may declare, and the lengths, for the form's choices. v1.2 step 2: the
+ * three action categories only (the SQL's `submissions.category` check); `quiz` and `story` are the
+ * engine's text templates, never a build's.
+ */
+export const SUBMISSION_CATEGORIES = ['timing', 'runner', 'physics'] as const satisfies ReadonlyArray<(typeof CATEGORIES)[number]>;
 export const SUBMISSION_LENGTHS = GAME_LENGTHS;
 
 export type ZipProblem = 'empty' | 'too-big' | 'not-a-zip' | 'zip64' | 'damaged' | 'too-many-files' | 'too-large-unpacked' | 'unsafe-path' | 'encrypted' | 'method' | 'no-index' | 'native';

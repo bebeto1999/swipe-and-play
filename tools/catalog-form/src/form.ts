@@ -153,7 +153,10 @@ export function buildGame(def: GameDefinition, library: Library = builtLibrary()
   }
   // The preview: a poster for every game, a recorded clip for the ones that ask for one.
   const posterPath = posix.join('assets', def.id, POSTER_FILE);
-  const poster = posterFor(def.template, def.palette, seedOf(`${def.id}/poster`), undefined, sprites);
+  // v1.2 step 2: a story's poster shows its first scene (its place and its character).
+  const first = def.content?.kind === 'story' ? def.content.scenes[0] : undefined;
+  const posterSprites = first ? { place: sprites[first.place], ...(first.who ? { who: sprites[first.who] } : {}) } : sprites;
+  const poster = posterFor(def.template, def.palette, seedOf(`${def.id}/poster`), undefined, posterSprites);
   if (poster === null) throw new CatalogFormError(`no poster generator for template "${def.template}"`, def.id);
   files.push({ path: posterPath, content: poster });
   let preview: GamePreview = { poster: posix.join(CATALOG_URL_BASE, posterPath) };
@@ -178,6 +181,7 @@ export function buildGame(def: GameDefinition, library: Library = builtLibrary()
     levels: def.levels,
     preview,
     ...(def.handleMode ? { handleMode: true } : {}),
+    ...(def.content ? { content: def.content } : {}),
   };
   const checked = validateGame(manifest, game);
   if (!checked.ok) throw new CatalogFormError(`does not fit template "${def.template}":\n${describeIssues(checked.issues)}`, def.id);

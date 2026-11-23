@@ -92,7 +92,8 @@ describe('buildCatalog', () => {
     for (const game of built.games) {
       const poster = String(built.files.find((f) => f.path === `assets/${game.id}/${POSTER_FILE}`)?.content);
       const def = DEFINITIONS.find((d) => d.id === game.id)!;
-      const main = getManifest(game.template)!.assetSlots.find((s) => s.kind === 'image')!.id;
+      // v1.2 step 2: a story's poster shows its first scene's place.
+      const main = def.content?.kind === 'story' ? def.content.scenes[0]!.place : getManifest(game.template)!.assetSlots.find((s) => s.kind === 'image')!.id;
       expect(poster, game.id).toContain('<svg x=');
       expect(poster, `${game.id} shows its ${main}`).toContain(svgBody(imageFor(game.template, main, lookFor(def, { id: main, kind: 'image' }))!));
       expect(poster).not.toMatch(/<text|href=/);

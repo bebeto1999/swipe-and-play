@@ -1,4 +1,6 @@
 import { GAME_MOODS_MAX, MOODS, PHOTOS_PER_GAME_MAX, isPhotoPath, isScreenedPhotoPath, type MoodId } from '@sap/shared';
+import { starterContent, type ContentKind, type ContentSpec } from './content';
+import { plainContentIssue } from './contentEdit';
 import { validateGame, type Game, type GameLevel, type ParamValue } from './game';
 import type { InputKind, Param, TemplateManifest } from './manifest';
 import { LIBRARY_EXTENSIONS, libraryUrl, slotEntries, type Library, type LibraryKind } from './library';
@@ -39,6 +41,15 @@ export const CREATOR_ASSET_RULE = 'a picture or sound of the built-in library fo
 export type ParamControl = 'slider' | 'switch' | 'choice';
 export const PARAM_CONTROLS: { readonly [T in Param['type']]: ParamControl } = { number: 'slider', boolean: 'switch', choice: 'choice' };
 
+/**
+ * v1.2 step 2: the control each kind of content gets (`content.ts`): a quiz's questions as a list of
+ * question cards (answers, the right one marked), a story's scenes as a list of scene cards with their
+ * choices and a map of the graph. Like `PARAM_CONTROLS`, the plug-in point: a new content kind does not
+ * compile until it has a control here, and the web editor renders the control by this name.
+ */
+export type ContentControl = 'question-list' | 'scene-list';
+export const CONTENT_CONTROLS: { readonly [K in ContentKind]: ContentControl } = { quiz: 'question-list', story: 'scene-list' };
+
 type NumberParam = Extract<Param, { type: 'number' }>;
 
 export interface LevelPatternChoice {
@@ -53,14 +64,17 @@ export type EditorField =
   | { kind: 'asset'; path: string; id: string; label: string; asset: LibraryKind; required: boolean; size?: { w: number; h: number } }
   | { kind: 'text'; path: string; id: string; label: string; max: number; required: boolean; fallback?: string }
   | { kind: 'param'; path: string; id: string; label: string; control: ParamControl; param: Param }
-  | { kind: 'levels'; path: 'levels'; label: string; min: number; max: number; patterns: readonly LevelPatternChoice[] };
+  | { kind: 'levels'; path: 'levels'; label: string; min: number; max: number; patterns: readonly LevelPatternChoice[] }
+  | { kind: 'content'; path: 'content'; label: string; control: ContentControl; spec: ContentSpec };
 
 export type EditorFieldKind = EditorField['kind'];
 
-export const EDITOR_SECTIONS = ['about', 'pictures', 'sounds', 'words', 'rules', 'levels'] as const;
+/** v1.2 step 2 added `content` (a text template's questions or scenes), right after the name: it is what such a game is about. */
+export const EDITOR_SECTIONS = ['about', 'content', 'pictures', 'sounds', 'words', 'rules', 'levels'] as const;
 export type EditorSectionId = (typeof EDITOR_SECTIONS)[number];
 export const EDITOR_SECTION_TITLES: Readonly<Record<EditorSectionId, string>> = {
   about: 'Name and moods',
+  content: 'Content',
   pictures: 'Pictures',
   sounds: 'Sounds',
   words: 'Words',
@@ -90,7 +104,7 @@ export const TITLE_MAX = 60;
 
 /** The editor's form for a template, generated from its manifest alone. */
 export function editorForm(manifest: TemplateManifest): EditorForm {
-  const fields: Record<EditorSectionId, EditorField[]> = { about: [], pictures: [], sounds: [], words: [], rules: [], levels: [] };
+  const fields: Record<EditorSectionId, EditorField[]> = { about: [], content: [], pictures: [], sounds: [], words: [], rules: [], levels: [] };
   fields.about.push({ kind: 'title', path: 'title', label: 'Name of your game', max: TITLE_MAX });
   fields.about.push({ kind: 'moods', path: 'tags', label: `Moods (up to ${GAME_MOODS_MAX})`, max: GAME_MOODS_MAX, options: MOODS });
   for (const slot of manifest.assetSlots) {
@@ -103,7 +117,11 @@ export function editorForm(manifest: TemplateManifest): EditorForm {
   for (const param of manifest.params) {
     fields.rules.push({ kind: 'param', path: `params.${param.id}`, id: param.id, label: param.label, control: PARAM_CONTROLS[param.type], param });
   }
-  fields.levels.push({
+  // v1.2 step 2: a text template's content is its own section; its one placeholder level is not edited.
+  if (manifest.content) {
+    const spec = manifest.content;
+    fields.content.push({ kind: 'content', path: 'content', label: spec.kind === 'quiz' ? 'Questions, asked in this order' : 'Scenes, the first one starts the story', control: CONTENT_CONTROLS[spec.kind], spec });
+  } else fields.levels.push({
     kind: 'levels',
     path: 'levels',
     label: 'Levels, played in this order',
@@ -116,7 +134,7 @@ export function editorForm(manifest: TemplateManifest): EditorForm {
     name: manifest.name,
     description: manifest.description,
     inputs: manifest.inputs,
-    sections: EDITOR_SECTIONS.filter((id) => fields[id].length > 0).map((id) => ({ id, title: EDITOR_SECTION_TITLES[id], fields: fields[id] })),
+    sections: EDITOR_SECTIONS.filter((id) => fields[id].length > 0).map((id) => ({ id, title: id === 'content' && manifest.content ? manifest.content.label : EDITOR_SECTION_TITLES[id], fields: fields[id] })),
   };
 }
 
@@ -187,9 +205,9 @@ export function withTitle(manifest: Pick<TemplateManifest, 'textSlots'>, game: G
   return followed ? { ...game, title, texts: { ...game.texts, [TITLE_TEXT_SLOT]: title.slice(0, slot.max) } } : { ...game, title };
 }
 
-/** The game with the length its levels run (`short` up to 60 s, else `medium`): the creator never picks it. */
-export function withDerivedLength(manifest: Pick<TemplateManifest, 'levelPatterns'>, game: Game): Game {
-  const length = lengthFor(expectedRunSeconds(manifest, game.levels)) ?? 'medium';
+/** The game with the length its levels run (`short` up to 60 s, else `medium`): the creator never picks it. v1.2 step 2: a text template's content paces it. */
+export function withDerivedLength(manifest: Pick<TemplateManifest, 'levelPatterns'> & Partial<Pick<TemplateManifest, 'content' | 'params'>>, game: Game): Game {
+  const length = lengthFor(expectedRunSeconds(manifest, game.levels, game)) ?? 'medium';
   return game.length === length ? game : { ...game, length };
 }
 
@@ -235,6 +253,8 @@ export function starterGame(manifest: TemplateManifest, options: StarterOptions)
     params,
     texts,
     levels,
+    // v1.2 step 2: a text template starts with placeholder questions or a three-scene story.
+    ...(manifest.content ? { content: starterContent(manifest.content) } : {}),
   };
   return withDerivedLength(manifest, game);
 }
@@ -315,6 +335,7 @@ export function validateCreatorGame(manifest: TemplateManifest, input: unknown, 
 export function fieldOf(path: string): string {
   if (path === 'title' || path === 'tags' || path.startsWith('tags[')) return path === 'title' ? 'title' : 'tags';
   if (path === 'length' || path === 'levels' || path.startsWith('levels[') || path.startsWith('levels.')) return 'levels';
+  if (path === 'content' || path.startsWith('content.') || path.startsWith('content[')) return 'content';
   const slot = /^(assets|texts|params)\.([a-z][a-z0-9-]*)/.exec(path);
   if (slot) return `${slot[1]}.${slot[2]}`;
   return 'game';
@@ -325,6 +346,7 @@ const quoted = (label: string) => `“${label}”`;
 /** One issue in plain words, for the field it belongs to. `game` gives the length message its numbers. */
 export function plainIssue(manifest: TemplateManifest, issue: Issue, game?: Pick<Game, 'levels'>): string {
   const field = fieldOf(issue.path);
+  if (field === 'content') return plainContentIssue(manifest, issue);
   if (field === 'title') return `Give your game a name, up to ${TITLE_MAX} letters.`;
   if (field === 'tags') return `Pick up to ${GAME_MOODS_MAX} moods from the list.`;
   if (field === 'levels') {
@@ -361,8 +383,10 @@ export function plainIssue(manifest: TemplateManifest, issue: Issue, game?: Pick
 export function fieldIssues(manifest: TemplateManifest, issues: readonly Issue[], game?: Pick<Game, 'levels'>): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const issue of issues) {
-    const field = fieldOf(issue.path);
-    const message = plainIssue(manifest, issue, game);
+    // v1.2 step 2: a text template has no levels field; its pacing is its content's.
+    const raw = fieldOf(issue.path);
+    const field = raw === 'levels' && manifest.content ? 'content' : raw;
+    const message = field === 'content' && raw === 'levels' ? `${manifest.content?.label ?? 'It'} run too long: at most ${MEDIUM_MAX_SECONDS} s.` : plainIssue(manifest, issue, game);
     const list = (out[field] ??= []);
     if (!list.includes(message)) list.push(message);
   }
@@ -370,7 +394,7 @@ export function fieldIssues(manifest: TemplateManifest, issues: readonly Issue[]
 }
 
 /** The length check of a draft, for the line under the levels (the levels' pacing against the length they give). */
-export function draftLength(manifest: Pick<TemplateManifest, 'levelPatterns'>, game: Pick<Game, 'levels' | 'length'>) {
+export function draftLength(manifest: Pick<TemplateManifest, 'levelPatterns'> & Partial<Pick<TemplateManifest, 'content' | 'params'>>, game: Pick<Game, 'levels' | 'length'> & Partial<Pick<Game, 'content' | 'params'>>) {
   return checkLength(manifest, game);
 }
 
@@ -390,7 +414,12 @@ export interface TemplateShape {
   params: Record<string, { type: 'number'; min: number; max: number; step: number } | { type: 'boolean' } | { type: 'choice'; choices: string[] }>;
   patterns: Record<string, number>;
   levels: { min: number; max: number };
+  /** v1.2 step 2: a text template's content limits (`private.creator_game_issue` checks the content by them); absent for the others. */
+  content?: ShapeContent;
 }
+
+/** A content spec as the server reads it, with the timer param's default (a game may leave the param out). */
+export type ShapeContent = ContentSpec & { timerDefault: number };
 
 export function templateShape(manifest: TemplateManifest): TemplateShape {
   const params: TemplateShape['params'] = {};
@@ -407,5 +436,13 @@ export function templateShape(manifest: TemplateManifest): TemplateShape {
     params,
     patterns: Object.fromEntries(manifest.levelPatterns.map((p) => [p.id, p.seconds])),
     levels: { ...manifest.levels },
+    ...(manifest.content ? { content: shapeContent(manifest) } : {}),
   };
+}
+
+function shapeContent(manifest: TemplateManifest): ShapeContent | undefined {
+  const spec = manifest.content;
+  if (!spec) return undefined;
+  const timer = manifest.params.find((p) => p.id === spec.timer);
+  return { ...spec, timerDefault: timer?.type === 'number' ? timer.default : 0 };
 }

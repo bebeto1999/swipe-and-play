@@ -1,6 +1,7 @@
 import { GAME_MOODS_MAX, MOODS } from '@sap/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  CONTENT_CONTROLS,
   CREATOR_GAME_MAX_BYTES,
   EDITOR_SECTIONS,
   PARAM_CONTROLS,
@@ -53,7 +54,15 @@ describe('editorForm: the form is generated from each manifest alone', () => {
     expect(fields.filter((f) => f.kind === 'title')).toHaveLength(1);
     expect(fields.filter((f) => f.kind === 'moods')).toHaveLength(1);
     const levels = fields.find((f) => f.kind === 'levels');
-    expect(levels).toMatchObject({ min: m.levels.min, max: m.levels.max, patterns: m.levelPatterns.map((p) => ({ id: p.id, label: p.label, seconds: p.seconds })) });
+    // v1.2 step 2: a text template edits its content instead of its one placeholder level.
+    if (m.content) {
+      expect(levels).toBeUndefined();
+      expect(fields.filter((f) => f.kind === 'content')).toEqual([expect.objectContaining({ path: 'content', control: CONTENT_CONTROLS[m.content.kind], spec: m.content })]);
+      expect(form.sections[1]).toMatchObject({ id: 'content', title: m.content.label });
+    } else {
+      expect(fields.some((f) => f.kind === 'content')).toBe(false);
+      expect(levels).toMatchObject({ min: m.levels.min, max: m.levels.max, patterns: m.levelPatterns.map((p) => ({ id: p.id, label: p.label, seconds: p.seconds })) });
+    }
     // Pictures and sounds are separate sections; optional slots are not required; text slots with a default are optional.
     const pictures = form.sections.find((s) => s.id === 'pictures')?.fields ?? [];
     const sounds = form.sections.find((s) => s.id === 'sounds')?.fields ?? [];

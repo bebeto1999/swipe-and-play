@@ -47,6 +47,22 @@ const GESTURES: Readonly<Record<string, SoundNote[]>> = {
     { at: 0.27, dur: 0.26, f0: 1046.5 },
   ],
   launch: [{ at: 0, dur: 0.2, f0: 180, f1: 720, noise: 0.45 }],
+  // v1.2 step 2, the quiz: a bright two-note chime, a low buzz, a dry tick for the last seconds.
+  right: [
+    { at: 0, dur: 0.08, f0: 783.99 },
+    { at: 0.08, dur: 0.2, f0: 1174.66 },
+  ],
+  wrong: [{ at: 0, dur: 0.3, f0: 196, f1: 174.61, noise: 0.25 }],
+  tick: [{ at: 0, dur: 0.035, f0: 1600, noise: 0.5, gain: 0.6 }],
+  // The story: a soft pop on a choice, a rising arpeggio on a good ending.
+  choose: [{ at: 0, dur: 0.1, f0: 520, f1: 780, gain: 0.8 }],
+  good: [
+    { at: 0, dur: 0.1, f0: 523.25 },
+    { at: 0.1, dur: 0.1, f0: 659.25 },
+    { at: 0.2, dur: 0.1, f0: 783.99 },
+    { at: 0.3, dur: 0.1, f0: 1046.5 },
+    { at: 0.4, dur: 0.34, f0: 1318.51 },
+  ],
   // A flick that scores nothing: a deflating "wah-wah".
   'flick/miss': [
     { at: 0, dur: 0.15, f0: 293.66, f1: 277.18 },
@@ -55,7 +71,7 @@ const GESTURES: Readonly<Record<string, SoundNote[]>> = {
 };
 
 /** Each template sits in its own key, so a runner's jump and a flick's launch never sound alike. */
-const TRANSPOSE: Readonly<Record<string, number>> = { 'tap-timing': 0, runner: -2, flick: 3 };
+const TRANSPOSE: Readonly<Record<string, number>> = { 'tap-timing': 0, runner: -2, flick: 3, quiz: 5, story: -4 };
 
 export interface SoundStyle {
   wave: (phase: number) => number;

@@ -14,7 +14,7 @@ Board version "v1.2 Creator tools": a creator makes a game, not a skin, and it r
 - [x] 1. `crpub01` Close the make-to-feed loop: Publish is automatic after the checks (template validation, image-screening verdict, text filter on titles and words), the game goes live for everyone in the exploration slot within a minute, poster-first with the live engine preview; the clip is recorded afterwards by a recorder on the owner's PC during the beta (hosted later); the creator sees checking, live, clip ready.
 
 ### M11 · v1.2 More kinds of game
-- [ ] 2. `crtmpl2` Two text-driven templates: Quiz and Choice story. Tap only, library art, text through the same filter as comments, three visibly different catalog games each.
+- [x] 2. `crtmpl2` Two text-driven templates: Quiz and Choice story. Tap only, library art, text through the same filter as comments, three visibly different catalog games each.
 - [ ] 3. `crvarnt` Template variants as manifest knobs: runner jump, duck or double-jump, obstacle patterns, one power-up; tap-timing lanes and holds; flick moving targets and wind; the diversity rule counts template plus variant.
 - [ ] 4. `crlevel` Level painter and rule cards: place obstacles, coins and gaps on a timeline and watch the run; a fixed vocabulary of rules per template in the manifest; still data in the game JSON.
 

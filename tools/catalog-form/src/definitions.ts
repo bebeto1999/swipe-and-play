@@ -1,6 +1,8 @@
 import type { ImageLookId, SoundLookId } from '@sap/assets';
 import { HOUSE_HANDLE, HOUSE_NAME, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
+import type { GameContent } from '@sap/templates';
 import type { Palette } from './assets';
+import { TEXT_DEFINITIONS } from './textGames';
 
 /**
  * The first-party catalog, hand-written: what the internal form "fills in" for each game. The
@@ -12,7 +14,8 @@ export interface GameDefinition {
   /** An engine game (the default; step 21 added `ExternalDefinition` beside it). */
   kind?: 'engine';
   id: string;
-  template: 'tap-timing' | 'runner' | 'flick';
+  /** v1.2 step 2 added the text templates `quiz` and `story` (`textGames.ts`). */
+  template: 'tap-timing' | 'runner' | 'flick' | 'quiz' | 'story';
   title: string;
   creator: string;
   /** v1.1 step 3: the creator's handle (`@sap/shared` `HOUSE_HANDLE` for every first-party game: the house account, the team). */
@@ -55,6 +58,8 @@ export interface GameDefinition {
    * stand-in so the feed's handle mode can be felt and tested end to end.
    */
   handleMode?: boolean;
+  /** v1.2 step 2: a text template's questions or scenes (`@sap/templates` content.ts). */
+  content?: GameContent;
 }
 
 /**
@@ -67,7 +72,7 @@ export const CLIP_SECONDS = 7;
 /** Every catalog game's preview since step 22: a clip recorded from real play. */
 export const CLIP_PREVIEW = { clip: CLIP_FILE, seconds: CLIP_SECONDS } as const;
 
-export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
+const ACTION_DEFINITIONS: ReadonlyArray<GameDefinition> = [
   // tap-timing: three beat styles, three tempos, three palettes.
   {
     id: 'neon-metronome',
@@ -338,6 +343,12 @@ export const DEFINITIONS: ReadonlyArray<GameDefinition> = [
     preview: CLIP_PREVIEW,
   },
 ];
+
+/**
+ * The engine games in hand order: the action templates' games, then (v1.2 step 2) the text templates'
+ * (`textGames.ts`), and `rope-drop`, the handle-mode stand-in, still last.
+ */
+export const DEFINITIONS: ReadonlyArray<GameDefinition> = [...ACTION_DEFINITIONS.slice(0, -1), ...TEXT_DEFINITIONS, ...ACTION_DEFINITIONS.slice(-1)];
 
 /**
  * A third-party game (step 21): a submitted or licensed HTML5 build on the game origin, not a

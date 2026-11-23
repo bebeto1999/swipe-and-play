@@ -49,10 +49,10 @@ test('make a runner game: two pictures, a slider and a level changed with the pr
   await expect(page.getByTestId('create-empty')).toBeVisible();
   await page.getByTestId('create-new').click();
 
-  // Three templates, each a live preview: the real player, playing its starter over the inline route.
+  // Five templates (v1.2 step 2 added quiz and story), each a live preview: the real player, playing its starter over the inline route.
   const pick = page.getByTestId('template-pick');
-  await expect(pick.getByTestId('pick-template')).toHaveCount(3);
-  await expect(pick.locator('[data-testid="game-host"][data-inline="true"]')).toHaveCount(3);
+  await expect(pick.getByTestId('pick-template')).toHaveCount(5);
+  await expect(pick.locator('[data-testid="game-host"][data-inline="true"]')).toHaveCount(5);
   await expect(pick.locator('[data-template="runner"] [data-testid="game-host"]')).toHaveAttribute('data-state', 'playing', { timeout: 15_000 });
   await pick.locator('[data-testid="pick-template"][data-template="runner"]').click();
 

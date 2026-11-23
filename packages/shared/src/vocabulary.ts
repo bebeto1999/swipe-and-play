@@ -37,10 +37,13 @@ export const isMood = (value: unknown): value is MoodId => typeof value === 'str
 /** The chip text of a tag: its mood label, or the tag itself when it is not a mood (an older catalog). */
 export const moodLabel = (tag: string): string => (isMood(tag) ? MOOD_LABELS[tag] : tag);
 
-/** What kind of game a template makes; one per template, declared in its manifest. */
-export const CATEGORIES = ['timing', 'runner', 'physics'] as const;
+/**
+ * What kind of game a template makes; one per template, declared in its manifest. v1.2 step 2 appended
+ * `quiz` and `story` (the text-driven templates); append only, never rename.
+ */
+export const CATEGORIES = ['timing', 'runner', 'physics', 'quiz', 'story'] as const;
 export type CategoryId = (typeof CATEGORIES)[number];
-export const CATEGORY_LABELS: Readonly<Record<CategoryId, string>> = { timing: 'Timing', runner: 'Runner', physics: 'Physics' };
+export const CATEGORY_LABELS: Readonly<Record<CategoryId, string>> = { timing: 'Timing', runner: 'Runner', physics: 'Physics', quiz: 'Quiz', story: 'Story' };
 export const isCategory = (value: unknown): value is CategoryId => typeof value === 'string' && (CATEGORIES as readonly string[]).includes(value);
 
 /** A game's session length. */

@@ -3,13 +3,18 @@ import { IMAGE_LOOKS, isImageLook, type ImageLookId } from '../looks';
 import { svgFile, type Size } from '../svg';
 import { FLICK_IMAGES } from './flick';
 import type { Draw } from './kit';
+import { QUIZ_IMAGES } from './quiz';
 import { RUNNER_IMAGES } from './runner';
+import { STORY_IMAGES } from './story';
 import { TAP_TIMING_IMAGES } from './tap-timing';
 
 const DRAWINGS: Readonly<Record<string, Readonly<Record<string, Record<ImageLookId, Draw>>>>> = {
   'tap-timing': TAP_TIMING_IMAGES,
   runner: RUNNER_IMAGES,
   flick: FLICK_IMAGES,
+  // v1.2 step 2: the text templates.
+  quiz: QUIZ_IMAGES,
+  story: STORY_IMAGES,
 };
 
 /** FNV-1a over a string: the stable seed of one picture. */

@@ -26,10 +26,12 @@ const HAND = games.map((g) => g.id);
 const templateOf = new Map(games.map((g) => [g.id, g.template]));
 /** The order keys (step 21): the index writes `html5` as the template of every third-party build, the feed's key for them. */
 const TEMPLATES = new Set(games.map((g) => g.template));
-if (TEMPLATES.size !== 4 || !TEMPLATES.has('html5')) throw new Error('the opening proofs were written for three engine templates and the html5 key');
-/** A new player meets every key within the first cards, and no two alike among the first three. */
+if (TEMPLATES.size < 4 || !TEMPLATES.has('html5')) throw new Error('the opening proofs were written for three or more engine templates and the html5 key');
+/** The opening's cards (`OPENING_SIZE` 5): since v1.2 step 2 six keys (quiz and story added), so five of them. */
+const OPENING = Math.min(TEMPLATES.size, 5);
+/** A new player meets a different key on each opening card, and no two alike among the first three. */
 const expectOpening = (order: string[]) => {
-  expect(new Set(templatesOf(order.slice(0, TEMPLATES.size))), order.slice(0, TEMPLATES.size).join(', ')).toEqual(TEMPLATES);
+  expect(new Set(templatesOf(order.slice(0, OPENING))).size, order.slice(0, OPENING).join(', ')).toBe(OPENING);
   expect(new Set(templatesOf(order.slice(0, 3))).size, order.slice(0, 3).join(', ')).toBe(3);
 };
 

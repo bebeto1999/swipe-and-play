@@ -13,3 +13,5 @@ export * from './vocabulary';
 export * from './entry';
 export * from './clips';
 export * from './editor';
+export * from './content';
+export * from './contentEdit';

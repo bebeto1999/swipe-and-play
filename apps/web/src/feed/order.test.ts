@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { THIRD_PARTY_TEMPLATE } from '@sap/shared';
 import { NEW_PLAYER_SEEN, NON_PERSONALIZED, PERSONALIZED, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, orderKey, seenAmong, shuffle, spreadTemplates, tasteCost, varietyOpening, retasteOrder, type OrderEntry, type Taste } from './order';
@@ -430,5 +432,32 @@ describe('order: the mood card re-deals the rest (v1.1 step 5)', () => {
     expect(re.slice(0, 3)).toEqual(base.slice(0, 3));
     const firstSeen = re.findIndex((g) => seen.includes(g.id));
     expect(re.slice(firstSeen).every((g) => seen.includes(g.id)), 'seen games last').toBe(true);
+  });
+});
+
+describe('order: the live catalog with the text templates (v1.2 step 2)', () => {
+  // The catalog on disk: five engine templates (quiz and story added) and the html5 key, 20 games.
+  const live = (JSON.parse(readFileSync(join(__dirname, '..', '..', 'public', 'catalog', 'index.json'), 'utf8')) as { games: OrderEntry[] }).games;
+  const keys = new Set(live.map(orderKey));
+
+  it('has six variety keys: the five templates and the builds’ html5', () => {
+    expect(keys).toEqual(new Set(['tap-timing', 'runner', 'flick', 'quiz', 'story', THIRD_PARTY_TEMPLATE]));
+    expect(live.filter((g) => g.template === 'quiz')).toHaveLength(3);
+    expect(live.filter((g) => g.template === 'story')).toHaveLength(3);
+  });
+
+  it('a new player’s opening deals five different keys; nowhere two of a kind in a row, new or returning', () => {
+    for (const seed of SEEDS) {
+      const order = orderFeed(live, { seed, isNewPlayer: true });
+      expect(new Set(order.slice(0, OPENING_SIZE).map(orderKey)).size, `seed ${seed}`).toBe(OPENING_SIZE);
+      expect(repeats(order.map(orderKey)), `new, seed ${seed}`).toBe(0);
+      expect(repeats(orderFeed(live, { seed, isNewPlayer: false }).map(orderKey)), `returning, seed ${seed}`).toBe(0);
+    }
+  });
+
+  it('the text templates take their turn in the opening like any other key', () => {
+    const opened = new Map<string, number>();
+    for (const seed of SEEDS) for (const key of new Set(orderFeed(live, { seed, isNewPlayer: true }).slice(0, OPENING_SIZE).map(orderKey))) opened.set(key, (opened.get(key) ?? 0) + 1);
+    for (const key of ['quiz', 'story']) expect(opened.get(key) ?? 0, key).toBeGreaterThan(SEEDS.length / 2);
   });
 });

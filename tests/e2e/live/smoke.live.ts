@@ -356,7 +356,7 @@ test('the editor (step 35): the template pick and a draft play in sandboxed engi
   });
   await page.goto(`${LIVE_WEB_ORIGIN}/?create=1&new=1`);
   const pick = page.getByTestId('template-pick');
-  await expect(pick.locator('[data-testid="game-host"][data-inline="true"]')).toHaveCount(3);
+  await expect(pick.locator('[data-testid="game-host"][data-inline="true"]')).toHaveCount(5);
   await expect(pick.locator('[data-template="runner"] [data-testid="game-host"]')).toHaveAttribute('data-state', 'playing', { timeout: 20_000 });
   await pick.locator('[data-testid="pick-template"][data-template="runner"]').click();
   const host = page.locator('[data-testid="create-preview"] [data-testid="game-host"]');
