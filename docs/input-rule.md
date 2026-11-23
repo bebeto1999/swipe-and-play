@@ -15,6 +15,17 @@ You cannot break the rule by accident: a template only offers the four allowed i
 
 The text templates (v1.2 step 2: Quiz and Choice story) are tap only: a tap on an answer or a choice, nothing else; their pages never scroll inside the game.
 
+The template variants (v1.2 step 3, the editor's "How it plays") stay inside the same four inputs:
+
+| Variant | What the thumb does |
+|---|---|
+| Runner: Jump (the default) | tap to jump, hold to jump higher, as before |
+| Runner: Jump and duck | a tap on the **lower half** of the screen ducks for a moment (a hold there keeps the runner down until the finger lifts); the top half still jumps. Never a swipe down: that is the feed's, and a hold only starts after 350 ms, too late to duck, so the duck is a tap by where it lands |
+| Runner: Double jump | a second tap in the air jumps again, once per jump |
+| Tap Timing: 2 or 3 lanes | tap the lane the note rides in (the lane nearest the finger, by height); a tap in another lane is a stray tap |
+| Tap Timing: Hold notes | press on the beat and keep the finger down to the end of the long note; a tap on it, or letting go early, misses. The template lists `hold` among its inputs for these; a game without hold notes ignores a hold, as before |
+| Flick: Moving goals, Wind | the same sideways drag and power meter; wind only ever pushes sideways, so it is answered by aiming against it, never by a vertical drag |
+
 If a game idea needs an up-or-down gesture, turn it sideways (drag left/right instead of up/down) or make it a tap or a hold.
 
 The editor (step 35, `/?create=1`) is generated from the template's manifest, so it shows exactly the template's inputs ("Players tap and hold. Never a vertical swipe: that one is the feed’s.") and has no control that could add another; a game made there carries no `handleMode` (the creator rules refuse it in the editor, in the game frame and on the server). `tests/e2e/create.spec.ts` swipes over an editor-made game in the feed: the browser keeps the gesture and the engine produces nothing.

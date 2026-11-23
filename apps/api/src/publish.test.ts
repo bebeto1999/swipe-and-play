@@ -84,6 +84,26 @@ describe('POST /api/games/publish (v1.2 step 1)', () => {
     }
   });
 
+  it('v1.2 step 3: takes the variant params (a double-jump runner with a shield, a three-lane tap game with hold notes) and refuses a made-up value (game) before anything opens', async () => {
+    const live = setup();
+    expect((await read(await live.publish({ game: runnerGame({ params: { speed: 6, move: 'double-jump', obstacles: 'towers', powerup: 'shield' } }) }))).body).toMatchObject({ verdict: 'live' });
+    const tap = setup();
+    const tapGame = runnerGame({
+      template: 'tap-timing',
+      assets: { hero: '/library/tap-timing/hero/beach.svg', target: '/library/tap-timing/target/beach.svg', hit: '/library/tap-timing/hit/soft.wav' },
+      params: { lanes: 'three', holds: true },
+      texts: { title: 'Ice Dash' },
+      levels: [{ pattern: 'steady', seed: 1 }],
+    });
+    expect((await read(await tap.publish({ game: tapGame }))).body).toMatchObject({ verdict: 'live' });
+    const { publish, supabase } = setup();
+    for (const params of [{ move: 'fly' }, { powerup: 'laser' }, { obstacles: 3 }]) {
+      expect((await read(await publish({ game: runnerGame({ params }) }))).body, JSON.stringify(params)).toEqual({ verdict: 'refused', reason: 'game' });
+    }
+    expect((await read(await publish({ game: { ...tapGame, params: { holds: 'yes' } } }))).body).toEqual({ verdict: 'refused', reason: 'game' });
+    expect(rpcs(supabase)).toEqual([]);
+  });
+
   it('validates the game with the template schema: a broken game is refused (game), a device picture or a teen’s checked picture (picture), nothing opened', async () => {
     const { publish, supabase } = setup();
     expect((await read(await publish({ game: runnerGame({ params: { speed: 99 } }) }))).body).toEqual({ verdict: 'refused', reason: 'game' });

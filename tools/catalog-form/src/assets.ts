@@ -190,7 +190,7 @@ function ownSize(file: string): Size {
  * Deterministic; step 22's recorder replaces it with the clip's first frame. Null for an unknown
  * template (the form fails loudly).
  */
-export function posterFor(template: string, palette: Palette, seed: number, size: Size = POSTER_SIZE, sprites: Sprites = {}): string | null {
+export function posterFor(template: string, palette: Palette, seed: number, size: Size = POSTER_SIZE, sprites: Sprites = {}, params: Readonly<Record<string, unknown>> = {}): string | null {
   const r = rng(seed);
   const { w, h } = size;
   const cx = w / 2;
@@ -217,8 +217,14 @@ export function posterFor(template: string, palette: Palette, seed: number, size
         `<circle cx="${cx - 22}" cy="${zoneY - 8}" r="9" fill="${p.ink}"/><circle cx="${cx + 22}" cy="${zoneY - 8}" r="9" fill="${p.ink}"/>`,
         `<path d="M ${cx - 24} ${zoneY + 18} Q ${cx} ${zoneY + 44} ${cx + 24} ${zoneY + 18}" fill="none" stroke="${p.ink}" stroke-width="7" stroke-linecap="round"/>`,
       ].join('');
+      // v1.2 step 3: the variants show on the poster (a game without them draws exactly the poster of before).
+      const lanes = params.lanes === 'two' ? [cx - w * 0.17, cx + w * 0.17] : params.lanes === 'three' ? [cx - w * 0.28, cx + w * 0.28] : [];
+      const laneCues = lanes.map((x, i) => `<rect x="${f2(x - 4)}" y="0" width="8" height="${h}" fill="${p.ink}" opacity="0.14"/><circle cx="${f2(x)}" cy="${f2(h * (0.22 + i * 0.16))}" r="34" fill="${p.secondary}"/><circle cx="${f2(x)}" cy="${f2(h * (0.22 + i * 0.16))}" r="12" fill="${p.accent}"/><circle cx="${f2(x)}" cy="${zoneY}" r="60" fill="none" stroke="${p.accent}" stroke-width="8" opacity="0.6"/>`);
+      const holdCue = params.holds === true ? `<rect x="${f2((lanes[0] ?? cx) - 22)}" y="${f2(h * 0.38)}" width="44" height="${f2(h * 0.26)}" rx="22" fill="${p.primary}" opacity="0.85"/><circle cx="${f2(lanes[0] ?? cx)}" cy="${f2(h * 0.64)}" r="30" fill="${p.accent}"/>` : '';
       return svg(size, [
         sprites.backdrop ? pic('backdrop', 0, 0, w, h, '', 'xMidYMid slice') : gradient + marks.join(''),
+        ...laneCues,
+        holdCue,
         `<rect x="${cx - 4}" y="0" width="8" height="${h}" fill="${p.ink}" opacity="0.18"/>`,
         `<circle cx="${cx}" cy="${zoneY}" r="92" fill="none" stroke="${p.accent}" stroke-width="10" opacity="0.9"/>`,
         ...notes,
@@ -248,11 +254,19 @@ export function posterFor(template: string, palette: Palette, seed: number, size
         `<circle cx="${rx + 14}" cy="${groundY - 104}" r="7" fill="${p.ink}"/>`,
         `<rect x="${rx - 30}" y="${groundY - 54}" width="20" height="34" rx="8" fill="${p.ink}"/><rect x="${rx + 10}" y="${groundY - 58}" width="20" height="38" rx="8" fill="${p.ink}"/>`,
       ].join('');
+      // v1.2 step 3: the variants show on the poster: a bar to duck under, a wide gap and two arcs, the power-up.
+      const bx = w * 0.5;
+      const variantCues = [
+        params.move === 'duck' ? `<rect x="${f2(bx + 10)}" y="0" width="6" height="${f2(groundY - 196)}" fill="${p.ink}" opacity="0.6"/><rect x="${f2(bx + 64)}" y="0" width="6" height="${f2(groundY - 196)}" fill="${p.ink}" opacity="0.6"/><rect x="${f2(bx)}" y="${f2(groundY - 200)}" width="80" height="48" rx="10" fill="${p.secondary}"/>` : '',
+        params.move === 'double-jump' ? `<rect x="${f2(w * 0.42)}" y="${groundY}" width="${f2(w * 0.22)}" height="${h - groundY}" fill="${p.ink}" opacity="0.55"/><path d="M ${f2(w * 0.36)} ${groundY - 40} Q ${f2(w * 0.45)} ${groundY - 230} ${f2(w * 0.53)} ${groundY - 160} Q ${f2(w * 0.6)} ${groundY - 300} ${f2(w * 0.7)} ${groundY - 40}" fill="none" stroke="${p.ink}" stroke-width="6" stroke-dasharray="12 14" opacity="0.45" stroke-linecap="round"/>` : '',
+        typeof params.powerup === 'string' && params.powerup !== 'none' ? `<circle cx="${f2(w * 0.86)}" cy="${f2(groundY - 70)}" r="30" fill="${p.ink}" opacity="0.5"/><circle cx="${f2(w * 0.86)}" cy="${f2(groundY - 70)}" r="24" fill="${p.accent}"/><circle cx="${f2(w * 0.86)}" cy="${f2(groundY - 70)}" r="11" fill="none" stroke="${p.ink}" stroke-width="5"/>` : '',
+      ].filter(Boolean);
       return svg(size, [
         gradient,
         `<circle cx="${f2(w * 0.78)}" cy="${f2(h * 0.16)}" r="58" fill="${p.accent}" opacity="0.85"/>`,
         ...hills,
         ...ground,
+        ...variantCues,
         ...coins,
         pic('obstacle', w * 0.68 - 6, groundY - 100, 100, 100, crate),
         `<ellipse cx="${rx}" cy="${groundY + 10}" rx="52" ry="8" fill="${p.ink}" opacity="0.2"/>`,
@@ -271,9 +285,15 @@ export function posterFor(template: string, palette: Palette, seed: number, size
       const goalY = h * 0.16;
       const goal = `<rect x="${cx - 10}" y="${goalY - 70}" width="20" height="60" rx="6" fill="${p.secondary}"/><ellipse cx="${cx}" cy="${goalY}" rx="78" ry="26" fill="none" stroke="${p.accent}" stroke-width="12"/>`;
       const puck = `<circle cx="${cx}" cy="${puckY}" r="48" fill="${p.primary}"/><circle cx="${cx}" cy="${puckY}" r="22" fill="${p.ink}" opacity="0.35"/><circle cx="${cx - 16}" cy="${puckY - 18}" r="9" fill="#fff" opacity="0.6"/>`;
+      // v1.2 step 3: the variants show on the poster: arrows beside a sliding goal, streaks of wind.
+      const flickCues = [
+        params.wind === true ? [0.3, 0.42, 0.56, 0.68].map((k, i) => `<rect x="${f2(w * (0.12 + (i % 2) * 0.3))}" y="${f2(h * k)}" width="${f2(w * 0.34)}" height="6" rx="3" fill="#fff" opacity="0.45"/>`).join('') : '',
+        params.moving === true ? `<path d="M ${cx - 150} ${goalY} l 34 -24 v 48 z M ${cx + 150} ${goalY} l -34 -24 v 48 z" fill="${p.ink}" opacity="0.5"/>` : '',
+      ].filter(Boolean);
       return svg(size, [
         gradient,
         `<rect x="18" y="18" width="${w - 36}" height="${h - 36}" rx="28" fill="none" stroke="${p.bg2}" stroke-width="18"/>`,
+        ...flickCues,
         pic('goal', cx - 100, goalY - 100, 200, 200, goal),
         ...walls,
         `<line x1="${cx}" y1="${puckY - 60}" x2="${cx}" y2="${goalY + 60}" stroke="${p.ink}" stroke-width="6" stroke-dasharray="14 18" opacity="0.4" stroke-linecap="round"/>`,

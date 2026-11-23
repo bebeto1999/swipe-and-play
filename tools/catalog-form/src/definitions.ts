@@ -3,6 +3,7 @@ import { HOUSE_HANDLE, HOUSE_NAME, type CategoryId, type GameLength, type MoodId
 import type { GameContent } from '@sap/templates';
 import type { Palette } from './assets';
 import { TEXT_DEFINITIONS } from './textGames';
+import { VARIANT_DEFINITIONS } from './variantGames';
 
 /**
  * The first-party catalog, hand-written: what the internal form "fills in" for each game. The
@@ -348,7 +349,8 @@ const ACTION_DEFINITIONS: ReadonlyArray<GameDefinition> = [
  * The engine games in hand order: the action templates' games, then (v1.2 step 2) the text templates'
  * (`textGames.ts`), and `rope-drop`, the handle-mode stand-in, still last.
  */
-export const DEFINITIONS: ReadonlyArray<GameDefinition> = [...ACTION_DEFINITIONS.slice(0, -1), ...TEXT_DEFINITIONS, ...ACTION_DEFINITIONS.slice(-1)];
+// v1.2 step 3: the variant games after the text games (`variantGames.ts`); `rope-drop` stays last.
+export const DEFINITIONS: ReadonlyArray<GameDefinition> = [...ACTION_DEFINITIONS.slice(0, -1), ...TEXT_DEFINITIONS, ...VARIANT_DEFINITIONS, ...ACTION_DEFINITIONS.slice(-1)];
 
 /**
  * A third-party game (step 21): a submitted or licensed HTML5 build on the game origin, not a

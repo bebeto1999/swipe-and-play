@@ -433,6 +433,105 @@
       }
     },
     {
+      "id": "candy-limbo",
+      "template": "runner",
+      "variant": "duck+magnet",
+      "category": "runner",
+      "title": "Candy Limbo",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "quick-reflex"
+      ],
+      "length": "short",
+      "url": "/catalog/candy-limbo.json",
+      "preview": {
+        "poster": "/catalog/assets/candy-limbo/poster.svg",
+        "clip": "/catalog/assets/candy-limbo/preview.webm",
+        "clips": [
+          "/catalog/assets/candy-limbo/preview.mp4",
+          "/catalog/assets/candy-limbo/preview.webm"
+        ],
+        "still": "/catalog/assets/candy-limbo/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "lava-leap",
+      "template": "runner",
+      "variant": "double-jump+towers+shield",
+      "category": "runner",
+      "title": "Lava Leap",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex"
+      ],
+      "length": "short",
+      "url": "/catalog/lava-leap.json",
+      "preview": {
+        "poster": "/catalog/assets/lava-leap/poster.svg",
+        "clip": "/catalog/assets/lava-leap/preview.webm",
+        "clips": [
+          "/catalog/assets/lava-leap/preview.mp4",
+          "/catalog/assets/lava-leap/preview.webm"
+        ],
+        "still": "/catalog/assets/lava-leap/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "tide-lanes",
+      "template": "tap-timing",
+      "variant": "three+holds",
+      "category": "timing",
+      "title": "Tide Lanes",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/tide-lanes.json",
+      "preview": {
+        "poster": "/catalog/assets/tide-lanes/poster.svg",
+        "clip": "/catalog/assets/tide-lanes/preview.webm",
+        "clips": [
+          "/catalog/assets/tide-lanes/preview.mp4",
+          "/catalog/assets/tide-lanes/preview.webm"
+        ],
+        "still": "/catalog/assets/tide-lanes/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "mesa-gusts",
+      "template": "flick",
+      "variant": "moving+wind",
+      "category": "physics",
+      "title": "Mesa Gusts",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "silly"
+      ],
+      "length": "short",
+      "url": "/catalog/mesa-gusts.json",
+      "preview": {
+        "poster": "/catalog/assets/mesa-gusts/poster.svg",
+        "clip": "/catalog/assets/mesa-gusts/preview.webm",
+        "clips": [
+          "/catalog/assets/mesa-gusts/preview.mp4",
+          "/catalog/assets/mesa-gusts/preview.webm"
+        ],
+        "still": "/catalog/assets/mesa-gusts/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
       "id": "pop-parade",
       "source": "submitted",
       "template": "html5",

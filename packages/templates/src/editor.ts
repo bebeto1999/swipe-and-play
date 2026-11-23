@@ -5,6 +5,7 @@ import { validateGame, type Game, type GameLevel, type ParamValue } from './game
 import type { InputKind, Param, TemplateManifest } from './manifest';
 import { LIBRARY_EXTENSIONS, libraryUrl, slotEntries, type Library, type LibraryKind } from './library';
 import { fail, type Issue, type Validation } from './validation';
+import { isVariantParam } from './variant';
 import { checkLength, expectedRunSeconds, lengthFor, MEDIUM_MAX_SECONDS } from './vocabulary';
 
 /**
@@ -69,12 +70,17 @@ export type EditorField =
 
 export type EditorFieldKind = EditorField['kind'];
 
-/** v1.2 step 2 added `content` (a text template's questions or scenes), right after the name: it is what such a game is about. */
-export const EDITOR_SECTIONS = ['about', 'content', 'pictures', 'sounds', 'words', 'rules', 'levels'] as const;
+/**
+ * v1.2 step 2 added `content` (a text template's questions or scenes), right after the name: it is what such a game is about.
+ * v1.2 step 3 added `play` ("How it plays"): the template's variant params (`manifest.variants`), before the pictures,
+ * because they change what the player's thumb does; the other params stay in `rules`.
+ */
+export const EDITOR_SECTIONS = ['about', 'content', 'play', 'pictures', 'sounds', 'words', 'rules', 'levels'] as const;
 export type EditorSectionId = (typeof EDITOR_SECTIONS)[number];
 export const EDITOR_SECTION_TITLES: Readonly<Record<EditorSectionId, string>> = {
   about: 'Name and moods',
   content: 'Content',
+  play: 'How it plays',
   pictures: 'Pictures',
   sounds: 'Sounds',
   words: 'Words',
@@ -104,7 +110,7 @@ export const TITLE_MAX = 60;
 
 /** The editor's form for a template, generated from its manifest alone. */
 export function editorForm(manifest: TemplateManifest): EditorForm {
-  const fields: Record<EditorSectionId, EditorField[]> = { about: [], content: [], pictures: [], sounds: [], words: [], rules: [], levels: [] };
+  const fields: Record<EditorSectionId, EditorField[]> = { about: [], content: [], play: [], pictures: [], sounds: [], words: [], rules: [], levels: [] };
   fields.about.push({ kind: 'title', path: 'title', label: 'Name of your game', max: TITLE_MAX });
   fields.about.push({ kind: 'moods', path: 'tags', label: `Moods (up to ${GAME_MOODS_MAX})`, max: GAME_MOODS_MAX, options: MOODS });
   for (const slot of manifest.assetSlots) {
@@ -114,7 +120,13 @@ export function editorForm(manifest: TemplateManifest): EditorForm {
   for (const slot of manifest.textSlots) {
     fields.words.push({ kind: 'text', path: `texts.${slot.id}`, id: slot.id, label: slot.label, max: slot.max, required: slot.default === undefined, ...(slot.default !== undefined ? { fallback: slot.default } : {}) });
   }
+  // v1.2 step 3: the variants in the manifest's `variants` order under "How it plays", the rest under "Rules".
+  for (const id of manifest.variants ?? []) {
+    const param = manifest.params.find((p) => p.id === id);
+    if (param) fields.play.push({ kind: 'param', path: `params.${param.id}`, id: param.id, label: param.label, control: PARAM_CONTROLS[param.type], param });
+  }
   for (const param of manifest.params) {
+    if (isVariantParam(manifest, param.id)) continue;
     fields.rules.push({ kind: 'param', path: `params.${param.id}`, id: param.id, label: param.label, control: PARAM_CONTROLS[param.type], param });
   }
   // v1.2 step 2: a text template's content is its own section; its one placeholder level is not edited.
@@ -150,6 +162,15 @@ export function snapParam(param: NumberParam, value: number): number {
 
 /** How many steps a number param's slider has (its positions are one more). */
 export const sliderSteps = (param: NumberParam): number => Math.round((param.max - param.min) / param.step);
+
+/**
+ * v1.2 step 3: the calm line under a param's control: the chosen choice's own hint, else the param's; null when
+ * the manifest gives neither.
+ */
+export function paramHint(param: Param, value: ParamValue): string | null {
+  if (param.type === 'choice') return param.choices.find((c) => c.id === value)?.hint ?? param.hint ?? null;
+  return param.hint ?? null;
+}
 
 /** A param's value in a game (its default when the game leaves it out). */
 export function paramValue(param: Param, game: Pick<Game, 'params'>): ParamValue {
@@ -416,6 +437,11 @@ export interface TemplateShape {
   levels: { min: number; max: number };
   /** v1.2 step 2: a text template's content limits (`private.creator_game_issue` checks the content by them); absent for the others. */
   content?: ShapeContent;
+  /**
+   * v1.2 step 3: the template's variant params in order, each with its default: `private.game_variant` makes a
+   * game's variant word from them (`variantOf`), the generated `public.games.variant`; absent without variants.
+   */
+  variants?: Array<{ id: string; default: string | boolean }>;
 }
 
 /** A content spec as the server reads it, with the timer param's default (a game may leave the param out). */
@@ -437,7 +463,15 @@ export function templateShape(manifest: TemplateManifest): TemplateShape {
     patterns: Object.fromEntries(manifest.levelPatterns.map((p) => [p.id, p.seconds])),
     levels: { ...manifest.levels },
     ...(manifest.content ? { content: shapeContent(manifest) } : {}),
+    ...(manifest.variants?.length ? { variants: shapeVariants(manifest) } : {}),
   };
+}
+
+function shapeVariants(manifest: TemplateManifest): Array<{ id: string; default: string | boolean }> {
+  return (manifest.variants ?? []).flatMap((id) => {
+    const param = manifest.params.find((p) => p.id === id);
+    return param && param.type !== 'number' ? [{ id, default: param.default }] : [];
+  });
 }
 
 function shapeContent(manifest: TemplateManifest): ShapeContent | undefined {

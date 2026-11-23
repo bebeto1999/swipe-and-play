@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { dirname, join, posix } from 'node:path';
 import { builtLibrary, imageFor } from '@sap/assets';
 import { CLIP_FORMATS, MEDIA_MANIFEST_FILE, THIRD_PARTY_TEMPLATE, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
-import { CLIP_MANIFEST_FILE, categoryOf, checkLength, describeIssues, findLibraryEntry, getManifest, previewClips, validateEntry, validateGame, type Game, type GameEntry, type GamePreview, type Library, type ThirdPartyGame } from '@sap/templates';
+import { CLIP_MANIFEST_FILE, categoryOf, checkLength, describeIssues, findLibraryEntry, getManifest, previewClips, validateEntry, validateGame, variantOf, type Game, type GameEntry, type GamePreview, type Library, type ThirdPartyGame } from '@sap/templates';
 import { buildPosterFor, posterFor } from './assets';
 import { clipProblems } from './clips/manifest';
 import { isExternalDefinition, type CatalogDefinition, type ExternalDefinition, type GameDefinition } from './definitions';
@@ -38,6 +38,11 @@ export interface CatalogIndexEntry {
   source?: ThirdPartySource;
   /** The engine template, or `html5` (`THIRD_PARTY_TEMPLATE`) for a build: the feed order's key. */
   template: string;
+  /**
+   * v1.2 step 3: the game's variant (`variantOf`: its variant params off their defaults, `double-jump+shield`), only
+   * when it has one, so every line of a game made before the variants is unchanged; the feed's spread counts it.
+   */
+  variant?: string;
   /** The template's category (step 20): derived from its manifest, never typed per game. */
   category: CategoryId;
   title: string;
@@ -156,7 +161,8 @@ export function buildGame(def: GameDefinition, library: Library = builtLibrary()
   // v1.2 step 2: a story's poster shows its first scene (its place and its character).
   const first = def.content?.kind === 'story' ? def.content.scenes[0] : undefined;
   const posterSprites = first ? { place: sprites[first.place], ...(first.who ? { who: sprites[first.who] } : {}) } : sprites;
-  const poster = posterFor(def.template, def.palette, seedOf(`${def.id}/poster`), undefined, posterSprites);
+  // v1.2 step 3: the params too, so a variant shows on the poster (none of an older game's params draws anything new).
+  const poster = posterFor(def.template, def.palette, seedOf(`${def.id}/poster`), undefined, posterSprites, def.params);
   if (poster === null) throw new CatalogFormError(`no poster generator for template "${def.template}"`, def.id);
   files.push({ path: posterPath, content: poster });
   let preview: GamePreview = { poster: posix.join(CATALOG_URL_BASE, posterPath) };
@@ -287,6 +293,10 @@ export function buildCatalog(definitions: ReadonlyArray<CatalogDefinition>): Bui
     if (!manifest) throw new CatalogFormError(`unknown template "${template}"`);
     return categoryOf(manifest);
   };
+  const variant = (game: Game): string => {
+    const manifest = getManifest(game.template);
+    return manifest ? variantOf(manifest, game.params) : '';
+  };
   const index: CatalogIndex = {
     games: entries.map((g) =>
       g.source !== 'engine'
@@ -294,6 +304,7 @@ export function buildCatalog(definitions: ReadonlyArray<CatalogDefinition>): Bui
         : {
             id: g.id,
             template: g.template,
+            ...(variant(g) ? { variant: variant(g) } : {}),
             category: category(g.template),
             title: g.title,
             creator: g.creator,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { THIRD_PARTY_TEMPLATE } from '@sap/shared';
-import { NEW_PLAYER_SEEN, NON_PERSONALIZED, PERSONALIZED, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, orderKey, seenAmong, shuffle, spreadTemplates, tasteCost, varietyOpening, retasteOrder, type OrderEntry, type Taste } from './order';
+import { NEW_PLAYER_SEEN, NON_PERSONALIZED, PERSONALIZED, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, orderKey, seenAmong, shuffle, spreadTemplates, tasteCost, varietyOpening, retasteOrder, variantKeyOf, type OrderEntry, type Taste } from './order';
 
 // The feed order of step 17 (v0.1: a logged shuffle), with step 20's taste in the opening. The
 // catalog as of step 20 (13 games: 4 tap-timing, 4 runner, 5 flick, their moods and lengths,
@@ -459,5 +459,64 @@ describe('order: the live catalog with the text templates (v1.2 step 2)', () => 
     const opened = new Map<string, number>();
     for (const seed of SEEDS) for (const key of new Set(orderFeed(live, { seed, isNewPlayer: true }).slice(0, OPENING_SIZE).map(orderKey))) opened.set(key, (opened.get(key) ?? 0) + 1);
     for (const key of ['quiz', 'story']) expect(opened.get(key) ?? 0, key).toBeGreaterThan(SEEDS.length / 2);
+  });
+});
+
+describe('order: the spread counts template plus variant (v1.2 step 3)', () => {
+  const vkeys = (games: readonly OrderEntry[]) => games.map(variantKeyOf);
+
+  it('keys a game by template and variant; a game without one keeps its template alone', () => {
+    expect(variantKeyOf(game('a', 'runner'))).toBe('runner');
+    expect(variantKeyOf(game('a', 'runner', { variant: 'duck' }))).toBe('runner:duck');
+    expect(variantKeyOf(game('a', 'x', { source: 'submitted', variant: 'v' }))).toBe(`${THIRD_PARTY_TEMPLATE}:v`);
+  });
+
+  it('when only one template is left, its neighbours differ by variant where they can', () => {
+    const list = [game('t', 'tap-timing'), game('p1', 'runner'), game('p2', 'runner'), game('p3', 'runner'), game('d1', 'runner', { variant: 'duck' }), game('d2', 'runner', { variant: 'duck' }), game('d3', 'runner', { variant: 'duck' })];
+    const spread = spreadTemplates(list);
+    expect(repeats(vkeys(spread)), vkeys(spread).join(',')).toBe(0);
+    // Template spacing still comes first: the tap game splits the runners as before.
+    expect(repeats(templates(spread))).toBe(repeats(templates(spreadTemplates(list.map((g) => ({ id: g.id, template: g.template }))))));
+    // From the card before: a plain runner last means a ducking one next.
+    expect(spreadTemplates([game('p', 'runner'), game('d', 'runner', { variant: 'duck' })], 'runner', 'runner').map((g) => g.id)).toEqual(['d', 'p']);
+  });
+
+  it('reaches the fewest variant repeats among one template’s neighbours (every small case), keeping the template rule', () => {
+    const random = mulberry32(23);
+    for (let round = 0; round < 300; round += 1) {
+      const size = 1 + Math.floor(random() * 7);
+      const list = Array.from({ length: size }, (_, i) => game(`g${i}`, 'runner', random() < 0.5 ? { variant: `v${Math.floor(random() * 2)}` } : {}));
+      const best = Math.min(...permutations(vkeys(list)).map((p) => repeats(p)));
+      expect(repeats(vkeys(spreadTemplates(list))), vkeys(list).join(',')).toBe(best);
+    }
+    // With other templates around, the template rule is unchanged (the test above, every small case, still holds with variants).
+    for (let round = 0; round < 200; round += 1) {
+      const size = 1 + Math.floor(random() * 7);
+      const list = Array.from({ length: size }, (_, i) => game(`g${i}`, `t${Math.floor(random() * 3)}`, random() < 0.5 ? { variant: 'v' } : {}));
+      const best = Math.min(...permutations(templates(list)).map((p) => repeats(p)));
+      expect(repeats(templates(spreadTemplates(list)))).toBe(best);
+    }
+  });
+
+  it('orders a catalog without variants exactly as before (the variant pass keeps a one-template tail as it was)', () => {
+    for (const seed of SEEDS.slice(0, 50)) {
+      const plain = orderFeed(CATALOG, { seed, isNewPlayer: false });
+      const tagged = orderFeed(CATALOG.map((g) => ({ ...g, variant: '' })), { seed, isNewPlayer: false });
+      expect(ids(tagged)).toEqual(ids(plain));
+    }
+  });
+
+  it('the live catalog: its four variant games carry their variants, and the deal never puts one template and variant twice in a row', () => {
+    const live = (JSON.parse(readFileSync(join(__dirname, '..', '..', 'public', 'catalog', 'index.json'), 'utf8')) as { games: OrderEntry[] }).games;
+    expect(Object.fromEntries(live.filter((g) => g.variant).map((g) => [g.id, g.variant]))).toEqual({
+      'candy-limbo': 'duck+magnet',
+      'lava-leap': 'double-jump+towers+shield',
+      'tide-lanes': 'three+holds',
+      'mesa-gusts': 'moving+wind',
+    });
+    for (const seed of SEEDS) {
+      expect(repeats(vkeys(orderFeed(live, { seed, isNewPlayer: true }))), `seed ${seed}`).toBe(0);
+      expect(repeats(vkeys(orderFeed(live, { seed, isNewPlayer: false }))), `seed ${seed}`).toBe(0);
+    }
   });
 });

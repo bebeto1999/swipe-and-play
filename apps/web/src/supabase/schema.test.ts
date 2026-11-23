@@ -417,3 +417,34 @@ describe('the migrations', () => {
     expect(last).toContain('delete from public.comments where author = v_user;');
   });
 });
+
+describe('v1.2 step 3: template variants on the server', () => {
+  const variants = readFileSync(join(DIR, '20261123040000_variants.sql'), 'utf8');
+  const all = readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(join(DIR, f), 'utf8')).join('\n');
+
+  it('generates games.variant from each row’s definition through private.game_variant (the shape’s variants, in order); not granted to clients', () => {
+    expect(variants).toContain("alter table public.games add column if not exists variant text generated always as (private.game_variant(template, definition -> 'params')) stored;");
+    const fn = /create or replace function private\.game_variant\(p_template text, p_params jsonb\)[\s\S]*?\n\$\$;/.exec(variants)?.[0] ?? '';
+    expect(fn).toContain('immutable');
+    expect(fn).toContain("private.template_shape(p_template) -> 'variants'");
+    expect(fn).toContain("string_agg(w.word, '+' order by w.i)");
+    expect(fn).toContain("'no-' || (v.item ->> 'id')");
+    // The column grants of v1.1 step 3 stay the last word: clients read no variant.
+    expect(all.slice(all.lastIndexOf('on table public.games to anon, authenticated;') - 300)).not.toMatch(/grant select \([^)]*variant/);
+  });
+
+  it('feed_next counts template plus variant: a fifth level for a forced repeat of the template, another variant first', () => {
+    const feed = [...all.matchAll(/create or replace function public\.feed_next\([\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(feed).toContain('private.variant_key(g.source, g.template, g.variant)');
+    expect(feed).toContain('for v_level in 0 .. 4 loop');
+    expect(feed).toContain('and (v_level >= 3 or c.key is distinct from v_prev)');
+    expect(feed).toContain('and (v_level <> 3 or c.vkey is distinct from v_prev_v)');
+    expect(feed).toContain('create temp table if not exists feed_pool2 (');
+    expect(feed).not.toMatch(/pg_temp\.feed_pool\b(?!2)/);
+    // The opening's proven first cards and the exploration slot are untouched.
+    expect(feed).toContain('v_guard := v_protect and exists (select 1 from pg_temp.feed_pool2 c where not c.taken and c.proven);');
+    expect(feed).toContain("if v_pick is null and not v_protect and v_pos = any (v_explore) then");
+    const key = /create or replace function private\.variant_key\([\s\S]*?\n\$\$;/.exec(variants)?.[0] ?? '';
+    expect(key).toContain("private.order_key(p_source, p_template) || case when coalesce(p_variant, '') <> '' then ':' || p_variant else '' end");
+  });
+});

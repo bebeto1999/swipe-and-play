@@ -39,7 +39,8 @@ describe('validateGame', () => {
     const v = validateGame(tapTiming, base());
     expect(v.ok).toBe(true);
     if (!v.ok) return;
-    expect(v.value.params).toEqual({ bpm: 120, 'hit-window': 120, lives: 3, mirror: false, beat: 'pulse' });
+    // v1.2 step 3: the variants' defaults too (one lane, no hold notes).
+    expect(v.value.params).toEqual({ bpm: 120, 'hit-window': 120, lives: 3, mirror: false, beat: 'pulse', lanes: 'one', holds: false });
     expect(v.value.texts).toEqual({ title: 'Beat It', cheer: 'Nice!' });
   });
 

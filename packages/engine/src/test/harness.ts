@@ -38,6 +38,8 @@ export interface HarnessOptions {
   images?: Record<string, HTMLImageElement>;
   /** Collects every canvas method call (name and arguments) the template makes, to check what it draws. */
   calls?: Array<{ name: string; args: unknown[] }>;
+  /** v1.2 step 3: with `calls`, property writes too (`fillStyle`, `globalAlpha`...) as `{name: '=<key>', args: [value]}`. */
+  writes?: boolean;
 }
 
 export function harness(template: Template, options: HarnessOptions = {}): Harness {
@@ -62,7 +64,10 @@ export function harness(template: Template, options: HarnessOptions = {}): Harne
             return (value as (...a: unknown[]) => unknown).apply(target, args);
           };
         },
-        set: (target, key, value) => Reflect.set(target, key, value),
+        set: (target, key, value) => {
+          if (options.writes) calls.push({ name: `=${String(key)}`, args: [value] });
+          return Reflect.set(target, key, value);
+        },
       })
     : raw;
   const scores: number[] = [];

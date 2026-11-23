@@ -28,7 +28,23 @@ import {
  * (one goal, few walls), `corridor` (two goals behind pillars), `maze` (three goals among bars).
  * Sounds (step 19): `launch` on the flick, `bounce` off walls and hard floor landings, `score` per
  * goal, `miss` when a shot ends without one; the Player adds the `over` sting.
+ *
+ * Variants (v1.2 step 3, `crvarnt`; manifest params whose defaults are the game above, unchanged to the last
+ * random draw: `golden.test.ts`):
+ * - `moving`: each goal slides from side to side (its own reach and pace, drawn per level); a goal that is
+ *   hit stays where it was hit.
+ * - `wind`: a sideways push on the puck in flight, its side and strength drawn per level, gusting a little
+ *   (`WIND_MIN` to `WIND_MAX` px/s²); streaks and an arrow show it, and the aiming arc bends with it. Wind is
+ *   only ever horizontal, so it never asks for a vertical drag: the player answers it with the same
+ *   sideways aim and the power meter.
+ * The preview's demo player leads a moving goal and aims against the wind.
  */
+/** v1.2 step 3, `wind`: the push's strength, in px/s² sideways. */
+export const WIND_MIN = 110;
+export const WIND_MAX = 240;
+/** `moving`: how far a goal slides each way (shares of the width) and how fast (radians a second). */
+const SLIDE_MIN = 0.1;
+const SLIDE_MAX = 0.2;
 export const MAX_ANGLE = (75 * Math.PI) / 180;
 export const METER_PERIOD = 1.2;
 export const GRAVITY = 900;
@@ -47,6 +63,11 @@ interface Goal {
   x: number;
   y: number;
   hit: boolean;
+  /** v1.2 step 3, `moving`: where it slides about, how far, how fast and from where in its swing. */
+  home?: number;
+  reach?: number;
+  pace?: number;
+  phase?: number;
 }
 interface TableLook {
   top: string;
@@ -90,7 +111,7 @@ export function launchSpeed(power: number, meter: number, h: number): number {
  * drag and walls; null when no angle reaches that height. Used by the preview's demo player and
  * by the tests.
  */
-export function solveAngle(speed: number, from: { x: number; y: number }, to: { x: number; y: number }): number | null {
+export function solveAngle(speed: number, from: { x: number; y: number }, to: { x: number; y: number }, wind = 0): number | null {
   let best: number | null = null;
   let bestError = Infinity;
   for (let deg = -75; deg <= 75; deg += 0.5) {
@@ -100,7 +121,8 @@ export function solveAngle(speed: number, from: { x: number; y: number }, to: { 
     if (disc < 0) continue;
     const t = (-vy + Math.sqrt(disc)) / GRAVITY;
     if (t <= 0) continue;
-    const x = from.x + speed * Math.sin(a) * t;
+    // v1.2 step 3: a sideways push `wind` (px/s²) bends the arc; without it the sum is the one of before.
+    const x = wind !== 0 ? from.x + speed * Math.sin(a) * t + 0.5 * wind * t * t : from.x + speed * Math.sin(a) * t;
     const error = Math.abs(x - to.x);
     if (error < bestError) {
       bestError = error;
@@ -118,6 +140,9 @@ export const flick: Template = {
     const wallCount = clamp(Math.round(ctx.num('walls')), 0, 12);
     const tiltAssist = ctx.bool('tilt-assist');
     const table = TABLES[ctx.choice('table')] ?? FELT;
+    // v1.2 step 3: the variants.
+    const moving = ctx.bool('moving');
+    const windOn = ctx.bool('wind');
     const images = loadSlots(ctx, ['puck', 'goal', 'wall']);
     const title = ctx.text('title');
     const winText = ctx.text('win');
@@ -149,6 +174,13 @@ export const flick: Template = {
     let clearAt = 0;
     let goalsThisShot = 0;
     let bot = { at: 0, angle: 0, release: 0 };
+    /** v1.2 step 3: this level's wind (px/s², + pushes right) and its gust phase. */
+    let windBase = 0;
+    let gust = 0;
+    /** The push right now: the level's wind, gusting between 75% and 100% of it. */
+    const windNow = () => (windOn ? windBase * (0.875 + 0.125 * Math.sin(t * 0.9 + gust)) : 0);
+    /** Where a goal is at time `at`: its home, slid by its swing (a hit goal or a still one: where it is). */
+    const goalX = (goal: Goal, at: number) => (goal.home === undefined || goal.hit ? goal.x : goal.home + (goal.reach ?? 0) * Math.sin((goal.pace ?? 0) * at + (goal.phase ?? 0)));
 
     const size = () => ctx.size();
     const floorY = () => size().h * 0.86;
@@ -197,6 +229,21 @@ export const flick: Template = {
         }
       }
       shots = goalCount + 2;
+      // v1.2 step 3: drawn after the table, so a game without them lays the same table as before.
+      if (moving) {
+        for (const goal of goals) {
+          const reach = w * (SLIDE_MIN + random() * (SLIDE_MAX - SLIDE_MIN));
+          goal.home = clamp(goal.x, w * 0.12 + reach, w * 0.88 - reach);
+          goal.reach = reach;
+          goal.pace = 0.8 + random() * 0.7;
+          goal.phase = random() * Math.PI * 2;
+          goal.x = goalX(goal, t);
+        }
+      }
+      if (windOn) {
+        windBase = (random() < 0.5 ? -1 : 1) * (WIND_MIN + random() * (WIND_MAX - WIND_MIN));
+        gust = random() * Math.PI * 2;
+      }
     };
 
     const resetPuck = () => {
@@ -241,13 +288,73 @@ export const flick: Template = {
       fire(angleFor(aimTotal, size().w), meterAt(t - aimStart));
     };
 
+    /**
+     * v1.2 step 3: the angle whose flight (gravity, the wind `push`, the table's drag; walls left out) comes down
+     * through `to`, and how long it flies; null when none reaches that height.
+     */
+    const flyInHead = (speed: number, from: { x: number; y: number }, to: { x: number; y: number }, push: number): { angle: number; seconds: number; error: number } | null => {
+      const dt = 1 / 60;
+      const drag = Math.exp(-friction * table.frictionMul * 1.5 * dt);
+      let best: { angle: number; seconds: number; error: number } | null = null;
+      let bestError = Infinity;
+      for (let deg = -75; deg <= 75; deg += 1) {
+        const a = (deg * Math.PI) / 180;
+        let x = from.x;
+        let y = from.y;
+        let vx = speed * Math.sin(a);
+        let vy = -speed * Math.cos(a);
+        let above = false;
+        for (let k = 1; k < 600; k += 1) {
+          vy += GRAVITY * dt;
+          vx += push * dt;
+          vx *= drag;
+          vy *= drag;
+          x += vx * dt;
+          y += vy * dt;
+          if (y < to.y) above = true;
+          // Through the goal's height on the way down (a puck that never rises above it does not count).
+          if (above && vy > 0 && y >= to.y) {
+            const error = Math.abs(x - to.x);
+            if (error < bestError) {
+              bestError = error;
+              best = { angle: a, seconds: k * dt, error };
+            }
+            break;
+          }
+        }
+      }
+      return best;
+    };
+
     /** The demo player: picks a goal, solves the arc, aims visibly, releases on the meter. */
     const planShot = () => {
       const { w, h } = size();
       const l = launch();
       const target = goals.find((g) => !g.hit) ?? goals[0];
-      const meter = 0.65 + random() * 0.35;
-      let angle = target ? solveAngle(launchSpeed(power, meter, h), l, { x: target.x, y: target.y + 6 }) : null;
+      let meter = 0.65 + random() * 0.35;
+      let angle = target && !windOn && !moving ? solveAngle(launchSpeed(power, meter, h), l, { x: target.x, y: target.y + 6 }) : null;
+      // v1.2 step 3: with wind or a moving goal the demo player flies the shot in its head (wind and drag
+      // included), leads a moving goal to where it will be when the puck comes down, and presses harder
+      // when its first power cannot get there.
+      if (target && (windOn || moving)) {
+        for (const power0 of [meter, 0.9, 1, 0.78]) {
+          const speed = launchSpeed(power, power0, h);
+          const release = (METER_PERIOD / 2) * power0;
+          let aimX = target.x;
+          let shot = flyInHead(speed, l, { x: aimX, y: target.y + 6 }, windNow());
+          for (let i = 0; i < 4 && shot && moving && target.home !== undefined; i += 1) {
+            const next = goalX(target, t + release + shot.seconds);
+            if (Math.abs(next - aimX) < 3) break;
+            aimX = next;
+            shot = flyInHead(speed, l, { x: aimX, y: target.y + 6 }, windNow());
+          }
+          if (shot && shot.error < GOAL_W / 3) {
+            angle = shot.angle;
+            meter = power0;
+            break;
+          }
+        }
+      }
       if (angle === null) angle = clamp(target ? (target.x - l.x) / w : 0, -1, 1) * MAX_ANGLE * 0.5;
       const wobble = random() < 0.14 ? 10 : 3;
       angle = clamp(angle + ((random() - 0.5) * 2 * wobble * Math.PI) / 180, -MAX_ANGLE, MAX_ANGLE);
@@ -313,6 +420,7 @@ export const flick: Template = {
       const drag = Math.exp(-friction * table.frictionMul * 1.5 * dt);
       puck.vy += GRAVITY * dt;
       if (tiltAssist) puck.vx += tilt * 350 * dt;
+      if (windOn) puck.vx += windNow() * dt;
       puck.vx *= drag;
       puck.vy *= drag;
       puck.x += puck.vx * dt;
@@ -336,6 +444,7 @@ export const flick: Template = {
       }
       for (const goal of goals) {
         if (goal.hit || puck.vy <= 0) continue;
+        // (v1.2 step 3: a moving goal's x is where it slid to this tick.)
         if (Math.abs(puck.x - goal.x) < GOAL_W / 2 && Math.abs(puck.y - goal.y) < 16) {
           goal.hit = true;
           goalsThisShot += 1;
@@ -400,6 +509,27 @@ export const flick: Template = {
       // Launch pad and the shot clock.
       rect(ctx, l.x - 30 * u, floor - 6, 60 * u, 6, shade(table.floor, 0.3), 3);
       rect(ctx, 0, h - 4 * u, w * (1 - progress()), 4 * u, INK);
+      if (windOn) {
+        // v1.2 step 3: wind streaks drift across the table and an arrow under the score says which way.
+        const push = windNow();
+        const dir = push < 0 ? -1 : 1;
+        for (let i = 0; i < 9; i += 1) {
+          const lane = h * (0.16 + i * 0.075);
+          const x = ((((i * 97 + t * Math.abs(push) * 0.9) % (w + 80)) + (w + 80)) % (w + 80)) - 40;
+          rect(ctx, dir > 0 ? x : w - x, lane, 26 * u, 2, 'rgba(244,241,234,0.22)', 1);
+        }
+        const ax = w / 2;
+        const ay = 74 * u;
+        const len = (18 + (Math.abs(push) / WIND_MAX) * 22) * u;
+        rect(ctx, ax - len, ay - 2 * u, len * 2, 4 * u, 'rgba(244,241,234,0.85)', 2);
+        ctx.g.fillStyle = 'rgba(244,241,234,0.85)';
+        ctx.g.beginPath();
+        ctx.g.moveTo(ax + dir * (len + 9 * u), ay);
+        ctx.g.lineTo(ax + dir * len, ay - 7 * u);
+        ctx.g.lineTo(ax + dir * len, ay + 7 * u);
+        ctx.g.closePath();
+        ctx.g.fill();
+      }
 
       for (const wall of walls) {
         // A wall picture is stretched to the wall with its long axis along the wall's: a lying wall
@@ -441,9 +571,12 @@ export const flick: Template = {
         let y = l.y;
         let vx = s * Math.sin(angle);
         let vy = -s * Math.cos(angle);
+        const push = windNow();
         for (let i = 0; i < 14; i += 1) {
           const step = 0.05;
           vy += GRAVITY * step;
+          // v1.2 step 3: the arc bends with the wind.
+          if (push !== 0) vx += push * step;
           x += vx * step;
           y += vy * step;
           disc(ctx, x, y, (4 - i * 0.2) * u, `rgba(244,241,234,${0.9 - i * 0.05})`);
@@ -484,6 +617,8 @@ export const flick: Template = {
         t = elapsed;
         cheer = decay(cheer, dt);
         levelToast = decay(levelToast, dt);
+        // v1.2 step 3: moving goals slide on (a hit one stays put).
+        if (moving) for (const goal of goals) goal.x = goalX(goal, t);
         if (ending === 'none') {
           if (preview) {
             if (phase === 'ready' && t >= bot.at) planShot();
@@ -529,6 +664,12 @@ export const flick: Template = {
           targetY: target?.y ?? -1,
           walls: walls.length,
           ending,
+          // v1.2 step 3: the variants' state.
+          moving,
+          wind: windNow(),
+          puckX: puck.x,
+          puckY: puck.y,
+          puckVX: puck.vx,
         };
       },
     };

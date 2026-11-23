@@ -1,6 +1,6 @@
 import type { TemplateManifest } from '../manifest';
 
-/** Endless-ish runner: tap to jump, hold to jump higher. */
+/** Endless-ish runner: tap to jump, hold to jump higher; v1.2 step 3: or duck, or jump twice, past rows or towers, with a power-up. */
 export const runner: TemplateManifest = {
   id: 'runner',
   name: 'Runner',
@@ -38,6 +38,41 @@ export const runner: TemplateManifest = {
       ],
       default: 'day',
     },
+    // v1.2 step 3 (crvarnt): the variants, appended; each default is the runner as it played before them.
+    {
+      id: 'move',
+      label: 'Moves',
+      type: 'choice',
+      choices: [
+        { id: 'jump', label: 'Jump', hint: 'Tap to jump, hold to jump higher.' },
+        { id: 'duck', label: 'Jump and duck', hint: 'Tap the top half to jump, the lower half to duck under bars.' },
+        { id: 'double-jump', label: 'Double jump', hint: 'Tap again in the air for a second jump over wide gaps.' },
+      ],
+      default: 'jump',
+    },
+    {
+      id: 'obstacles',
+      label: 'Obstacles',
+      type: 'choice',
+      choices: [
+        { id: 'crates', label: 'Crates', hint: 'Crates in ones and twos.' },
+        { id: 'rows', label: 'Long rows', hint: 'Rows of three to five crates: hold the jump or jump twice.' },
+        { id: 'towers', label: 'Towers', hint: 'Crates stacked two high: jump early or hold.' },
+      ],
+      default: 'crates',
+    },
+    {
+      id: 'powerup',
+      label: 'Power-up',
+      type: 'choice',
+      choices: [
+        { id: 'none', label: 'None', hint: 'No power-up on the track.' },
+        { id: 'shield', label: 'Shield', hint: 'A bubble on the track that takes one crash for you.' },
+        { id: 'magnet', label: 'Magnet', hint: 'Pulls every coin in for a few seconds.' },
+        { id: 'slow', label: 'Slow-mo', hint: 'Slows the run down for a few seconds.' },
+      ],
+      default: 'none',
+    },
   ],
   levelPatterns: [
     { id: 'flat', label: 'Flat ground', seconds: 20 },
@@ -45,4 +80,5 @@ export const runner: TemplateManifest = {
     { id: 'gaps', label: 'Gaps', seconds: 30 },
   ],
   levels: { min: 1, max: 8 },
+  variants: ['move', 'obstacles', 'powerup'],
 };

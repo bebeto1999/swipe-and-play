@@ -2,6 +2,7 @@ import { GAME_MOODS_MAX, MOODS } from '@sap/shared';
 import type { GameContent, QuizSpec, StoryScene, StorySpec } from './content';
 import type { Game, ParamValue } from './game';
 import type { TemplateManifest } from './manifest';
+import { isVariantParam, variantParams } from './variant';
 import { expectedRunSeconds, lengthFor } from './vocabulary';
 
 /** mulberry32: tiny, seedable, plenty for test data. Returns numbers in [0, 1). */
@@ -65,6 +66,8 @@ export function randomGame(manifest: TemplateManifest, seed: number, options: Ra
   }
   const params: Record<string, ParamValue> = {};
   for (const p of manifest.params) {
+    // v1.2 step 3: the variant params are drawn last (below), so the draws of every seed before them stay the same.
+    if (isVariantParam(manifest, p.id)) continue;
     if (r() < 0.2) continue;
     if (p.type === 'number') params[p.id] = round6(p.min + int(0, Math.floor((p.max - p.min) / p.step + 1e-9)) * p.step);
     else if (p.type === 'boolean') params[p.id] = r() < 0.5;
@@ -94,6 +97,13 @@ export function randomGame(manifest: TemplateManifest, seed: number, options: Ra
     levels,
     ...options.overrides,
   };
+  // v1.2 step 3: the variants, drawn after the rest (left out a fifth of the time: the defaults path), unless the params are given.
+  if (options.overrides?.params === undefined) {
+    for (const p of variantParams(manifest)) {
+      if (r() < 0.2) continue;
+      game.params[p.id] = p.type === 'boolean' ? r() < 0.5 : pick(r, p.choices).id;
+    }
+  }
   // v1.2 step 2: a text template's content, drawn after everything else (the draws above stay the same per seed).
   if (manifest.content && options.overrides?.content === undefined) game.content = randomContent(manifest.content, r);
   if (options.overrides?.length === undefined) game.length = lengthFor(expectedRunSeconds(manifest, game.levels, game)) ?? 'medium';

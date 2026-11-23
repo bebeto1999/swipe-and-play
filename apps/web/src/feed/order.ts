@@ -1,4 +1,4 @@
-import { SHORT_TIME, TASTE_MOODS_MAX, THIRD_PARTY_TEMPLATE, isThirdPartySource, tasteSteers, type FeedAlgo, type FeedModeName, type FeedOpeningName, type Taste } from '@sap/shared';
+import { SHORT_TIME, TASTE_MOODS_MAX, THIRD_PARTY_TEMPLATE, isThirdPartySource, tasteSteers, variantKey, type FeedAlgo, type FeedModeName, type FeedOpeningName, type Taste } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 
 /**
@@ -30,6 +30,12 @@ import type { CatalogEntry } from '../catalog/catalog';
  * "Template" above means the order key (`orderKey`, step 21): an engine game's template, and one
  * shared key (`html5`) for every third-party build, so the rules hold whichever way a game entered.
  *
+ * v1.2 step 3 (`crvarnt`): the spread counts template plus VARIANT (`variantKeyOf`: the order key, then
+ * `:` and the game's variant, `@sap/shared` `variantKey`). Neighbours still differ by template wherever the
+ * games allow; where they cannot (the games left are all one template), neighbours of that template differ
+ * by variant wherever those allow (a runner that ducks between two plain ones). The opening still deals one
+ * template per slot. A catalog without variants orders exactly as before.
+ *
  * Nothing here is inferred about the player: the seen games move later on the device that saw them
  * (a freshness rule) and the taste is what the player said, used as said. Step 32 names that honestly:
  * the taste and the seen games are the player's, so an order shaped by them is `personalized` (the
@@ -54,7 +60,7 @@ export const NEW_PLAYER_SEEN = 5;
 export type { FeedAlgo, FeedModeName, FeedOpeningName };
 
 /** What the order reads of a game: the id and template, and when present its tags (moods), length and handle mode. */
-export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode' | 'length' | 'source'>>;
+export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode' | 'length' | 'source' | 'variant'>>;
 
 export type { Taste };
 
@@ -77,7 +83,7 @@ export interface OrderOptions {
 }
 
 /** What the variety rules group a game by: its template, and its source when it has one (step 21). */
-export type Keyed = { template: string; source?: string };
+export type Keyed = { template: string; source?: string; variant?: string };
 
 /**
  * The order key (step 21): the "template" the variety opening round-robins over and the spread keeps
@@ -94,6 +100,13 @@ export function orderKey(game: Keyed): string {
 }
 
 const keyOf = (game: Keyed | undefined): string | undefined => (game ? orderKey(game) : undefined);
+
+/** v1.2 step 3: the order key plus the game's variant (`runner:duck`); the order key alone for a game without one. */
+export function variantKeyOf(game: Keyed): string {
+  return variantKey(orderKey(game), game.variant);
+}
+
+const variantOfGame = (game: Keyed | undefined): string | undefined => (game ? variantKeyOf(game) : undefined);
 
 /** mulberry32: a tiny seeded PRNG (32-bit state), uniform in [0, 1). The same seed gives the same sequence everywhere. */
 export function mulberry32(seed: number): () => number {
@@ -134,13 +147,22 @@ function canFollow(counts: ReadonlyMap<string, number>, template: string, rest: 
  * takes the first item that differs from the last one and still leaves an arrangement without
  * repeats. Where none exists (one template dominates), it places the most frequent other template,
  * which keeps the repeats to the minimum.
+ *
+ * v1.2 step 3: the template decided, WHICH of its games goes there counts the variant (`variantKeyOf`):
+ * the variant with the most games of that template left (the earliest on a tie), and, when the card
+ * before is of the same template (a repeat the counts force), another variant than its own
+ * (`previousVariant` before the first) wherever one is left. Same-template neighbours then differ by
+ * variant wherever the variants allow (the greedy "most frequent other" is optimal for one template).
+ * Without variants every game of a template shares one variant key, so the pick is the game the rule
+ * above picks: the order is exactly the one of before.
  */
-export function spreadTemplates<T extends Keyed>(items: readonly T[], previous?: string): T[] {
+export function spreadTemplates<T extends Keyed>(items: readonly T[], previous?: string, previousVariant?: string): T[] {
   const left = items.slice();
   const counts = new Map<string, number>();
   for (const item of left) counts.set(orderKey(item), (counts.get(orderKey(item)) ?? 0) + 1);
   const out: T[] = [];
   let last = previous;
+  let lastVariant = previousVariant;
   while (left.length) {
     const rest = left.length - 1;
     let pick = left.findIndex((item) => orderKey(item) !== last && canFollow(counts, orderKey(item), rest));
@@ -153,12 +175,30 @@ export function spreadTemplates<T extends Keyed>(items: readonly T[], previous?:
       }
       pick = Math.max(0, best);
     }
+    pick = variantPick(left, pick, last, lastVariant);
     const item = left.splice(pick, 1)[0] as T;
     counts.set(orderKey(item), (counts.get(orderKey(item)) ?? 1) - 1);
     out.push(item);
     last = orderKey(item);
+    lastVariant = variantKeyOf(item);
   }
   return out;
+}
+
+/** v1.2 step 3: among the games of the template the spread chose (`left[pick]`'s), the one its variant rule wants (see `spreadTemplates`). */
+function variantPick<T extends Keyed>(left: readonly T[], pick: number, last: string | undefined, lastVariant: string | undefined): number {
+  const chosen = left[pick];
+  if (!chosen) return pick;
+  const template = orderKey(chosen);
+  const same = left.filter((item) => orderKey(item) === template);
+  const variants = new Map<string, number>();
+  for (const item of same) variants.set(variantKeyOf(item), (variants.get(variantKeyOf(item)) ?? 0) + 1);
+  if (variants.size < 2) return pick;
+  const other = template === last ? same.filter((item) => variantKeyOf(item) !== lastVariant) : [];
+  const pool = other.length ? other : same;
+  let best = pool[0] as T;
+  for (const item of pool) if ((variants.get(variantKeyOf(item)) ?? 0) > (variants.get(variantKeyOf(best)) ?? 0)) best = item;
+  return left.indexOf(best);
 }
 
 /**
@@ -266,11 +306,13 @@ export function orderFeed<T extends OrderEntry>(games: readonly T[], given: Orde
   const fresh = spreadTemplates(
     shuffled.filter((game) => !taken.has(game.id) && !seen.has(game.id)),
     keyOf(opening[opening.length - 1]),
+    variantOfGame(opening[opening.length - 1]),
   );
   const before = fresh.length ? fresh : opening;
   const old = spreadTemplates(
     shuffled.filter((game) => !taken.has(game.id) && seen.has(game.id)),
     keyOf(before[before.length - 1]),
+    variantOfGame(before[before.length - 1]),
   );
   const order = [...opening, ...fresh, ...old];
   return options.first ? linkFirst(order, options.first) : order;
@@ -307,10 +349,12 @@ export function retasteOrder<T extends OrderEntry>(order: readonly T[], at: numb
   const fresh = spreadTemplates(
     left.filter((game) => !seen.has(game.id)),
     keyOf(last(opening) ?? last(head)),
+    variantOfGame(last(opening) ?? last(head)),
   );
   const old = spreadTemplates(
     left.filter((game) => seen.has(game.id)),
     keyOf(last(fresh) ?? last(opening) ?? last(head)),
+    variantOfGame(last(fresh) ?? last(opening) ?? last(head)),
   );
   return [...head, ...opening, ...fresh, ...old];
 }

@@ -50,7 +50,10 @@ describe('editorForm: the form is generated from each manifest alone', () => {
     const fields = fieldsOf(m);
     expect(fields.filter((f) => f.kind === 'asset').map((f) => f.path)).toEqual(m.assetSlots.map((s) => `assets.${s.id}`));
     expect(fields.filter((f) => f.kind === 'text').map((f) => f.path)).toEqual(m.textSlots.map((t) => `texts.${t.id}`));
-    expect(fields.filter((f) => f.kind === 'param').map((f) => f.path)).toEqual(m.params.map((p) => `params.${p.id}`));
+    // v1.2 step 3: the variants first ("How it plays", in the manifest's `variants` order), then the other params ("Rules").
+    const variants = m.variants ?? [];
+    expect(fields.filter((f) => f.kind === 'param').map((f) => f.path)).toEqual([...variants, ...m.params.map((p) => p.id).filter((id) => !variants.includes(id))].map((id) => `params.${id}`));
+    expect((form.sections.find((s) => s.id === 'play')?.fields ?? []).map((f) => f.path)).toEqual(variants.map((id) => `params.${id}`));
     expect(fields.filter((f) => f.kind === 'title')).toHaveLength(1);
     expect(fields.filter((f) => f.kind === 'moods')).toHaveLength(1);
     const levels = fields.find((f) => f.kind === 'levels');
@@ -295,9 +298,23 @@ describe('templateShape: what the server checks (private.template_shape mirrors 
       requiredAssets: ['runner', 'obstacle', 'jump', 'crash'],
       texts: { title: 24, gameover: 24 },
       requiredTexts: ['title'],
-      params: { speed: { type: 'number', min: 3, max: 12, step: 0.5 }, gravity: { type: 'number', min: 0.5, max: 2, step: 0.1 }, coins: { type: 'boolean' }, theme: { type: 'choice', choices: ['day', 'dusk', 'night'] } },
+      params: {
+        speed: { type: 'number', min: 3, max: 12, step: 0.5 },
+        gravity: { type: 'number', min: 0.5, max: 2, step: 0.1 },
+        coins: { type: 'boolean' },
+        theme: { type: 'choice', choices: ['day', 'dusk', 'night'] },
+        move: { type: 'choice', choices: ['jump', 'duck', 'double-jump'] },
+        obstacles: { type: 'choice', choices: ['crates', 'rows', 'towers'] },
+        powerup: { type: 'choice', choices: ['none', 'shield', 'magnet', 'slow'] },
+      },
       patterns: { flat: 20, hills: 30, gaps: 30 },
       levels: { min: 1, max: 8 },
+      // v1.2 step 3: the variants with their defaults, in order (`private.game_variant` reads them).
+      variants: [
+        { id: 'move', default: 'jump' },
+        { id: 'obstacles', default: 'crates' },
+        { id: 'powerup', default: 'none' },
+      ],
     });
   });
 });

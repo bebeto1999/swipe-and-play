@@ -12,6 +12,7 @@ import {
   levelRandom,
   loadSlots,
   rect,
+  ring,
   scale,
   shade,
   sprite,
@@ -32,6 +33,20 @@ import {
  * life (`reward('continue')`, the host's `sap:reward` once the player watched a rewarded ad): the runner
  * is back on its feet where it ended (out of a hole: on the ground past it), score, level and clock
  * kept, and blinks through crates for `SHIELD_SECONDS` so the same crate does not end it again.
+ *
+ * Variants (v1.2 step 3, `crvarnt`; manifest params whose defaults are the runner above, unchanged to the
+ * last random draw: `golden.test.ts`):
+ * - `move`: `jump` (the default); `duck`: a tap on the LOWER half of the screen ducks for `DUCK_SECONDS`
+ *   (a hold there keeps the runner down until the finger lifts), the top half still jumps, and the track
+ *   adds hanging bars (`BAR_GAP` above the ground, down from the sky: duck under, never over); `double-jump`:
+ *   a second tap in the air jumps again, once per jump, and the gaps pattern adds wide holes one jump
+ *   cannot clear. No vertical swipe anywhere: the duck is a tap or a hold, by where the thumb lands.
+ * - `obstacles`: `crates` (the default); `rows` (three to five crates in a row); `towers` (crates stacked
+ *   two high).
+ * - `powerup`: `none` (the default) or one kind on the track every `POWER_EVERY` seconds or so: `shield`
+ *   (a bubble that takes one crash), `magnet` (coins fly in for `MAGNET_SECONDS`), `slow` (the run slows
+ *   to `SLOW_FACTOR` for `SLOW_SECONDS`); `POWER_POINTS` for the pickup.
+ * The preview's demo player ducks the bars, jumps twice over the wide holes and holds over rows and towers.
  */
 const RUNNER_X = 0.22;
 /** After a continue, the runner passes through crates this long (it blinks meanwhile). */
@@ -42,6 +57,25 @@ const GROUND_Y = 0.74;
 const JUMP_HEIGHT = 105;
 const RUNNER_W = 28;
 const RUNNER_H = 40;
+/** v1.2 step 3, `move: duck`: a tap on the lower half ducks this long; the ducking runner is `DUCK_H` tall. */
+export const DUCK_SECONDS = 0.6;
+export const DUCK_H = 22;
+/** Where the lower half starts, as a share of the canvas height: a tap below it ducks. */
+export const DUCK_ZONE = 0.5;
+/** A hanging bar's lower edge, this far above the ground: a standing runner hits it, a ducking one passes. */
+export const BAR_GAP = 28;
+/** `move: double-jump`: the second jump's strength against the first. */
+const AIR_JUMP = 0.9;
+/** `powerup`: one on the track about every this many seconds of running, worth this much when taken. */
+export const POWER_EVERY = 7;
+export const POWER_POINTS = 10;
+export const MAGNET_SECONDS = 6;
+export const SLOW_SECONDS = 4;
+export const SLOW_FACTOR = 0.6;
+/** How long a taken shield bubble waits for a crash before it pops by itself. */
+export const SHIELD_BUBBLE_SECONDS = 12;
+const POWER_KINDS = ['shield', 'magnet', 'slow'] as const;
+type PowerKind = (typeof POWER_KINDS)[number];
 
 interface Segment {
   x0: number;
@@ -55,7 +89,18 @@ interface Obstacle {
   h: number;
   /** Screen y of the ground under it. */
   base: number;
+  /** v1.2 step 3: a hanging bar (its lower edge at `base - BAR_GAP`, solid up to the sky), or a tower (`stack` crates high). */
+  bar?: boolean;
+  stack?: number;
 }
+/** v1.2 step 3: a power-up on the track. */
+interface PowerUp {
+  x: number;
+  kind: PowerKind;
+  taken: boolean;
+}
+/** v1.2 step 3: a power-up floats this high over the ground: a running runner takes it, a jump over it too. */
+const POWER_LIFT = 44;
 interface Hole {
   x0: number;
   x1: number;
@@ -72,6 +117,11 @@ interface Hazard {
   hold: boolean;
   lead: number;
   skip: boolean;
+  /** v1.2 step 3: duck under it (a bar), or jump twice over it (a wide hole); a crate cluster's width and height. */
+  duck?: boolean;
+  double?: boolean;
+  width?: number;
+  height?: number;
 }
 
 interface Theme {
@@ -98,6 +148,13 @@ export const runner: Template = {
     const gravity = clamp(ctx.num('gravity') || 1, 0.3, 3) * 1500;
     const coinsOn = ctx.bool('coins');
     const theme = THEMES[ctx.choice('theme')] ?? DAY;
+    // v1.2 step 3: the variants (an unknown value plays as the default).
+    const move = ctx.choice('move');
+    const ducks = move === 'duck';
+    const doubles = move === 'double-jump';
+    const obstacleStyle = ctx.choice('obstacles');
+    const powerChoice = ctx.choice('powerup');
+    const powerKind: PowerKind | null = (POWER_KINDS as readonly string[]).includes(powerChoice) ? (powerChoice as PowerKind) : null;
     /** Seconds a tap jump stays in the air; holes and the demo player's timing scale with it. */
     const jumpAir = 2 * Math.sqrt((2 * JUMP_HEIGHT) / gravity);
     const images = loadSlots(ctx, ['runner', 'obstacle', 'coin', 'ground']);
@@ -135,11 +192,27 @@ export const runner: Template = {
     let shield = 0;
     let reviveToast = 0;
     let continues = 0;
+    /** v1.2 step 3: ducking (seconds left of a tap's duck; a hold on the lower half), air jumps used, power-ups. */
+    let duckLeft = 0;
+    let duckHeld = false;
+    let airJumps = 0;
+    let botDuck = 0;
+    let botDouble = false;
+    let powerUps: PowerUp[] = [];
+    let nextPowerX = 0;
+    let bubble = 0;
+    let magnet = 0;
+    let slow = 0;
+    let powerToast = 0;
+    let powerText = '';
 
     const size = () => ctx.size();
     const baseY = () => size().h * GROUND_Y;
     const progress = () => (level.seconds > 0 ? clamp((t - levelStart) / level.seconds, 0, 1) : 0);
     const speed = () => speedParam * 62 * level.speed * (1 + 0.25 * progress());
+    /** v1.2 step 3: the speed the runner moves at (slow-mo slows it; the track is still built at `speed()`). */
+    const runSpeed = () => (slow > 0 ? speed() * SLOW_FACTOR : speed());
+    const ducking = () => ducks && (duckLeft > 0 || duckHeld);
     const runnerX = () => dist + size().w * RUNNER_X;
 
     /** Height of the ground above the base line at world x, ramped over the first 70 px of a segment. */
@@ -164,15 +237,35 @@ export const runner: Template = {
       else segments.push({ x0: genX, x1: genX + length, h });
       genX += length;
     };
-    const addObstacles = (count: number, tall: boolean) => {
+    const addObstacles = (given: number, tall: boolean) => {
       const w = 30;
-      const h = tall ? 50 : 34;
+      // v1.2 step 3: rows of three to five, towers two crates high (the default draws nothing more).
+      const count = obstacleStyle === 'rows' ? Math.max(given, 3 + Math.floor(random() * 3)) : given;
+      const stack = obstacleStyle === 'towers' ? 2 : 1;
+      const h = stack === 2 ? 64 : tall ? 50 : 34;
       const x0 = genX + 20;
       const base = baseY() - (heightAt(genX - 1) ?? 0);
-      for (let i = 0; i < count; i += 1) obstacles.push({ x: x0 + i * (w + 2), w, h, base });
-      hazards.push({ x: x0 - w / 2, hold: tall || count > 1, lead: jumpAir * (0.4 + random() * 0.1), skip: random() < 0.04 });
+      for (let i = 0; i < count; i += 1) obstacles.push(stack === 2 ? { x: x0 + i * (w + 2), w, h, base, stack } : { x: x0 + i * (w + 2), w, h, base });
+      hazards.push({ x: x0 - w / 2, hold: tall || count > 1 || stack > 1, lead: jumpAir * (0.4 + random() * 0.1), skip: random() < 0.04, width: count * (w + 2) - 2, height: h });
       return x0 + count * (w + 2);
     };
+    /** v1.2 step 3, `move: duck`: a hanging bar to duck under. */
+    const addBar = () => {
+      const w = 34;
+      const x0 = genX + 20;
+      const base = baseY() - (heightAt(genX - 1) ?? 0);
+      obstacles.push({ x: x0, w, h: BAR_GAP, base, bar: true });
+      hazards.push({ x: x0 - w / 2, hold: false, lead: 0.32, skip: random() < 0.04, duck: true });
+      return x0 + w;
+    };
+    /** v1.2 step 3: a power-up early on the piece about to be built (its first stretch is open ground), about every `POWER_EVERY` seconds. */
+    const addPower = (v: number) => {
+      if (!powerKind || genX < nextPowerX) return;
+      powerUps.push({ x: genX + v * 0.6, kind: powerKind, taken: false });
+      nextPowerX = genX + v * (POWER_EVERY * (0.8 + random() * 0.4));
+    };
+    /** Where a power-up floats: over the ground under it (or the base line). */
+    const powerY = (x: number) => (groundY(x) ?? baseY()) - POWER_LIFT;
     const addCoinArc = (x: number, span: number, top: number) => {
       if (!coinsOn) return;
       const n = 3 + Math.floor(random() * 2);
@@ -186,7 +279,16 @@ export const runner: Template = {
 
     const addPiece = () => {
       const v = speed();
+      addPower(v);
       const run = v * (0.85 + random() * 0.75);
+      // v1.2 step 3, `move: duck`: a third of the pieces on flat ground or hills are a bar to duck under.
+      if (ducks && level.pattern !== 'gaps' && random() < 0.34) {
+        const ground = segments[segments.length - 1]?.h ?? 0;
+        addSegment(run, ground);
+        const end = addBar();
+        addSegment(end - genX + 40, ground);
+        return;
+      }
       if (level.pattern === 'hills') {
         const last = segments[segments.length - 1];
         const step = [-36, 0, 36][Math.floor(random() * 3)] ?? 0;
@@ -208,9 +310,12 @@ export const runner: Template = {
           addSegment(end - genX + 40, 0);
         }
         // A hole is at most 55% of a tap jump's distance; the wider ones want a hold.
-        const hole = v * jumpAir * (0.3 + random() * 0.25);
+        // v1.2 step 3, `move: double-jump`: half the holes are wide, beyond one jump (a second one clears them).
+        const wide = doubles && random() < 0.5;
+        const hole = wide ? v * jumpAir * (1.05 + random() * 0.25) : v * jumpAir * (0.3 + random() * 0.25);
         holes.push({ x0: genX, x1: genX + hole });
-        hazards.push({ x: genX, hold: hole > v * jumpAir * 0.42, lead: jumpAir * (0.28 + random() * 0.08), skip: random() < 0.04 });
+        if (wide) hazards.push({ x: genX, hold: false, lead: jumpAir * 0.12, skip: random() < 0.04, double: true });
+        else hazards.push({ x: genX, hold: hole > v * jumpAir * 0.42, lead: jumpAir * (0.28 + random() * 0.08), skip: random() < 0.04 });
         addCoinArc(genX - 20, hole + 40, 80);
         genX += hole;
         addSegment(v * 0.5, 0);
@@ -234,6 +339,7 @@ export const runner: Template = {
       holes = holes.filter((g) => g.x1 > cut);
       coins = coins.filter((c) => c.x > cut && !c.taken);
       hazards = hazards.filter((z) => z.x > cut);
+      if (powerKind) powerUps = powerUps.filter((p) => p.x > cut && !p.taken);
     };
 
     const enterLevel = (index: number) => {
@@ -251,8 +357,23 @@ export const runner: Template = {
         grounded = false;
         coyote = 0;
         buffered = 0;
+        if (doubles) airJumps = 0;
+        if (ducks) duckLeft = 0;
+        ctx.sound?.play('jump');
+      } else if (doubles && airJumps < 1) {
+        // v1.2 step 3: the second jump, once per jump.
+        vy = -Math.sqrt(2 * gravity * JUMP_HEIGHT) * AIR_JUMP;
+        airJumps += 1;
+        buffered = 0;
         ctx.sound?.play('jump');
       } else buffered = 0.12;
+    };
+    /** v1.2 step 3, `move: duck`: down for `DUCK_SECONDS`; in the air it drops the runner faster. */
+    const duck = () => {
+      if (ending !== 'none' || !ducks) return;
+      duckLeft = DUCK_SECONDS;
+      buffered = 0;
+      if (!grounded && vy < 300) vy = 300;
     };
 
     const start = (mode: 'play' | 'preview') => {
@@ -279,26 +400,51 @@ export const runner: Template = {
       shield = 0;
       reviveToast = 0;
       continues = 0;
+      duckLeft = 0;
+      duckHeld = false;
+      airJumps = 0;
+      botDuck = 0;
+      botDouble = false;
+      powerUps = [];
+      bubble = 0;
+      magnet = 0;
+      slow = 0;
+      powerToast = 0;
       enterLevel(0);
       genX = 0;
       // A clear start: the runner is on screen and the first hazard is nearly two seconds away.
       addSegment(size().w * RUNNER_X + speed() * 1.8, 0);
+      // v1.2 step 3: the first power-up after a few seconds of running.
+      nextPowerX = speed() * 4;
       buildAhead();
     };
 
     const bot = () => {
+      // v1.2 step 3: the second jump near the top of the first, over a wide hole.
+      if (botDouble && !grounded && vy > -60) {
+        botDouble = false;
+        jump();
+        return;
+      }
       if (!grounded) return;
       const wx = runnerX();
       const next = hazards.find((z) => z.x > wx - 10);
       if (!next || next.skip) return;
-      if (next.x - wx < speed() * next.lead) {
+      const v = slow > 0 ? runSpeed() : speed();
+      if (next.duck) {
+        // Duck when the bar is close, and stay down until it has passed.
+        if (next.x - wx < v * next.lead && botDuck <= 0) botDuck = (34 + RUNNER_W + 20) / v + next.lead;
+        return;
+      }
+      if (next.x - wx < v * next.lead) {
         jump();
         if (next.hold) botHold = 0.45;
+        if (next.double) botDouble = true;
       }
     };
 
     const physics = (dt: number) => {
-      const v = speed();
+      const v = slow > 0 ? runSpeed() : speed();
       dist += v * dt;
       legPhase += (v * dt) / 18;
       const wx = runnerX();
@@ -306,6 +452,10 @@ export const runner: Template = {
       if (preview) {
         botHold = decay(botHold, dt);
         holding = botHold > 0;
+        if (ducks) {
+          botDuck = decay(botDuck, dt);
+          duckHeld = botDuck > 0;
+        }
         bot();
       }
       coyote = grounded ? 0.1 : decay(coyote, dt);
@@ -333,14 +483,47 @@ export const runner: Template = {
       }
       const left = wx - RUNNER_W / 2 + 4;
       const right = wx + RUNNER_W / 2 - 4;
-      const top = py - RUNNER_H + 6;
+      const top = ducks && ducking() ? py - DUCK_H + 6 : py - RUNNER_H + 6;
       // Step 34: just after a continue the runner passes through crates (it blinks).
       if (shield <= 0) for (const o of obstacles) {
         if (o.x + o.w < left || o.x > right) continue;
-        if (py > o.base - o.h + 4 && top < o.base) {
+        // v1.2 step 3: a bar is solid from its lower edge up to the sky.
+        if (o.bar ? top < o.base - o.h : py > o.base - o.h + 4 && top < o.base) {
+          if (bubble > 0) {
+            // v1.2 step 3: the shield bubble takes the crash and pops; the runner blinks past.
+            bubble = 0;
+            shield = SHIELD_SECONDS * 0.6;
+            powerToast = 0.9;
+            powerText = 'Saved!';
+            ctx.sound?.play('crash');
+            break;
+          }
           ending = 'crash';
           ctx.sound?.play('crash');
           return;
+        }
+      }
+      if (powerKind) {
+        for (const p of powerUps) {
+          if (p.taken || Math.abs(p.x - wx) > 26 || Math.abs(powerY(p.x) - (py - RUNNER_H / 2)) > 46) continue;
+          p.taken = true;
+          coinPoints += POWER_POINTS;
+          if (p.kind === 'shield') bubble = SHIELD_BUBBLE_SECONDS;
+          else if (p.kind === 'magnet') magnet = MAGNET_SECONDS;
+          else slow = SLOW_SECONDS;
+          powerToast = 1;
+          powerText = p.kind === 'shield' ? 'Shield' : p.kind === 'magnet' ? 'Magnet' : 'Slow-mo';
+          ctx.sound?.play('pickup');
+        }
+        if (magnet > 0) {
+          // v1.2 step 3: the magnet pulls in the coins ahead of the runner.
+          const ry = py - RUNNER_H / 2;
+          const k = Math.min(1, dt * 7);
+          for (const c of coins) {
+            if (c.taken || c.x < wx - 40 || c.x > wx + 220) continue;
+            c.x += (wx - c.x) * k;
+            c.y += (ry - c.y) * k;
+          }
         }
       }
       let coinTaken = false;
@@ -413,6 +596,27 @@ export const runner: Template = {
       flush();
     };
 
+    /** v1.2 step 3: a power-up's icon (drawn by the engine: no library slot). */
+    const drawPower = (kind: PowerKind, x: number, y: number, r: number) => {
+      disc(ctx, x, y, r, 'rgba(16,20,24,0.55)');
+      disc(ctx, x, y, r - 3, kind === 'shield' ? '#43b0ff' : kind === 'magnet' ? '#ff4fa3' : '#b6f542');
+      if (kind === 'shield') ring(ctx, x, y, r * 0.5, INK, 3);
+      else if (kind === 'magnet') {
+        rect(ctx, x - r * 0.45, y - r * 0.45, r * 0.25, r * 0.8, INK, 2);
+        rect(ctx, x + r * 0.2, y - r * 0.45, r * 0.25, r * 0.8, INK, 2);
+        rect(ctx, x - r * 0.45, y + r * 0.15, r * 0.9, r * 0.25, INK, 2);
+      } else {
+        ctx.g.fillStyle = NIGHT;
+        ctx.g.beginPath();
+        ctx.g.moveTo(x - r * 0.4, y - r * 0.5);
+        ctx.g.lineTo(x + r * 0.4, y - r * 0.5);
+        ctx.g.lineTo(x - r * 0.4, y + r * 0.5);
+        ctx.g.lineTo(x + r * 0.4, y + r * 0.5);
+        ctx.g.closePath();
+        ctx.g.fill();
+      }
+    };
+
     const draw = () => {
       const { w, h } = clear(ctx, theme.sky);
       const u = scale(ctx);
@@ -441,6 +645,27 @@ export const runner: Template = {
         const sx = o.x - dist;
         if (sx + o.w < 0 || sx > w) continue;
         const cx = sx + o.w / 2;
+        if (o.bar) {
+          // v1.2 step 3: a bar hangs from the sky on two ropes, a crate at its lower edge.
+          const lower = o.base - o.h;
+          rect(ctx, sx + 6, 0, 3, lower - 26, 'rgba(16,20,24,0.7)');
+          rect(ctx, sx + o.w - 9, 0, 3, lower - 26, 'rgba(16,20,24,0.7)');
+          sprite(ctx, images.obstacle, cx, lower - 14, o.w, 28, () => {
+            rect(ctx, sx, lower - 28, o.w, 28, '#ffb347', 4);
+            rect(ctx, sx + 4, lower - 24, o.w - 8, 20, shade('#ffb347', -0.35), 2);
+          });
+          continue;
+        }
+        if (o.stack === 2) {
+          // v1.2 step 3: a tower, two crates high.
+          for (const top of [o.base - o.h, o.base - o.h / 2]) {
+            sprite(ctx, images.obstacle, cx, top + o.h / 4, o.w, o.h / 2, () => {
+              rect(ctx, sx, top, o.w, o.h / 2, '#ff4fa3', 4);
+              rect(ctx, sx + 4, top + 4, o.w - 8, o.h / 2 - 8, shade('#ff4fa3', -0.35), 2);
+            });
+          }
+          continue;
+        }
         const cy = o.base - o.h / 2;
         sprite(ctx, images.obstacle, cx, cy, o.w, o.h, () => {
           rect(ctx, sx, o.base - o.h, o.w, o.h, '#ff4fa3', 4);
@@ -462,14 +687,29 @@ export const runner: Template = {
         ctx.g.restore();
       }
 
+      for (const p of powerUps) {
+        if (p.taken) continue;
+        const sx = p.x - dist;
+        if (sx < -30 || sx > w + 30) continue;
+        drawPower(p.kind, sx, powerY(p.x) + Math.sin(t * 4 + p.x / 50) * 4, 15);
+      }
+
       // The runner.
       const rx = w * RUNNER_X;
-      const squash = grounded ? 1 : 0.92;
-      const cy = py - RUNNER_H / 2;
+      // v1.2 step 3: a ducking runner is squashed to `DUCK_H`; the shield bubble rings it.
+      const low = ducks && ducking();
+      const squash = low ? DUCK_H / RUNNER_H : grounded ? 1 : 0.92;
+      const cy = low ? py - DUCK_H / 2 : py - RUNNER_H / 2;
+      if (bubble > 0) ring(ctx, rx, py - RUNNER_H / 2, 30, 'rgba(67,176,255,0.85)', 4);
       // Step 34: the shield after a continue blinks the runner.
       ctx.g.save();
       if (shield > 0 && Math.floor(shield * 8) % 2 === 1) ctx.g.globalAlpha = 0.4;
-      sprite(ctx, images.runner, rx, cy, 46, 46 * squash, () => {
+      if (low)
+        sprite(ctx, images.runner, rx, cy, 52, 46 * squash, () => {
+          rect(ctx, rx - RUNNER_W / 2 - 3, py - DUCK_H, RUNNER_W + 6, DUCK_H, '#f7c873', 8);
+          disc(ctx, rx + 8, py - DUCK_H + 8, 3, NIGHT);
+        });
+      else sprite(ctx, images.runner, rx, cy, 46, 46 * squash, () => {
         const swing = Math.sin(legPhase) * (grounded ? 8 : 2);
         rect(ctx, rx - 10 + swing, py - 12, 7, 12, NIGHT, 2);
         rect(ctx, rx + 3 - swing, py - 12, 7, 12, NIGHT, 2);
@@ -490,6 +730,12 @@ export const runner: Template = {
       hud(ctx, { score, note: level.index > 0 ? `level ${level.index + 1}` : '', accent: '#f7c873' });
       if (levelToast > 0) toast(ctx, `Level ${level.index + 1}`, h * 0.3, 28 * u, INK, levelToast);
       if (reviveToast > 0 && ending === 'none') toast(ctx, 'Extra life', h * 0.38, 30 * u, '#b6f542', reviveToast);
+      if (powerKind) {
+        if (powerToast > 0 && ending === 'none') toast(ctx, powerText, h * 0.3, 26 * u, '#b6f542', powerToast);
+        // v1.2 step 3: the power-up running now, a small icon at the top right.
+        const running = magnet > 0 ? 'magnet' : slow > 0 ? 'slow' : bubble > 0 ? 'shield' : null;
+        if (running && ending === 'none') drawPower(running, w - 30 * u, 84 * u, 13 * u);
+      }
       titleCard(ctx, title, t, preview);
       rect(ctx, 0, h - 4 * u, w * progress(), 4 * u, '#f7c873');
     };
@@ -501,6 +747,13 @@ export const runner: Template = {
         levelToast = decay(levelToast, dt);
         shield = decay(shield, dt);
         reviveToast = decay(reviveToast, dt);
+        if (ducks) duckLeft = decay(duckLeft, dt);
+        if (powerKind) {
+          bubble = decay(bubble, dt);
+          magnet = decay(magnet, dt);
+          slow = decay(slow, dt);
+          powerToast = decay(powerToast, dt);
+        }
         if (ending === 'none') {
           buildAhead();
           physics(dt);
@@ -513,8 +766,17 @@ export const runner: Template = {
         if (ending !== 'none') ctx.emit.over(score);
       },
       input(event: GameInput) {
-        if (event.kind === 'tap') jump();
-        else if (event.kind === 'hold') {
+        // v1.2 step 3, `move: duck`: the lower half of the screen ducks (a tap: for a moment; a hold: until it lifts).
+        const low = ducks && event.kind !== 'tilt' && event.y > size().h * DUCK_ZONE;
+        if (event.kind === 'tap') {
+          if (low) duck();
+          else jump();
+        } else if (event.kind === 'hold') {
+          if (low || (ducks && duckHeld && event.phase === 'end')) {
+            duckHeld = event.phase === 'start';
+            if (duckHeld) duck();
+            return;
+          }
           holding = event.phase === 'start';
           if (holding) jump();
         }
@@ -534,6 +796,21 @@ export const runner: Template = {
           ending,
           continues,
           shield,
+          // v1.2 step 3: the variants' state.
+          move: ducks ? 'duck' : doubles ? 'double-jump' : 'jump',
+          ducking: ducking(),
+          airJumps,
+          nextHazardDuck: next?.duck ?? false,
+          nextHazardDouble: next?.double ?? false,
+          nextHazardWidth: next?.width ?? 0,
+          nextHazardHeight: next?.height ?? 0,
+          runSpeed: runSpeed(),
+          powerups: powerUps.filter((p) => !p.taken).length,
+          nextPowerIn: ((p) => (p ? (p.x - wx) / speed() : -1))(powerUps.find((p) => !p.taken && p.x > wx)),
+          bubble,
+          magnet,
+          slow,
+          duckZoneY: size().h * DUCK_ZONE,
         };
       },
       // Step 34: a crash or a fall can take an extra life; a finish cannot.

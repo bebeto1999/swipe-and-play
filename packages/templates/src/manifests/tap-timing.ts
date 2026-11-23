@@ -1,6 +1,6 @@
 import type { TemplateManifest } from '../manifest';
 
-/** Tap on the beat. One finger, one input. */
+/** Tap on the beat. One finger; v1.2 step 3: in one to three lanes, and long notes to hold. */
 export const tapTiming: TemplateManifest = {
   id: 'tap-timing',
   name: 'Tap Timing',
@@ -8,7 +8,8 @@ export const tapTiming: TemplateManifest = {
   version: '1.1.0',
   category: 'timing',
   description: 'Targets pulse to a beat; tap when the ring closes. A miss costs a life.',
-  inputs: ['tap'],
+  // v1.2 step 3: `hold` for the hold notes (a game without them ignores a hold, as the tap-only layer did).
+  inputs: ['tap', 'hold'],
   assetSlots: [
     { id: 'hero', kind: 'image', label: 'Hero', size: { w: 256, h: 256 } },
     { id: 'target', kind: 'image', label: 'Target', size: { w: 128, h: 128 } },
@@ -37,6 +38,19 @@ export const tapTiming: TemplateManifest = {
       ],
       default: 'pulse',
     },
+    // v1.2 step 3 (crvarnt): the variants, appended; each default is the game as it played before them.
+    {
+      id: 'lanes',
+      label: 'Lanes',
+      type: 'choice',
+      choices: [
+        { id: 'one', label: '1 lane', hint: 'Tap anywhere on the beat.' },
+        { id: 'two', label: '2 lanes', hint: 'Notes ride in two lanes: tap the lane the note is in.' },
+        { id: 'three', label: '3 lanes', hint: 'Notes ride in three lanes: tap the lane the note is in.' },
+      ],
+      default: 'one',
+    },
+    { id: 'holds', label: 'Hold notes', type: 'boolean', default: false, hint: 'Long notes: press on the beat and keep holding to the end.' },
   ],
   levelPatterns: [
     { id: 'steady', label: 'Steady beat', seconds: 20 },
@@ -44,4 +58,5 @@ export const tapTiming: TemplateManifest = {
     { id: 'accelerating', label: 'Accelerating', seconds: 30 },
   ],
   levels: { min: 1, max: 6 },
+  variants: ['lanes', 'holds'],
 };

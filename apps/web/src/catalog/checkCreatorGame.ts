@@ -1,4 +1,4 @@
-import { getManifest, validateCreatorGame } from '@sap/templates';
+import { getManifest, validateCreatorGame, variantOf } from '@sap/templates';
 import { isMood } from '@sap/shared';
 import type { CreatorGameRow } from '../social/creators';
 import { creatorPreview } from '../create/creations';
@@ -16,10 +16,13 @@ export function checkCreatorGame(row: CreatorGameRow): CatalogEntry | null {
   const checked = validateCreatorGame(manifest, { ...row.definition, id: row.id, creator: row.creator }, { photos: true });
   if (!checked.ok) return null;
   const game = checked.value as unknown as Record<string, unknown>;
+  // v1.2 step 3: the variant the feed's spread counts beside the template.
+  const variant = variantOf(manifest, checked.value.params);
   return {
     id: row.id,
     source: 'engine',
     template: row.template,
+    ...(variant ? { variant } : {}),
     ...(row.category ? { category: row.category } : {}),
     title: row.title,
     creator: row.creator,

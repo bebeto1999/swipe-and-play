@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CLIP_BUDGET_BYTES, CLIP_FPS, MEDIA_MANIFEST_FILE, HOUSE_HANDLE, MOODS, THIRD_PARTY_TEMPLATE, isThirdPartySource } from '@sap/shared';
-import { CLIP_MANIFEST_FILE, CLIP_STILL_BUDGET_BYTES, MANIFESTS, categoryOf, checkLength, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateClipManifest, validateEntry, validateGame, type ClipManifest, type Game, type Library, type ThirdPartyGame } from '@sap/templates';
+import { CLIP_MANIFEST_FILE, CLIP_STILL_BUDGET_BYTES, MANIFESTS, categoryOf, checkLength, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateClipManifest, validateEntry, validateGame, variantOf, type ClipManifest, type Game, type Library, type ThirdPartyGame } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { clipProblems, sha256 } from './clips/manifest';
@@ -65,7 +65,9 @@ describe('the catalog on disk', () => {
       const game = readJson<Game>(join(DIR, `${entry.id}.json`));
       const category = categoryOf(getManifest(game.template)!);
       // v1.1 step 3: every first-party game is credited to the house account, linked by its handle.
-      expect(entry).toEqual({ id: game.id, template: game.template, category, title: game.title, creator: game.creator, creatorHandle: HOUSE_HANDLE, tags: game.tags, length: game.length, url: `/catalog/${game.id}.json`, preview: game.preview, ...(game.handleMode ? { handleMode: true } : {}) });
+      // v1.2 step 3: a game with a variant names it (`variantOf`); the lines of the games made before have none.
+      const variant = variantOf(getManifest(game.template)!, game.params);
+      expect(entry).toEqual({ id: game.id, template: game.template, ...(variant ? { variant } : {}), category, title: game.title, creator: game.creator, creatorHandle: HOUSE_HANDLE, tags: game.tags, length: game.length, url: `/catalog/${game.id}.json`, preview: game.preview, ...(game.handleMode ? { handleMode: true } : {}) });
     }
   });
 

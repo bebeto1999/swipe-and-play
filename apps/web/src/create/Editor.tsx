@@ -7,6 +7,7 @@ import {
   fieldIssues,
   levelRules,
   moveLevel,
+  paramHint,
   paramValue,
   removeLevel,
   snapParam,
@@ -444,7 +445,8 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
                 <h3 className="create__section-title" id={`${titleId}-${section.id}`}>
                   {section.title}
                 </h3>
-                {section.id === 'rules' ? <p className="create__hint">{inputRuleLine(form.inputs)}</p> : null}
+                {/* v1.2 step 3: the input rule opens "How it plays" when the template has variants (what the thumb does), else "Rules". */}
+                {section.id === (form.sections.some((s) => s.id === 'play') ? 'play' : 'rules') ? <p className="create__hint">{inputRuleLine(form.inputs)}</p> : null}
                 {section.id === 'pictures' && photoAccess === 'guest' ? (
                   <p className="create__hint" data-testid="photo-sign-in">
                     {PHOTO_COPY.signIn}
@@ -545,6 +547,9 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
   const describedBy = invalid ? errorId : undefined;
   let control: ReactNode;
   let labelled = false;
+  /** v1.2 step 3: a param's calm line under its control (the chosen choice's hint, else the param's). */
+  let hint: string | null = null;
+  const hintId = `${id}-hint`;
 
   switch (field.kind) {
     case 'title':
@@ -668,12 +673,14 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
       const param = field.param;
       const value = paramValue(param, draft);
       const set = (next: number | boolean | string) => onChange({ ...draft, params: { ...draft.params, [param.id]: next } });
+      hint = paramHint(param, value);
+      const paramDescribedBy = [hint ? hintId : null, describedBy].filter(Boolean).join(' ') || undefined;
       if (param.type === 'number') {
         labelled = true;
         const number = typeof value === 'number' ? value : param.default;
         control = (
           <div className="create__slider">
-            <input id={id} className="create__range" type="range" min={param.min} max={param.max} step={param.step} value={number} aria-invalid={invalid} aria-describedby={describedBy} aria-valuetext={String(number)} onChange={(event) => set(snapParam(param, Number(event.target.value)))} />
+            <input id={id} className="create__range" type="range" min={param.min} max={param.max} step={param.step} value={number} aria-invalid={invalid} aria-describedby={paramDescribedBy} aria-valuetext={String(number)} onChange={(event) => set(snapParam(param, Number(event.target.value)))} />
             <output className="create__value" htmlFor={id} data-testid="param-value">
               {number}
             </output>
@@ -682,7 +689,7 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
       } else if (param.type === 'boolean') {
         const on = value === true;
         control = (
-          <button type="button" className="switch" role="switch" aria-checked={on} aria-labelledby={`${id}-label`} aria-describedby={describedBy} onClick={() => set(!on)}>
+          <button type="button" className="switch" role="switch" aria-checked={on} aria-labelledby={`${id}-label`} aria-describedby={paramDescribedBy} onClick={() => set(!on)}>
             <span className="switch__track" aria-hidden="true">
               <span className="switch__knob" />
             </span>
@@ -690,7 +697,7 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
         );
       } else {
         control = (
-          <div className="create__chipset" role="group" aria-labelledby={`${id}-label`} aria-describedby={describedBy}>
+          <div className="create__chipset" role="group" aria-labelledby={`${id}-label`} aria-describedby={paramDescribedBy}>
             {param.choices.map((choice) => (
               <button key={choice.id} type="button" className="mood" aria-pressed={value === choice.id} data-choice={choice.id} onClick={() => set(choice.id)}>
                 {choice.label}
@@ -721,6 +728,11 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
         </span>
       )}
       {control}
+      {hint ? (
+        <p className="create__hint create__param-hint" id={hintId} data-testid="param-hint" data-field={field.path}>
+          {hint}
+        </p>
+      ) : null}
       {invalid ? (
         <p className="create__error" id={errorId} data-testid="field-error" data-field={field.path}>
           {errors?.join(' ')}

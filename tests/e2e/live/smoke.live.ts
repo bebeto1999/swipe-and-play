@@ -229,7 +229,11 @@ test('a first visit on a phone: welcome, guest, feed, clips from R2, a swipe, a 
     const kept = await page.evaluate(async (url) => {
       const first = await fetch(url, { headers: { Range: 'bytes=0-' } });
       await first.arrayBuffer();
-      const cached = await (await caches.open('sap-media')).match(url);
+      // The worker stores its copy after it answered (its put waits on the whole body, which the card's own
+      // video may be fetching at the same time): give the put up to 5 s instead of racing it.
+      const media = await caches.open('sap-media');
+      let cached = await media.match(url);
+      for (const start = Date.now(); !cached && Date.now() - start < 5000; cached = await media.match(url)) await new Promise((done) => setTimeout(done, 200));
       const ranged = await fetch(url, { headers: { Range: 'bytes=0-99' } });
       return { first: first.status === 200 || first.status === 206, cached: cached?.status ?? null, type: cached?.headers.get('content-type') ?? null, ranged: ranged.status, bytes: (await ranged.arrayBuffer()).byteLength };
     }, firstClip);

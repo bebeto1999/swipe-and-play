@@ -23,6 +23,15 @@ describe('published creator games', () => {
     expect(entry?.game).toMatchObject({ id: 'c-mia1', template: 'runner', creator: 'mia_plays' });
   });
 
+  it('v1.2 step 3: carries its variant for the feed’s spread (none on the template’s defaults); a made-up variant value is dropped', async () => {
+    const [plain] = await checkCreatorRows([row('c-mia1')]);
+    expect(plain && 'variant' in plain).toBe(false);
+    const ducking = definition('c-mia2');
+    const [duck] = await checkCreatorRows([row('c-mia2', { definition: { ...ducking, params: { ...(ducking.params as object), move: 'duck', powerup: 'magnet' } } })]);
+    expect(duck?.variant).toBe('duck+magnet');
+    expect(await checkCreatorRows([row('c-mia3', { definition: { ...ducking, params: { move: 'fly' } } })])).toEqual([]);
+  });
+
   it('a definition that does not pass (an unknown template, a clip, an asset off the library) is dropped', async () => {
     const clipped = row('c-clip', { definition: { ...definition('c-clip'), preview: { clip: 'https://example.com/x.mp4' } } });
     const offLibrary = row('c-url', { definition: { ...definition('c-url'), assets: { ...(definition('c-url').assets as Record<string, string>), runner: 'https://example.com/x.svg' } } });

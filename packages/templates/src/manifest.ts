@@ -40,7 +40,9 @@ export const TextSlotSchema = z.strictObject({
   default: z.string().optional(),
 });
 
-const ParamBase = { id: IdSchema, label: Label };
+/** v1.2 step 3: one calm line under a control saying what it changes for the player ("Players tap the lower half to duck."). */
+const Hint = z.string().min(1).max(100);
+const ParamBase = { id: IdSchema, label: Label, hint: Hint.optional() };
 export const NumberParamSchema = z.strictObject({
   ...ParamBase,
   type: z.literal('number'),
@@ -53,7 +55,8 @@ export const BooleanParamSchema = z.strictObject({ ...ParamBase, type: z.literal
 export const ChoiceParamSchema = z.strictObject({
   ...ParamBase,
   type: z.literal('choice'),
-  choices: z.array(z.strictObject({ id: IdSchema, label: Label })).min(2).max(12),
+  /** v1.2 step 3: a choice may say what it does for the player (`hint`): the editor shows the chosen one's under the chips. */
+  choices: z.array(z.strictObject({ id: IdSchema, label: Label, hint: Hint.optional() })).min(2).max(12),
   default: IdSchema,
 });
 export const ParamSchema = z.discriminatedUnion('type', [NumberParamSchema, BooleanParamSchema, ChoiceParamSchema]);
@@ -101,6 +104,15 @@ export const TemplateManifestSchema = z
      * and their limits (`content.ts`). Absent for the action templates.
      */
     content: ContentSpecSchema.optional(),
+    /**
+     * v1.2 step 3 (`crvarnt`): the template's VARIANTS, the params (choices and switches) that change what the
+     * thumb does, not only the look: a runner's move, a tap game's lanes. Each is an ordinary param with a default
+     * that plays exactly as the template did before it existed, so the editor, `randomGame`, the test harness,
+     * the server's shape and the AI draft read it like any param; listed here, the editor shows them first
+     * ("How it plays") and a game's variant (`variantOf`: the values off their defaults) is what the feed's
+     * diversity rule counts beside the template.
+     */
+    variants: z.array(IdSchema).max(8).optional(),
   })
   .superRefine((m, ctx) => {
     uniqueIds(m.inputs.map((id) => ({ id })), 'inputs', ctx);
@@ -108,6 +120,14 @@ export const TemplateManifestSchema = z
     uniqueIds(m.textSlots, 'textSlots', ctx);
     uniqueIds(m.params, 'params', ctx);
     uniqueIds(m.levelPatterns, 'levelPatterns', ctx);
+    if (m.variants) {
+      uniqueIds(m.variants.map((id) => ({ id })), 'variants', ctx);
+      m.variants.forEach((id, i) => {
+        const param = m.params.find((p) => p.id === id);
+        if (!param) ctx.addIssue({ code: 'custom', message: `"${id}" is not a param of this template`, path: ['variants', i] });
+        else if (param.type === 'number') ctx.addIssue({ code: 'custom', message: `"${id}" is a number: a variant is a choice or a switch`, path: ['variants', i] });
+      });
+    }
     if (m.levels.min > m.levels.max) ctx.addIssue({ code: 'custom', message: 'levels.max is below levels.min', path: ['levels', 'max'] });
     m.textSlots.forEach((t, i) => {
       if (t.default !== undefined && t.default.length > t.max)

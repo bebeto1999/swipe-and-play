@@ -1,0 +1,60 @@
+{
+  "id": "mesa-gusts",
+  "template": "flick",
+  "version": "1.1.0",
+  "title": "Mesa Gusts",
+  "creator": "Swipe And Play",
+  "source": "engine",
+  "tags": [
+    "aim",
+    "silly"
+  ],
+  "length": "short",
+  "assets": {
+    "puck": "/library/flick/puck/ember.svg",
+    "goal": "/library/flick/goal/desert.svg",
+    "wall": "/library/flick/wall/desert.svg",
+    "bounce": "/library/flick/bounce/chip.wav",
+    "score": "/library/flick/score/chip.wav",
+    "launch": "/library/flick/launch/chip.wav",
+    "miss": "/library/flick/miss/chip.wav",
+    "over": "/library/flick/over/chip.wav"
+  },
+  "params": {
+    "friction": 0.04,
+    "power": 3.5,
+    "walls": 1,
+    "tilt-assist": false,
+    "table": "felt",
+    "moving": true,
+    "wind": true
+  },
+  "texts": {
+    "title": "Mesa Gusts",
+    "win": "Against the wind!"
+  },
+  "levels": [
+    {
+      "pattern": "open",
+      "seed": 1536
+    },
+    {
+      "pattern": "open",
+      "seed": 1636
+    },
+    {
+      "pattern": "corridor",
+      "seed": 1736
+    }
+  ],
+  "preview": {
+    "poster": "/catalog/assets/mesa-gusts/poster.svg",
+    "clip": "/catalog/assets/mesa-gusts/preview.webm",
+    "clips": [
+      "/catalog/assets/mesa-gusts/preview.mp4",
+      "/catalog/assets/mesa-gusts/preview.webm"
+    ],
+    "still": "/catalog/assets/mesa-gusts/preview.webp",
+    "seconds": 7
+  }
+}

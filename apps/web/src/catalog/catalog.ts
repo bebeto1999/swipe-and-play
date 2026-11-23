@@ -34,6 +34,11 @@ export interface CatalogEntry {
   template: string;
   /** The template's category (step 20: `timing`, `runner`, `physics`), written by the form from the manifest. */
   category?: string;
+  /**
+   * v1.2 step 3: the game's variant (`@sap/templates` `variantOf`: the variant params off their defaults, `double-jump+shield`),
+   * written by the form only when there is one; the feed's spread counts template plus variant (`feed/order.ts`).
+   */
+  variant?: string;
   title: string;
   creator: string;
   /**

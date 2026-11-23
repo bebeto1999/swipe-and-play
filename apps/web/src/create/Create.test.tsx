@@ -400,3 +400,55 @@ describe('your own picture (step 36): who gets it, and a draft that has one', ()
     expect(screen.getByText(PHOTO_HELD_MESSAGE)).toBeTruthy();
   });
 });
+
+describe('the variants under "How it plays" (v1.2 step 3)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('the runner: chips for the move, the obstacles and the power-up, the chosen one’s hint under each, the input rule above them', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const store = withDraft();
+    open('?create=1&draft=c-test1', store);
+    const play = document.querySelector<HTMLElement>('[data-section="play"]') as HTMLElement;
+    expect(within(play).getByRole('heading').textContent).toBe('How it plays');
+    expect(within(play).getByText(inputRuleLine(runner.inputs))).toBeTruthy();
+    expect(document.querySelector('[data-section="rules"]')?.textContent).not.toContain('Never a vertical swipe');
+    expect([...play.querySelectorAll('[data-testid="field"]')].map((f) => f.getAttribute('data-field'))).toEqual(['params.move', 'params.obstacles', 'params.powerup']);
+    const move = field('params.move');
+    expect(within(move).getAllByRole('button').map((b) => [b.getAttribute('data-choice'), b.getAttribute('aria-pressed')])).toEqual([
+      ['jump', 'true'],
+      ['duck', 'false'],
+      ['double-jump', 'false'],
+    ]);
+    expect(within(move).getByTestId('param-hint').textContent).toBe('Tap to jump, hold to jump higher.');
+    fireEvent.click(within(move).getByRole('button', { name: 'Double jump' }));
+    expect(within(field('params.move')).getByRole('button', { name: 'Double jump' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(field('params.move')).getByTestId('param-hint').textContent).toBe('Tap again in the air for a second jump over wide gaps.');
+    fireEvent.click(within(field('params.powerup')).getByRole('button', { name: 'Shield' }));
+    act(() => void vi.advanceTimersByTime(AUTOSAVE_MS));
+    expect(store.get('c-test1')?.draft.params).toMatchObject({ move: 'double-jump', powerup: 'shield' });
+    expect(screen.getByTestId('create-editor').getAttribute('data-valid')).toBe('true');
+    // The chips are described by their hint.
+    const group = within(field('params.move')).getByRole('group');
+    expect(group.getAttribute('aria-describedby')).toBe(within(field('params.move')).getByTestId('param-hint').id);
+  });
+
+  it('tap-timing: lane chips and a hold-notes switch', () => {
+    open('?create=1&draft=c-taptiming', withDraft(tapTiming, 'c-taptiming'));
+    expect(within(field('params.lanes')).getAllByRole('button').map((b) => b.textContent)).toEqual(['1 lane', '2 lanes', '3 lanes']);
+    const holds = within(field('params.holds')).getByRole('switch');
+    expect(holds.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(holds);
+    expect(within(field('params.holds')).getByRole('switch').getAttribute('aria-checked')).toBe('true');
+    expect(within(field('params.holds')).getByTestId('param-hint').textContent).toMatch(/keep holding to the end/);
+    expect(screen.getByText(inputRuleLine(tapTiming.inputs)).textContent).toBe('Players tap and hold. Never a vertical swipe: that one is the feed’s.');
+  });
+
+  it('flick: moving goals and wind as switches under How it plays', () => {
+    open('?create=1&draft=c-flick', withDraft(flick, 'c-flick'));
+    const play = document.querySelector<HTMLElement>('[data-section="play"]') as HTMLElement;
+    expect(within(play).getAllByRole('switch')).toHaveLength(2);
+    fireEvent.click(within(field('params.wind')).getByRole('switch'));
+    expect(within(field('params.wind')).getByRole('switch').getAttribute('aria-checked')).toBe('true');
+    expect(within(field('params.wind')).getByTestId('param-hint').textContent).toBe('Wind pushes the puck sideways: aim against it.');
+  });
+});

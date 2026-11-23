@@ -25,7 +25,8 @@ describe('template manifests', () => {
       const m = clone(tapTiming);
       (m.inputs as string[]).push(bad);
       const issues = issuesOf(m);
-      expect(issues.map((i) => i.path), bad).toContain('inputs[1]');
+      // v1.2 step 3: tap-timing lists tap and hold (its hold notes), so the third input is the bad one.
+      expect(issues.map((i) => i.path), bad).toContain('inputs[2]');
       expect(issues[0]?.message, bad).toMatch(/vertical swipe and vertical drag are the feed's/);
     }
   });

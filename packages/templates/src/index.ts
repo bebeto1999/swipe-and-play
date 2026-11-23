@@ -15,3 +15,4 @@ export * from './clips';
 export * from './editor';
 export * from './content';
 export * from './contentEdit';
+export * from './variant';

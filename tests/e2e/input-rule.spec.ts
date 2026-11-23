@@ -77,7 +77,7 @@ test('a vertical swipe over a tap-and-hold game is neither a tap nor a hold', as
 });
 
 test('a tap, a hold and a horizontal drag arrive as the inputs the manifest allows', async ({ page }) => {
-  // tap-timing allows tap only.
+  // tap-timing allows tap (v1.2 step 3: and hold, for its hold notes; a quick tap is still a tap).
   await page.goto(playUrl('/dev/tap-timing.json'));
   await expect(page.getByTestId('status')).toHaveText('playing');
   await tap(page, await stageCentre(page));

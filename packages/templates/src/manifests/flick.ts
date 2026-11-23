@@ -39,6 +39,9 @@ export const flick: TemplateManifest = {
       ],
       default: 'felt',
     },
+    // v1.2 step 3 (crvarnt): the variants, appended; each default is the game as it played before them.
+    { id: 'moving', label: 'Moving goals', type: 'boolean', default: false, hint: 'Goals slide from side to side: lead them.' },
+    { id: 'wind', label: 'Wind', type: 'boolean', default: false, hint: 'Wind pushes the puck sideways: aim against it.' },
   ],
   levelPatterns: [
     { id: 'open', label: 'Open table', seconds: 15 },
@@ -46,4 +49,5 @@ export const flick: TemplateManifest = {
     { id: 'maze', label: 'Maze', seconds: 30 },
   ],
   levels: { min: 1, max: 10 },
+  variants: ['moving', 'wind'],
 };

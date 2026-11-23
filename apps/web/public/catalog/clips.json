@@ -651,6 +651,150 @@
       }
     },
     {
+      "id": "candy-limbo",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/candy-limbo/preview.mp4",
+          "bytes": 172888,
+          "sha256": "2638310e11a617aa2e310fc9ed047fcd5d9aeed60b589c7229ec689229dfda72"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/candy-limbo/preview.webm",
+          "bytes": 146629,
+          "sha256": "862b9a4ec8ba4365fd5cc1c8c28a1c884a0e8f39ef2de3d542335655f3269e72"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/candy-limbo/preview.webp",
+        "bytes": 5694,
+        "sha256": "d5568117039f2fd13c811b300954c6e93189f9998a8330c78e81c50aa16a93bd"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 11.92,
+        "to": 18.92
+      },
+      "liveliness": 0.994,
+      "recordedAt": "2026-11-23T15:20:31.743Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "lava-leap",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/lava-leap/preview.mp4",
+          "bytes": 163818,
+          "sha256": "74839f3bfc7cdf95232928a07ee03ef85031900148f212653d1058a413e8a480"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/lava-leap/preview.webm",
+          "bytes": 119843,
+          "sha256": "f3995d4198e2b8a03bd2b91967ef272d97f193cd86d4dcdeb5044a7955a37bc8"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/lava-leap/preview.webp",
+        "bytes": 7982,
+        "sha256": "9a5f9f02b41ce08c73115aafacf38aeb881823388f6dae9aaaa33c8b9ce6d075"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 5.2,
+        "to": 12.2
+      },
+      "liveliness": 0.742,
+      "recordedAt": "2026-11-23T15:20:55.674Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "tide-lanes",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/tide-lanes/preview.mp4",
+          "bytes": 137438,
+          "sha256": "e7f413c8c8ade4ba8685dd1891598073e7f0f64f1ce025e6ee2c644a1a3dade8"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/tide-lanes/preview.webm",
+          "bytes": 148562,
+          "sha256": "7c09cf97db1652f069d02460fddbbf26481ad3ec0e423e31d0664f09b24b3ee0"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/tide-lanes/preview.webp",
+        "bytes": 10042,
+        "sha256": "38b9420424f48f7f862bb8c434210337311dcdb0bc129248a72fd4bf6171ef3a"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 7.28,
+        "to": 14.28
+      },
+      "liveliness": 0.242,
+      "recordedAt": "2026-11-23T15:21:20.159Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "mesa-gusts",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/mesa-gusts/preview.mp4",
+          "bytes": 61583,
+          "sha256": "c51d1f8d9dbde9aa950ece612f752aa36f572fe619571247e679681633d00b59"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/mesa-gusts/preview.webm",
+          "bytes": 53752,
+          "sha256": "1b258f436c3c16493f191e8002f7002460cf654b5880881c3f783ee5b9350897"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/mesa-gusts/preview.webp",
+        "bytes": 4204,
+        "sha256": "76587f418af1c4cf2a4c4ff0759c07f04f721aa573dcd14a1f7d7faaedb3122c"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 12.56,
+        "to": 19.56
+      },
+      "liveliness": 0.087,
+      "recordedAt": "2026-11-23T15:29:04.029Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "pop-parade",
       "files": [
         {
