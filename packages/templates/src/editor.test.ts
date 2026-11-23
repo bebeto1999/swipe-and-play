@@ -1,7 +1,8 @@
-import { GAME_MOODS_MAX, MOODS } from '@sap/shared';
+import { DRAWING_PALETTE, GAME_MOODS_MAX, MOODS, blankDrawing, encodeDrawing, hexRgb, pngOf } from '@sap/shared';
 import { describe, expect, it } from 'vitest';
 import {
   CONTENT_CONTROLS,
+  CREATOR_DRAWING_RULE,
   CREATOR_GAME_MAX_BYTES,
   EDITOR_SECTIONS,
   PARAM_CONTROLS,
@@ -30,8 +31,8 @@ import { MANIFESTS, flick, runner, tapTiming } from './manifests/index';
 import { describeIssues } from './validation';
 
 const starter = (m: TemplateManifest, extra: Partial<Game> = {}): Game => ({ ...starterGame(m, { id: `draft-${m.id}`, creator: 'a guest' }), ...extra });
-const issuesOf = (m: TemplateManifest, game: unknown) => {
-  const v = validateCreatorGame(m, game);
+const issuesOf = (m: TemplateManifest, game: unknown, options?: Parameters<typeof validateCreatorGame>[2]) => {
+  const v = validateCreatorGame(m, game, options);
   return v.ok ? [] : v.issues;
 };
 const fieldsOf = (m: TemplateManifest): EditorField[] => editorForm(m).sections.flatMap((s) => s.fields);
@@ -245,6 +246,35 @@ describe('the creator rules', () => {
     for (const bad of [`https://pub-x.r2.dev/${key}`, `/${key}`, key.replace('bbbb', 'BBBB')]) {
       expect(creatorGameIssues(runner, { ...game, assets: { ...game.assets, runner: bad } } as Game, { photos: true }).map((i) => i.path), bad).toEqual(['assets.runner']);
     }
+  });
+
+  it('v1.2 step 6: take a drawing without photos when its bytes are a drawing; refuse a photo dressed as one, even with photos', () => {
+    const game = starter(runner);
+    const key = `photos/0f8c2d3e-1a2b-4c5d-8e9f-0123456789ab/${'c'.repeat(64)}.png`;
+    const drawing = blankDrawing(32);
+    drawing.pixels[40] = 3;
+    const drawn = encodeDrawing(drawing);
+    const withDrawing = { ...game, assets: { ...game.assets, runner: key, ground: 'photo:p-0123456789' } };
+    // A teen (no photos): both pictures are drawings, so the game passes.
+    expect(validateCreatorGame(runner, withDrawing, { drawings: { [key]: drawn, 'photo:p-0123456789': drawn } }).ok).toBe(true);
+    // One of them not given as a drawing: refused like a photo.
+    expect(issuesOf(runner, withDrawing, { drawings: { [key]: drawn } }).map((i) => i.path)).toEqual(['assets.ground']);
+    // A photo dressed as a drawing: too big, off the palette, compressed or not a PNG; refused with photos too.
+    const big = encodeDrawing(blankDrawing(128));
+    const [r, g, b] = hexRgb(DRAWING_PALETTE[0] as string);
+    const offPalette = pngOf({ width: 16, height: 16, colourType: 2 }, Uint8Array.from(Array.from({ length: 16 }, () => [0, ...Array.from({ length: 16 }, () => [r, g, (b + 3) & 255]).flat()]).flat()));
+    for (const fake of [big, offPalette, Uint8Array.from([1, 2, 3])]) {
+      for (const photos of [false, true]) {
+        const issues = creatorGameIssues(runner, { ...game, assets: { ...game.assets, runner: key } } as Game, { photos, drawings: { [key]: fake } });
+        expect(issues.map((i) => i.path)).toEqual(['assets.runner']);
+        expect(issues[0]?.message).toContain(CREATOR_DRAWING_RULE);
+      }
+    }
+    expect(fieldIssues(runner, issuesOf(runner, { ...game, assets: { ...game.assets, runner: key } }, { drawings: { [key]: big } }))['assets.runner']).toEqual(['Draw “Runner” again, or pick one of the library’s pictures.']);
+    // Never a sound slot, drawing or not.
+    expect(creatorGameIssues(runner, { ...game, assets: { ...game.assets, jump: key } } as Game, { drawings: { [key]: drawn } }).map((i) => i.path)).toEqual(['assets.jump']);
+    // An adult's photo stays exactly as before: photos true, no drawing bytes.
+    expect(validateCreatorGame(runner, { ...game, assets: { ...game.assets, runner: key } }, { photos: true }).ok).toBe(true);
   });
 });
 

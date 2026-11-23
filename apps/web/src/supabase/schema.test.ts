@@ -416,6 +416,29 @@ describe('the migrations', () => {
     expect(last).toContain('delete from private.game_publishes where user_id = v_user;');
     expect(last).toContain('delete from public.comments where author = v_user;');
   });
+
+  it('v1.2 step 6: a teen records and publishes a DRAWING only (the function says which screenings were drawings); a photo still needs 16 and over', () => {
+    const drawings = readFileSync(join(DIR, '20261123060000_drawings.sql'), 'utf8');
+    expect(drawings).toContain('alter table public.photo_checks add column if not exists drawing boolean not null default false;');
+    expect(drawings).toContain("check (not drawing or key like '%.png')");
+    // The recorder: step 37's signature dropped, the new one keeps the secret, the limit and the grants.
+    expect(drawings).toContain('drop function if exists public.record_photo_check(text, text, text, text, text[], text);');
+    const record = [...sql.matchAll(/create or replace function public\.record_photo_check\([\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(record).toContain('p_drawing boolean default false');
+    expect(record).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    expect(record).toContain("v_drawing := coalesce(p_drawing, false) and v_ext = 'png';");
+    expect(record).toContain("v_band is not distinct from 'adult' or (v_band is not distinct from 'teen' and v_drawing)");
+    expect(record).toContain("errcode = 'check_violation', constraint = 'photo_checks_daily_limit'");
+    expect(drawings).toContain('revoke all on function public.record_photo_check(text, text, text, text, text[], text, boolean) from public, anon;');
+    expect(drawings).toContain('grant execute on function public.record_photo_check(text, text, text, text, text[], text, boolean) to authenticated;');
+    // The last publish_issue: under 16 only an approved drawing; every step 1 rule kept.
+    const issue = [...sql.matchAll(/create or replace function private\.publish_issue\([\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(issue).toContain("c.verdict = 'approved' and c.drawing");
+    expect(issue).toContain("v_band is distinct from 'adult' and not (");
+    expect(issue).toContain("coalesce(p_anonymous, false) or v_kind is distinct from 'account' or v_deleted is not null");
+    expect(issue).toContain("c.user_id = p_user and c.key = v_path and c.verdict = 'approved'");
+    expect(issue).toContain("r.game = v_id and r.status = 'open'");
+  });
 });
 
 describe('v1.2 step 3: template variants on the server', () => {

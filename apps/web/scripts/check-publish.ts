@@ -14,22 +14,27 @@
 // - nobody but the owner's recorder marks a clip ready: `set_creator_clip` refuses a wrong secret (42501);
 // - `creator_games` answers with the media and `published_at` columns (the migration is applied), and
 //   `my_games` with `clip_ready`;
+// - v1.2 step 6, drawings: a third throwaway player who said 13 to 15 has a drawing (32 by 32, library palette
+//   colours only, the pixel tool's PNG) checked through `POST /api/photos/check`: approved, recorded as a drawing in
+//   its own `photo_checks` row, stored on the media base; the same drawing with one pixel off the palette is refused
+//   (403, before any model runs: a teen may check drawings only); `DELETE /api/photos` removes the stored copy;
 // - `delete_my_data` answers `publishes: 0`.
 // The happy path (an account publishes, the filter passes it, it goes live in the exploration slot, the clip
 // is marked ready) needs a Google account: proven in SQL (supabase/tests/publish.sql) and the unit tests. No
-// model call, nothing stored. Each run leaves two anonymous users and their profiles, marked deleted, in the
+// model call but the drawing's one screening; nothing kept. Each run leaves three anonymous users and their profiles, marked deleted, in the
 // dev project. Prints one PASS or FAIL line per check.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { PUBLISH_PATH } from '@sap/shared';
+import { DRAWING_PALETTE, PUBLISH_PATH, blankDrawing, drawingRgba, encodeDrawing, pngOf, type DrawingPixels } from '@sap/shared';
 import { runner, starterGame } from '@sap/templates';
 import { writeAgeBand } from '../src/identity/account';
 import { randomGuestId } from '../src/identity/guest';
 import { createSupabaseClient, supabaseConfig, type SupabaseConfig } from '../src/supabase/client';
 import { createCloudSession } from '../src/supabase/session';
+import { PHOTO_CHECK_PATH, PHOTOS_PATH } from '../src/supabase/photosApi';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = path.resolve(WEB, '..', '..');
@@ -76,6 +81,17 @@ async function call(method: string, token: string | null, body?: unknown): Promi
   if (token) headers.authorization = `Bearer ${token}`;
   const response = await fetch(URL_, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   return { status: response.status, json: (await response.json().catch(() => null)) as Record<string, unknown> | null };
+}
+
+/** v1.2 step 6: a 32 by 32 drawing as the pixel tool makes it: a ring of one library colour, a dot of another. */
+function sampleDrawing(): DrawingPixels {
+  const d = blankDrawing(32);
+  for (let y = 0; y < 32; y += 1) for (let x = 0; x < 32; x += 1) {
+    const r = Math.hypot(x - 15.5, y - 15.5);
+    if (r < 12 && r > 8) d.pixels[y * 32 + x] = 2;
+    if (r < 3) d.pixels[y * 32 + x] = Math.max(0, DRAWING_PALETTE.length - 4);
+  }
+  return d;
 }
 
 const game = (id: string) => ({ ...(starterGame(runner, { id, creator: 'a guest', title: 'Check Run' }) as unknown as Record<string, unknown>) });
@@ -158,6 +174,65 @@ async function main(): Promise<void> {
     }
   }
 
+  // 6. v1.2 step 6: a player of 13 to 15 has a DRAWING checked (the pixel tool's PNG: palette colours only), and an
+  //    off-palette "drawing" is refused before any model runs (a teen may check drawings only).
+  let teen: Player | null = null;
+  try {
+    teen = await player(config);
+    await writeAgeBand(teen.client, teen.id, 'teen');
+    players.push({ what: 'an anonymous player who said 13 to 15', player: teen });
+  } catch (error) {
+    fail('make a teen player', why(error));
+  }
+  if (teen) {
+    const env = parseEnv(readFileSync(path.join(WEB, '.env.local'), 'utf8')) as Record<string, string | undefined>;
+    const mediaBase = env.VITE_MEDIA_BASE?.trim().replace(/\/+$/, '') ?? '';
+    const drawing = encodeDrawing(sampleDrawing());
+    const send = async (bytes: Uint8Array) => {
+      const response = await fetch(`${ORIGIN}${PHOTO_CHECK_PATH}`, { method: 'POST', headers: { authorization: `Bearer ${await teen!.token()}`, 'content-type': 'image/png' }, body: bytes as Uint8Array<ArrayBuffer> });
+      return { status: response.status, json: (await response.json().catch(() => null)) as Record<string, unknown> | null };
+    };
+    let key = '';
+    try {
+      const started = Date.now();
+      const answer = await send(drawing);
+      key = typeof answer.json?.key === 'string' ? answer.json.key : '';
+      if (answer.status !== 200 || answer.json?.verdict !== 'approved' || answer.json?.drawing !== true || !key.startsWith(`photos/${teen.id}/`) || !key.endsWith('.png')) throw new Error(`answered ${answer.status} ${JSON.stringify(answer.json)}`);
+      const { data: rows, error } = await teen.client.from('photo_checks').select('key, verdict, drawing');
+      const row = (rows ?? []).find((r: { key?: string }) => r.key === key) as { verdict?: string; drawing?: boolean } | undefined;
+      if (error || row?.verdict !== 'approved' || row.drawing !== true) throw new Error(`photo_checks answered ${error?.code ?? JSON.stringify(rows)}`);
+      const stored = mediaBase ? await fetch(`${mediaBase}/${key}`) : null;
+      if (stored && (stored.status !== 200 || stored.headers.get('content-type') !== 'image/png')) throw new Error(`the stored copy answered ${stored.status} ${stored.headers.get('content-type')}`);
+      pass(`a teen's drawing (32 by 32, library palette colours only) is checked and approved in ${((Date.now() - started) / 1000).toFixed(1)} s, recorded as a drawing, stored at photos/<user>/<sha256>.png${stored ? ' (200, image/png on the media base)' : ''}`);
+    } catch (error) {
+      fail('a teen has a drawing checked', why(error));
+    }
+    try {
+      // The same drawing with one pixel a colour off the palette: no longer a drawing, so a teen may not check it.
+      const off = sampleDrawing();
+      const rgba = drawingRgba(off);
+      rgba[(16 * off.width + 6) * 4] = ((rgba[(16 * off.width + 6) * 4] ?? 0) + 7) & 255;
+      const raw = new Uint8Array((off.width * 4 + 1) * off.height);
+      for (let y = 0; y < off.height; y += 1) raw.set(rgba.subarray(y * off.width * 4, (y + 1) * off.width * 4), y * (off.width * 4 + 1) + 1);
+      const fake = pngOf({ width: off.width, height: off.height, colourType: 6 }, raw);
+      const answer = await send(fake);
+      if (answer.status !== 403 || answer.json?.error !== 'not-allowed') throw new Error(`answered ${answer.status} ${JSON.stringify(answer.json)}`);
+      pass('an off-palette "drawing" (one pixel a colour the library lacks) is refused to a teen (403 not-allowed) before any model runs');
+    } catch (error) {
+      fail('refuse an off-palette drawing', why(error));
+    }
+    if (key) {
+      try {
+        const response = await fetch(`${ORIGIN}${PHOTOS_PATH}`, { method: 'DELETE', headers: { authorization: `Bearer ${await teen.token()}` } });
+        const answer = (await response.json().catch(() => null)) as { deleted?: number } | null;
+        if (response.status !== 200 || answer?.deleted !== 1) throw new Error(`${response.status} ${JSON.stringify(answer)}`);
+        pass('DELETE /api/photos removes the teen’s stored drawing');
+      } catch (error) {
+        fail('delete the stored drawing', why(error));
+      }
+    }
+  }
+
   // 5. Delete my data says how many publish attempts it took (none).
   try {
     const answers: unknown[] = [];
@@ -167,7 +242,7 @@ async function main(): Promise<void> {
       answers.push((data as { publishes?: unknown } | null)?.publishes);
     }
     if (migrated && answers.some((n) => n !== 0)) throw new Error(`publishes ${JSON.stringify(answers)}`);
-    pass(`delete_my_data on both players${migrated ? ': publishes 0' : ''}`);
+    pass(`delete_my_data on all ${players.length} players${migrated ? ': publishes 0' : ''}`);
   } catch (error) {
     fail('delete_my_data', why(error));
   }

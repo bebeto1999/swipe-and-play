@@ -32,7 +32,7 @@ import { appPhotoCheck, type PhotoCheck } from './photoCheck';
 import { ChartIcon, UploadIcon } from './photoIcons';
 import { photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
 import type { PhotoStore } from './photos';
-import { CREATE_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, PHOTO_SEED_PARAM, PUBLISH_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
+import { CREATE_SEED_PARAM, DRAW_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, PHOTO_SEED_PARAM, PUBLISH_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
 import { STATS_ENTRY, Stats } from './Stats';
 import { Submit } from './Submit';
 import { SUBMIT_COPY, appSubmissionsApi, submitAccess, type SubmissionsApi, type SubmitAccess } from './submissions';
@@ -188,6 +188,8 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
   const seedPhoto = seedAllowed && new URLSearchParams(window.location.search).get(PHOTO_SEED_PARAM) === 'seed';
   // v1.2 step 5, dev and lint builds: `&part=seed` opens the preview's sheet on the first part.
   const seedPart = seedAllowed && new URLSearchParams(window.location.search).get(PART_SEED_PARAM) === 'seed';
+  // v1.2 step 6, dev and lint: the pixel tool open on a drawn sample.
+  const seedDraw = seedAllowed && new URLSearchParams(window.location.search).get(DRAW_SEED_PARAM) === 'seed';
   // Step 37: the check before a picture can be shared (none without Supabase: pictures stay on the device).
   const [check] = useState<PhotoCheck | null>(() => (checkProp === undefined ? appPhotoCheck() : checkProp));
   // Step 39: a game's numbers (the server's; the seed's in dev and lint builds without one).
@@ -306,6 +308,7 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
           photoStore={photoStore}
           seedPhoto={seedPhoto}
           seedPart={seedPart}
+          seedDraw={seedDraw}
           photoCheck={check}
         />
       ) : null}

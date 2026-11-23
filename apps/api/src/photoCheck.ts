@@ -1,4 +1,4 @@
-import { MEDIA_CACHE_CONTROL, PHOTO_MAX_BYTES, screenedPhotoPath } from '@sap/shared';
+import { MEDIA_CACHE_CONTROL, PHOTO_MAX_BYTES, isDrawing, screenedPhotoPath } from '@sap/shared';
 import type { Deps, Env } from './env';
 import { bearer, json, problem } from './http';
 import { readPicture, sha256Hex } from './image';
@@ -23,9 +23,15 @@ import { Unavailable, readProfile, recordCheck, verifyCaller, type Caller, type 
  *    to the player). A model or bucket failure closes it `error` and answers 503 (the app keeps the picture
  *    on the device, as before step 37).
  *
- * Answers: 200 `{verdict: 'approved', key}` or `{verdict: 'refused'}`; 401 `session`, 403 `not-allowed`,
+ * Answers: 200 `{verdict: 'approved', key, drawing}` or `{verdict: 'refused'}`; 401 `session`, 403 `not-allowed`,
  * 405 `method`, 413 `too-big`, 415 `not-a-picture`, 422 `not-a-picture` (its size in pixels), 429 `limit`,
  * 503 `unavailable` or `not-configured`.
+ *
+ * v1.2 step 6 (`crdraw0`): a DRAWING (`@sap/shared` `drawingProblem`: the editor's pixel tool's PNG, at most 64 by
+ * 64, every pixel a library palette colour or transparent) may also be checked by a player of 13 to 15 (band
+ * `teen`); anything else still needs 16 and over (a teen's photo, or a photo dressed as a drawing: 403). The
+ * screening records `drawing` (`record_photo_check`'s `p_drawing`), which the publish checks read for a teen. A
+ * drawing is screened exactly like a photo.
  */
 export async function handlePhotoCheck(request: Request, env: Env, deps: Deps = {}): Promise<Response> {
   if (request.method !== 'POST') return problem(405, 'method', { allow: 'POST' });
@@ -41,6 +47,8 @@ export async function handlePhotoCheck(request: Request, env: Env, deps: Deps = 
   if ('problem' in picture) return picture.problem === 'too-big' ? problem(413, 'too-big') : problem(picture.problem === 'size' ? 422 : 415, 'not-a-picture');
   const declaredType = request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
   if (declaredType !== picture.type) return problem(415, 'not-a-picture');
+  // v1.2 step 6: what the bytes are decides who may check them (a teen: a drawing only).
+  const drawing = picture.type === 'image/png' && isDrawing(bytes);
 
   const target: SupabaseTarget = { url: SUPABASE_URL.replace(/\/+$/, ''), key: SUPABASE_PUBLISHABLE_KEY, fetch: deps.fetch ?? ((input, init) => fetch(input, init)) };
   const log = deps.log ?? ((line: string) => console.log(line));
@@ -49,7 +57,7 @@ export async function handlePhotoCheck(request: Request, env: Env, deps: Deps = 
     const found = await verifyCaller(target, token);
     if (!found) return problem(401, 'session');
     const profile = await readProfile(target, found);
-    if (!profile || profile.band !== 'adult' || profile.deleted) return problem(403, 'not-allowed');
+    if (!profile || profile.deleted || !(profile.band === 'adult' || (profile.band === 'teen' && drawing))) return problem(403, 'not-allowed');
     caller = found;
   } catch (error) {
     if (error instanceof Unavailable) return problem(503, 'unavailable');
@@ -58,9 +66,9 @@ export async function handlePhotoCheck(request: Request, env: Env, deps: Deps = 
 
   const sha256 = await sha256Hex(bytes);
   const key = screenedPhotoPath(caller.id, sha256, picture.type);
-  const record = (verdict: RecordArgs['verdict'], categories: readonly string[] = []) => recordCheck(target, caller, { secret: PHOTO_CHECK_SECRET, sha256, type: picture.type, verdict, categories, model: PHOTO_MODEL });
+  const record = (verdict: RecordArgs['verdict'], categories: readonly string[] = []) => recordCheck(target, caller, { secret: PHOTO_CHECK_SECRET, sha256, type: picture.type, verdict, categories, model: PHOTO_MODEL, drawing });
   const store = () => MEDIA.put(key, bytes, { httpMetadata: { contentType: picture.type, cacheControl: MEDIA_CACHE_CONTROL }, customMetadata: { sha256 }, sha256 });
-  const approved = () => json(200, { verdict: 'approved', key });
+  const approved = () => json(200, { verdict: 'approved', key, drawing });
   const refused = () => json(200, { verdict: 'refused' });
 
   try {

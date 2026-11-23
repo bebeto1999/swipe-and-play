@@ -768,6 +768,125 @@
   padding: 0 var(--space-md);
 }
 
+/* v1.2 step 6: Draw your own. In a picture field and the part sheet: the creator's drawing as a tile among the
+   looks (its pixels kept square: pixelated, never smoothed) and a ghost "Draw your own" with a pencil. The pixel
+   tool is the photo tool's level sheet: the canvas is a square with the input's 2px ink edge over the paper
+   checkerboard (drawn in the canvas from the tokens), the one more `touch-action: none` in the app (the canvas
+   only: one finger draws, the sheet keeps its scroll); the tools as the mood chips, the steps as ghosts, the
+   colours as 44px swatches with the input's ink ring (chosen: a white ring inside a 3px ink one), the pink "Use this
+   drawing" across the sticker (the sheet's one action) and a ghost Cancel. */
+.create__chip--drawing img {
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.draw.sheet__panel {
+  gap: var(--space-sm);
+  max-width: 30rem;
+  max-height: calc(100dvh - var(--space-md) - var(--space-lg) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  rotate: 0deg;
+}
+
+.draw__canvas {
+  justify-self: center;
+  width: min(100%, 22rem, 46dvh);
+  height: auto;
+  aspect-ratio: 1;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--space-2xs);
+  background: var(--color-paper-2);
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.draw__canvas:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.draw__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.draw__tool,
+.draw__step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.draw__colours,
+.draw__setup {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.draw__setup {
+  padding-top: var(--space-sm);
+  border-top: var(--rule-bar) dashed var(--color-rule);
+}
+
+.draw__look {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.draw__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.draw__swatch {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--space-xs);
+  background: var(--swatch, var(--color-paper-3));
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.draw__swatch--clear {
+  background: repeating-conic-gradient(var(--color-paper-2) 0 25%, var(--color-paper-3) 0 50%) 50% / 16px 16px;
+}
+
+.draw__swatch[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--color-white), 0 0 0 3px var(--color-ink);
+}
+
+.draw__swatch:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 5px;
+}
+
+.draw__swatch:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.draw__swatch:active:not(:disabled) {
+  translate: 0 1px;
+}
+
+.draw__swatch:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 /* Test on this phone: the grid player's frame, full-screen under the bar. */
 .create__test {
   min-height: 0;

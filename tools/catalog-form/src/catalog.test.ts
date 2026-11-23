@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLIP_BUDGET_BYTES, CLIP_FPS, MEDIA_MANIFEST_FILE, HOUSE_HANDLE, MOODS, THIRD_PARTY_TEMPLATE, isThirdPartySource } from '@sap/shared';
+import { CLIP_BUDGET_BYTES, CLIP_FPS, MEDIA_MANIFEST_FILE, HOUSE_HANDLE, MOODS, THIRD_PARTY_TEMPLATE, drawingProblem, isThirdPartySource } from '@sap/shared';
 import { CLIP_MANIFEST_FILE, CLIP_STILL_BUDGET_BYTES, MANIFESTS, categoryOf, checkLength, describeIssues, getManifest, isLibraryUrl, libraryEntries, validateClipManifest, validateEntry, validateGame, variantOf, type ClipManifest, type Game, type Library, type ThirdPartyGame } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_DEFINITIONS } from './definitions';
@@ -87,7 +87,15 @@ describe('the catalog on disk', () => {
     for (const file of engineFiles()) {
       const game = readJson<Game>(join(DIR, file));
       expect(Object.keys(game.assets).length, file).toBeGreaterThan(0);
+      const drawn: string[] = [];
       for (const [slot, url] of Object.entries(game.assets)) {
+        // v1.2 step 6: a slot drawn in the pixel tool is the game's own drawing beside its poster (a drawing's PNG).
+        if (url === `/catalog/assets/${game.id}/${slot}.png`) {
+          const bytes = readFileSync(join(DIR, 'assets', game.id, `${slot}.png`));
+          expect(drawingProblem(new Uint8Array(bytes)), `${file} ${slot}`).toBeNull();
+          drawn.push(`${slot}.png`);
+          continue;
+        }
         expect(isLibraryUrl(url), `${file} ${slot} -> ${url}`).toBe(true);
         const entry = byUrl.get(url);
         expect(entry, `${file} ${slot}: ${url} is listed in library.json`).toMatchObject({ template: game.template, slot });
@@ -95,8 +103,8 @@ describe('the catalog on disk', () => {
         expect(existsSync(path), `${file} ${slot} -> ${url}`).toBe(true);
         expect(statSync(path).size).toBe(entry?.bytes);
       }
-      // No stand-ins left under the catalog: a game's folder holds its poster and (step 22) its clip and still.
-      expect(readdirSync(join(DIR, 'assets', game.id)).sort(), game.id).toEqual(['poster.svg', 'preview.mp4', 'preview.webm', 'preview.webp']);
+      // No stand-ins left under the catalog: a game's folder holds its poster and (step 22) its clip and still (v1.2 step 6: and its drawings).
+      expect(readdirSync(join(DIR, 'assets', game.id)).sort(), game.id).toEqual(['poster.svg', 'preview.mp4', 'preview.webm', 'preview.webp', ...drawn].sort());
     }
   });
 

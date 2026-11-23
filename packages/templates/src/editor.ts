@@ -1,4 +1,4 @@
-import { GAME_MOODS_MAX, MOODS, PHOTOS_PER_GAME_MAX, isPhotoPath, isScreenedPhotoPath, type MoodId } from '@sap/shared';
+import { GAME_MOODS_MAX, MOODS, PHOTOS_PER_GAME_MAX, drawingProblem, isPhotoPath, isScreenedPhotoPath, type MoodId } from '@sap/shared';
 import { RULE_COOLDOWN, RULE_EFFECT_VALUES, RULE_EFFECT_LABELS, RULE_TRIGGER_LABELS, RULE_TRIGGER_RANGES, type RuleSpec } from './cards';
 import { starterContent, type ContentKind, type ContentSpec } from './content';
 import { PAINT_KIND_INFO, type PaintSpec } from './paint';
@@ -313,10 +313,20 @@ export const gameBytes = (input: unknown): number => new TextEncoder().encode(JS
  */
 export interface CreatorRuleOptions {
   photos?: boolean;
+  /**
+   * v1.2 step 6 (`crdraw0`): own pictures that are DRAWINGS, the PNG bytes of each by the path the game names it
+   * with (`photo:<id>` on the device, its `photos/...` key once checked). Without `photos` (a creator of 13 to 15,
+   * or the server for anyone under 16) a picture slot may hold an own picture only when its bytes are here and are a
+   * drawing (`@sap/shared` `drawingProblem`: the tool's PNG, at most 64 by 64, every pixel a library palette
+   * colour or transparent); with `photos` a path given here must be a drawing too (a photo dressed as one is refused).
+   */
+  drawings?: Readonly<Record<string, Uint8Array>>;
 }
 
 /** Step 36: the photo rule, in the words the issues use (step 37: checked pictures too). */
 export const CREATOR_PHOTO_RULE = 'your own picture (photo:<id> on this device, or photos/<user>/<sha256> once checked) is for a creator who may use pictures, in a picture slot';
+/** v1.2 step 6: the drawing rule, in the words the issues use. */
+export const CREATOR_DRAWING_RULE = 'a drawing: the drawing tool’s PNG, at most 64 by 64 pixels, every pixel a library palette colour or transparent';
 
 /**
  * What a creator game obeys beyond `validateGame`: an engine game; no `preview` (a clip is recorded from
@@ -336,7 +346,11 @@ export function creatorGameIssues(manifest: TemplateManifest, game: Game, option
     if (path === undefined) continue;
     if (isPhotoPath(path) || isScreenedPhotoPath(path)) {
       photos += 1;
-      if (!options.photos || slot.kind !== 'image') issues.push({ path: `assets.${slot.id}`, message: `is not ${CREATOR_ASSET_RULE} (${CREATOR_PHOTO_RULE})` });
+      // v1.2 step 6: a drawing's bytes, when given, decide (a photo dressed as a drawing is refused even with `photos`).
+      const drawing = options.drawings && Object.hasOwn(options.drawings, path) ? options.drawings[path] : undefined;
+      const problem = drawing ? drawingProblem(drawing) : null;
+      if (slot.kind !== 'image' || (!options.photos && !drawing)) issues.push({ path: `assets.${slot.id}`, message: `is not ${CREATOR_ASSET_RULE} (${CREATOR_PHOTO_RULE})` });
+      else if (problem) issues.push({ path: `assets.${slot.id}`, message: `is not ${CREATOR_DRAWING_RULE} (${problem})` });
       continue;
     }
     const parts = libraryPathParts(path);
@@ -397,7 +411,9 @@ export function plainIssue(manifest: TemplateManifest, issue: Issue, game?: Pick
     const slot = manifest.assetSlots.find((s) => s.id === id);
     if (!slot) return 'This template has no such picture or sound.';
     const what = slot.kind === 'image' ? 'picture' : 'sound';
-    return /missing/.test(issue.message) ? `Pick a ${what} for ${quoted(slot.label)}.` : `Pick one of the library’s ${what}s for ${quoted(slot.label)}.`;
+    // v1.2 step 6: a drawing the rules refuse (it never comes from the tool: say what to do, not why).
+    if (issue.message.includes(CREATOR_DRAWING_RULE)) return `Draw ${quoted(slot.label)} again, or pick one of the library’s pictures.`;
+    return /missing/.test(issue.message) ?`Pick a ${what} for ${quoted(slot.label)}.` : `Pick one of the library’s ${what}s for ${quoted(slot.label)}.`;
   }
   if (group === 'texts') {
     const slot = manifest.textSlots.find((t) => t.id === id);

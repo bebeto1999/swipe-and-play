@@ -16,8 +16,8 @@ import { LIBRARY_URL_BASE, libraryEntries, previewClips, type GameEntry, type Li
  * (nothing is ever deleted or overwritten).
  */
 
-/** What a file is in the catalog: a preview clip encoding, a clip's still, a game's poster, or a library picture or sound. */
-export type MediaRole = 'clip' | 'still' | 'poster' | 'library';
+/** What a file is in the catalog: a preview clip encoding, a clip's still, a game's poster, a library picture or sound, or (v1.2 step 6) a game's own drawing. */
+export type MediaRole = 'clip' | 'still' | 'poster' | 'library' | 'drawing';
 
 export interface MediaSource {
   /** The local path on the feed origin (`/catalog/assets/<id>/preview.mp4`, `/library/<template>/<slot>/<look>.svg`). */
@@ -46,6 +46,7 @@ export const MEDIA_TYPES: Readonly<Record<string, string>> = {
   webm: 'video/webm',
   webp: 'image/webp',
   svg: 'image/svg+xml',
+  png: 'image/png',
   wav: 'audio/wav',
 };
 
@@ -64,7 +65,7 @@ export function mediaType(path: string): string {
 
 export const sha256Hex = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
-const ROLE_PREFIX: Readonly<Record<Exclude<MediaRole, 'library'>, string>> = { clip: 'clips', still: 'stills', poster: 'posters' };
+const ROLE_PREFIX: Readonly<Record<Exclude<MediaRole, 'library' | 'drawing'>, string>> = { clip: 'clips', still: 'stills', poster: 'posters' };
 
 /**
  * The bucket key of a file: `clips/<id>.<hash8>.mp4` (and `.webm`), `stills/<id>.<hash8>.webp`,
@@ -81,6 +82,11 @@ export function mediaKey(role: MediaRole, path: string, sha256: string): string 
     const match = new RegExp(`^${LIBRARY_URL_BASE}/([^/]+)/([^/]+)/([^/]+)\\.${ext}$`).exec(path);
     if (!match) throw new Error(`media: ${path} is not a library file (${LIBRARY_URL_BASE}/<template>/<slot>/<look>.<ext>)`);
     key = `library/${match[1]}/${match[2]}/${match[3]}.${hash}.${ext}`;
+  } else if (role === 'drawing') {
+    // v1.2 step 6: `drawings/<id>/<slot>.<hash8>.png` for a game's own drawing at `/catalog/assets/<id>/<slot>.png`.
+    const match = /^\/catalog\/assets\/([^/]+)\/([^/.]+)\.png$/.exec(path);
+    if (!match) throw new Error(`media: ${path} is not a game's drawing (/catalog/assets/<id>/<slot>.png)`);
+    key = `drawings/${match[1]}/${match[2]}.${hash}.png`;
   } else {
     const match = /^\/catalog\/assets\/([^/]+)\/[^/]+$/.exec(path);
     if (!match) throw new Error(`media: ${path} is not a game's preview file (/catalog/assets/<id>/<file>)`);
@@ -105,6 +111,8 @@ export function mediaSources(entries: ReadonlyArray<GameEntry>, library: Library
   };
   for (const entry of entries) {
     add(entry.preview?.poster, 'poster');
+    // v1.2 step 6: a game's own drawings (the catalog's assets that are not the library's).
+    if (entry.source === 'engine') for (const url of Object.values(entry.assets)) if (url.startsWith('/catalog/assets/')) add(url, 'drawing');
     for (const clip of previewClips(entry.preview)) add(clip, 'clip');
     add(entry.preview?.still, 'still');
   }

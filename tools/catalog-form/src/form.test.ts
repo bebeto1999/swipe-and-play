@@ -2,12 +2,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { builtLibrary, imageFor, svgBody } from '@sap/assets';
-import { HOUSE_HANDLE, HOUSE_NAME, MOODS, THIRD_PARTY_TEMPLATE } from '@sap/shared';
+import { HOUSE_HANDLE, HOUSE_NAME, MOODS, THIRD_PARTY_TEMPLATE, drawingProblem, encodeDrawing } from '@sap/shared';
 import { MANIFESTS, categoryOf, checkLength, findLibraryEntry, getManifest, isLibraryUrl, validateEntry, validateGame } from '@sap/templates';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildPosterFor } from './assets';
 import { CATALOG_DEFINITIONS, CLIP_FILE, CLIP_PREVIEW, CLIP_SECONDS, DEFINITIONS, EXTERNAL_DEFINITIONS, isExternalDefinition, type ExternalDefinition, type GameDefinition } from './definitions';
 import { CatalogFormError, POSTER_FILE, buildCatalog, buildExternal, buildGame, checkCatalog, clipFiles, lookFor, missingRecorded, seedOf, strayFiles, writeCatalog } from './form';
+import { drawingSvg, pixelsOfArt } from './drawnGames';
 
 const first = (): GameDefinition => structuredClone(DEFINITIONS[0]!);
 const bytes = (content: string | Uint8Array) => (typeof content === 'string' ? Buffer.from(content) : Buffer.from(content));
@@ -36,12 +37,17 @@ describe('buildCatalog', () => {
       expect(game.tags.length).toBeGreaterThan(0);
       const def = DEFINITIONS.find((d) => d.id === game.id)!;
       for (const [slot, url] of Object.entries(game.assets)) {
+        // v1.2 step 6: a drawn slot is the game's own drawing (its PNG beside the poster), never the library's.
+        if (def.drawings?.[slot]) {
+          expect(url, `${game.id}.${slot}`).toBe(`/catalog/assets/${game.id}/${slot}.png`);
+          continue;
+        }
         expect(isLibraryUrl(url), `${game.id}.${slot} -> ${url}`).toBe(true);
         const kind = manifest!.assetSlots.find((s) => s.id === slot)!.kind;
         expect(findLibraryEntry(library, game.template, slot, lookFor(def, { id: slot, kind }))?.url, `${game.id}.${slot}`).toBe(url);
       }
-      // The catalog writes only the game's own files now: its JSON and poster (the clip is recorded).
-      expect(built.files.filter((f) => f.path.startsWith(`assets/${game.id}/`)).map((f) => f.path)).toEqual([`assets/${game.id}/${POSTER_FILE}`]);
+      // The catalog writes only the game's own files now: its JSON and poster (the clip is recorded); v1.2 step 6: and its drawings.
+      expect(built.files.filter((f) => f.path.startsWith(`assets/${game.id}/`)).map((f) => f.path)).toEqual([...Object.keys(def.drawings ?? {}).map((slot) => `assets/${game.id}/${slot}.png`), `assets/${game.id}/${POSTER_FILE}`]);
       expect(paths.has(`${game.id}.json`)).toBe(true);
     }
   });
@@ -95,7 +101,9 @@ describe('buildCatalog', () => {
       // v1.2 step 2: a story's poster shows its first scene's place.
       const main = def.content?.kind === 'story' ? def.content.scenes[0]!.place : getManifest(game.template)!.assetSlots.find((s) => s.kind === 'image')!.id;
       expect(poster, game.id).toContain('<svg x=');
-      expect(poster, `${game.id} shows its ${main}`).toContain(svgBody(imageFor(game.template, main, lookFor(def, { id: main, kind: 'image' }))!));
+      // v1.2 step 6: a drawn slot shows its drawing (pixel rects), else the library's sprite.
+      const sprite = def.drawings?.[main] ? drawingSvg(pixelsOfArt(def.drawings[main]!)) : imageFor(game.template, main, lookFor(def, { id: main, kind: 'image' }))!;
+      expect(poster, `${game.id} shows its ${main}`).toContain(svgBody(sprite));
       expect(poster).not.toMatch(/<text|href=/);
     }
   });
@@ -345,5 +353,27 @@ describe('writeCatalog and checkCatalog', () => {
 
     const without = buildCatalog([{ ...def, preview: undefined }]);
     expect(strayFiles(dir, without), 'a clip the definitions no longer name is a stray').toEqual(recorded.slice(0, 3));
+  });
+});
+
+describe('a game drawn in the pixel tool (v1.2 step 6)', () => {
+  const pup = DEFINITIONS.find((d) => d.id === 'pixel-pup')!;
+
+  it('writes the drawing as the tool’s PNG beside the poster, names it in the game, and draws it on the poster as pixels', () => {
+    const { game, files } = buildGame(pup);
+    expect(game.assets.runner).toBe('/catalog/assets/pixel-pup/runner.png');
+    const png = files.find((f) => f.path === 'assets/pixel-pup/runner.png')?.content as Uint8Array;
+    expect(drawingProblem(png)).toBeNull();
+    expect(Array.from(png)).toEqual(Array.from(encodeDrawing(pixelsOfArt(pup.drawings!.runner!))));
+    expect(String(files.find((f) => f.path === 'assets/pixel-pup/poster.svg')?.content)).toContain('shape-rendering="crispEdges"');
+    expect(game.creator).toBe(HOUSE_NAME);
+    for (const tag of game.tags) expect(MOODS).toContain(tag);
+  });
+
+  it('refuses art off the palette, a ragged grid, and a drawing in a sound slot', () => {
+    const art = pup.drawings!.runner!;
+    expect(() => pixelsOfArt({ ...art, colours: { ...art.colours, K: '#123456' } })).toThrow(/not a library palette colour/);
+    expect(() => pixelsOfArt({ ...art, rows: [...art.rows.slice(0, -1), '..'] })).toThrow(/row 31/);
+    expect(() => buildGame({ ...pup, drawings: { jump: art } })).toThrow(/not a picture slot/);
   });
 });

@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { builtLibrary, imageFor } from '@sap/assets';
-import { CLIP_FORMATS, MEDIA_MANIFEST_FILE, THIRD_PARTY_TEMPLATE, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
+import { CLIP_FORMATS, MEDIA_MANIFEST_FILE, THIRD_PARTY_TEMPLATE, drawingProblem, encodeDrawing, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
 import { CLIP_MANIFEST_FILE, categoryOf, checkLength, describeIssues, findLibraryEntry, getManifest, previewClips, validateEntry, validateGame, variantOf, type Game, type GameEntry, type GamePreview, type Library, type ThirdPartyGame } from '@sap/templates';
 import { buildPosterFor, posterFor } from './assets';
 import { clipProblems } from './clips/manifest';
 import { isExternalDefinition, type CatalogDefinition, type ExternalDefinition, type GameDefinition } from './definitions';
+import { drawingSvg, pixelsOfArt } from './drawnGames';
 
 /**
  * The catalog form's engine. `buildCatalog` is pure: definitions in, a list of files out (game
@@ -147,8 +148,24 @@ export function buildGame(def: GameDefinition, library: Library = builtLibrary()
   for (const key of Object.keys(def.looks ?? {})) {
     if (!manifest.assetSlots.some((s) => s.id === key)) throw new CatalogFormError(`looks names "${key}", not an asset slot of "${def.template}"`, def.id);
   }
+  for (const key of Object.keys(def.drawings ?? {})) {
+    if (!manifest.assetSlots.some((s) => s.id === key && s.kind === 'image')) throw new CatalogFormError(`drawings names "${key}", not a picture slot of "${def.template}"`, def.id);
+  }
   for (const slot of manifest.assetSlots) {
     if (skip.has(slot.id)) continue;
+    // v1.2 step 6: a slot drawn in the pixel tool: the tool's PNG beside the poster, the poster draws it as rects.
+    const art = def.drawings?.[slot.id];
+    if (art) {
+      const drawing = pixelsOfArt(art);
+      const bytes = encodeDrawing(drawing);
+      const problem = drawingProblem(bytes);
+      if (problem) throw new CatalogFormError(`the drawing for "${slot.id}" is not a drawing: ${problem}`, def.id);
+      const path = posix.join('assets', def.id, `${slot.id}.png`);
+      files.push({ path, content: bytes });
+      assets[slot.id] = posix.join(CATALOG_URL_BASE, path);
+      sprites[slot.id] = drawingSvg(drawing);
+      continue;
+    }
     const look = lookFor(def, slot);
     const entry = findLibraryEntry(library, def.template, slot.id, look);
     if (!entry || entry.kind !== slot.kind) throw new CatalogFormError(`the library has no "${look}" ${slot.kind} for slot "${slot.id}"`, def.id);

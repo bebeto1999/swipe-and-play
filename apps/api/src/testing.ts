@@ -68,6 +68,11 @@ export function fakeBucket(): MediaBucket & { objects: Map<string, { bytes: Uint
       return { key };
     }),
     head: vi.fn(async (key: string) => (objects.has(key) ? { key } : null)),
+    // v1.2 step 6: the publish function reads a teen's drawings back from the bucket.
+    get: vi.fn(async (key: string) => {
+      const object = objects.get(key);
+      return object ? { key, arrayBuffer: async () => object.bytes.slice().buffer as ArrayBuffer } : null;
+    }),
     list: vi.fn(async ({ prefix, cursor, limit = 1000 }: { prefix: string; cursor?: string; limit?: number }) => {
       const keys = [...objects.keys()].filter((key) => key.startsWith(prefix)).sort();
       const from = cursor ? Number(cursor) : 0;
@@ -109,6 +114,8 @@ export interface CheckRow {
   sha256: string;
   verdict: string;
   categories: string[];
+  /** v1.2 step 6: the function said the picture is a drawing (a teen may check and publish only those). */
+  drawing?: boolean;
 }
 
 /** Supabase as the functions see it, by token: `token-<user id>` is that user's live session. */
@@ -159,14 +166,16 @@ export function fakeSupabase(
     }
     if (url.pathname === '/rest/v1/rpc/record_photo_check' && body) {
       if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'record_photo_check: only the photo check service records a screening' });
-      if (user.band !== 'adult' || user.deleted) return answer(403, { code: '42501', message: 'own pictures are for players of 16 and over' });
+      // v1.2 step 6: a teen may check a drawing (a PNG the function found to be one), never a photo.
+      const drawing = body.p_drawing === true && body.p_type === 'image/png';
+      if (user.deleted || !(user.band === 'adult' || (user.band === 'teen' && drawing))) return answer(403, { code: '42501', message: 'own pictures are for players of 16 and over (drawings for 13 and over)' });
       const key = `photos/${user.id}/${String(body.p_sha256)}.${body.p_type === 'image/png' ? 'png' : 'webp'}`;
       const mine = rows.filter((row) => row.user === user.id);
       if (body.p_verdict === 'pending') {
         const final = [...mine].reverse().find((row) => row.key === key && (row.verdict === 'approved' || row.verdict === 'refused'));
         if (final) return answer(200, { check: rows.indexOf(final) + 1, key, verdict: final.verdict, reused: true });
         if (mine.length >= limit) return answer(400, { code: '23514', message: `photo check limit: at most ${limit} pictures a day per player` });
-        rows.push({ user: user.id, key, sha256: String(body.p_sha256), verdict: 'pending', categories: [] });
+        rows.push({ user: user.id, key, sha256: String(body.p_sha256), verdict: 'pending', categories: [], drawing });
         return answer(200, { check: rows.length, key, verdict: 'pending', reused: false });
       }
       const open = [...mine].reverse().find((row) => row.key === key && row.verdict === 'pending');
@@ -248,6 +257,10 @@ export function fakeSupabase(
       for (const [slot, path] of Object.entries((game.assets as Record<string, unknown>) ?? {})) {
         if (typeof path !== 'string' || !path.startsWith('photos/')) continue;
         if (path.split('/')[1] !== user.id) return { code: '22023', message: `open_publish: picture: assets.${slot} is a picture checked for another player` };
+        // v1.2 step 6: under 16 a picture must be an approved DRAWING; a photo needs 16 and over.
+        if (user.band !== 'adult' && !(user.band === 'teen' && rows.some((row) => row.user === user.id && row.key === path && row.verdict === 'approved' && row.drawing))) {
+          return { code: '22023', message: `open_publish: picture: assets.${slot}: own pictures are for players of 16 and over (drawings for 13 and over)` };
+        }
         if (!rows.some((row) => row.user === user.id && row.key === path && row.verdict === 'approved')) return { code: '22023', message: `open_publish: picture: assets.${slot} has no approved check` };
       }
       const known = published[String(game.id)];

@@ -28,8 +28,8 @@ export const MEDIA_MANIFEST_FILE = 'media.json';
 export const MEDIA_MANIFEST_URL = '/catalog/media.json';
 /** Every media object's `Cache-Control`: its key changes with its bytes, so it never changes. */
 export const MEDIA_CACHE_CONTROL = 'public, max-age=31536000, immutable';
-/** The bucket's key prefixes (the upload writes under these and nothing else). */
-export const MEDIA_PREFIXES = ['clips/', 'stills/', 'posters/', 'library/'] as const;
+/** The bucket's key prefixes (the upload writes under these and nothing else; v1.2 step 6: `drawings/`, a catalog game's own drawing). */
+export const MEDIA_PREFIXES = ['clips/', 'stills/', 'posters/', 'library/', 'drawings/'] as const;
 export type MediaPrefix = (typeof MEDIA_PREFIXES)[number];
 /** Build modes that never read media from R2 (the unit tests, the design lint): the same as Supabase's. */
 export const MEDIA_OFF_MODES: readonly string[] = ['test', 'lint'];

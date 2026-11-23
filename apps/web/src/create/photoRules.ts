@@ -59,6 +59,59 @@ export const PHOTO_COPY = {
   missing: (slot: string) => `Your picture for “${slot}” is not on this device any more. Pick another.`,
 } as const;
 
+/**
+ * v1.2 step 6 (`crdraw0`): who may DRAW their own picture. Everyone may draw and test on the device; what the check
+ * and Publish do follows the band: an account of 13 to 15 (`teen`) or 16 and over (`allowed`) has each drawing
+ * checked and can publish it for everyone; a guest's drawing stays on the device and Publish asks them to sign in
+ * (as for any guest game); an account whose band the device has not read yet keeps its drawing here until it has.
+ * Photos stay for 16 and over (`photoAccess`, unchanged).
+ */
+export type DrawAccess = 'check' | 'device';
+
+/** Whether a creator's drawings are sent to the picture check (`check`) or kept on this device (`device`). */
+export const drawAccess = (photos: PhotoAccess): DrawAccess => (photos === 'allowed' || photos === 'teen' ? 'check' : 'device');
+
+/** The pixel tool's words (the locked voice: plain, short, sentence case). */
+export const DRAW_COPY = {
+  open: 'Draw your own',
+  edit: 'Edit your drawing',
+  yours: 'Your drawing',
+  title: 'Draw your own',
+  line: (slot: string) => `For “${slot}”. The library’s colours only.`,
+  canvas: (slot: string) => `Drawing for ${slot}`,
+  hint: 'Drag a finger to draw. With the keyboard: the arrow keys move, Space paints.',
+  tools: 'Tool',
+  pencil: 'Pencil',
+  eraser: 'Eraser',
+  fill: 'Fill',
+  mirror: 'Mirror',
+  grid: 'Grid',
+  undo: 'Undo',
+  redo: 'Redo',
+  clear: 'Clear',
+  colours: 'Colours',
+  colourLook: 'Colours from',
+  clearColour: 'See-through',
+  start: 'Start from',
+  blank: 'A blank canvas',
+  picture: 'The current picture',
+  size: 'Size',
+  sizeLabel: (size: number) => `${size} by ${size}`,
+  checked: 'Use this drawing sends it for a safety check. A drawing that passes is kept online so your game can be shared.',
+  device: 'Your drawing stays on this device. Sign in on your profile to share games with it.',
+  place: 'Use this drawing',
+  cancel: 'Cancel',
+  empty: 'Draw something first.',
+  /** While the check runs. */
+  checking: 'Checking the drawing',
+  /** The check said no: one calm line, never the reason. */
+  refused: 'This drawing can’t be used in shared games. Try another, or use the library art.',
+  /** Publish found a drawing the check refused (the same calm line, on the editor). */
+  refusedPublish: 'A drawing can’t be used in shared games. Draw it again or use the library art.',
+  cursor: (x: number, y: number, colour: string) => `Column ${x + 1}, row ${y + 1}: ${colour}`,
+  empty_cell: 'see-through',
+} as const;
+
 /** The consent gate before a picture is placed: the box must be ticked (nothing about it is stored). */
 export function consentGate(state: { picture: boolean; consent: boolean }): { ok: true } | { ok: false; say: string } {
   if (!state.picture) return { ok: false, say: PHOTO_COPY.pickFirst };

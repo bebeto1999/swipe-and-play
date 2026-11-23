@@ -1,6 +1,7 @@
 import type { Game, TemplateManifest } from '@sap/templates';
 import { SoundBank, type SoundBankOptions } from './audio';
 import { PACE_MIN, type GameMessage, type HitBox, type HitTarget, type Mode, type RewardKind } from './bridge';
+import { crispImage } from './crisp';
 import { attachInput } from './input';
 import type { GameInput, Template, TemplateContext, TemplateInstance } from './template';
 import { TITLE_CARD_SECONDS } from './templates/shared';
@@ -54,7 +55,8 @@ const FALLBACK_SIZE = { w: 360, h: 640 };
 function defaultLoadImage(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => resolve(img);
+    // v1.2 step 6: a drawing (pixel art) is scaled up nearest-neighbour once, so it stays crisp at any size.
+    img.onload = () => resolve(crispImage(img, url));
     img.onerror = () => resolve(null);
     img.src = url;
   });

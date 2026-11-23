@@ -106,3 +106,26 @@ export async function pressAndDrag(page: Page, from: Point, to: Point, options: 
     await touch('touchEnd');
   });
 }
+
+/**
+ * v1.2 step 6: one finger down at the first point, through every other point (`steps` moves between each pair,
+ * `stepMs` apart), then lifted: a stroke on the pixel tool's canvas.
+ */
+export async function fingerPath(page: Page, points: readonly Point[], options: { steps?: number; stepMs?: number } = {}) {
+  const steps = options.steps ?? 4;
+  const stepMs = options.stepMs ?? 16;
+  const [first, ...rest] = points;
+  if (!first) return;
+  await finger(page, async (touch) => {
+    await touch('touchStart', first);
+    let from = first;
+    for (const to of rest) {
+      for (let i = 1; i <= steps; i += 1) {
+        await touch('touchMove', { x: Math.round(from.x + ((to.x - from.x) * i) / steps), y: Math.round(from.y + ((to.y - from.y) * i) / steps) });
+        await page.waitForTimeout(stepMs);
+      }
+      from = to;
+    }
+    await touch('touchEnd');
+  });
+}

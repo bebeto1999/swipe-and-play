@@ -20,7 +20,8 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type RpcRefusal, type Su
  *    `account`), its profile not deleted;
  * 2. the template schema and the creator rules (`validateCreatorGame` of `@sap/templates`, bundled here:
  *    `game`), a picture slot holding a checked key (`photos/<user>/<sha256>`) only for a creator of 16 and
- *    over and never a device path (`picture`);
+ *    over and never a device path (`picture`); v1.2 step 6: for a creator of 13 to 15 only a DRAWING, its bytes
+ *    read back from the bucket and checked by `validateCreatorGame`'s `drawings` (`picture`);
  * 3. `open_publish` in SQL: the shape as far as SQL can check it, every picture the caller's own with an
  *    approved screening (step 37's verdict: `picture`), the id the sender's (`owner`), not removed by the
  *    review (`removed`), not pulled by a report or held with its creator (`paused`), then the daily limit
@@ -113,10 +114,26 @@ export async function handlePublish(request: Request, env: Env, deps: Deps = {})
     const manifest = getManifest(game.template as string);
     if (!manifest) return refused('game');
     if (photoPathsOf(game.assets).length) return refused('picture');
-    const checked = validateCreatorGame(manifest, game, { photos: true });
-    if (!checked.ok) return refused(checked.issues.some((issue) => issue.path.startsWith('assets.') && screenedPhotoPathsOf(game.assets).length) ? 'picture' : 'game');
     const photos = screenedPhotoPathsOf(game.assets);
-    if (photos.length && profile.band !== 'adult') return refused('picture');
+    // v1.2 step 6: under 16 an own picture must be a DRAWING: its stored bytes, read back from the bucket, decide
+    // in `validateCreatorGame` (a photo dressed as a drawing is refused here, and SQL wants a drawing's screening).
+    let drawings: Record<string, Uint8Array> | null = null;
+    if (photos.length && profile.band !== 'adult') {
+      if (profile.band !== 'teen') return refused('picture');
+      drawings = {};
+      for (const key of photos) {
+        let object;
+        try {
+          object = await MEDIA.get(key);
+        } catch {
+          throw new Unavailable('the media bucket did not answer');
+        }
+        if (!object) return refused('picture');
+        drawings[key] = new Uint8Array(await object.arrayBuffer());
+      }
+    }
+    const checked = validateCreatorGame(manifest, game, drawings ? { drawings } : { photos: profile.band === 'adult' });
+    if (!checked.ok) return refused(checked.issues.some((issue) => issue.path.startsWith('assets.') && photos.length) ? 'picture' : 'game');
 
     // 3. The attempt opens in SQL: its checks, then the daily limit, before any model runs.
     const opened = await rpcAs(supabase, caller, 'open_publish', { p_secret: secret, p_game: game });

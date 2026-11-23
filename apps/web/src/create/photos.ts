@@ -1,4 +1,4 @@
-import { PHOTO_ID_PATTERN, PHOTO_MAX_BYTES, isScreenedPhotoPath, photoIdOf, photoPath, readPhotoData, screenedPhotoParts, type PhotoType } from '@sap/shared';
+import { DRAWING_MAX_SIDE_PX, PHOTO_ID_PATTERN, PHOTO_MAX_BYTES, isScreenedPhotoPath, photoIdOf, photoPath, readPhotoData, screenedPhotoParts, type PhotoType } from '@sap/shared';
 import { PHOTOS_DB_NAME } from './photoRefs';
 
 /**
@@ -42,6 +42,11 @@ export interface PhotoRecord {
    * (`photos/<user>/<sha256>.<ext>`); the draft names the key, and this copy still plays it on this device.
    */
   key?: string;
+  /**
+   * v1.2 step 6: a DRAWING from the pixel tool (a PNG of at most 64 by 64, every pixel a library colour or see-through:
+   * `@sap/shared` `drawingProblem`), which a creator of 13 and over may use; its slot opens the tool on it again.
+   */
+  drawing?: true;
 }
 
 /** The path a draft names a picture by: its checked key, else its local `photo:` path. */
@@ -76,7 +81,9 @@ export function isPhotoRecord(value: unknown): value is PhotoRecord {
   const read = readPhotoData(v.data);
   if ('problem' in read || read.type !== v.type || read.bytes !== v.bytes || read.bytes > PHOTO_MAX_BYTES) return false;
   // Step 37: a checked picture's key is a key of the same type.
-  return v.key === undefined || screenedPhotoParts(v.key)?.type === v.type;
+  if (v.key !== undefined && screenedPhotoParts(v.key)?.type !== v.type) return false;
+  // v1.2 step 6: a drawing is a PNG of at most 64 pixels a side.
+  return v.drawing === undefined || (v.drawing === true && v.type === 'image/png' && (v.width as number) <= DRAWING_MAX_SIDE_PX && (v.height as number) <= DRAWING_MAX_SIDE_PX);
 }
 
 /** The pictures in memory: the fallback, and the store for tests. */

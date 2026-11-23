@@ -16,7 +16,7 @@ import { mediaCrossOrigin, mediaUrl } from '../media/media';
 import { CharField } from './ContentFields';
 import { lookLabel, slotLooks } from './library';
 import { CameraIcon } from './photoIcons';
-import { PHOTO_COPY, type PhotoAccess } from './photoRules';
+import { DRAW_COPY, PHOTO_COPY, type PhotoAccess } from './photoRules';
 
 /**
  * v1.2 step 5 (`credit0`), the preview is the editor: ONE part's choices in place, in a bottom sheet over the
@@ -25,7 +25,7 @@ import { PHOTO_COPY, type PhotoAccess } from './photoRules';
  *
  * - a picture slot: the library's looks for it (None for an optional slot), the creator's own picture where the
  *   16+ rule allows it (step 36: its tile and "Use your own picture"; a guest reads the sign-in line), and the
- *   seam where step 6's "Draw your own" plugs in (`drawTool`, not passed yet: nothing shows until it is);
+ *   v1.2 step 6’s "Draw your own" (`drawTool`, the editor's: every creator, a drawing checked like a photo);
  * - a scene part: the choice param's chips and the chosen one's hint;
  * - the title: the start card's words, within the slot's limit;
  * - a question or a scene (a text template): its words and its answers or choices, within the content's limits
@@ -57,8 +57,11 @@ export interface PartSheetProps {
   onClose: () => void;
   /** Step 36: whether the creator may use their own pictures (the 16+ rule, `photoRules.ts`). */
   photoAccess: PhotoAccess;
-  /** Step 36, allowed only: the newest own picture for this slot (its path), the pictures' data, and the photo tool. */
-  photo?: { path?: string; data: Readonly<Record<string, string>>; onOpen: () => void };
+  /**
+   * Step 36: the newest own picture for this slot (its path), the pictures' data, and the photo tool (allowed only).
+   * v1.2 step 6: for every creator, a drawing as the tile (`drawing`); the photo tool still only with `onOpen`.
+   */
+  photo?: { path?: string; data: Readonly<Record<string, string>>; onOpen?: () => void; drawing?: boolean };
   /** The tapped answer (a quiz) or choice (a story): its field takes the focus. */
   focus?: { answer?: number; choice?: number };
   /** Where the focus goes back to on close (the Parts row's chip). */
@@ -121,7 +124,7 @@ export function PartSheet({ part, manifest, draft, library, onChange, onClose, p
             </button>
           ) : null}
           {own ? (
-            <button type="button" className="create__chip create__chip--image create__chip--photo" aria-pressed={chosen === own.path} aria-label={PHOTO_COPY.yours} title={PHOTO_COPY.yours} data-testid="sheet-look" data-sheet-slot={part.id} data-look="photo" onClick={() => pick(own.path)}>
+            <button type="button" className={`create__chip create__chip--image create__chip--photo${photo?.drawing ? ' create__chip--drawing' : ''}`} aria-pressed={chosen === own.path} aria-label={photo?.drawing ? DRAW_COPY.yours : PHOTO_COPY.yours} title={photo?.drawing ? DRAW_COPY.yours : PHOTO_COPY.yours} data-testid="sheet-look" data-sheet-slot={part.id} data-look={photo?.drawing ? 'drawing' : 'photo'} onClick={() => pick(own.path)}>
               <img src={own.data} alt="" width={40} height={40} decoding="async" draggable={false} />
             </button>
           ) : null}
@@ -136,7 +139,7 @@ export function PartSheet({ part, manifest, draft, library, onChange, onClose, p
             );
           })}
         </div>
-        {photo ? (
+        {photo?.onOpen ? (
           <button type="button" className="btn btn--ghost create__photo" data-testid="sheet-photo-open" data-sheet-slot={part.id} onClick={photo.onOpen}>
             <CameraIcon width={20} height={20} />
             {PHOTO_COPY.use}
@@ -146,7 +149,7 @@ export function PartSheet({ part, manifest, draft, library, onChange, onClose, p
             {PHOTO_COPY.signIn}
           </p>
         ) : null}
-        {/* v1.2 step 6 plugs "Draw your own" in here (`drawTool`). */}
+        {/* v1.2 step 6: "Draw your own" (`drawTool`). */}
         {drawTool && slot ? drawTool({ id: slot.id, label: slot.label, size: slot.size ?? { w: 256, h: 256 } }) : null}
       </>
     );

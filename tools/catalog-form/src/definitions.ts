@@ -2,6 +2,7 @@ import type { ImageLookId, SoundLookId } from '@sap/assets';
 import { HOUSE_HANDLE, HOUSE_NAME, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
 import type { GameContent, PaintPiece, RuleCard } from '@sap/templates';
 import type { Palette } from './assets';
+import { DRAWN_DEFINITIONS, type PixelArt } from './drawnGames';
 import { LEVEL_DEFINITIONS } from './levelGames';
 import { TEXT_DEFINITIONS } from './textGames';
 import { VARIANT_DEFINITIONS } from './variantGames';
@@ -65,6 +66,12 @@ export interface GameDefinition {
   content?: GameContent;
   /** v1.2 step 4: rule cards (`@sap/templates` cards.ts). */
   rules?: RuleCard[];
+  /**
+   * v1.2 step 6: picture slots drawn in the editor's pixel tool (`drawnGames.ts` `PixelArt`) instead of a library
+   * look: the form writes each as the tool's PNG at `assets/<id>/<slot>.png` (an asset of the catalog, uploaded to the
+   * media bucket like the posters) and draws it on the poster.
+   */
+  drawings?: Readonly<Record<string, PixelArt>>;
 }
 
 /**
@@ -354,7 +361,7 @@ const ACTION_DEFINITIONS: ReadonlyArray<GameDefinition> = [
  * (`textGames.ts`), and `rope-drop`, the handle-mode stand-in, still last.
  */
 // v1.2 step 3: the variant games after the text games (`variantGames.ts`); `rope-drop` stays last.
-export const DEFINITIONS: ReadonlyArray<GameDefinition> = [...ACTION_DEFINITIONS.slice(0, -1), ...TEXT_DEFINITIONS, ...VARIANT_DEFINITIONS, ...LEVEL_DEFINITIONS, ...ACTION_DEFINITIONS.slice(-1)];
+export const DEFINITIONS: ReadonlyArray<GameDefinition> = [...ACTION_DEFINITIONS.slice(0, -1), ...TEXT_DEFINITIONS, ...VARIANT_DEFINITIONS, ...LEVEL_DEFINITIONS, ...DRAWN_DEFINITIONS, ...ACTION_DEFINITIONS.slice(-1)];
 
 /**
  * A third-party game (step 21): a submitted or licensed HTML5 build on the game origin, not a

@@ -56,5 +56,5 @@ export function mediaProblems(files: ReadonlyArray<MediaFile>, json: unknown): s
 export function mediaSummary(files: ReadonlyArray<MediaFile>): string {
   const count = (role: MediaFile['role']) => files.filter((f) => f.role === role).length;
   const bytes = files.reduce((sum, f) => sum + f.bytes, 0);
-  return `media: ${files.length} files in ${MEDIA_MANIFEST_FILE}, all in the bucket as on disk (clips ${count('clip')}, stills ${count('still')}, posters ${count('poster')}, library ${count('library')}; ${sizeText(bytes)})`;
+  return `media: ${files.length} files in ${MEDIA_MANIFEST_FILE}, all in the bucket as on disk (clips ${count('clip')}, stills ${count('still')}, posters ${count('poster')}, library ${count('library')}${count('drawing') ? `, drawings ${count('drawing')}` : ''}; ${sizeText(bytes)})`;
 }

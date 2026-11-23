@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { MEDIA_CACHE_CONTROL, POSTER_MAX_BYTES } from '@sap/shared';
+import { MEDIA_CACHE_CONTROL, POSTER_MAX_BYTES, blankDrawing, encodeDrawing } from '@sap/shared';
 import { PUBLISH_REQUEST_MAX_BYTES, handlePublish, refusalReason } from './publish';
 import { COMMENT_MODEL } from './commentFilter';
 import { PHOTO_MODEL } from './screen';
-import { OTHER, SECRET, USER, cleanAnswer, cleanCommentAnswer, envWith, fakeAi, fakeBucket, fakeSupabase, publishRequest, runnerGame, webpBytes, type FakeUser } from './testing';
+import { OTHER, SECRET, USER, cleanAnswer, cleanCommentAnswer, envWith, fakeAi, fakeBucket, fakeSupabase, pngBytes, publishRequest, runnerGame, webpBytes, type FakeUser } from './testing';
 
 const ACCOUNT: FakeUser = { id: USER, band: 'adult', handle: 'robin_r' };
 const PHOTO = `photos/${USER}/${'ab'.repeat(32)}.webp`;
@@ -169,6 +170,62 @@ describe('POST /api/games/publish (v1.2 step 1)', () => {
     expect(answer.body).toMatchObject({ verdict: 'live' });
     expect(ai.run.mock.calls.map((call) => call[0])).toEqual([COMMENT_MODEL, COMMENT_MODEL, PHOTO_MODEL]);
     expect(bucket.objects.size).toBe(1);
+  });
+
+  describe('v1.2 step 6: a teen (13 to 15) publishes a DRAWING, never a photo', () => {
+    const TEEN: FakeUser = { id: USER, band: 'teen', handle: 'tia_t' };
+    const drawn = () => {
+      const d = blankDrawing(32);
+      for (let i = 0; i < 40; i += 1) d.pixels[200 + i] = 9;
+      return encodeDrawing(d);
+    };
+    const keyOf = async (bytes: Uint8Array) => `photos/${USER}/${createHash('sha256').update(bytes).digest('hex')}.png`;
+
+    it('a checked drawing goes live: read back from the bucket, checked as a drawing, its screening a drawing’s in SQL, the poster screened', async () => {
+      const bytes = drawn();
+      const key = await keyOf(bytes);
+      const { publish, supabase, bucket, ai } = setup([TEEN]);
+      await bucket.put(key, bytes);
+      supabase.rows.push({ user: USER, key, sha256: key.slice(-68, -4), verdict: 'approved', categories: [], drawing: true });
+      const answer = await read(await publish({ game: runnerGame({ assets: { ...(runnerGame().assets as object), runner: key } }), poster: posterData() }));
+      expect(answer.body).toMatchObject({ verdict: 'live' });
+      expect(bucket.get).toHaveBeenCalledWith(key);
+      expect(ai.run.mock.calls.map((call) => call[0])).toEqual([COMMENT_MODEL, COMMENT_MODEL, PHOTO_MODEL]);
+    });
+
+    it('a photo dressed as a drawing (its stored bytes are no drawing), or a key the bucket lacks, is refused (picture) before anything opens', async () => {
+      const photo = pngBytes(64, 64);
+      const key = await keyOf(photo);
+      const { publish, supabase, bucket, ai } = setup([TEEN]);
+      await bucket.put(key, photo);
+      supabase.rows.push({ user: USER, key, sha256: key.slice(-68, -4), verdict: 'approved', categories: [], drawing: true });
+      for (const runner of [key, await keyOf(drawn())]) {
+        expect((await read(await publish({ game: runnerGame({ assets: { ...(runnerGame().assets as object), runner } }) }))).body).toEqual({ verdict: 'refused', reason: 'picture' });
+      }
+      expect(rpcs(supabase)).toEqual([]);
+      expect(ai.run).not.toHaveBeenCalled();
+    });
+
+    it('SQL refuses a drawing whose screening was not recorded as one (picture); an account without a band is refused at once', async () => {
+      const bytes = drawn();
+      const key = await keyOf(bytes);
+      const { publish, supabase, bucket } = setup([TEEN]);
+      await bucket.put(key, bytes);
+      supabase.rows.push({ user: USER, key, sha256: key.slice(-68, -4), verdict: 'approved', categories: [], drawing: false });
+      expect((await read(await publish({ game: runnerGame({ assets: { ...(runnerGame().assets as object), runner: key } }) }))).body).toEqual({ verdict: 'refused', reason: 'picture' });
+      expect(supabase.publishes).toEqual([]);
+      const unknown = setup([{ id: USER, band: null, handle: 'x_y' }]);
+      await unknown.bucket.put(key, bytes);
+      expect((await read(await unknown.publish({ game: runnerGame({ assets: { ...(runnerGame().assets as object), runner: key } }) }))).body).toEqual({ verdict: 'refused', reason: 'picture' });
+      expect(rpcs(unknown.supabase)).toEqual([]);
+    });
+
+    it('an adult’s photo is unchanged: no bucket read, the photo rule as before', async () => {
+      const { publish, supabase, bucket } = setup();
+      supabase.rows.push({ user: USER, key: PHOTO, sha256: 'ab'.repeat(32), verdict: 'approved', categories: [] });
+      expect((await read(await publish({ game: runnerGame({ assets: { ...(runnerGame().assets as object), runner: PHOTO } }) }))).body).toMatchObject({ verdict: 'live' });
+      expect(bucket.get).not.toHaveBeenCalled();
+    });
   });
 
   it('a poster of a picture game that the screening does not approve is left out; the game still goes live', async () => {

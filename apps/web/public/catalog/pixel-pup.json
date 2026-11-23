@@ -1,0 +1,53 @@
+{
+  "id": "pixel-pup",
+  "template": "runner",
+  "version": "1.1.0",
+  "title": "Pixel Pup",
+  "creator": "Swipe And Play",
+  "source": "engine",
+  "tags": [
+    "silly",
+    "quick-reflex"
+  ],
+  "length": "short",
+  "assets": {
+    "runner": "/catalog/assets/pixel-pup/runner.png",
+    "obstacle": "/library/runner/obstacle/jungle.svg",
+    "coin": "/library/runner/coin/jungle.svg",
+    "ground": "/library/runner/ground/jungle.svg",
+    "jump": "/library/runner/jump/bubble.wav",
+    "crash": "/library/runner/crash/bubble.wav",
+    "pickup": "/library/runner/pickup/bubble.wav",
+    "over": "/library/runner/over/bubble.wav"
+  },
+  "params": {
+    "speed": 5.5,
+    "gravity": 1,
+    "coins": true,
+    "theme": "dusk"
+  },
+  "texts": {
+    "title": "Pixel Pup",
+    "gameover": "Good try, pup!"
+  },
+  "levels": [
+    {
+      "pattern": "flat",
+      "seed": 1801
+    },
+    {
+      "pattern": "gaps",
+      "seed": 1802
+    }
+  ],
+  "preview": {
+    "poster": "/catalog/assets/pixel-pup/poster.svg",
+    "clip": "/catalog/assets/pixel-pup/preview.webm",
+    "clips": [
+      "/catalog/assets/pixel-pup/preview.mp4",
+      "/catalog/assets/pixel-pup/preview.webm"
+    ],
+    "still": "/catalog/assets/pixel-pup/preview.webp",
+    "seconds": 7
+  }
+}

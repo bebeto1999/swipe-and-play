@@ -73,6 +73,8 @@ export interface RecordArgs {
   verdict: 'pending' | 'approved' | 'refused' | 'error';
   categories?: readonly string[];
   model?: string;
+  /** v1.2 step 6: the function read the bytes as a drawing (`@sap/shared` `isDrawing`): a teen may check it. Sent only when true. */
+  drawing?: boolean;
 }
 
 /**
@@ -80,7 +82,7 @@ export interface RecordArgs {
  * daily limit is checked there, an earlier verdict on the same bytes stands) or closes it.
  */
 export async function recordCheck(target: SupabaseTarget, caller: Caller, args: RecordArgs): Promise<Recorded | RecordRefusal> {
-  const body = { p_secret: args.secret, p_sha256: args.sha256, p_type: args.type, p_verdict: args.verdict, p_categories: args.categories ?? [], p_model: args.model ?? null };
+  const body = { p_secret: args.secret, p_sha256: args.sha256, p_type: args.type, p_verdict: args.verdict, p_categories: args.categories ?? [], p_model: args.model ?? null, ...(args.drawing ? { p_drawing: true } : {}) };
   const response = await call(target, '/rest/v1/rpc/record_photo_check', { method: 'POST', headers: headers(target, caller.token, true), body: JSON.stringify(body) });
   const answer = (await response.json().catch(() => null)) as Record<string, unknown> | null;
   if (!response.ok) {

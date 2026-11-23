@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MEDIA_CACHE_CONTROL, PHOTO_MAX_BYTES } from '@sap/shared';
+import { DRAWING_PALETTE, MEDIA_CACHE_CONTROL, PHOTO_MAX_BYTES, blankDrawing, encodeDrawing, hexRgb, pngOf } from '@sap/shared';
 import { handlePhotoCheck } from './photoCheck';
 import { PHOTO_MODEL } from './screen';
 import { OTHER, SECRET, USER, checkRequest, cleanAnswer, envWith, fakeAi, fakeBucket, fakeSupabase, pngBytes, webpBytes, type FakeUser } from './testing';
@@ -78,17 +78,67 @@ describe('POST /api/photos/check (step 37): the request', () => {
   });
 });
 
+describe('POST /api/photos/check: drawings (v1.2 step 6)', () => {
+  const TEEN: FakeUser = { id: USER, band: 'teen' };
+  /** A 32 by 32 drawing from the tool: a few palette pixels on transparent. */
+  const drawing = () => {
+    const pixels = blankDrawing(32);
+    for (let i = 0; i < 64; i += 1) pixels.pixels[100 + i] = i % 7;
+    return encodeDrawing(pixels);
+  };
+
+  it('a teen’s drawing is screened like a photo, stored, and recorded as a drawing', async () => {
+    const bytes = drawing();
+    const sha = await sha256Hex(bytes);
+    const { response, body, supabase, ai, bucket } = await run(bytes, { users: [TEEN] });
+    expect(response.status).toBe(200);
+    expect(body).toEqual({ verdict: 'approved', key: `photos/${USER}/${sha}.png`, drawing: true });
+    expect(ai.run).toHaveBeenCalledTimes(1);
+    expect(bucket.objects.get(`photos/${USER}/${sha}.png`)?.bytes).toEqual(bytes);
+    expect(supabase.rows).toEqual([{ user: USER, key: `photos/${USER}/${sha}.png`, sha256: sha, verdict: 'approved', categories: [], drawing: true }]);
+    const records = supabase.calls.filter((call) => call.path === '/rest/v1/rpc/record_photo_check').map((call) => call.body as Record<string, unknown>);
+    expect(records.map((r) => r.p_drawing)).toEqual([true, true]);
+  });
+
+  it('a teen’s drawing the model flags is refused like a photo (one calm verdict, nothing stored)', async () => {
+    const { response, body, bucket } = await run(drawing(), { users: [TEEN], answer: cleanAnswer({ hate: { type: 'noul', noul: 0.9 } }) });
+    expect(response.status).toBe(200);
+    expect(body).toEqual({ verdict: 'refused' });
+    expect(bucket.objects.size).toBe(0);
+  });
+
+  it('a teen’s photo, or a photo dressed as a drawing (off the palette, too big, compressed), is 403 before any model', async () => {
+    const [r, g, b] = hexRgb(DRAWING_PALETTE[1] as string);
+    const offPalette = pngOf({ width: 16, height: 16, colourType: 6 }, Uint8Array.from(Array.from({ length: 16 }, () => [0, ...Array.from({ length: 16 }, () => [r, (g + 9) & 255, b, 255]).flat()]).flat()));
+    for (const bytes of [pngBytes(64, 64), offPalette, encodeDrawing(blankDrawing(96))]) {
+      const { response, body, ai, supabase } = await run(bytes, { users: [TEEN] });
+      expect(response.status).toBe(403);
+      expect(body).toEqual({ error: 'not-allowed' });
+      expect(ai.run).not.toHaveBeenCalled();
+      expect(supabase.rows).toEqual([]);
+    }
+    expect((await run(webpBytes(32, 32), { users: [TEEN], request: { type: 'image/webp' } })).response.status).toBe(403);
+  });
+
+  it('an adult’s drawing is recorded as a drawing too; a guest without a band still gets 403', async () => {
+    const adult = await run(drawing());
+    expect(adult.body.drawing).toBe(true);
+    expect(adult.supabase.rows[0]?.drawing).toBe(true);
+    expect((await run(drawing(), { users: [{ id: USER, anonymous: true, band: null }] })).response.status).toBe(403);
+  });
+});
+
 describe('POST /api/photos/check: the screening', () => {
   it('approves a clean picture: stored at photos/<user>/<sha256>.<ext>, immutable, then recorded approved, as the player with the secret', async () => {
     const bytes = webpBytes(512, 384, 'VP8X');
     const sha = await sha256Hex(bytes);
     const { response, body, bucket, supabase, ai } = await run(bytes, { request: { type: 'image/webp' } });
     expect(response.status).toBe(200);
-    expect(body).toEqual({ verdict: 'approved', key: `photos/${USER}/${sha}.webp` });
+    expect(body).toEqual({ verdict: 'approved', key: `photos/${USER}/${sha}.webp`, drawing: false });
     const stored = bucket.objects.get(`photos/${USER}/${sha}.webp`);
     expect(stored?.bytes).toEqual(bytes);
     expect(stored?.options).toEqual({ httpMetadata: { contentType: 'image/webp', cacheControl: MEDIA_CACHE_CONTROL }, customMetadata: { sha256: sha }, sha256: sha });
-    expect(supabase.rows).toEqual([{ user: USER, key: `photos/${USER}/${sha}.webp`, sha256: sha, verdict: 'approved', categories: [] }]);
+    expect(supabase.rows).toEqual([{ user: USER, key: `photos/${USER}/${sha}.webp`, sha256: sha, verdict: 'approved', categories: [], drawing: false }]);
     // Every Supabase call carries the player's own token and the publishable key; the recorder the secret.
     for (const call of supabase.calls) expect(call.authorization).toBe(`Bearer token-${USER}`);
     const records = supabase.calls.filter((call) => call.path === '/rest/v1/rpc/record_photo_check').map((call) => call.body as Record<string, unknown>);
@@ -191,7 +241,7 @@ describe('POST /api/photos/check: the screening', () => {
     const first = (await (await handlePhotoCheck(checkRequest(bytes), env, { fetch: supabase.fetch, log: () => undefined })).json()) as { key: string };
     bucket.objects.clear();
     const again = await handlePhotoCheck(checkRequest(bytes), env, { fetch: supabase.fetch, log: () => undefined });
-    expect(await again.json()).toEqual({ verdict: 'approved', key: first.key });
+    expect(await again.json()).toEqual({ verdict: 'approved', key: first.key, drawing: false });
     expect(ai.run).toHaveBeenCalledTimes(1);
     expect(bucket.objects.has(first.key)).toBe(true);
     expect(supabase.rows).toHaveLength(1);

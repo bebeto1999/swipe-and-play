@@ -6,7 +6,7 @@ Written 2026-11-17 by the planning chat. The board's build record (`builds/swipe
 > Tagline: Swipe. Play. No more choosing.
 > A mobile-first web app with a TikTok-style vertical feed where each card is a short game preview that becomes a playable HTML5 game in one tap. A built-in template engine lets casual creators make and publish games that feed the feed.
 
-## v1.2 Creator tools (planned 2026-11-23, building)
+## v1.2 Creator tools (planned 2026-11-23, built 2026-11-23)
 
 Board version "v1.2 Creator tools": a creator makes a game, not a skin, and it reaches other players automatically. Order from the board's roadmap box `crroad1`. Not a scripting engine (the engine risk box). Prototype still not the UI spec. Setup: the clip recorder for creator games runs on the owner's PC during the beta (step 1 sets it up); no new accounts or keys.
 
@@ -20,7 +20,7 @@ Board version "v1.2 Creator tools": a creator makes a game, not a skin, and it r
 
 ### M12 · v1.2 Teen-facing polish
 - [x] 5. `credit0` The preview is the editor: tap the character, sky or ground in the preview to change them, feel labels (Chill, Normal, Hectic) instead of numbers, drag level chips; the full form stays underneath.
-- [ ] 6. `crdraw0` Draw it yourself: a small pixel and sticker drawing tool so 13-to-15 creators can put something of their own in a game; drawings go through image screening before publish.
+- [x] 6. `crdraw0` Draw it yourself: a small pixel and sticker drawing tool so 13-to-15 creators can put something of their own in a game; drawings go through image screening before publish. (Built: the pixel tool, 32 or 64 px, library palette only, in every picture slot; the server tells a drawing from a photo by its bytes; the catalog's `pixel-pup`. The sticker maker was not built: the library has no parts.)
 
 Not build tasks: `crtest1` (the owner's ten-creator test after v1.2), `crroad1` (the roadmap box).
 

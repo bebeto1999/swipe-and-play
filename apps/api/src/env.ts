@@ -21,6 +21,8 @@ export interface MediaBucket {
     options?: { httpMetadata?: { contentType?: string; cacheControl?: string; contentDisposition?: string }; customMetadata?: Record<string, string>; sha256?: string },
   ): Promise<unknown>;
   head(key: string): Promise<MediaObject | null>;
+  /** v1.2 step 6: the publish function reads a drawing's stored bytes back (R2's `get`, the body as an ArrayBuffer). */
+  get(key: string): Promise<(MediaObject & { arrayBuffer(): Promise<ArrayBuffer> }) | null>;
   list(options: { prefix: string; cursor?: string; limit?: number }): Promise<{ objects: MediaObject[]; truncated: boolean; cursor?: string }>;
   delete(keys: string | string[]): Promise<void>;
 }

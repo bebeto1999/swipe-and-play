@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { INPUT_LABELS, MOOD_LABELS, isPhotoPath, ownPicturePathsOf, photoPath, photoPathsOf, type MoodId } from '@sap/shared';
+import { INPUT_LABELS, MOOD_LABELS, dataUrlBytesOf, isPhotoPath, ownPicturePathsOf, photoPath, photoPathsOf, type MoodId } from '@sap/shared';
 import {
   addGameLevel,
   draftLength,
@@ -42,9 +42,9 @@ import { CloseIcon } from '../feed/icons';
 import { mediaCrossOrigin, mediaUrl } from '../media/media';
 import { GUEST_CREATOR, creatorName, hasDevicePhotos, type Creation, type CreationsStore } from './creations';
 import { lookLabel, slotLooks } from './library';
-import { CameraIcon } from './photoIcons';
+import { CameraIcon, PencilIcon } from './photoIcons';
 import type { PhotoCheck } from './photoCheck';
-import { PHOTO_COPY, type PhotoAccess } from './photoRules';
+import { DRAW_COPY, PHOTO_COPY, drawAccess, type PhotoAccess } from './photoRules';
 import { appPhotos, pictureRef, type PhotoRecord, type PhotoStore } from './photos';
 import { makePoster } from './poster';
 import type { PublishedInfo } from './route';
@@ -53,6 +53,8 @@ import type { PublishReason } from '@sap/shared';
 
 // Step 36: the photo tool and its cut-out code load only when a creator opens it.
 const PhotoSheet = lazy(() => import('./PhotoSheet').then((module) => ({ default: module.PhotoSheet })));
+// v1.2 step 6: the pixel tool, the same way (its own chunk).
+const DrawSheet = lazy(() => import('./DrawSheet').then((module) => ({ default: module.DrawSheet })));
 
 /**
  * The game editor (step 35): one draft of one template, every control generated from the manifest
@@ -220,9 +222,13 @@ export interface EditorProps {
   poster?: typeof makePoster;
   /** v1.2 step 5, dev and design-lint builds (`&part=seed`): opens the preview's sheet on the first part. */
   seedPart?: boolean;
+  /** v1.2 step 6, dev and design-lint builds (`&draw=seed`): opens the pixel tool on the first picture slot with a drawn sample. */
+  seedDraw?: boolean;
+  /** v1.2 step 6, tests: the pixel tool's picture reader (`DrawSheet` `rasterizePicture` by default). */
+  rasterize?: (url: string, size: number) => Promise<Uint8ClampedArray | null>;
 }
 
-export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound, photoAccess = 'guest', photoStore: photoStoreProp, seedPhoto = false, photoCheck = null, poster = makePoster, seedPart = false }: EditorProps) {
+export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound, photoAccess = 'guest', photoStore: photoStoreProp, seedPhoto = false, photoCheck = null, poster = makePoster, seedPart = false, seedDraw = false, rasterize }: EditorProps) {
   // v1.2 step 5: the draft is the present of ONE history: the form, the preview's sheet, the feel and level chips,
   // the painter and the cards all change it through `change`, so Undo and Redo cover every view.
   const [history, setHistory] = useState<DraftHistory>(() => draftHistoryOf(withDerivedLength(manifest, asDraft(creation.draft, manifest))));
@@ -231,29 +237,38 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   latest.current = draft;
   const form = useMemo(() => editorForm(manifest), [manifest]);
   const allowed = photoAccess === 'allowed';
-  const checked = useMemo(() => validateCreatorGame(manifest, draft, { photos: allowed }), [manifest, draft, allowed]);
+  // v1.2 step 6: everyone may draw; an account of 13 and over has each drawing checked (`drawAccess`).
+  const drawCheck = drawAccess(photoAccess) === 'check' ? photoCheck : null;
 
   // Step 36: the creator's own pictures for this draft, from the device's photo store: their data (for the
-  // tiles and the preview) and, per slot, the newest one made for it (the tile to pick it again).
+  // tiles and the preview) and, per slot, the newest one made for it (the tile to pick it again). v1.2 step 6:
+  // drawings too (for a creator under 16 the only own pictures), so the store is always read.
   const photoStore = useMemo(() => photoStoreProp ?? appPhotos(), [photoStoreProp]);
   const [photoData, setPhotoData] = useState<Readonly<Record<string, string>>>({});
   const [slotPhotos, setSlotPhotos] = useState<Readonly<Record<string, string>>>({});
-  // Read only when there can be any: the creator may use pictures, or the draft names one.
-  const [draftPhotos] = useState(() => ownPicturePathsOf(creation.draft.assets).length > 0);
-  const needsPhotos = allowed || draftPhotos;
-  const [photosLoaded, setPhotosLoaded] = useState(!needsPhotos);
+  /** v1.2 step 6: the paths (local and checked) of this draft's own pictures that are drawings, and every record by path. */
+  const [drawingPaths, setDrawingPaths] = useState<ReadonlySet<string>>(() => new Set());
+  const records = useRef(new Map<string, PhotoRecord>());
+  const [photosLoaded, setPhotosLoaded] = useState(false);
   const [photoSlot, setPhotoSlot] = useState<string | null>(() => (seedPhoto && allowed ? (manifest.assetSlots.find((s) => s.kind === 'image')?.id ?? null) : null));
+  const [drawSlot, setDrawSlot] = useState<string | null>(() => (seedDraw ? (manifest.assetSlots.find((s) => s.kind === 'image')?.id ?? null) : null));
+  /** Keeps a record under both its names (the local path and its checked key). */
+  const remember = (record: PhotoRecord) => {
+    for (const path of [photoPath(record.id), ...(record.key ? [record.key] : [])]) records.current.set(path, record);
+  };
   useEffect(() => {
-    if (!needsPhotos) return;
     let live = true;
     photoStore.ofCreation(creation.id).then(
-      (records) => {
+      (found) => {
         if (!live) return;
         const named = new Set(ownPicturePathsOf(latest.current.assets));
         const bySlot: Record<string, string> = {};
-        for (const record of records) if (!bySlot[record.slot] || named.has(pictureRef(record))) bySlot[record.slot] = pictureRef(record);
+        // A creator under 16 sees their drawings only (a photo there would never pass the rules).
+        for (const record of found) if ((allowed || record.drawing) && (!bySlot[record.slot] || named.has(pictureRef(record)))) bySlot[record.slot] = pictureRef(record);
+        for (const record of found) remember(record);
         // Step 37: a checked picture is named by its key; its copy here plays it under both names.
-        setPhotoData(Object.fromEntries(records.flatMap((record) => [[photoPath(record.id), record.data], ...(record.key ? [[record.key, record.data]] : [])])));
+        setPhotoData(Object.fromEntries(found.flatMap((record) => [[photoPath(record.id), record.data], ...(record.key ? [[record.key, record.data]] : [])])));
+        setDrawingPaths(new Set(found.filter((record) => record.drawing).flatMap((record) => [photoPath(record.id), ...(record.key ? [record.key] : [])])));
         setSlotPhotos(bySlot);
         setPhotosLoaded(true);
       },
@@ -262,7 +277,19 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
     return () => {
       live = false;
     };
-  }, [photoStore, creation.id, needsPhotos]);
+    // `allowed` is fixed for the editor's life (Create remounts it when the band is read).
+  }, [photoStore, creation.id]);
+  // v1.2 step 6: the drawings' bytes decide whether each one may stay (`validateCreatorGame`'s `drawings`); until the
+  // pictures are read, an own picture is given the benefit of the doubt (nothing plays or publishes before then).
+  const drawings = useMemo(() => {
+    const out: Record<string, Uint8Array> = {};
+    for (const path of drawingPaths) {
+      const bytes = dataUrlBytesOf(photoData[path]);
+      if (bytes) out[path] = bytes;
+    }
+    return out;
+  }, [drawingPaths, photoData]);
+  const checked = useMemo(() => validateCreatorGame(manifest, draft, { photos: allowed || !photosLoaded, drawings }), [manifest, draft, allowed, photosLoaded, drawings]);
   // A picture the draft names but the device no longer has: said next to its field, and nothing plays it.
   // Pictures this draft names that were not checked (local `photo:` paths): they keep the game on this device.
   const named = photoPathsOf(draft.assets);
@@ -418,12 +445,32 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
     void photoStore.put(record).then((saved) => {
       if (!saved) return;
       const path = pictureRef(record);
+      remember(record);
       setPhotoData((was) => ({ ...was, [photoPath(record.id)]: record.data, [path]: record.data }));
+      // v1.2 step 6: a drawing is known as one under both its names.
+      if (record.drawing) setDrawingPaths((was) => new Set([...was, photoPath(record.id), path]));
       setSlotPhotos((was) => ({ ...was, [record.slot]: path }));
       change({ ...latest.current, assets: { ...latest.current.assets, [record.slot]: path } });
       setPhotoSlot(null);
+      setDrawSlot(null);
     });
   };
+
+  /**
+   * v1.2 step 6: what a picture slot shows of the creator's own pictures: the newest one made for it as a tile (a
+   * photo for 16 and over, a drawing for anyone), and the photo tool where the 16+ rule allows it.
+   */
+  const ownFor = (slot: string) => {
+    const path = slotPhotos[slot];
+    return { path, data: photoData, drawing: path !== undefined && drawingPaths.has(path), ...(allowed ? { onOpen: () => setPhotoSlot(slot) } : {}) };
+  };
+  /** v1.2 step 6: "Draw your own" (or "Edit your drawing" when the slot holds one) under a picture slot's looks. */
+  const drawButton = (slot: string, testId: 'draw-open' | 'sheet-draw-open') => (
+    <button type="button" className="btn btn--ghost create__photo" data-testid={testId} data-asset-slot={slot} onClick={() => setDrawSlot(slot)}>
+      <PencilIcon width={20} height={20} />
+      {drawingPaths.has(draft.assets[slot] ?? '') ? DRAW_COPY.edit : DRAW_COPY.open}
+    </button>
+  );
 
   useEffect(() => {
     if (confirming) keep.current?.focus({ preventScroll: true });
@@ -467,11 +514,65 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
     target?.focus({ preventScroll: true });
   };
 
+  /**
+   * v1.2 step 6: the picture check for drawings still on this device only (placed while the check was out of reach,
+   * or drawn as a guest before signing in). Each approved one is named by its key from then on. Answers the paths'
+   * keys, `refused` (one of them may not be shared), or null (the check is out of reach: they stay here).
+   */
+  const checkDrawings = async (paths: readonly string[], check: PhotoCheck): Promise<Record<string, string> | 'refused' | null> => {
+    const keys: Record<string, string> = {};
+    for (const path of paths) {
+      const record = records.current.get(path);
+      if (!record) return null;
+      const result = await check({ type: record.type, data: record.data });
+      if (result.verdict === 'refused') return 'refused';
+      if (result.verdict !== 'approved') return null;
+      const keyed: PhotoRecord = { ...record, key: result.key };
+      if (!(await photoStore.put(keyed))) return null;
+      remember(keyed);
+      setPhotoData((was) => ({ ...was, [result.key]: record.data }));
+      setDrawingPaths((was) => new Set([...was, result.key]));
+      setSlotPhotos((was) => Object.fromEntries(Object.entries(was).map(([slot, named]) => [slot, named === path ? result.key : named])));
+      keys[path] = result.key;
+    }
+    return keys;
+  };
+  const withKeys = (assets: Readonly<Record<string, string>>, keys: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(assets).map(([slot, path]) => [slot, keys[path] ?? path]));
+
   const publish = async () => {
     if (checking) return;
     if (!ok || !checked.ok) return showFirstIssue();
-    const game: Game = { ...checked.value, creator: creatorName() };
+    let game: Game = { ...checked.value, creator: creatorName() };
+    // The pictures the poster may draw (a drawing just checked under its new key too).
+    let pictureData: Readonly<Record<string, string>> = photoData;
     store.save(creation.id, latest.current);
+    // v1.2 step 6: a game whose only unchecked pictures are drawings. An account of 13 and over has them checked now;
+    // a guest's game stays in its own feed and the note asks them to sign in, as for any guest game.
+    const local = photoPathsOf(game.assets);
+    if (local.length && local.every((path) => drawingPaths.has(path))) {
+      if (drawCheck) {
+        setRefusal(null);
+        setChecking(true);
+        const keys = await checkDrawings(local, drawCheck);
+        if (!mounted.current) return;
+        setChecking(false);
+        if (keys === 'refused') {
+          setRefusal({ reason: 'picture', message: DRAW_COPY.refusedPublish });
+          return;
+        }
+        if (keys) {
+          game = { ...game, assets: withKeys(game.assets, keys) };
+          pictureData = { ...photoData, ...Object.fromEntries(Object.entries(keys).map(([path, key]) => [key, photoData[path] ?? ''])) };
+          const next = { ...latest.current, assets: withKeys(latest.current.assets, keys) };
+          change(next);
+          store.save(creation.id, next);
+        }
+      } else if (photoAccess === 'guest') {
+        void store.publish(creation.id, game);
+        onPublished(creation.id, game.title, { guest: true });
+        return;
+      }
+    }
     // Step 36: a game with the creator's own picture is published on this device only (`held`).
     if (hasDevicePhotos(game as unknown as Record<string, unknown>)) {
       void store.publish(creation.id, game);
@@ -481,7 +582,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
     // v1.2 step 1: the poster from the game's own pictures, then the server's checks (`checking`): live, refused or waiting.
     setRefusal(null);
     setChecking(true);
-    const drawn = await poster(manifest, game, photoData).catch(() => null);
+    const drawn = await poster(manifest, game, pictureData).catch(() => null);
     const done = await store.publish(creation.id, game, drawn ? { poster: drawn } : {});
     if (!mounted.current) return;
     setChecking(false);
@@ -681,7 +782,8 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
                     onChange={change}
                     playSound={playSound}
                     level={levelIndex}
-                    photo={allowed && field.kind === 'asset' && field.asset === 'image' ? { path: slotPhotos[field.id], data: photoData, onOpen: () => setPhotoSlot(field.id) } : undefined}
+                    photo={field.kind === 'asset' && field.asset === 'image' ? ownFor(field.id) : undefined}
+                    draw={field.kind === 'asset' && field.asset === 'image' ? drawButton(field.id, 'draw-open') : undefined}
                   />
                 ))}
                 {/* v1.2 step 4: the level painter and the rule cards, behind one entry under the levels. */}
@@ -745,13 +847,42 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
             setHighlight(null);
           }}
           photoAccess={photoAccess}
-          photo={allowed && sheetPart.kind === 'slot' ? { path: slotPhotos[sheetPart.id], data: photoData, onOpen: () => setPhotoSlot(sheetPart.id) } : undefined}
+          photo={sheetPart.kind === 'slot' ? ownFor(sheetPart.id) : undefined}
           focus={sheet?.focus}
           returnFocus={() => editorRoot.current?.querySelector<HTMLElement>(`[data-testid="part"][data-part="${sheetPart.key}"]`) ?? null}
+          drawTool={(slot) => drawButton(slot.id, 'sheet-draw-open')}
         />
       ) : null}
       {photoSlot && allowed ? <PhotoTool manifest={manifest} slotId={photoSlot} creation={creation.id} seed={seedPhoto} check={photoCheck} onUse={placePhoto} onCancel={() => setPhotoSlot(null)} /> : null}
+      {drawSlot ? (
+        <DrawTool
+          manifest={manifest}
+          slotId={drawSlot}
+          creation={creation.id}
+          seed={seedDraw}
+          check={drawCheck}
+          current={drawingPaths.has(draft.assets[drawSlot] ?? '') ? { drawing: photoData[draft.assets[drawSlot] ?? ''] } : { picture: libraryPicture(draft.assets[drawSlot]) }}
+          rasterize={rasterize}
+          onUse={placePhoto}
+          onCancel={() => setDrawSlot(null)}
+        />
+      ) : null}
     </div>
+  );
+}
+
+/** v1.2 step 6: a library picture's path (a base the pixel tool can start from), else nothing. */
+const libraryPicture = (path: string | undefined): string | undefined => (path && path.startsWith('/library/') && path.endsWith('.svg') ? path : undefined);
+
+/** v1.2 step 6: the pixel tool for one picture slot (its own lazy chunk; nothing shows while it loads). */
+function DrawTool({ manifest, slotId, ...props }: { manifest: TemplateManifest; slotId: string; creation: string; seed: boolean; check: PhotoCheck | null; current: { drawing?: string; picture?: string }; rasterize?: (url: string, size: number) => Promise<Uint8ClampedArray | null>; onUse: (record: PhotoRecord) => void; onCancel: () => void }) {
+  const slot = manifest.assetSlots.find((s) => s.id === slotId && s.kind === 'image');
+  if (!slot) return null;
+  const { rasterize, ...rest } = props;
+  return (
+    <Suspense fallback={null}>
+      <DrawSheet slot={{ id: slot.id, label: slot.label }} {...rest} {...(rasterize ? { rasterize } : {})} />
+    </Suspense>
   );
 }
 
@@ -787,11 +918,13 @@ interface FieldProps {
    * Step 36, a picture slot of a creator allowed to use their own pictures: the newest picture made for
    * the slot (its `photo:` path, a tile before the library's), the pictures' data, and the photo tool.
    */
-  photo?: { path?: string; data: Readonly<Record<string, string>>; onOpen: () => void };
+  photo?: { path?: string; data: Readonly<Record<string, string>>; onOpen?: () => void; drawing?: boolean };
+  /** v1.2 step 6: a picture slot's "Draw your own" (every creator). */
+  draw?: ReactNode;
 }
 
 /** One generated field: its label, its control by kind, and what is wrong with it in plain words. */
-function Field({ field, draft, manifest, library, errors: allErrors, issues, onChange, playSound, eager = false, photo, level }: FieldProps) {
+function Field({ field, draft, manifest, library, errors: allErrors, issues, onChange, playSound, eager = false, photo, draw, level }: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
   // v1.2 step 2: a content field says what is wrong next to each question or scene; under the field, the list's own words only.
@@ -879,8 +1012,8 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
             </button>
           )}
           {own ? (
-            // Step 36: the creator's own picture for this slot, first among the looks.
-            <button type="button" className="create__chip create__chip--image create__chip--photo" aria-pressed={chosen === own.path} aria-label={PHOTO_COPY.yours} title={PHOTO_COPY.yours} data-testid="look" data-asset-slot={field.id} data-look="photo" onClick={() => pick(own.path)}>
+            // Step 36: the creator's own picture for this slot, first among the looks (v1.2 step 6: or their drawing, kept square).
+            <button type="button" className={`create__chip create__chip--image create__chip--photo${photo?.drawing ? ' create__chip--drawing' : ''}`} aria-pressed={chosen === own.path} aria-label={photo?.drawing ? DRAW_COPY.yours : PHOTO_COPY.yours} title={photo?.drawing ? DRAW_COPY.yours : PHOTO_COPY.yours} data-testid="look" data-asset-slot={field.id} data-look={photo?.drawing ? 'drawing' : 'photo'} onClick={() => pick(own.path)}>
               <img src={own.data} alt="" width={40} height={40} decoding="async" draggable={false} />
             </button>
           ) : null}
@@ -912,12 +1045,13 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
             );
           })}
         </div>
-        {photo ? (
+        {photo?.onOpen ? (
           <button type="button" className="btn btn--ghost create__photo" data-testid="photo-open" data-asset-slot={field.id} onClick={photo.onOpen}>
             <CameraIcon width={20} height={20} />
             {PHOTO_COPY.use}
           </button>
         ) : null}
+        {draw}
         </>
       );
       break;

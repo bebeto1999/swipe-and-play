@@ -216,16 +216,11 @@ export function PhotoSheet({ slot, creation, onUse, onCancel, seed = false, deco
     // Once, on open.
   }, [seed]);
 
-  // Focus into the sheet on open; back to the opener (the editor's "Use your own picture") on close.
+  // Modal: the app behind is inert, and keys stop at the sheet (Escape closes it). Focus into the sheet on open; back
+  // to the opener (the editor's "Use your own picture") on close, once the app is live again (v1.2 step 6: the
+  // focus went nowhere while the app was still inert).
   useEffect(() => {
     first.current?.focus({ preventScroll: true });
-    return () => {
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, [opener]);
-
-  // Modal: the app behind is inert, and keys stop at the sheet (Escape closes it).
-  useEffect(() => {
     const app = document.querySelector('.app');
     const wasInert = app?.hasAttribute('inert') ?? false;
     app?.setAttribute('inert', '');
@@ -239,8 +234,9 @@ export function PhotoSheet({ slot, creation, onUse, onCancel, seed = false, deco
     return () => {
       window.removeEventListener('keydown', onKey, true);
       if (!wasInert) app?.removeAttribute('inert');
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, []);
+  }, [opener]);
 
   // The box: the checkerboard, then the framed, cut picture.
   useLayoutEffect(() => {

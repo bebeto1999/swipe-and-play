@@ -831,6 +831,42 @@
       }
     },
     {
+      "id": "pixel-pup",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/pixel-pup/preview.mp4",
+          "bytes": 106127,
+          "sha256": "3215d7866b93105561bdbdbdc6a48d4716dbee9519f576aecaffac1c99785734"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/pixel-pup/preview.webm",
+          "bytes": 88432,
+          "sha256": "dac10e228acc6993a3396aeeadb65dff55bfc1c3896faf1bda8e1e0545f2f353"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/pixel-pup/preview.webp",
+        "bytes": 4444,
+        "sha256": "06d7f0e865b3f9c544f84efd3b1fb578067570a2f669f2f01c83775c19b420eb"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 9.68,
+        "to": 16.68
+      },
+      "liveliness": 0.397,
+      "recordedAt": "2026-11-23T20:40:56.301Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "pop-parade",
       "files": [
         {

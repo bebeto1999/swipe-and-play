@@ -33,7 +33,10 @@ describe('media keys (step 28): named by content hash, cached forever', () => {
   });
 
   it('gives each extension its content type and refuses others', () => {
-    expect(MEDIA_TYPES).toEqual({ mp4: 'video/mp4', webm: 'video/webm', webp: 'image/webp', svg: 'image/svg+xml', wav: 'audio/wav' });
+    expect(MEDIA_TYPES).toEqual({ mp4: 'video/mp4', webm: 'video/webm', webp: 'image/webp', svg: 'image/svg+xml', png: 'image/png', wav: 'audio/wav' });
+    // v1.2 step 6: a catalog game's own drawing, under drawings/<id>/<slot>.<hash8>.png.
+    expect(mediaKey('drawing', '/catalog/assets/pixel-pup/runner.png', SHA)).toBe('drawings/pixel-pup/runner.fe8ed7f7.png');
+    expect(() => mediaKey('drawing', '/catalog/assets/pixel-pup/poster.svg', SHA)).toThrow(/drawing/);
     expect(mediaType('/catalog/assets/a/preview.MP4')).toBe('video/mp4');
     expect(() => mediaType('/catalog/a.json')).toThrow(/content type/);
   });
