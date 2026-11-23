@@ -16,3 +16,6 @@ export * from './editor';
 export * from './content';
 export * from './contentEdit';
 export * from './variant';
+export * from './paint';
+export * from './cards';
+export * from './paintEdit';

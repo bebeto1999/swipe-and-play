@@ -188,6 +188,7 @@ export function buildGame(def: GameDefinition, library: Library = builtLibrary()
     preview,
     ...(def.handleMode ? { handleMode: true } : {}),
     ...(def.content ? { content: def.content } : {}),
+    ...(def.rules ? { rules: def.rules } : {}),
   };
   const checked = validateGame(manifest, game);
   if (!checked.ok) throw new CatalogFormError(`does not fit template "${def.template}":\n${describeIssues(checked.issues)}`, def.id);

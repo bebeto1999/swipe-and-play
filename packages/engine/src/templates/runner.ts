@@ -1,3 +1,4 @@
+import { createRuleRunner, playablePieces, type PaintPiece, type RuleCard } from '@sap/templates';
 import type { GameInput, Template, TemplateContext, TemplateInstance } from '../template';
 import {
   INK,
@@ -47,7 +48,25 @@ import {
  *   (a bubble that takes one crash), `magnet` (coins fly in for `MAGNET_SECONDS`), `slow` (the run slows
  *   to `SLOW_FACTOR` for `SLOW_SECONDS`); `POWER_POINTS` for the pickup.
  * The preview's demo player ducks the bars, jumps twice over the wide holes and holds over rows and towers.
+ *
+ * Painted levels and rule cards (v1.2 step 4, `crlevel`; `@sap/templates` paint.ts and cards.ts; nothing of this
+ * runs for a game without them, so every older game plays as before: `golden.test.ts`):
+ * - A level with `pieces` is laid out from them instead of its pattern: each piece sits where the runner
+ *   reaches it `at` seconds into the level at the level's own pace (the world x of every level's start is
+ *   known from the speeds, `reach`), on flat ground; crates, a row of four, a tower, a bar (with duck), a gap
+ *   one jump clears, a wide gap (with double jump), a low arc of coins (taken by running under it), the three power-ups. The demo player sees
+ *   every painted hazard (it never skips one), so a preview survives a painted level.
+ * - Rule cards: `speed` (x1.25 or x0.8, within the speed param's own range), `sky` (the time of day),
+ *   `sounds` (the sound style), `boss` (a big crate built into the next stretch of track, held over by the
+ *   demo player), `power` (the power-up at once). The run counts coins taken for the coin trigger.
+ * - The editor's seek (`Player.seek`): `step` advances without drawing, `ghost` carries the runner over
+ *   holes and through crates while it fast-forwards, `handOver` gives the run to the player.
  */
+/** v1.2 step 4: a rule card's speed change, and a boss crate's size. */
+export const CARD_FASTER = 1.25;
+export const CARD_SLOWER = 0.8;
+export const BOSS_W = 64;
+export const BOSS_H = 60;
 const RUNNER_X = 0.22;
 /** After a continue, the runner passes through crates this long (it blinks meanwhile). */
 export const SHIELD_SECONDS = 1.5;
@@ -92,6 +111,8 @@ interface Obstacle {
   /** v1.2 step 3: a hanging bar (its lower edge at `base - BAR_GAP`, solid up to the sky), or a tower (`stack` crates high). */
   bar?: boolean;
   stack?: number;
+  /** v1.2 step 4: a rule card's boss crate. */
+  boss?: boolean;
 }
 /** v1.2 step 3: a power-up on the track. */
 interface PowerUp {
@@ -145,9 +166,13 @@ export const runner: Template = {
   rewards: ['continue'],
   create(ctx: TemplateContext): TemplateInstance {
     const speedParam = clamp(ctx.num('speed') || 6, 1, 20);
+    // v1.2 step 4: a speed card moves the run within the speed param's own range.
+    const speedSpec = ctx.manifest.params.find((q) => q.id === 'speed');
+    const speedRange = speedSpec?.type === 'number' ? { min: speedSpec.min / speedParam, max: speedSpec.max / speedParam } : { min: 0.5, max: 2 };
     const gravity = clamp(ctx.num('gravity') || 1, 0.3, 3) * 1500;
     const coinsOn = ctx.bool('coins');
-    const theme = THEMES[ctx.choice('theme')] ?? DAY;
+    const firstTheme = THEMES[ctx.choice('theme')] ?? DAY;
+    let theme = firstTheme;
     // v1.2 step 3: the variants (an unknown value plays as the default).
     const move = ctx.choice('move');
     const ducks = move === 'duck';
@@ -155,6 +180,15 @@ export const runner: Template = {
     const obstacleStyle = ctx.choice('obstacles');
     const powerChoice = ctx.choice('powerup');
     const powerKind: PowerKind | null = (POWER_KINDS as readonly string[]).includes(powerChoice) ? (powerChoice as PowerKind) : null;
+    // v1.2 step 4: the painted levels (null: built from the pattern) and the rule cards.
+    const painted = ctx.game.levels.map((_, i) => playablePieces(ctx.manifest, ctx.game, i));
+    const anyPainted = painted.some((pieces) => pieces !== null);
+    const rules = ctx.game.rules ?? [];
+    const cards = createRuleRunner(rules);
+    const hasCards = rules.length > 0;
+    const isPower = (kind: string): kind is PowerKind => (POWER_KINDS as readonly string[]).includes(kind);
+    /** Power-ups can be on the track or granted: the variant's, a painted one or a card's. */
+    const powersOn = powerKind !== null || painted.some((pieces) => pieces?.some((piece) => isPower(piece.kind))) || rules.some((card) => card.effect === 'power');
     /** Seconds a tap jump stays in the air; holes and the demo player's timing scale with it. */
     const jumpAir = 2 * Math.sqrt((2 * JUMP_HEIGHT) / gravity);
     const images = loadSlots(ctx, ['runner', 'obstacle', 'coin', 'ground']);
@@ -205,11 +239,27 @@ export const runner: Template = {
     let slow = 0;
     let powerToast = 0;
     let powerText = '';
+    /** v1.2 step 4: where each level starts on the track (painted games), the painted pieces in track order, the next one to build. */
+    let levelXs: number[] = [];
+    let paintQueue: Array<PaintPiece & { x: number; level: number }> = [];
+    let paintCursor = 0;
+    let speedMul = 1;
+    let coinsTaken = 0;
+    let bossPending = 0;
+    let bossesBuilt = 0;
+    let cardToast = 0;
+    let cardText = '';
+    let ghosting = false;
 
     const size = () => ctx.size();
     const baseY = () => size().h * GROUND_Y;
     const progress = () => (level.seconds > 0 ? clamp((t - levelStart) / level.seconds, 0, 1) : 0);
-    const speed = () => speedParam * 62 * level.speed * (1 + 0.25 * progress());
+    const speed = () => {
+      const v = speedParam * 62 * level.speed * (1 + 0.25 * progress());
+      return speedMul === 1 ? v : v * speedMul;
+    };
+    /** v1.2 step 4: how far the runner goes in the first `a` seconds of a level at its own pace (the integral of `speed`). */
+    const reach = (info: LevelInfo, a: number) => speedParam * 62 * info.speed * (a + (0.125 * a * a) / Math.max(1e-6, info.seconds));
     /** v1.2 step 3: the speed the runner moves at (slow-mo slows it; the track is still built at `speed()`). */
     const runSpeed = () => (slow > 0 ? speed() * SLOW_FACTOR : speed());
     const ducking = () => ducks && (duckLeft > 0 || duckHeld);
@@ -277,8 +327,95 @@ export const runner: Template = {
       }
     };
 
+    /** v1.2 step 4: a boss crate (a rule card), on the ground of the stretch being built. */
+    const addBoss = () => {
+      bossPending -= 1;
+      bossesBuilt += 1;
+      const ground = segments[segments.length - 1]?.h ?? 0;
+      addSegment(40, ground);
+      const x0 = genX;
+      const base = baseY() - ground;
+      obstacles.push({ x: x0, w: BOSS_W, h: BOSS_H, base, boss: true });
+      hazards.push({ x: x0 - BOSS_W / 2, hold: true, lead: jumpAir * 0.5, skip: false, width: BOSS_W, height: BOSS_H });
+      addSegment(BOSS_W + 60, ground);
+    };
+    /** v1.2 step 4: the painted level whose stretch of track holds `x` (-1: none), and the next painted level's start after `x`. */
+    const paintedSpanAt = (x: number) => painted.findIndex((pieces, i) => pieces !== null && x >= (levelXs[i] ?? Infinity) && x < (levelXs[i + 1] ?? -Infinity));
+    const nextPaintedStart = (x: number): number | null => {
+      for (let i = 0; i < painted.length; i += 1) if (painted[i] !== null && (levelXs[i] ?? -Infinity) > x) return levelXs[i] ?? null;
+      return null;
+    };
+    /** One painted piece at `genX` (where the runner reaches it), at the pace of its level there. */
+    const addPainted = (piece: PaintPiece & { level: number }) => {
+      const info = levelInfo(ctx, piece.level);
+      const v = speedParam * 62 * info.speed * (1 + (0.25 * piece.at) / Math.max(1e-6, info.seconds));
+      const base = baseY();
+      const x0 = genX;
+      const crates = (count: number, h: number, stack: number) => {
+        const w = 30;
+        for (let i = 0; i < count; i += 1) obstacles.push(stack === 2 ? { x: x0 + i * (w + 2), w, h, base, stack } : { x: x0 + i * (w + 2), w, h, base });
+        hazards.push({ x: x0 - w / 2, hold: count > 1 || stack > 1, lead: jumpAir * 0.45, skip: false, width: count * (w + 2) - 2, height: h });
+        addSegment(count * (w + 2) + 40, 0);
+      };
+      if (piece.kind === 'crate') crates(1, 34, 1);
+      else if (piece.kind === 'row') crates(4, 34, 1);
+      else if (piece.kind === 'tower') crates(1, 64, 2);
+      else if (piece.kind === 'bar') {
+        obstacles.push({ x: x0, w: 34, h: BAR_GAP, base, bar: true });
+        hazards.push({ x: x0 - 17, hold: false, lead: 0.32, skip: false, duck: true });
+        addSegment(34 + 40, 0);
+      } else if (piece.kind === 'gap' || piece.kind === 'wide-gap') {
+        const wide = piece.kind === 'wide-gap';
+        const hole = v * jumpAir * (wide ? 1.15 : 0.42);
+        holes.push({ x0, x1: x0 + hole });
+        hazards.push(wide ? { x: x0, hold: false, lead: jumpAir * 0.12, skip: false, double: true } : { x: x0, hold: false, lead: jumpAir * 0.32, skip: false });
+        genX += hole;
+        addSegment(v * 0.4, 0);
+      } else if (piece.kind === 'coins') {
+        for (let i = 0; i < 4; i += 1) coins.push({ x: x0 + i * 36, y: base - 30 - Math.sin((i / 3) * Math.PI) * 24, taken: false });
+        addSegment(24, 0);
+      } else if (isPower(piece.kind)) {
+        powerUps.push({ x: x0, kind: piece.kind, taken: false });
+        addSegment(24, 0);
+      } else addSegment(24, 0);
+    };
+    /** The next stretch of a painted level: ground up to its next piece, the piece, or ground to the level's end. */
+    const addPaintedStretch = (span: number) => {
+      const end = levelXs[span + 1] ?? genX + 100;
+      const next = paintQueue[paintCursor];
+      // Open ground in stretches of a second or so, so a boss a card asks for comes soon.
+      const most = Math.max(40, speed());
+      if (!next || next.level !== span) {
+        addSegment(Math.max(1, Math.min(most, end - genX)), 0);
+        return;
+      }
+      if (next.x > genX + 1) {
+        addSegment(Math.min(most, next.x - genX), 0);
+        return;
+      }
+      paintCursor += 1;
+      addPainted(next);
+    };
+
     const addPiece = () => {
       const v = speed();
+      // v1.2 step 4: a boss a card asked for, and the painted levels' stretches (neither in a game without them).
+      if (bossPending > 0) {
+        addBoss();
+        return;
+      }
+      if (anyPainted) {
+        const span = paintedSpanAt(genX);
+        if (span >= 0) {
+          addPaintedStretch(span);
+          return;
+        }
+        const next = nextPaintedStart(genX);
+        if (next !== null && next - genX < v * 2.6) {
+          addSegment(next - genX, 0);
+          return;
+        }
+      }
       addPower(v);
       const run = v * (0.85 + random() * 0.75);
       // v1.2 step 3, `move: duck`: a third of the pieces on flat ground or hills are a bar to duck under.
@@ -339,7 +476,7 @@ export const runner: Template = {
       holes = holes.filter((g) => g.x1 > cut);
       coins = coins.filter((c) => c.x > cut && !c.taken);
       hazards = hazards.filter((z) => z.x > cut);
-      if (powerKind) powerUps = powerUps.filter((p) => p.x > cut && !p.taken);
+      if (powersOn) powerUps = powerUps.filter((p) => p.x > cut && !p.taken);
     };
 
     const enterLevel = (index: number) => {
@@ -376,6 +513,30 @@ export const runner: Template = {
       if (!grounded && vy < 300) vy = 300;
     };
 
+    /** v1.2 step 4: what a card does when it fires. */
+    const applyCard = (card: RuleCard) => {
+      if (card.effect === 'speed') {
+        speedMul = clamp(speedMul * (card.to === 'slower' ? CARD_SLOWER : CARD_FASTER), speedRange.min, speedRange.max);
+        cardText = card.to === 'slower' ? 'Slower' : 'Faster!';
+      } else if (card.effect === 'sky') {
+        theme = THEMES[card.to ?? ''] ?? theme;
+        cardText = card.to === 'night' ? 'Night falls' : card.to === 'dusk' ? 'Dusk' : 'Morning';
+      } else if (card.effect === 'sounds') {
+        ctx.sound?.style?.(card.to ?? '');
+        return;
+      } else if (card.effect === 'boss') {
+        bossPending += 1;
+        cardText = 'Boss ahead!';
+      } else if (card.effect === 'power' && isPower(card.to ?? '')) {
+        if (card.to === 'shield') bubble = SHIELD_BUBBLE_SECONDS;
+        else if (card.to === 'magnet') magnet = MAGNET_SECONDS;
+        else slow = SLOW_SECONDS;
+        cardText = card.to === 'shield' ? 'Shield' : card.to === 'magnet' ? 'Magnet' : 'Slow-mo';
+        ctx.sound?.play('pickup');
+      } else return;
+      cardToast = 1.1;
+    };
+
     const start = (mode: 'play' | 'preview') => {
       preview = mode === 'preview';
       t = 0;
@@ -410,6 +571,28 @@ export const runner: Template = {
       magnet = 0;
       slow = 0;
       powerToast = 0;
+      // v1.2 step 4: the cards, the theme and the pace start over; a painted game lays out where its levels start.
+      if (hasCards) {
+        cards.reset();
+        speedMul = 1;
+        theme = firstTheme;
+        bossPending = 0;
+        bossesBuilt = 0;
+        cardToast = 0;
+      }
+      coinsTaken = 0;
+      if (anyPainted) {
+        levelXs = [];
+        let x = size().w * RUNNER_X;
+        for (let i = 0; i < ctx.game.levels.length; i += 1) {
+          levelXs.push(x);
+          const info = levelInfo(ctx, i);
+          x += reach(info, info.seconds);
+        }
+        levelXs.push(x);
+        paintQueue = painted.flatMap((pieces, i) => (pieces ?? []).map((piece) => ({ ...piece, level: i, x: (levelXs[i] ?? 0) + reach(levelInfo(ctx, i), piece.at) })));
+        paintCursor = 0;
+      }
       enterLevel(0);
       genX = 0;
       // A clear start: the runner is on screen and the first hazard is nearly two seconds away.
@@ -448,7 +631,8 @@ export const runner: Template = {
       dist += v * dt;
       legPhase += (v * dt) / 18;
       const wx = runnerX();
-      const gy = groundY(wx);
+      // v1.2 step 4: while a seek fast-forwards (`ghost`), the runner runs over holes as if on the ground.
+      const gy = groundY(wx) ?? (ghosting ? baseY() : null);
       if (preview) {
         botHold = decay(botHold, dt);
         holding = botHold > 0;
@@ -485,7 +669,7 @@ export const runner: Template = {
       const right = wx + RUNNER_W / 2 - 4;
       const top = ducks && ducking() ? py - DUCK_H + 6 : py - RUNNER_H + 6;
       // Step 34: just after a continue the runner passes through crates (it blinks).
-      if (shield <= 0) for (const o of obstacles) {
+      if (shield <= 0 && !ghosting) for (const o of obstacles) {
         if (o.x + o.w < left || o.x > right) continue;
         // v1.2 step 3: a bar is solid from its lower edge up to the sky.
         if (o.bar ? top < o.base - o.h : py > o.base - o.h + 4 && top < o.base) {
@@ -503,7 +687,7 @@ export const runner: Template = {
           return;
         }
       }
-      if (powerKind) {
+      if (powersOn) {
         for (const p of powerUps) {
           if (p.taken || Math.abs(p.x - wx) > 26 || Math.abs(powerY(p.x) - (py - RUNNER_H / 2)) > 46) continue;
           p.taken = true;
@@ -533,6 +717,7 @@ export const runner: Template = {
           c.taken = true;
           coinPoints += 5;
           coinTaken = true;
+          coinsTaken += 1;
         }
       }
       if (coinTaken) ctx.sound?.play('pickup');
@@ -656,6 +841,17 @@ export const runner: Template = {
           });
           continue;
         }
+        if (o.boss) {
+          // v1.2 step 4: a rule card's boss: the obstacle's picture, big, under a pink ring.
+          ring(ctx, cx, o.base - o.h / 2, o.h * 0.62, '#ff4fa3', 4);
+          sprite(ctx, images.obstacle, cx, o.base - o.h / 2, o.w, o.h, () => {
+            rect(ctx, sx, o.base - o.h, o.w, o.h, '#ff4fa3', 6);
+            rect(ctx, sx + 6, o.base - o.h + 6, o.w - 12, o.h - 12, shade('#ff4fa3', -0.35), 3);
+            disc(ctx, cx - 12, o.base - o.h + 22, 5, NIGHT);
+            disc(ctx, cx + 12, o.base - o.h + 22, 5, NIGHT);
+          });
+          continue;
+        }
         if (o.stack === 2) {
           // v1.2 step 3: a tower, two crates high.
           for (const top of [o.base - o.h, o.base - o.h / 2]) {
@@ -730,7 +926,8 @@ export const runner: Template = {
       hud(ctx, { score, note: level.index > 0 ? `level ${level.index + 1}` : '', accent: '#f7c873' });
       if (levelToast > 0) toast(ctx, `Level ${level.index + 1}`, h * 0.3, 28 * u, INK, levelToast);
       if (reviveToast > 0 && ending === 'none') toast(ctx, 'Extra life', h * 0.38, 30 * u, '#b6f542', reviveToast);
-      if (powerKind) {
+      if (hasCards && cardToast > 0 && ending === 'none') toast(ctx, cardText, h * 0.24, 26 * u, '#b6f542', cardToast);
+      if (powersOn) {
         if (powerToast > 0 && ending === 'none') toast(ctx, powerText, h * 0.3, 26 * u, '#b6f542', powerToast);
         // v1.2 step 3: the power-up running now, a small icon at the top right.
         const running = magnet > 0 ? 'magnet' : slow > 0 ? 'slow' : bubble > 0 ? 'shield' : null;
@@ -740,30 +937,64 @@ export const runner: Template = {
       rect(ctx, 0, h - 4 * u, w * progress(), 4 * u, '#f7c873');
     };
 
+    const advance = (dt: number, elapsed: number) => {
+      t = elapsed;
+      levelToast = decay(levelToast, dt);
+      shield = decay(shield, dt);
+      reviveToast = decay(reviveToast, dt);
+      if (ducks) duckLeft = decay(duckLeft, dt);
+      if (powersOn) {
+        bubble = decay(bubble, dt);
+        magnet = decay(magnet, dt);
+        slow = decay(slow, dt);
+        powerToast = decay(powerToast, dt);
+      }
+      if (hasCards) cardToast = decay(cardToast, dt);
+      if (ending === 'none') {
+        buildAhead();
+        physics(dt);
+        if (ending === 'none' && t >= levelEnd) {
+          if (level.index + 1 >= ctx.game.levels.length) ending = 'won';
+          else enterLevel(level.index + 1);
+        }
+        // v1.2 step 4: the rule cards, after the frame's physics.
+        if (hasCards && ending === 'none') for (const card of cards.check({ time: t, score, coins: coinsTaken, level: level.index + 1 })) applyCard(card);
+      }
+    };
+
     return {
       start,
       tick(dt, elapsed) {
-        t = elapsed;
-        levelToast = decay(levelToast, dt);
-        shield = decay(shield, dt);
-        reviveToast = decay(reviveToast, dt);
-        if (ducks) duckLeft = decay(duckLeft, dt);
-        if (powerKind) {
-          bubble = decay(bubble, dt);
-          magnet = decay(magnet, dt);
-          slow = decay(slow, dt);
-          powerToast = decay(powerToast, dt);
-        }
-        if (ending === 'none') {
-          buildAhead();
-          physics(dt);
-          if (ending === 'none' && t >= levelEnd) {
-            if (level.index + 1 >= ctx.game.levels.length) ending = 'won';
-            else enterLevel(level.index + 1);
-          }
-        }
+        advance(dt, elapsed);
         draw();
         if (ending !== 'none') ctx.emit.over(score);
+      },
+      // v1.2 step 4: the editor's seek (see the module comment).
+      step(dt, elapsed) {
+        advance(dt, elapsed);
+        if (ending !== 'none') ctx.emit.over(score);
+      },
+      ghost(on) {
+        ghosting = on;
+        if (on) return;
+        // Back on the track: out of a hole the ghost crossed, and a blink through what it stands in.
+        const wx = runnerX();
+        const hole = holes.find((g) => wx >= g.x0 - RUNNER_W && wx < g.x1 + RUNNER_W);
+        if (hole) dist += Math.max(0, hole.x1 + RUNNER_W - wx);
+        if (groundY(runnerX()) !== null && py >= (groundY(runnerX()) ?? 0) - 1) {
+          py = groundY(runnerX()) ?? baseY();
+          vy = 0;
+          grounded = true;
+        }
+        shield = Math.max(shield, SHIELD_SECONDS * 0.6);
+      },
+      handOver() {
+        preview = false;
+        botHold = 0;
+        holding = false;
+        botDuck = 0;
+        duckHeld = false;
+        botDouble = false;
       },
       input(event: GameInput) {
         // v1.2 step 3, `move: duck`: the lower half of the screen ducks (a tap: for a moment; a hold: until it lifts).
@@ -811,6 +1042,15 @@ export const runner: Template = {
           magnet,
           slow,
           duckZoneY: size().h * DUCK_ZONE,
+          // v1.2 step 4: the painter's and the cards' state.
+          time: t,
+          painted: paintQueue.length,
+          paintedBuilt: paintCursor,
+          cardsFired: cards.fired,
+          sky: theme === firstTheme ? ctx.choice('theme') || 'day' : (Object.keys(THEMES).find((k) => THEMES[k] === theme) ?? ''),
+          speedMul,
+          coinsTaken,
+          bosses: bossesBuilt,
         };
       },
       // Step 34: a crash or a fall can take an extra life; a finish cannot.

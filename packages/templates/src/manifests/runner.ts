@@ -81,4 +81,25 @@ export const runner: TemplateManifest = {
   ],
   levels: { min: 1, max: 8 },
   variants: ['move', 'obstacles', 'powerup'],
+  // v1.2 step 4 (crlevel): the level painter (a spot every half second, from 2 s in) and the rule cards.
+  paint: {
+    kinds: [
+      { id: 'crate' },
+      { id: 'row' },
+      { id: 'tower' },
+      { id: 'bar', needs: { param: 'move', value: 'duck' } },
+      { id: 'gap' },
+      { id: 'wide-gap', needs: { param: 'move', value: 'double-jump' } },
+      { id: 'coins' },
+      { id: 'shield' },
+      { id: 'magnet' },
+      { id: 'slow' },
+    ],
+    step: 0.5,
+    lead: 2,
+    tail: 0.5,
+    perLevel: 40,
+    max: 160,
+  },
+  rules: { triggers: ['time', 'score', 'coins', 'level'], effects: ['speed', 'sky', 'sounds', 'boss', 'power'], max: 8 },
 };

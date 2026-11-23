@@ -50,4 +50,6 @@ export const flick: TemplateManifest = {
   ],
   levels: { min: 1, max: 10 },
   variants: ['moving', 'wind'],
+  // v1.2 step 4 (crlevel): rule cards only (a flick level is a table laid out at once, not a timeline to paint).
+  rules: { triggers: ['time', 'score', 'level'], effects: ['sky', 'sounds', 'boss', 'wind'], max: 8 },
 };

@@ -795,6 +795,42 @@
       }
     },
     {
+      "id": "midnight-boardwalk",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/midnight-boardwalk/preview.mp4",
+          "bytes": 103498,
+          "sha256": "d4b2b8b250c38374714f7f0cb482cb01b96fb2fbf4a1ee103c26dcdf9a4bd261"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/midnight-boardwalk/preview.webm",
+          "bytes": 92255,
+          "sha256": "96560f6783bad27262c2100e978c3490e471502e057fdc24810749c4c4ecc1bf"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/midnight-boardwalk/preview.webp",
+        "bytes": 4900,
+        "sha256": "f1bdc4a90aeacfc6b2ea540048f098e74b3a596acd85a5b3f45dc73ed5b78b04"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 8.64,
+        "to": 15.64
+      },
+      "liveliness": 0.498,
+      "recordedAt": "2026-11-23T17:03:22.780Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "pop-parade",
       "files": [
         {

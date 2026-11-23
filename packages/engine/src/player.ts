@@ -44,6 +44,11 @@ export const OVER_STING_DELAY = 0.25;
 export const OVER_SOUND_SLOT = 'over';
 
 const MAX_DT = 0.05;
+/** v1.2 step 4: a seek fast-forwards the run in steps of this many seconds (no frame drawn), up to `SEEK_MAX_SECONDS`. */
+export const SEEK_DT = 1 / 30;
+export const SEEK_MAX_SECONDS = 600;
+/** v1.2 step 4: how a sound slot's other look is keyed (`loader.ts` `RULE_SOUND_JOIN`). */
+const LOOK_JOIN = '@';
 const FALLBACK_SIZE = { w: 360, h: 640 };
 
 function defaultLoadImage(url: string): Promise<HTMLImageElement | null> {
@@ -86,6 +91,8 @@ export class Player {
   private readonly listeners = new Set<(state: PlayerState, player: Player) => void>();
   private readonly images = new Map<string, Promise<HTMLImageElement | null>>();
   private readonly sounds: SoundBank;
+  /** v1.2 step 4: the bank key a slot plays under now (its sound style's look when a card chose one). */
+  private readonly soundKey: (slot: string) => string;
   private readonly resizeObserver: ResizeObserver | null = null;
   private frame: number | null = null;
   private lastFrameAt: number | null = null;
@@ -99,6 +106,10 @@ export class Player {
   private introOn = true;
   /** What the template can grant for a rewarded ad (step 34), declared in `sap:ready`. */
   private readonly declaredRewards: RewardKind[];
+  /** v1.2 step 4: a seek is fast-forwarding (nothing is sent or heard), where a preview loops back to, the sound look a card chose. */
+  private seeking = false;
+  private loopFrom = 0;
+  private soundLook = '';
 
   constructor(options: PlayerOptions) {
     this.canvas = options.canvas;
@@ -127,6 +138,12 @@ export class Player {
       const url = game.assets[slot.id];
       if (slot.kind === 'sound' && url) soundUrls[slot.id] = url;
     }
+    // v1.2 step 4: a sound style card's other looks (`<slot>@<look>`, added by the loader).
+    for (const [key, url] of Object.entries(game.assets)) {
+      const [slot] = key.split(LOOK_JOIN);
+      if (key.includes(LOOK_JOIN) && url && slot && soundUrls[slot] !== undefined) soundUrls[key] = url;
+    }
+    this.soundKey = (slot: string) => (this.soundLook && soundUrls[`${slot}${LOOK_JOIN}${this.soundLook}`] !== undefined ? `${slot}${LOOK_JOIN}${this.soundLook}` : slot);
     this.sounds = new SoundBank({ urls: soundUrls, muted: options.muted, ...options.audio });
     const ctx: TemplateContext = {
       canvas: this.canvas,
@@ -147,7 +164,9 @@ export class Player {
       emit: {
         score: (score) => this.onScore(score),
         over: (score) => this.onOver(score),
-        event: (name, data) => this.send({ type: 'sap:event', name, data }),
+        event: (name, data) => {
+          if (!this.seeking) this.send({ type: 'sap:event', name, data });
+        },
       },
       assets: {
         image: (slot) => {
@@ -161,7 +180,12 @@ export class Player {
           return pending;
         },
       },
-      sound: { play: (slot, opts) => this.playSound(slot, opts?.delay ?? 0) },
+      sound: {
+        play: (slot, opts) => this.playSound(slot, opts?.delay ?? 0),
+        style: (look) => {
+          this.soundLook = look;
+        },
+      },
       intro: () => this.introOn,
     };
     this.instance = options.template.create(ctx);
@@ -209,9 +233,53 @@ export class Player {
     this.elapsed = 0;
     this.firstFramePending = true;
     this.introOn = true;
+    this.loopFrom = 0;
+    this.soundLook = '';
     this.instance.start(mode);
     this.setState('playing');
     this.runLoop();
+  }
+
+  /**
+   * v1.2 step 4, the editor's scrubbing preview and "play from here" (`sap:seek`): the run from its start to
+   * `seconds`, fast-forwarded in fixed steps of `SEEK_DT` with the demo player at the controls and nothing
+   * ending it (`TemplateInstance.ghost`), no frame drawn, nothing sent or heard; then it goes on from there in
+   * `mode`: a preview keeps playing itself (and loops back to `seconds`, not to the start), a play run is the
+   * player's from that point (`handOver`). Deterministic: the same game and seconds reach the same state.
+   */
+  seek(seconds: number, mode: Mode): void {
+    const target = Math.min(SEEK_MAX_SECONDS, Math.max(0, Number.isFinite(seconds) ? seconds : 0));
+    this.stopLoop();
+    if (mode === 'play') this.sounds.unlock();
+    else this.sounds.suspend();
+    this._mode = mode;
+    this.loopFrom = mode === 'preview' ? target : 0;
+    this.fastForward(target, mode);
+    this.setState('playing');
+    this.runLoop();
+  }
+
+  private fastForward(target: number, mode: Mode): void {
+    this._score = 0;
+    this.elapsed = 0;
+    this.soundLook = '';
+    this.firstFramePending = true;
+    // Past the start there is no title card (it belongs to a run's first seconds).
+    this.introOn = target <= 0;
+    this.instance.start(target > 0 ? 'preview' : mode);
+    if (target <= 0) return;
+    this.seeking = true;
+    const instance = this.instance;
+    instance.ghost?.(true);
+    while (this.elapsed < target - 1e-9) {
+      const dt = Math.min(SEEK_DT, target - this.elapsed);
+      this.elapsed += dt;
+      if (instance.step) instance.step(dt, this.elapsed);
+      else instance.tick(dt, this.elapsed);
+    }
+    instance.ghost?.(false);
+    this.seeking = false;
+    if (mode === 'play') instance.handOver?.();
   }
 
   pause(): void {
@@ -296,29 +364,39 @@ export class Player {
 
   /** A template's sound request: heard only while a play-mode run is going. */
   private playSound(slot: string, delay: number): void {
-    if (this._state !== 'playing' || this._mode !== 'play') return;
-    this.sounds.play(slot, delay);
+    if (this.seeking || this._state !== 'playing' || this._mode !== 'play') return;
+    this.sounds.play(this.soundKey(slot), delay);
   }
 
   private onScore(score: number): void {
+    if (this.seeking) {
+      this._score = score;
+      return;
+    }
     if (this._state !== 'playing') return;
     this._score = score;
     if (this._mode === 'play') this.send({ type: 'sap:score', score });
   }
 
   private onOver(score: number): void {
-    if (this._state !== 'playing') return;
+    if (this.seeking || this._state !== 'playing') return;
     this._score = score;
     if (this._mode === 'preview') {
       // A preview loops: start again without telling the host, and without the title card (step 22:
       // it showed when the preview started; on every loop it would cover the game every few seconds).
       this.introOn = false;
+      // v1.2 step 4: a preview the editor scrubbed to a point loops back to that point.
+      if (this.loopFrom > 0) {
+        this.fastForward(this.loopFrom, 'preview');
+        this.firstFramePending = false;
+        return;
+      }
       this.instance.start('preview');
       this.elapsed = 0;
       return;
     }
     this.stopLoop();
-    this.sounds.play(OVER_SOUND_SLOT, OVER_STING_DELAY);
+    this.sounds.play(this.soundKey(OVER_SOUND_SLOT), OVER_STING_DELAY);
     this.setState('over');
     // Step 34: a template with rewards says which this game over can still take (none after a finish).
     const rewards = this.declaredRewards.length ? { rewards: (this.instance.rewards?.() ?? this.declaredRewards).filter((kind) => this.declaredRewards.includes(kind)) } : {};

@@ -40,6 +40,12 @@ export interface TemplateContext {
    */
   sound?: {
     play(slot: string, options?: { delay?: number }): void;
+    /**
+     * v1.2 step 4: a rule card's sound style (`sounds`: one of the library's sound looks): the game's sounds
+     * play in that look from now on, where the library has it (the loader adds those files); '' goes back to
+     * the game's own. Optional like `play`.
+     */
+    style?(look: string): void;
   };
   /**
    * Whether this run opens on the title card (step 22): true for a run the host started, false for a
@@ -71,6 +77,18 @@ export interface TemplateInstance {
    * stays over). Called by the Player only.
    */
   reward?(kind: RewardKind): boolean;
+  /**
+   * v1.2 step 4, the editor's scrubbing preview (`Player.seek`): advance by `dt` WITHOUT drawing (`tick` is
+   * this plus the frame). The Player fast-forwards a run with it; absent, it ticks (and draws) instead.
+   */
+  step?(dt: number, t: number): void;
+  /**
+   * v1.2 step 4: while a seek fast-forwards, nothing ends the run (no crash, fall or lost life), so the run
+   * reaches the point the creator asked for even where the demo player would stumble; false again after.
+   */
+  ghost?(on: boolean): void;
+  /** v1.2 step 4, "play from here": the demo player stops and the player's own inputs drive the run from now on. */
+  handOver?(): void;
 }
 
 /** A template implementation: the code behind one manifest id. Added by the team, never by creators. */

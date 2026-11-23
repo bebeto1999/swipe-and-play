@@ -219,6 +219,10 @@ bridge.on((message) => {
     case 'sap:restart':
       current.restart();
       break;
+    case 'sap:seek':
+      // v1.2 step 4: the editor's scrubbing preview and "play from here".
+      current.seek(message.seconds, message.mode);
+      break;
     case 'sap:sound':
       current.setMuted(!message.on);
       break;

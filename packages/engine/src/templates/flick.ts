@@ -1,3 +1,4 @@
+import { createRuleRunner, type RuleCard } from '@sap/templates';
 import type { GameInput, Template, TemplateContext, TemplateInstance } from '../template';
 import {
   INK,
@@ -38,7 +39,14 @@ import {
  *   only ever horizontal, so it never asks for a vertical drag: the player answers it with the same
  *   sideways aim and the power meter.
  * The preview's demo player leads a moving goal and aims against the wind.
+ *
+ * Rule cards (v1.2 step 4, `crlevel`; nothing of this runs for a game without them): `sky` (a dusk or night
+ * tint over the table), `sounds` (the sound style), `boss` (a big wall rises beside the next goal for the rest
+ * of the level), `wind` (from now on calm, or blowing left or right at `CARD_WIND`; the demo player aims with
+ * it). No painted levels: a flick level is a table laid out at once, not a timeline.
  */
+/** v1.2 step 4: a wind card's push (px/s²), between the variant's `WIND_MIN` and `WIND_MAX`. */
+export const CARD_WIND = 175;
 /** v1.2 step 3, `wind`: the push's strength, in px/s² sideways. */
 export const WIND_MIN = 110;
 export const WIND_MAX = 240;
@@ -143,6 +151,16 @@ export const flick: Template = {
     // v1.2 step 3: the variants.
     const moving = ctx.bool('moving');
     const windOn = ctx.bool('wind');
+    // v1.2 step 4: the rule cards; a wind card takes over the wind (`windActive`, `cardWind`).
+    const rules = ctx.game.rules ?? [];
+    const cards = createRuleRunner(rules);
+    const hasCards = rules.length > 0;
+    let windActive = windOn;
+    let cardWind: number | null = null;
+    let sky = '';
+    let bosses = 0;
+    let cardToast = 0;
+    let cardText = '';
     const images = loadSlots(ctx, ['puck', 'goal', 'wall']);
     const title = ctx.text('title');
     const winText = ctx.text('win');
@@ -178,7 +196,7 @@ export const flick: Template = {
     let windBase = 0;
     let gust = 0;
     /** The push right now: the level's wind, gusting between 75% and 100% of it. */
-    const windNow = () => (windOn ? windBase * (0.875 + 0.125 * Math.sin(t * 0.9 + gust)) : 0);
+    const windNow = () => (windActive ? (cardWind ?? windBase) * (0.875 + 0.125 * Math.sin(t * 0.9 + gust)) : 0);
     /** Where a goal is at time `at`: its home, slid by its swing (a hit goal or a still one: where it is). */
     const goalX = (goal: Goal, at: number) => (goal.home === undefined || goal.hit ? goal.x : goal.home + (goal.reach ?? 0) * Math.sin((goal.pace ?? 0) * at + (goal.phase ?? 0)));
 
@@ -332,11 +350,11 @@ export const flick: Template = {
       const l = launch();
       const target = goals.find((g) => !g.hit) ?? goals[0];
       let meter = 0.65 + random() * 0.35;
-      let angle = target && !windOn && !moving ? solveAngle(launchSpeed(power, meter, h), l, { x: target.x, y: target.y + 6 }) : null;
+      let angle = target && !windActive && !moving ? solveAngle(launchSpeed(power, meter, h), l, { x: target.x, y: target.y + 6 }) : null;
       // v1.2 step 3: with wind or a moving goal the demo player flies the shot in its head (wind and drag
       // included), leads a moving goal to where it will be when the puck comes down, and presses harder
       // when its first power cannot get there.
-      if (target && (windOn || moving)) {
+      if (target && (windActive || moving)) {
         for (const power0 of [meter, 0.9, 1, 0.78]) {
           const speed = launchSpeed(power, power0, h);
           const release = (METER_PERIOD / 2) * power0;
@@ -420,7 +438,7 @@ export const flick: Template = {
       const drag = Math.exp(-friction * table.frictionMul * 1.5 * dt);
       puck.vy += GRAVITY * dt;
       if (tiltAssist) puck.vx += tilt * 350 * dt;
-      if (windOn) puck.vx += windNow() * dt;
+      if (windActive) puck.vx += windNow() * dt;
       puck.vx *= drag;
       puck.vy *= drag;
       puck.x += puck.vx * dt;
@@ -498,6 +516,32 @@ export const flick: Template = {
       enterLevel(0);
     };
 
+    /** v1.2 step 4: what a card does when it fires. */
+    const applyCard = (card: RuleCard) => {
+      if (card.effect === 'sky') {
+        sky = card.to ?? '';
+        cardText = sky === 'night' ? 'Night falls' : sky === 'dusk' ? 'Dusk' : 'Morning';
+      } else if (card.effect === 'sounds') {
+        ctx.sound?.style?.(card.to ?? '');
+        return;
+      } else if (card.effect === 'wind') {
+        windActive = card.to !== 'calm';
+        cardWind = card.to === 'left' ? -CARD_WIND : card.to === 'right' ? CARD_WIND : 0;
+        cardText = card.to === 'calm' ? 'The wind drops' : 'Wind!';
+      } else if (card.effect === 'boss') {
+        // A tall wall beside the next goal, on the side nearer the middle, for the rest of the level.
+        const { w, h } = size();
+        const goal = goals.find((g) => !g.hit) ?? goals[0];
+        if (!goal) return;
+        const side = goal.x < w / 2 ? 1 : -1;
+        const x = clamp(goal.x + side * 64 - 9, w * 0.04, w * 0.96 - 18);
+        walls.push({ x, y: clamp(goal.y - 40, h * 0.12, h * 0.6), w: 18, h: h * 0.22 });
+        bosses += 1;
+        cardText = 'Boss wall!';
+      } else return;
+      cardToast = 1.1;
+    };
+
     const draw = () => {
       const { w, h } = size();
       const u = scale(ctx);
@@ -509,7 +553,9 @@ export const flick: Template = {
       // Launch pad and the shot clock.
       rect(ctx, l.x - 30 * u, floor - 6, 60 * u, 6, shade(table.floor, 0.3), 3);
       rect(ctx, 0, h - 4 * u, w * (1 - progress()), 4 * u, INK);
-      if (windOn) {
+      // v1.2 step 4: a sky card's tint over the table.
+      if (hasCards && (sky === 'dusk' || sky === 'night')) rect(ctx, 0, 0, w, h, sky === 'night' ? 'rgba(8,12,40,0.42)' : 'rgba(255,120,60,0.16)');
+      if (windActive) {
         // v1.2 step 3: wind streaks drift across the table and an arrow under the score says which way.
         const push = windNow();
         const dir = push < 0 ? -1 : 1;
@@ -600,6 +646,7 @@ export const flick: Template = {
       hud(ctx, { score, note: `${shots} shot${shots === 1 ? '' : 's'} · ${targetsLeft()} to go`, accent: '#b6f542' });
       if (cheer > 0) toast(ctx, cheerText, h * 0.6, 28 * u, '#b6f542', cheer * 1.5);
       if (levelToast > 0) toast(ctx, `Level ${level.index + 1}`, h * 0.3, 28 * u, INK, levelToast);
+      if (hasCards && cardToast > 0 && ending === 'none') toast(ctx, cardText, h * 0.22, 26 * u, '#b6f542', cardToast);
       titleCard(ctx, title, t, preview);
       if (ending === 'lost-shots') toast(ctx, 'Out of shots', h * 0.4, 30 * u, INK);
       if (ending === 'lost-time') toast(ctx, 'Time!', h * 0.4, 30 * u, INK);
@@ -612,11 +659,23 @@ export const flick: Template = {
     };
 
     return {
-      start,
+      start(mode) {
+        // v1.2 step 4: the cards and what they changed start over with the run.
+        if (hasCards) {
+          cards.reset();
+          windActive = windOn;
+          cardWind = null;
+          sky = '';
+          bosses = 0;
+          cardToast = 0;
+        }
+        start(mode);
+      },
       tick(dt, elapsed) {
         t = elapsed;
         cheer = decay(cheer, dt);
         levelToast = decay(levelToast, dt);
+        if (hasCards) cardToast = decay(cardToast, dt);
         // v1.2 step 3: moving goals slide on (a hit one stays put).
         if (moving) for (const goal of goals) goal.x = goalX(goal, t);
         if (ending === 'none') {
@@ -637,6 +696,8 @@ export const flick: Template = {
             else enterLevel(level.index + 1);
           }
           if (ending === 'none' && t >= levelEnd && targetsLeft() > 0) ending = 'lost-time';
+          // v1.2 step 4: the rule cards.
+          if (hasCards && ending === 'none') for (const card of cards.check({ time: t, score, coins: 0, level: level.index + 1 })) applyCard(card);
         }
         draw();
         if (ending !== 'none') ctx.emit.over(score);
@@ -667,6 +728,11 @@ export const flick: Template = {
           // v1.2 step 3: the variants' state.
           moving,
           wind: windNow(),
+          // v1.2 step 4: the cards' state.
+          time: t,
+          cardsFired: cards.fired,
+          sky,
+          bosses,
           puckX: puck.x,
           puckY: puck.y,
           puckVX: puck.vx,

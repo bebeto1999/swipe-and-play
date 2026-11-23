@@ -16,7 +16,7 @@ Board version "v1.2 Creator tools": a creator makes a game, not a skin, and it r
 ### M11 · v1.2 More kinds of game
 - [x] 2. `crtmpl2` Two text-driven templates: Quiz and Choice story. Tap only, library art, text through the same filter as comments, three visibly different catalog games each.
 - [x] 3. `crvarnt` Template variants as manifest knobs: runner jump, duck or double-jump, obstacle patterns, one power-up; tap-timing lanes and holds; flick moving targets and wind; the diversity rule counts template plus variant.
-- [ ] 4. `crlevel` Level painter and rule cards: place obstacles, coins and gaps on a timeline and watch the run; a fixed vocabulary of rules per template in the manifest; still data in the game JSON.
+- [x] 4. `crlevel` Level painter and rule cards: place obstacles, coins and gaps on a timeline and watch the run; a fixed vocabulary of rules per template in the manifest; still data in the game JSON.
 
 ### M12 · v1.2 Teen-facing polish
 - [ ] 5. `credit0` The preview is the editor: tap the character, sky or ground in the preview to change them, feel labels (Chill, Normal, Hectic) instead of numbers, drag level chips; the full form stays underneath.

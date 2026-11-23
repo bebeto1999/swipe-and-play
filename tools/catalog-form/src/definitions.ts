@@ -1,7 +1,8 @@
 import type { ImageLookId, SoundLookId } from '@sap/assets';
 import { HOUSE_HANDLE, HOUSE_NAME, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
-import type { GameContent } from '@sap/templates';
+import type { GameContent, PaintPiece, RuleCard } from '@sap/templates';
 import type { Palette } from './assets';
+import { LEVEL_DEFINITIONS } from './levelGames';
 import { TEXT_DEFINITIONS } from './textGames';
 import { VARIANT_DEFINITIONS } from './variantGames';
 
@@ -34,7 +35,8 @@ export interface GameDefinition {
   length: GameLength;
   params: Record<string, number | boolean | string>;
   texts: Record<string, string>;
-  levels: Array<{ pattern: string; seed?: number; speed?: number }>;
+  /** v1.2 step 4: a level may be painted (`pieces`, `@sap/templates` paint.ts) instead of built from its pattern. */
+  levels: Array<{ pattern: string; seed?: number; speed?: number; pieces?: PaintPiece[] }>;
   /** The poster's scene colours (sky, table) and the stand-ins of slots the game leaves empty. */
   palette: Palette;
   /** The library look of every picture (step 19): a themed set from `packages/assets` looks.ts. */
@@ -61,6 +63,8 @@ export interface GameDefinition {
   handleMode?: boolean;
   /** v1.2 step 2: a text template's questions or scenes (`@sap/templates` content.ts). */
   content?: GameContent;
+  /** v1.2 step 4: rule cards (`@sap/templates` cards.ts). */
+  rules?: RuleCard[];
 }
 
 /**
@@ -350,7 +354,7 @@ const ACTION_DEFINITIONS: ReadonlyArray<GameDefinition> = [
  * (`textGames.ts`), and `rope-drop`, the handle-mode stand-in, still last.
  */
 // v1.2 step 3: the variant games after the text games (`variantGames.ts`); `rope-drop` stays last.
-export const DEFINITIONS: ReadonlyArray<GameDefinition> = [...ACTION_DEFINITIONS.slice(0, -1), ...TEXT_DEFINITIONS, ...VARIANT_DEFINITIONS, ...ACTION_DEFINITIONS.slice(-1)];
+export const DEFINITIONS: ReadonlyArray<GameDefinition> = [...ACTION_DEFINITIONS.slice(0, -1), ...TEXT_DEFINITIONS, ...VARIANT_DEFINITIONS, ...LEVEL_DEFINITIONS, ...ACTION_DEFINITIONS.slice(-1)];
 
 /**
  * A third-party game (step 21): a submitted or licensed HTML5 build on the game origin, not a

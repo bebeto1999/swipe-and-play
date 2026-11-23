@@ -1,3 +1,4 @@
+import { LONG_NOTE_SECONDS, createRuleRunner, playablePieces, type RuleCard } from '@sap/templates';
 import type { GameInput, Template, TemplateContext, TemplateInstance } from '../template';
 import {
   INK,
@@ -40,7 +41,19 @@ import {
  *   letting go before its end. A hold that starts on no long note costs a life like a stray tap; without
  *   `holds` a hold is ignored, exactly as the tap-only game never heard one.
  * The preview's demo player taps in the notes' lanes and holds the long notes to their end.
+ *
+ * Painted levels and rule cards (v1.2 step 4, `crlevel`; nothing of this runs for a game without them):
+ * - A level with `pieces` has no beat of its own: its notes land `at` seconds after it starts, in their lanes
+ *   (`note`; `long`, with hold notes on, lasts `LONG_NOTE_SECONDS`); a built level before a painted one stops
+ *   its beat where the painted one starts. The demo player hits every painted note.
+ * - Rule cards: `speed` (the tempo x1.15 or x0.87, within the bpm param's range), `sky` (a dusk or night tint
+ *   over the backdrop), `sounds` (the sound style), `boss` (the next note is a big one worth `BOSS_POINTS` more).
+ * - The editor's seek: `step` advances without drawing, `ghost` costs no life while it fast-forwards.
  */
+/** v1.2 step 4: a speed card's tempo change, and what a boss note adds when hit. */
+export const CARD_FASTER = 1.15;
+export const CARD_SLOWER = 0.87;
+export const BOSS_POINTS = 40;
 /** v1.2 step 3: how long the input layer waits before a press becomes a hold (`attachInput`'s `holdMs`). */
 export const HOLD_LAG = 0.35;
 /** A long note lasts this many beats at least, and never less than `HOLD_MIN_SECONDS`. */
@@ -65,6 +78,8 @@ interface Note {
   /** v1.2 step 3, a long note: the second it ends and where its hold stands. */
   end?: number;
   held?: 'wait' | 'held' | 'done' | 'broken';
+  /** v1.2 step 4: a rule card's boss note (big, worth more). */
+  boss?: boolean;
 }
 
 interface StyleColors {
@@ -95,6 +110,25 @@ export const tapTiming: Template = {
     const laneCount = LANE_COUNT[ctx.choice('lanes')] ?? 1;
     const holdsOn = ctx.bool('holds');
     const laneYs = LANE_YS[laneCount] ?? [0.6];
+    // v1.2 step 4: the painted levels (null: built from the pattern), the rule cards and what they change.
+    const painted = ctx.game.levels.map((_, i) => playablePieces(ctx.manifest, ctx.game, i));
+    const anyPainted = painted.some((pieces) => pieces !== null);
+    const rules = ctx.game.rules ?? [];
+    const cards = createRuleRunner(rules);
+    const hasCards = rules.length > 0;
+    const bpmSpec = ctx.manifest.params.find((q) => q.id === 'bpm');
+    const tempoRange = bpmSpec?.type === 'number' ? { min: bpmSpec.min / bpm, max: bpmSpec.max / bpm } : { min: 0.5, max: 2 };
+    /** Where each level starts on the run's clock (painted games), the painted notes by landing time, the next to schedule. */
+    let levelStarts: number[] = [];
+    let paintNotes: Array<{ time: number; lane: number; long: boolean }> = [];
+    let paintCursor = 0;
+    let tempo = 1;
+    let sky = '';
+    let bossPending = 0;
+    let bosses = 0;
+    let cardToast = 0;
+    let cardText = '';
+    let ghosting = false;
 
     let preview = false;
     let t = 0;
@@ -126,7 +160,7 @@ export const tapTiming: Template = {
     const progress = () => (level.seconds > 0 ? clamp((t - levelStart) / level.seconds, 0, 1) : 0);
     /** Seconds per beat right now; the accelerating pattern tightens it over the level. */
     const period = () => {
-      const base = 60 / bpm / level.speed;
+      const base = 60 / (tempo === 1 ? bpm : bpm * tempo) / level.speed;
       return level.pattern === 'accelerating' ? base / (1 + 0.5 * progress()) : base;
     };
 
@@ -135,6 +169,8 @@ export const tapTiming: Template = {
       levelStart = t;
       levelEnd = t + level.seconds;
       random = levelRandom(level);
+      // v1.2 step 4: a built level after a painted one picks the beat up a moment in.
+      if (anyPainted && painted[index] === null && nextBeatAt < t) nextBeatAt = t + 1;
       // A syncopated bar: eight beats, at least five of them notes, never two rests in a row.
       rhythm = Array.from({ length: 8 }, () => true);
       if (level.pattern === 'syncopated') {
@@ -149,8 +185,37 @@ export const tapTiming: Template = {
       if (index > 0) levelToast = 1.2;
     };
 
+    /** v1.2 step 4: the painted notes due on screen by `horizon`. */
+    const schedulePainted = (horizon: number) => {
+      for (let next = paintNotes[paintCursor]; next && next.time < horizon; next = paintNotes[paintCursor]) {
+        paintCursor += 1;
+        const note: Note = { at: next.time, judged: false, hit: false, botAt: preview ? next.time : null };
+        if (laneCount > 1) note.lane = next.lane;
+        if (next.long) {
+          note.end = next.time + LONG_NOTE_SECONDS;
+          note.held = 'wait';
+        }
+        if (bossPending > 0) {
+          bossPending -= 1;
+          note.boss = true;
+        }
+        notes.push(note);
+      }
+    };
+    /** The start of the first painted level after `at` on the run's clock (Infinity: none). */
+    const nextPaintedStart = (at: number) => {
+      for (let i = 0; i < painted.length; i += 1) if (painted[i] !== null && (levelStarts[i] ?? -1) > at) return levelStarts[i] ?? Infinity;
+      return Infinity;
+    };
+
     const scheduleNotes = () => {
-      const horizon = t + TRAVEL_BEATS * period() + 0.2;
+      let horizon = t + TRAVEL_BEATS * period() + 0.2;
+      if (anyPainted) {
+        schedulePainted(horizon);
+        // A painted level has no beat of its own; a built one keeps its beat out of the next painted level.
+        if (painted[level.index] !== null) return;
+        horizon = Math.min(horizon, nextPaintedStart(t) - 0.3);
+      }
       while (nextBeatAt < horizon) {
         const at = nextBeatAt;
         const plays = rhythm[beatCount % rhythm.length] ?? true;
@@ -164,6 +229,10 @@ export const tapTiming: Template = {
           }
           const note: Note = { at, judged: false, hit: false, botAt };
           if (laneCount > 1) note.lane = Math.floor(random() * laneCount);
+          if (bossPending > 0) {
+            bossPending -= 1;
+            note.boss = true;
+          }
           if (holdsOn && beatCount > 0 && random() < 0.3) {
             const p = period();
             const beats = Math.max(HOLD_BEATS, Math.ceil(HOLD_MIN_SECONDS / p));
@@ -186,7 +255,8 @@ export const tapTiming: Template = {
         if (activeHold === note) activeHold = null;
       }
       streak = 0;
-      lives -= 1;
+      // v1.2 step 4: a seek's fast-forward costs no life.
+      if (!ghosting) lives -= 1;
       flash = 0.35;
       ctx.sound?.play('miss');
       if (lives <= 0) ending = 'lost';
@@ -248,7 +318,7 @@ export const tapTiming: Template = {
       } else {
         note.held = 'broken';
         streak = 0;
-        lives -= 1;
+        if (!ghosting) lives -= 1;
         flash = 0.35;
         ctx.sound?.play('miss');
         if (lives <= 0) ending = 'lost';
@@ -280,6 +350,7 @@ export const tapTiming: Template = {
         streak += 1;
         const perfect = best <= windowS / 6;
         score += (perfect ? 15 : 10) * multiplier();
+        if (nearest.boss) score += BOSS_POINTS * multiplier();
         cheer = 0.5;
         cheerPerfect = perfect;
         pop = 0.25;
@@ -311,11 +382,53 @@ export const tapTiming: Template = {
       restUntil = 0;
       botRelease = -1;
       holdsDone = 0;
+      // v1.2 step 4: the cards and their changes start over; a painted game knows where its levels start.
+      if (hasCards) {
+        cards.reset();
+        tempo = 1;
+        sky = '';
+        bossPending = 0;
+        bosses = 0;
+        cardToast = 0;
+      }
+      if (anyPainted) {
+        levelStarts = [];
+        let at = 0;
+        for (let i = 0; i < ctx.game.levels.length; i += 1) {
+          levelStarts.push(at);
+          at += levelInfo(ctx, i).seconds;
+        }
+        paintNotes = painted
+          .flatMap((pieces, i) => (pieces ?? []).map((piece) => ({ time: (levelStarts[i] ?? 0) + piece.at, lane: piece.lane ?? 0, long: piece.kind === 'long' && holdsOn })))
+          .sort((a, b) => a.time - b.time || a.lane - b.lane);
+        paintCursor = 0;
+      }
       enterLevel(0);
+    };
+
+    /** v1.2 step 4: what a card does when it fires. */
+    const applyCard = (card: RuleCard) => {
+      if (card.effect === 'speed') {
+        tempo = clamp(tempo * (card.to === 'slower' ? CARD_SLOWER : CARD_FASTER), tempoRange.min, tempoRange.max);
+        cardText = card.to === 'slower' ? 'Slower' : 'Faster!';
+      } else if (card.effect === 'sky') {
+        sky = card.to ?? '';
+        cardText = sky === 'night' ? 'Night falls' : sky === 'dusk' ? 'Dusk' : 'Morning';
+      } else if (card.effect === 'sounds') {
+        ctx.sound?.style?.(card.to ?? '');
+        return;
+      } else if (card.effect === 'boss') {
+        bossPending += 1;
+        bosses += 1;
+        cardText = 'Boss note!';
+      } else return;
+      cardToast = 1.1;
     };
 
     const draw = () => {
       const { w, h } = backdrop(ctx, images.backdrop, colors.bg);
+      // v1.2 step 4: a sky card's tint over the backdrop.
+      if (hasCards && (sky === 'dusk' || sky === 'night')) rect(ctx, 0, 0, w, h, sky === 'night' ? 'rgba(8,12,40,0.45)' : 'rgba(255,120,60,0.18)');
       const u = scale(ctx);
       const p = period();
       const span = w * 0.92;
@@ -384,7 +497,11 @@ export const tapTiming: Template = {
         if (x < -40 || x > w + 40) continue;
         let y = laneCount > 1 ? laneY(note.lane) : trackY;
         let r = 18 * u;
-        if (style === 'pulse') r = 18 * u + 6 * u * Math.max(0, Math.sin(beatPhase * Math.PI * 2));
+        if (note.boss) {
+          // v1.2 step 4: a boss note is big and ringed.
+          r = 30 * u;
+          ring(ctx, x, laneCount > 1 ? laneY(note.lane) : trackY, 38 * u, '#ff4fa3', 4 * u);
+        } else if (style === 'pulse') r = 18 * u + 6 * u * Math.max(0, Math.sin(beatPhase * Math.PI * 2));
         if (style === 'bounce') y = (laneCount > 1 ? y : trackY) - Math.abs(Math.sin((dtNote / p) * Math.PI)) * (laneCount > 1 ? 36 : 90) * u;
         const alpha = note.judged ? 0.35 : 1;
         ctx.g.save();
@@ -419,6 +536,7 @@ export const tapTiming: Template = {
       hud(ctx, { score, lives, maxLives, note: streak >= 5 ? `x${multiplier()} · ${streak} streak` : '', accent: colors.note });
       if (cheer > 0) toast(ctx, cheerPerfect ? cheerText : 'ok', (laneCount > 1 ? h * 0.3 : trackY - 110 * u), (cheerPerfect ? 30 : 22) * u, cheerPerfect ? colors.zone : INK, cheer * 2);
       if (levelToast > 0) toast(ctx, `Level ${level.index + 1}`, h * 0.3, 28 * u, INK, levelToast);
+      if (hasCards && cardToast > 0 && ending === 'none') toast(ctx, cardText, h * 0.22, 26 * u, colors.zone, cardToast);
       titleCard(ctx, title, t, preview);
       if (ending === 'lost') toast(ctx, 'Out of lives', h * 0.4, 30 * u, INK);
       if (ending === 'won') toast(ctx, 'Cleared!', h * 0.4, 30 * u, colors.zone);
@@ -426,14 +544,13 @@ export const tapTiming: Template = {
       rect(ctx, 0, h - 4 * u, w * progress(), 4 * u, colors.zone);
     };
 
-    return {
-      start,
-      tick(dt, elapsed) {
+    const advance = (dt: number, elapsed: number) => {
         t = elapsed;
         flash = decay(flash, dt);
         cheer = decay(cheer, dt);
         pop = decay(pop, dt);
         levelToast = decay(levelToast, dt);
+        if (hasCards) cardToast = decay(cardToast, dt);
 
         if (ending === 'none') {
           scheduleNotes();
@@ -465,10 +582,29 @@ export const tapTiming: Template = {
             if (level.index + 1 >= ctx.game.levels.length) ending = 'won';
             else enterLevel(level.index + 1);
           }
+          // v1.2 step 4: the rule cards.
+          if (hasCards && ending === 'none') for (const card of cards.check({ time: t, score, coins: 0, level: level.index + 1 })) applyCard(card);
         }
+    };
 
+    return {
+      start,
+      tick(dt, elapsed) {
+        advance(dt, elapsed);
         draw();
         if (ending !== 'none') ctx.emit.over(score);
+      },
+      // v1.2 step 4: the editor's seek.
+      step(dt, elapsed) {
+        advance(dt, elapsed);
+        if (ending !== 'none') ctx.emit.over(score);
+      },
+      ghost(on) {
+        ghosting = on;
+      },
+      handOver() {
+        preview = false;
+        for (const note of notes) note.botAt = null;
       },
       input(event: GameInput) {
         if (event.kind === 'tap') judge(laneCount > 1 ? laneAt(event.y) : null);
@@ -496,6 +632,14 @@ export const tapTiming: Template = {
         heroLane,
         heroX: ctx.size().w / 2 + (mirror && level.index % 2 === 1 ? 1 : -1) * ctx.size().w * 0.24,
         ...Object.fromEntries(laneYs.map((k, i) => [`lane${i}y`, (laneCount > 1 ? k : 0.6) * ctx.size().h])),
+        // v1.2 step 4: the painter's and the cards' state.
+        time: t,
+        painted: paintNotes.length,
+        paintedOut: paintCursor,
+        cardsFired: cards.fired,
+        tempo,
+        sky,
+        bosses,
       }),
     };
   },

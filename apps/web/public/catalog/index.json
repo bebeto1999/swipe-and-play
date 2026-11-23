@@ -532,6 +532,30 @@
       }
     },
     {
+      "id": "midnight-boardwalk",
+      "template": "runner",
+      "category": "runner",
+      "title": "Midnight Boardwalk",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/midnight-boardwalk.json",
+      "preview": {
+        "poster": "/catalog/assets/midnight-boardwalk/poster.svg",
+        "clip": "/catalog/assets/midnight-boardwalk/preview.webm",
+        "clips": [
+          "/catalog/assets/midnight-boardwalk/preview.mp4",
+          "/catalog/assets/midnight-boardwalk/preview.webm"
+        ],
+        "still": "/catalog/assets/midnight-boardwalk/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
       "id": "pop-parade",
       "source": "submitted",
       "template": "html5",

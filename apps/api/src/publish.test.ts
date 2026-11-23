@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MEDIA_CACHE_CONTROL } from '@sap/shared';
-import { handlePublish, refusalReason } from './publish';
+import { MEDIA_CACHE_CONTROL, POSTER_MAX_BYTES } from '@sap/shared';
+import { PUBLISH_REQUEST_MAX_BYTES, handlePublish, refusalReason } from './publish';
 import { COMMENT_MODEL } from './commentFilter';
 import { PHOTO_MODEL } from './screen';
 import { OTHER, SECRET, USER, cleanAnswer, cleanCommentAnswer, envWith, fakeAi, fakeBucket, fakeSupabase, publishRequest, runnerGame, webpBytes, type FakeUser } from './testing';
@@ -102,6 +102,43 @@ describe('POST /api/games/publish (v1.2 step 1)', () => {
     }
     expect((await read(await publish({ game: { ...tapGame, params: { holds: 'yes' } } }))).body).toEqual({ verdict: 'refused', reason: 'game' });
     expect(rpcs(supabase)).toEqual([]);
+  });
+
+  it('v1.2 step 4: takes painted levels and rule cards, refuses a broken painting or a half-made card (game) before anything opens', async () => {
+    const painted = runnerGame({
+      levels: [{ pattern: 'flat', seed: 1, pieces: [{ at: 2, kind: 'crate' }, { at: 5.5, kind: 'gap' }, { at: 8, kind: 'coins' }] }],
+      rules: [{ when: 'time', value: 10, effect: 'sky', to: 'night' }, { when: 'coins', value: 4, effect: 'boss', cooldown: 20 }],
+    });
+    expect((await read(await setup().publish({ game: painted, poster: posterData() }))).body).toMatchObject({ verdict: 'live' });
+    const { publish, supabase } = setup();
+    for (const broken of [
+      { levels: [{ pattern: 'flat', seed: 1, pieces: [{ at: 2.25, kind: 'crate' }] }] },
+      { levels: [{ pattern: 'flat', seed: 1, pieces: [{ at: 2, kind: 'laser' }] }] },
+      { rules: [{ when: 'time', value: 10 }] },
+      { rules: [{ when: 'time', value: 10, effect: 'wind', to: 'left' }] },
+    ]) {
+      expect((await read(await publish({ game: runnerGame(broken) }))).body, JSON.stringify(broken)).toEqual({ verdict: 'refused', reason: 'game' });
+    }
+    expect(rpcs(supabase)).toEqual([]);
+  });
+
+  it('v1.2 step 4, the request’s size limits: the biggest painted game a creator can make goes through with a full poster; a game past 64 KB is refused, a request past the cap is 413', async () => {
+    // Five 30 s levels of 32 things each (160, the game's most) and eight cards: what the editor can make at most.
+    const spots = Array.from({ length: 32 }, (_, i) => 2 + i * 0.5);
+    const kinds = ['crate', 'row', 'tower', 'gap', 'coins', 'shield', 'magnet', 'slow'];
+    const levels = Array.from({ length: 5 }, (_, l) => ({ pattern: 'hills', seed: 100 + l, pieces: spots.map((at, i) => ({ at, kind: kinds[(i + l) % kinds.length] })) }));
+    const rules = Array.from({ length: 8 }, (_, i) => ({ when: 'coins', value: 10 + i, effect: 'power', to: 'magnet', cooldown: 120 }));
+    const biggest = runnerGame({ levels, rules, length: 'medium' });
+    const fullPoster = `data:image/webp;base64,${Buffer.from(webpBytes(360, 640, 'VP8L', POSTER_MAX_BYTES - 64)).toString('base64')}`;
+    const body = JSON.stringify({ game: biggest, poster: fullPoster });
+    expect(new TextEncoder().encode(body).length).toBeLessThan(PUBLISH_REQUEST_MAX_BYTES);
+    expect((await read(await setup().publish({ game: biggest, poster: fullPoster }))).body).toMatchObject({ verdict: 'live' });
+    // Past the game's own cap (64 KB): refused as a game before anything opens.
+    const tooBig = { ...biggest, filler: 'x'.repeat(70_000) };
+    const { publish, supabase } = setup();
+    expect((await read(await publish({ game: tooBig }))).body).toEqual({ verdict: 'refused', reason: 'game' });
+    expect(rpcs(supabase)).toEqual([]);
+    expect((await read(await publish({ game: { ...biggest, filler: 'x'.repeat(PUBLISH_REQUEST_MAX_BYTES) } }))).status).toBe(413);
   });
 
   it('validates the game with the template schema: a broken game is refused (game), a device picture or a teen’s checked picture (picture), nothing opened', async () => {

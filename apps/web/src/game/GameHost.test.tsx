@@ -554,3 +554,28 @@ describe('GameHost: the creator’s own pictures (step 36) go with an inline gam
     expect(gamesSent(posted)).toEqual([{ type: 'sap:game', game: plain }]);
   });
 });
+
+describe('GameHost: the editor’s scrubbing preview (v1.2 step 4, sap:seek)', () => {
+  it('starts the run at the seek instead of from 0, again on every new seek, once per change; null starts it from 0', () => {
+    const first = { seconds: 12.5 };
+    const { ready, posted, rerender, onStateChange } = mount({ seek: first });
+    ready();
+    expect(posted).toEqual([{ type: 'sap:seek', seconds: 12.5, mode: 'preview' }]);
+    rerender(<GameHost gameUrl={GAME} gamesOrigin={GAMES} title={TITLE} onStateChange={onStateChange} seek={first} />);
+    expect(posted).toHaveLength(1);
+    rerender(<GameHost gameUrl={GAME} gamesOrigin={GAMES} title={TITLE} onStateChange={onStateChange} seek={{ seconds: 4 }} />);
+    expect(posted.at(-1)).toEqual({ type: 'sap:seek', seconds: 4, mode: 'preview' });
+    // Play from here: the mode and the seek change together and go out as one seek in play.
+    rerender(<GameHost gameUrl={GAME} gamesOrigin={GAMES} title={TITLE} onStateChange={onStateChange} mode="play" seek={{ seconds: 4 }} />);
+    expect(posted.slice(2)).toEqual([{ type: 'sap:seek', seconds: 4, mode: 'play' }]);
+    rerender(<GameHost gameUrl={GAME} gamesOrigin={GAMES} title={TITLE} onStateChange={onStateChange} mode="play" seek={null} />);
+    expect(posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+    expect(posted).toHaveLength(4);
+  });
+
+  it('sends no seek to a third-party build', () => {
+    const { fromGame, posted } = mount({ source: 'submitted', build: '/builds/pop-parade/', seek: { seconds: 5 } });
+    fromGame({ type: 'sap:ready' }, 'null');
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
+  });
+});

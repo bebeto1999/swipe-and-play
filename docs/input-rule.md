@@ -26,6 +26,8 @@ The template variants (v1.2 step 3, the editor's "How it plays") stay inside the
 | Tap Timing: Hold notes | press on the beat and keep the finger down to the end of the long note; a tap on it, or letting go early, misses. The template lists `hold` among its inputs for these; a game without hold notes ignores a hold, as before |
 | Flick: Moving goals, Wind | the same sideways drag and power meter; wind only ever pushes sideways, so it is answered by aiming against it, never by a vertical drag |
 
+The level painter and the rule cards (v1.2 step 4, the editor's "Advanced: paint the level") add no input: a painted level places things the template already has (crates, gaps, coins, power-ups; notes and long notes on lanes) on its timeline, and a rule card changes the run (speed, time of day, sound style, a boss, a power-up, wind) when time, score, coins or a level reach a number. In the editor the painter's timeline scrolls sideways under a horizontal drag (the page's own pan, nothing prevented): never a vertical drag.
+
 If a game idea needs an up-or-down gesture, turn it sideways (drag left/right instead of up/down) or make it a tap or a hold.
 
 The editor (step 35, `/?create=1`) is generated from the template's manifest, so it shows exactly the template's inputs ("Players tap and hold. Never a vertical swipe: that one is the feed’s.") and has no control that could add another; a game made there carries no `handleMode` (the creator rules refuse it in the editor, in the game frame and on the server). `tests/e2e/create.spec.ts` swipes over an editor-made game in the feed: the browser keeps the gesture and the engine produces nothing.

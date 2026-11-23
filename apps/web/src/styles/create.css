@@ -1084,3 +1084,208 @@
   gap: var(--space-xs);
   justify-items: start;
 }
+
+/* v1.2 step 4 (crlevel): the advanced tools, behind one ghost entry under the levels. The painter: a palette of
+   chip pills (an ink icon and the word; chosen: ink-filled), then the level's timeline on a paper-2 band, one
+   row per lane of 44px spots on 2px dashed rules, scrolled sideways (overflow-x, the browser's own pan: a
+   vertical drag still scrolls the page); a placed thing is a small white sticker with an ink ring; a spot to
+   look at wears a dotted ink-2 ring. The chosen thing's sticker (Remove, Make it a...), "Watch from" (the
+   editor's slider), the ghost tools. Rule cards: numbered rows on dashed rules and a composer of chip rows. */
+.create__advanced {
+  display: grid;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: var(--rule-bar) dashed var(--color-rule);
+}
+
+.create__advanced-entry {
+  justify-self: start;
+  padding: 0 var(--space-md);
+}
+
+.create__advanced-tools {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.create__sub-title {
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.paint,
+.cards {
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.paint__palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.paint__kind {
+  gap: var(--space-2xs);
+  padding: 0 var(--space-sm);
+}
+
+.paint__track {
+  display: grid;
+  gap: var(--space-2xs);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: var(--space-xs);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  scrollbar-width: thin;
+}
+
+.paint__ruler,
+.paint__lane {
+  display: flex;
+  width: max-content;
+}
+
+.paint__tick {
+  flex: none;
+  width: 44px;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.paint__lane {
+  border-bottom: var(--rule-bar) dashed var(--color-rule);
+}
+
+.paint__spot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-left: 1px dashed var(--color-rule);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.paint__spot:hover {
+  background: var(--color-paper-3);
+}
+
+.paint__spot:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.paint__spot[data-kind] svg {
+  box-sizing: content-box;
+  padding: var(--space-2xs);
+  border-radius: var(--space-xs);
+  background: var(--color-white);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+}
+
+.paint__spot[aria-pressed="true"] svg {
+  background: var(--color-accent-2);
+}
+
+.paint__spot[data-warn] svg {
+  outline: 2px dotted var(--color-ink-2);
+  outline-offset: 2px;
+}
+
+.paint__selected {
+  display: grid;
+  gap: var(--space-xs);
+  justify-self: start;
+  padding: var(--space-sm);
+  background: var(--color-paper-3);
+}
+
+.paint__selected-line {
+  font-weight: 700;
+}
+
+.paint__selected-actions,
+.paint__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.paint__tools .btn {
+  gap: var(--space-2xs);
+}
+
+.paint__redo {
+  scale: -1 1;
+}
+
+.paint__watch {
+  grid-template-columns: auto minmax(0, 1fr) 6ch;
+  gap: var(--space-sm);
+}
+
+.paint__warnings {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--rule-bar) dashed var(--color-rule);
+}
+
+.cards__card {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-2xs);
+  border-bottom: var(--rule-bar) dashed var(--color-rule);
+}
+
+.cards__number {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cards__sentence {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.cards__composer {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.cards__add {
+  justify-self: start;
+  padding: 0 var(--space-md);
+}

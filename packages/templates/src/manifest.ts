@@ -1,6 +1,8 @@
 import { INPUT_KINDS } from '@sap/shared';
 import { z } from 'zod';
+import { RuleSpecSchema } from './cards';
 import { ContentSpecSchema } from './content';
+import { PaintSpecSchema } from './paint';
 import { CategorySchema } from './vocabulary';
 
 /**
@@ -113,6 +115,13 @@ export const TemplateManifestSchema = z
      * diversity rule counts beside the template.
      */
     variants: z.array(IdSchema).max(8).optional(),
+    /**
+     * v1.2 step 4 (`crlevel`): what a level of this template may have painted on its timeline instead of
+     * being built from its pattern (`paint.ts`): the kinds, the grid, the limits. Absent: no painter.
+     */
+    paint: PaintSpecSchema.optional(),
+    /** v1.2 step 4: the rule cards the template takes (`cards.ts`): its triggers, effects and how many. Absent: none. */
+    rules: RuleSpecSchema.optional(),
   })
   .superRefine((m, ctx) => {
     uniqueIds(m.inputs.map((id) => ({ id })), 'inputs', ctx);
@@ -127,6 +136,29 @@ export const TemplateManifestSchema = z
         if (!param) ctx.addIssue({ code: 'custom', message: `"${id}" is not a param of this template`, path: ['variants', i] });
         else if (param.type === 'number') ctx.addIssue({ code: 'custom', message: `"${id}" is a number: a variant is a choice or a switch`, path: ['variants', i] });
       });
+    }
+    if (m.paint) {
+      const p = m.paint;
+      uniqueIds(p.kinds, 'paint.kinds', ctx);
+      p.kinds.forEach((kind, i) => {
+        if (!kind.needs) return;
+        const needs = kind.needs;
+        const param = m.params.find((q) => q.id === needs.param);
+        const fits = param?.type === 'choice' ? param.choices.some((c) => c.id === needs.value) : param?.type === 'boolean' && typeof needs.value === 'boolean';
+        if (!fits) ctx.addIssue({ code: 'custom', message: `needs names "${needs.param}", not a choice or switch of this template with that value`, path: ['paint', 'kinds', i, 'needs'] });
+      });
+      const lanes = p.lanes;
+      if (lanes) {
+        const param = m.params.find((q) => q.id === lanes.param);
+        if (param?.type !== 'choice' || param.choices.some((c) => lanes.counts[c.id] === undefined))
+          ctx.addIssue({ code: 'custom', message: `lanes names "${lanes.param}": a choice param with a count for each choice`, path: ['paint', 'lanes'] });
+      }
+      if (p.lead + p.tail >= Math.min(...m.levelPatterns.map((l) => l.seconds)))
+        ctx.addIssue({ code: 'custom', message: 'paint.lead and paint.tail leave no spot in the shortest level', path: ['paint', 'lead'] });
+    }
+    if (m.rules) {
+      uniqueIds(m.rules.triggers.map((id) => ({ id })), 'rules.triggers', ctx);
+      uniqueIds(m.rules.effects.map((id) => ({ id })), 'rules.effects', ctx);
     }
     if (m.levels.min > m.levels.max) ctx.addIssue({ code: 'custom', message: 'levels.max is below levels.min', path: ['levels', 'max'] });
     m.textSlots.forEach((t, i) => {

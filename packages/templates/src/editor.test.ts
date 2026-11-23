@@ -87,8 +87,10 @@ describe('editorForm: the form is generated from each manifest alone', () => {
   });
 
   it('takes a new template from its manifest without any change (a fourth template plugs in)', () => {
+    // v1.2 step 4: tap-timing's painter and cards name its own params (lanes, holds): this made-up template has neither.
+    const { paint: _paint, rules: _rules, ...base } = tapTiming;
     const quiz: TemplateManifest = {
-      ...tapTiming,
+      ...base,
       id: 'quiz',
       name: 'Quiz',
       assetSlots: [{ id: 'card', kind: 'image', label: 'Card', size: { w: 128, h: 128 } }],
@@ -315,6 +317,18 @@ describe('templateShape: what the server checks (private.template_shape mirrors 
         { id: 'obstacles', default: 'crates' },
         { id: 'powerup', default: 'none' },
       ],
+      // v1.2 step 4: the painter's kinds, grid and limits, and the cards with their ranges and values.
+      paint: { kinds: ['crate', 'row', 'tower', 'bar', 'gap', 'wide-gap', 'coins', 'shield', 'magnet', 'slow'], step: 0.5, lead: 2, tail: 0.5, perLevel: 40, max: 160, lanes: false },
+      rules: {
+        max: 8,
+        triggers: { time: { min: 1, max: 300, step: 1 }, score: { min: 5, max: 5000, step: 5 }, coins: { min: 1, max: 100, step: 1 }, level: { min: 1, max: 32, step: 1 } },
+        effects: { speed: ['faster', 'slower'], sky: ['day', 'dusk', 'night'], sounds: ['chip', 'soft', 'bubble', 'buzz'], boss: [], power: ['shield', 'magnet', 'slow'] },
+        cooldown: { min: 5, max: 120, step: 5 },
+      },
     });
+    expect(templateShape(tapTiming).paint).toEqual({ kinds: ['note', 'long'], step: 0.25, lead: 1.5, tail: 0.25, perLevel: 64, max: 160, lanes: true });
+    expect(templateShape(flick).paint).toBeUndefined();
+    expect(Object.keys(templateShape(flick).rules?.effects ?? {})).toEqual(['sky', 'sounds', 'boss', 'wind']);
+    for (const m of MANIFESTS.filter((m) => m.content)) expect([templateShape(m).paint, templateShape(m).rules]).toEqual([undefined, undefined]);
   });
 });

@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { RuleCardSchema, RULE_CARDS_MAX, ruleIssues } from './cards';
 import { contentIssues, GameContentSchema } from './content';
 import { IdSchema, VersionSchema, onStep, type TemplateManifest } from './manifest';
+import { PaintPieceSchema, PAINT_PER_LEVEL_CAP, paintIssues } from './paint';
 import { fail, issuesOf, type Issue, type Validation } from './validation';
 import { GameTagsSchema, LengthSchema, checkLength } from './vocabulary';
 
@@ -9,6 +11,11 @@ export const GameLevelSchema = z.strictObject({
   seed: z.number().int().min(0).optional(),
   /** Speed multiplier for the level; 1 is the pattern's own pace. */
   speed: z.number().min(0.5).max(2).optional(),
+  /**
+   * v1.2 step 4 (`crlevel`): the level as painted on its timeline (`paint.ts`): the template plays these
+   * pieces instead of building the level from its pattern and seed. Absent: built as before.
+   */
+  pieces: z.array(PaintPieceSchema).max(PAINT_PER_LEVEL_CAP).optional(),
 });
 export const ParamValueSchema = z.union([z.number(), z.boolean(), z.string()]);
 export type ParamValue = z.infer<typeof ParamValueSchema>;
@@ -109,6 +116,8 @@ export const GameSchema = z.strictObject({
    * `content.ts`), checked against the manifest's `content` spec. Absent for the action templates.
    */
   content: GameContentSchema.optional(),
+  /** v1.2 step 4 (`crlevel`): the game's rule cards (`cards.ts`), checked against the manifest's `rules`. Absent: none. */
+  rules: z.array(RuleCardSchema).max(RULE_CARDS_MAX).optional(),
 });
 export type Game = z.infer<typeof GameSchema>;
 export type GameLevel = z.infer<typeof GameLevelSchema>;
@@ -171,6 +180,8 @@ export function validateGame(manifest: TemplateManifest, input: unknown): Valida
 
   // v1.2 step 2: a text template's content against its spec (a quiz's questions, a story's graph).
   issues.push(...contentIssues(manifest, game));
+  // v1.2 step 4: painted levels and rule cards against the manifest's `paint` and `rules`.
+  issues.push(...paintIssues(manifest, game), ...ruleIssues(manifest, game));
 
   // The declared length against the pacing (step 20), once the levels (and the content) themselves are sound.
   const levelsSound = !issues.some((issue) => issue.path === 'levels' || issue.path.startsWith('levels[') || issue.path === 'content' || issue.path.startsWith('content.'));

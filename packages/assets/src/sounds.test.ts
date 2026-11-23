@@ -1,4 +1,4 @@
-import { LIBRARY_BUDGET_BYTES, MANIFESTS } from '@sap/templates';
+import { LIBRARY_BUDGET_BYTES, MANIFESTS, RULE_EFFECT_VALUES } from '@sap/templates';
 import { describe, expect, it } from 'vitest';
 import { IMAGE_LOOK_IDS, SOUND_LOOK_IDS } from './looks';
 import { SOUND_RATE, encodeWav, hasSound, soundFor } from './sounds';
@@ -58,5 +58,11 @@ describe('the library sounds (step 19)', () => {
     const bytes = encodeWav(new Float32Array([0, 1, -1, 2, -2, 0.5]));
     expect([...bytes.subarray(44)]).toEqual([128, 255, 1, 255, 1, 192]);
     expect(bytes.length).toBe(50);
+  });
+});
+
+describe('v1.2 step 4: the rule cards’ sound styles', () => {
+  it('are the library’s sound looks, every one (a card may switch a game to any of them)', () => {
+    expect([...RULE_EFFECT_VALUES.sounds]).toEqual([...SOUND_LOOK_IDS]);
   });
 });

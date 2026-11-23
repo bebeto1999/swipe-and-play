@@ -90,6 +90,14 @@ export interface GameHostHandle {
   reward(kind: RewardKind): boolean;
 }
 
+/**
+ * v1.2 step 4, the editor's scrubbing preview: where in the run the game should be. A new object goes out again
+ * (`sap:seek`, in the host's mode); `seconds` 0, or null, starts the run from its beginning (`sap:mode`).
+ */
+export interface GameSeek {
+  seconds: number;
+}
+
 export interface GameHostProps {
   /** The game JSON's URL; a relative one resolves against the feed page. Unused for a third-party build (`source`, `build`) and for a game handed over as JSON (`game`, step 35), so optional then. */
   gameUrl?: string;
@@ -119,6 +127,12 @@ export interface GameHostProps {
   mode?: HostMode;
   /** `sap:pause` while true, `sap:resume` when it turns false again. */
   paused?: boolean;
+  /**
+   * v1.2 step 4 (engine games): the run fast-forwarded to `seek.seconds` (`sap:seek`) instead of started from 0
+   * (`sap:mode`), in the host's mode, on every start (the ready, a mode change, a new inline game) and whenever a
+   * new object is passed. The editor's painter scrubs its preview and plays from a point with it.
+   */
+  seek?: GameSeek | null;
   /**
    * Step 32, the player's Sound setting off: `sap:sound {on: false}` goes out right after `sap:ready`
    * (before the first mode, so a run never makes a sound), and `sap:sound` with the new value whenever
@@ -245,6 +259,8 @@ export function GameHost(props: GameHostProps) {
   // The sound setting the game was last told (null: nothing sent, the game's own default: on).
   const sentSoundRef = useRef<boolean | null>(null);
   const hiddenPausedRef = useRef(false);
+  // v1.2 step 4: the seek the last start carried (a mode change and a new seek in one render go out once).
+  const sentSeekRef = useRef<GameSeek | null | undefined>(undefined);
   const stateRef = useRef<GameHostState>('loading');
   // The latest props, read from handlers without re-running the effects.
   const latest = useRef(props);
@@ -328,7 +344,11 @@ export function GameHost(props: GameHostProps) {
       if (stateRef.current === 'playing') pauseNow();
       return;
     }
-    send({ type: 'sap:mode', mode: next });
+    // v1.2 step 4: a scrubbed preview starts where the editor asked (an engine game only).
+    const seek = latest.current.seek;
+    sentSeekRef.current = seek;
+    if (seek && seek.seconds > 0 && !page.opaque) send({ type: 'sap:seek', seconds: Math.min(600, seek.seconds), mode: next });
+    else send({ type: 'sap:mode', mode: next });
     sentModeRef.current = next;
     setState('playing');
     if (latest.current.paused) pauseNow();
@@ -460,6 +480,13 @@ export function GameHost(props: GameHostProps) {
     if (!readyRef.current || sentModeRef.current === mode) return;
     startMode(mode);
   }, [mode]);
+
+  // v1.2 step 4: a new seek after the handshake: the run goes there (null: back to its start).
+  const seekProp = props.seek;
+  useEffect(() => {
+    if (seekProp === undefined || sentSeekRef.current === seekProp || !readyRef.current || latest.current.mode === 'hold') return;
+    startMode(latest.current.mode ?? 'preview');
+  }, [seekProp]);
 
   useEffect(() => {
     if (!readyRef.current) return;

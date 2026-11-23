@@ -42,7 +42,12 @@ export type HostMessage =
   | { type: 'sap:restart' }
   | { type: 'sap:sound'; on: boolean }
   | { type: 'sap:reward'; reward: RewardKind }
-  | { type: 'sap:game'; game: Record<string, unknown>; photos?: Record<string, string> };
+  | { type: 'sap:game'; game: Record<string, unknown>; photos?: Record<string, string> }
+  /**
+   * v1.2 step 4, the editor's scrubbing preview: the run fast-forwarded to `seconds` (0 to `SEEK_MAX_SECONDS`), then
+   * on in `mode` (a preview plays itself from there and loops back there; play: the player's from there).
+   */
+  | { type: 'sap:seek'; seconds: number; mode: Mode };
 
 /** The player page's `game` parameter for a game handed over the bridge (`/play/?game=inline`, step 35). */
 export const INLINE_GAME = 'inline';
@@ -67,7 +72,7 @@ export type GameMessage =
   | { type: 'sap:over'; score: number; seconds: number; rewards?: string[] }
   | { type: 'sap:event'; name: string; data?: unknown };
 
-export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward', 'sap:game'] as const;
+export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward', 'sap:game', 'sap:seek'] as const;
 export const GAME_MESSAGE_TYPES = ['sap:ready', 'sap:score', 'sap:over', 'sap:event'] as const;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -81,6 +86,7 @@ export function isHostMessage(value: unknown): value is HostMessage {
   if (value.type === 'sap:mode') return value.mode === 'preview' || value.mode === 'play';
   if (value.type === 'sap:sound') return typeof value.on === 'boolean';
   if (value.type === 'sap:reward') return isRewardKind(value.reward);
+  if (value.type === 'sap:seek') return typeof value.seconds === 'number' && Number.isFinite(value.seconds) && value.seconds >= 0 && value.seconds <= 600 && (value.mode === 'preview' || value.mode === 'play');
   if (value.type === 'sap:game') return isRecord(value.game) && !Array.isArray(value.game) && (value.photos === undefined || isStringRecord(value.photos));
   return (HOST_MESSAGE_TYPES as ReadonlyArray<string>).includes(value.type);
 }

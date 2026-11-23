@@ -100,7 +100,11 @@ describe('the editor is generated from each manifest', () => {
   it.each(MANIFESTS.map((m) => [m.id, m] as const))('%s: one field per path of editorForm, the looks of each slot from the library, the input rule from the manifest', (_, manifest) => {
     open(`?create=1&draft=c-${manifest.id.replace('-', '')}`, withDraft(manifest, `c-${manifest.id.replace('-', '')}`));
     const paths = [...document.querySelectorAll('[data-testid="field"]')].map((f) => f.getAttribute('data-field'));
-    expect(paths).toEqual(editorForm(manifest).sections.flatMap((s) => s.fields.map((f) => f.path)));
+    // v1.2 step 4: the painter and the rule cards are fields too, behind the one Advanced entry under the levels.
+    const fields = editorForm(manifest).sections.flatMap((s) => s.fields);
+    const advanced = fields.filter((f) => f.kind === 'paint' || f.kind === 'rules');
+    expect(paths).toEqual(fields.filter((f) => f.kind !== 'paint' && f.kind !== 'rules').map((f) => f.path));
+    expect(screen.queryByTestId('advanced-open') !== null).toBe(advanced.length > 0);
     for (const slot of manifest.assetSlots) {
       const looks = within(field(`assets.${slot.id}`)).getAllByTestId('look').map((l) => l.getAttribute('data-look'));
       const offered = (LIBRARY.templates[manifest.id]?.[slot.id] ?? []).map((e) => e.look);

@@ -23,8 +23,9 @@ import {
 } from '@sap/templates';
 import { ArrowIcon, SoundIcon } from '../feed/icons';
 import { ContentField } from './ContentFields';
+import { Advanced, advancedWarnings } from './Advanced';
 import { SubBack } from '../shell/SubBack';
-import { GameHost } from '../game/GameHost';
+import { GameHost, type GameSeek } from '../game/GameHost';
 import { mediaCrossOrigin, mediaUrl } from '../media/media';
 import { GUEST_CREATOR, creatorName, hasDevicePhotos, type Creation, type CreationsStore } from './creations';
 import { lookLabel, slotLooks } from './library';
@@ -81,6 +82,9 @@ export const CHECKING = 'Checking…';
 export const PUBLISH_CHECKING_LINE = 'Checking the title, the words and the pictures. It takes a few seconds.';
 /** v1.2 step 1: the one tap from a refusal to the field to fix. */
 export const FIX_IT = 'Fix it';
+/** v1.2 step 4: the preview line while the creator plays from a point, and the band's line when the advanced tools have things to look at. */
+export const PLAYING_FROM = (seconds: number) => `Playing from ${Math.round(seconds * 10) / 10} s: tap the preview to play.`;
+export const ADVANCED_NOTE = (count: number) => `Advanced: ${count} ${count === 1 ? 'thing' : 'things'} to look at before you publish.`;
 
 /** v1.2 step 1: where a refusal's fix starts (the field it is about), or null when there is no field to point at. */
 export function fixSelector(reason: PublishReason | undefined): string | null {
@@ -226,6 +230,18 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   }, [checked, manifest, draft, photoData, photosLoaded]);
 
   const [preview, setPreview] = useState<Game | null>(() => (checked.ok && named.length === 0 ? checked.value : null));
+  // v1.2 step 4: the painter's scrubbing preview (where the run is shown from) and "play from here".
+  const [seek, setSeek] = useState<GameSeek | null>(null);
+  const [playFrom, setPlayFrom] = useState<number | null>(null);
+  const watchFrom = (seconds: number | null) => {
+    setPlayFrom(null);
+    setSeek(seconds === null ? null : { seconds });
+  };
+  const playFromHere = (seconds: number | null) => {
+    setPlayFrom(seconds);
+    setSeek((was) => (seconds === null ? (was ? { seconds: was.seconds } : null) : { seconds }));
+  };
+  const toLookAt = useMemo(() => advancedWarnings(manifest, draft), [manifest, draft]);
   const [blocked, setBlocked] = useState(false);
   const [confirming, setConfirming] = useState(false);
   // v1.2 step 1: Publish asks the server (`checking`); a refusal stays on screen with its calm reason and a way to the field.
@@ -387,13 +403,13 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
           <div className="create__preview" data-testid="create-preview">
             <div className="create__stage">
               {preview ? (
-                <GameHost key={creation.id} className="create__host" game={preview as unknown as Record<string, unknown>} photos={photoData} mode="preview" paused={paused || photoSlot !== null} title={`Preview of ${title}`} debug={debug} gamesOrigin={gamesOrigin} />
+                <GameHost key={creation.id} className="create__host" game={preview as unknown as Record<string, unknown>} photos={photoData} mode={playFrom !== null ? 'play' : 'preview'} seek={seek} paused={paused || photoSlot !== null} title={`Preview of ${title}`} debug={debug} gamesOrigin={gamesOrigin} />
               ) : (
                 <p className="create__stage-note">{PREVIEW_STALE}</p>
               )}
             </div>
-            <p className="create__preview-note" aria-live="polite" data-testid="preview-note" data-state={ok ? 'live' : 'stale'}>
-              {ok ? PREVIEW_LIVE : PREVIEW_STALE}
+            <p className="create__preview-note" aria-live="polite" data-testid="preview-note" data-state={ok ? (playFrom !== null ? 'playing' : 'live') : 'stale'}>
+              {ok ? (playFrom !== null ? PLAYING_FROM(playFrom) : PREVIEW_LIVE) : PREVIEW_STALE}
             </p>
             <div className="create__actions">
               <button type="button" className="btn btn--ghost" data-testid="test-draft" onClick={test}>
@@ -413,6 +429,11 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
               {named.length ? (
                 <p className="create__held" id={`${titleId}-held`} data-testid="photo-held">
                   {PHOTO_COPY.held}
+                </p>
+              ) : null}
+              {toLookAt ? (
+                <p className="create__held" data-testid="advanced-note">
+                  {ADVANCED_NOTE(toLookAt)}
                 </p>
               ) : null}
             </div>
@@ -452,7 +473,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
                     {PHOTO_COPY.signIn}
                   </p>
                 ) : null}
-                {section.fields.map((field, index) => (
+                {section.fields.filter((field) => field.kind !== 'paint' && field.kind !== 'rules').map((field, index) => (
                   <Field
                     key={field.path}
                     eager={section.id === 'pictures' && index === 0}
@@ -467,6 +488,19 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
                     photo={allowed && field.kind === 'asset' && field.asset === 'image' ? { path: slotPhotos[field.id], data: photoData, onOpen: () => setPhotoSlot(field.id) } : undefined}
                   />
                 ))}
+                {/* v1.2 step 4: the level painter and the rule cards, behind one entry under the levels. */}
+                {section.fields.some((field) => field.kind === 'paint' || field.kind === 'rules') ? (
+                  <Advanced
+                    manifest={manifest}
+                    draft={draft}
+                    errors={{ ...(issues.paint ? { paint: issues.paint } : {}), ...(issues.rules ? { rules: issues.rules } : {}) }}
+                    onChange={change}
+                    onWatch={watchFrom}
+                    onPlay={playFromHere}
+                    playing={playFrom !== null}
+                    defaultOpen={draft.levels.some((level) => level.pieces !== undefined) || (draft.rules?.length ?? 0) > 0}
+                  />
+                ) : null}
               </section>
             ))}
             {issues.game?.length ? (

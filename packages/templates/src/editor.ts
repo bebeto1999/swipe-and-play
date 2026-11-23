@@ -1,5 +1,7 @@
 import { GAME_MOODS_MAX, MOODS, PHOTOS_PER_GAME_MAX, isPhotoPath, isScreenedPhotoPath, type MoodId } from '@sap/shared';
+import { RULE_COOLDOWN, RULE_EFFECT_VALUES, RULE_EFFECT_LABELS, RULE_TRIGGER_LABELS, RULE_TRIGGER_RANGES, type RuleSpec } from './cards';
 import { starterContent, type ContentKind, type ContentSpec } from './content';
+import { PAINT_KIND_INFO, type PaintSpec } from './paint';
 import { plainContentIssue } from './contentEdit';
 import { validateGame, type Game, type GameLevel, type ParamValue } from './game';
 import type { InputKind, Param, TemplateManifest } from './manifest';
@@ -66,7 +68,11 @@ export type EditorField =
   | { kind: 'text'; path: string; id: string; label: string; max: number; required: boolean; fallback?: string }
   | { kind: 'param'; path: string; id: string; label: string; control: ParamControl; param: Param }
   | { kind: 'levels'; path: 'levels'; label: string; min: number; max: number; patterns: readonly LevelPatternChoice[] }
-  | { kind: 'content'; path: 'content'; label: string; control: ContentControl; spec: ContentSpec };
+  | { kind: 'content'; path: 'content'; label: string; control: ContentControl; spec: ContentSpec }
+  /** v1.2 step 4: the level painter (`paint.ts`), behind the editor's "Advanced: paint the level" entry. */
+  | { kind: 'paint'; path: 'paint'; label: string; spec: PaintSpec }
+  /** v1.2 step 4: the rule cards (`cards.ts`), behind the same entry. */
+  | { kind: 'rules'; path: 'rules'; label: string; spec: RuleSpec };
 
 export type EditorFieldKind = EditorField['kind'];
 
@@ -141,6 +147,9 @@ export function editorForm(manifest: TemplateManifest): EditorForm {
     max: manifest.levels.max,
     patterns: manifest.levelPatterns.map((p) => ({ id: p.id, label: p.label, seconds: p.seconds })),
   });
+  // v1.2 step 4: the advanced tools, after the level list (the web editor keeps them behind one entry).
+  if (manifest.paint && !manifest.content) fields.levels.push({ kind: 'paint', path: 'paint', label: 'Paint the level', spec: manifest.paint });
+  if (manifest.rules && !manifest.content) fields.levels.push({ kind: 'rules', path: 'rules', label: 'Rule cards', spec: manifest.rules });
   return {
     template: manifest.id,
     name: manifest.name,
@@ -355,6 +364,9 @@ export function validateCreatorGame(manifest: TemplateManifest, input: unknown, 
 /** The field an issue belongs to: its path up to the slot, `levels` for the levels and the length, `game` for the rest. */
 export function fieldOf(path: string): string {
   if (path === 'title' || path === 'tags' || path.startsWith('tags[')) return path === 'title' ? 'title' : 'tags';
+  // v1.2 step 4: a painted level's pieces belong to the painter, the cards to their list.
+  if (path === 'levels.pieces' || /^levels\[\d+\]\.pieces/.test(path)) return 'paint';
+  if (path === 'rules' || path.startsWith('rules[') || path.startsWith('rules.')) return 'rules';
   if (path === 'length' || path === 'levels' || path.startsWith('levels[') || path.startsWith('levels.')) return 'levels';
   if (path === 'content' || path.startsWith('content.') || path.startsWith('content[')) return 'content';
   const slot = /^(assets|texts|params)\.([a-z][a-z0-9-]*)/.exec(path);
@@ -368,6 +380,8 @@ const quoted = (label: string) => `“${label}”`;
 export function plainIssue(manifest: TemplateManifest, issue: Issue, game?: Pick<Game, 'levels'>): string {
   const field = fieldOf(issue.path);
   if (field === 'content') return plainContentIssue(manifest, issue);
+  if (field === 'paint') return plainPaintIssue(manifest, issue);
+  if (field === 'rules') return plainRuleIssue(manifest, issue);
   if (field === 'title') return `Give your game a name, up to ${TITLE_MAX} letters.`;
   if (field === 'tags') return `Pick up to ${GAME_MOODS_MAX} moods from the list.`;
   if (field === 'levels') {
@@ -398,6 +412,36 @@ export function plainIssue(manifest: TemplateManifest, issue: Issue, game?: Pick
     return `Pick one of the choices for ${quoted(param.label)}.`;
   }
   return issue.path ? `${issue.path}: ${issue.message}` : issue.message;
+}
+
+/** v1.2 step 4: a painted level's issue in plain words. */
+function plainPaintIssue(manifest: TemplateManifest, issue: Issue): string {
+  const spec = manifest.paint;
+  const level = /^levels\[(\d+)\]/.exec(issue.path);
+  const where = level ? `Level ${Number(level[1]) + 1}` : 'Your levels';
+  if (!spec) return `${where}: this template has no painted levels.`;
+  if (issue.path === 'levels.pieces') return `A game holds at most ${spec.max} painted things: remove some.`;
+  if (/\.pieces$/.test(issue.path)) return `${where} holds at most ${spec.perLevel} things: remove some.`;
+  if (/\.kind$/.test(issue.path)) return `${where}: pick each thing from the painter's list (${spec.kinds.map((k) => PAINT_KIND_INFO[k.id].label).join(', ')}).`;
+  if (/two things/.test(issue.message)) return `${where}: two things on one spot. Remove one.`;
+  if (/\.lane$/.test(issue.path)) return `${where}: a thing is on a lane this game does not have.`;
+  return `${where}: a thing sits off the timeline. Place it again.`;
+}
+
+/** v1.2 step 4: a rule card's issue in plain words. */
+function plainRuleIssue(manifest: TemplateManifest, issue: Issue): string {
+  const spec = manifest.rules;
+  if (!spec) return 'This template takes no rule cards.';
+  const card = /^rules\[(\d+)\]\.?(\w*)/.exec(issue.path);
+  if (!card) return `A game holds at most ${spec.max} rule cards.`;
+  const n = Number(card[1]) + 1;
+  const part = card[2];
+  if (part === 'when') return `Card ${n}: pick when it happens (${spec.triggers.map((t) => RULE_TRIGGER_LABELS[t].toLowerCase()).join(', ')}).`;
+  if (part === 'value') return /levels/.test(issue.message) ? `Card ${n} waits for a level the game does not have: ${issue.message}.` : `Card ${n}: pick its number again (${issue.message}).`;
+  if (part === 'effect') return `Card ${n}: pick what it does (${spec.effects.map((e) => RULE_EFFECT_LABELS[e].toLowerCase()).join(', ')}).`;
+  if (part === 'to') return `Card ${n}: pick how (${issue.message}).`;
+  if (part === 'cooldown') return `Card ${n}: it repeats every ${RULE_COOLDOWN.min} to ${RULE_COOLDOWN.max} s, or once.`;
+  return `Card ${n} is not whole: remove it and make it again.`;
 }
 
 /** Every issue in plain words, grouped by the field it belongs to (each message once). */
@@ -442,6 +486,13 @@ export interface TemplateShape {
    * game's variant word from them (`variantOf`), the generated `public.games.variant`; absent without variants.
    */
   variants?: Array<{ id: string; default: string | boolean }>;
+  /**
+   * v1.2 step 4: what a painted level may hold (`paint.ts`): the kinds, the grid, the first spot and how far
+   * before a level's end the last one is, the limits, whether a piece takes a lane; absent without a painter.
+   */
+  paint?: { kinds: string[]; step: number; lead: number; tail: number; perLevel: number; max: number; lanes: boolean };
+  /** v1.2 step 4: the rule cards the template takes (`cards.ts`): triggers with their ranges, effects with their values, the most a game holds, the cooldown's range. */
+  rules?: { max: number; triggers: Record<string, { min: number; max: number; step: number }>; effects: Record<string, string[]>; cooldown: { min: number; max: number; step: number } };
 }
 
 /** A content spec as the server reads it, with the timer param's default (a game may leave the param out). */
@@ -464,6 +515,21 @@ export function templateShape(manifest: TemplateManifest): TemplateShape {
     levels: { ...manifest.levels },
     ...(manifest.content ? { content: shapeContent(manifest) } : {}),
     ...(manifest.variants?.length ? { variants: shapeVariants(manifest) } : {}),
+    ...(manifest.paint ? { paint: shapePaint(manifest.paint) } : {}),
+    ...(manifest.rules ? { rules: shapeRules(manifest.rules) } : {}),
+  };
+}
+
+function shapePaint(spec: PaintSpec): NonNullable<TemplateShape['paint']> {
+  return { kinds: spec.kinds.map((k) => k.id), step: spec.step, lead: spec.lead, tail: spec.tail, perLevel: spec.perLevel, max: spec.max, lanes: spec.lanes !== undefined };
+}
+
+function shapeRules(spec: RuleSpec): NonNullable<TemplateShape['rules']> {
+  return {
+    max: spec.max,
+    triggers: Object.fromEntries(spec.triggers.map((t) => [t, { ...RULE_TRIGGER_RANGES[t] }])),
+    effects: Object.fromEntries(spec.effects.map((e) => [e, [...RULE_EFFECT_VALUES[e]]])),
+    cooldown: { ...RULE_COOLDOWN },
   };
 }
 

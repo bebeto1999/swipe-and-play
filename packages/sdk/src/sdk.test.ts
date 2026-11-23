@@ -61,14 +61,16 @@ describe('the SDK surface', () => {
     expect(() => SAP.score(1)).not.toThrow();
   });
 
-  it('speaks the bridge: every host type but the engine-only sap:game, the same rewards', () => {
-    expect([...SDK_HOST_TYPES].sort()).toEqual(HOST_MESSAGE_TYPES.filter((t) => t !== 'sap:game').sort());
+  // v1.2 step 4: sap:seek (the editor's scrubbing preview) is engine-only too: GameHost never sends it to a build.
+  it('speaks the bridge: every host type but the engine-only sap:game and sap:seek, the same rewards', () => {
+    expect([...SDK_HOST_TYPES].sort()).toEqual(HOST_MESSAGE_TYPES.filter((t) => t !== 'sap:game' && t !== 'sap:seek').sort());
     expect([...REWARD_KINDS]).toEqual([...SHARED_REWARDS]);
     expect(readHostMessage({ type: 'sap:mode', mode: 'play' })).toEqual({ type: 'sap:mode', mode: 'play' });
     expect(readHostMessage({ type: 'sap:mode', mode: 'fast' })).toBeNull();
     expect(readHostMessage({ type: 'sap:sound', on: 'yes' })).toBeNull();
     expect(readHostMessage({ type: 'sap:reward', reward: 'gold' })).toBeNull();
     expect(readHostMessage({ type: 'sap:game', game: {} })).toBeNull();
+    expect(readHostMessage({ type: 'sap:seek', seconds: 3, mode: 'preview' })).toBeNull();
     expect(readHostMessage('sap:pause')).toBeNull();
   });
 });

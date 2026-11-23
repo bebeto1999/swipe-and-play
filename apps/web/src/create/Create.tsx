@@ -32,7 +32,7 @@ import { appPhotoCheck, type PhotoCheck } from './photoCheck';
 import { ChartIcon, UploadIcon } from './photoIcons';
 import { photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
 import type { PhotoStore } from './photos';
-import { CREATE_SEED_PARAM, PHOTO_SEED_PARAM, PUBLISH_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
+import { CREATE_SEED_PARAM, PAINT_SEED_PARAM, PHOTO_SEED_PARAM, PUBLISH_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
 import { STATS_ENTRY, Stats } from './Stats';
 import { Submit } from './Submit';
 import { SUBMIT_COPY, appSubmissionsApi, submitAccess, type SubmissionsApi, type SubmitAccess } from './submissions';
@@ -211,6 +211,8 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
     // v1.2 step 1: `&publish=seed` shows every publish state (the lint renders them): the seeded draft refused
     // for its title, and one game each Checking, Live and Clip ready.
     if (manifest && new URLSearchParams(window.location.search).get(PUBLISH_SEED_PARAM) === 'seed') seedPublishStates(store, manifest);
+    // v1.2 step 4: `&paint=seed` a painted draft with rule cards (the painter opens on it).
+    if (manifest?.paint && new URLSearchParams(window.location.search).get(PAINT_SEED_PARAM) === 'seed' && !store.get(PAINTED_SEED_ID)) store.create(paintedSeed(manifest) as unknown as Record<string, unknown>, manifest.category);
     return null;
   });
 
@@ -548,4 +550,26 @@ function TestPlay({ creation, manifest, onBack, debug, gamesOrigin, paused }: { 
     </div>
     </ReportContext.Provider>
   );
+}
+
+/** v1.2 step 4, dev and lint builds: the painted seed draft's id. */
+export const PAINTED_SEED_ID = 'seed-painted';
+
+/**
+ * v1.2 step 4, dev and lint builds (`&paint=seed`): a starter draft of a painting template with its first level
+ * painted (a few things on its timeline, one placed too close to the one before: a calm warning) and two rule
+ * cards, so the lint renders the painter open with every state it has.
+ */
+export function paintedSeed(manifest: TemplateManifest): Game {
+  const game = starterGame(manifest, { id: PAINTED_SEED_ID, creator: GUEST_CREATOR, title: 'Moonlit Run' });
+  const lane = manifest.paint?.lanes ? { lane: 0 } : {};
+  const kinds = manifest.paint?.kinds.map((k) => k.id) ?? [];
+  const kind = (i: number) => kinds[i % Math.max(1, kinds.length)] ?? 'crate';
+  const first = game.levels[0];
+  if (first) first.pieces = [2, 4, 4.5, 7, 9].map((at, i) => ({ at, kind: kind(i === 2 ? 0 : i), ...lane }));
+  game.rules = [
+    { when: 'time', value: 10, effect: 'sky', to: 'night' },
+    { when: 'time', value: 15, effect: 'boss' },
+  ];
+  return game;
 }

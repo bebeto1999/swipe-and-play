@@ -59,4 +59,15 @@ export const tapTiming: TemplateManifest = {
   ],
   levels: { min: 1, max: 6 },
   variants: ['lanes', 'holds'],
+  // v1.2 step 4 (crlevel): notes painted on lanes (a spot every quarter second, from 1.5 s in) and the rule cards.
+  paint: {
+    kinds: [{ id: 'note' }, { id: 'long', needs: { param: 'holds', value: true } }],
+    step: 0.25,
+    lead: 1.5,
+    tail: 0.25,
+    perLevel: 64,
+    max: 160,
+    lanes: { param: 'lanes', counts: { one: 1, two: 2, three: 3 } },
+  },
+  rules: { triggers: ['time', 'score', 'level'], effects: ['speed', 'sky', 'sounds', 'boss'], max: 8 },
 };

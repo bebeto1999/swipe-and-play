@@ -1,0 +1,172 @@
+{
+  "id": "midnight-boardwalk",
+  "template": "runner",
+  "version": "1.1.0",
+  "title": "Midnight Boardwalk",
+  "creator": "Swipe And Play",
+  "source": "engine",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "assets": {
+    "runner": "/library/runner/runner/beach.svg",
+    "obstacle": "/library/runner/obstacle/beach.svg",
+    "coin": "/library/runner/coin/beach.svg",
+    "ground": "/library/runner/ground/beach.svg",
+    "jump": "/library/runner/jump/soft.wav",
+    "crash": "/library/runner/crash/soft.wav",
+    "pickup": "/library/runner/pickup/soft.wav",
+    "over": "/library/runner/over/soft.wav"
+  },
+  "params": {
+    "speed": 6.5,
+    "gravity": 0.9,
+    "coins": true,
+    "theme": "day"
+  },
+  "texts": {
+    "title": "Midnight Boardwalk",
+    "gameover": "Wiped out!"
+  },
+  "levels": [
+    {
+      "pattern": "flat",
+      "seed": 1701,
+      "pieces": [
+        {
+          "at": 3,
+          "kind": "crate"
+        },
+        {
+          "at": 5,
+          "kind": "coins"
+        },
+        {
+          "at": 7,
+          "kind": "crate"
+        },
+        {
+          "at": 9.5,
+          "kind": "gap"
+        },
+        {
+          "at": 11.5,
+          "kind": "coins"
+        },
+        {
+          "at": 13.5,
+          "kind": "row"
+        },
+        {
+          "at": 16,
+          "kind": "shield"
+        },
+        {
+          "at": 18,
+          "kind": "tower"
+        }
+      ]
+    },
+    {
+      "pattern": "hills",
+      "seed": 1702
+    },
+    {
+      "pattern": "gaps",
+      "seed": 1703,
+      "pieces": [
+        {
+          "at": 3,
+          "kind": "gap"
+        },
+        {
+          "at": 4.5,
+          "kind": "coins"
+        },
+        {
+          "at": 7,
+          "kind": "crate"
+        },
+        {
+          "at": 10,
+          "kind": "gap"
+        },
+        {
+          "at": 12.5,
+          "kind": "gap"
+        },
+        {
+          "at": 14,
+          "kind": "magnet"
+        },
+        {
+          "at": 15.5,
+          "kind": "coins"
+        },
+        {
+          "at": 17,
+          "kind": "coins"
+        },
+        {
+          "at": 20,
+          "kind": "tower"
+        },
+        {
+          "at": 23,
+          "kind": "crate"
+        },
+        {
+          "at": 26,
+          "kind": "gap"
+        },
+        {
+          "at": 28,
+          "kind": "coins"
+        }
+      ]
+    }
+  ],
+  "preview": {
+    "poster": "/catalog/assets/midnight-boardwalk/poster.svg",
+    "clip": "/catalog/assets/midnight-boardwalk/preview.webm",
+    "clips": [
+      "/catalog/assets/midnight-boardwalk/preview.mp4",
+      "/catalog/assets/midnight-boardwalk/preview.webm"
+    ],
+    "still": "/catalog/assets/midnight-boardwalk/preview.webp",
+    "seconds": 7
+  },
+  "rules": [
+    {
+      "when": "time",
+      "value": 10,
+      "effect": "sky",
+      "to": "dusk"
+    },
+    {
+      "when": "time",
+      "value": 30,
+      "effect": "sky",
+      "to": "night"
+    },
+    {
+      "when": "time",
+      "value": 30,
+      "effect": "sounds",
+      "to": "bubble"
+    },
+    {
+      "when": "time",
+      "value": 60,
+      "effect": "boss"
+    },
+    {
+      "when": "coins",
+      "value": 12,
+      "effect": "speed",
+      "to": "faster"
+    }
+  ]
+}

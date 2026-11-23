@@ -43,7 +43,31 @@ export function resolveGame(input: unknown, url: string | null = null): LoadedGa
   if (local.length) throw new GameLoadError('A picture from a device plays only on that device, never from a URL', local.map(([slot]) => ({ path: `assets.${slot}`, message: 'a photo: path is taken over the inline route only, with its picture' })), url);
   const checked = validateGame(manifest, input);
   if (!checked.ok) throw new GameLoadError(`The game does not fit template "${template}"`, checked.issues, url);
-  return { game: url ? withAbsoluteAssets(checked.value, url) : checked.value, manifest };
+  const game = withRuleSounds(manifest, checked.value);
+  return { game: url ? withAbsoluteAssets(game, url) : game, manifest };
+}
+
+/** v1.2 step 4: how a sound slot's other look is keyed in a loaded game's assets (`jump@soft`); no slot id has it. */
+export const RULE_SOUND_JOIN = '@';
+const LIBRARY_SOUND = /^(\/library\/[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\/)[a-z][a-z0-9-]*(\.wav)$/;
+
+/**
+ * v1.2 step 4: a rule card that changes the sound style names one of the library's sound looks. Each of the
+ * game's library sounds in that look joins the game's assets as `<slot>@<look>` (after validation: never a
+ * key a game JSON may hold), so it loads and resolves (absolute, then the media bucket) like the slot's own
+ * file, and the Player's sound bank plays it once the card fires. A sound that is not a library path gets no
+ * other look. Nothing changes for a game without such a card.
+ */
+export function withRuleSounds(manifest: TemplateManifest, game: Game): Game {
+  const looks = [...new Set((game.rules ?? []).flatMap((card) => (card.effect === 'sounds' && card.to ? [card.to] : [])))];
+  if (!looks.length) return game;
+  const assets: Record<string, string> = { ...game.assets };
+  for (const slot of manifest.assetSlots) {
+    const match = slot.kind === 'sound' ? LIBRARY_SOUND.exec(game.assets[slot.id] ?? '') : null;
+    if (!match) continue;
+    for (const look of looks) assets[`${slot.id}${RULE_SOUND_JOIN}${look}`] = `${match[1]}${look}${match[2]}`;
+  }
+  return { ...game, assets };
 }
 
 /**
@@ -115,7 +139,8 @@ export function resolveInlineGame(input: unknown, hostOrigin: string, photos?: R
   // Each picture that came with the game is swapped in first (a data URL stays as it is); then library
   // paths, and a checked picture's key that did not come with it, resolve against the host's origin (the
   // player's media resolver then sends `<host>/photos/...` to the media bucket: `@sap/shared` media.ts).
-  const own = photos ? withPhotos(checked.value, photos as Record<string, string>) : checked.value;
+  const sounded = withRuleSounds(manifest, checked.value);
+  const own = photos ? withPhotos(sounded, photos as Record<string, string>) : sounded;
   return { game: withAbsoluteAssets(own, base), manifest };
 }
 
