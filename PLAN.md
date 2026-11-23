@@ -19,7 +19,7 @@ Board version "v1.1 Social shell": make the live app read as an app a teen lives
 
 ### M9 · v1.1 Polish
 - [x] 4. `soclite` Lighter card: one-line title, creator line with avatar, one mood chip, length as a small tag; sticker half the size; tapping the preview also starts the game.
-- [ ] 5. `socmood` The mood question becomes a swipeable card dealt 4th or 5th in the feed (mood and length chips), not a gate before the first game; measure time to first play before and after.
+- [x] 5. `socmood` The mood question becomes a swipeable card dealt 4th or 5th in the feed (mood and length chips), not a gate before the first game; measure time to first play before and after.
 - [ ] 6. `soctap` Reward the tap: heart burst and vibration on Like, double-tap to like in preview (never in play); real text comments only between 16+ accounts (hidden from under-16s and guests, off on games by under-16 creators), filtered before storing (Workers AI or a word list), rate-limited, reportable (first report hides), creators can delete comments on their games; real counts for 16+ viewers.
 
 Not build tasks: `soctest` (the owner's five-teen test after v1.1), `socroad` (the roadmap box). Next build: `socdesk` (desktop rail, after launch).

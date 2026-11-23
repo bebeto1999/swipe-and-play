@@ -10,6 +10,7 @@ import { createChallengesStore } from './social/challenges';
 import { createReactionsStore } from './social/reactions';
 import { TEST_WHO, labels, named, testTracker } from './test/events';
 import { WELCOME_KEY } from './welcome/Welcome';
+import { SKIPPED_ANSWER, TASTE_KEY } from './taste/answer';
 import { GAMES_ORIGIN } from './game/origin';
 import { GUEST_KEY, createGuestStore } from './identity/guest';
 import { ACCOUNT_NOTES, ACCOUNT_NOTE_KEY, createAccounts, type Accounts } from './identity/account';
@@ -38,6 +39,9 @@ const answer = (index: CatalogIndex) => vi.fn(async () => new Response(JSON.stri
 beforeEach(() => {
   // A returning visitor: the welcome (step 15, welcome/Welcome.test.tsx) is behind them, `/` opens on the feed.
   window.localStorage.setItem(WELCOME_KEY, '1');
+  // v1.1 step 5: and the mood question answered long ago (skipped), so no mood card in the feed (as the
+  // e2e's `skipTaste`); the mood card's own tests below remove it.
+  window.localStorage.setItem(TASTE_KEY, JSON.stringify(SKIPPED_ANSWER));
   // The catalog's hand order (step 17's dev hook, as the e2e's `handOrder`): these tests name the first card.
   window.__sapFeedOrder = 'hand';
   // The swipe arm (step 18's dev hook, as the e2e's `swipeArm`): these tests expect the feed after the welcome.
@@ -136,7 +140,7 @@ describe('App shell', () => {
     const first = render(<App events={events} />);
     await screen.findByTestId('feed');
     await waitFor(() => expect(labels(events.recent()).slice(0, 4)).toEqual(['app-open', 'variant', 'feed-order', 'impression:neon-metronome']));
-    expect(events.recent()[0]).toMatchObject({ who: TEST_WHO, data: { visit: 'first', arm: 'swipe' } });
+    expect(events.recent()[0]).toMatchObject({ who: TEST_WHO, data: { visit: 'first', arm: 'swipe', flow: 'taste-card' } });
     expect(events.recent()[1]).toMatchObject({ data: { arm: 'swipe', how: 'override' } });
     expect(events.recent()[2]).toMatchObject({ data: { algo: 'hand', mode: 'non-personalized' } });
     expect(events.recent()[3]).toMatchObject({ template: 'tap-timing', data: { position: 0 } });
@@ -320,7 +324,7 @@ describe('Saved and shared links in the app (step 29)', () => {
     await screen.findByTestId('feed');
     expect(screen.queryByTestId('welcome')).toBeNull();
     expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('dune-dash');
-    expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', arm: 'swipe', from: 'share' });
+    expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', arm: 'swipe', from: 'share', flow: 'taste-card' });
     expect(new URLSearchParams(window.location.search).has('s')).toBe(false);
     expect(new URLSearchParams(window.location.search).get('g')).toBe('dune-dash');
   });
@@ -415,7 +419,7 @@ describe('friend challenges in the app (step 31)', () => {
     expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('dune-dash');
     expect(within(activeCard()).getByTestId('challenge-target').textContent).toBe('Beat 1,240');
     expect(document.querySelectorAll('[data-testid="challenge-target"]'), 'only its own game’s card').toHaveLength(1);
-    expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', arm: 'swipe', from: 'challenge' });
+    expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', arm: 'swipe', from: 'challenge', flow: 'taste-card' });
     expect(named(events.recent(), 'challenge').map((e) => [e.game, e.data])).toEqual([['dune-dash', { act: 'opened', target: 1240 }]]);
     expect(labels(events.recent()).slice(0, 3), 'after app-open and variant').toEqual(['app-open', 'variant', 'challenge:dune-dash']);
     expect(challenges.get('received', DARE.id)).toMatchObject({ game: 'dune-dash', target: 1240, tries: 0 });
@@ -510,7 +514,7 @@ describe('the swipe-versus-grid test in the app (step 18)', () => {
     expect(within(bar).getByRole('link', { name: 'Discover' }).getAttribute('aria-current')).toBe('page');
     expect(new URL(within(bar).getByRole('link', { name: 'Feed' }).getAttribute('href') ?? '', window.location.href).searchParams.get('feed'), 'the grid arm reaches the feed at ?feed=1').toBe('1');
     await waitFor(() => expect(labels(events.recent()).slice(0, 3)).toEqual(['app-open', 'variant', 'feed-order']));
-    expect(events.recent()[0]?.data).toEqual({ visit: 'first', arm: 'grid' });
+    expect(events.recent()[0]?.data).toEqual({ visit: 'first', arm: 'grid', flow: 'taste-card' });
     expect(events.recent()[1]?.data).toEqual({ arm: 'grid', how: 'override' });
     expect(named(events.recent(), 'variant'), 'once per app open').toHaveLength(1);
   });

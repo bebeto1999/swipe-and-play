@@ -12,7 +12,7 @@ import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
  * step 24). Value before commitment: nothing here asks for anything.
  *
  * Shown once: Play as guest writes `WELCOME_KEY` in `localStorage` and the app opens on the feed
- * from then on. `?welcome=1` shows it again (the wordmark in the top bar links there: the About
+ * from then on (since v1.1 step 5 straight onto the first game: the mood question is the feed's 4th card). `?welcome=1` shows it again (the wordmark in the top bar links there: the About
  * entry). A deep link (`/?g=<id>`) skips it: the link is the invitation. The dev route `/?host=`
  * never shows it. Without storage the welcome shows on every fresh load (nothing can remember the
  * choice), and Play as guest still plays.
@@ -23,9 +23,9 @@ export const WELCOME_PARAM = 'welcome';
 export const WELCOME_LINE = 'One tiny game per screen, ready the moment it appears: swipe up for the next, no account needed.';
 export const PLAY_AS_GUEST = 'Play as guest';
 export const SIGN_IN = 'Sign in';
-/** The link back to the mood-and-session screen (step 20), shown once it was answered. */
+/** The link back to the mood question (step 20); since v1.1 step 5 the profile carries it (the app passes the welcome no `onTaste`). */
 export const CHANGE_MOODS = 'Change your moods';
-/** Where it goes: `/?taste=1` (`TASTE_PARAM` in taste/answer.ts). */
+/** Where it goes: `/?taste=1` (`TASTE_PARAM` in taste/answer.ts): since v1.1 step 5 the feed with the mood card at its top. */
 export const TASTE_HREF = '/?taste=1';
 
 /** The visitor chose to play before (the flag is set). */
@@ -65,7 +65,8 @@ export interface WelcomeProps {
   events?: Tracker;
   /**
    * Step 20: once the mood-and-session screen was answered, the welcome (the About entry) links back
-   * to it (`TASTE_HREF`); a plain click calls this (the app opens the screen in place). Absent: no link.
+   * to it (`TASTE_HREF`); a plain click calls this. Absent: no link. Since v1.1 step 5 the app passes
+   * none: the profile carries "Change your moods" (the mood question is a feed card now).
    */
   onTaste?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }

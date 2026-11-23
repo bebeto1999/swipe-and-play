@@ -6,7 +6,7 @@ import { appCloud } from '../supabase/cloud';
 import { isAuthError } from '../supabase/rows';
 import { cloudError } from '../supabase/session';
 import { HAND_ALGO, NON_PERSONALIZED } from './order';
-import { applyPlan, feedOrderData, safeSessionStorage, type FeedPlan } from './session';
+import { applyPlan, feedOrderData, planWithTaste, safeSessionStorage, tasteAtOf, type FeedPlan } from './session';
 
 /**
  * The ranked feed (step 25, `rankpip`; the server side in `docs/supabase.md` "The feed ranking"): when
@@ -117,11 +117,19 @@ export function rankedRequest(plan: FeedPlan): Omit<FeedNextRequest, 'cursor' | 
 /** Whether a plan is dealt by the server when it can be: every plan but the hand order. */
 export const wantsRanking = (plan: FeedPlan): boolean => plan.algo !== HAND_ALGO;
 
-/** The deal's identity: a new seed, mode, deep link or set of picks is a new deal. */
+/**
+ * The deal's identity: a new seed, mode, deep link or set of picks is a new deal. v1.1 step 5: picks the
+ * feed's mood card took after `tasteAt` cards make a deal of their own too (`@<tasteAt>`), which keeps
+ * the first deal's cards before the card and asks the server for the rest with the picks.
+ */
 export function dealKey(plan: FeedPlan): string {
   const request = rankedRequest(plan);
-  return `${request.seed}:${request.personalized ? 'p' : 'n'}:${request.first ?? ''}:${request.taste ?? 0}`;
+  const at = tasteAtOf(plan);
+  return `${request.seed}:${request.personalized ? 'p' : 'n'}:${request.first ?? ''}:${request.taste ?? 0}${at !== undefined && request.taste !== undefined ? `@${at}` : ''}`;
 }
+
+/** The server's cursor after these cards (`feed_next`'s format: "v1:" then the ids dealt so far, in order). */
+export const cursorAfter = (cards: readonly RankedCard[]): string => `v1:${cards.map((card) => card.game).join(',')}`;
 
 /** `feed_next` through the app's Supabase client and anonymous session. */
 export function supabaseFeedNext(source: { client: () => Promise<SupabaseClient>; session: { ready(): Promise<unknown>; reset(): void } }): FeedNext {
@@ -193,6 +201,13 @@ export interface DealOptions {
   /** Where the tab's deal is kept: the page's `sessionStorage` by default, null for none. */
   storage?: KeyValueStore | null;
   timers?: Timers;
+  /**
+   * v1.1 step 5: the mood card's re-deal. The cards dealt before the card (kept in place) and whether
+   * the first deal applied the opening: the deal starts ranked on them and asks the server at once for
+   * the cards after them (`cursorAfter`, with the picks). Null: the first deal was not ranked (the
+   * device's own order then re-deals: the deal is `local`).
+   */
+  keep?: { cards: readonly RankedCard[]; opening: boolean } | null;
 }
 
 const WAITING: DealState = { status: 'waiting' };
@@ -268,7 +283,26 @@ export function createDeal(options: DealOptions): Deal {
 
   const stored = readStoredDeal(storage, options.key);
   if (stored) state = { status: 'ranked', cards: stored.cards, cursor: stored.cursor, done: stored.done, opening: stored.opening, loading: false, failed: false };
-  else {
+  else if (options.keep === null) state = LOCAL;
+  else if (options.keep) {
+    // v1.1 step 5: the cards before the mood card stay; the rest is asked for now, with the picks.
+    const cards = [...options.keep.cards];
+    const from: RankedState = { status: 'ranked', cards, cursor: cursorAfter(cards), done: false, opening: options.keep.opening, loading: true, failed: false };
+    state = from;
+    ask(from.cursor, options.pageMs ?? RANKED_PAGE_MS).then(
+      (page) => {
+        const now = state;
+        if (now.status !== 'ranked') return;
+        const have = new Set(now.cards.map((card) => card.game));
+        const fresh = page.cards.filter((card) => !have.has(card.game));
+        set({ ...now, cards: [...now.cards, ...fresh], cursor: page.cursor, done: page.done || fresh.length === 0, loading: false });
+      },
+      () => {
+        const now = state;
+        if (now.status === 'ranked') set({ ...now, loading: false, failed: true });
+      },
+    );
+  } else {
     ask(null, options.waitMs ?? RANKED_WAIT_MS).then(
       (page) => {
         if (state.status !== 'waiting') return;
@@ -311,14 +345,24 @@ export function createDeal(options: DealOptions): Deal {
 
 const deals = new WeakMap<FeedNext, Map<string, Deal>>();
 
-/** The one deal of a plan for this source (the feed and the grid, and a feed mounted again, share it). */
+/**
+ * The one deal of a plan for this source (the feed and the grid, and a feed mounted again, share it).
+ * v1.1 step 5: a plan whose picks came from the mood card after `tasteAt` cards continues the deal of
+ * the same plan without them: its first `tasteAt` cards are kept (`keep`), the rest asked for anew.
+ */
 export function dealFor(next: FeedNext, plan: FeedPlan, options: Partial<Omit<DealOptions, 'next' | 'request' | 'key'>> = {}): Deal {
   let byKey = deals.get(next);
   if (!byKey) deals.set(next, (byKey = new Map()));
   const key = dealKey(plan);
   let deal = byKey.get(key);
   if (!deal) {
-    deal = createDeal({ ...options, next, request: rankedRequest(plan), key });
+    const at = tasteAtOf(plan);
+    let keep: DealOptions['keep'];
+    if (at !== undefined && rankedRequest(plan).taste !== undefined) {
+      const before = byKey.get(dealKey(planWithTaste(plan, undefined)))?.state();
+      keep = before?.status === 'ranked' ? { cards: before.cards.slice(0, at), opening: before.opening } : null;
+    }
+    deal = createDeal({ ...options, next, request: rankedRequest(plan), key, ...(keep !== undefined ? { keep } : {}) });
     byKey.set(key, deal);
   }
   return deal;

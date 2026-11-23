@@ -46,6 +46,9 @@
   scroll-behavior: smooth;
   overscroll-behavior: contain;
   scrollbar-width: none;
+  /* v1.1 step 5: the feed places itself when items come and go (Feed.tsx, which also undoes the snap's
+     re-snap to the closing card when the ranked feed's next cards land before it): no scroll anchoring. */
+  overflow-anchor: none;
 }
 
 /* Leaving a game is deliberate (step 13): while the active card's game is in play the snap is off,

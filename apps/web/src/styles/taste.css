@@ -1,52 +1,88 @@
-/* The mood-and-session screen (step 20), built like the welcome: a paper sticker tilted the other way
-   (1.5deg) carrying the question in Bowlby and one Sofia line, then level beneath it the answers: the
-   mood chips (design.md's chips: pills with a 2px inset rule, the chosen one ink-filled), the time as
-   a square-edged select (inputs: a 2px ink edge at the card radius, 16px type), the pink Start playing
-   across the column (the screen's one action, 52px) and Skip as a text link under it. One screen on a
-   phone, nothing to scroll. Nothing moves on load; the controls keep the system's hover and press.
+/* The mood card (v1.1 step 5, `socmood`; the step 20 mood-and-session screen before it): the mood
+   question as a card of the feed, built like the closing card and the house ad card, on the ink. A paper
+   sticker tilted 1.5deg carries the question in Bowlby and one Sofia line; LEVEL beneath it (a tilted
+   surface makes its controls read taller than they are, gate 39b) the answers: six mood chips and three
+   length chips (design.md's chips turned for the ink: a 2px paper rule, the picked ones paper-filled with
+   ink type; 44px for the thumb), then the pink "Deal me these" across the column (52px, the card's one
+   action). No select, no rail, no Play. The tab bar lies over its foot as over every feed card, so the
+   column is padded over it. Nothing moves on load; the controls keep the system's hover and press.
    Tokens only. */
 
-.stage.stage--taste {
-  justify-items: center;
-  padding-block: var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
-}
-
-.taste {
+.card--mood {
   display: grid;
-  gap: var(--space-md);
-  width: 100%;
-  max-width: 26rem;
 }
 
-.taste__sticker {
+.mood-ask {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-md);
+  min-height: 0;
+  padding: calc(var(--space-lg) + env(safe-area-inset-top, 0px)) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+}
+
+.app.app--tabs .mood-ask {
+  padding-bottom: calc(var(--space-lg) + var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
+}
+
+.mood-ask__sticker {
   display: grid;
   gap: var(--space-xs);
+  width: 100%;
+  max-width: 24rem;
   padding: var(--space-md) var(--space-lg);
-  margin-inline: var(--space-2xs);
   background: var(--color-paper-3);
   color: var(--color-ink);
   rotate: 1.5deg;
 }
 
-.taste__title {
+.mood-ask__title {
   max-width: none;
   font-size: var(--text-2xl);
   line-height: 1.05;
 }
 
-.taste__line {
-  max-width: 34ch;
+.mood-ask__line {
+  max-width: 32ch;
   color: var(--color-ink-2);
   line-height: 1.45;
 }
 
-.taste__moods {
+.mood-ask__chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs);
+  width: 100%;
+  max-width: 24rem;
 }
 
-/* A mood chip: a toggle. 44px for the thumb, the 2px inset ink rule; picked, it fills with ink. */
+.mood-ask__time {
+  display: grid;
+  gap: var(--space-2xs);
+  width: 100%;
+  max-width: 24rem;
+}
+
+.mood-ask__label {
+  color: var(--color-paper);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.mood-ask__deal {
+  width: 100%;
+  max-width: 24rem;
+  min-height: 52px;
+  font-size: var(--text-lg);
+}
+
+/* On the ink the pill's white ring gets the house card's white halo when focused. */
+.mood-ask__deal:focus-visible {
+  outline-width: 3px;
+  box-shadow: 0 0 0 3px var(--color-white), var(--shadow-card);
+}
+
+/* A mood (or length) chip: a toggle. 44px for the thumb, the 2px inset ink rule; picked, it fills with ink. */
 .mood {
   display: inline-flex;
   align-items: center;
@@ -95,81 +131,25 @@
   opacity: 0.45;
 }
 
-.taste__time {
-  display: grid;
-  gap: var(--space-2xs);
+/* The chips on the mood card's ink: a paper rule and paper type; picked, paper-filled with ink type.
+   Focused, the ring sits on a white halo, as the house card's controls do. */
+.card--mood .mood {
+  box-shadow: inset 0 0 0 2px var(--color-paper);
+  color: var(--color-paper);
 }
 
-.taste__label {
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
-.taste__select {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 var(--space-sm);
-  border: 2px solid var(--color-ink);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-3);
+.card--mood .mood[aria-pressed="true"] {
+  background: var(--color-paper);
   color: var(--color-ink);
-  font-size: var(--text-md);
-  cursor: pointer;
 }
 
-.taste__select:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+.card--mood .mood:focus-visible {
+  outline-width: 3px;
+  box-shadow: inset 0 0 0 2px var(--color-paper), 0 0 0 3px var(--color-white);
 }
 
-.taste__actions {
-  display: grid;
-  gap: var(--space-2xs);
-  padding-block-start: var(--space-xs);
-}
-
-.taste__start {
-  width: 100%;
-  min-height: 52px;
-  font-size: var(--text-lg);
-}
-
-/* Skip: a text link under the pill, one tap to the feed; a pink underline on hover like the wordmark. */
-.taste__skip {
-  justify-self: center;
-  min-height: 44px;
-  padding: 0 var(--space-md);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.taste__skip:hover:not(:disabled) {
-  text-decoration-color: var(--color-accent);
-}
-
-.taste__skip:active:not(:disabled) {
-  translate: 0 1px;
-}
-
-.taste__skip:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.taste__skip:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* The welcome's way back to the screen once it was answered (the About entry): a text link like Skip. */
+/* The welcome's way back to the question (step 20; the app passes none since v1.1 step 5, the profile
+   carries it): a text link like the old Skip. */
 .welcome__taste {
   justify-self: center;
   display: inline-flex;
@@ -190,12 +170,8 @@
   outline-offset: 2px;
 }
 
-@media (min-width: 60rem) {
-  .taste {
-    max-width: 30rem;
-  }
-
-  .taste__title {
-    font-size: var(--text-3xl);
-  }
+/* The profile's "Change your moods" (v1.1 step 5), beside Settings. */
+.profile__moods {
+  padding: 0 var(--space-md);
+  text-decoration: none;
 }

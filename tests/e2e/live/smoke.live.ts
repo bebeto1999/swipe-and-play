@@ -130,12 +130,12 @@ test('a first visit on a phone: welcome, guest, feed, clips from R2, a swipe, a 
     await expect(page.getByTestId('welcome').getByRole('heading', { level: 2 })).toHaveText('Swipe. Play. No more choosing.');
   });
 
-  await test.step('Play as guest reaches the feed (through the mood screen)', async () => {
+  await test.step('Play as guest reaches a game card directly (v1.1 step 5: the mood question waits as the feed’s 4th card)', async () => {
     await page.getByRole('button', { name: 'Play as guest' }).click();
-    await expect(page.getByTestId('taste')).toBeVisible();
-    await page.getByTestId('taste').getByRole('button', { name: 'Skip' }).click();
     await expect(page.getByTestId('feed')).toHaveAttribute('data-active-index', '0');
     await expect(page.locator('[data-active="true"][data-testid="game-card"]')).toBeVisible();
+    await expect(page.getByTestId('taste'), 'no mood screen').toHaveCount(0);
+    await expect(page.locator('li[data-mood="true"]')).toHaveAttribute('data-index', '3');
   });
 
   await test.step('the first card’s clip and poster come from the R2 bucket (200, their type, CORS for the web origin, immutable)', async () => {
@@ -267,6 +267,49 @@ test('a first visit on a phone: welcome, guest, feed, clips from R2, a swipe, a 
     await expect(page.getByTestId('feed')).toBeVisible();
     await context.setOffline(false);
   });
+});
+
+// v1.1 step 5 (`socmood`): the mood card on the live, ranked feed. A new player swipes to the 4th card,
+// picks Aim and deals: the cards before it stay, and the ranked feed asks `feed_next` again from the
+// card's place (a cursor of the three cards dealt before it) with the picks, so the server deals the
+// rest (its opening's last two slots steered by the picks). It leaves one anonymous user in dev.
+test('the mood card: Deal me these asks the ranked feed for the cards after it, from its place, with the picks', async ({ page }) => {
+  const calls: Array<{ cursor: string | null; taste: number | null; status?: number }> = [];
+  page.on('request', (request) => {
+    if (!request.url().includes('/rest/v1/rpc/feed_next')) return;
+    const body = JSON.parse(request.postData() ?? '{}') as { after_cursor?: string | null; taste?: number | null };
+    calls.push({ cursor: body.after_cursor ?? null, taste: body.taste ?? null });
+  });
+  page.on('response', (response) => {
+    if (!response.url().includes('/rest/v1/rpc/feed_next')) return;
+    const open = calls.find((call) => call.status === undefined);
+    if (open) open.status = response.status();
+  });
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    window.localStorage.setItem('sap:welcomed', '1');
+    window.localStorage.setItem('sap:offline-told', '1');
+  });
+  await page.goto(`${LIVE_WEB_ORIGIN}/?variant=swipe`);
+  const feed = page.getByTestId('feed');
+  await expect(feed).toHaveAttribute('data-active-index', '0', { timeout: 20_000 });
+  await expect.poll(() => calls.filter((c) => c.status === 200).length, { timeout: 20_000 }).toBeGreaterThan(0);
+  const dealt = () => page.locator('li[data-game]').evaluateAll((items) => items.map((li) => li.getAttribute('data-game') ?? ''));
+  const before = await dealt();
+  for (let i = 1; i <= 3; i += 1) {
+    await swipeUp(page);
+    await expect(feed).toHaveAttribute('data-active-index', String(i));
+  }
+  const card = page.getByTestId('mood-card');
+  await expect(card).toBeInViewport();
+  await card.getByRole('button', { name: 'Aim', exact: true }).click();
+  await card.getByRole('button', { name: 'Deal me these' }).click();
+  await expect(page.locator('li[data-mood="true"]')).toHaveCount(0);
+  // aim: 4 in the mood mask, x 4, + 0 (no length said) = 16.
+  await expect.poll(() => calls.find((c) => c.cursor === `v1:${before.slice(0, 3).join(',')}`), { timeout: 20_000 }).toMatchObject({ taste: 16, status: 200 });
+  await expect(page.locator('[data-active="true"][data-testid="game-card"]')).toBeVisible({ timeout: 20_000 });
+  expect((await dealt()).slice(0, 3), 'the cards before the card stay').toEqual(before.slice(0, 3));
+  test.info().annotations.push({ type: 'after-the-card', description: (await dealt()).slice(3, 5).join(', ') });
 });
 
 // Step 24: the live app reaches Google's own sign-in page through the guest's link request (the Google

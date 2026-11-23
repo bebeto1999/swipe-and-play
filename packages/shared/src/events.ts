@@ -75,6 +75,15 @@ export const PLACEHOLDER_EVENT_NAMES = [] as const satisfies readonly EventName[
 export const ARRIVAL_SOURCES = ['share', 'challenge'] as const;
 export type ArrivalSource = (typeof ARRIVAL_SOURCES)[number];
 
+/**
+ * v1.1 step 5 (`socmood`): the onboarding flow the build runs, carried on `app-open` as `flow` so time
+ * to first play can be compared before and after a change of flow. `taste-card`: the welcome leads
+ * straight to the home and the mood question is a card in the feed (dealt 4th). Absent: an older build,
+ * the step 20 gate (the mood-and-session screen between Play as guest and the home). Append only.
+ */
+export const APP_FLOWS = ['taste-card'] as const;
+export type AppFlow = (typeof APP_FLOWS)[number];
+
 export type PreviewKindName = 'clip' | 'live' | 'poster';
 export type PreviewEndName = 'left' | 'play';
 /** Why a run ended for good; `back` (step 18): the player went back to the grid from a game it opened. */
@@ -137,9 +146,10 @@ export interface EventDataMap {
   /**
    * The app opened: a first visit on this device, or a return `daysSince` whole days after the last open
    * (absent when unknown); `arm`: the guest's home in the swipe-versus-grid test (step 18); `from`
-   * (step 29): the link it opened on said how it travelled (`share`: a link shared from a card's rail).
+   * (step 29): the link it opened on said how it travelled (`share`: a link shared from a card's rail);
+   * `flow` (v1.1 step 5): the onboarding flow of the build (`APP_FLOWS`; absent before v1.1 step 5).
    */
-  'app-open': { visit: 'first' | 'return'; daysSince?: number; arm?: VariantArm; from?: ArrivalSource };
+  'app-open': { visit: 'first' | 'return'; daysSince?: number; arm?: VariantArm; from?: ArrivalSource; flow?: AppFlow };
   /** Play as guest on the welcome: the visitor chose to play. */
   'welcome-play': NoData;
   /**
@@ -150,8 +160,10 @@ export interface EventDataMap {
    * The order itself is not listed (the byte budget): `orderFeed` recomputes it from these.
    * `taste` (step 20): the player's picks that shaped the opening, as `tasteCode` (a number from 1 to
    * `TASTE_CODE_MAX`; `tasteOfCode` reads it back); absent when no taste steered the order.
+   * `tasteAt` (v1.1 step 5): the taste came from the feed's mood card after this many cards: those
+   * kept their places and the taste steered the cards after them (absent: from the first card).
    */
-  'feed-order': { algo: FeedAlgo; mode: FeedModeName; seed: number; catalog: string; opening: FeedOpeningName; seen?: number; linked?: true; taste?: number };
+  'feed-order': { algo: FeedAlgo; mode: FeedModeName; seed: number; catalog: string; opening: FeedOpeningName; seen?: number; linked?: true; taste?: number; tasteAt?: number };
   /**
    * The swipe-versus-grid test (step 18), once per app open right after `app-open`: the guest's
    * `arm` (the feed or the grid after the welcome) and `how` it was decided (the seeded split of the
@@ -274,7 +286,13 @@ const TARGET: Field = { kind: 'number', min: -CHALLENGE_TARGET_MAX, max: CHALLEN
 
 /** The validator's view of `EventDataMap`, field by field. */
 const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> } = {
-  'app-open': { visit: { kind: 'enum', values: ['first', 'return'] }, daysSince: { ...DAYS, optional: true }, arm: { kind: 'enum', values: VARIANT_ARMS, optional: true }, from: { kind: 'enum', values: ARRIVAL_SOURCES, optional: true } },
+  'app-open': {
+    visit: { kind: 'enum', values: ['first', 'return'] },
+    daysSince: { ...DAYS, optional: true },
+    arm: { kind: 'enum', values: VARIANT_ARMS, optional: true },
+    from: { kind: 'enum', values: ARRIVAL_SOURCES, optional: true },
+    flow: { kind: 'enum', values: APP_FLOWS, optional: true },
+  },
   'welcome-play': {},
   'feed-order': {
     algo: { kind: 'enum', values: FEED_ALGOS },
@@ -285,6 +303,7 @@ const DATA_FIELDS: { readonly [N in EventName]: Readonly<Record<string, Field>> 
     seen: { kind: 'number', min: 0, max: 100_000, integer: true, optional: true },
     linked: { kind: 'flag' },
     taste: { kind: 'number', min: 1, max: TASTE_CODE_MAX, integer: true, optional: true },
+    tasteAt: { kind: 'number', min: 1, max: 100_000, integer: true, optional: true },
   },
   variant: { arm: { kind: 'enum', values: VARIANT_ARMS }, how: { kind: 'enum', values: VARIANT_HOWS } },
   taste: { moods: { kind: 'list', values: MOODS, max: TASTE_MOODS_MAX }, time: { kind: 'enum', values: TASTE_TIMES, optional: true }, skipped: { kind: 'flag' } },

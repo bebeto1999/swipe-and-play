@@ -2,7 +2,7 @@ import { flag, tasteCode, tasteSteers, type EventDataMap, type FeedAlgo, type Fe
 import type { Tracker } from '../events/track';
 import { readSeenGames } from '../events/visits';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
-import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, SHUFFLE_ALGO, catalogHash, openingFor, orderFeed, seenAmong, type OrderEntry } from './order';
+import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, SHUFFLE_ALGO, catalogHash, openingFor, orderFeed, retasteOrder, seenAmong, type OrderEntry } from './order';
 
 /**
  * The feed's order for a session (step 17): the plan that `order.ts` turns into an order, made once
@@ -47,6 +47,11 @@ export interface FeedSession {
   seen: string[];
   /** A deep link's game: first in the order. */
   first?: string;
+  /**
+   * v1.1 step 5: the player answered the feed's mood card after this many cards in this tab session:
+   * those keep their places and the taste re-deals the rest (`retasteOrder`), so a reload deals the same.
+   */
+  tasteAt?: number;
 }
 
 /** The session plus the rule and the mode: what the feed applies and logs. */
@@ -60,10 +65,15 @@ export interface FeedPlan extends FeedSession {
   taste?: Taste;
 }
 
-/** The plan with the player's taste (none: without one). The seed, the seen games and the link stay. */
-export function planWithTaste(plan: FeedPlan, taste: Taste | null | undefined): FeedPlan {
-  const { taste: _old, ...rest } = plan;
-  return taste ? { ...rest, taste } : rest;
+/**
+ * The plan with the player's taste (none: without one). The seed, the seen games and the link stay.
+ * v1.1 step 5: `at`, the number of cards dealt before the feed's mood card took the answer (the plan's
+ * own by default): kept only with a taste that steers and after at least one card (0: from the start).
+ */
+export function planWithTaste(plan: FeedPlan, taste: Taste | null | undefined, at: number | undefined = plan.tasteAt): FeedPlan {
+  const { taste: _old, tasteAt: _at, ...rest } = plan;
+  if (!taste) return rest;
+  return at !== undefined && at > 0 && tasteSteers(taste) ? { ...rest, taste, tasteAt: at } : { ...rest, taste };
 }
 
 /** The mode a plan gets (step 32): the hand order is never personalized; the shuffle follows the player's setting. */
@@ -121,10 +131,23 @@ export function readFeedSession(storage: KeyValueStore | null): FeedSession | nu
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<FeedSession> | null;
     if (!value || !isSeed(value.seed) || !Array.isArray(value.seen) || !value.seen.every((id) => typeof id === 'string')) return null;
-    return { seed: value.seed, seen: value.seen, ...(typeof value.first === 'string' && value.first ? { first: value.first } : {}) };
+    const at = value.tasteAt;
+    return { seed: value.seed, seen: value.seen, ...(typeof value.first === 'string' && value.first ? { first: value.first } : {}), ...(typeof at === 'number' && Number.isInteger(at) && at > 0 ? { tasteAt: at } : {}) };
   } catch {
     return null;
   }
+}
+
+/**
+ * v1.1 step 5: remembers in the tab session after how many cards the mood card was answered (undefined:
+ * from the start), so a reload deals the same cards in the same places. False when nothing was stored.
+ */
+export function saveFeedTasteAt(at: number | undefined, storage: KeyValueStore | null = safeSessionStorage()): boolean {
+  const session = readFeedSession(storage);
+  if (!session || !storage) return false;
+  const { tasteAt: _old, ...rest } = session;
+  writeFeedSession(storage, at !== undefined && at > 0 ? { ...rest, tasteAt: at } : rest);
+  return true;
 }
 
 function writeFeedSession(storage: KeyValueStore | null, session: FeedSession) {
@@ -176,7 +199,7 @@ export function planFeed(options: PlanOptions): FeedPlan {
   if (stored) {
     // The same tab session: a reload or Back keeps its first game; a new navigation names its own.
     const first = navigation === 'reload' || navigation === 'back_forward' ? stored.first : link;
-    session = { seed: forced ?? stored.seed, seen: stored.seen, ...(first ? { first } : {}) };
+    session = { seed: forced ?? stored.seed, seen: stored.seen, ...(first ? { first } : {}), ...(stored.tasteAt ? { tasteAt: stored.tasteAt } : {}) };
   } else {
     const local = options.local === undefined ? safeLocalStorage() : options.local;
     session = { seed: forced ?? (options.seed ?? randomSeed)() >>> 0, seen: readSeenGames(local), ...(link ? { first: link } : {}) };
@@ -189,10 +212,23 @@ export function planFeed(options: PlanOptions): FeedPlan {
 /** Whether the plan may use the player's taste and seen games (step 32). */
 const personal = (plan: FeedPlan): boolean => plan.algo !== HAND_ALGO && plan.mode !== NON_PERSONALIZED;
 
-/** The games in the plan's order (`hand`: as given). The taste shapes the shuffle's opening only; not personalized, neither it nor the seen games count. */
+/** v1.1 step 5: the cards dealt before the mood card's answer, when it re-deals the rest (personalized, a taste that steers, after one card or more). */
+export function tasteAtOf(plan: FeedPlan): number | undefined {
+  return personal(plan) && plan.tasteAt !== undefined && plan.tasteAt > 0 && tasteSteers(plan.taste) ? plan.tasteAt : undefined;
+}
+
+/**
+ * The games in the plan's order (`hand`: as given). The taste shapes the shuffle's opening only; not
+ * personalized, neither it nor the seen games count. v1.1 step 5: a taste the mood card took after
+ * `tasteAt` cards re-deals only the cards after them (`retasteOrder` over the order without it).
+ */
 export function applyPlan<T extends OrderEntry>(games: readonly T[], plan: FeedPlan): T[] {
   if (plan.algo === HAND_ALGO) return games.slice();
-  return orderFeed(games, { seed: plan.seed, isNewPlayer: openingFor(games, plan.seen) === 'variety', seen: plan.seen, first: plan.first, mode: plan.mode, ...(plan.taste ? { taste: plan.taste } : {}) });
+  const isNewPlayer = openingFor(games, plan.seen) === 'variety';
+  const options = { seed: plan.seed, isNewPlayer, seen: plan.seen, first: plan.first, mode: plan.mode };
+  const at = tasteAtOf(plan);
+  if (at !== undefined) return retasteOrder(orderFeed(games, options), at, plan.taste, { seen: plan.seen, isNewPlayer });
+  return orderFeed(games, { ...options, ...(plan.taste ? { taste: plan.taste } : {}) });
 }
 
 /**
@@ -210,7 +246,9 @@ export function feedOrderData(games: readonly OrderEntry[], plan: FeedPlan): Eve
   const linked = shuffled && plan.first !== undefined && games.some((game) => game.id === plan.first);
   const taste = own && tasteSteers(plan.taste) ? tasteCode(plan.taste) : 0;
   const opening = shuffled && !own ? 'variety' : openingFor(games, plan.seen);
-  return { algo: plan.algo, mode: plan.mode, seed: plan.seed, catalog: catalogHash(games), opening, seen: seen > 0 ? seen : undefined, linked: flag(linked), taste: taste > 0 ? taste : undefined };
+  // v1.1 step 5: where the mood card's answer began to steer (absent: from the first card).
+  const tasteAt = shuffled && taste > 0 ? tasteAtOf(plan) : undefined;
+  return { algo: plan.algo, mode: plan.mode, seed: plan.seed, catalog: catalogHash(games), opening, seen: seen > 0 ? seen : undefined, linked: flag(linked), taste: taste > 0 ? taste : undefined, tasteAt };
 }
 
 const logged = new WeakMap<object, string>();

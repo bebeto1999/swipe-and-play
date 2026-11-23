@@ -257,7 +257,7 @@ test.describe('Offline ready, once', () => {
   test('a fresh install gets one note (never during play), remembered: a reload says nothing; Settings says ready', async ({ page }) => {
     test.setTimeout(60_000);
     await adsOff(page);
-    // NOT `skipWelcome`, `swipeArm` or `skipTaste`: they seed the note as told. A game link skips the welcome (and the mood screen) itself.
+    // NOT `skipWelcome`, `swipeArm` or `skipTaste`: they seed the note as told. A game link skips the welcome itself.
     await page.addInitScript((key) => {
       // The note's appearances for this page load, and whether one ever showed while a game was in play.
       const seen = { shown: 0, whilePlaying: 0, told: window.localStorage.getItem(key) };
@@ -306,12 +306,11 @@ test.describe('Offline ready, once', () => {
 test.describe('the screens that are not a game keep the wordmark bar', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
-  test('welcome, mood and session, Saved, the profile, Settings, Create, Activity, Discover and the results page; a solid tab bar on the tabs, none during onboarding or on a tool page', async ({ page }) => {
+  test('welcome, Saved, the profile, Settings, Create, Activity, Discover and the results page; a solid tab bar on the tabs, none on the welcome or a tool page (v1.1 step 5: the mood question is a feed card, mood.spec)', async ({ page }) => {
     test.setTimeout(60_000);
     await skipWelcome(page);
     for (const [url, screen] of [
       ['/?welcome=1', 'welcome'],
-      ['/?taste=1', 'taste'],
       ['/?saved=1', 'saved'],
       ['/?profile=1', 'profile'],
       ['/?settings=1', 'settings'],
@@ -328,7 +327,7 @@ test.describe('the screens that are not a game keep the wordmark bar', () => {
       const r = await bar.boundingBox();
       expect(r && Math.round(r.y) === 0 && r.height <= 57, `${url}: 56px at the top`).toBe(true);
       await expect(page.getByTestId('overlay-icons'), `${url}: no overlay icons`).toHaveCount(0);
-      const tabbed = !['welcome', 'taste', 'results'].includes(screen);
+      const tabbed = !['welcome', 'results'].includes(screen);
       await expect(tabBar(page), `${url}: the tab bar`).toHaveCount(tabbed ? 1 : 0);
       if (tabbed) {
         await expect(tabBar(page)).toHaveAttribute('data-variant', 'solid');

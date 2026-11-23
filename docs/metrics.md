@@ -93,6 +93,47 @@ from a s, a g where s.arm = 'swipe' and g.arm = 'grid';
 
 Read them with the rules of `docs/swipe-vs-grid-test.md` (decided before the test): swipe wins when its games per session are at least 1.5 times the grid's, its median time to first play is lower, and its held share is no more than 10 points below the grid's. Retention is the tie-breaker the room test could not measure: a swipe arm that plays more but comes back less has not won. Both arms see the same welcome, catalog order, ads and card, so the home is the only difference; a player keeps the arm of its first day, and a `?variant=` link fixes a tester's arm (its sessions are still real sessions).
 
+## Before and after the mood card (v1.1 step 5)
+
+Until v1.1 step 5 a new player met the mood-and-session screen between Play as guest and the home (both arms), and time to first play counted it. Since that deploy (2026-11-23) Play as guest goes straight to the home and the question is a card in the feed (the 4th, swipe arm only), and every `app-open` carries `flow: 'taste-card'` (`docs/events.md`). The views' columns are unchanged; two queries compare the flows per arm.
+
+```sql
+-- From the raw events (kept 14 days): every session with an app-open, by flow and arm. Time to first
+-- play as the rollup counts it (the session's welcome-play when the welcome was up, else app-open, to
+-- its first play-start, on the device's clock). new_players: sessions whose app-open says visit 'first'.
+with s as (
+  select e.user_id, e.session,
+    coalesce((array_agg(e.data ->> 'flow' order by e.at) filter (where e.name = 'app-open'))[1], 'gate') as flow,
+    coalesce((array_agg(e.data ->> 'arm' order by e.at) filter (where e.name = 'variant'))[1],
+             (array_agg(e.data ->> 'arm' order by e.at) filter (where e.name = 'app-open'))[1], 'unknown') as arm,
+    bool_or(e.name = 'app-open' and e.data ->> 'visit' = 'first') as first_visit,
+    min(e.at) filter (where e.name = 'app-open') as opened_at,
+    min(e.at) filter (where e.name = 'welcome-play') as welcome_at,
+    min(e.at) filter (where e.name = 'play-start') as played_at
+  from public.events e
+  group by e.user_id, e.session
+), t as (
+  select flow, arm, first_visit, played_at is not null as played,
+    extract(epoch from played_at - case when welcome_at <= played_at then welcome_at else opened_at end) as seconds
+  from s where opened_at is not null
+)
+select flow, arm, count(*) as sessions, count(*) filter (where first_visit) as new_players, count(*) filter (where played) as with_play,
+  round((percentile_cont(0.5) within group (order by seconds) filter (where played))::numeric, 1) as first_play_median_s,
+  round((percentile_cont(0.75) within group (order by seconds) filter (where played))::numeric, 1) as first_play_p75_s,
+  round((percentile_cont(0.5) within group (order by seconds) filter (where played and first_visit))::numeric, 1) as new_player_median_s
+from t group by flow, arm order by flow, arm;
+
+-- For longer than 14 days: a dated cut of the rollup (the deploy day itself mixes both flows: left out).
+select case when day < date '2026-11-23' then 'gate' else 'taste-card' end as flow, arm,
+  count(distinct user_id) as players, count(first_play_seconds_min) as player_days_with_play,
+  round((percentile_cont(0.5) within group (order by first_play_seconds_min))::numeric, 1) as first_play_median_s
+from metrics.player_days
+where day <> date '2026-11-23' and day >= date '2026-11-23' - 28 and day < date '2026-11-23' + 28
+group by 1, 2 order by 1, 2;
+```
+
+Read them with "Small numbers" below (30 sessions or players per row, or pool both arms). The mood card is an accelerator, not a requirement: the grid arm gets no mood prompt in v1.1, so both arms reach their first game equally fast (fair for time to first play); the trade-off is that the grid's order has no picks to steer it until the ranking learns from plays. The e2e measures the device side on every run (`mood.spec.ts`, annotation `time-to-first-card-ms`: Play as guest to the first card's Play pill, automated, about 66 ms against 126 ms through the gate with an instant Skip).
+
 ## Small numbers
 
 - **Fewer than 30 players (or plays): do not read the number at all.** Every view flags it (`small_sample`, `small_cohort`, `d1_small_cohort`, `d7_small_cohort`). With 10 players one return moves D1 by 10 points: the number is noise, not a direction. Pool instead: whole weeks (the weekly query above), or both arms (`arm = 'all'`), until a cohort reaches 30.

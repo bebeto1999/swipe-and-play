@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AD_ACTS, AD_KINDS } from './ads';
 import { REPORT_REASONS, SETTING_KEYS } from './moderation';
-import { ARRIVAL_SOURCES, EVENT_ID_LENGTH, NAV_TABS, EVENT_MAX_BYTES, EVENT_NAMES, EVENT_VERSION, FEED_SLOTS, PLACEHOLDER_EVENT_NAMES, SESSION_ID_LENGTH, eventBytes, eventDataIssues, flag, isEventName, validateEvent, type EventDataMap, type EventName, type SapEvent } from './events';
+import { APP_FLOWS, ARRIVAL_SOURCES, EVENT_ID_LENGTH, NAV_TABS, EVENT_MAX_BYTES, EVENT_NAMES, EVENT_VERSION, FEED_SLOTS, PLACEHOLDER_EVENT_NAMES, SESSION_ID_LENGTH, eventBytes, eventDataIssues, flag, isEventName, validateEvent, type EventDataMap, type EventName, type SapEvent } from './events';
 
 // The worst realistic case for the size budget: a guest id (a v4 UUID), a game id of 24 characters
 // (the catalog's longest is 14), a template name of 12, big numbers everywhere.
@@ -17,9 +17,9 @@ const ENVELOPE = {
 
 /** One sample of every event, each at its largest realistic size. */
 const SAMPLES: { [N in EventName]: EventDataMap[N] } = {
-  'app-open': { visit: 'return', daysSince: 365, arm: 'swipe', from: 'share' },
+  'app-open': { visit: 'return', daysSince: 365, arm: 'swipe', from: 'challenge', flow: 'taste-card' },
   'welcome-play': {},
-  'feed-order': { algo: 'shuffle-v1', mode: 'non-personalized', seed: 4_294_967_295, catalog: 'ffffffff', opening: 'returning', seen: 300, linked: true, taste: 255 },
+  'feed-order': { algo: 'shuffle-v1', mode: 'non-personalized', seed: 4_294_967_295, catalog: 'ffffffff', opening: 'returning', seen: 300, linked: true, taste: 255, tasteAt: 3 },
   variant: { arm: 'swipe', how: 'override' },
   taste: { moods: ['quick-reflex', 'chill', 'brainy'], time: 'couple' },
   impression: { position: 12_345, warm: true, slot: 'opening', score: 123.4567 },
@@ -71,15 +71,17 @@ describe('events: the schema (step 16)', () => {
       sizes[name] = eventBytes(value);
       expect(sizes[name], `${name} is ${sizes[name]} bytes`).toBeLessThanOrEqual(EVENT_MAX_BYTES);
     }
-    expect(Math.max(...Object.values(sizes))).toBe(sizes['play-exit']);
+    // v1.1 step 5: feed-order (297 with tasteAt) passed play-exit (293) as the largest.
+    expect(Math.max(...Object.values(sizes))).toBe(sizes['feed-order']);
+    expect(sizes['play-exit']).toBeLessThanOrEqual(EVENT_MAX_BYTES - 5);
     // An app-level event has no game: still valid.
     expect(issuesOf({ ...event('app-open', { visit: 'first' }), game: undefined, template: undefined })).toEqual([]);
   });
 
   it('feed-order (step 17): the rule, the mode, the seed, the catalog version and the opening; nothing else', () => {
     expect(issuesOf(event('feed-order', { algo: 'hand', mode: 'non-personalized', seed: 0, catalog: '0a1b2c3d', opening: 'variety' }))).toEqual([]);
-    // Step 20's taste code took 12 of the 27 bytes left: the largest realistic feed-order is 285.
-    expect(eventBytes(event('feed-order')), 'the largest realistic feed-order').toBeLessThanOrEqual(EVENT_MAX_BYTES - 15);
+    // Step 20's taste code took 12 of the 27 bytes left (285); v1.1 step 5's tasteAt 12 more: 297.
+    expect(eventBytes(event('feed-order')), 'the largest realistic feed-order').toBeLessThanOrEqual(EVENT_MAX_BYTES);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], algo: 'ranked' } as never))).toEqual(['data.algo: one of shuffle-v1, hand, ranked-v1']);
     // Step 32: the Settings screen's switch: `personalized` (the default) or `non-personalized`.
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], mode: 'personalized' }))).toEqual([]);
@@ -130,6 +132,20 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('taste', { moods: [], why: 'busy' } as never))).toEqual(['data.why: not a field of taste']);
   });
 
+  it('v1.1 step 5: app-open may name the onboarding flow (taste-card); feed-order may say after how many cards the mood card steered', () => {
+    expect(APP_FLOWS).toEqual(['taste-card']);
+    expect(issuesOf(event('app-open', { visit: 'first', flow: 'taste-card' }))).toEqual([]);
+    expect(issuesOf(event('app-open', { visit: 'first' })), 'absent: an older build, the gate').toEqual([]);
+    expect(issuesOf(event('app-open', { visit: 'first', flow: 'gate' } as never))).toEqual(['data.flow: one of taste-card']);
+    expect(eventBytes(event('app-open')), 'the largest app-open, from a challenge with its flow').toBeLessThanOrEqual(EVENT_MAX_BYTES - 60);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], tasteAt: 1 }))).toEqual([]);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], tasteAt: undefined }))).toEqual([]);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], tasteAt: 0 })), 'absent means from the first card').toEqual(['data.tasteAt: between 1 and 100000']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], tasteAt: 2.5 }))).toEqual(['data.tasteAt: a whole number']);
+    // The mood card's place took 12 bytes: the largest realistic feed-order is 297, under the budget.
+    expect(eventBytes(event('feed-order')), 'the largest realistic feed-order').toBeLessThanOrEqual(EVENT_MAX_BYTES);
+  });
+
   it('feed-order carries the taste code (step 20) only as a small whole number', () => {
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], taste: 1 }))).toEqual([]);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], taste: undefined }))).toEqual([]);
@@ -153,7 +169,7 @@ describe('events: the schema (step 16)', () => {
     for (const name of ['like', 'save', 'share'] as const) expect(eventBytes(event(name)), `${name} at its largest`).toBeLessThanOrEqual(EVENT_MAX_BYTES - 40);
     expect(issuesOf(event('app-open', { visit: 'first', from: 'share' }))).toEqual([]);
     expect(issuesOf(event('app-open', { visit: 'first', from: 'email' } as never))).toEqual(['data.from: one of share, challenge']);
-    expect(eventBytes(event('app-open')), 'the largest app-open, from a share').toBeLessThanOrEqual(EVENT_MAX_BYTES - 80);
+    expect(eventBytes(event('app-open')), 'the largest app-open, from a challenge with its flow (v1.1 step 5)').toBeLessThanOrEqual(EVENT_MAX_BYTES - 60);
   });
 
   it('best (step 30): a new personal best with the one before it, both required, well under the budget', () => {

@@ -63,10 +63,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { COUNTS_MIN, EVENT_ID_LENGTH, EVENT_VERSION, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, SESSION_ID_LENGTH, validateEvent, type SapEvent } from '@sap/shared';
+import { COUNTS_MIN, EVENT_ID_LENGTH, EVENT_VERSION, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, SESSION_ID_LENGTH, tasteCode, validateEvent, type SapEvent } from '@sap/shared';
 import { parseCreatorGames, parseCreatorPage, parseScoreRank } from '../src/social/creators';
 import { randomToken } from '../src/events/track';
-import { FEED_PAGE_SIZE, supabaseFeedNext, type FeedNext, type RankedCard } from '../src/feed/ranked';
+import { FEED_PAGE_SIZE, cursorAfter, supabaseFeedNext, type FeedNext, type RankedCard } from '../src/feed/ranked';
+import { MOOD_CARD_AFTER } from '../src/taste/answer';
 import { writeAgeBand } from '../src/identity/account';
 import { randomGuestId } from '../src/identity/guest';
 import { createSupabaseReportsSync } from '../src/supabase/reportsSync';
@@ -484,6 +485,26 @@ async function checkFeed(client: SupabaseClient, next: FeedNext, guest: string, 
   } catch (error) {
     fail('feed_next pages', error instanceof Error ? error.message : String(error));
     return;
+  }
+
+  // v1.1 step 5: the mood card's re-deal. The app asks again from a cursor of the cards dealt before the
+  // card (MOOD_CARD_AFTER, three) with the picks: the server deals the rest, none of the three again, and
+  // its next two cards (the opening's last slots) hold at least as many games of the pick as without it.
+  try {
+    const kept = first.slice(0, MOOD_CARD_AFTER);
+    const taste = tasteCode({ moods: ['aim'] });
+    const picked = await next({ cursor: cursorAfter(kept), size: FEED_PAGE_SIZE, personalized: true, seed, taste });
+    const plain = await next({ cursor: cursorAfter(kept), size: FEED_PAGE_SIZE, personalized: true, seed });
+    const keptIds = new Set(kept.map((card) => card.game));
+    if (picked.cards.length === 0 || picked.cards.some((card) => keptIds.has(card.game))) throw new Error('the re-deal dealt nothing, or a kept card again');
+    const moods = await client.from('games').select('id, moods').in('id', [...picked.cards, ...plain.cards].map((card) => card.game));
+    if (moods.error) throw new Error(moods.error.message);
+    const aim = new Set((moods.data ?? []).filter((row: { moods?: string[] | null }) => row.moods?.includes('aim')).map((row: { id: string }) => row.id));
+    const count = (cards: RankedCard[]) => cards.slice(0, 2).filter((card) => aim.has(card.game)).length;
+    if (count(picked.cards) < count(plain.cards)) throw new Error(`the picks dealt fewer aim games next (${count(picked.cards)} against ${count(plain.cards)})`);
+    pass(`the mood card's re-deal: feed_next from the ${kept.length} cards before the card with the picks dealt ${picked.cards.length} more, none of them again; aim games in its next two: ${count(picked.cards)} (${count(plain.cards)} without the picks)`);
+  } catch (error) {
+    fail('feed_next re-deal after the mood card', error instanceof Error ? error.message : String(error));
   }
 
   try {

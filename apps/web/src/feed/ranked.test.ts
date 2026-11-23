@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { tasteCode } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createCloudSession } from '../supabase/session';
 import { fakeSupabase, memoryKeyValue } from '../test/supabase';
@@ -8,6 +9,7 @@ import {
   RANKED_ALGO,
   RANKED_KEY,
   createDeal,
+  cursorAfter,
   dealFor,
   dealKey,
   feedNextArgs,
@@ -247,5 +249,55 @@ describe('ranked: the order over the catalog', () => {
     const local = applyPlan(CATALOG, PLAN).filter((game) => game.id !== 'b2');
     expect(ranked.games.map((game) => game.id)).toEqual(['b2', ...local.map((game) => game.id)]);
     expect(ranked.slots.size).toBe(1);
+  });
+});
+
+describe('ranked: the mood card’s answer re-deals the rest (v1.1 step 5)', () => {
+  const AIM = { moods: ['aim' as const] };
+  const TASTED: FeedPlan = { ...PLAN, taste: AIM, tasteAt: 3 };
+
+  it('a deal of its own: the key says where the picks began; the request carries the picks', () => {
+    expect(dealKey(TASTED)).toBe(`${dealKey({ ...PLAN, taste: AIM })}@3`);
+    expect(dealKey({ ...PLAN, tasteAt: 3 }), 'no taste: no place').toBe(dealKey(PLAN));
+    expect(rankedRequest(TASTED)).toMatchObject({ taste: tasteCode(AIM) });
+    expect(cursorAfter([{ game: 'b1', slot: 'opening', score: 1 }, { game: 'a1', slot: 'opening', score: 1 }])).toBe('v1:b1,a1');
+  });
+
+  it('keeps the cards before the card and asks the server at once for the rest after them, with the picks; a failure keeps them and the device deals the rest', async () => {
+    const kept = page(['b1', 'a1', 'c1']).cards;
+    const asked = deferred<RankedPage>();
+    const next = vi.fn<FeedNext>(() => asked.promise);
+    const deal = createDeal({ next, request: rankedRequest(TASTED), key: dealKey(TASTED), storage: null, timers: manualTimers(), keep: { cards: kept, opening: true } });
+    expect(deal.state(), 'no waiting: the feed keeps showing').toMatchObject({ status: 'ranked', cards: kept, cursor: 'v1:b1,a1,c1', loading: true, opening: true });
+    expect(next).toHaveBeenCalledWith({ cursor: 'v1:b1,a1,c1', size: FEED_PAGE_SIZE, personalized: true, seed: 7, taste: tasteCode(AIM) });
+    asked.resolve(page(['c2', 'a1', 'b2']));
+    await flush();
+    expect(deal.state()).toMatchObject({ status: 'ranked', loading: false, done: false });
+    expect((deal.state() as { cards: readonly { game: string }[] }).cards.map((c) => c.game), 'nothing twice').toEqual(['b1', 'a1', 'c1', 'c2', 'b2']);
+
+    const failing = createDeal({ next: () => Promise.reject(new Error('offline')), request: rankedRequest(TASTED), key: 'x', storage: null, timers: manualTimers(), keep: { cards: kept, opening: true } });
+    await flush();
+    expect(failing.state()).toMatchObject({ status: 'ranked', cards: kept, failed: true });
+    expect(rankedOrder(CATALOG, TASTED, kept, true, true).games.map((g) => g.id).slice(0, 3), 'the dealt cards stay, the rest from the device').toEqual(['b1', 'a1', 'c1']);
+    expect(createDeal({ next, request: rankedRequest(TASTED), key: 'y', storage: null, keep: null }).state(), 'the first deal was the device’s: so is this one').toEqual({ status: 'local' });
+  });
+
+  it('dealFor continues the plan’s deal without the picks: its first cards, then the server’s with the picks', async () => {
+    const calls: FeedNextRequest[] = [];
+    const next: FeedNext = async (request) => {
+      calls.push(request);
+      return request.cursor === null ? page(['b1', 'a1', 'c1', 'b2', 'a2', 'c2'], { done: true }) : page(['c2', 'a2', 'b2'], { done: true });
+    };
+    const storage = memoryKeyValue();
+    const base = dealFor(next, PLAN, { storage, timers: manualTimers() });
+    await flush();
+    expect(base.state()).toMatchObject({ status: 'ranked' });
+    const tasted = dealFor(next, TASTED, { storage, timers: manualTimers() });
+    expect(tasted).not.toBe(base);
+    await flush();
+    expect(calls.at(-1)).toMatchObject({ cursor: 'v1:b1,a1,c1', taste: tasteCode(AIM) });
+    expect((tasted.state() as { cards: readonly { game: string }[] }).cards.map((c) => c.game)).toEqual(['b1', 'a1', 'c1', 'c2', 'a2', 'b2']);
+    expect(dealFor(next, TASTED, { storage }), 'one deal per plan').toBe(tasted);
+    expect(JSON.parse(storage.map.get(RANKED_KEY) ?? '{}')).toMatchObject({ key: dealKey(TASTED) });
   });
 });

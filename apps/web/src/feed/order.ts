@@ -180,8 +180,10 @@ export function tasteCost(game: Pick<OrderEntry, 'tags' | 'length'>, taste: Tast
  * Within a template: unseen before seen, then no handle mode, then (step 20, a `taste` that steers)
  * more of the picked moods and, with a couple of minutes, a short game, then the fewest tags already
  * shown. With such a taste the templates go in the order of their best first card (ties: the pool's).
+ * `previous` (v1.1 step 5): the order key of the card dealt just before the opening (the mood card's
+ * re-deal continues an order): the opening's first card differs from it where the pool allows.
  */
-export function varietyOpening<T extends OrderEntry>(pool: readonly T[], size: number = OPENING_SIZE, seen: ReadonlySet<string> = new Set(), taste?: Taste): T[] {
+export function varietyOpening<T extends OrderEntry>(pool: readonly T[], size: number = OPENING_SIZE, seen: ReadonlySet<string> = new Set(), taste?: Taste, previous?: string): T[] {
   const byTemplate = new Map<string, T[]>();
   for (const game of pool) {
     const list = byTemplate.get(orderKey(game));
@@ -199,11 +201,23 @@ export function varietyOpening<T extends OrderEntry>(pool: readonly T[], size: n
     byTemplate.clear();
     for (const [template, games] of ranked) byTemplate.set(template, games);
   }
+  // The key before the opening holds back only while another key still has a game (it never empties the
+  // opening). When it would have opened the round it goes second instead, as the server's `feed_next`
+  // deals it (each slot takes the first key not dealt this round and unlike the card before).
+  const before = previous !== undefined && [...byTemplate].some(([template, games]) => template !== previous && games.length > 0) ? previous : undefined;
+  const keys = [...byTemplate.keys()];
+  if (before !== undefined && keys[0] === before && keys.length > 1) {
+    const order = [keys[1], keys[0], ...keys.slice(2)] as string[];
+    const lists = new Map(byTemplate);
+    byTemplate.clear();
+    for (const key of order) byTemplate.set(key, lists.get(key) as T[]);
+  }
   while (opening.length < size) {
     let added = false;
     for (const [template, games] of byTemplate) {
       if (opening.length >= size) break;
-      if (!games.length || keyOf(opening[opening.length - 1]) === template) continue;
+      const last = opening.length ? keyOf(opening[opening.length - 1]) : before;
+      if (!games.length || last === template) continue;
       let best = 0;
       for (let i = 1; i < games.length; i += 1) if (cost(games[i] as T) < cost(games[best] as T)) best = i;
       const game = games.splice(best, 1)[0] as T;
@@ -260,6 +274,45 @@ export function orderFeed<T extends OrderEntry>(games: readonly T[], given: Orde
   );
   const order = [...opening, ...fresh, ...old];
   return options.first ? linkFirst(order, options.first) : order;
+}
+
+/** What `retasteOrder` needs of the player besides the order: the games seen before and whether the opening is a new player's. */
+export interface RetasteOptions {
+  seen?: Iterable<string>;
+  /** A new player's re-deal draws on every game not dealt yet; a returning player's on the unseen ones (as `orderFeed`). Default true. */
+  isNewPlayer?: boolean;
+}
+
+/**
+ * v1.1 step 5 (`socmood`): an order dealt without a taste, re-dealt once the feed's mood card is
+ * answered after `at` cards. The cards before it keep their places; the opening's remaining slots
+ * (`OPENING_SIZE - at`) take the variety opening under the taste over the games not dealt yet (a new
+ * player's: all of them; a returning player's: the unseen ones), its first card of another key than
+ * the card before where the pool allows; the rest keep their order, spread again after it (unseen
+ * before seen). The same rule as the server's `feed_next`, whose picks steer the positions below its
+ * `opening_size` (5) only: the device and the ranked feed agree on which cards the answer can move.
+ * Without a taste that steers, or with the card at or past the opening's end, the order is unchanged.
+ */
+export function retasteOrder<T extends OrderEntry>(order: readonly T[], at: number, taste: Taste | undefined, options: RetasteOptions = {}): T[] {
+  const slots = OPENING_SIZE - at;
+  if (!tasteSteers(taste) || at < 0 || slots <= 0 || at >= order.length) return order.slice();
+  const seen = new Set(options.seen ?? []);
+  const head = order.slice(0, at);
+  const rest = order.slice(at);
+  const pool = options.isNewPlayer === false ? rest.filter((game) => !seen.has(game.id)) : rest;
+  const opening = varietyOpening(pool, slots, seen, taste, keyOf(head[head.length - 1]));
+  const taken = new Set(opening.map((game) => game.id));
+  const left = rest.filter((game) => !taken.has(game.id));
+  const last = (list: readonly T[]) => list[list.length - 1];
+  const fresh = spreadTemplates(
+    left.filter((game) => !seen.has(game.id)),
+    keyOf(last(opening) ?? last(head)),
+  );
+  const old = spreadTemplates(
+    left.filter((game) => seen.has(game.id)),
+    keyOf(last(fresh) ?? last(opening) ?? last(head)),
+  );
+  return [...head, ...opening, ...fresh, ...old];
 }
 
 /** Which opening a player gets: `variety` while fewer than `NEW_PLAYER_SEEN` of these games were seen in earlier sessions. */

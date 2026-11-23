@@ -1,4 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { tasteCode } from '@sap/shared';
+import { tasteOf } from '../taste/answer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
@@ -6,7 +9,7 @@ import { named, testTracker } from '../test/events';
 import { END_TITLE, Feed, MORE_TITLE, isAppended } from './Feed';
 import type { Prefetcher } from './prefetch';
 import { FEED_PAGE_AHEAD, RANKED_ALGO, type FeedNext, type FeedNextRequest, type RankedPage } from './ranked';
-import { applyPlan, type FeedPlan } from './session';
+import { applyPlan, planWithTaste, type FeedPlan } from './session';
 
 // Step 25: the feed over the server's ranked deal (`ranked.ts`), with a fake `feed_next` in place of
 // Supabase (unit tests never reach the network). The scroller is stubbed as in Feed.test.tsx: a height,
@@ -188,5 +191,47 @@ describe('Feed (step 25): the ranked feed', () => {
     expect(isAppended([a, b], [a, b])).toBe(false);
     expect(isAppended([a, b], [b, a, { id: 'c' }])).toBe(false);
     expect(isAppended([a, b], [a])).toBe(false);
+  });
+});
+
+describe('Feed (v1.1 step 5): the mood card on the ranked feed', () => {
+  it('Deal me these keeps the cards before it and asks feed_next from the card’s place with the picks; the first new card takes the card’s place', async () => {
+    const server = fakeNext();
+    const events = testTracker();
+    function Host() {
+      const [plan, setPlan] = useState<FeedPlan>(PLAN);
+      const [asked, setAsked] = useState(true);
+      return (
+        <Feed
+          games={CATALOG}
+          order={plan}
+          ranking={server.next}
+          events={events}
+          prefetcher={prefetcher}
+          perf={createPerf({ timeline: null })}
+          gamesOrigin="http://games.test"
+          moodCard={asked ? { at: 3, onAnswer: (answer, at) => (setAsked(false), setPlan(planWithTaste(PLAN, tasteOf(answer), at))) } : undefined}
+        />
+      );
+    }
+    render(<Host />);
+    await server.answer(pageOf(0, 10));
+    const feed = () => screen.getByRole('list', { name: 'Games' });
+    const order = () => [...feed().querySelectorAll('li[data-game]')].map((li) => li.getAttribute('data-game'));
+    feed().scrollTop = 3 * HEIGHT;
+    act(() => void feed().dispatchEvent(new Event('scrollend')));
+    const card = screen.getByTestId('mood-card');
+    fireEvent.click(within(card).getByRole('button', { name: 'Aim' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Deal me these' }));
+    expect(screen.queryByTestId('mood-card')).toBeNull();
+    expect(order(), 'the cards before the card stay while the rest is asked for').toEqual(RANKED.slice(0, 3));
+    expect(screen.getByTestId('feed-more').textContent).toBe(MORE_TITLE);
+    expect(server.calls.at(-1)?.request).toEqual({ cursor: `v1:${RANKED.slice(0, 3).join(',')}`, size: 10, personalized: true, seed: 2024, taste: tasteCode({ moods: ['aim'] }) });
+    const fresh: RankedPage = { cards: ['game-1', 'game-4', 'game-7'].map((game) => ({ game, slot: 'opening', score: 0.3 })), cursor: 'v1:x', done: true, opening: true };
+    await server.answer(fresh);
+    expect(order()).toEqual([...RANKED.slice(0, 3), 'game-1', 'game-4', 'game-7']);
+    expect(feed().getAttribute('data-active-index'), 'the first new card in the card’s place').toBe('3');
+    expect(named(events.recent(), 'feed-order').at(-1)?.data).toMatchObject({ algo: RANKED_ALGO, taste: tasteCode({ moods: ['aim'] }), tasteAt: 3 });
+    expect(named(events.recent(), 'impression').at(-1)).toMatchObject({ game: 'game-1', data: { position: 3, slot: 'opening' } });
   });
 });

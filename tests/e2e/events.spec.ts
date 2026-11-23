@@ -116,7 +116,7 @@ test('playing through two cards logs, in order, app-open, impression, preview-wa
   expect(missingInOrder(order, wanted), order.join(' > ')).toBeNull();
   const of = (name: string, id = game(0).id) => seen.filter((e) => e.name === name && e.game === id);
   expect(order[0]).toBe('app-open');
-  expect(seen[0]?.data).toEqual({ visit: 'first', arm: 'swipe' });
+  expect(seen[0]?.data).toEqual({ visit: 'first', arm: 'swipe', flow: 'taste-card' });
   expect(seen[1]?.data, 'the swipe-versus-grid arm (step 18), right after app-open').toEqual({ arm: 'swipe', how: 'override' });
   expect(seen[2]?.data, 'the order of the session, before the first impression').toMatchObject({ algo: 'hand', mode: 'non-personalized', opening: 'variety', catalog: expect.stringMatching(/^[0-9a-f]{8}$/) });
   expect(of('impression')).toHaveLength(1);
@@ -163,7 +163,7 @@ test('a reload keeps the queued events and opens as a return; the first card see
   await expect(activeTitle(page)).toHaveText(game(0).title);
   await expect.poll(() => queued(page).then(labels)).toEqual(['app-open', 'variant', 'feed-order', `impression:${game(0).id}`]);
   const before = await queued(page);
-  expect(before[0]?.data).toEqual({ visit: 'first', arm: 'swipe' });
+  expect(before[0]?.data).toEqual({ visit: 'first', arm: 'swipe', flow: 'taste-card' });
 
   await page.reload();
   await expect(activeTitle(page)).toHaveText(game(0).title);
@@ -172,7 +172,7 @@ test('a reload keeps the queued events and opens as a return; the first card see
   const after = await queued(page);
   expect(after.slice(0, before.length).map((e) => e.id), 'the events of the first page, kept in order').toEqual(before.map((e) => e.id));
   const reopen = after.filter((e) => e.name === 'app-open')[1];
-  expect(reopen?.data).toEqual({ visit: 'return', daysSince: 0, arm: 'swipe' });
+  expect(reopen?.data).toEqual({ visit: 'return', daysSince: 0, arm: 'swipe', flow: 'taste-card' });
   expect(reopen?.who).toBe(before[0]?.who);
   expect(reopen?.session, 'a new session per app open').not.toBe(before[0]?.session);
   expect(after.find((e) => e.name === 'return')?.data).toEqual({ daysSince: 0 });

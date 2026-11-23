@@ -69,7 +69,8 @@ async function expectAboveTheFold(page: Page) {
 // The catalog in hand order (step 17): the first card is the catalog's first (order.spec proves the shuffle).
 test.beforeEach(async ({ page }) => {
   await handOrder(page);
-  // Step 20: these proofs go from the welcome to the feed; the mood-and-session screen counts as answered (taste.spec meets it).
+  // These proofs go from the welcome to the feed and count its cards: the mood question counts as answered
+  // (no mood card in the feed; since v1.1 step 5 Play as guest lands on the first game anyway, mood.spec).
   await skipTaste(page);
 });
 

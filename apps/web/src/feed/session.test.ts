@@ -4,8 +4,8 @@ import type { KeyValueStore } from '../identity/guest';
 import { SEEN_KEY } from '../events/visits';
 import { TEST_WHO, named, testTracker } from '../test/events';
 import { GAME_PARAM as FEED_GAME_PARAM } from './Feed';
-import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, SHUFFLE_ALGO, catalogHash, orderFeed, type OrderEntry } from './order';
-import { FEED_SESSION_KEY, GAME_PARAM, applyPlan, feedOrderData, navigationKind, modeFor, planFeed, planWithMode, planWithTaste, randomSeed, readFeedSession, trackFeedOrder, type FeedPlan, type PlanOptions } from './session';
+import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, SHUFFLE_ALGO, catalogHash, orderFeed, retasteOrder, type OrderEntry } from './order';
+import { FEED_SESSION_KEY, GAME_PARAM, applyPlan, feedOrderData, navigationKind, modeFor, planFeed, planWithMode, planWithTaste, randomSeed, readFeedSession, saveFeedTasteAt, trackFeedOrder, type FeedPlan, type PlanOptions } from './session';
 
 // The session's plan (step 17): the seed drawn once per tab session and kept across reloads, the
 // visit memory frozen with it, a deep link's game first, the hand-order switch, and the one
@@ -217,5 +217,49 @@ describe('session: the Personalized feed setting (step 32)', () => {
     expect(trackFeedOrder(events, feedOrderData(GAMES, plan()))).not.toBeNull();
     expect(trackFeedOrder(events, feedOrderData(GAMES, planWithMode(plan(), false)))).toMatchObject({ data: { mode: 'non-personalized' } });
     expect(named(events.recent(), 'feed-order').map((e) => e.data.mode)).toEqual(['personalized', 'non-personalized']);
+  });
+});
+
+describe('session: the mood card’s answer after a few cards (v1.1 step 5)', () => {
+  const TAGGED: OrderEntry[] = GAMES.map((g, i) => ({ ...g, tags: i % 3 === 0 ? ['aim'] : ['chill'], length: 'short' as const }));
+  const AIM = { moods: ['aim' as const] };
+
+  it('planWithTaste keeps tasteAt only with a taste that steers, after one card or more; the plan’s own by default', () => {
+    const plan = planner()(memory());
+    expect(planWithTaste(plan, AIM, 3)).toMatchObject({ taste: AIM, tasteAt: 3 });
+    expect(planWithTaste(plan, AIM, 0)).not.toHaveProperty('tasteAt');
+    expect(planWithTaste(plan, { moods: [] }, 3), 'nothing steers').not.toHaveProperty('tasteAt');
+    expect(planWithTaste(plan, undefined, 3)).not.toHaveProperty('taste');
+    expect(planWithTaste(plan, undefined, 3)).not.toHaveProperty('tasteAt');
+    expect(planWithTaste({ ...plan, tasteAt: 3 }, AIM), 'the plan’s own (a reload)').toMatchObject({ tasteAt: 3 });
+  });
+
+  it('applyPlan keeps the cards before it and re-deals the rest; feed-order says where; not personalized, nothing of it counts', () => {
+    const plan = planner()(memory());
+    const base = applyPlan(TAGGED, plan);
+    const re = applyPlan(TAGGED, planWithTaste(plan, AIM, 3));
+    expect(re.slice(0, 3)).toEqual(base.slice(0, 3));
+    expect(re).toEqual(retasteOrder(base, 3, AIM));
+    const data = feedOrderData(TAGGED, planWithTaste(plan, AIM, 3));
+    expect(data).toMatchObject({ taste: tasteCode(AIM), tasteAt: 3 });
+    expect(validateEvent({ v: 1, id: 'A'.repeat(12), at: 1, who: TEST_WHO, session: 'S'.repeat(8), name: 'feed-order', data }).ok).toBe(true);
+    expect(feedOrderData(TAGGED, planWithTaste(plan, AIM)).tasteAt, 'from the first card').toBeUndefined();
+    const off = planWithMode(planWithTaste(plan, AIM, 3), false);
+    expect(applyPlan(TAGGED, off)).toEqual(applyPlan(TAGGED, planWithMode(plan, false)));
+    expect(feedOrderData(TAGGED, off)).not.toHaveProperty('tasteAt', 3);
+  });
+
+  it('the tab session remembers it (a reload deals the same); a new tab session starts without it', () => {
+    const session = memory();
+    const plan = planner()(session);
+    expect(saveFeedTasteAt(3, session)).toBe(true);
+    expect(readFeedSession(session)).toMatchObject({ seed: plan.seed, tasteAt: 3 });
+    expect(planner()(session, { navigation: 'reload' }).tasteAt).toBe(3);
+    expect(saveFeedTasteAt(undefined, session)).toBe(true);
+    expect(readFeedSession(session)).not.toHaveProperty('tasteAt');
+    expect(saveFeedTasteAt(3, memory()), 'no session to add it to').toBe(false);
+    expect(planner()(memory()).tasteAt).toBeUndefined();
+    session.setItem(FEED_SESSION_KEY, JSON.stringify({ seed: 1, seen: [], tasteAt: -2 }));
+    expect(readFeedSession(session), 'an unreadable place is dropped').toEqual({ seed: 1, seen: [] });
   });
 });

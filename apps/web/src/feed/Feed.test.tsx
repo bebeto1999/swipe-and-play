@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
-import { AD_ANNOUNCEMENT, END_TITLE, FEED_MOVE_GRACE_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, indexAt, initialIndex, isAdBreakItem, keyTarget, positionOf, prefetchTargets, supportsScrollEnd, warmIndexOf, windowAround, withAdBreak, type FeedProps } from './Feed';
+import { AD_ANNOUNCEMENT, END_TITLE, FEED_MOVE_GRACE_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, indexAt, initialIndex, isAdBreakItem, isGameItem, isMoodCardItem, keyTarget, MOOD_CARD_ID, positionOf, prefetchTargets, supportsScrollEnd, warmIndexOf, windowAround, withAdBreak, withMoodCard, type FeedProps } from './Feed';
+import { DEAL_ME_THESE, TASTE_TITLE } from '../taste/MoodCard';
 import { GRACE_MS, HANDLE_LABEL, PAUSED_CUE, WATCH_TO_CONTINUE } from './GameCard';
 import { createAds } from '../ads/ads';
 import { INTERSTITIAL_SKIP_SECONDS, createPlaceholderProvider } from '../ads/placeholder';
@@ -1056,5 +1057,93 @@ describe('Feed (step 35): the creator’s games published on this device join it
     expect(ids[CREATION_FIRST_AT]).toBe('c-mine00001');
     expect(ids.filter((id) => id !== 'c-mine00001')).toEqual(CATALOG.map((g) => g.id));
     expect(urls.some((url) => url.includes('c-mine00001'))).toBe(false);
+  });
+});
+
+describe('Feed: the mood card (v1.1 step 5)', () => {
+  const moodLi = (feed: HTMLElement) => feed.querySelector<HTMLElement>('li[data-mood="true"]');
+
+  it('the helpers: the card after `at` games, counted by nothing (positions, the warm card)', () => {
+    const games = CATALOG.slice(0, 5);
+    const items = withMoodCard(games, 3);
+    expect(items.map((item) => item.id)).toEqual(['game-1', 'game-2', 'game-3', MOOD_CARD_ID, 'game-4', 'game-5']);
+    expect(withMoodCard(games, null)).toBe(games);
+    expect(withMoodCard(games, 0)[0]?.id).toBe(MOOD_CARD_ID);
+    expect(withMoodCard(games.slice(0, 2), 3).map((item) => item.id), 'fewer games: at the end').toEqual(['game-1', 'game-2', MOOD_CARD_ID]);
+    expect(isMoodCardItem(items[3])).toBe(true);
+    expect(isGameItem(items[3])).toBe(false);
+    expect(isGameItem(items[2])).toBe(true);
+    expect(isAdBreakItem(items[3])).toBe(false);
+    expect([0, 1, 2, 4, 5].map((i) => positionOf(items, i))).toEqual([0, 1, 2, 3, 4]);
+    expect(warmIndexOf(items, 2), 'the game after the card is the warm one').toBe(4);
+    expect(warmIndexOf(items, 3)).toBe(4);
+    expect(initialIndex(items, '?g=game-4'), 'a link names its item').toBe(4);
+    const both = withAdBreak(items, { id: 'ad-1', after: 'game-4' });
+    expect(both.map((item) => item.id)).toEqual(['game-1', 'game-2', 'game-3', MOOD_CARD_ID, 'game-4', 'ad-1', 'game-5']);
+    expect(positionOf(both, 6)).toBe(4);
+  });
+
+  it('deals the card 4th: no game frame, no impression, the live region names it, the game after it is warm', () => {
+    const events = testTracker();
+    const onAnswer = vi.fn();
+    const view = mount('/', { events, moodCard: { at: 3, onAnswer } });
+    const li = moodLi(view.feed);
+    expect(li?.getAttribute('data-index')).toBe('3');
+    expect(li?.querySelector('iframe, [data-testid="game-card"]')).toBeNull();
+    view.settleAt(1);
+    view.settleAt(2);
+    view.settleAt(3);
+    expect(li?.getAttribute('data-active')).toBe('true');
+    expect(view.live()).toBe(TASTE_TITLE);
+    expect(view.hostAt(4)?.getAttribute('data-held'), 'the game after it is warm').toBe('true');
+    expect(named(events.recent(), 'impression').map((e) => e.data.position)).toEqual([0, 1, 2]);
+    expect(view.param(), 'the address keeps the game before it').toBe('game-3');
+  });
+
+  it('a swipe past it is the skip, once: taste {skipped}, onSkip, the card goes and the game in view keeps its place', () => {
+    const events = testTracker();
+    const onSkip = vi.fn();
+    const view = mount('/', { events, moodCard: { at: 3, onAnswer: vi.fn(), onSkip } });
+    view.settleAt(3);
+    view.settleAt(4);
+    expect(named(events.recent(), 'taste').map((e) => e.data)).toEqual([{ moods: [], skipped: true }]);
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    expect(onSkip).toHaveBeenCalledWith(3);
+    expect(moodLi(view.feed)).toBeNull();
+    expect(view.activeTitle()).toBe('Game 4');
+    expect(view.feed.getAttribute('data-active-index')).toBe('3');
+    expect(named(events.recent(), 'impression').at(-1)?.data.position).toBe(3);
+    view.settleAt(2);
+    view.settleAt(3);
+    expect(named(events.recent(), 'taste'), 'once').toHaveLength(1);
+  });
+
+  it('a card opened again (an answer kept) is left without a skip; a card never reached logs nothing', () => {
+    const events = testTracker();
+    const onSkip = vi.fn();
+    const view = mount('/', { events, moodCard: { at: 0, initial: { moods: ['aim'] }, onAnswer: vi.fn(), onSkip } });
+    expect(moodLi(view.feed)?.getAttribute('data-active'), 'at the top, in view').toBe('true');
+    view.settleAt(1);
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    expect(named(events.recent(), 'taste')).toEqual([]);
+    view.unmount();
+    const quiet = testTracker();
+    const other = mount('/', { events: quiet, moodCard: { at: 3, onAnswer: vi.fn(), onSkip } });
+    other.settleAt(1);
+    expect(named(quiet.recent(), 'taste')).toEqual([]);
+  });
+
+  it('Deal me these hands the answer and the card’s place to the app; the card goes and the next game takes its place', () => {
+    const events = testTracker();
+    const onAnswer = vi.fn();
+    const view = mount('/', { events, moodCard: { at: 3, onAnswer } });
+    view.settleAt(3);
+    const card = screen.getByTestId('mood-card');
+    fireEvent.click(within(card).getByRole('button', { name: 'Aim' }));
+    fireEvent.click(within(card).getByRole('button', { name: DEAL_ME_THESE }));
+    expect(onAnswer).toHaveBeenCalledWith({ moods: ['aim'] }, 3);
+    expect(moodLi(view.feed)).toBeNull();
+    expect(view.activeTitle()).toBe('Game 4');
+    expect(named(events.recent(), 'taste').map((e) => e.data)).toEqual([{ moods: ['aim'] }]);
   });
 });

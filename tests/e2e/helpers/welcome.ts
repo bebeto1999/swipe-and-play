@@ -14,8 +14,8 @@ export const GUEST_KEY = 'sap:guest';
 /**
  * A returning visitor: seeds the welcome flag before any page script runs (in every frame and on
  * every navigation, harmless on the game origin), so `/` opens on the feed (the swipe arm of step
- * 18's test: `swipeArm`; a `?variant=` in the URL still wins), and a skipped mood-and-session screen
- * (step 20: `skipTaste`), so Play as guest from `?welcome=1` lands on the feed too. Call it before `goto`.
+ * 18's test: `swipeArm`; a `?variant=` in the URL still wins), and a skipped mood question (step 20:
+ * `skipTaste`; since v1.1 step 5 it keeps the mood card out of the feed). Call it before `goto`.
  */
 export async function skipWelcome(page: Page) {
   await swipeArm(page);

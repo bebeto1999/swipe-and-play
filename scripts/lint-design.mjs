@@ -1,7 +1,7 @@
 // Hallmark's checker over the web app: `npm run lint:design`.
 // Builds apps/web, serves the build, runs sloplint (static tier over the sources, render tier over the
 // live pages in Playwright's Chromium) with the app scope of design.md, and fails on any FAIL. The render
-// tier opens four pages: `/` (a fresh browser: the welcome, step 15), `/?taste=1` (the mood-and-session screen, step 20), `/?g=<first catalog game>&order=hand&variant=swipe`
+// tier opens four pages: `/` (a fresh browser: the welcome, step 15), `/?taste=1&order=hand&variant=swipe` (since v1.1 step 5 the feed with the mood card at its top; the mood-and-session screen of step 20 before), `/?g=<first catalog game>&order=hand&variant=swipe`
 // (a game link skips the welcome: the feed; `order=hand` keeps the catalog's hand order, step 17, so the
 // cards around the first are the same on every run; `variant=swipe` the feed arm of step 18's test) and the
 // same link with `variant=grid` (the grid arm: the tiles, in hand order, the linked game first), and since
@@ -21,7 +21,7 @@
 // `/?create=1&seed=runner&variant=swipe` (your games with a seeded runner draft), `/?create=1&new=1&variant=swipe` (the template
 // pick, three live previews) and `/?create=1&seed=runner&draft=seed-runner&variant=swipe` (the editor on that draft), since step 39
 // `/?create=1&seed=runner&stats=seed-runner&variant=swipe` (the seeded draft's stats: stand-in numbers, no server in the lint build); since step 36, after the
-// account page, `/?create=1&seed=runner&draft=seed-runner&photo=seed&account=seed&variant=swipe` (the photo tool over the editor, on a drawn picture), and since step 41 `/?create=1&submit=1&account=seed&variant=swipe` (Submit a game: the seeded list and the upload form), and since v1.1 step 2 `/?activity=1&seed=<first catalog game>&variant=swipe` (the Activity tab with the profile seed's two challenges) right after the profile; every page but the welcome, the mood screen and the results carries the bottom tab bar (translucent over the feed's card). The seed works only in dev builds and the lint's own build, so the app is built here with `--mode lint` into
+// account page, `/?create=1&seed=runner&draft=seed-runner&photo=seed&account=seed&variant=swipe` (the photo tool over the editor, on a drawn picture), and since step 41 `/?create=1&submit=1&account=seed&variant=swipe` (Submit a game: the seeded list and the upload form), and since v1.1 step 2 `/?activity=1&seed=<first catalog game>&variant=swipe` (the Activity tab with the profile seed's two challenges) right after the profile; every page but the welcome and the results carries the bottom tab bar (translucent over the feed's card). The seed works only in dev builds and the lint's own build, so the app is built here with `--mode lint` into
 // `apps/web/dist-lint` (git-ignored; production's `dist` is never a lint build). The results
 // page (`/?results=1`) is a tool page and is left out of the render tier; the static tier reads its source.
 // Env: HALLMARK_DIR (default ~/.claude/skills/hallmark), CHROME_PATH (default Playwright's Chromium),
@@ -40,7 +40,8 @@ const URL_ = `http://localhost:${PORT}/`;
 const FIRST_GAME = JSON.parse(readFileSync(path.join(WEB, 'public', 'catalog', 'index.json'), 'utf8')).games?.[0]?.id ?? 'first';
 const FEED_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&order=hand&variant=swipe`;
 const GRID_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&order=hand&variant=grid`;
-const TASTE_URL = `${URL_}?taste=1`;
+// v1.1 step 5: the mood card at the top of the feed (a fresh browser has no answer; hand order, the swipe arm).
+const TASTE_URL = `${URL_}?taste=1&order=hand&variant=swipe`;
 const SAVED_URL = `${URL_}?saved=1&seed=${encodeURIComponent(FIRST_GAME)}&variant=swipe`;
 const PROFILE_URL = `${URL_}?profile=1&seed=${encodeURIComponent(FIRST_GAME)}&variant=swipe`;
 // v1.1 step 2: the Activity tab, listing the profile seed's two challenges (a received one beaten, a sent one) and the likes line.

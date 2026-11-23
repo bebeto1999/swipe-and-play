@@ -35,6 +35,11 @@ describe('app-open (step 16)', () => {
     expect(trackAppOpen(testTracker(), { newGuest: true, storage: null, now: () => DAY0 })?.data, 'no storage: every open is a first visit').toEqual({ visit: 'first' });
   });
 
+  it('v1.1 step 5: carries the build’s onboarding flow when given (absent: an older build’s gate)', () => {
+    expect(trackAppOpen(testTracker(), { newGuest: true, storage: memoryStorage(), now: () => DAY0, arm: 'swipe', flow: 'taste-card' })?.data).toEqual({ visit: 'first', arm: 'swipe', flow: 'taste-card' });
+    expect(trackAppOpen(testTracker(), { newGuest: true, storage: memoryStorage(), now: () => DAY0 })?.data).not.toHaveProperty('flow');
+  });
+
   it('counts whole days, never negative', () => {
     expect(daysBetween(DAY0, DAY0 + DAY_MS - 1)).toBe(0);
     expect(daysBetween(DAY0, DAY0 + DAY_MS)).toBe(1);

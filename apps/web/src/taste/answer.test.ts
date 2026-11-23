@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EVENT_MAX_BYTES, eventBytes, validateEvent } from '@sap/shared';
 import type { KeyValueStore } from '../identity/guest';
 import { TEST_WHO, testTracker } from '../test/events';
-import { TASTE_KEY, readTaste, saveTaste, tasteOf, tasteWanted, toggleMood, trackTaste } from './answer';
+import { MOOD_CARD_AFTER, SKIPPED_ANSWER, TASTE_CARD_FLOW, TASTE_KEY, readTaste, saveTaste, tasteOf, tasteWanted, toggleMood, toggleTime, trackTaste } from './answer';
 
 function memoryStorage(): KeyValueStore & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -83,5 +83,23 @@ describe('the taste answer on the device (step 20)', () => {
     const skipped = trackTaste(events, { moods: [], skipped: true });
     expect(skipped?.data).toEqual({ moods: [], skipped: true });
     expect(trackTaste(events, { moods: ['aim'] })?.data, 'no time said: none logged').toEqual({ moods: ['aim'] });
+  });
+});
+
+describe('the mood card’s answer (v1.1 step 5)', () => {
+  it('one length at most: a tap picks it, a tap on the picked one takes it back', () => {
+    expect(toggleTime(undefined, 'couple')).toBe('couple');
+    expect(toggleTime('couple', 'ten')).toBe('ten');
+    expect(toggleTime('ten', 'ten')).toBeUndefined();
+  });
+
+  it('the card is the 4th (three games first); a swipe past it keeps and logs a skip; every app open names the flow', () => {
+    expect(MOOD_CARD_AFTER).toBe(3);
+    expect(TASTE_CARD_FLOW).toBe('taste-card');
+    const storage = memoryStorage();
+    expect(saveTaste(SKIPPED_ANSWER, storage)).toBe(true);
+    expect(readTaste(storage)).toEqual({ moods: [], skipped: true });
+    expect(tasteOf(SKIPPED_ANSWER), 'a skip steers nothing').toBeUndefined();
+    expect(trackTaste(testTracker(), SKIPPED_ANSWER)?.data).toEqual({ moods: [], skipped: true });
   });
 });

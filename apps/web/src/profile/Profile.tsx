@@ -10,6 +10,7 @@ import { SubBack } from '../shell/SubBack';
 import { appReports, type ReportsStore } from '../moderation/reports';
 import { useVisibleGames } from '../moderation/useReports';
 import { SETTINGS_ENTRY, SETTINGS_HREF } from '../settings/Settings';
+import { CHANGE_MOODS, TASTE_HREF } from '../welcome/Welcome';
 import { GamePlayer } from '../grid/GamePlayer';
 import { GameTile, gameHref, isPlainClick } from '../grid/GameTile';
 import { useOpenGame } from '../grid/openGame';
@@ -185,6 +186,11 @@ export interface ProfileProps {
    * the screen in place on a plain click (`preventDefault`), a new tab opens the link.
    */
   onSettings?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /**
+   * v1.1 step 5: "Change your moods" beside Settings (the welcome's link of step 20 moved here), a link to
+   * `/?taste=1`: the app opens the feed with the mood card at its top on a plain click. Absent: none.
+   */
+  onMoods?: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** Step 35: the Create pill (the game editor), beside Settings; absent without it. */
   onCreate?: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** v1.1 step 3: opens the handle and avatar sheet (the app's); a signed-in profile shows its row only with it. */
@@ -247,7 +253,7 @@ export interface ProfileViewProps extends Omit<ProfileProps, 'games'> {
 }
 
 /** The profile over a loaded catalog, and the player over it when a game is open. */
-export function ProfileView({ games: published, backLabel, onBack, strip, onSignIn, onSettings, onCreate, onIdentity, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now, accounts: accountsProp }: ProfileViewProps) {
+export function ProfileView({ games: published, backLabel, onBack, strip, onSignIn, onSettings, onMoods, onCreate, onIdentity, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now, accounts: accountsProp }: ProfileViewProps) {
   // Step 24: signed in, the header greets the account by its first name (or not at all) and offers Sign out.
   const accounts = useAccount(accountsProp ?? appAccounts());
   const account = accounts.view();
@@ -388,6 +394,12 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
                   <a className="btn btn--ghost profile__settings" href={SETTINGS_HREF} data-testid="profile-settings" onClick={onSettings}>
                     <SlidersIcon width={20} height={20} />
                     {SETTINGS_ENTRY}
+                  </a>
+                ) : null}
+                {onMoods ? (
+                  // v1.1 step 5: the mood question again, as the feed's first card (`?taste=1`).
+                  <a className="btn btn--ghost profile__moods" href={TASTE_HREF} data-testid="profile-moods" onClick={onMoods}>
+                    {CHANGE_MOODS}
                   </a>
                 ) : null}
               </div>

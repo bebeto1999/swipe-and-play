@@ -13,6 +13,8 @@ import { createVisitSignals } from '../events/visits';
 import { appReports, type ReportsStore } from '../moderation/reports';
 import { useVisibleGames } from '../moderation/useReports';
 import { exposePerf, perf as appPerf, type Perf } from '../perf/perf';
+import { SKIPPED_ANSWER, trackTaste, type TasteAnswer } from '../taste/answer';
+import { MoodCard, TASTE_TITLE } from '../taste/MoodCard';
 import { GameCard, type CardStatus } from './GameCard';
 import { gamePrefetcher, prefetchEntry, type Prefetcher } from './prefetch';
 import { FEED_PAGE_AHEAD, appFeedNext, type FeedNext, type RankedCard } from './ranked';
@@ -69,6 +71,11 @@ import { useArrangedGames } from './useRanked';
  *   without play, a swipe mid-run, the first games of a session: never a break. While the ad counts down
  *   the scroller is locked (`data-lock`); once it can be skipped a swipe on moves on exactly as the skip
  *   does, and the card that was next takes its place (warm). Positions and impressions count games only.
+ * - the mood card (v1.1 step 5, `taste/MoodCard.tsx`): for a player who has not answered, the app asks
+ *   for the mood question as an item of the scroller after `MOOD_CARD_AFTER` games (the 4th card; at the
+ *   top for `?taste=1`). No game: no impression, no position. Deal me these hands the answer to the app,
+ *   which re-deals the games after the card; the card goes and the first re-dealt game takes its place.
+ *   A swipe past it (either way, unanswered) is the skip: `taste {skipped}` once, and the card goes.
  */
 /** The live region's words while the break is on screen. */
 export const AD_ANNOUNCEMENT = 'Ad break';
@@ -88,28 +95,61 @@ export interface AdBreakItem {
   adBreak: true;
   after: string | null;
 }
-export type FeedItem = CatalogEntry | AdBreakItem;
+/** v1.1 step 5: the mood card in the scroller, an item of its own after `at` games (0: before the first). */
+export interface MoodCardItem {
+  id: string;
+  moodCard: true;
+  at: number;
+}
+/** The mood card item's id (one at most in the scroller). */
+export const MOOD_CARD_ID = 'mood-card';
+export type FeedItem = CatalogEntry | AdBreakItem | MoodCardItem;
 export const isAdBreakItem = (item: FeedItem | undefined): item is AdBreakItem => item !== undefined && 'adBreak' in item;
-const gameOf = (item: FeedItem | undefined): CatalogEntry | null => (item && !isAdBreakItem(item) ? item : null);
+export const isMoodCardItem = (item: FeedItem | undefined): item is MoodCardItem => item !== undefined && 'moodCard' in item;
+/** v1.1 step 5: a game's card (not the ad break, not the mood card): the items positions and impressions count. */
+export const isGameItem = (item: FeedItem | undefined): item is CatalogEntry => item !== undefined && !isAdBreakItem(item) && !isMoodCardItem(item);
+const gameOf = (item: FeedItem | undefined): CatalogEntry | null => (isGameItem(item) ? item : null);
+
+/** v1.1 step 5: the games with the mood card after `at` of them (at the end when there are fewer; the same list without it). */
+export function withMoodCard(games: CatalogEntry[], at: number | null): FeedItem[] {
+  if (at === null) return games;
+  const place = Math.max(0, Math.min(at, games.length));
+  return [...games.slice(0, place), { id: MOOD_CARD_ID, moodCard: true, at }, ...games.slice(place)];
+}
+
+/**
+ * v1.1 step 5: what the app asks of the feed for the mood card: where it goes, the answer kept (the card
+ * opened again), and what an answer or a swipe past it does. The feed reads it when it mounts.
+ */
+export interface MoodCardSlot {
+  /** Games dealt before the card: `MOOD_CARD_AFTER` for a new player, 0 for `?taste=1` (the card first). */
+  at: number;
+  /** The answer kept from before (the profile's "Change your moods"): its picks start pressed, and a swipe past keeps it (no skip). */
+  initial?: TasteAnswer | null;
+  /** Deal me these (logged by the card): the app keeps the answer and re-deals the games after the card. */
+  onAnswer: (answer: TasteAnswer, at: number) => void;
+  /** Left without an answer (a new player's skip is logged here first). */
+  onSkip?: (at: number) => void;
+}
 
 /** The scroller's items: the games, with the break after its game (the same list when there is none, or its game is gone). */
-export function withAdBreak(games: CatalogEntry[], slot: { id: string; after: string | null } | null): FeedItem[] {
+export function withAdBreak(games: FeedItem[], slot: { id: string; after: string | null } | null): FeedItem[] {
   if (!slot) return games;
   const at = slot.after === null ? 0 : games.findIndex((game) => game.id === slot.after) + 1;
   if (at <= 0 && slot.after !== null) return games;
   return [...games.slice(0, at), { id: slot.id, adBreak: true, after: slot.after }, ...games.slice(at)];
 }
 
-/** A game item's place among the games (the break takes no place: impressions and positions count games). */
+/** A game item's place among the games (the break and the mood card take no place: impressions and positions count games). */
 export function positionOf(items: readonly FeedItem[], index: number): number {
   let breaks = 0;
-  for (let i = 0; i < index && i < items.length; i += 1) if (isAdBreakItem(items[i])) breaks += 1;
+  for (let i = 0; i < index && i < items.length; i += 1) if (!isGameItem(items[i])) breaks += 1;
   return index - breaks;
 }
 
-/** The warm card for `index`: the next game item after it (past a break), or -1. */
+/** The warm card for `index`: the next game item after it (past a break or the mood card), or -1. */
 export function warmIndexOf(items: readonly FeedItem[], index: number): number {
-  for (let i = index + 1; i < items.length; i += 1) if (!isAdBreakItem(items[i])) return i;
+  for (let i = index + 1; i < items.length; i += 1) if (isGameItem(items[i])) return i;
   return -1;
 }
 export const FEED_WINDOW = { before: 1, after: 8 } as const;
@@ -183,6 +223,8 @@ export interface FeedProps {
    * one first, else every fifth card after the opening). The app's store by default.
    */
   creations?: CreationsStore;
+  /** v1.1 step 5: the mood card (`MoodCardSlot`); none without it. */
+  moodCard?: MoodCardSlot;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
@@ -191,7 +233,7 @@ function found(games: CatalogEntry[]): Lookup {
   return games.length ? { status: 'found', games } : { status: 'empty' };
 }
 
-export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports, ads, seed, ranking, creations }: FeedProps) {
+export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports, ads, seed, ranking, creations, moodCard }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   // Keyed on the list itself (a repeat `found` of the same games keeps the same order object, so
   // the memoised cards and the feed's handlers keep their identity).
@@ -252,6 +294,7 @@ export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, per
       challenge={challenge}
       ads={ads}
       seed={seed}
+      moodCard={moodCard}
     />
   );
 }
@@ -280,8 +323,8 @@ export function windowAround(index: number, total: number, window: { before: num
   return { first: Math.max(0, index - window.before), last: Math.min(total - 1, index + window.after) };
 }
 
-/** The card a page opens on: `?g=<id>` when it names a catalog game, else the first. */
-export function initialIndex(games: readonly CatalogEntry[], search: string): number {
+/** The card a page opens on: `?g=<id>` when it names a catalog game, else the first (any list of items with ids). */
+export function initialIndex(games: readonly { id: string }[], search: string): number {
   const id = new URLSearchParams(search).get(GAME_PARAM);
   if (!id) return 0;
   const at = games.findIndex((game) => game.id === id);
@@ -344,6 +387,8 @@ export interface FeedListProps {
   more?: boolean;
   /** Step 25: asks for the next cards; called when the card in view is `FEED_PAGE_AHEAD` from the end. */
   onMore?: () => void;
+  /** v1.1 step 5: see `FeedProps.moodCard` (read when the list mounts). */
+  moodCard?: MoodCardSlot;
 }
 
 /** Step 25: whether `next` is `previous` with items added at the end (a page of the ranked feed arrived). */
@@ -368,7 +413,7 @@ const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false };
 const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode && a.rewarding === b.rewarding;
 
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
-export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder, challenge, ads: adsProp, seed, slots, more = false, onMore }: FeedListProps) {
+export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder, challenge, ads: adsProp, seed, slots, more = false, onMore, moodCard }: FeedListProps) {
   const events = eventsProp ?? appEvents();
   // Step 34: the app's ads (none without them: no break is ever armed).
   const ads = useAds(adsProp);
@@ -384,7 +429,12 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   const adCount = useRef(0);
   const adId = adSlot?.id ?? null;
   const adAfter = adSlot?.after ?? null;
-  const items = useMemo(() => withAdBreak(games, adId === null ? null : { id: adId, after: adAfter }), [games, adId, adAfter]);
+  // v1.1 step 5: the mood card, read when the list mounts (where it goes; entered once on screen); null once answered or left.
+  const moodRef = useRef(moodCard);
+  moodRef.current = moodCard;
+  const [mood, setMood] = useState<{ at: number; entered: boolean } | null>(() => (moodCard ? { at: Math.max(0, moodCard.at), entered: false } : null));
+  const moodAt = mood?.at ?? null;
+  const items = useMemo(() => withAdBreak(withMoodCard(games, moodAt), adId === null ? null : { id: adId, after: adAfter }), [games, moodAt, adId, adAfter]);
   const itemsRef = useRef(items);
   itemsRef.current = items;
   // Step 25: a ranked card's slot and score, for its impression.
@@ -394,7 +444,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   const total = items.length;
   const endIndex = total; // the closing card
   const count = total + 1;
-  const [index, setIndex] = useState(() => (adSlot?.after === null ? 0 : Math.min(initialIndex(games, window.location.search), endIndex)));
+  const [index, setIndex] = useState(() => (adSlot?.after === null || mood?.at === 0 ? 0 : Math.min(initialIndex(items, window.location.search), endIndex)));
   // Step 34, the design lint's seed: the card the feed opens on starts on its result.
   const [seededOver] = useState(() => (seed?.over ? (items[index]?.id ?? null) : null));
   const indexRef = useRef(index);
@@ -450,7 +500,8 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
         const next = Math.min(index, items.length);
         if (next !== index) setIndex(next);
         setActiveStatus(IDLE_STATUS);
-        setArrived({ id: items[next]?.id ?? null });
+        // Warm when it was the warm card a moment ago (the mood card's re-deal brings games nobody warmed).
+        setArrived({ id: items[next]?.id ?? null, warm: shown[warmIndexOf(shown, index)]?.id === items[next]?.id });
       }
     }
   }
@@ -483,10 +534,14 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   // The visits learn of Play (a played card is no skip) from the pipeline's `play-start`.
   useEffect(() => visits.listen(), [visits]);
 
-  // The start card counts as settled when the feed first renders (its game is a cold load). The
-  // order is logged first (once per app open), so every impression follows the order it belongs to.
+  // The order is logged first (once per app open), so every impression follows the order it belongs to;
+  // v1.1 step 5: and again when it changes under the feed (the mood card's answer re-deals the rest).
   useEffect(() => {
     if (feedOrder) trackFeedOrder(events, feedOrder);
+  }, [events, feedOrder]);
+
+  // The start card counts as settled when the feed first renders (its game is a cold load).
+  useEffect(() => {
     const first = gameOf(itemsRef.current[indexRef.current]);
     perf.settle(first?.id ?? null, false);
     visits.settle(first, positionOf(itemsRef.current, indexRef.current), false, rankOf(first));
@@ -531,8 +586,15 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
     if (placed.current === items) return;
     const previous = placed.current;
     placed.current = items;
-    // Step 25: cards added below (the next page) move nothing: the statuses and the scroll stand.
-    if (isAppended(previous, items)) return;
+    // Step 25: cards added below (the next page) move nothing: the statuses and the scroll stand. v1.1
+    // step 5: except for a player on the closing card (the mood card's re-deal leaves them there while its
+    // page loads): the browser re-snaps to the element it was snapped to, the closing card, which the new
+    // cards push down, so the scroller is put back on the place, now the first new card's.
+    if (isAppended(previous, items)) {
+      const el = scroller.current;
+      if (el && indexRef.current >= previous.length) scrollFeedTo(el, indexRef.current * el.clientHeight, 'instant');
+      return;
+    }
     statuses.current.clear();
     const el = scroller.current;
     if (el) scrollFeedTo(el, indexRef.current * el.clientHeight, 'instant');
@@ -563,7 +625,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   useEffect(() => {
     if (!ads || adSlot || activeStatus.phase !== 'over' || activeStatus.rewarding) return;
     const item = items[index];
-    if (!item || isAdBreakItem(item)) return;
+    if (!isGameItem(item)) return;
     if (!ads.provider.ready() || !ads.policy.interstitialDue()) return;
     const el = scroller.current;
     if (el && Math.abs(el.scrollTop - index * el.clientHeight) > 1) return;
@@ -587,6 +649,37 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
     }
     if (adSlot.entered || items[index]?.id !== adSlot.after || activeStatus.phase !== 'over' || activeStatus.rewarding) setAdSlot(null);
   }, [adSlot, items, index, activeStatus.phase, activeStatus.rewarding]);
+
+  // v1.1 step 5: the mood card's life. On screen: entered. Left without an answer (a swipe either way): the
+  // skip, once (logged for a new player; a card opened again keeps the answer it had), and the card goes
+  // (the card in view keeps its place, one item up).
+  useEffect(() => {
+    if (!mood) return;
+    const at = items.findIndex(isMoodCardItem);
+    if (at < 0) return;
+    if (index === at) {
+      if (!mood.entered) setMood({ ...mood, entered: true });
+      return;
+    }
+    if (!mood.entered) return;
+    const slot = moodRef.current;
+    if (!slot?.initial) trackTaste(events, SKIPPED_ANSWER);
+    slot?.onSkip?.(mood.at);
+    setMood(null);
+  }, [mood, items, index, events]);
+
+  /** Deal me these (the card logged it): the card goes, the first game dealt after it takes its place (focus on its Play). */
+  const moodDone = useCallback(
+    (answer: TasteAnswer) => {
+      const at = items.findIndex(isMoodCardItem);
+      const item = items[at];
+      if (!isMoodCardItem(item)) return;
+      focusWanted.current = at;
+      setMood(null);
+      moodRef.current?.onAnswer(answer, item.at);
+    },
+    [items],
+  );
 
   /** The break can be skipped now: the swipe is the feed's again. */
   const adSkippable = useCallback(() => setAdSlot((slot) => (slot && !slot.skippable ? { ...slot, skippable: true } : slot)), []);
@@ -709,10 +802,10 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   // One stable finger handler per card: a touch on its game frame holds the settle until the lift.
   const fingerHandlers = useMemo(() => items.map((_, i) => (down: boolean) => tracker.current?.finger(`card:${i}`, down)), [items]);
 
-  // The URL names the active game so a reload returns to it and a link can open one (a break leaves it on the game before it).
+  // The URL names the active game so a reload returns to it and a link can open one (a break or the mood card leaves it on the game before it).
   useEffect(() => {
     const item = items[index];
-    if (isAdBreakItem(item)) return;
+    if (item && !isGameItem(item)) return;
     const id = item?.id ?? null;
     const url = new URL(window.location.href);
     if (id) url.searchParams.set(GAME_PARAM, id);
@@ -749,7 +842,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   const { first, last } = windowAround(index, total);
   const active = items[index];
   const warmIndex = warmIndexOf(items, index);
-  const announcement = isAdBreakItem(active) ? AD_ANNOUNCEMENT : active ? `${active.title}, ${positionOf(items, index) + 1} of ${games.length}` : more ? MORE_TITLE : END_TITLE;
+  const announcement = isAdBreakItem(active) ? AD_ANNOUNCEMENT : isMoodCardItem(active) ? TASTE_TITLE : active ? `${active.title}, ${positionOf(items, index) + 1} of ${games.length}` : more ? MORE_TITLE : END_TITLE;
   const atEnd = index === endIndex;
   // The game a break follows: the `ad` events' game.
   const adGame = adSlot?.after ? (games.find((game) => game.id === adSlot.after) ?? undefined) : undefined;
@@ -763,6 +856,14 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
             return (
               <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-ad="true" data-active={isActive ? 'true' : 'false'} aria-label={AD_LABEL} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
                 {ads ? <AdCard ads={ads} active={isActive} events={events} game={adGame} onSkippable={adSkippable} onDone={adDone} /> : <div className="card card--blank" aria-hidden="true" />}
+              </li>
+            );
+          }
+          if (isMoodCardItem(entry)) {
+            // v1.1 step 5: the mood question, a card of its own (no game frame, no Play, no rail).
+            return (
+              <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-mood="true" data-active={isActive ? 'true' : 'false'} aria-label={TASTE_TITLE} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
+                <MoodCard active={isActive} initial={moodRef.current?.initial} onDone={moodDone} events={events} />
               </li>
             );
           }

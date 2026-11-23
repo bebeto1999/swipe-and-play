@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { APP_NAME, createChallenge, isHandle, type ReportReason, type Taste as PlayerTaste } from '@sap/shared';
+import { APP_NAME, createChallenge, isHandle, tasteSteers, type ReportReason } from '@sap/shared';
 import { Activity } from './activity/Activity';
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { AdsContext, appAds, type Ads } from './ads/ads';
@@ -11,9 +11,9 @@ import { PHOTOS_DB_NAME } from './create/photoRefs';
 import { appEvents, exposeEvents } from './events/app';
 import type { Tracker } from './events/track';
 import { trackAppOpen } from './events/visits';
-import { Feed, initialIndex, type FeedSeed } from './feed/Feed';
+import { Feed, initialIndex, type FeedSeed, type MoodCardSlot } from './feed/Feed';
 import { gamePrefetcher, prefetchEntry } from './feed/prefetch';
-import { applyPlan, planFeed, planWithMode, planWithTaste, type FeedPlan } from './feed/session';
+import { applyPlan, planFeed, planWithMode, planWithTaste, saveFeedTasteAt, type FeedPlan } from './feed/session';
 import { PlayingContext } from './feed/playing';
 import { HostDemo } from './game/HostDemo';
 import { Grid } from './grid/Grid';
@@ -50,8 +50,7 @@ import { OfflineToast } from './shell/OfflineToast';
 import { useOfflineReady } from './shell/offline';
 import { TabBar } from './shell/TabBar';
 import { homeTab, namesTab, routeOf, sameRoute, tabHref, tabUrl, type Tab, type TabRoute } from './shell/tabs';
-import { Taste } from './taste/Taste';
-import { TASTE_PARAM, readTaste, saveTaste, tasteOf, tasteWanted, type TasteAnswer } from './taste/answer';
+import { MOOD_CARD_AFTER, SKIPPED_ANSWER, TASTE_CARD_FLOW, TASTE_PARAM, readTaste, saveTaste, tasteOf, tasteWanted, type TasteAnswer } from './taste/answer';
 import { WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './welcome/Welcome';
 
 /** Where the wordmark goes: the welcome again (the About entry). */
@@ -170,10 +169,12 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // the grid (`grid`, `grid/Grid.tsx`, the same order), decided once per app open (the seeded split of
 // the guest id, or a sticky `?variant=` override) and logged as `variant` right after `app-open`;
 // `/?results=1` (every build) shows this device's numbers per arm. `/?library=1` (dev builds only,
-// step 19) is the gallery of the built-in asset library. The mood-and-session screen (step 20,
-// `taste/Taste.tsx`) follows Play as guest once, until it is answered (Start playing or Skip, kept
-// in `sap:taste`); `?taste=1` and the welcome's link open it again; the answer seeds the plan's taste
-// (the feed's opening, the same for both arms) and is logged as `taste`. Step 29: the top bar's Saved
+// step 19) is the gallery of the built-in asset library. The mood question (step 20's screen after Play
+// as guest; since v1.1 step 5 `socmood` a card in the feed, `taste/MoodCard.tsx`): the feed deals it 4th
+// to a swipe-arm player who has not answered (kept in `sap:taste`; a swipe past it is the skip, shown
+// once); `?taste=1` and the profile's "Change your moods" put it at the feed's top; an answer re-deals the
+// games after the card (`tasteAt` on the plan) and is logged as `taste`; every app open carries
+// `flow: 'taste-card'` so time to first play compares before and after. Step 29: the top bar's Saved
 // entry (beside Sign in, on the feed, the grid and the screen itself) opens the Saved screen
 // (`saved/Saved.tsx`, `/?saved=1`, a history entry like About) in place of the home, so one game runs
 // at a time; a link shared from a card's rail (`/?g=<id>&s=share`) logs `app-open` with `from: 'share'`
@@ -257,8 +258,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // mood-and-session screen (step 20: `?taste=1` wins over that default; `?welcome=1` wins over it)
   // or names a tab or a screen in one (step 29's `?saved=1`, step 30's `?profile=1`, v1.1 step 2's tabs).
   const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search) && (query.get(WELCOME_PARAM) === '1' || (!tasteWanted(search) && !namesTab(search) && creatorOf(search) === null)));
-  // The mood-and-session screen (step 20): asked for by `?taste=1`, or reached by Play as guest.
-  const [tasteOpen, setTasteOpen] = useState(() => !devRoute && !welcome && tasteWanted(search));
+  // v1.1 step 5: `?taste=1` (the profile's "Change your moods", tests, the lint): the feed with the mood card at its top.
+  const [moodTop, setMoodTop] = useState(() => !devRoute && !welcome && tasteWanted(search));
   // How the visitor arrived, read once from the URL the app opened on (step 29: `?s=share`).
   const [arrival] = useState(() => (devRoute ? undefined : arrivalOf(search)));
   // A friend's challenge in the link (step 31: `?c=<token>`), read once; one that does not read is ignored (no target).
@@ -300,15 +301,22 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // The session's order plan, read or drawn once per app open from the URL it opened on (the feed
   // rewrites `?g=` later), with the player's taste (step 20) once it is known. The dev routes deal no feed.
   const [basePlan] = useState<FeedPlan | null>(() => (devRoute ? null : planFeed({ search, personalized: settingsStore.get().personalized })));
+  // v1.1 step 5: after how many cards the feed's mood card took the answer (the tab session's, read with the plan).
+  const [tasteAt, setTasteAt] = useState<number | undefined>(() => basePlan?.tasteAt);
+  // The plan changes with what the taste says, not with the answer object (a skip after none changes nothing).
+  const taste = tasteOf(answer);
+  const tasteKey = JSON.stringify(taste ?? null);
   // Step 32: the Settings screen's "Personalized feed" decides the mode (off: the taste and the seen games do not count).
-  const plan = useMemo(() => (basePlan ? planWithMode(planWithTaste(basePlan, tasteOf(answer)), settings.personalized) : null), [basePlan, answer, settings.personalized]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const plan = useMemo(() => (basePlan ? planWithMode(planWithTaste(basePlan, taste, tasteAt), settings.personalized) : null), [basePlan, tasteKey, tasteAt, settings.personalized]);
   // The guest's arm of the swipe-versus-grid test, once per app open (stored per guest; `?variant=` overrides and sticks).
   const [variant] = useState<Variant | null>(() => (devRoute ? null : decideVariant({ search, guestId: getGuestId() })));
   // v1.1 step 2: the arm decides the HOME tab only (swipe: the Feed, grid: Discover, the same grid); both arms see the same tab bar.
   const home = homeTab(variant?.arm);
   const grid = home === 'discover';
-  // The tab on screen (and the app's own screen in it: Saved or Settings in the Profile tab), from the URL.
-  const [route, setRoute] = useState<TabRoute>(() => routeOf(search, home));
+  // The tab on screen (and the app's own screen in it: Saved or Settings in the Profile tab), from the URL
+  // (v1.1 step 5: `?taste=1` is the feed's mood card, in both arms).
+  const [route, setRoute] = useState<TabRoute>(() => (moodTop && !namesTab(search) ? { tab: 'feed', sub: null } : routeOf(search, home)));
   // Create's screens start over at Your games when its tab is tapped again (it keeps its own view).
   const [createKey, setCreateKey] = useState(0);
   // A move the app asked of the history (`history.go`), settled when the browser lands there.
@@ -327,7 +335,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // per page load; the dev routes are not app opens.
   useLayoutEffect(() => {
     getGuest();
-    if (!devRoute) trackAppOpen(events, { newGuest: isNewGuest(), arm: variant?.arm, from: arrival });
+    if (!devRoute) trackAppOpen(events, { newGuest: isNewGuest(), arm: variant?.arm, from: arrival, flow: TASTE_CARD_FLOW });
     if (variant) trackVariant(events, variant);
     // Step 31: a challenge new to this device is kept (the profile lists it) and logged as opened; one
     // that does not read is logged as invalid and otherwise ignored (the game opens without a target).
@@ -345,7 +353,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     // `?profile=1&seed=<id>` records a run of it with a best (once), so the profile shows its lists.
     // Step 32: `?settings=1&seed=<id>` hides that game (a report), so Settings lists it with Unhide.
     // v1.1 step 2: `?activity=1&seed=<id>` lists the profile seed's two challenges on Activity.
-    const onTab = !devRoute && !welcome && !tasteOpen;
+    const onTab = !devRoute && !welcome;
     const seedName = route.sub === 'saved' ? SAVED_SEED_PARAM : route.sub === 'settings' ? SETTINGS_SEED_PARAM : route.tab === 'profile' || route.tab === 'activity' ? PROFILE_SEED_PARAM : null;
     const seed = SEED_ALLOWED && onTab && seedName ? query.get(seedName) : null;
     const profileRoot = route.tab === 'profile' && route.sub === null;
@@ -441,10 +449,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     return () => cancelAnimationFrame(frame);
   }, [reportTick]);
 
-  // While the welcome (or the mood-and-session screen) is up: the catalog index and the first game's
-  // JSON and assets, into memory and the HTTP cache. The feed then mounts on the loaded list and its
-  // first frame loads from the cache.
-  const onboarding = welcome || tasteOpen;
+  // While the welcome is up: the catalog index and the first game's JSON and assets, into memory and the
+  // HTTP cache. The feed then mounts on the loaded list and its first frame loads from the cache.
+  const onboarding = welcome;
   useEffect(() => {
     if (!onboarding || catalog) return;
     const controller = new AbortController();
@@ -480,17 +487,17 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     if (move && depthOf(window.history.state) <= move.depth) {
       pending.current = null;
       setWelcome(false);
-      setTasteOpen(false);
       settle(move.route, move.url);
+      setMoodTop(tasteWanted(window.location.search));
       return;
     }
     const query = new URLSearchParams(window.location.search);
     const back = query.get(WELCOME_PARAM) === '1';
     const taste = !back && tasteWanted(window.location.search);
-    const next = routeOf(window.location.search, home);
+    const next = taste && !namesTab(window.location.search) ? { tab: 'feed' as const, sub: null } : routeOf(window.location.search, home);
     if (next.sub !== 'settings') settingsPushed.current = false;
     setWelcome(back);
-    setTasteOpen(taste);
+    setMoodTop(taste);
     setCreator(creatorOf(window.location.search));
     setRoute(next);
   };
@@ -503,7 +510,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
 
   // v1.1 step 2: every move between the tab bar's tabs is logged (`nav`, app-level), whatever made it:
   // a tap on the bar, the phone's back, Publish. Not the first tab, nor the way in from onboarding.
-  const shownTab: Tab | null = devRoute || welcome || tasteOpen ? null : route.tab;
+  const shownTab: Tab | null = devRoute || welcome ? null : route.tab;
   const lastTab = useRef<Tab | null>(shownTab);
   useEffect(() => {
     if (shownTab === null) return;
@@ -539,46 +546,73 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     window.history.replaceState(window.history.state, '', url);
   };
 
+  // v1.1 step 5: Play as guest goes straight to the home (the mood question waits in the feed, 4th).
   const playAsGuest = () => {
     markWelcomed();
     getGuest();
     dropOnboardingParams();
     focusPlay.current = true;
-    // A new player answers the mood-and-session screen once (step 20); after that Play goes straight home.
-    if (!readTaste()) setTasteOpen(true);
     setWelcome(false);
   };
 
-  // Start playing or Skip: kept on the device, the plan takes the taste, the home shows.
-  const finishTaste = (next: TasteAnswer) => {
+  // v1.1 step 5: the feed's mood card. Deal me these: kept on the device; a taste that steers re-deals the
+  // games after the card (`tasteAt`, also in the tab session so a reload deals the same); at the feed's top
+  // (`?taste=1`) the whole feed is dealt with it, as a new app open would.
+  const answerMoods = (next: TasteAnswer, at: number) => {
     saveTaste(next);
-    markWelcomed();
-    getGuest();
-    dropOnboardingParams();
-    focusPlay.current = true;
+    const steersAt = at > 0 && tasteSteers(tasteOf(next)) ? at : undefined;
+    saveFeedTasteAt(steersAt);
+    setTasteAt(steersAt);
     setAnswer(next);
-    setTasteOpen(false);
+    setMoodTop(false);
+    dropOnboardingParams();
   };
 
-  // The picks as they change: warm the first card they would deal (the prefetcher fetches a URL once).
-  const warmTaste = (draft: PlayerTaste) => {
-    if (!catalog || !basePlan) return;
-    const ordered = applyPlan(catalog, planWithTaste(basePlan, draft));
-    const first = ordered[initialIndex(ordered, window.location.search)];
-    if (first) void prefetchEntry(gamePrefetcher, first);
+  // Swiped past without an answer: a new player's skip is kept (the card is shown once; the feed logged it);
+  // a card opened again from the profile keeps the answer it had.
+  const skipMoods = () => {
+    if (!readTaste()) {
+      saveTaste(SKIPPED_ANSWER);
+      setAnswer(SKIPPED_ANSWER);
+    }
+    setMoodTop(false);
+    dropOnboardingParams();
   };
 
-  // The welcome's link to the screen (once answered): the screen in place of the welcome, same history entry.
-  const openTaste = (event: MouseEvent<HTMLAnchorElement>) => {
+  // v1.1 step 5: the profile's "Change your moods": the feed with the mood card at its top (`?taste=1`), a
+  // tab move like the bar's (the history back to the feed's level first).
+  const openMoods = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!isPlainClick(event)) return;
     event.preventDefault();
-    const url = new URL(window.location.href);
-    url.searchParams.delete(WELCOME_PARAM);
+    if (held) return;
+    const target: TabRoute = { tab: 'feed', sub: null };
+    const url = tabUrl(target, window.location.href, home);
     url.searchParams.set(TASTE_PARAM, '1');
-    window.history.replaceState(window.history.state, '', url);
-    setWelcome(false);
-    setTasteOpen(true);
+    const depth = depthOf(window.history.state);
+    const root = home === 'feed' ? 0 : 1;
+    setMoodTop(true);
+    if (depth > root) {
+      pending.current = { route: target, depth: root, url: url.toString() };
+      window.history.go(root - depth);
+      return;
+    }
+    if (depth < root) {
+      window.history.pushState(stateAt(root), '', url);
+      settingsPushed.current = false;
+      setCreator(null);
+      setRoute(target);
+      return;
+    }
+    settle(target, url.toString());
   };
+
+  // The mood card the feed deals: at its top when asked for (`?taste=1`, any arm), else 4th for a player of
+  // the swipe arm who has not answered, while Personalized feed is on (off, nothing would steer). The grid
+  // arm gets no mood prompt in v1.1: its first game comes as fast as the feed's, and nothing else changes there.
+  const moodCard: MoodCardSlot | undefined =
+    !devRoute && (moodTop || (answer === null && home === 'feed' && settings.personalized))
+      ? { at: moodTop ? 0 : MOOD_CARD_AFTER, initial: answer, onAnswer: answerMoods, onSkip: skipMoods }
+      : undefined;
 
   const openAbout = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!isPlainClick(event)) return; // a new tab or window opens the link itself
@@ -588,7 +622,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     url.searchParams.delete(TASTE_PARAM);
     url.searchParams.set(WELCOME_PARAM, '1');
     window.history.pushState(deeperState(window.history.state), '', url);
-    setTasteOpen(false);
+    setMoodTop(false);
     setRoute({ tab: home, sub: null });
     setWelcome(true);
   };
@@ -764,7 +798,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     navigate('/');
   };
 
-  const screen = welcome ? 'welcome' : tasteOpen ? 'taste' : creator ? 'creator' : screenOf(route);
+  const screen = welcome ? 'welcome' : creator ? 'creator' : screenOf(route);
   // A sheet is over the app (Sign in, step 32's report, v1.1 step 3's creator report and handle): the rest is inert and the game under it holds still.
   const held = signIn || reporting !== null || reportingCreator !== null || identityOpen;
   // Step 24: who may be offered the prompt right now (read when a best or a save happens).
@@ -795,8 +829,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       </Suspense>
     );
   } else if (hostDemo) stage = <HostDemo search={search} />;
-  else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} onTaste={answer ? openTaste : undefined} />;
-  else if (tasteOpen) stage = <Taste initial={answer} onDone={finishTaste} onChange={warmTaste} events={events} />;
+  else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} />;
   else if (creator) stage = <CreatorPage key={creator} handle={creator} games={catalog} actions={creatorActions} onBack={leaveCreator} onReport={setReportingCreator} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
   else if (route.tab === 'create') {
     stage = (
@@ -806,10 +839,10 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     );
   } else if (route.sub === 'settings') stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} offline={offline} />;
   else if (route.sub === 'saved') stage = <Saved games={catalog} strip={profileStrip} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
-  else if (route.tab === 'profile') stage = <Profile games={catalog} strip={profileStrip} onSignIn={() => setSignIn(true)} onSettings={openSettings} onIdentity={() => setIdentityOpen(true)} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
+  else if (route.tab === 'profile') stage = <Profile games={catalog} strip={profileStrip} onSignIn={() => setSignIn(true)} onSettings={openSettings} onMoods={openMoods} onIdentity={() => setIdentityOpen(true)} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
   else if (route.tab === 'activity') stage = <Activity games={catalog} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} />;
   else if (route.tab === 'discover') stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
-  else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} seed={feedSeed} />;
+  else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} seed={feedSeed} moodCard={moodCard} />;
 
   // The recorder's page has no shell: every pixel in the viewport is the game's.
   if (recordPage && RecordPage) {

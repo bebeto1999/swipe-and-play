@@ -3,12 +3,12 @@ import { adsOff } from './ads';
 import { offlineTold } from './chrome';
 
 /**
- * The mood-and-session screen (step 20, apps/web/src/taste/): a new player meets it once, right after
- * Play as guest, until it is answered (Start playing or Skip), and the answer is kept in `TASTE_KEY`.
- * Each Playwright test starts with empty storage, so a spec that goes from the welcome to the feed
- * calls `skipTaste(page)` before `goto`: it seeds a skipped answer (no moods, nothing steers the
- * feed), so Play as guest lands on the feed as before. `skipWelcome` calls it too (a returning
- * visitor answered long ago). `taste.spec.ts` is the one spec that meets the screen.
+ * The mood question (step 20's screen after Play as guest; since v1.1 step 5 `socmood` a card the feed
+ * deals 4th to a player who has not answered, apps/web/src/taste/MoodCard.tsx). The answer (or a swipe
+ * past the card) is kept in `TASTE_KEY`. Each Playwright test starts with empty storage, so a spec that
+ * counts or names the feed's cards calls `skipTaste(page)` before `goto`: it seeds a skipped answer (no
+ * moods, nothing steers the feed, no mood card), so the feed holds games only, as before. `skipWelcome`
+ * calls it too (a returning visitor answered long ago). `mood.spec.ts` is the one spec that meets the card.
  */
 export const TASTE_KEY = 'sap:taste';
 /** What a Skip leaves on the device. */

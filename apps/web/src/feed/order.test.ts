@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THIRD_PARTY_TEMPLATE } from '@sap/shared';
-import { NEW_PLAYER_SEEN, NON_PERSONALIZED, PERSONALIZED, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, orderKey, seenAmong, shuffle, spreadTemplates, tasteCost, varietyOpening, type OrderEntry, type Taste } from './order';
+import { NEW_PLAYER_SEEN, NON_PERSONALIZED, PERSONALIZED, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, orderKey, seenAmong, shuffle, spreadTemplates, tasteCost, varietyOpening, retasteOrder, type OrderEntry, type Taste } from './order';
 
 // The feed order of step 17 (v0.1: a logged shuffle), with step 20's taste in the opening. The
 // catalog as of step 20 (13 games: 4 tap-timing, 4 runner, 5 flick, their moods and lengths,
@@ -383,5 +383,52 @@ describe('order: the non-personalized mode (step 32)', () => {
     expect(off[0]?.id).toBe('rope-drop');
     expect(new Set(ids(off)).size).toBe(CATALOG.length);
     expect(ids(off)).toEqual(ids(linkFirst(orderFeed(CATALOG, { seed: 9, isNewPlayer: true }), 'rope-drop')));
+  });
+});
+
+describe('order: the mood card re-deals the rest (v1.1 step 5)', () => {
+  const AIM: Taste = { moods: ['aim'] };
+  const BRAINY_SHORT: Taste = { moods: ['brainy'], time: 'couple' };
+
+  it('varietyOpening: a previous key never opens the round while another key has a game; without one nothing changes', () => {
+    const pool = [game('a1', 'A'), game('b1', 'B'), game('a2', 'A'), game('c1', 'C')];
+    expect(ids(varietyOpening(pool, 3))).toEqual(['a1', 'b1', 'c1']);
+    expect(ids(varietyOpening(pool, 3, new Set(), undefined, 'A')), 'A goes second, as feed_next deals it').toEqual(['b1', 'a1', 'c1']);
+    expect(ids(varietyOpening(pool, 3, new Set(), undefined, 'C'))).toEqual(['a1', 'b1', 'c1']);
+    expect(ids(varietyOpening([game('a1', 'A'), game('a2', 'A')], 2, new Set(), undefined, 'A')), 'nothing else to deal: the key still deals').toEqual(['a1']);
+  });
+
+  it('keeps the cards before the card, steers the opening’s remaining slots, keeps every game once', () => {
+    for (const seed of SEEDS) {
+      const base = orderFeed(CATALOG, { seed, isNewPlayer: true });
+      const re = retasteOrder(base, 3, AIM);
+      expect(re.slice(0, 3), `seed ${seed}`).toEqual(base.slice(0, 3));
+      expect(new Set(ids(re)).size).toBe(CATALOG.length);
+      expect(new Set(ids(re))).toEqual(new Set(ids(CATALOG)));
+      // Two slots left (OPENING_SIZE 5 - 3): an aim game among them whenever one is left outside handle mode.
+      const left = base.slice(3).filter((g) => g.tags?.includes('aim') && !g.handleMode);
+      if (left.length) expect(re.slice(3, OPENING_SIZE).some((g) => g.tags?.includes('aim')), `seed ${seed}`).toBe(true);
+      expect(orderKey(re[3]!) === orderKey(re[2]!) && new Set(re.slice(3).map(orderKey)).size > 1, 'unlike the card before where the pool allows').toBe(false);
+    }
+  });
+
+  it('a couple of minutes prefers a short game; nothing steers past the opening, without a taste that steers, or at the end', () => {
+    const base = orderFeed(CATALOG, { seed: SEEDS[3]!, isNewPlayer: true });
+    const re = retasteOrder(base, 3, BRAINY_SHORT);
+    const brainy = re.slice(3, OPENING_SIZE).filter((g) => g.tags?.includes('brainy'));
+    for (const g of brainy) expect(g.handleMode, 'the handle-mode game stays out of the opening').toBeUndefined();
+    expect(ids(retasteOrder(base, OPENING_SIZE, AIM)), 'past the opening').toEqual(ids(base));
+    expect(ids(retasteOrder(base, 3, { moods: [] })), 'a taste that does not steer').toEqual(ids(base));
+    expect(ids(retasteOrder(base, 3, undefined))).toEqual(ids(base));
+    expect(ids(retasteOrder(base, CATALOG.length, AIM)), 'at the end').toEqual(ids(base));
+  });
+
+  it('a returning player’s re-deal draws on the games not seen before (the seen ones stay last)', () => {
+    const seen = ['backyard-hoops', 'ice-puck-panic', 'sandcastle-siege', 'pinball-alley', 'dune-dash'];
+    const base = orderFeed(CATALOG, { seed: SEEDS[5]!, isNewPlayer: false, seen });
+    const re = retasteOrder(base, 3, AIM, { seen, isNewPlayer: false });
+    expect(re.slice(0, 3)).toEqual(base.slice(0, 3));
+    const firstSeen = re.findIndex((g) => seen.includes(g.id));
+    expect(re.slice(firstSeen).every((g) => seen.includes(g.id)), 'seen games last').toBe(true);
   });
 });
