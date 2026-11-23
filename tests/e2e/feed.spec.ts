@@ -243,15 +243,20 @@ test('a swipe is never prevented, over the game or over the chrome, and nothing 
   const feed = await page.getByTestId('feed').boundingBox();
   if (!feed) throw new Error('the feed has no box');
 
-  // Over the game at the first card: a swipe down has nowhere to go. The touch reaches the game's
-  // document unprevented and the engine makes nothing of it (the input rule).
+  // Over the game's preview at the first card: a swipe down has nowhere to go. Since v1.1 step 4 the
+  // preview is the card's tap layer (a tap there plays), in the feed's own document: the touch reaches
+  // it unprevented, the game is told nothing, and a swipe is not a tap (the card stays in preview).
+  // During play there is no layer: exit.spec and input-rule.spec prove the frame's side.
+  await expect(page.locator('[data-active="true"] [data-testid="preview-tap"]')).toHaveCount(1);
+  const before = (await page.evaluate(() => window.__feedTouches)).length;
   await swipe(page, 'down', { from: { x: Math.round(feed.x + feed.width / 2), y: Math.round(feed.y + feed.height * 0.4) } });
-  const frameTouches = await frame.evaluate(() => window.__feedTouches);
-  expect(frameTouches.filter((t) => t.type === 'touchstart').length, 'the swipe went over the game').toBeGreaterThanOrEqual(1);
-  expect(frameTouches.every((t) => !t.defaultPrevented), 'no touch event was prevented in the game').toBe(true);
+  const overPreview = (await page.evaluate(() => window.__feedTouches)).slice(before);
+  expect(overPreview.filter((t) => t.type === 'touchstart').length, 'the swipe went over the preview').toBeGreaterThanOrEqual(1);
+  expect(overPreview.every((t) => !t.defaultPrevented), 'no touch event was prevented over the preview').toBe(true);
   expect(await frame.evaluate(() => window.__sapInputs ?? [])).toEqual([]);
   await expect(activeTitle(page)).toHaveText(game(0).title);
   await expect.poll(() => position(page)).toBe(0);
+  await expect(active(page), 'a swipe is not a tap: no game started').toHaveAttribute('data-phase', 'preview');
 
   // Over the chrome (the panel sticker, the feed's own document): a swipe up pages on, unprevented.
   const panel = await page.locator('[data-active="true"] .card__panel').boundingBox();

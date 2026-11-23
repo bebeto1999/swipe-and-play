@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
 import { adsOff } from './helpers/ads';
 import { OFFLINE_TOLD_KEY, tab, tabBar } from './helpers/chrome';
 import { tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
+import { GAMES_ORIGIN } from './playwright.config';
 
 // v1.1 step 1 (`socnobar`): the feed chrome, on a phone at the board's 412x915 and a small 375x667.
 // No top bar on the feed: the card's top edge is the screen's and the game frame covers the screen;
@@ -19,6 +20,14 @@ import { skipWelcome } from './helpers/welcome';
 const READY_BUDGET_MS = 10_000;
 /** The band the board measured: the top bar and the Offline ready pill covered it on the live site. */
 const TOP_BAND_PX = 130;
+/**
+ * v1.1 step 3's sticker on the first card (Neon Metronome, its title on two lines, two mood tags and the
+ * length), measured before v1.1 step 4: its box on screen (tilted) and its own height. The lighter sticker
+ * must stay within half of each.
+ */
+const OLD_STICKER: Record<number, { box: number; layout: number }> = { 412: { box: 240, layout: 232 }, 375: { box: 239, layout: 232 } };
+/** The lighter sticker with the mood tag on its top edge (124px measured at both widths): about half the old box. */
+const STICKER_WITH_MOOD_PX = 128;
 const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
 const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string }[] }).games;
 const first = games[0];
@@ -108,6 +117,84 @@ for (const viewport of [
       expect(create && Math.abs(create.x + create.width / 2 - viewport.width / 2) <= 2, 'Create dead centre').toBe(true);
       const play = await card.locator('.card__play').boundingBox();
       expect(play && play.y + play.height <= barBox.y, 'the Play pill clear of the bar').toBe(true);
+    });
+
+    test('v1.1 step 4: the lighter sticker is at most half the old one: a one-line title, the creator line ending in the length, one mood on its edge', async ({ page }) => {
+      await page.goto('/');
+      const card = activeCard(page);
+      await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
+      await page.evaluate(() => Promise.all([document.fonts.ready, document.fonts.load('16px "Bowlby One SC"'), document.fonts.load('700 16px "Sofia Sans"')]));
+      const sticker = card.getByTestId('card-sticker');
+      const box = await sticker.boundingBox();
+      const layout = await sticker.evaluate((el) => (el as HTMLElement).offsetHeight);
+      if (!box) throw new Error('no sticker');
+      const old = OLD_STICKER[viewport.width];
+      if (!old) throw new Error('no measure for this width');
+      expect(Math.round(box.height), `the sticker on screen: at most half of v1.1 step 3's ${old.box}px`).toBeLessThanOrEqual(Math.floor(old.box / 2));
+      expect(layout, `its own height: at most half of ${old.layout}px`).toBeLessThanOrEqual(Math.floor(old.layout / 2));
+      // The mood tag rides on the top edge: with it the facts still take about half the old height.
+      const mood = await card.getByTestId('card-mood').boundingBox();
+      if (!mood) throw new Error('no mood tag');
+      expect(Math.round(box.y + box.height - Math.min(box.y, mood.y)), 'the sticker with its mood tag').toBeLessThanOrEqual(STICKER_WITH_MOOD_PX);
+      expect(mood.y + mood.height / 2 <= box.y + 16, 'the tag on the top edge, not a row of its own').toBe(true);
+
+      // The title: one line in the small display size (its own height: the sticker is tilted); the creator line:
+      // one row ending in the length tag.
+      const title = card.getByRole('heading', { level: 2 });
+      const lines = await title.evaluate((el) => ({ height: (el as HTMLElement).offsetHeight, size: parseFloat(getComputedStyle(el).fontSize), wrap: getComputedStyle(el).whiteSpace, end: getComputedStyle(el).textOverflow }));
+      expect(lines.height, 'one line').toBeLessThanOrEqual(lines.size * 1.3);
+      expect([lines.wrap, lines.end]).toEqual(['nowrap', 'ellipsis']);
+      const line = card.getByTestId('creator-line');
+      const row = await line.boundingBox();
+      const length = await line.getByTestId('card-length').boundingBox();
+      const follow = await line.getByTestId('follow').boundingBox();
+      if (!row || !length || !follow) throw new Error('no creator line');
+      expect(await line.evaluate((el) => (el as HTMLElement).offsetHeight), 'one row').toBeLessThanOrEqual(40);
+      expect(length.x, 'the length after Follow').toBeGreaterThan(follow.x + follow.width - 1);
+      expect(length.x + length.width <= box.x + box.width && length.height < follow.height, 'a small tag inside the sticker').toBe(true);
+
+      // A title too long for the line ends in an ellipsis on screen; the card's name is still the whole title.
+      const long = 'The Extremely Long Midnight Rooftop Runner Championship';
+      const shown = await title.evaluate((el, text) => {
+        el.textContent = text;
+        return { clipped: el.scrollWidth > el.clientWidth, height: (el as HTMLElement).offsetHeight };
+      }, long);
+      expect(shown.clipped, 'ellipsized').toBe(true);
+      expect(shown.height, 'still one line').toBeLessThanOrEqual(lines.size * 1.3);
+      await expect(page.getByRole('article', { name: long })).toHaveCount(1);
+    });
+
+    test('v1.1 step 4: a tap on the preview plays the game like the Play pill; a tap on the sticker does not; in play the taps are the game’s', async ({ page }) => {
+      // Every frame counts the touches that start in its own document (a touch belongs to the document it starts in).
+      await page.addInitScript(() => {
+        const seen = { starts: 0 };
+        (window as unknown as { __chromeStarts: typeof seen }).__chromeStarts = seen;
+        window.addEventListener('touchstart', () => void (seen.starts += 1), { passive: true, capture: true });
+      });
+      await page.goto('/?debug=1');
+      const card = activeCard(page);
+      await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
+      await expect(card.getByTestId('preview-tap')).toHaveCount(1);
+      // The sticker's own spot (its title): nothing starts (a short settle: a tap that would play does so at once).
+      await tap(page, await centreOf(card.getByRole('heading', { level: 2 })));
+      await page.waitForTimeout(300);
+      await expect(card).toHaveAttribute('data-phase', 'preview');
+
+      // The preview itself, clear of the sticker, the rail, the pill and the bar: the game starts.
+      const spot = { x: Math.round(viewport.width * 0.35), y: Math.round(viewport.height * 0.3) };
+      await tap(page, spot);
+      await expect(card).toHaveAttribute('data-phase', /^(playing|over)$/);
+      await expect(card.getByTestId('preview-tap'), 'no layer once the game runs').toHaveCount(0);
+      const frame = page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`) && f.url().includes(encodeURIComponent(`/catalog/${first.id}.json`)));
+      if (!frame) throw new Error('the first game has no frame');
+      // The same spot again is the game's own: the touch starts in the game's document, not the app's (pacing-free:
+      // the run may have ended on its own meanwhile, the frame is still what lies there).
+      const starts = (where: Page | Frame) => where.evaluate(() => (window as unknown as { __chromeStarts: { starts: number } }).__chromeStarts.starts);
+      const [inPage, inFrame] = [await starts(page), await starts(frame)];
+      await tap(page, spot);
+      await expect.poll(() => starts(frame), 'the tap went to the game').toBe(inFrame + 1);
+      expect(await starts(page), 'not to the app').toBe(inPage);
+      await expect(card).toHaveAttribute('data-phase', /^(playing|over)$/);
     });
 
     test('the tab bar fades with the chrome during play (inert: taps reach the game) and comes back when it stops', async ({ page }) => {

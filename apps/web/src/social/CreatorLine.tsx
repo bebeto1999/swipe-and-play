@@ -1,4 +1,4 @@
-import { createContext, useContext, useSyncExternalStore, type MouseEvent } from 'react';
+import { createContext, useContext, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { Avatar } from '../identity/Avatar';
@@ -74,12 +74,22 @@ export interface CreatorLineProps {
   entry: Pick<CatalogEntry, 'creator' | 'creatorHandle' | 'creatorAvatar'>;
   /** Tests pass theirs; the app's through `CreatorContext` by default. */
   actions?: CreatorActions | null;
+  /**
+   * v1.1 step 4: what ends the line, on the same row after the Follow pill (the card's length tag). The
+   * line stays one row: the handle gives way (it ellipsizes) before anything wraps.
+   */
+  trailing?: ReactNode;
 }
 
-export function CreatorLine({ entry, actions: actionsProp }: CreatorLineProps) {
+export function CreatorLine({ entry, actions: actionsProp, trailing }: CreatorLineProps) {
   const fromApp = useContext(CreatorContext);
   const actions = actionsProp === undefined ? fromApp : actionsProp;
   const handle = entry.creatorHandle;
+  const end = trailing ? (
+    <span className="creator-line__end" data-testid="creator-line-end">
+      {trailing}
+    </span>
+  ) : null;
   if (!handle) {
     return (
       <div className="creator-line" data-testid="creator-line">
@@ -87,6 +97,7 @@ export function CreatorLine({ entry, actions: actionsProp }: CreatorLineProps) {
           <Avatar id={entry.creatorAvatar} />
           <span className="creator-line__name">{entry.creator}</span>
         </span>
+        {end}
       </div>
     );
   }
@@ -108,6 +119,7 @@ export function CreatorLine({ entry, actions: actionsProp }: CreatorLineProps) {
         <span className="creator-line__name">{creatorLabel(handle)}</span>
       </a>
       {actions && !own ? <FollowPill handle={handle} actions={actions} /> : null}
+      {end}
     </div>
   );
 }

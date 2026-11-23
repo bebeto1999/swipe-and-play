@@ -80,6 +80,7 @@
 }
 
 .creator-line__name {
+  min-width: 0;
   overflow: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -143,6 +144,17 @@ a.creator-line__who:active {
 .follow-pill[aria-pressed="true"] {
   background: var(--color-ink);
   color: var(--color-paper);
+}
+
+/* v1.1 step 4: what ends the line (the card's length tag), after Follow; at the far end without one. */
+.creator-line__end {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.follow-pill + .creator-line__end {
+  margin-inline-start: 0;
 }
 
 /* ---------- The rail's real counts and the result sticker's line ---------- */

@@ -28,6 +28,7 @@ import { appSettings, type SettingsStore } from '../settings/prefs';
 import { SettingsContext, useSettings } from '../settings/useSettings';
 import { ChevronIcon, PauseIcon } from './icons';
 import { PlayingContext } from './playing';
+import { useTapIntent } from './tapIntent';
 
 /** The rail's actions (moved to `social/ActionRail.tsx` in step 29; still exported here). */
 export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
@@ -35,9 +36,14 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
 /**
  * GameCard: one game, one screen (the feed's unit, TikTok's one-item-per-screen). The game runs
  * full-bleed behind the card's chrome through GameHost: in preview on entry, in play after the one
- * Play action. The chrome is a tilted paper panel (title, byline, tags, length), one pink Play pill
- * at the bottom (thumb-reachable) and a rail of side-action stickers (step 29: Like and Save toggles,
- * Share; step 32: Report, which opens the app's report sheet; `social/ActionRail.tsx`). The
+ * Play action. The chrome is a tilted paper panel, one pink Play pill at the bottom (thumb-reachable)
+ * and a rail of side-action stickers (step 29: Like and Save toggles, Share; step 32: Report, which
+ * opens the app's report sheet; `social/ActionRail.tsx`). v1.1 step 4 (`soclite`) made the panel about
+ * half its height, so the preview sells the game: the title on one line (ellipsis; the whole title stays
+ * the card's accessible name), the game's first mood as a lime tag stuck on the panel's top edge, and
+ * the creator line (avatar, handle, Follow) ending in the length as a small outlined tag. Tapping the
+ * preview itself plays too (`tapIntent.ts`: a transparent layer over the screen while the card shows
+ * its preview, never in play); the Play pill stays the hint and the keyboard's control. The
  * standalone card (the grid's and the Saved screen's player) has the same rail, so every way to a
  * game offers the same actions. While playing the chrome fades out of the way and
  * is `inert`; when the game ends the result comes back as a paper sticker with Play again and Next.
@@ -330,6 +336,18 @@ export const LENGTH_LABEL: Record<CatalogEntry['length'], string> = {
   medium: 'Medium game',
 };
 
+/**
+ * v1.1 step 4: the length as the card shows it, a small outlined tag at the end of the creator line. The
+ * rest of `LENGTH_LABEL` follows it visually hidden, so the tag reads "Short game" to a screen reader.
+ */
+export const LENGTH_TAG: Record<CatalogEntry['length'], string> = {
+  short: 'Short',
+  medium: 'Medium',
+};
+
+/** v1.1 step 4: the words a screen reader hears before the card's one mood tag ("Mood: Rhythm"). */
+export const MOOD_PREFIX = 'Mood: ';
+
 const midRun = (mode: Mode, state: GameHostState) => mode === 'play' && (state === 'playing' || state === 'paused');
 
 function phaseOf(active: boolean, held: boolean, inGrace: boolean, exited: boolean, mode: Mode, state: GameHostState): CardPhase {
@@ -377,6 +395,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const signInOffer = useContext(SignInPromptContext);
   // Step 31: the friend's challenge, when it is this game's.
   const goal = challengeProp && challengeProp.game === entry.id ? challengeProp : undefined;
+  // v1.1 step 4: the sticker shows the game's first mood only.
+  const mood = entry.tags[0];
   // The card's one note (Share's "Link copied", and the challenges' since step 31).
   const [note, setNote] = useShareNote();
   // How the last run did against the challenge (the result sticker's line), and a send in flight.
@@ -791,6 +811,13 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setExited(false);
   };
 
+  // v1.1 step 4: the preview itself is a way to Play. The layer is up while the card on screen shows its
+  // preview and no run has started (loading counts: a tap then is the same wish the pill keeps); never in
+  // play, a grace, a stop, a result or an error, where a tap is the game's or the stickers'. One tap plays
+  // at once; step 6's double tap to like plugs into the same recogniser (`tapIntent.ts`).
+  const previewTap = active && !hidden && !rewarding && !seeded && mode === 'preview' && (phase === 'preview' || phase === 'loading');
+  const onPreviewTap = useTapIntent(previewTap, { onSingle: () => play() });
+
   /**
    * Challenge a friend (or back, step 31): a new challenge to beat this run's score, handed on through
    * Share's route straight from the tap; tracked as `challenge {act: 'sent'}` like a share, kept in the
@@ -1000,6 +1027,11 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             {inGrace ? <p className="card__note card__paused">{PAUSED_CUE}</p> : null}
           </div>
         ) : null}
+        {previewTap ? (
+          // v1.1 step 4: a tap on the preview (outside the stickers, the rail and the pill, which sit above it) plays.
+          // Not a second Play for assistive tech or the keyboard: hidden from both; the pill is the control.
+          <div className="card__tap" aria-hidden="true" data-testid="preview-tap" onClick={onPreviewTap} />
+        ) : null}
       </div>
 
       {playing && score !== null ? (
@@ -1039,20 +1071,28 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             {targetLabel(goal.target)}
           </p>
         ) : null}
-        <div className="card__panel diecut">
+        <div className="card__panel diecut" data-testid="card-sticker">
+          {/* v1.1 step 4: one line, ellipsized; the whole title is still the card's name (aria-labelledby). */}
           <h2 className="card__title" id={titleId}>
             {entry.title}
           </h2>
-          {/* v1.1 step 3: the creator line (avatar, handle, Follow) in place of the grey "by <creator>". */}
-          <CreatorLine entry={entry} />
-          <ul className="card__chips" aria-label="Tags">
-            {entry.tags.map((tag) => (
-              <li key={tag} className="tag" data-tag={tag}>
-                {moodLabel(tag)}
-              </li>
-            ))}
-            <li className="chip">{LENGTH_LABEL[entry.length]}</li>
-          </ul>
+          {mood ? (
+            // v1.1 step 4: the first mood only, a lime tag stuck on the sticker's top edge.
+            <p className="tag card__mood" data-testid="card-mood" data-tag={mood}>
+              <span className="visually-hidden">{MOOD_PREFIX}</span>
+              {moodLabel(mood)}
+            </p>
+          ) : null}
+          {/* v1.1 step 3: the creator line (avatar, handle, Follow) in place of the grey "by <creator>"; v1.1 step 4: the length ends it. */}
+          <CreatorLine
+            entry={entry}
+            trailing={
+              <span className="card__length-tag" data-testid="card-length" data-length={entry.length}>
+                {LENGTH_TAG[entry.length]}
+                <span className="visually-hidden">{LENGTH_LABEL[entry.length].slice(LENGTH_TAG[entry.length].length)}</span>
+              </span>
+            }
+          />
         </div>
 
         <div className="card__actions">

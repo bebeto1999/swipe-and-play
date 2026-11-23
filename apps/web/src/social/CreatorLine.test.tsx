@@ -74,4 +74,19 @@ describe('Follow', () => {
     render(<CreatorLine entry={MIA} actions={actions({ handle: 'mia_plays' })} />);
     expect(screen.queryByTestId('follow')).toBeNull();
   });
+
+  it('ends in what the card hands it (v1.1 step 4: the length), after Follow, on the same line; without one nothing is added', () => {
+    const { unmount } = render(<CreatorLine entry={MIA} actions={actions(null)} trailing={<span>Short</span>} />);
+    const line = screen.getByTestId('creator-line');
+    const end = within(line).getByTestId('creator-line-end');
+    expect(end.textContent).toBe('Short');
+    expect(line.lastElementChild).toBe(end);
+    expect(end.previousElementSibling).toBe(within(line).getByTestId('follow'));
+    unmount();
+    // A game by a guest keeps it too; a line without a trailing part has no end slot.
+    render(<CreatorLine entry={{ creator: 'a guest' }} actions={null} trailing={<span>Medium</span>} />);
+    expect(screen.getByTestId('creator-line-end').textContent).toBe('Medium');
+    render(<CreatorLine entry={HOUSE} actions={null} />);
+    expect(screen.getAllByTestId('creator-line')[1]?.querySelector('[data-testid="creator-line-end"]')).toBeNull();
+  });
 });

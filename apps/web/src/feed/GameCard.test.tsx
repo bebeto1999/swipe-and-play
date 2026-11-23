@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
+import { CreatorContext, type CreatorActions } from '../social/CreatorLine';
+import { createFollowsStore } from '../social/follows';
 import { createPerf } from '../perf/perf';
 import { createHistoryStore } from '../profile/history';
 import { createReactionsStore } from '../social/reactions';
@@ -8,7 +12,7 @@ import { named, testTracker } from '../test/events';
 import { ReportContext } from '../moderation/useReports';
 import { createSettingsStore } from '../settings/prefs';
 import { PlayingContext } from './playing';
-import { GRACE_MS, GameCard, HANDLE_DRAG_PX, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, NEW_BEST, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
+import { GRACE_MS, GameCard, HANDLE_DRAG_PX, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, LENGTH_TAG, MOOD_PREFIX, NEW_BEST, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // GameCard in jsdom: the game side is played by dispatching MessageEvents with the iframe's own
 // window as `source` (the GameHost.test pattern); what the card sends is read from a spy on that
@@ -73,7 +77,7 @@ afterEach(() => {
 });
 
 describe('GameCard: the chrome', () => {
-  it('shows the title, the byline, the tags and the length, with one Play action', () => {
+  it('shows the title, the creator line, the first mood and the length, with one Play action', () => {
     const { card } = mount();
     expect(within(card).getByRole('heading', { level: 2, name: 'Neon Metronome' })).toBeDefined();
     expect(card.getAttribute('aria-labelledby')).toBe(within(card).getByRole('heading', { level: 2 }).id);
@@ -82,11 +86,11 @@ describe('GameCard: the chrome', () => {
     expect(within(line).getByRole('link', { name: 'Swipe And Play' }).getAttribute('href')).toBe('/?creator=swipeandplay');
     expect(line.querySelector('[data-avatar="mark"]')).not.toBeNull();
     expect(within(card).queryByText(/^by /)).toBeNull();
-    const chips = within(within(card).getByRole('list', { name: 'Tags' })).getAllByRole('listitem');
-    // Step 20: the tags are moods, shown by their labels (a tag outside the vocabulary reads as itself).
-    expect(chips.map((c) => c.textContent)).toEqual(['Rhythm', 'Quick reflexes', 'neon', LENGTH_LABEL.short]);
-    expect(chips.slice(0, 3).map((c) => c.dataset.tag)).toEqual(['rhythm', 'quick-reflex', 'neon']);
-    expect(chips.slice(0, 3).every((c) => c.classList.contains('tag'))).toBe(true);
+    // v1.1 step 4: the first mood only (step 20: by its label), the length a small tag ending the creator line.
+    const moods = card.querySelectorAll('[data-tag]');
+    expect([...moods].map((m) => (m as HTMLElement).dataset.tag)).toEqual(['rhythm']);
+    expect(moods[0]?.textContent).toBe(`${MOOD_PREFIX}Rhythm`);
+    expect(within(line).getByTestId('card-length').textContent).toBe(LENGTH_LABEL.short);
     const play = within(card).getByRole('button', { name: 'Play' });
     expect(play.className.split(' ')).toEqual(expect.arrayContaining(['btn', 'btn--primary']));
     expect(card.querySelectorAll('.btn--primary')).toHaveLength(1);
@@ -130,6 +134,156 @@ describe('GameCard: the chrome', () => {
     expect(card.getAttribute('data-active')).toBe('false');
     expect(phase()).toBe('preview');
     expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
+  });
+});
+
+describe('GameCard: the lighter sticker (v1.1 step 4)', () => {
+  const LONG: CatalogEntry = { ...ENTRY, title: 'The Extremely Long Midnight Rooftop Runner Championship' };
+  /** The declarations of one rule of feed.css (jsdom has no layout: the one-line contract is the stylesheet's). */
+  const rule = (selector: string) => {
+    const css = readFileSync(join(__dirname, '..', 'styles', 'feed.css'), 'utf8');
+    const at = css.indexOf(`\n${selector} {`);
+    if (at < 0) throw new Error(`no ${selector} rule`);
+    return css.slice(at, css.indexOf('}', at));
+  };
+
+  it('puts the title on one line in the scale’s small display size, ellipsized on screen; the card’s name stays the whole title', () => {
+    const { card } = mount({ entry: LONG });
+    const title = within(card).getByRole('heading', { level: 2 });
+    expect(title.textContent).toBe(LONG.title);
+    expect(screen.getByRole('article', { name: LONG.title })).toBe(card);
+    const css = rule('.card__title');
+    for (const declaration of ['white-space: nowrap', 'text-overflow: ellipsis', 'overflow: clip', 'font-size: var(--text-display-s)']) expect(css).toContain(declaration);
+  });
+
+  it('shows one mood, the first, as a lime tag on the sticker; a game without moods shows none', () => {
+    const { card, unmount } = mount();
+    const sticker = within(card).getByTestId('card-sticker');
+    const mood = within(sticker).getByTestId('card-mood');
+    expect(mood.classList.contains('tag')).toBe(true);
+    expect(mood.dataset.tag).toBe(ENTRY.tags[0]);
+    expect(within(card).queryByText('Quick reflexes')).toBeNull();
+    expect(within(card).queryByRole('list', { name: 'Tags' }), 'no list of tags any more').toBeNull();
+    // In reading order: the title, the mood, the creator line.
+    expect([...sticker.children].map((el) => el.getAttribute('data-testid') ?? el.tagName.toLowerCase())).toEqual(['h2', 'card-mood', 'creator-line']);
+    unmount();
+    const bare = mount({ entry: { ...ENTRY, tags: [] } });
+    expect(within(bare.card).queryByTestId('card-mood')).toBeNull();
+  });
+
+  it('ends the creator line (avatar, handle, Follow) with the length as a small tag: the short word on screen, the whole label to a screen reader', () => {
+    const actions: CreatorActions = { follows: createFollowsStore({ storage: null, owner: () => 'acct-1' }), account: null, open: vi.fn(), signIn: vi.fn() };
+    for (const length of ['short', 'medium'] as const) {
+      const { unmount } = render(
+        <CreatorContext.Provider value={actions}>
+          <GameCard entry={{ ...ENTRY, length }} gamesOrigin={GAMES} previewEnv={MOVING} />
+        </CreatorContext.Provider>,
+      );
+      const line = within(screen.getByTestId('game-card')).getByTestId('creator-line');
+      expect(line.closest('[data-testid="card-sticker"]')).not.toBeNull();
+      expect(line.querySelector('.avatar')).not.toBeNull();
+      const tag = within(line).getByTestId('card-length');
+      expect(tag.dataset.length).toBe(length);
+      expect(tag.textContent).toBe(LENGTH_LABEL[length]);
+      expect(tag.firstChild?.textContent, 'what the eye reads').toBe(LENGTH_TAG[length]);
+      expect(tag.querySelector('.visually-hidden')?.textContent).toBe(' game');
+      expect(line.lastElementChild?.contains(tag)).toBe(true);
+      expect(line.lastElementChild?.previousElementSibling).toBe(within(line).getByTestId('follow'));
+      unmount();
+    }
+  });
+});
+
+describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
+  const layer = (card: HTMLElement) => card.querySelector<HTMLElement>('[data-testid="preview-tap"]');
+
+  it('a tap on the preview plays exactly like the Play pill, and the layer goes with the preview', () => {
+    const perf = createPerf();
+    const { card, posted, ready, phase } = mount({ perf });
+    ready();
+    const tap = layer(card);
+    expect(tap).not.toBeNull();
+    act(() => void fireEvent.click(tap!, { clientX: 200, clientY: 300 }));
+    expect(posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+    expect(phase()).toBe('playing');
+    expect(layer(card), 'in play every tap is the game’s').toBeNull();
+    expect(perf.samples().map((s) => s.metric)).toContain('play-start');
+  });
+
+  it('a tap while the game loads is the same wish the pill keeps; a clip game held behind its clip gets play as its first mode', () => {
+    const loading = mount();
+    act(() => void fireEvent.click(layer(loading.card)!));
+    expect(loading.posted).toEqual([]);
+    loading.ready();
+    expect(loading.posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
+    loading.unmount();
+    const clipped = mount({ entry: CLIPPED });
+    clipped.ready();
+    expect(clipped.posted).toEqual([]);
+    act(() => void fireEvent.click(layer(clipped.card)!));
+    expect(clipped.posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
+  });
+
+  it('never outside the preview: not in play, on the Paused sticker, on the result, in an error or off screen', () => {
+    const { card, ready, fromGame, rerender, unmount } = mount({ onNext: vi.fn() });
+    ready();
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(layer(card)).toBeNull();
+    act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
+    expect(card.getAttribute('data-phase')).toBe('paused');
+    expect(layer(card)).toBeNull();
+    act(() => within(card).getByRole('button', { name: 'Resume' }).click());
+    fromGame({ type: 'sap:over', score: 4, seconds: 2 });
+    expect(card.getAttribute('data-phase')).toBe('over');
+    expect(layer(card)).toBeNull();
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} active={false} />);
+    expect(layer(card), 'an inactive card has none').toBeNull();
+    unmount();
+    const broken = mount();
+    broken.fromGame({ type: 'sap:event', name: 'load-error', data: { url: 'x', issues: [] } });
+    expect(layer(broken.card)).toBeNull();
+  });
+
+  it('a tap on the sticker, the rail or the pill is theirs: the layer lies under the chrome', () => {
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    const { card, posted, ready, phase } = mount({ reactions });
+    ready();
+    const tap = layer(card)!;
+    const chrome = card.querySelector('.card__chrome')!;
+    expect(tap.closest('.card__screen')).not.toBeNull();
+    expect(tap.compareDocumentPosition(chrome) & Node.DOCUMENT_POSITION_FOLLOWING, 'the chrome paints over it').toBeTruthy();
+    for (const target of [within(card).getByTestId('card-sticker'), within(card).getByRole('heading', { level: 2 }), within(card).getByTestId('card-mood'), within(card).getByTestId('card-length'), card.querySelector('.card__rail')!]) {
+      act(() => void fireEvent.click(target));
+    }
+    act(() => within(card).getByRole('button', { name: 'Like' }).click());
+    expect(phase()).toBe('preview');
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(phase()).toBe('playing');
+  });
+
+  it('the keyboard keeps the Play pill: the layer is hidden from assistive tech and out of the Tab order', () => {
+    const { card, ready, phase } = mount();
+    ready();
+    const tap = layer(card)!;
+    expect(tap.getAttribute('aria-hidden')).toBe('true');
+    expect(tap.hasAttribute('tabindex')).toBe(false);
+    expect(tap.getAttribute('role')).toBeNull();
+    expect(tap.tagName).toBe('DIV');
+    expect(within(card).getAllByRole('button', { name: 'Play' })).toHaveLength(1);
+    const play = within(card).getByRole('button', { name: 'Play' });
+    play.focus();
+    expect(document.activeElement).toBe(play);
+    act(() => play.click());
+    expect(phase()).toBe('playing');
+  });
+
+  it('the grid’s player (standalone) plays from a tap on its preview too', () => {
+    const { card, posted, ready, phase } = mount({ onBack: vi.fn() });
+    ready();
+    act(() => void fireEvent.click(layer(card)!));
+    expect(posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+    expect(phase()).toBe('playing');
   });
 });
 

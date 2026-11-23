@@ -27,7 +27,7 @@ declare global {
 
 const READY_BUDGET_MS = 10_000;
 const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-const first = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string; creator: string; tags: string[] }[] }).games[0];
+const first = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string; creator: string; tags: string[]; length: 'short' | 'medium' }[] }).games[0];
 if (!first) throw new Error('the catalog index has no games');
 
 /** In every frame: bridge messages, the player page's state list and the touch events. */
@@ -117,8 +117,11 @@ test('one card fills the phone screen from its top edge (v1.1 step 1: no top bar
   // v1.1 step 3: the creator line in place of "by <creator>": the house account, its mark, a link to its page.
   await expect(card.getByTestId('creator-link')).toHaveText(first.creator);
   await expect(card.getByTestId('creator-link')).toHaveAttribute('href', '/?creator=swipeandplay');
-  // Step 20: the tags are moods, shown by their labels; each chip names its mood in `data-tag`.
-  for (const tag of first.tags) await expect(card.getByRole('list', { name: 'Tags' }).locator(`[data-tag="${tag}"]`)).toBeVisible();
+  // Step 20: the tags are moods, named in `data-tag`; v1.1 step 4: the sticker shows the first one only,
+  // and the length as a small tag ending the creator line.
+  await expect(card.locator('[data-tag]')).toHaveCount(1);
+  await expect(card.getByTestId('card-mood')).toHaveAttribute('data-tag', first.tags[0] ?? '');
+  await expect(card.getByTestId('creator-line').getByTestId('card-length')).toHaveText(first.length === 'short' ? 'Short game' : 'Medium game');
 
   // One primary action, 48px or taller, inside the bottom 40% of the screen, nothing to scroll to.
   const play = card.getByRole('button', { name: 'Play', exact: true });
