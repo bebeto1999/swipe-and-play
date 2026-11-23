@@ -24,6 +24,17 @@ Board version "v1.2 Creator tools": a creator makes a game, not a skin, and it r
 
 Not build tasks: `crtest1` (the owner's ten-creator test after v1.2), `crroad1` (the roadmap box).
 
+### v1.2 summary (2026-11-23: the six steps are built)
+Live at **https://swipeandplay.pages.dev** (game origin https://swipeandplay-games.pages.dev), data on the Supabase dev project. Existing games play exactly as before through all six steps: the golden replay test (28 games, frame by frame) never changed.
+- **1 `crpub01`**: Publish is automatic once the checks pass: the template rules, own pictures, the report state, 10 a day, and the text filter (fail closed). The game goes live for everyone in the exploration slot, poster first. Clips come later from `npm.cmd run clips:watch` on the owner's PC; a hosted recorder is the owner's choice for launch.
+- **2 `crtmpl2`**: Quiz and Choice story templates (tap only, library art, words through the comment filter), with three catalog games each.
+- **3 `crvarnt`**: variants: runner jump, duck (a tap on the lower half) or double jump, obstacle patterns, shield, magnet or slow-mo; tap-timing lanes and hold notes; flick moving goals and wind. Four catalog games.
+- **4 `crlevel`**: "Advanced: paint the level" (a timeline painter for runner and tap-timing, a "watch from" slider, "play from here") and up to 8 rule cards per game. Catalog game `midnight-boardwalk`.
+- **5 `credit0`**: the preview is the editor: tap a part of the game to change it, feel words instead of numbers, level chips you drag, a Parts row for the keyboard; the form stays underneath with one undo.
+- **6 `crdraw0`**: draw it yourself: a 32 or 64 px pixel tool using only the library's colours, in every picture slot. Accounts of 13 and over can publish drawings after the picture check; photos stay 16+. The server tells a drawing from a photo by its bytes. Catalog game `pixel-pup`. The sticker maker was not built, because the library has no parts.
+
+Known test flakes on this PC when it is busy: `feed.spec.ts:186` and `painter.spec.ts:159` (pass on their own); `photo.spec.ts:44` missed about 1 run in 4 here before step 6, and step 6 could not reproduce it (0 in about 110 runs).
+
 ## v1.1 Social shell (planned 2026-11-19, built 2026-11-23)
 
 Board version "v1.1 Social shell": make the live app read as an app a teen lives in, not a site with games. Order from the board's roadmap box `socroad`. Prototype is still not the UI spec. No new setup is needed (Supabase, R2, Cloudflare Pages Functions and Workers AI are already in place).
