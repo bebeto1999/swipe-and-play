@@ -13,6 +13,7 @@ export * from './photo';
 export * from './photo-data';
 export * from './submissions';
 export * from './creators';
+export * from './comments';
 
 export const APP_NAME = 'Swipe And Play';
 export const TAGLINE = 'Swipe. Play. No more choosing.';

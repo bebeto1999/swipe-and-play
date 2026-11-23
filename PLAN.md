@@ -6,7 +6,7 @@ Written 2026-11-17 by the planning chat. The board's build record (`builds/swipe
 > Tagline: Swipe. Play. No more choosing.
 > A mobile-first web app with a TikTok-style vertical feed where each card is a short game preview that becomes a playable HTML5 game in one tap. A built-in template engine lets casual creators make and publish games that feed the feed.
 
-## v1.1 Social shell (planned 2026-11-19, building)
+## v1.1 Social shell (planned 2026-11-19, built 2026-11-23)
 
 Board version "v1.1 Social shell": make the live app read as an app a teen lives in, not a site with games. Order from the board's roadmap box `socroad`. Prototype is still not the UI spec. No new setup is needed (Supabase, R2, Cloudflare Pages Functions and Workers AI are already in place).
 
@@ -20,9 +20,18 @@ Board version "v1.1 Social shell": make the live app read as an app a teen lives
 ### M9 · v1.1 Polish
 - [x] 4. `soclite` Lighter card: one-line title, creator line with avatar, one mood chip, length as a small tag; sticker half the size; tapping the preview also starts the game.
 - [x] 5. `socmood` The mood question becomes a swipeable card dealt 4th or 5th in the feed (mood and length chips), not a gate before the first game; measure time to first play before and after.
-- [ ] 6. `soctap` Reward the tap: heart burst and vibration on Like, double-tap to like in preview (never in play); real text comments only between 16+ accounts (hidden from under-16s and guests, off on games by under-16 creators), filtered before storing (Workers AI or a word list), rate-limited, reportable (first report hides), creators can delete comments on their games; real counts for 16+ viewers.
+- [x] 6. `soctap` Reward the tap: heart burst and vibration on Like, double-tap to like in preview (never in play); real text comments only between 16+ accounts (hidden from under-16s and guests, off on games by under-16 creators), filtered before storing (Workers AI or a word list), rate-limited, reportable (first report hides), creators can delete comments on their games; real counts for 16+ viewers.
 
 Not build tasks: `soctest` (the owner's five-teen test after v1.1), `socroad` (the roadmap box). Next build: `socdesk` (desktop rail, after launch).
+
+### v1.1 summary (2026-11-23: the six steps are built)
+Live at **https://swipeandplay.pages.dev** (game origin https://swipeandplay-games.pages.dev), data on the Supabase dev project.
+- **1 `socnobar`**: no top bar over a game; the card is the screen, with translucent round icons that fade in play; "Offline ready" became a one-time note and a line in Settings.
+- **2 `soctabs`**: the bottom tab bar (Feed, Discover, + Create, Activity, Profile with Played and Saved), translucent over a game and gone in play; the phone's back returns home; `nav` events.
+- **3 `soccrtr`**: creators are people: handles and library avatars, the house account credited with the catalog, creator pages, Follow, real counts from 20 plays (never for a teen's game), "how many beat your score", creator reports, published creator games in every player's app.
+- **4 `soclite`**: a lighter card (one-line title, the creator line with the length tag, one mood tag; the sticker half its height; 23% of the screen covered instead of 33%) and a tap on the preview plays.
+- **5 `socmood`**: the mood question became the feed's 4th card instead of a gate: the first game is one tap after the welcome.
+- **6 `soctap`**: the heart burst and a short vibration on Like, double tap to like on the preview (never in play); real text comments only between signed-in accounts of 16 and over (nothing for guests and teens, off on games by under-16 creators), filtered before they are stored (a word list, patterns, Workers AI; fail closed), limited per day, reportable (the first report hides), deletable by the author and the game's creator; comment and share counts for 16+ viewers from 20 plays. Its migration waits for the owner to apply it in the SQL editor (HANDOFF.md "Next").
 
 ## Build summary (2026-11-19: this build's plan is complete)
 

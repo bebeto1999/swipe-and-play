@@ -151,6 +151,10 @@ export function fakeSupabase(options: FakeSupabaseOptions = {}): FakeSupabase {
       limit() {
         return chain;
       },
+      // v1.1 step 6: the comments' newest-first read (the fake keeps insertion order).
+      order() {
+        return chain;
+      },
       maybeSingle() {
         call.single = true;
         return chain;

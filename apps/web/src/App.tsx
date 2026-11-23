@@ -42,6 +42,8 @@ import { appChallenges, type ChallengesStore } from './social/challenges';
 import { CREATOR_PARAM, CreatorContext, creatorLabel, type CreatorActions } from './social/CreatorLine';
 import { appSocial } from './social/creators';
 import { appFollows, type FollowsStore } from './social/follows';
+import { COMMENTS_SEED_PARAM, CommentsContext, appComments, commentsViewer, createCommentCountsCache, seedComments, type CommentTarget, type CommentsActions, type CommentsSource } from './social/comments';
+import { CommentSheet } from './social/CommentSheet';
 import { appReactions, type ReactionsStore } from './social/reactions';
 import { ARRIVAL_PARAM, arrivalOf } from './social/share';
 import { deeperState, depthOf, stateAt } from './shell/history';
@@ -97,6 +99,8 @@ export interface AppProps {
   accounts?: Accounts;
   /** v1.1 step 3: the account's follows; the app's store by default (tests pass theirs). */
   follows?: FollowsStore;
+  /** v1.1 step 6: where comments come from; the app's by default (`null`: none; tests pass theirs). */
+  comments?: CommentsSource | null;
 }
 
 /** The shell's screen for a tab route (its `app--<screen>` and `stage--<screen>` classes): Discover is the step 18 grid. */
@@ -127,6 +131,9 @@ export const SIGN_IN_SEED_PARAM = 'signin';
 export const ACCOUNT_SEED_PARAM = 'account';
 /** The seeded account (never a real user id), its first name and (step 36) its age band: 16 and over, so the lint renders the photo tool. */
 export const SEED_ACCOUNT = { id: 'seed-account', name: 'Sam', band: 'adult' } as const;
+/** v1.1 step 6, dev and design-lint builds: with `?comments=seed&account=seed` the stand-in account has this handle and avatar (it can post). */
+export const COMMENTS_SEED_HANDLE = 'sam_plays';
+export const COMMENTS_SEED_AVATAR = 'bolt-lime';
 /** v1.1 step 3, dev and design-lint builds: `?handle=seed` opens the handle and avatar sheet at load (with `account=seed`: the lint renders it). */
 export const IDENTITY_SEED_PARAM = 'handle';
 
@@ -205,7 +212,7 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // from a list) the bar lies translucent over the card's foot; it fades while a game plays and comes back
 // with the sticker. The "Back to ..." pill bars went; a screen inside a tab keeps one small way back to
 // the tab's root (`shell/SubBack.tsx`). Tab moves are logged as `nav {tab, from}`.
-export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad, ads: adsProp, accounts: accountsProp, follows: followsProp }: AppProps = {}) {
+export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad, ads: adsProp, accounts: accountsProp, follows: followsProp, comments: commentsProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   // Step 24: the device's account (or guest), its status and the one line it has to say.
   const accounts = useAccount(accountsProp ?? appAccounts());
@@ -269,7 +276,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const [answer, setAnswer] = useState<TasteAnswer | null>(() => (devRoute ? null : readTaste()));
   // Step 24, dev and design-lint builds without Supabase: `?account=seed` signs this device in to a stand-in account first (idempotent).
   useState(() => {
-    if (SEED_ALLOWED && !devRoute && query.get(ACCOUNT_SEED_PARAM) === 'seed' && !accounts.available()) appGuestStore().upgrade(SEED_ACCOUNT.id, { name: SEED_ACCOUNT.name, band: SEED_ACCOUNT.band });
+    // v1.1 step 6: with `comments=seed` the stand-in account has a handle (it can post).
+    const handle = query.get(COMMENTS_SEED_PARAM) === 'seed' ? { handle: COMMENTS_SEED_HANDLE, avatar: COMMENTS_SEED_AVATAR } : {};
+    if (SEED_ALLOWED && !devRoute && query.get(ACCOUNT_SEED_PARAM) === 'seed' && !accounts.available()) appGuestStore().upgrade(SEED_ACCOUNT.id, { name: SEED_ACCOUNT.name, band: SEED_ACCOUNT.band, ...handle });
     return null;
   });
   // The Sign in screen (step 24; `?signin=1` opens it at load in dev and lint builds).
@@ -738,6 +747,42 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     [follows, signedIn, ownHandle, openCreator],
   );
 
+  // v1.1 step 6 (`soctap`): comments, only for a signed-in account of 16 and over (for anyone else the
+  // context is null: no Comment button, no count, no sheet, nothing asked). `?comments=seed` (dev and lint
+  // builds) is an in-memory thread that opens over the `g` game's card at load.
+  const [commentsSource] = useState<CommentsSource | null>(() => {
+    if (commentsProp !== undefined) return commentsProp;
+    if (SEED_ALLOWED && !devRoute && query.get(COMMENTS_SEED_PARAM) === 'seed') return seedComments();
+    return devRoute ? null : appComments();
+  });
+  const [commenting, setCommenting] = useState<CommentTarget | null>(null);
+  const [commentsTick, setCommentsTick] = useState(0);
+  const mayComment = !devRoute && commentsViewer(view) && commentsSource !== null;
+  const commentCounts = useMemo(() => (commentsSource ? createCommentCountsCache(commentsSource) : null), [commentsSource, commentsTick]);
+  const commentActions = useMemo<CommentsActions | null>(
+    () => (mayComment && commentsSource && commentCounts ? { source: commentsSource, counts: commentCounts, me: { ...(view.kind === 'account' && view.handle ? { handle: view.handle } : {}), ...(view.kind === 'account' && view.avatar ? { avatar: view.avatar } : {}) }, open: setCommenting } : null),
+    // The view's fields, not the object (a new one each render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mayComment, commentsSource, commentCounts, ownHandle, view.kind === 'account' ? view.avatar : undefined],
+  );
+  useEffect(() => {
+    if (!mayComment) setCommenting(null);
+  }, [mayComment]);
+  useEffect(() => {
+    if (!SEED_ALLOWED || devRoute || query.get(COMMENTS_SEED_PARAM) !== 'seed' || !mayComment) return;
+    const controller = new AbortController();
+    loadCatalogIndex(controller.signal)
+      .then((index) => {
+        const id = query.get('g');
+        const entry = index.games.find((game) => game.id === id) ?? index.games[0];
+        if (entry && !controller.signal.aborted) setCommenting(entry);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+    // Once per page load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // v1.1 step 3: right after an account's first sign-in, the handle and avatar sheet (unless the server already has them).
   useEffect(() => {
     if (devRoute) return;
@@ -800,7 +845,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
 
   const screen = welcome ? 'welcome' : creator ? 'creator' : screenOf(route);
   // A sheet is over the app (Sign in, step 32's report, v1.1 step 3's creator report and handle): the rest is inert and the game under it holds still.
-  const held = signIn || reporting !== null || reportingCreator !== null || identityOpen;
+  const held = signIn || reporting !== null || reportingCreator !== null || identityOpen || commenting !== null;
   // Step 24: who may be offered the prompt right now (read when a best or a save happens).
   promptEligible.current = () => accounts.view().kind === 'guest' && !underAgeOnDevice() && !onboarding && !devRoute && !held;
   // v1.1 step 2: the tab bar on every screen after onboarding (not on the tool routes).
@@ -874,7 +919,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
               <AdsContext.Provider value={ads}>
                 <ReportContext.Provider value={devRoute ? null : openReport}>
                   <SignInPromptContext.Provider value={promptOffer}>
-                    <CreatorContext.Provider value={devRoute ? null : creatorActions}>{stage}</CreatorContext.Provider>
+                    <CreatorContext.Provider value={devRoute ? null : creatorActions}>
+                      <CommentsContext.Provider value={commentActions}>{stage}</CommentsContext.Provider>
+                    </CreatorContext.Provider>
                   </SignInPromptContext.Provider>
                 </ReportContext.Provider>
               </AdsContext.Provider>
@@ -904,6 +951,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       {reporting ? <ReportSheet title={reporting.title} onReport={submitReport} onCancel={() => setReporting(null)} /> : null}
       {reportingCreator ? <ReportSheet target="creator" title={creatorLabel(reportingCreator)} onReport={submitCreatorReport} onCancel={() => setReportingCreator(null)} /> : null}
       {identityOpen ? <CreatorIdentitySheet accounts={accounts} social={appSocial()} onClose={() => setIdentityOpen(false)} /> : null}
+      {commenting && commentActions ? <CommentSheet game={commenting} source={commentActions.source} me={commentActions.me} onClose={() => setCommenting(null)} onChanged={() => setCommentsTick((n) => n + 1)} /> : null}
     </div>
   );
 }

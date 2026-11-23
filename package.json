@@ -43,6 +43,7 @@
     "check:supabase": "vite-node apps/web/scripts/check-supabase.ts",
     "check:photos": "vite-node apps/web/scripts/check-photos.ts",
     "check:submissions": "vite-node apps/web/scripts/check-submissions.ts",
+    "check:comments": "vite-node apps/web/scripts/check-comments.ts",
     "deploy": "node scripts/deploy.mjs",
     "photo:secret": "node scripts/photo-secret.mjs"
   },

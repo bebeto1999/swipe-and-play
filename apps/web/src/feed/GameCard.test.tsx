@@ -12,6 +12,7 @@ import { named, testTracker } from '../test/events';
 import { ReportContext } from '../moderation/useReports';
 import { createSettingsStore } from '../settings/prefs';
 import { PlayingContext } from './playing';
+import { DOUBLE_TAP_MS } from './tapIntent';
 import { GRACE_MS, GameCard, HANDLE_DRAG_PX, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, LENGTH_TAG, MOOD_PREFIX, NEW_BEST, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // GameCard in jsdom: the game side is played by dispatching MessageEvents with the iframe's own
@@ -196,6 +197,14 @@ describe('GameCard: the lighter sticker (v1.1 step 4)', () => {
 
 describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
   const layer = (card: HTMLElement) => card.querySelector<HTMLElement>('[data-testid="preview-tap"]');
+  // v1.1 step 6: a single tap waits DOUBLE_TAP_MS for a second one (the double tap likes), then plays.
+  const waitForSecondTap = () => act(() => void vi.advanceTimersByTime(DOUBLE_TAP_MS));
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('a tap on the preview plays exactly like the Play pill, and the layer goes with the preview', () => {
     const perf = createPerf();
@@ -204,6 +213,8 @@ describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
     const tap = layer(card);
     expect(tap).not.toBeNull();
     act(() => void fireEvent.click(tap!, { clientX: 200, clientY: 300 }));
+    expect(phase(), 'the single waits for a possible second tap').toBe('preview');
+    waitForSecondTap();
     expect(posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
     expect(phase()).toBe('playing');
     expect(layer(card), 'in play every tap is the game’s').toBeNull();
@@ -213,6 +224,7 @@ describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
   it('a tap while the game loads is the same wish the pill keeps; a clip game held behind its clip gets play as its first mode', () => {
     const loading = mount();
     act(() => void fireEvent.click(layer(loading.card)!));
+    waitForSecondTap();
     expect(loading.posted).toEqual([]);
     loading.ready();
     expect(loading.posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
@@ -221,6 +233,7 @@ describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
     clipped.ready();
     expect(clipped.posted).toEqual([]);
     act(() => void fireEvent.click(layer(clipped.card)!));
+    waitForSecondTap();
     expect(clipped.posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
   });
 
@@ -282,8 +295,94 @@ describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
     const { card, posted, ready, phase } = mount({ onBack: vi.fn() });
     ready();
     act(() => void fireEvent.click(layer(card)!));
+    waitForSecondTap();
     expect(posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
     expect(phase()).toBe('playing');
+  });
+});
+
+describe('GameCard: double tap to like, the heart burst (v1.1 step 6)', () => {
+  const layer = (card: HTMLElement) => card.querySelector<HTMLElement>('[data-testid="preview-tap"]')!;
+  const tapAt = (card: HTMLElement, x: number, y: number) => act(() => void fireEvent.click(layer(card), { clientX: x, clientY: y }));
+  let vibrate: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(navigator, 'vibrate');
+  });
+
+  it('a double tap on the preview likes the game (tracked once), bursts a heart where it landed, buzzes, and never plays', () => {
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    const events = testTracker();
+    const { card, posted, ready, phase } = mount({ reactions, events });
+    ready();
+    vi.spyOn(layer(card), 'getBoundingClientRect').mockReturnValue({ left: 10, top: 20, right: 0, bottom: 0, width: 0, height: 0, x: 10, y: 20, toJSON: () => ({}) });
+    tapAt(card, 200, 300);
+    tapAt(card, 210, 305);
+    act(() => void vi.advanceTimersByTime(DOUBLE_TAP_MS * 2));
+    expect(phase()).toBe('preview');
+    expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
+    expect(reactions.has('like', ENTRY.id)).toBe(true);
+    expect(named(events.recent(), 'like')).toHaveLength(1);
+    expect(within(card).getByRole('button', { name: 'Like' }).getAttribute('aria-pressed')).toBe('true');
+    const heart = within(card).getByTestId('heart-burst');
+    expect(heart.dataset.size).toBe('big');
+    expect(heart.getAttribute('aria-hidden')).toBe('true');
+    expect(heart.style.left).toBe('200px');
+    expect(heart.style.top).toBe('285px');
+    expect(vibrate).toHaveBeenCalledWith(12);
+    // A second double tap keeps the like (never an un-like) and logs nothing more; the hearts go after their beat.
+    tapAt(card, 100, 100);
+    tapAt(card, 100, 100);
+    expect(reactions.has('like', ENTRY.id)).toBe(true);
+    expect(named(events.recent(), 'like')).toHaveLength(1);
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(within(card).queryByTestId('heart-burst')).toBeNull();
+  });
+
+  it('a second tap far away settles the first as a single: it plays', () => {
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    const { card, ready, phase } = mount({ reactions });
+    ready();
+    tapAt(card, 50, 50);
+    tapAt(card, 300, 600);
+    expect(phase()).toBe('playing');
+    expect(reactions.has('like', ENTRY.id)).toBe(false);
+  });
+
+  it('under reduced motion the double tap still likes, with no heart burst and no vibration', () => {
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    const { card, ready } = mount({ reactions, previewEnv: { reducedMotion: true, saveData: false } });
+    ready();
+    tapAt(card, 200, 300);
+    tapAt(card, 200, 300);
+    expect(reactions.has('like', ENTRY.id)).toBe(true);
+    expect(within(card).queryByTestId('heart-burst')).toBeNull();
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it('the rail’s Like bursts a ring around its icon and buzzes when it turns on, not when it turns off', () => {
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    const { card, ready } = mount({ reactions });
+    ready();
+    const like = within(card).getByRole('button', { name: 'Like' });
+    act(() => like.click());
+    expect(within(like).getByTestId('heart-burst').dataset.size).toBe('small');
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    act(() => like.click());
+    expect(within(like).queryByTestId('heart-burst')).toBeNull();
+    expect(vibrate).toHaveBeenCalledTimes(1);
+  });
+
+  it('in play there is no layer: a double tap is the game’s', () => {
+    const { card, ready } = mount();
+    ready();
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(card.querySelector('[data-testid="preview-tap"]')).toBeNull();
   });
 });
 

@@ -1,6 +1,6 @@
 import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
-import { challengeOutcome, clipSources, isChallengeTarget, moodLabel, type Challenge, type ChallengeOutcome, type ClipSource, type RewardKind } from '@sap/shared';
+import { challengeOutcome, clipSources, flag, isChallengeTarget, moodLabel, type Challenge, type ChallengeOutcome, type ClipSource, type RewardKind } from '@sap/shared';
 import { AdBreak } from '../ads/AdBreak';
 import { trackAd, useAds, type Ads } from '../ads/ads';
 import type { AdResult } from '../ads/provider';
@@ -20,6 +20,7 @@ import { browserShareEnv, type ShareEnv } from '../social/share';
 import { CreatorLine } from '../social/CreatorLine';
 import { appSocial, formatCount, type ScoreRank, type SocialSource } from '../social/creators';
 import { useShareNote } from '../social/useShareNote';
+import { HeartBurst, likeBuzz } from '../social/HeartBurst';
 import { ReportContext } from '../moderation/useReports';
 import { SignInPromptContext } from '../identity/prompt';
 import { SignInPrompt } from '../identity/SignInPrompt';
@@ -28,7 +29,7 @@ import { appSettings, type SettingsStore } from '../settings/prefs';
 import { SettingsContext, useSettings } from '../settings/useSettings';
 import { ChevronIcon, PauseIcon } from './icons';
 import { PlayingContext } from './playing';
-import { useTapIntent } from './tapIntent';
+import { useTapIntent, type TapPoint } from './tapIntent';
 
 /** The rail's actions (moved to `social/ActionRail.tsx` in step 29; still exported here). */
 export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
@@ -816,7 +817,23 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   // play, a grace, a stop, a result or an error, where a tap is the game's or the stickers'. One tap plays
   // at once; step 6's double tap to like plugs into the same recogniser (`tapIntent.ts`).
   const previewTap = active && !hidden && !rewarding && !seeded && mode === 'preview' && (phase === 'preview' || phase === 'loading');
-  const onPreviewTap = useTapIntent(previewTap, { onSingle: () => play() });
+  // v1.1 step 6 (`soctap`): a double tap on the preview likes the game (never unlikes it, as on TikTok), with
+  // the heart burst where the second tap landed and a short buzz; it does not start play. A single tap
+  // now waits `DOUBLE_TAP_MS` for a second one, then plays. In play the layer is gone: a double tap there
+  // is the game's.
+  const tapLayer = useRef<HTMLDivElement>(null);
+  const [hearts, setHearts] = useState<Array<{ key: number; x: number; y: number }>>([]);
+  const heartKey = useRef(0);
+  const likeFromTap = (at: TapPoint) => {
+    const change = reactions.set('like', entry.id, true);
+    if (change) events.track('like', { undo: flag(false) }, { game: entry.id, template: entry.template });
+    likeBuzz(env.reducedMotion);
+    if (env.reducedMotion) return;
+    const box = tapLayer.current?.getBoundingClientRect();
+    const key = (heartKey.current += 1);
+    setHearts((now) => [...now.slice(-2), { key, x: at.x - (box?.left ?? 0), y: at.y - (box?.top ?? 0) }]);
+  };
+  const onPreviewTap = useTapIntent(previewTap, { onSingle: () => play(), onDouble: likeFromTap });
 
   /**
    * Challenge a friend (or back, step 31): a new challenge to beat this run's score, handed on through
@@ -1030,8 +1047,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
         {previewTap ? (
           // v1.1 step 4: a tap on the preview (outside the stickers, the rail and the pill, which sit above it) plays.
           // Not a second Play for assistive tech or the keyboard: hidden from both; the pill is the control.
-          <div className="card__tap" aria-hidden="true" data-testid="preview-tap" onClick={onPreviewTap} />
+          <div ref={tapLayer} className="card__tap" aria-hidden="true" data-testid="preview-tap" onClick={onPreviewTap} />
         ) : null}
+        {hearts.map((heart) => (
+          // v1.1 step 6: the double tap's heart, where the second tap landed (drawn for the eye only).
+          <HeartBurst key={heart.key} size="big" at={heart} onDone={() => setHearts((now) => now.filter((h) => h.key !== heart.key))} />
+        ))}
       </div>
 
       {playing && score !== null ? (
@@ -1175,7 +1196,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           )}
         </div>
 
-        <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} onNote={setNote} onReport={openReport ? () => openReport(entry) : undefined} />
+        <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} onNote={setNote} onReport={openReport ? () => openReport(entry) : undefined} reducedMotion={env.reducedMotion} />
         <ShareNoteRegion note={note} />
         {/* Step 24: the gentle sign-in prompt, on the card whose best or save offered it (the app decides when). */}
         {signInOffer && signInOffer.game === entry.id && active && !hidden ? <SignInPrompt onSignIn={signInOffer.onSignIn} onDismiss={signInOffer.onDismiss} /> : null}

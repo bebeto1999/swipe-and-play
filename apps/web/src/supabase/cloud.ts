@@ -10,6 +10,8 @@ import type { SocialSource } from '../social/creators';
 import type { FollowsStore, FollowsSync } from '../social/follows';
 import { createSupabaseFollowsSync } from './followsSync';
 import { createSupabaseSocial } from './socialSource';
+import { createSupabaseComments } from './commentsSource';
+import type { CommentsSource } from '../social/comments';
 import { createSupabaseChallengesSync, type SupabaseChallengesSync } from './challengesSync';
 import { appSupabase } from './client';
 import { createSupabaseGamesSync, type SupabaseGamesSync } from './gamesSync';
@@ -49,6 +51,8 @@ export interface Cloud {
   follows: Required<FollowsSync>;
   /** v1.1 step 3: creator pages, real counts, published creator games, handles. */
   social: SocialSource;
+  /** v1.1 step 6: comments between accounts of 16 and over (reads here, writes through the web origin's function). */
+  comments: CommentsSource;
 }
 
 export interface CloudOptions {
@@ -87,6 +91,7 @@ export function createCloud(options: CloudOptions): Cloud {
     games: createSupabaseGamesSync({ client: options.client, ready }),
     follows: createSupabaseFollowsSync({ client: options.client, ready, account }),
     social: createSupabaseSocial({ client: options.client, ready }),
+    comments: createSupabaseComments({ client: options.client, ready }),
   };
 }
 

@@ -8,6 +8,7 @@ import { EXIT_BUCKETS, STATS_MIN_SAMPLE } from '../create/gameStats';
 import { SUBMIT_LIMIT_CONSTRAINT } from './gamesSync';
 import { SUBMISSIONS_PER_DAY, SUBMISSION_STATUSES } from '@sap/shared';
 import { AVATARS, COUNTS_MIN, HANDLE_BLOCKED_SEGMENTS, HANDLE_BLOCKED_WORDS, HANDLE_MAX, HANDLE_MIN, HANDLE_PATTERN, HANDLE_PLATFORM_WORDS, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, RESERVED_HANDLES } from '@sap/shared';
+import { COMMENT_FLAGS, COMMENT_MAX, COMMENT_REPORTS_PER_DAY, COMMENT_STATUSES, COMMENT_VERDICTS, COMMENTS_PER_DAY } from '@sap/shared';
 import { isPermanentError } from './rows';
 
 /**
@@ -65,7 +66,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
     // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's; step 37: the picture recorder (secret-gated).
@@ -341,5 +342,44 @@ describe('the migrations', () => {
     }
     expect(creators).toContain('grant execute on function public.set_creator_identity(text, text) to authenticated;');
     expect(creators).toContain('revoke all on function public.set_creator_identity(text, text) from public, anon;');
+  });
+
+  it('v1.1 step 6: comments for accounts of 16 and over only, written through the service secret, the lists and limits @sap/shared’s, gone with delete_my_data', () => {
+    const comments = readFileSync(join(DIR, '20261123010000_comments.sql'), 'utf8');
+    const table = /create table if not exists public\.comments \(([\s\S]*?)\n\);/.exec(comments)?.[1] ?? '';
+    const listIn = (marker: string) => {
+      const rest = table.slice(table.indexOf(marker) + marker.length);
+      return [...rest.slice(0, rest.search(/[)\]]/)).matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    };
+    expect(listIn("status text not null default 'hidden' check (status in (")).toEqual([...COMMENT_STATUSES]);
+    expect(listIn("verdict text not null default 'pending' check (verdict in (")).toEqual([...COMMENT_VERDICTS]);
+    expect(listIn("flags text[] not null default '{}' check (flags <@ array[")).toEqual([...COMMENT_FLAGS]);
+    expect(comments).toContain(`char_length(body) between 1 and ${COMMENT_MAX}`);
+    expect(comments).toMatch(new RegExp(`when 'comments_per_day' then ${COMMENTS_PER_DAY} `));
+    expect(comments).toMatch(new RegExp(`when 'comment_reports_per_day' then ${COMMENT_REPORTS_PER_DAY} `));
+    // Reads: the public columns only (no author id, status or verdict), and only through the policy's rule.
+    expect(comments).toContain('grant select (id, game_id, author_handle, author_avatar, body, created_at) on table public.comments to anon, authenticated;');
+    expect(comments).not.toMatch(/grant (insert|update|delete)[^;]*public\.comments/);
+    expect(comments).toContain("using (status = 'visible' and public.comment_visible(game_id));");
+    const account = /create or replace function private\.comment_account\([\s\S]*?\n\$\$;/.exec(comments)?.[0] ?? '';
+    expect(account).toContain("p.kind = 'account' and p.age_band = 'adult' and p.deleted_at is null");
+    expect(account).toContain('not coalesce(p_anonymous, false)');
+    const on = /create or replace function private\.comments_on\([\s\S]*?\n\$\$;/.exec(comments)?.[0] ?? '';
+    expect(on).toContain("g.submitted_by is null or exists (select 1 from public.profiles c where c.id = g.submitted_by and c.age_band = 'adult'");
+    // Writes: the service secret first, every one of them; the limits' SQLSTATE the function reads as 429.
+    for (const fn of ['open_comment', 'close_comment', 'delete_comment']) {
+      const body = new RegExp(`create or replace function public\\.${fn}\\([\\s\\S]*?\\n\\$\\$;`).exec(comments)?.[0] ?? '';
+      expect(body, fn).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    }
+    expect(comments).toMatch(/comment limit: at most % comments a day per player[\s\S]*?errcode = 'check_violation', constraint = 'comments_daily_limit'/);
+    for (const fn of ['public.comment_visible(text)', 'public.open_comment(text, text, text)', 'public.close_comment(text, bigint, text, text, text[], text)', 'public.delete_comment(text, bigint)', 'public.report_comment(bigint)', 'public.comment_counts(text[])']) {
+      expect(comments).toContain(`revoke all on function ${fn} from public, anon;`);
+      expect(comments).toContain(`grant execute on function ${fn} to authenticated;`);
+    }
+    // The last delete_my_data takes the author's comments and keeps every earlier deletion.
+    const body = [...sql.matchAll(/create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(body).toContain('delete from public.comments where author = v_user;');
+    expect(body).toContain('update public.comment_reports set reporter = null where reporter = v_user;');
+    expect(body).toContain('delete from public.game_bests where user_id = v_user;');
   });
 });

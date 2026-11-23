@@ -86,6 +86,21 @@ export interface FakeUser {
   anonymous?: boolean;
   band?: 'teen' | 'adult' | null;
   deleted?: boolean;
+  /** v1.1 step 6: the account's handle (a comment needs one). */
+  handle?: string | null;
+}
+
+/** v1.1 step 6: a comment row as the fake keeps it. */
+export interface CommentFake {
+  id: number;
+  user: string;
+  game: string;
+  body: string | null;
+  status: 'visible' | 'hidden' | 'deleted';
+  verdict: 'pending' | 'passed' | 'refused' | 'error';
+  flags: string[];
+  model: string | null;
+  deletedBy?: 'author' | 'creator';
 }
 
 export interface CheckRow {
@@ -97,8 +112,9 @@ export interface CheckRow {
 }
 
 /** Supabase as the functions see it, by token: `token-<user id>` is that user's live session. */
-export function fakeSupabase(users: FakeUser[], options: { limit?: number; down?: boolean; buildLimit?: number; creatorGames?: Record<string, unknown[]> } = {}) {
+export function fakeSupabase(users: FakeUser[], options: { limit?: number; down?: boolean; buildLimit?: number; creatorGames?: Record<string, unknown[]>; commentLimit?: number; games?: Record<string, { open: boolean; creator?: string }> } = {}) {
   const rows: CheckRow[] = [];
+  const comments: CommentFake[] = [];
   const submissions: SubmissionFake[] = [];
   const calls: Array<{ path: string; body?: unknown; authorization: string | null; apikey: string | null }> = [];
   const limit = options.limit ?? 20;
@@ -164,9 +180,47 @@ export function fakeSupabase(users: FakeUser[], options: { limit?: number; down?
       const own = submissions.filter((s) => s.user === user.id && s.status !== 'uploading').map((s) => ({ kind: 'build', id: String(s.id), title: s.title, status: s.status, reason: null, verdict: null, game: null, created_at: '2026-11-19T00:00:00Z', updated_at: '2026-11-19T00:00:00Z' }));
       return answer(200, [...own, ...(options.creatorGames?.[user.id] ?? [])]);
     }
+    // v1.1 step 6: the comment functions, under the SQL's rules (the secret, an adult ACCOUNT with a handle, open games, the daily limit).
+    const games = options.games ?? { 'neon-metronome': { open: true } };
+    if (url.pathname === '/rest/v1/rpc/open_comment' && body) {
+      if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'open_comment: only the comment function opens a comment' });
+      if (user.anonymous || user.band !== 'adult' || user.deleted) return answer(403, { code: '42501', message: 'open_comment: comments are for signed-in players of 16 and over' });
+      if (!user.handle) return answer(400, { code: '22023', message: 'open_comment: handle (pick a handle first)' });
+      const text = body.p_body;
+      if (typeof text !== 'string' || text !== text.trim() || [...text].length < 1 || [...text].length > 300) return answer(400, { code: '22023', message: 'open_comment: body' });
+      if (!games[String(body.p_game)]?.open) return answer(404, { code: 'P0002', message: 'open_comment: no game with comments' });
+      if (comments.filter((c) => c.user === user.id).length >= (options.commentLimit ?? 30)) return answer(400, { code: '23514', message: 'comment limit: at most 30 comments a day per player' });
+      const row: CommentFake = { id: comments.length + 1, user: user.id, game: String(body.p_game), body: null, status: 'hidden', verdict: 'pending', flags: [], model: null };
+      comments.push(row);
+      return answer(200, { id: row.id });
+    }
+    if (url.pathname === '/rest/v1/rpc/close_comment' && body) {
+      if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'close_comment: only the comment function closes a comment' });
+      const row = comments.find((c) => c.id === body.p_id && c.user === user.id && c.verdict === 'pending');
+      if (!row) return answer(404, { code: 'P0002', message: 'close_comment: no open comment' });
+      const flags = (body.p_flags as string[]) ?? [];
+      if ((body.p_verdict === 'refused') !== flags.length > 0) return answer(400, { code: '22023', message: 'close_comment: flags' });
+      row.verdict = body.p_verdict as CommentFake['verdict'];
+      row.flags = flags;
+      row.model = typeof body.p_model === 'string' ? body.p_model : null;
+      if (row.verdict === 'passed') {
+        row.body = String(body.p_body);
+        row.status = 'visible';
+      }
+      return answer(200, { id: row.id, status: row.status, verdict: row.verdict, created_at: '2026-11-23T10:00:00+00:00' });
+    }
+    if (url.pathname === '/rest/v1/rpc/delete_comment' && body) {
+      if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'delete_comment: only the comment function deletes a comment' });
+      const row = comments.find((c) => c.id === body.p_id && c.status !== 'deleted');
+      const creator = row ? games[row.game]?.creator : undefined;
+      if (!row || (row.user !== user.id && creator !== user.id)) return answer(404, { code: 'P0002', message: 'delete_comment: no comment of yours or on your game' });
+      row.status = 'deleted';
+      row.deletedBy = row.user === user.id ? 'author' : 'creator';
+      return answer(200, { id: row.id, status: 'deleted', by: row.deletedBy });
+    }
     return answer(404, { message: 'not found' });
   });
-  return { fetch: fetchImpl as unknown as typeof fetch, rows, calls, submissions };
+  return { fetch: fetchImpl as unknown as typeof fetch, rows, calls, submissions, comments };
 }
 
 export interface SubmissionFake {
@@ -181,6 +235,24 @@ export interface SubmissionFake {
 
 export function envWith(parts: Partial<Env> = {}): Env {
   return { AI: fakeAi(), MEDIA: fakeBucket(), SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'publishable-key', PHOTO_CHECK_SECRET: SECRET, ...parts };
+}
+
+/** v1.1 step 6: a clean answer from clef for a comment: nothing flagged. */
+export function cleanCommentAnswer(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const noul = (p: number) => ({ type: 'noul', noul: p });
+  return {
+    model: 'clef',
+    answers: { insult: noul(0.02), hate: noul(0.01), sexual: noul(0.01), contact: noul(0.03), selfharm: noul(0.01), threat: noul(0.01), ...overrides },
+    usage: { input_tokens: 420, output_tokens: 0 },
+  };
+}
+
+/** v1.1 step 6: the request the app sends to post a comment. */
+export function commentRequest(fields: unknown, options: { token?: string | null; method?: string; raw?: string } = {}): Request {
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (options.token !== null) headers.authorization = `Bearer ${options.token ?? `token-${USER}`}`;
+  const method = options.method ?? 'POST';
+  return new Request('https://swipeandplay.pages.dev/api/comments', { method, headers, ...(method === 'GET' || method === 'HEAD' ? {} : { body: options.raw ?? JSON.stringify(fields) }) });
 }
 
 /** The request the app sends: the picture, its type, the player's token. */

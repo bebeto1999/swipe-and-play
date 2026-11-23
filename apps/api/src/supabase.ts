@@ -170,3 +170,23 @@ export async function mySubmissions(target: SupabaseTarget, caller: Caller): Pro
   if (!Array.isArray(answer.body)) throw new Unavailable('my_submissions: an unexpected answer');
   return answer.body as SubmissionRow[];
 }
+
+/** v1.1 step 6: a refused call's SQLSTATE and message (a refusal), or Unavailable (anything else). */
+export type RpcRefusal = { refused: true; code: string; message: string };
+
+/**
+ * An RPC as the caller (its own token beside the publishable key): the answer's body, or the refusal's
+ * SQLSTATE and message (23514, 42501, 22023, P0002, or a 401/403 read as 42501); anything else is
+ * Unavailable.
+ */
+export async function rpcAs(target: SupabaseTarget, caller: Caller, fn: string, args: Record<string, unknown>): Promise<{ body: unknown } | RpcRefusal> {
+  const response = await call(target, `/rest/v1/rpc/${fn}`, { method: 'POST', headers: headers(target, caller.token, true), body: JSON.stringify(args) });
+  const body = (await response.json().catch(() => null)) as unknown;
+  if (response.ok) return { body };
+  const said = (body ?? {}) as { code?: unknown; message?: unknown };
+  const code = typeof said.code === 'string' ? said.code : '';
+  const message = typeof said.message === 'string' ? said.message : '';
+  if (code === '23514' || code === '42501' || code === '22023' || code === 'P0002') return { refused: true, code, message };
+  if (response.status === 401 || response.status === 403) return { refused: true, code: '42501', message };
+  throw new Unavailable(`${fn} ${response.status} ${code}`);
+}

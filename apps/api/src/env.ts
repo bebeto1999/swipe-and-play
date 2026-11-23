@@ -40,6 +40,8 @@ export interface Env {
 export interface FunctionContext {
   request: Request;
   env: Env;
+  /** A dynamic route's parts (v1.1 step 6: `functions/api/comments/[id].ts` reads `id`). */
+  params?: Record<string, string | string[]>;
 }
 
 /** What a handler may be handed in tests (the network, the log). */

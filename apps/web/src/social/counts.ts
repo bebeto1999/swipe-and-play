@@ -12,9 +12,9 @@ export const COUNTS_BATCH = 50;
 export const COUNTS_TTL_MS = 5 * 60_000;
 export const COUNTS_RETRY_MS = 60_000;
 
-export interface CountsCache {
+export interface CountsCache<T = GameCounts> {
   /** The counts known for a game (null: nothing to show), undefined while unknown. */
-  get(id: string): GameCounts | null | undefined;
+  get(id: string): T | null | undefined;
   /** Asks for a game's counts (batched with the others asked in the same tick). */
   request(id: string): void;
   version(): number;
@@ -29,9 +29,22 @@ export interface CountsCacheOptions {
 }
 
 export function createCountsCache(options: CountsCacheOptions): CountsCache {
+  const source = options.source;
+  return createBatchCache<GameCounts>({ fetch: source ? (ids) => source.counts(ids) : null, ...(options.now ? { now: options.now } : {}), ...(options.schedule ? { schedule: options.schedule } : {}) });
+}
+
+/** v1.1 step 6: the same batching for any per-game answer (the comment counts of `social/comments.ts`). */
+export interface BatchCacheOptions<T> {
+  /** One request for a batch of ids; null: nothing is ever asked (no server). */
+  fetch: ((ids: string[]) => Promise<Map<string, T>>) | null;
+  now?: () => number;
+  schedule?: (run: () => void) => void;
+}
+
+export function createBatchCache<T>(options: BatchCacheOptions<T>): CountsCache<T> {
   const now = options.now ?? (() => Date.now());
   const schedule = options.schedule ?? ((run: () => void) => void Promise.resolve().then(run));
-  const known = new Map<string, { counts: GameCounts | null; until: number }>();
+  const known = new Map<string, { counts: T | null; until: number }>();
   const waiting = new Set<string>();
   const asking = new Set<string>();
   const listeners = new Set<() => void>();
@@ -45,7 +58,7 @@ export function createCountsCache(options: CountsCacheOptions): CountsCache {
 
   const run = () => {
     queued = false;
-    const source = options.source;
+    const fetchBatch = options.fetch;
     const ids = [...waiting].slice(0, COUNTS_BATCH);
     for (const id of ids) {
       waiting.delete(id);
@@ -55,9 +68,8 @@ export function createCountsCache(options: CountsCacheOptions): CountsCache {
       queued = true;
       schedule(run);
     }
-    if (!source || !ids.length) return;
-    source
-      .counts(ids)
+    if (!fetchBatch || !ids.length) return;
+    fetchBatch(ids)
       .then((found) => {
         const until = now() + COUNTS_TTL_MS;
         for (const id of ids) known.set(id, { counts: found.get(id) ?? null, until });
@@ -78,7 +90,7 @@ export function createCountsCache(options: CountsCacheOptions): CountsCache {
       return entry ? entry.counts : undefined;
     },
     request(id) {
-      if (!options.source || asking.has(id) || waiting.has(id)) return;
+      if (!options.fetch || asking.has(id) || waiting.has(id)) return;
       const entry = known.get(id);
       if (entry && entry.until > now()) return;
       waiting.add(id);
@@ -109,7 +121,7 @@ export function resetAppCounts(): void {
 }
 
 /** A game's real counts, or null (nothing to show): asked once the component shows. */
-export function useGameCounts(id: string, cache: CountsCache = appCounts()): GameCounts | null {
+export function useGameCounts<T = GameCounts>(id: string, cache: CountsCache<T> = appCounts() as unknown as CountsCache<T>): T | null {
   useSyncExternalStore(cache.subscribe, cache.version, cache.version);
   useEffect(() => {
     cache.request(id);

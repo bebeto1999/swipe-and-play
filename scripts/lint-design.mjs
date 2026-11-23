@@ -21,7 +21,7 @@
 // `/?create=1&seed=runner&variant=swipe` (your games with a seeded runner draft), `/?create=1&new=1&variant=swipe` (the template
 // pick, three live previews) and `/?create=1&seed=runner&draft=seed-runner&variant=swipe` (the editor on that draft), since step 39
 // `/?create=1&seed=runner&stats=seed-runner&variant=swipe` (the seeded draft's stats: stand-in numbers, no server in the lint build); since step 36, after the
-// account page, `/?create=1&seed=runner&draft=seed-runner&photo=seed&account=seed&variant=swipe` (the photo tool over the editor, on a drawn picture), and since step 41 `/?create=1&submit=1&account=seed&variant=swipe` (Submit a game: the seeded list and the upload form), and since v1.1 step 2 `/?activity=1&seed=<first catalog game>&variant=swipe` (the Activity tab with the profile seed's two challenges) right after the profile; every page but the welcome and the results carries the bottom tab bar (translucent over the feed's card). The seed works only in dev builds and the lint's own build, so the app is built here with `--mode lint` into
+// account page, `/?create=1&seed=runner&draft=seed-runner&photo=seed&account=seed&variant=swipe` (the photo tool over the editor, on a drawn picture), and since step 41 `/?create=1&submit=1&account=seed&variant=swipe` (Submit a game: the seeded list and the upload form), and last since v1.1 step 6 `/?g=<first catalog game>&comments=seed&account=seed&order=hand&variant=swipe` (the comment sheet over the feed for the stand-in account of 16 and over, with a handle), and since v1.1 step 2 `/?activity=1&seed=<first catalog game>&variant=swipe` (the Activity tab with the profile seed's two challenges) right after the profile; every page but the welcome and the results carries the bottom tab bar (translucent over the feed's card). The seed works only in dev builds and the lint's own build, so the app is built here with `--mode lint` into
 // `apps/web/dist-lint` (git-ignored; production's `dist` is never a lint build). The results
 // page (`/?results=1`) is a tool page and is left out of the render tier; the static tier reads its source.
 // Env: HALLMARK_DIR (default ~/.claude/skills/hallmark), CHROME_PATH (default Playwright's Chromium),
@@ -68,6 +68,8 @@ const IDENTITY_URL = `${URL_}?profile=1&seed=${encodeURIComponent(FIRST_GAME)}&a
 const PHOTO_URL = `${URL_}?create=1&seed=runner&draft=seed-runner&photo=seed&account=seed&variant=swipe`;
 // Step 41 (last, the same stand-in account of 16 and over): Submit a game, with the seeded list (a checked build, a creator game in review, a rejected build) and the upload form.
 const SUBMIT_URL = `${URL_}?create=1&submit=1&account=seed&variant=swipe`;
+// v1.1 step 6 (last: it gives the stand-in account a handle): the comment sheet over the first card for that account of 16 and over, three seeded comments and the composer.
+const COMMENTS_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&comments=seed&account=seed&order=hand&variant=swipe`;
 const OUT_DIR = 'dist-lint';
 const HALLMARK = process.env.HALLMARK_DIR ?? path.join(homedir(), '.claude', 'skills', 'hallmark');
 const SLOPLINT = path.join(HALLMARK, 'scripts', 'sloplint.mjs');
@@ -134,7 +136,7 @@ async function waitForServer(url, ms) {
 }
 await waitForServer(URL_, 20_000);
 
-const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
 const run = spawnSync(process.execPath, args, {
   cwd: ROOT,
   encoding: 'utf8',
@@ -157,7 +159,7 @@ for (const f of report.findings ?? []) {
   console.log(`  ${f.grade} ${f.gate} ${rel(f.file)}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ''}`);
 }
 const s = report.summary ?? {};
-console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${STATS_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${PHOTO_URL} and ${SUBMIT_URL}`);
+console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${STATS_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${PHOTO_URL}, ${SUBMIT_URL} and ${COMMENTS_URL}`);
 if (typeof s.render === 'string' && s.render.startsWith('not run')) fail(`the render tier did not run: ${s.render}`);
 if ((s.fails ?? 0) > 0) fail('fix every FAIL before the step is marked done (design.md)');
 if ((s.reflex ?? 0) > 0) fail('fix or waive every REFLEX (a waiver line in apps/web/src/styles/app.css with a reason)');

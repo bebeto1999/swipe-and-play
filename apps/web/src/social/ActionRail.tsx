@@ -1,12 +1,15 @@
-import { useRef, useState, type ComponentType } from 'react';
+import { useContext, useRef, useState, type ComponentType } from 'react';
 import { flag } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { Tracker } from '../events/track';
-import { FlagIcon, HeartIcon, SaveIcon, ShareIcon } from '../feed/icons';
+import { CommentIcon, FlagIcon, HeartIcon, SaveIcon, ShareIcon } from '../feed/icons';
+import { appReducesMotion, systemReducesMotion } from '../settings/motion';
+import { COMMENT_COPY, CommentsContext, type CommentCounts, type CommentsActions } from './comments';
+import { HeartBurst, likeBuzz } from './HeartBurst';
 import type { ReactionKind, ReactionsStore } from './reactions';
 import { browserShareEnv, shareEventData, shareGame, shareNoteFor, type ShareEnv, type ShareNote } from './share';
 import { useReactions } from './useReactions';
-import { appCounts, useGameCounts, type CountsCache } from './counts';
+import { appCounts, createBatchCache, useGameCounts, type CountsCache } from './counts';
 import { formatCount } from './creators';
 import { useShareNote } from './useShareNote';
 
@@ -20,6 +23,13 @@ import { useShareNote } from './useShareNote';
  * sheet, else a copied link with a polite note) and is tracked as `share` with the route. Report (step
  * 32) opens the app's report sheet for the game (`onReport`); without it (a card outside the app) it
  * stays the focusable "Coming soon" placeholder.
+ *
+ * v1.1 step 6 (`soctap`): a like that lands bursts a heart around the icon and buzzes a phone briefly
+ * (`HeartBurst.tsx`; neither under reduced motion). For a viewer of 16 and over with an account (the app's
+ * `CommentsContext`, null for everyone else), a Comment button after Like opens the game's thread, with
+ * the real comment count once the game has 20 plays, and Share shows the real share count from 20 plays;
+ * a game whose comments are off (its creator is under 16) shows no Comment. For a guest or a teen the rail
+ * is exactly step 3's.
  */
 export interface SideAction {
   id: 'like' | 'save' | 'share' | 'report';
@@ -36,7 +46,7 @@ export const SIDE_ACTIONS: readonly SideAction[] = [
 ];
 
 export interface ActionRailProps {
-  entry: Pick<CatalogEntry, 'id' | 'title' | 'template'>;
+  entry: Pick<CatalogEntry, 'id' | 'title' | 'template'> & { creatorHandle?: string | undefined };
   reactions: ReactionsStore;
   events: Tracker;
   /** The browser's share and copy abilities; the page's own by default (tests pass fakes). */
@@ -52,13 +62,22 @@ export interface ActionRailProps {
   onReport?: () => void;
   /** v1.1 step 3: where the real counts come from; the app's cache by default (tests pass theirs). */
   counts?: CountsCache;
+  /** v1.1 step 6: no heart burst and no vibration (the card's motion hint); the page's own by default. */
+  reducedMotion?: boolean;
+  /** v1.1 step 6: comments for a viewer of 16 and over (the app's context by default; null: none, the rail as for a guest). */
+  comments?: CommentsActions | null;
 }
 
 type Pops = Record<ReactionKind, number>;
 
-export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, onReport, counts: countsProp }: ActionRailProps) {
+export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, onReport, counts: countsProp, reducedMotion, comments: commentsProp }: ActionRailProps) {
   const store = useReactions(reactions);
   const counts = useGameCounts(entry.id, countsProp ?? appCounts());
+  const fromApp = useContext(CommentsContext);
+  const comments = commentsProp === undefined ? fromApp : commentsProp;
+  const talk = useCommentCounts(entry.id, comments);
+  // A like that lands: the ring around the icon (re-keyed per like) and a short buzz.
+  const [burst, setBurst] = useState(0);
   // Bumped when a reaction turns on: the icon re-mounts and pops once (never on mount).
   const [pops, setPops] = useState<Pops>({ like: 0, save: 0 });
   const [ownNote, setOwnNote] = useShareNote();
@@ -71,6 +90,11 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
     const change = reactions.toggle(kind, entry.id);
     events.track(kind, { undo: flag(!change.on) }, context);
     if (change.on) setPops((p) => ({ ...p, [kind]: p[kind] + 1 }));
+    if (change.on && kind === 'like') {
+      const reduced = reducedMotion ?? (systemReducesMotion() || appReducesMotion());
+      likeBuzz(reduced);
+      if (!reduced) setBurst((n) => n + 1);
+    }
   };
 
   const share = () => {
@@ -97,7 +121,7 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
           if (id === 'like' || id === 'save') {
             const on = store.has(id, entry.id);
             const shown = counts ? (id === 'like' ? counts.likes : counts.saves) : null;
-            return (
+            const item = (
               <li key={id}>
                 <button
                   type="button"
@@ -114,11 +138,35 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
                     data-pop={pops[id] > 0 && on ? 'true' : undefined}
                   >
                     <Icon />
+                    {id === 'like' && burst > 0 && on ? <HeartBurst key={burst} size="small" onDone={() => setBurst(0)} /> : null}
                   </span>
                   <span className={shown === null ? undefined : 'rail__count'}>{shown === null ? label : formatCount(shown)}</span>
                 </button>
               </li>
             );
+            if (id !== 'like' || !comments || !talk?.open) return item;
+            // v1.1 step 6: Comment after Like, for a viewer of 16 and over, on a game whose comments are on.
+            const said = talk.comments;
+            return [
+              item,
+              <li key="comment">
+                <button
+                  type="button"
+                  className="rail__btn"
+                  aria-haspopup="dialog"
+                  aria-label={said === null ? undefined : `${COMMENT_COPY.button}, ${said.toLocaleString('en-US')} ${said === 1 ? 'comment' : 'comments'}`}
+                  data-action="comment"
+                  data-count={said === null ? undefined : said}
+                  data-testid="rail-comment"
+                  onClick={() => comments.open(entry)}
+                >
+                  <span className="rail__icon">
+                    <CommentIcon />
+                  </span>
+                  <span className={said === null ? undefined : 'rail__count'}>{said === null ? COMMENT_COPY.button : formatCount(said)}</span>
+                </button>
+              </li>,
+            ];
           }
           if (id === 'report' && onReport) {
             return (
@@ -133,13 +181,22 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
             );
           }
           if (id === 'share') {
+            // v1.1 step 6: the real share count for a viewer of 16 and over, from 20 plays.
+            const shares = comments ? (talk?.shares ?? null) : null;
             return (
               <li key={id}>
-                <button type="button" className="rail__btn" data-action={id} onClick={share}>
+                <button
+                  type="button"
+                  className="rail__btn"
+                  aria-label={shares === null ? undefined : `${label}, ${shares.toLocaleString('en-US')} ${shares === 1 ? 'share' : 'shares'}`}
+                  data-action={id}
+                  data-count={shares === null ? undefined : shares}
+                  onClick={share}
+                >
                   <span className="rail__icon">
                     <Icon />
                   </span>
-                  <span>{label}</span>
+                  <span className={shares === null ? undefined : 'rail__count'}>{shares === null ? label : formatCount(shares)}</span>
                 </button>
               </li>
             );
@@ -165,6 +222,13 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
       {onNote ? null : <ShareNoteRegion note={note} />}
     </>
   );
+}
+
+/** v1.1 step 6: a game's comment counts, asked only for a viewer who may see comments (else nothing is asked). */
+function useCommentCounts(id: string, comments: CommentsActions | null): CommentCounts | null {
+  const [none] = useState(() => createBatchCache<CommentCounts>({ fetch: null }));
+  const answer = useGameCounts<CommentCounts>(id, comments ? comments.counts : none);
+  return comments ? answer : null;
 }
 
 /** The share note: always in the DOM (a polite live region announces what appears in it), a white sticker while it has something to say. */

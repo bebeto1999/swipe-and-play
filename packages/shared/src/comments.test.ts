@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { COMMENT_FLAGS, COMMENT_MAX, commentBodyProblem, commentLength, normalizeComment } from './comments';
+
+describe('comments (v1.1 step 6)', () => {
+  it('normalizes a body: hidden characters out, white space one space, trimmed', () => {
+    expect(normalizeComment('  nice\n\n  game\t!  ')).toBe('nice game !');
+    expect(normalizeComment('f​u‍n‮')).toBe('fun');
+    expect(normalizeComment('\u0007­')).toBe('');
+  });
+
+  it('counts code points, as Postgres does', () => {
+    expect(commentLength('héllo')).toBe(5);
+    expect(commentLength('🎮🎮')).toBe(2);
+  });
+
+  it('refuses an empty or too long body before anything is sent', () => {
+    expect(commentBodyProblem('   ')).toBe('empty');
+    expect(commentBodyProblem('a'.repeat(COMMENT_MAX))).toBeNull();
+    expect(commentBodyProblem('a'.repeat(COMMENT_MAX + 1))).toBe('long');
+    expect(commentBodyProblem(`${'🎮'.repeat(COMMENT_MAX)}  `)).toBeNull();
+  });
+
+  it('keeps the flags append only, uncertain last', () => {
+    expect(COMMENT_FLAGS.at(-1)).toBe('uncertain');
+    expect(new Set(COMMENT_FLAGS).size).toBe(COMMENT_FLAGS.length);
+  });
+});

@@ -175,7 +175,7 @@ for (const viewport of [
       const card = activeCard(page);
       await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
       await expect(card.getByTestId('preview-tap')).toHaveCount(1);
-      // The sticker's own spot (its title): nothing starts (a short settle: a tap that would play does so at once).
+      // The sticker's own spot (its title): nothing starts (a settle past v1.1 step 6's double-tap wait: a tap that would play does so by then).
       await tap(page, await centreOf(card.getByRole('heading', { level: 2 })));
       await page.waitForTimeout(300);
       await expect(card).toHaveAttribute('data-phase', 'preview');

@@ -154,3 +154,21 @@ export function CloseIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** v1.1 step 6: the rail's Comment, a speech bubble. */
+export function CommentIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4.5 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
+    </Icon>
+  );
+}
+
+/** v1.1 step 6: a comment's delete, a bin. */
+export function BinIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
+    </Icon>
+  );
+}
