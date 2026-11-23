@@ -6,6 +6,24 @@ Written 2026-11-17 by the planning chat. The board's build record (`builds/swipe
 > Tagline: Swipe. Play. No more choosing.
 > A mobile-first web app with a TikTok-style vertical feed where each card is a short game preview that becomes a playable HTML5 game in one tap. A built-in template engine lets casual creators make and publish games that feed the feed.
 
+## v1.2 Creator tools (planned 2026-11-23, building)
+
+Board version "v1.2 Creator tools": a creator makes a game, not a skin, and it reaches other players automatically. Order from the board's roadmap box `crroad1`. Not a scripting engine (the engine risk box). Prototype still not the UI spec. Setup: the clip recorder for creator games runs on the owner's PC during the beta (step 1 sets it up); no new accounts or keys.
+
+### M10 · v1.2 Publish loop
+- [ ] 1. `crpub01` Close the make-to-feed loop: Publish is automatic after the checks (template validation, image-screening verdict, text filter on titles and words), the game goes live for everyone in the exploration slot within a minute, poster-first with the live engine preview; the clip is recorded afterwards by a recorder on the owner's PC during the beta (hosted later); the creator sees checking, live, clip ready.
+
+### M11 · v1.2 More kinds of game
+- [ ] 2. `crtmpl2` Two text-driven templates: Quiz and Choice story. Tap only, library art, text through the same filter as comments, three visibly different catalog games each.
+- [ ] 3. `crvarnt` Template variants as manifest knobs: runner jump, duck or double-jump, obstacle patterns, one power-up; tap-timing lanes and holds; flick moving targets and wind; the diversity rule counts template plus variant.
+- [ ] 4. `crlevel` Level painter and rule cards: place obstacles, coins and gaps on a timeline and watch the run; a fixed vocabulary of rules per template in the manifest; still data in the game JSON.
+
+### M12 · v1.2 Teen-facing polish
+- [ ] 5. `credit0` The preview is the editor: tap the character, sky or ground in the preview to change them, feel labels (Chill, Normal, Hectic) instead of numbers, drag level chips; the full form stays underneath.
+- [ ] 6. `crdraw0` Draw it yourself: a small pixel and sticker drawing tool so 13-to-15 creators can put something of their own in a game; drawings go through image screening before publish.
+
+Not build tasks: `crtest1` (the owner's ten-creator test after v1.2), `crroad1` (the roadmap box).
+
 ## v1.1 Social shell (planned 2026-11-19, built 2026-11-23)
 
 Board version "v1.1 Social shell": make the live app read as an app a teen lives in, not a site with games. Order from the board's roadmap box `socroad`. Prototype is still not the UI spec. No new setup is needed (Supabase, R2, Cloudflare Pages Functions and Workers AI are already in place).
