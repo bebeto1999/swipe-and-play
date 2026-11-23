@@ -8,6 +8,10 @@ import { SETTINGS_KEY, appSettings } from '../settings/prefs';
 import { OFFLINE_TOLD_KEY } from '../shell/offline';
 import { CHALLENGES_KEY_PREFIX, appChallenges } from '../social/challenges';
 
+// v1.2 step 1: jsdom has no canvas (its getContext logs "Not implemented" and answers null). Publish draws the
+// game's poster on one: answer null quietly, as jsdom would (a test that needs a canvas stubs its own).
+if (typeof HTMLCanvasElement !== 'undefined') HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+
 // Unmount every rendered tree between tests (globals are off, so Testing Library can't do it itself).
 afterEach(() => {
   cleanup();

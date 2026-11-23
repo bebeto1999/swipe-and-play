@@ -29,7 +29,10 @@ import { CameraIcon } from './photoIcons';
 import type { PhotoCheck } from './photoCheck';
 import { PHOTO_COPY, type PhotoAccess } from './photoRules';
 import { appPhotos, pictureRef, type PhotoRecord, type PhotoStore } from './photos';
+import { makePoster } from './poster';
 import type { PublishedInfo } from './route';
+import { PUBLISH_REASON_LINES } from '../supabase/publishApi';
+import type { PublishReason } from '@sap/shared';
 
 // Step 36: the photo tool and its cut-out code load only when a creator opens it.
 const PhotoSheet = lazy(() => import('./PhotoSheet').then((module) => ({ default: module.PhotoSheet })));
@@ -46,7 +49,9 @@ const PhotoSheet = lazy(() => import('./PhotoSheet').then((module) => ({ default
  * the bridge (the inline route) `PREVIEW_DEBOUNCE_MS` after the last change while the draft is valid; the
  * draft autosaves to the device (`CreationsStore.save`) `AUTOSAVE_MS` after the last change and when the
  * editor goes. "Test on this phone" opens the draft full-screen like a feed card; Publish (the screen's
- * one pink action) puts it in this device's feed and sends it for review.
+ * one pink action) puts it in this device's feed and sends it for review. v1.2 step 1: Publish draws the
+ * poster (`poster.ts`) and asks the server's checks (`Checking…`): live for everyone, or a calm reason next to
+ * Publish with one tap to the field to fix (`fixSelector`); the game then stays a draft.
  *
  * A new kind of param (a richer control), a per-level setting or a new template reaches this screen
  * through the manifest: `EditorField` and `PARAM_CONTROLS` are the seams; nothing here names a template.
@@ -63,11 +68,25 @@ export const ADD_LEVEL = 'Add a level';
 export const DELETE_GAME = 'Delete this game';
 export const DELETE_CONFIRM = {
   title: 'Delete this game?',
-  line: 'It goes from this device. A copy already sent for review stays there until the review.',
+  line: 'It goes from this device. If it is live, it stays live for everyone.',
   yes: 'Delete it',
   no: 'Keep it',
 } as const;
 export const EDITOR_LINE = 'Kept on this device as you go.';
+/** v1.2 step 1: Publish while the server checks the game, and the line under it. */
+export const CHECKING = 'Checking…';
+export const PUBLISH_CHECKING_LINE = 'Checking the title, the words and the pictures. It takes a few seconds.';
+/** v1.2 step 1: the one tap from a refusal to the field to fix. */
+export const FIX_IT = 'Fix it';
+
+/** v1.2 step 1: where a refusal's fix starts (the field it is about), or null when there is no field to point at. */
+export function fixSelector(reason: PublishReason | undefined): string | null {
+  if (reason === 'title') return '[data-field="title"] input';
+  if (reason === 'words') return '[data-section="words"] input';
+  if (reason === 'picture') return '[data-section="pictures"] button[aria-pressed="true"], [data-section="pictures"] button';
+  if (reason === 'game') return '[aria-invalid="true"], [data-section="about"] input';
+  return null;
+}
 
 /** "tap and hold", "horizontal drag, tilt and tap": the manifest's inputs in words. */
 function listWords(words: readonly string[]): string {
@@ -148,9 +167,11 @@ export interface EditorProps {
   seedPhoto?: boolean;
   /** Step 37: the check before a picture can be shared (`photoCheck.ts`); none keeps pictures on this device. */
   photoCheck?: PhotoCheck | null;
+  /** v1.2 step 1: draws the poster the game goes live with (`poster.ts` `makePoster`; tests pass a stand-in). */
+  poster?: typeof makePoster;
 }
 
-export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound, photoAccess = 'guest', photoStore: photoStoreProp, seedPhoto = false, photoCheck = null }: EditorProps) {
+export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound, photoAccess = 'guest', photoStore: photoStoreProp, seedPhoto = false, photoCheck = null, poster = makePoster }: EditorProps) {
   const [draft, setDraft] = useState<Game>(() => withDerivedLength(manifest, asDraft(creation.draft, manifest)));
   const latest = useRef(draft);
   latest.current = draft;
@@ -203,6 +224,18 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   const [preview, setPreview] = useState<Game | null>(() => (checked.ok && named.length === 0 ? checked.value : null));
   const [blocked, setBlocked] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // v1.2 step 1: Publish asks the server (`checking`); a refusal stays on screen with its calm reason and a way to the field.
+  const [checking, setChecking] = useState(false);
+  const [refusal, setRefusal] = useState<{ reason?: PublishReason; message: string } | null>(() =>
+    creation.submission?.state === 'refused' ? { ...(creation.submission.reason ? { reason: creation.submission.reason } : {}), message: creation.submission.message ?? PUBLISH_REASON_LINES.game } : null,
+  );
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const titleId = useId();
   const confirmId = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -275,13 +308,42 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
     onTest();
   };
 
-  const publish = () => {
+  /** v1.2 step 1: the refusal's field takes the focus (one tap from the reason to the fix). */
+  const fix = (reason: PublishReason | undefined) => {
+    const selector = fixSelector(reason);
+    const target = selector ? formRef.current?.querySelector<HTMLElement>(selector) : null;
+    target?.scrollIntoView?.({ block: 'center' });
+    target?.focus({ preventScroll: true });
+  };
+
+  const publish = async () => {
+    if (checking) return;
     if (!ok || !checked.ok) return showFirstIssue();
     const game: Game = { ...checked.value, creator: creatorName() };
     store.save(creation.id, latest.current);
-    void store.publish(creation.id, game);
     // Step 36: a game with the creator's own picture is published on this device only (`held`).
-    if (hasDevicePhotos(game as unknown as Record<string, unknown>)) onPublished(creation.id, game.title, { photos: true });
+    if (hasDevicePhotos(game as unknown as Record<string, unknown>)) {
+      void store.publish(creation.id, game);
+      onPublished(creation.id, game.title, { photos: true });
+      return;
+    }
+    // v1.2 step 1: the poster from the game's own pictures, then the server's checks (`checking`): live, refused or waiting.
+    setRefusal(null);
+    setChecking(true);
+    const drawn = await poster(manifest, game, photoData).catch(() => null);
+    const done = await store.publish(creation.id, game, drawn ? { poster: drawn } : {});
+    if (!mounted.current) return;
+    setChecking(false);
+    const submission = done?.submission;
+    if (submission?.state === 'refused') {
+      const next = { ...(submission.reason ? { reason: submission.reason } : {}), message: submission.message ?? PUBLISH_REASON_LINES.game };
+      setRefusal(next);
+      requestAnimationFrame(() => fix(next.reason));
+      return;
+    }
+    const state = submission?.state;
+    const info: PublishedInfo | null = state === 'live' ? { live: true } : state === 'waiting' ? { waiting: true } : state === 'local' && submission?.message ? { guest: true } : null;
+    if (info) onPublished(creation.id, game.title, info);
     else onPublished(creation.id, game.title);
   };
 
@@ -333,8 +395,16 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
               <button type="button" className="btn btn--ghost" data-testid="test-draft" onClick={test}>
                 {TEST_ON_PHONE}
               </button>
-              <button type="button" className="btn btn--primary create__publish" data-testid="publish" aria-disabled={ok ? undefined : 'true'} aria-describedby={blocked ? `${titleId}-blocked` : named.length ? `${titleId}-held` : undefined} onClick={publish}>
-                {PUBLISH}
+              <button
+                type="button"
+                className="btn btn--primary create__publish"
+                data-testid="publish"
+                data-state={checking ? 'checking' : undefined}
+                aria-disabled={ok && !checking ? undefined : 'true'}
+                aria-describedby={blocked ? `${titleId}-blocked` : named.length ? `${titleId}-held` : checking || refusal ? `${titleId}-publish-state` : undefined}
+                onClick={() => void publish()}
+              >
+                {checking ? CHECKING : PUBLISH}
               </button>
               {named.length ? (
                 <p className="create__held" id={`${titleId}-held`} data-testid="photo-held">
@@ -346,6 +416,22 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
               <p className="create__error" id={`${titleId}-blocked`} role="alert" data-testid="publish-blocked">
                 {FIX_FIRST}
               </p>
+            ) : null}
+            {/* v1.2 step 1: the server checks the game before it is live for everyone; a refusal says why, calmly, with the way to the field. */}
+            {checking ? (
+              <p className="create__publish-state" id={`${titleId}-publish-state`} role="status" data-testid="publish-state" data-state="checking">
+                {PUBLISH_CHECKING_LINE}
+              </p>
+            ) : null}
+            {!checking && refusal ? (
+              <div className="create__refusal" id={`${titleId}-publish-state`} role="alert" data-testid="publish-state" data-state="refused" data-reason={refusal.reason}>
+                <p className="create__refusal-line">{refusal.message}</p>
+                {fixSelector(refusal.reason) ? (
+                  <button type="button" className="btn btn--ghost create__fix" data-testid="publish-fix" onClick={() => fix(refusal.reason)}>
+                    {FIX_IT}
+                  </button>
+                ) : null}
+              </div>
             ) : null}
           </div>
 

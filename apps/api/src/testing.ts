@@ -112,10 +112,34 @@ export interface CheckRow {
 }
 
 /** Supabase as the functions see it, by token: `token-<user id>` is that user's live session. */
-export function fakeSupabase(users: FakeUser[], options: { limit?: number; down?: boolean; buildLimit?: number; creatorGames?: Record<string, unknown[]>; commentLimit?: number; games?: Record<string, { open: boolean; creator?: string }> } = {}) {
+/** v1.2 step 1: a publish attempt as the fake keeps it. */
+export interface PublishFake {
+  id: number;
+  user: string;
+  game: string;
+  definition: Record<string, unknown>;
+  verdict: 'pending' | 'passed' | 'refused' | 'error';
+  reason: string | null;
+  poster: string | null;
+}
+
+/** v1.2 step 1: a game the fake server already has (its owner, status, an open report, its poster). */
+export interface PublishedFake {
+  owner: string | null;
+  status?: 'published' | 'review' | 'hidden';
+  reported?: boolean;
+  poster?: string | null;
+}
+
+export function fakeSupabase(
+  users: FakeUser[],
+  options: { limit?: number; down?: boolean; buildLimit?: number; creatorGames?: Record<string, unknown[]>; commentLimit?: number; games?: Record<string, { open: boolean; creator?: string }>; published?: Record<string, PublishedFake>; publishLimit?: number } = {},
+) {
   const rows: CheckRow[] = [];
   const comments: CommentFake[] = [];
   const submissions: SubmissionFake[] = [];
+  const publishes: PublishFake[] = [];
+  const published: Record<string, PublishedFake> = options.published ?? {};
   const calls: Array<{ path: string; body?: unknown; authorization: string | null; apikey: string | null }> = [];
   const limit = options.limit ?? 20;
   const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -218,9 +242,58 @@ export function fakeSupabase(users: FakeUser[], options: { limit?: number; down?
       row.deletedBy = row.user === user.id ? 'author' : 'creator';
       return answer(200, { id: row.id, status: 'deleted', by: row.deletedBy });
     }
+    // v1.2 step 1: the publish calls, under the SQL's rules (the secret, an ACCOUNT, the pictures' approval, the owner, removed or paused, the daily limit).
+    const publishIssue = (game: Record<string, unknown>): { code: string; message: string } | null => {
+      if (user.anonymous || user.deleted) return { code: '42501', message: 'open_publish: account: publishing for everyone is for signed-in accounts' };
+      for (const [slot, path] of Object.entries((game.assets as Record<string, unknown>) ?? {})) {
+        if (typeof path !== 'string' || !path.startsWith('photos/')) continue;
+        if (path.split('/')[1] !== user.id) return { code: '22023', message: `open_publish: picture: assets.${slot} is a picture checked for another player` };
+        if (!rows.some((row) => row.user === user.id && row.key === path && row.verdict === 'approved')) return { code: '22023', message: `open_publish: picture: assets.${slot} has no approved check` };
+      }
+      const known = published[String(game.id)];
+      if (known && known.owner !== user.id) return { code: '42501', message: `open_publish: owner: the game ${String(game.id)} belongs to another player` };
+      if (known?.status === 'hidden') return { code: '42501', message: `open_publish: removed: the game ${String(game.id)} was taken down by the review` };
+      if (known?.status === 'review' && known.reported) return { code: '42501', message: `open_publish: paused: the game ${String(game.id)} waits for the review of a report` };
+      return null;
+    };
+    if (url.pathname === '/rest/v1/rpc/open_publish' && body) {
+      if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'open_publish: only the publish function opens a publish' });
+      const game = body.p_game as Record<string, unknown>;
+      const issue = publishIssue(game);
+      if (issue) return answer(issue.code === '22023' ? 400 : 403, issue);
+      if (publishes.filter((p) => p.user === user.id).length >= (options.publishLimit ?? 10)) return answer(400, { code: '23514', message: 'publish limit: at most 10 publishes a day per player' });
+      const row: PublishFake = { id: publishes.length + 1, user: user.id, game: String(game.id), definition: game, verdict: 'pending', reason: null, poster: null };
+      publishes.push(row);
+      return answer(200, { id: row.id, game: row.game });
+    }
+    if (url.pathname === '/rest/v1/rpc/close_publish' && body) {
+      if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'close_publish: only the publish function closes a publish' });
+      const row = publishes.find((p) => p.id === body.p_id && p.user === user.id && p.verdict === 'pending');
+      if (!row) return answer(404, { code: 'P0002', message: 'close_publish: no open publish of yours' });
+      if (body.p_verdict === 'refused' && !['title', 'words', 'picture', 'game'].includes(String(body.p_reason))) return answer(400, { code: '22023', message: 'close_publish: a refusal needs its reason' });
+      if (body.p_verdict !== 'passed') {
+        row.verdict = body.p_verdict as PublishFake['verdict'];
+        row.reason = typeof body.p_reason === 'string' ? body.p_reason : null;
+        return answer(200, { id: row.id, verdict: row.verdict });
+      }
+      const issue = publishIssue(row.definition);
+      if (issue) return answer(issue.code === '22023' ? 400 : 403, { ...issue, message: issue.message.replace('open_publish', 'close_publish') });
+      const poster = typeof body.p_poster === 'string' ? body.p_poster : null;
+      if (poster !== null && !poster.startsWith(`creator/${row.game}/poster.`)) return answer(400, { code: '22023', message: 'close_publish: poster: not a poster key of this game' });
+      row.verdict = 'passed';
+      row.poster = poster;
+      published[row.game] = { owner: user.id, status: 'published', poster };
+      return answer(200, { id: row.game, status: 'published', creator: user.handle ?? 'Robin', published_at: '2026-11-23T12:00:00+00:00', poster });
+    }
+    if (url.pathname === '/rest/v1/rpc/my_games') {
+      const own = Object.entries(published)
+        .filter(([, g]) => g.owner === user.id)
+        .map(([id, g]) => ({ id, status: g.status ?? 'published', title: id, updated_at: '2026-11-23T12:00:00+00:00', published_at: '2026-11-23T12:00:00+00:00', clip_ready: false, preview: g.poster ? { poster: g.poster } : null }));
+      return answer(200, own);
+    }
     return answer(404, { message: 'not found' });
   });
-  return { fetch: fetchImpl as unknown as typeof fetch, rows, calls, submissions, comments };
+  return { fetch: fetchImpl as unknown as typeof fetch, rows, calls, submissions, comments, publishes, published };
 }
 
 export interface SubmissionFake {
@@ -253,6 +326,33 @@ export function commentRequest(fields: unknown, options: { token?: string | null
   if (options.token !== null) headers.authorization = `Bearer ${options.token ?? `token-${USER}`}`;
   const method = options.method ?? 'POST';
   return new Request('https://swipeandplay.pages.dev/api/comments', { method, headers, ...(method === 'GET' || method === 'HEAD' ? {} : { body: options.raw ?? JSON.stringify(fields) }) });
+}
+
+/** v1.2 step 1: a valid runner game as the editor makes it (library paths only). */
+export function runnerGame(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: 'c-abcdefghij',
+    template: 'runner',
+    version: '1.1.0',
+    title: 'Ice Dash',
+    creator: 'robin_r',
+    source: 'engine',
+    tags: ['silly'],
+    length: 'short',
+    assets: { runner: '/library/runner/runner/neon.svg', obstacle: '/library/runner/obstacle/neon.svg', jump: '/library/runner/jump/chip.wav', crash: '/library/runner/crash/chip.wav' },
+    params: { speed: 6, gravity: 1, coins: true, theme: 'day' },
+    texts: { title: 'Ice Dash', gameover: 'Ouch!' },
+    levels: [{ pattern: 'flat', seed: 1 }],
+    ...overrides,
+  };
+}
+
+/** v1.2 step 1: the request the app sends to publish (JSON `{game, poster?}`). */
+export function publishRequest(fields: unknown, options: { token?: string | null; method?: string; raw?: string } = {}): Request {
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (options.token !== null) headers.authorization = `Bearer ${options.token ?? `token-${USER}`}`;
+  const method = options.method ?? 'POST';
+  return new Request('https://swipeandplay.pages.dev/api/games/publish', { method, headers, ...(method === 'GET' || method === 'HEAD' ? {} : { body: options.raw ?? JSON.stringify(fields) }) });
 }
 
 /** The request the app sends: the picture, its type, the player's token. */

@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
-import { RecordPage } from './RecordPage';
+import { RecordPage, recordEntry } from './RecordPage';
 
 // The clip recorder's host page (step 22) in jsdom: the game side is played by dispatching
 // MessageEvents whose `source` is the iframe's window (the GameHost.test pattern).
@@ -28,6 +28,19 @@ function mount(id: string) {
 afterEach(() => {
   vi.restoreAllMocks();
   delete window.__sapRecord;
+  delete window.__sapRecordGame;
+});
+
+describe('RecordPage, a creator game (v1.2 step 1)', () => {
+  it('records a creator game the owner’s recorder seeded (not in the catalog): framed inline, held until go', () => {
+    window.__sapRecordGame = { id: 'c-mia1', template: 'runner', title: 'Mia Run', game: { id: 'c-mia1', template: 'runner' } };
+    const { iframe } = mount('c-mia1');
+    expect(iframe?.getAttribute('src')).toContain('game=inline');
+    expect(window.__sapRecord?.state).toBe('loading');
+    expect(window.__sapRecord?.title).toBe('Mia Run');
+    expect(recordEntry(window.__sapRecordGame, 'other')).toBeNull();
+    expect(recordEntry(undefined, 'c-mia1')).toBeNull();
+  });
 });
 
 describe('RecordPage (step 22)', () => {

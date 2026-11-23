@@ -1,0 +1,184 @@
+import { MEDIA_CACHE_CONTROL, POSTER_MAX_BYTES, creatorMediaKey, photoExtension, photoPathsOf, screenedPhotoPathsOf, type PublishReason } from '@sap/shared';
+import { getManifest, validateCreatorGame } from '@sap/templates';
+import type { Deps, Env } from './env';
+import { screenGameText, TextModelUnavailable } from './gameText';
+import { bearer, json, problem } from './http';
+import { readPicture, sha256Hex } from './image';
+import { PHOTO_MODEL, readVerdict, screeningInput } from './screen';
+import { Unavailable, readProfile, rpcAs, verifyCaller, type RpcRefusal, type SupabaseTarget } from './supabase';
+
+/**
+ * `POST /api/games/publish` (v1.2 step 1, `crpub01`): a creator game is published for everyone once its
+ * checks pass, replacing step 35's manual review (the owner's decision). Every call carries the player's
+ * Supabase session as `Authorization: Bearer <access token>`; the function calls Supabase with that token and
+ * the web functions' service secret (step 37's `PHOTO_CHECK_SECRET`), so `auth.uid()` is the creator and no
+ * client can publish by itself. JSON `{game, poster?}`: the game as the editor made it, and the poster the
+ * device drew from the game's own pictures (`data:image/webp;base64,...`, at most `POSTER_MAX_BYTES`).
+ *
+ * The checks, in order (each refusal leaves the game a draft and names a calm reason category):
+ * 1. the session (Supabase Auth): a signed-in ACCOUNT (an anonymous guest cannot publish for everyone:
+ *    `account`), its profile not deleted;
+ * 2. the template schema and the creator rules (`validateCreatorGame` of `@sap/templates`, bundled here:
+ *    `game`), a picture slot holding a checked key (`photos/<user>/<sha256>`) only for a creator of 16 and
+ *    over and never a device path (`picture`);
+ * 3. `open_publish` in SQL: the shape as far as SQL can check it, every picture the caller's own with an
+ *    approved screening (step 37's verdict: `picture`), the id the sender's (`owner`), not removed by the
+ *    review (`removed`), not pulled by a report or held with its creator (`paused`), then the daily limit
+ *    (`limit`), all BEFORE the model runs; it opens the attempt;
+ * 4. the text filter on the title and the words (`gameText.ts`: comments' word list, patterns and Workers AI
+ *    clef, fail closed: `title` or `words`; the model out of reach: 503 `unavailable`);
+ * 5. the poster: a PNG or WebP of at most `POSTER_MAX_BYTES`; a poster of a game with the creator's own
+ *    picture is screened like a photo (it shows that picture) and left out unless it passes; stored in R2 at
+ *    `creator/<game id>/poster.<sha256 first 8>.<ext>` (immutable);
+ * 6. `close_publish`: every check again, then the game is stored PUBLISHED at once (`feed_next` deals it in
+ *    the exploration slot; every app that loads adds it from `creator_games`), poster first, no clip yet (the
+ *    owner's recorder adds it later: `npm run clips:watch`).
+ *
+ * Answers 200 `{verdict: 'live', id, creator, publishedAt, poster}` or `{verdict: 'refused', reason}`
+ * (reason: title, words, picture, game, limit, paused, removed, owner, account); `{error}` 401 `session`,
+ * 405 `method`, 413 `too-big`, 422 `fields`, 503 `unavailable` or `not-configured`. A refusal by a check is
+ * 200 with its reason (the app shows it next to the game), never the filter's flags.
+ */
+export const PUBLISH_REQUEST_MAX_BYTES = 64 * 1024 + Math.ceil((POSTER_MAX_BYTES * 4) / 3) + 4096;
+const GAME_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/;
+const POSTER_DATA = /^data:(image\/(?:webp|png));base64,([A-Za-z0-9+/]+={0,2})$/;
+
+const target = (env: Env, deps: Deps): SupabaseTarget | null =>
+  env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY ? { url: env.SUPABASE_URL.replace(/\/+$/, ''), key: env.SUPABASE_PUBLISHABLE_KEY, fetch: deps.fetch ?? ((input, init) => fetch(input, init)) } : null;
+
+const isRefusal = (answer: { body: unknown } | RpcRefusal): answer is RpcRefusal => 'refused' in answer;
+const refused = (reason: PublishReason): Response => json(200, { verdict: 'refused', reason });
+
+/** A refusal of `open_publish` or `close_publish` as the creator reads it. */
+export function refusalReason(refusal: RpcRefusal): PublishReason {
+  if (refusal.code === '23514') return 'limit';
+  const lead = /: (account|game|picture|owner|removed|paused):/.exec(refusal.message)?.[1];
+  if (lead === 'game' || lead === 'picture' || lead === 'owner' || lead === 'removed' || lead === 'paused') return lead;
+  if (refusal.code === '22023') return /picture/.test(refusal.message) ? 'picture' : 'game';
+  return 'account';
+}
+
+/** The poster's bytes from its data URL, or a problem. */
+function readPoster(value: unknown): { bytes: Uint8Array; type: 'image/webp' | 'image/png' } | null | 'bad' {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string') return 'bad';
+  const match = POSTER_DATA.exec(value);
+  if (!match) return 'bad';
+  let bytes: Uint8Array;
+  try {
+    bytes = Uint8Array.from(atob(match[2] ?? ''), (c) => c.charCodeAt(0));
+  } catch {
+    return 'bad';
+  }
+  if (bytes.length === 0 || bytes.length > POSTER_MAX_BYTES) return 'bad';
+  const picture = readPicture(bytes);
+  if ('problem' in picture || picture.type !== match[1]) return 'bad';
+  return { bytes, type: picture.type };
+}
+
+export async function handlePublish(request: Request, env: Env, deps: Deps = {}): Promise<Response> {
+  if (request.method !== 'POST') return problem(405, 'method', { allow: 'POST' });
+  const supabase = target(env, deps);
+  if (!supabase || !env.AI || !env.MEDIA || !env.PHOTO_CHECK_SECRET) return problem(503, 'not-configured');
+  const { AI, MEDIA, PHOTO_CHECK_SECRET: secret } = env;
+  const token = bearer(request);
+  if (!token) return problem(401, 'session');
+  const declared = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(declared) && declared > PUBLISH_REQUEST_MAX_BYTES) return problem(413, 'too-big');
+  const text = await request.text();
+  if (new TextEncoder().encode(text).length > PUBLISH_REQUEST_MAX_BYTES) return problem(413, 'too-big');
+  let fields: { game?: unknown; poster?: unknown };
+  try {
+    fields = JSON.parse(text) as { game?: unknown; poster?: unknown };
+  } catch {
+    return problem(422, 'fields');
+  }
+  if (typeof fields !== 'object' || fields === null || typeof fields.game !== 'object' || fields.game === null || Array.isArray(fields.game)) return problem(422, 'fields');
+  const game = fields.game as Record<string, unknown>;
+  if (typeof game.id !== 'string' || !GAME_ID.test(game.id) || typeof game.template !== 'string') return problem(422, 'fields');
+  const poster = readPoster(fields.poster);
+  if (poster === 'bad') return problem(422, 'fields');
+  const id = game.id;
+  const log = deps.log ?? ((line: string) => console.log(line));
+
+  try {
+    // 1. Who: a signed-in account (a guest's games stay on its device).
+    const caller = await verifyCaller(supabase, token);
+    if (!caller) return problem(401, 'session');
+    if (caller.anonymous) return refused('account');
+    const profile = await readProfile(supabase, caller);
+    if (!profile || profile.deleted) return refused('account');
+
+    // 2. The template schema and the creator rules, here (the editor checked the same; the SQL checks again).
+    const manifest = getManifest(game.template as string);
+    if (!manifest) return refused('game');
+    if (photoPathsOf(game.assets).length) return refused('picture');
+    const checked = validateCreatorGame(manifest, game, { photos: true });
+    if (!checked.ok) return refused(checked.issues.some((issue) => issue.path.startsWith('assets.') && screenedPhotoPathsOf(game.assets).length) ? 'picture' : 'game');
+    const photos = screenedPhotoPathsOf(game.assets);
+    if (photos.length && profile.band !== 'adult') return refused('picture');
+
+    // 3. The attempt opens in SQL: its checks, then the daily limit, before any model runs.
+    const opened = await rpcAs(supabase, caller, 'open_publish', { p_secret: secret, p_game: game });
+    if (isRefusal(opened)) return refused(refusalReason(opened));
+    const attempt = (opened.body as { id?: unknown } | null)?.id;
+    if (typeof attempt !== 'number') throw new Unavailable('open_publish: an unexpected answer');
+    const close = (verdict: 'passed' | 'refused' | 'error', reason: PublishReason | null = null, posterKey: string | null = null) =>
+      rpcAs(supabase, caller, 'close_publish', { p_secret: secret, p_id: attempt, p_verdict: verdict, p_reason: reason, p_poster: posterKey });
+
+    // 4. The text filter: the title, then the words. Fail closed.
+    let words;
+    try {
+      words = await screenGameText(AI, game, log);
+    } catch (error) {
+      if (!(error instanceof TextModelUnavailable)) throw error;
+      await close('error').catch(() => undefined);
+      return problem(503, 'unavailable');
+    }
+    if (!words.passed) {
+      await close('refused', words.field);
+      return refused(words.field);
+    }
+
+    // 5. The poster: screened like a photo when it shows the creator's own picture; stored only if fine.
+    let posterKey: string | null = null;
+    if (poster) {
+      let fine = true;
+      if (photos.length) {
+        try {
+          const verdict = readVerdict(await AI.run(PHOTO_MODEL, screeningInput(poster.bytes, poster.type)));
+          fine = verdict.approved;
+          log(JSON.stringify({ publish: 'poster', approved: verdict.approved, flagged: verdict.categories }));
+        } catch {
+          fine = false;
+        }
+      }
+      if (fine) {
+        const sha = await sha256Hex(poster.bytes);
+        const key = creatorMediaKey(id, 'poster', sha, photoExtension(poster.type));
+        try {
+          await MEDIA.put(key, poster.bytes, { httpMetadata: { contentType: poster.type, cacheControl: MEDIA_CACHE_CONTROL }, customMetadata: { sha256: sha } });
+          posterKey = key;
+        } catch {
+          log(JSON.stringify({ publish: 'poster', stored: false }));
+        }
+      }
+    }
+
+    // 6. Published: every check again in SQL, then live for everyone.
+    const closed = await close('passed', null, posterKey);
+    if (isRefusal(closed)) return refused(refusalReason(closed));
+    const body = (closed.body ?? {}) as { creator?: unknown; published_at?: unknown };
+    log(JSON.stringify({ publish: 'live', calls: words.calls, poster: posterKey !== null }));
+    return json(200, {
+      verdict: 'live',
+      id,
+      creator: typeof body.creator === 'string' ? body.creator : null,
+      publishedAt: typeof body.published_at === 'string' ? body.published_at : new Date().toISOString(),
+      poster: posterKey,
+    });
+  } catch (error) {
+    if (error instanceof Unavailable) return problem(503, 'unavailable');
+    throw error;
+  }
+}

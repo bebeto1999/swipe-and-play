@@ -7,5 +7,5 @@
     "emitDeclarationOnly": true
   },
   "include": ["src", "functions"],
-  "references": [{ "path": "../../packages/shared" }]
+  "references": [{ "path": "../../packages/shared" }, { "path": "../../packages/templates" }]
 }

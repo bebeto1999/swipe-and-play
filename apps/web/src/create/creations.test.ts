@@ -123,7 +123,8 @@ describe('publishing on this device, and to the server', () => {
     store.create(draft('c-two'));
     store.create(draft('c-three'));
     const one = store.publish('c-one', draft('c-one'));
-    expect(store.get('c-one')?.submission?.state).toBe('sending');
+    // v1.2 step 1: the server checks it first (`checking`).
+    expect(store.get('c-one')?.submission?.state).toBe('checking');
     expect((await one)?.submission?.state).toBe('review');
     expect((await store.publish('c-two', draft('c-two')))?.submission).toMatchObject({ state: 'refused', message: 'Too many today.' });
     expect((await store.publish('c-three', draft('c-three')))?.submission?.state).toBe('waiting');
@@ -150,6 +151,87 @@ describe('publishing on this device, and to the server', () => {
     // Without the picture it goes for review as any game.
     expect((await store.publish('c-photo', draft('c-photo')))?.submission?.state).toBe('review');
     expect(submit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('v1.2 step 1: publish for everyone (checking, live, clip ready, not published)', () => {
+  const POSTER = `data:image/webp;base64,${'UklGR'.padEnd(64, 'A')}`;
+
+  it('checking, then live with the poster’s key; the poster rides along and stays for this device’s card', async () => {
+    const submit = vi.fn<CreationsSync['submit']>(async () => ({ ok: true, state: 'live', poster: 'creator/c-one/poster.0123abcd.webp' }));
+    const { store, storage } = setup({ sync: { submit } });
+    store.create(draft('c-one'));
+    const run = store.publish('c-one', draft('c-one'), { poster: POSTER });
+    expect(store.get('c-one')?.submission?.state).toBe('checking');
+    const done = await run;
+    expect(done?.submission?.state).toBe('live');
+    expect(done?.media).toEqual({ poster: 'creator/c-one/poster.0123abcd.webp' });
+    expect(submit.mock.calls[0]?.[1]).toEqual({ poster: POSTER });
+    // This device's card shows the poster it drew; the stored record keeps both.
+    expect(creationEntry(done!)?.preview).toEqual({ poster: POSTER });
+    expect(parseCreations(storage.getItem(creationsKey('guest-1')))?.[0]).toMatchObject({ poster: POSTER, media: { poster: 'creator/c-one/poster.0123abcd.webp' } });
+  });
+
+  it('a refusal takes the game back to a draft (out of this device’s feed) with its calm reason', async () => {
+    const submit = vi.fn<CreationsSync['submit']>(async () => ({ ok: false, reason: 'title', message: 'The title can’t be used.' }));
+    const { store } = setup({ sync: { submit } });
+    store.create(draft('c-one'));
+    const done = await store.publish('c-one', draft('c-one'));
+    expect(done?.published).toBeUndefined();
+    expect(done?.submission).toMatchObject({ state: 'refused', reason: 'title', message: 'The title can’t be used.' });
+    expect(creationEntries(store)).toEqual([]);
+    expect(await store.flush()).toBe(true);
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it('a guest’s game stays in its own feed with the line to sign in; a game that could not be checked waits and goes again (poster and all) at the next start', async () => {
+    const answers: Array<() => Promise<Awaited<ReturnType<CreationsSync['submit']>>>> = [
+      async () => ({ ok: true, state: 'local', message: 'Sign in on your profile to publish it for everyone.' }),
+      async () => {
+        throw new Error('offline');
+      },
+      async () => ({ ok: true, state: 'live' }),
+    ];
+    const submit = vi.fn<CreationsSync['submit']>(async () => (answers.shift() ?? (async () => ({ ok: true as const, state: 'live' as const })))());
+    const { store } = setup({ sync: { submit } });
+    store.create(draft('c-guest'));
+    store.create(draft('c-later'));
+    expect((await store.publish('c-guest', draft('c-guest')))?.submission).toMatchObject({ state: 'local', message: expect.stringContaining('Sign in') });
+    expect((await store.publish('c-later', draft('c-later'), { poster: POSTER }))?.submission?.state).toBe('waiting');
+    expect(await store.flush()).toBe(true);
+    expect(submit.mock.calls[2]?.[1]).toEqual({ poster: POSTER });
+    expect(store.get('c-later')?.submission?.state).toBe('live');
+  });
+
+  it('reconciles with the server: a recorded clip makes it Clip ready (its clips on the card), a pull puts it in review, a take-down refuses it; checking and refused games keep theirs', async () => {
+    const { store } = setup();
+    for (const id of ['c-a', 'c-b', 'c-c', 'c-d']) store.create(draft(id));
+    store.mark('c-a', { state: 'live', at: 1 });
+    store.mark('c-b', { state: 'live', at: 1 });
+    store.mark('c-c', { state: 'clip', at: 1 });
+    store.mark('c-d', { state: 'checking', at: 1 });
+    const media = { poster: 'creator/c-a/poster.0123abcd.webp', clips: ['creator/c-a/preview.11111111.mp4', 'creator/c-a/preview.22222222.webm'], clip: 'creator/c-a/preview.22222222.webm', still: 'creator/c-a/still.33333333.webp', seconds: 7 };
+    const changed = store.reconcile([
+      { id: 'c-a', status: 'published', clipReady: true, media },
+      { id: 'c-b', status: 'review', clipReady: false, media: null },
+      { id: 'c-c', status: 'hidden', clipReady: true, media: null },
+      { id: 'c-d', status: 'published', clipReady: false, media: null },
+    ]);
+    expect(changed).toBe(3);
+    expect(store.get('c-a')?.submission?.state).toBe('clip');
+    expect(creationEntry(store.get('c-a')!)?.preview).toEqual({ poster: '/creator/c-a/poster.0123abcd.webp', clips: ['/creator/c-a/preview.11111111.mp4', '/creator/c-a/preview.22222222.webm'], clip: '/creator/c-a/preview.22222222.webm', still: '/creator/c-a/still.33333333.webp', seconds: 7 });
+    expect(store.get('c-b')?.submission?.state).toBe('review');
+    expect(store.get('c-c')?.submission).toMatchObject({ state: 'refused', reason: 'removed' });
+    expect(store.get('c-d')?.submission?.state).toBe('checking');
+    expect(store.reconcile([{ id: 'c-a', status: 'published', clipReady: true, media }])).toBe(0);
+  });
+
+  it('reads back only well-formed posters and this game’s media keys', () => {
+    const stored = JSON.stringify({ v: 1, games: [{ id: 'c-x', template: 'runner', draft: {}, createdAt: 1, updatedAt: 1, poster: 'javascript:alert(1)', media: { poster: 'creator/c-other/poster.0123abcd.webp' }, submission: { state: 'refused', at: 1, reason: 'nope' } }] });
+    const [creation] = parseCreations(stored) ?? [];
+    expect(creation?.poster).toBeUndefined();
+    expect(creation?.media).toBeUndefined();
+    expect(creation?.submission).toEqual({ state: 'refused', at: 1 });
   });
 });
 

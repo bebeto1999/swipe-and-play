@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { SubBack } from '../shell/SubBack';
-import type { Creation } from './creations';
+import { PUBLISH_REASON_LINES } from '../supabase/publishApi';
+import type { Creation, SubmissionState } from './creations';
 import {
   EMPTY_COPY,
   NOT_ENOUGH,
@@ -68,9 +69,21 @@ export interface StatsProps {
   backLabel?: string;
   onBack: () => void;
   initialWindow?: StatsWindow;
+  /** v1.2 step 1: to the editor from a game the checks did not publish. */
+  onFix?: () => void;
 }
 
-export function Stats({ id, creation, source, backLabel = STATS_BACK, onBack, initialWindow = STATS_DEFAULT_WINDOW }: StatsProps) {
+/** v1.2 step 1: where publishing stands, on the stats screen too (the tag and one line). */
+export const PUBLISH_STATE_COPY: Partial<Record<SubmissionState, { tag: string; line: string }>> = {
+  checking: { tag: 'Checking', line: 'The server is checking the title, the words and the pictures.' },
+  waiting: { tag: 'Waiting to check', line: 'It is checked and goes live once you’re back online.' },
+  live: { tag: 'Live', line: 'Live for everyone. Its clip is recorded soon; until then its card shows the poster and the game itself.' },
+  clip: { tag: 'Clip ready', line: 'Live for everyone, with its clip on the card.' },
+  refused: { tag: 'Not published', line: 'It did not pass its checks.' },
+};
+export const FIX_AND_PUBLISH = 'Fix it and publish again';
+
+export function Stats({ id, creation, source, backLabel = STATS_BACK, onBack, initialWindow = STATS_DEFAULT_WINDOW, onFix }: StatsProps) {
   const titleId = useId();
   const [load, setLoad] = useState<LoadState>(() => (source ? { status: 'loading' } : { status: 'ready', rows: [] }));
   const [attempt, setAttempt] = useState(0);
@@ -96,7 +109,9 @@ export function Stats({ id, creation, source, backLabel = STATS_BACK, onBack, in
   const rows = load.status === 'ready' ? load.rows : [];
   const title = statsTitle(rows, creation);
   const stats = statsFor(rows, id, days);
-  const localState = creation ? (creation.published ? (creation.submission?.state ?? 'local') : 'draft') : undefined;
+  const localState = creation ? (creation.submission?.state === 'refused' ? 'refused' : creation.published ? (creation.submission?.state ?? 'local') : 'draft') : undefined;
+  const publishCopy = localState && localState !== 'draft' ? PUBLISH_STATE_COPY[localState] : undefined;
+  const refusedLine = creation?.submission?.state === 'refused' ? (creation.submission.message ?? (creation.submission.reason ? PUBLISH_REASON_LINES[creation.submission.reason] : undefined)) : undefined;
   const empty: StatsEmpty | null = load.status !== 'ready' ? null : !rows.length ? emptyOf(localState) : !hasNumbers(rows) ? 'review' : null;
   const view = load.status === 'loading' ? 'loading' : load.status === 'failed' ? 'failed' : empty ? 'empty' : 'numbers';
 
@@ -113,6 +128,18 @@ export function Stats({ id, creation, source, backLabel = STATS_BACK, onBack, in
               {title}
               {stats && view === 'numbers' ? `. ${STATUS_LINES[stats.status]}` : null}
             </p>
+            {publishCopy && localState ? (
+              <div className="stats__state" data-testid="stats-state" data-state={localState}>
+                <p className="stats__state-line">
+                  <span className="tag stats__state-tag">{publishCopy.tag}</span> {refusedLine ?? publishCopy.line}
+                </p>
+                {localState === 'refused' && onFix && creation?.submission?.reason !== 'removed' ? (
+                  <button type="button" className="btn btn--ghost stats__fix" data-testid="stats-fix" onClick={onFix}>
+                    {FIX_AND_PUBLISH}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
           {view === 'loading' ? (
             <p className="stats__note" role="status" data-testid="stats-loading">

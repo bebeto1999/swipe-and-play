@@ -1,4 +1,4 @@
-import { COUNTS_MIN, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, isHandle, type HandleProblem } from '@sap/shared';
+import { COUNTS_MIN, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, isHandle, readCreatorMedia, type CreatorMedia, type HandleProblem } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { appCloud } from '../supabase/cloud';
 
@@ -60,6 +60,8 @@ export interface CreatorGameRow {
   moods: string[];
   length: string;
   definition: Record<string, unknown>;
+  /** v1.2 step 1: its media in the bucket (the poster from publish, the clips once recorded), checked; absent when none. */
+  preview?: CreatorMedia;
 }
 
 export type HandleCheck = HandleProblem | 'taken' | null;
@@ -138,6 +140,7 @@ export function parseCreatorGames(rows: unknown): CreatorGameRow[] {
         moods: Array.isArray(row.moods) ? row.moods.filter((mood): mood is string => typeof mood === 'string') : [],
         length: row.length === 'medium' ? 'medium' : 'short',
         definition: row.definition,
+        ...((media) => (media ? { preview: media } : {}))(readCreatorMedia(row.preview, row.id)),
       },
     ];
   });

@@ -35,6 +35,28 @@
   padding: 0 var(--space-md);
 }
 
+/* v1.2 step 1: where publishing stands, under the head: the lime state tag and one line; a refused game's ghost Fix. */
+.stats__state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+}
+
+.stats__state-line {
+  max-width: 52ch;
+  color: var(--color-ink-2);
+  line-height: 1.45;
+}
+
+.stats__state-tag {
+  margin-right: var(--space-2xs);
+}
+
+.stats__fix {
+  padding: 0 var(--space-md);
+}
+
 .stats__empty {
   display: grid;
   gap: var(--space-xs);

@@ -1,6 +1,7 @@
 import { getManifest, validateCreatorGame } from '@sap/templates';
 import { isMood } from '@sap/shared';
 import type { CreatorGameRow } from '../social/creators';
+import { creatorPreview } from '../create/creations';
 import type { CatalogEntry } from './catalog';
 
 /**
@@ -27,6 +28,8 @@ export function checkCreatorGame(row: CreatorGameRow): CatalogEntry | null {
     tags: row.moods.filter(isMood),
     length: row.length === 'medium' ? 'medium' : 'short',
     url: '',
+    // v1.2 step 1: poster first (made on the creator's device at publish), the recorded clip once it is there.
+    ...((preview) => (preview ? { preview } : {}))(creatorPreview(row.preview)),
     game,
   };
 }

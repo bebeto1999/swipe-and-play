@@ -11,7 +11,7 @@ Written 2026-11-17 by the planning chat. The board's build record (`builds/swipe
 Board version "v1.2 Creator tools": a creator makes a game, not a skin, and it reaches other players automatically. Order from the board's roadmap box `crroad1`. Not a scripting engine (the engine risk box). Prototype still not the UI spec. Setup: the clip recorder for creator games runs on the owner's PC during the beta (step 1 sets it up); no new accounts or keys.
 
 ### M10 · v1.2 Publish loop
-- [ ] 1. `crpub01` Close the make-to-feed loop: Publish is automatic after the checks (template validation, image-screening verdict, text filter on titles and words), the game goes live for everyone in the exploration slot within a minute, poster-first with the live engine preview; the clip is recorded afterwards by a recorder on the owner's PC during the beta (hosted later); the creator sees checking, live, clip ready.
+- [x] 1. `crpub01` Close the make-to-feed loop: Publish is automatic after the checks (template validation, image-screening verdict, text filter on titles and words), the game goes live for everyone in the exploration slot within a minute, poster-first with the live engine preview; the clip is recorded afterwards by a recorder on the owner's PC during the beta (hosted later); the creator sees checking, live, clip ready.
 
 ### M11 · v1.2 More kinds of game
 - [ ] 2. `crtmpl2` Two text-driven templates: Quiz and Choice story. Tap only, library art, text through the same filter as comments, three visibly different catalog games each.

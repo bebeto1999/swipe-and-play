@@ -12,12 +12,14 @@ export const CREATE_TEST_PARAM = 'test';
 export const CREATE_SEED_PARAM = 'seed';
 /** Step 36, dev and design-lint builds only: `&photo=seed` opens the editor's photo tool on a drawn picture (an adult account's draft). */
 export const PHOTO_SEED_PARAM = 'photo';
+/** v1.2 step 1, dev and design-lint builds only: `&publish=seed` gives the seeded drafts each publish state (Checking, Live, Clip ready, Not published). */
+export const PUBLISH_SEED_PARAM = 'publish';
 /** Step 39: `&stats=<id>` (a game's stats, from its row in Your games). */
 export const CREATE_STATS_PARAM = 'stats';
 /** Step 41: `&submit=1` (Submit a game: your submissions, and the upload form for accounts of 16 and over). */
 export const CREATE_SUBMIT_PARAM = 'submit';
 /** Every parameter the Create screens use (the app drops them all when it leaves). */
-export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM] as const;
+export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM] as const;
 
 export const CREATE_HREF = `/?${CREATE_PARAM}=1`;
 /** The profile's entry. */
@@ -57,11 +59,23 @@ export function createUrl(view: CreateView, href: string): URL {
 export interface PublishedInfo {
   /** The game carries a picture that was not checked (a `photo:` path): published on this device only, never sent. */
   photos?: boolean;
+  /** v1.2 step 1: the checks passed: live for everyone. */
+  live?: boolean;
+  /** v1.2 step 1: not checked yet (offline, the server out of reach): it goes when the app can ask. */
+  waiting?: boolean;
+  /** v1.2 step 1: a guest's game (kept in its own feed; an account publishes for everyone). */
+  guest?: boolean;
 }
 
 /**
  * The note under the top bar after Publish. Step 36: a game with the creator's own picture says it stays
  * on this device; since step 37 that means a picture the check could not reach (a checked one is sent).
+ * v1.2 step 1: live for everyone once the checks passed; a guest's and a waiting game's say what happens next.
  */
-export const publishedNote = (title: string, info: PublishedInfo = {}): string =>
-  info.photos ? `${title} is in your feed on this device. Its picture wasn’t checked, so it stays here.` : `${title} is in your feed on this device. Others see it once it passes review.`;
+export function publishedNote(title: string, info: PublishedInfo = {}): string {
+  if (info.photos) return `${title} is in your feed on this device. Its picture wasn’t checked, so it stays here.`;
+  if (info.live) return `${title} is live. Everyone can play it now.`;
+  if (info.waiting) return `${title} is in your feed. It’s checked and goes live once you’re back online.`;
+  if (info.guest) return `${title} is in your feed on this device. Sign in on your profile to publish it for everyone.`;
+  return `${title} is in your feed on this device.`;
+}

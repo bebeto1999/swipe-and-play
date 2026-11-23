@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeSupabase, memoryKeyValue, type FakeResponse } from '../test/supabase';
-import { SUBMIT_GAME_RPC, SUBMIT_REFUSALS, createSupabaseGamesSync, submitRefusal } from './gamesSync';
+import { SUBMIT_GAME_RPC, SUBMIT_REFUSALS, createSupabaseGamesSync, serverStates, submitRefusal } from './gamesSync';
 import { createCloudSession } from './session';
 
 const game = { id: 'c-abcdef1234', template: 'runner', title: 'Mine' };
@@ -58,5 +58,14 @@ describe('creator games to the server (step 35): submit_game', () => {
     expect(await sync.mine()).toEqual([{ id: game.id, status: 'review', title: 'Mine', updatedAt: '2026-11-18T10:00:00Z' }]);
     expect(await sync.withdraw(game.id)).toBe(true);
     expect(await sync.withdraw('other')).toBe(false);
+  });
+
+  it('v1.2 step 1: reads when the checks published a game, whether its clip is ready, and its media (this game’s keys only)', async () => {
+    const preview = { poster: `creator/${game.id}/poster.0123abcd.webp`, clips: [`creator/${game.id}/preview.11111111.mp4`, `creator/${game.id}/preview.22222222.webm`], clip: `creator/${game.id}/preview.22222222.webm`, still: `creator/${game.id}/still.33333333.webp`, seconds: 7 };
+    const { sync } = signedIn((fn) => (fn === 'my_games' ? { data: [{ id: game.id, status: 'published', title: 'Mine', updated_at: '2026-11-23T10:00:00Z', published_at: '2026-11-23T10:00:00Z', clip_ready: true, preview }, { id: 'c-other', status: 'published', title: 'Other', updated_at: '', clip_ready: true, preview }], status: 200 } : undefined));
+    const [mine, other] = await sync.mine();
+    expect(mine).toEqual({ id: game.id, status: 'published', title: 'Mine', updatedAt: '2026-11-23T10:00:00Z', publishedAt: '2026-11-23T10:00:00Z', clipReady: true, media: preview });
+    expect(other).toEqual({ id: 'c-other', status: 'published', title: 'Other', updatedAt: '' });
+    expect(serverStates([mine!, other!])).toEqual([{ id: game.id, status: 'published', clipReady: true, media: preview }, { id: 'c-other', status: 'published', clipReady: false, media: null }]);
   });
 });

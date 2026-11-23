@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { Browser } from '@playwright/test';
+import type { Browser, BrowserContext } from '@playwright/test';
 import { CLIP_BUDGET_BYTES, CLIP_FROM, CLIP_SIZE, clipFormatOf, clipType, type ClipFormat } from '@sap/shared';
 import { CLIP_STILL_BUDGET_BYTES, CLIP_STILL_TYPE, PREVIEW_SECONDS, previewClips, type ClipEntry, type GameEntry } from '@sap/templates';
 import { bestWindow, frameDifferences, introSpan, type Span } from './liveliness';
@@ -39,6 +39,11 @@ export interface RecordOptions {
    * page records a build that is not in the catalog yet. It must offer the same `window.__sapRecord`.
    */
   pageUrl?: (game: GameEntry) => string;
+  /**
+   * v1.2 step 1: prepares the take's browser context before the page opens (the creator clip recorder seeds
+   * the creator game and its pictures with `context.addInitScript`: the dev record page reads no server).
+   */
+  setup?: (context: BrowserContext) => Promise<void>;
   /** The catalog folder the clips are written into (`apps/web/public/catalog`). */
   catalogDir: string;
   /** Scratch for the raw take (PNG frames), one folder per game, removed after encoding unless `keep`. */
@@ -133,6 +138,7 @@ export async function recordGame(browser: Browser, game: GameEntry, options: Rec
   const intros: Span[] = [];
   try {
     await context.clock.install({ time: CLOCK_START });
+    await options.setup?.(context);
     const page = await context.newPage();
     await page.goto(options.pageUrl?.(game) ?? `${options.web}/?record=${encodeURIComponent(game.id)}`);
     try {

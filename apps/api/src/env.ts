@@ -32,7 +32,7 @@ export interface Env {
   SUPABASE_URL?: string;
   /** Pages secret: the project's publishable (browser) key; every call also carries the player's own token. */
   SUPABASE_PUBLISHABLE_KEY?: string;
-  /** Pages secret: what `record_photo_check` wants (Supabase keeps only its SHA-256); since step 41 also `open_submission` and `close_submission` (the web functions' service secret). */
+  /** Pages secret: what `record_photo_check` wants (Supabase keeps only its SHA-256); since step 41 also `open_submission` and `close_submission`, since v1.1 step 6 the comment calls and since v1.2 step 1 `open_publish` and `close_publish` (the web functions' service secret). */
   PHOTO_CHECK_SECRET?: string;
 }
 

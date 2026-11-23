@@ -23,6 +23,8 @@ import { appGuestStore } from '../identity/guest';
 import { useAccount } from '../identity/useAccount';
 import { appCloud } from '../supabase/cloud';
 import { GUEST_CREATOR, appCreations, creatorName, newCreationId, type Creation, type CreationsStore, type SubmissionState } from './creations';
+import { serverStates } from '../supabase/gamesSync';
+import { PUBLISH_REASON_LINES } from '../supabase/publishApi';
 import { Editor } from './Editor';
 import { loadLibrary } from './library';
 import { appStatsSource } from './appStats';
@@ -30,7 +32,7 @@ import { appPhotoCheck, type PhotoCheck } from './photoCheck';
 import { ChartIcon, UploadIcon } from './photoIcons';
 import { photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
 import type { PhotoStore } from './photos';
-import { CREATE_SEED_PARAM, PHOTO_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
+import { CREATE_SEED_PARAM, PHOTO_SEED_PARAM, PUBLISH_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
 import { STATS_ENTRY, Stats } from './Stats';
 import { Submit } from './Submit';
 import { SUBMIT_COPY, appSubmissionsApi, submitAccess, type SubmissionsApi, type SubmitAccess } from './submissions';
@@ -69,24 +71,43 @@ export const BACK_TO_GAMES = 'Back to your games';
 export const BACK_TO_EDITOR = 'Back to the editor';
 export const MISSING_GAME = 'This game is not on this device any more.';
 
-/** Where a game stands, in a few words (the row's tag). */
+/** Where a game stands, in a few words (the row's tag). v1.2 step 1: Checking, Live, Clip ready, Not published. */
 export const STATE_WORDS: Readonly<Record<'draft' | SubmissionState, string>> = {
   draft: 'Draft',
   local: 'In your feed',
   sending: 'Sending for review',
-  waiting: 'Sends when online',
+  waiting: 'Waiting to check',
   review: 'In review',
   published: 'Published',
-  refused: 'Not accepted',
+  refused: 'Not published',
   // Step 36: a game with the creator's own picture, published on this device only.
   held: 'On this device',
+  checking: 'Checking',
+  live: 'Live',
+  clip: 'Clip ready',
 };
 
-export const stateOf = (creation: Creation): 'draft' | SubmissionState => (creation.published ? (creation.submission?.state ?? 'local') : 'draft');
+/** v1.2 step 1: a refused game is a draft again but says so (its row keeps the reason and a way to fix it). */
+export const stateOf = (creation: Creation): 'draft' | SubmissionState => (creation.submission?.state === 'refused' ? 'refused' : creation.published ? (creation.submission?.state ?? 'local') : 'draft');
 
-/** The row's line: the template and when it was last edited (or, refused or held on the device, why). */
+/** v1.2 step 1: the row's line for the publish states (the reason for a refusal is the stored message). */
+export const STATE_LINES: Partial<Record<SubmissionState, string>> = {
+  checking: 'Checking the title, the words and the pictures.',
+  live: 'Live for everyone. Its clip is recorded soon.',
+  clip: 'Live for everyone, with its clip.',
+  waiting: 'It’s checked and goes live once you’re back online.',
+};
+
+/** v1.2 step 1: the one tap from a refused game to the fix. */
+export const FIX_ENTRY = 'Fix';
+
+/** The row's line: the template and when it was last edited (or, refused or held on the device, why; v1.2 step 1: where publishing stands). */
 export function rowLine(creation: Creation, manifest: TemplateManifest | undefined, now: number): string {
-  if ((creation.submission?.state === 'refused' || creation.submission?.state === 'held') && creation.submission.message) return creation.submission.message;
+  const state = creation.submission?.state;
+  if ((state === 'refused' || state === 'held') && creation.submission?.message) return creation.submission.message;
+  if (state === 'refused' && creation.submission?.reason) return PUBLISH_REASON_LINES[creation.submission.reason];
+  if (state === 'local' && creation.submission?.message) return creation.submission.message;
+  if (state && STATE_LINES[state]) return STATE_LINES[state] ?? '';
   const name = manifest?.name ?? creation.template;
   return `${name}, edited ${dayLabel(creation.updatedAt, now).toLowerCase()}`;
 }
@@ -187,6 +208,9 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
     const template = new URLSearchParams(window.location.search).get(CREATE_SEED_PARAM);
     const manifest = template ? getManifest(template) : undefined;
     if (manifest && !store.get(`seed-${manifest.id}`)) store.create(starterGame(manifest, { id: `seed-${manifest.id}`, creator: GUEST_CREATOR }) as unknown as Record<string, unknown>, manifest.category);
+    // v1.2 step 1: `&publish=seed` shows every publish state (the lint renders them): the seeded draft refused
+    // for its title, and one game each Checking, Live and Clip ready.
+    if (manifest && new URLSearchParams(window.location.search).get(PUBLISH_SEED_PARAM) === 'seed') seedPublishStates(store, manifest);
     return null;
   });
 
@@ -202,6 +226,22 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
       .catch(() => undefined);
     return () => controller.abort();
   }, [libraryProp]);
+
+  // v1.2 step 1: where the server stands on the creator's games (`my_games()`): a live game's clip, a pull, a take-down.
+  useEffect(() => {
+    const cloud = appCloud();
+    if (!accountId || !cloud) return;
+    let live = true;
+    void (async () => {
+      const user = await cloud.session.ready();
+      if (user.id !== accountId || user.anonymous) return;
+      const rows = await cloud.games.mine();
+      if (live) store.reconcile(serverStates(rows));
+    })().catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [accountId, store]);
 
   // Back and forward between the Create screens.
   useEffect(() => {
@@ -239,7 +279,7 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
     <div className="create-home" data-testid="create-home" data-view={view.kind}>
       {view.kind === 'home' ? <CreateHome store={store} backLabel={backLabel} onBack={onBack} onNew={() => go({ kind: 'pick' }, 'push')} onOpen={(id) => go({ kind: 'edit', id }, 'push')} onStats={(id) => go({ kind: 'stats', id }, 'push')} onSubmit={() => go({ kind: 'submit' }, 'push')} now={now} /> : null}
       {view.kind === 'submit' ? <Submit access={uploadAccess} api={submissions} onBack={() => back({ kind: 'home' })} now={now} /> : null}
-      {view.kind === 'stats' ? <Stats key={view.id} id={view.id} creation={store.get(view.id)} source={stats} onBack={() => back({ kind: 'home' })} /> : null}
+      {view.kind === 'stats' ? <Stats key={view.id} id={view.id} creation={store.get(view.id)} source={stats} onBack={() => back({ kind: 'home' })} onFix={() => go({ kind: 'edit', id: view.id }, 'push')} /> : null}
       {view.kind === 'pick' ? <TemplatePick library={library} onBack={() => back({ kind: 'home' })} onPick={pick} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
       {(view.kind === 'edit' || view.kind === 'test') && (!creation || !manifest) ? <Missing onBack={() => back({ kind: 'home' })} /> : null}
       {view.kind === 'edit' && creation && manifest ? (
@@ -267,6 +307,29 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
       {view.kind === 'test' && creation && manifest ? <TestPlay creation={creation} manifest={manifest} onBack={() => back({ kind: 'edit', id: creation.id })} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
     </div>
   );
+}
+
+/**
+ * v1.2 step 1, dev and lint builds (`&publish=seed`): the seeded draft refused for its title, and three more
+ * games of the same template, Checking, Live and Clip ready (stand-in keys: no clip plays in the lint build).
+ */
+function seedPublishStates(store: CreationsStore, manifest: TemplateManifest): void {
+  const at = Date.now();
+  const seeded = (id: string, title: string) => {
+    if (!store.get(id)) store.create(starterGame(manifest, { id, creator: GUEST_CREATOR }) as unknown as Record<string, unknown>, manifest.category);
+    const draft = store.get(id)?.draft;
+    if (draft) store.save(id, { ...draft, title, texts: { ...(draft.texts as Record<string, string>), title: title.slice(0, 20) } });
+  };
+  seeded(`seed-${manifest.id}`, 'Neon Dash');
+  store.mark(`seed-${manifest.id}`, { state: 'refused', at, reason: 'title', message: PUBLISH_REASON_LINES.title });
+  for (const [id, title, state] of [
+    ['seed-checking', 'Moon Sprint', 'checking'],
+    ['seed-live', 'Rooftop Run', 'live'],
+    ['seed-clip', 'Desert Dash', 'clip'],
+  ] as const) {
+    seeded(id, title);
+    store.mark(id, { state, at }, state === 'clip' ? { poster: `creator/${id}/poster.0123abcd.webp`, clips: [`creator/${id}/preview.0123abcd.mp4`, `creator/${id}/preview.4567cdef.webm`], clip: `creator/${id}/preview.4567cdef.webm`, still: `creator/${id}/still.89abcdef.webp`, seconds: 7 } : undefined);
+  }
 }
 
 /** The screens over Your games keep one small way back to it (v1.1 step 2: the pill bar went). */
@@ -340,8 +403,24 @@ function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, onSubmit
                           {STATE_WORDS[state]}
                         </span>
                       </a>
+                      {/* v1.2 step 1: a game the checks did not publish: one tap to the editor, where the reason points at the field. */}
+                      {state === 'refused' && creation.submission?.reason !== 'removed' ? (
+                        <a
+                          className="btn btn--ghost create__fix"
+                          href={createUrl({ kind: 'edit', id: creation.id }, window.location.href).toString()}
+                          aria-label={`${FIX_ENTRY} ${title}`}
+                          data-testid="creation-fix"
+                          onClick={(event) => {
+                            if (!plainClick(event)) return;
+                            event.preventDefault();
+                            onOpen(creation.id);
+                          }}
+                        >
+                          {FIX_ENTRY}
+                        </a>
+                      ) : null}
                       {/* Step 39: a published game's numbers (the server's, for its own creator). */}
-                      {state !== 'draft' ? (
+                      {state !== 'draft' && state !== 'refused' ? (
                         <a
                           className="btn btn--ghost create__stats"
                           href={createUrl({ kind: 'stats', id: creation.id }, window.location.href).toString()}

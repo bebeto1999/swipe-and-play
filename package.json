@@ -25,6 +25,7 @@
     "catalog": "npm run write -w @sap/catalog-form",
     "catalog:check": "npm run check -w @sap/catalog-form",
     "catalog:clips": "npm run clips -w @sap/catalog-form --",
+    "clips:watch": "npm run clips-watch -w @sap/catalog-form --",
     "media:upload": "npm run media -w @sap/catalog-form --",
     "games:sql": "npm run games-sql -w @sap/catalog-form --",
     "library": "npm run write -w @sap/assets",
@@ -44,6 +45,7 @@
     "check:photos": "vite-node apps/web/scripts/check-photos.ts",
     "check:submissions": "vite-node apps/web/scripts/check-submissions.ts",
     "check:comments": "vite-node apps/web/scripts/check-comments.ts",
+    "check:publish": "vite-node apps/web/scripts/check-publish.ts",
     "deploy": "node scripts/deploy.mjs",
     "photo:secret": "node scripts/photo-secret.mjs"
   },

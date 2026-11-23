@@ -207,7 +207,7 @@ test.describe('the picture check before sharing (step 37)', () => {
     // Publish: shared like any game (no Supabase here, so it waits in this device's feed, not held).
     await page.locator('[data-field="title"] input').fill('Checked Sprint');
     await page.getByTestId('publish').click();
-    await expect(page.getByTestId('publish-note')).toHaveText('Checked Sprint is in your feed on this device. Others see it once it passes review.');
+    await expect(page.getByTestId('publish-note')).toHaveText('Checked Sprint is in your feed on this device.');
     const active = page.locator('[data-testid="game-card"][data-active="true"]');
     await expect(active.getByRole('heading', { level: 2 })).toHaveText('Checked Sprint');
     await expect(active.locator('[data-testid="game-host"]')).toHaveAttribute('data-state', 'playing', { timeout: 15_000 });

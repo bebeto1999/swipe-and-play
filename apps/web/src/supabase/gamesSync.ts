@@ -1,6 +1,6 @@
-import { photoPathsOf } from '@sap/shared';
+import { hasCreatorClip, photoPathsOf, readCreatorMedia, type CreatorMedia } from '@sap/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { CreationsSync, GameJson, SubmitAnswer } from '../create/creations';
+import type { CreationsSync, GameJson, ServerGameState, SubmitAnswer } from '../create/creations';
 import { isPermanentError } from './rows';
 import { cloudError, type CloudUser } from './session';
 
@@ -35,7 +35,16 @@ export interface MyGame {
   status: 'review' | 'published' | 'hidden';
   title: string;
   updatedAt: string;
+  /** v1.2 step 1: when the publish checks last published it (absent: never, or the manual review did). */
+  publishedAt?: string;
+  /** v1.2 step 1: the owner's recorder made its clip. */
+  clipReady?: boolean;
+  /** v1.2 step 1: its media in the bucket (poster, clips, still), checked. */
+  media?: CreatorMedia;
 }
+
+/** v1.2 step 1: `my_games()` rows as the creations store reconciles them. */
+export const serverStates = (games: readonly MyGame[]): ServerGameState[] => games.map((game) => ({ id: game.id, status: game.status, clipReady: game.clipReady === true, media: game.media ?? null }));
 
 export interface SupabaseGamesSync extends CreationsSync {
   mine(): Promise<MyGame[]>;
@@ -83,12 +92,22 @@ export function createSupabaseGamesSync(options: SupabaseGamesSyncOptions): Supa
       const client = await options.client();
       const { data, error, status } = await client.rpc(MY_GAMES_RPC);
       if (error) throw cloudError(error, status);
-      const rows = (Array.isArray(data) ? data : []) as Array<{ id?: unknown; status?: unknown; title?: unknown; updated_at?: unknown }>;
-      return rows.flatMap((row) =>
-        typeof row.id === 'string' && (row.status === 'review' || row.status === 'published' || row.status === 'hidden')
-          ? [{ id: row.id, status: row.status, title: typeof row.title === 'string' ? row.title : '', updatedAt: typeof row.updated_at === 'string' ? row.updated_at : '' }]
-          : [],
-      );
+      const rows = (Array.isArray(data) ? data : []) as Array<{ id?: unknown; status?: unknown; title?: unknown; updated_at?: unknown; published_at?: unknown; clip_ready?: unknown; preview?: unknown }>;
+      return rows.flatMap((row): MyGame[] => {
+        if (typeof row.id !== 'string' || (row.status !== 'review' && row.status !== 'published' && row.status !== 'hidden')) return [];
+        const media = readCreatorMedia(row.preview, row.id);
+        return [
+          {
+            id: row.id,
+            status: row.status,
+            title: typeof row.title === 'string' ? row.title : '',
+            updatedAt: typeof row.updated_at === 'string' ? row.updated_at : '',
+            ...(typeof row.published_at === 'string' ? { publishedAt: row.published_at } : {}),
+            ...(row.clip_ready === true && hasCreatorClip(media) ? { clipReady: true } : {}),
+            ...(media ? { media } : {}),
+          },
+        ];
+      });
     },
     async withdraw(id: string): Promise<boolean> {
       await options.ready();

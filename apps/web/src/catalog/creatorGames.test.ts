@@ -29,6 +29,17 @@ describe('published creator games', () => {
     expect(await checkCreatorRows([row('c-x', { template: 'nope' }), clipped, offLibrary])).toEqual([]);
   });
 
+  it('v1.2 step 1: go live poster first, then with the recorded clip; another game’s keys are ignored', async () => {
+    const poster = 'creator/c-mia1/poster.0123abcd.webp';
+    const [first] = await checkCreatorRows([row('c-mia1', { preview: { poster } })]);
+    expect(first?.preview).toEqual({ poster: `/${poster}` });
+    const clips = ['creator/c-mia1/preview.11111111.mp4', 'creator/c-mia1/preview.22222222.webm'];
+    const [clipped] = await checkCreatorRows([row('c-mia1', { preview: { poster, clips, clip: clips[1], still: 'creator/c-mia1/still.33333333.webp', seconds: 7 } })]);
+    expect(clipped?.preview).toEqual({ poster: `/${poster}`, clips: clips.map((k) => `/${k}`), clip: `/${clips[1]}`, still: '/creator/c-mia1/still.33333333.webp', seconds: 7 });
+    const [none] = await checkCreatorRows([row('c-mia1')]);
+    expect(none?.preview).toBeUndefined();
+  });
+
   it('join the catalog after its games, an id the catalog has keeping the catalog’s', () => {
     const catalog = [{ id: 'dune-dash' }, { id: 'moon-hop' }] as CatalogEntry[];
     const mine = [{ id: 'c-1' }, { id: 'dune-dash' }] as CatalogEntry[];

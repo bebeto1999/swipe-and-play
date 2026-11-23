@@ -24,10 +24,30 @@ export interface RecordLog {
   go(): void;
 }
 
+/**
+ * v1.2 step 1: a creator game to record that is not in this dev build's catalog (Supabase stays off under
+ * automation): the owner's recorder (`npm run clips:watch`) seeds it by init script, with the device copies
+ * of its checked pictures (`photos`: key → data URL), and opens `/?record=<its id>`.
+ */
+export interface RecordGame {
+  id: string;
+  template: string;
+  title: string;
+  game: Record<string, unknown>;
+  photos?: Record<string, string>;
+}
+
 declare global {
   interface Window {
     __sapRecord?: RecordLog;
+    __sapRecordGame?: RecordGame;
   }
+}
+
+/** The seeded creator game as a catalog entry (inline: GameHost hands it to the player over the bridge). */
+export function recordEntry(seed: RecordGame | undefined, id: string): CatalogEntry | null {
+  if (!seed || seed.id !== id || typeof seed.game !== 'object' || seed.game === null) return null;
+  return { id: seed.id, source: 'engine', template: seed.template, title: seed.title, creator: 'a creator', tags: [], length: 'short', url: '', game: seed.game };
 }
 
 export interface RecordPageProps {
@@ -68,7 +88,10 @@ export function RecordPage({ id, games }: RecordPageProps) {
       log.title = game?.title ?? null;
       setEntry(game);
     };
-    if (games) found(games);
+    // v1.2 step 1: a creator game the recorder seeded (dev only: this page is a dev route).
+    const seeded = recordEntry(window.__sapRecordGame, id);
+    if (seeded) found([seeded]);
+    else if (games) found(games);
     else
       loadCatalogIndex(controller.signal)
         .then((index) => found(index.games))
@@ -84,7 +107,7 @@ export function RecordPage({ id, games }: RecordPageProps) {
     <main className="record" data-testid="record" data-game={id}>
       {entry ? (
         <GameHost
-          gameUrl={absoluteGameUrl(entry)}
+          {...(entry.game ? { game: entry.game, ...(window.__sapRecordGame?.photos ? { photos: window.__sapRecordGame.photos } : {}) } : { gameUrl: absoluteGameUrl(entry) })}
           source={entry.source}
           build={entry.build}
           mode={mode}

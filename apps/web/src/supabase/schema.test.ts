@@ -9,6 +9,7 @@ import { SUBMIT_LIMIT_CONSTRAINT } from './gamesSync';
 import { SUBMISSIONS_PER_DAY, SUBMISSION_STATUSES } from '@sap/shared';
 import { AVATARS, COUNTS_MIN, HANDLE_BLOCKED_SEGMENTS, HANDLE_BLOCKED_WORDS, HANDLE_MAX, HANDLE_MIN, HANDLE_PATTERN, HANDLE_PLATFORM_WORDS, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, RESERVED_HANDLES } from '@sap/shared';
 import { COMMENT_FLAGS, COMMENT_MAX, COMMENT_REPORTS_PER_DAY, COMMENT_STATUSES, COMMENT_VERDICTS, COMMENTS_PER_DAY } from '@sap/shared';
+import { PUBLISH_ATTEMPT_REASONS, PUBLISH_LIMIT_CONSTRAINT, PUBLISHES_PER_DAY } from '@sap/shared';
 import { isPermanentError } from './rows';
 
 /**
@@ -66,7 +67,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
     // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's; step 37: the picture recorder (secret-gated).
@@ -381,5 +382,34 @@ describe('the migrations', () => {
     expect(body).toContain('delete from public.comments where author = v_user;');
     expect(body).toContain('update public.comment_reports set reporter = null where reporter = v_user;');
     expect(body).toContain('delete from public.game_bests where user_id = v_user;');
+  });
+
+  it('v1.2 step 1: a creator game is published for everyone only through the publish function (the service secret, an account, the checks, the daily limit); clips only with the owner’s review secret; delete_my_data takes the attempts', () => {
+    const publish = readFileSync(join(DIR, '20261123020000_publish_loop.sql'), 'utf8');
+    const body = (fn: string) => new RegExp(`create or replace function public\\.${fn}\\([\\s\\S]*?\\n\\$\\$;`).exec(publish)?.[0] ?? '';
+    for (const fn of ['open_publish', 'close_publish']) expect(body(fn), fn).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    expect(body('open_publish')).toContain(`errcode = 'check_violation', constraint = '${PUBLISH_LIMIT_CONSTRAINT}'`);
+    expect(body('open_publish')).toContain('private.publish_issue(v_user, v_anonymous, p_game)');
+    expect(body('close_publish')).toContain('private.publish_issue(v_user, v_anonymous, v_game)');
+    expect(body('close_publish')).toContain("status = 'published'");
+    expect(publish).toMatch(new RegExp(`when 'publishes_per_day' then ${PUBLISHES_PER_DAY} `));
+    // Only an account (never an anonymous session), its pictures its own and approved, not paused or removed.
+    const issue = /create or replace function private\.publish_issue\([\s\S]*?\n\$\$;/.exec(publish)?.[0] ?? '';
+    expect(issue).toContain("coalesce(p_anonymous, false) or v_kind is distinct from 'account' or v_deleted is not null");
+    expect(issue).toContain("c.user_id = p_user and c.key = v_path and c.verdict = 'approved'");
+    expect(issue).toContain("r.game = v_id and r.status = 'open'");
+    // A refusal's reasons are the app's.
+    expect([...(/reason text check \(reason is null or reason in \(([^)]*)\)\)/.exec(publish)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...PUBLISH_ATTEMPT_REASONS]);
+    // The clip: the owner's review secret only.
+    expect(body('set_creator_clip')).toContain('if not private.review_secret_ok(p_secret) then');
+    for (const fn of ['public.open_publish(text, jsonb)', 'public.close_publish(text, bigint, text, text, text)']) {
+      expect(publish).toContain(`revoke all on function ${fn} from public, anon;`);
+      expect(publish).toContain(`grant execute on function ${fn} to authenticated;`);
+    }
+    expect(publish).toContain('revoke all on table private.game_publishes from public, anon, authenticated;');
+    expect(sql).not.toMatch(/grant (?:insert|update|delete)[^;]*on table public\.games/);
+    const last = [...sql.matchAll(/create or replace function public\.delete_my_data\(\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
+    expect(last).toContain('delete from private.game_publishes where user_id = v_user;');
+    expect(last).toContain('delete from public.comments where author = v_user;');
   });
 });

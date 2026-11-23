@@ -1,7 +1,8 @@
-import { photoPathsOf } from '@sap/shared';
-import type { CatalogEntry } from '../catalog/catalog';
+import { POSTER_MAX_BYTES, hasCreatorClip, isPublishReason, photoPathsOf, readCreatorMedia, type CreatorMedia, type PublishReason } from '@sap/shared';
+import type { CatalogEntry, CatalogPreview } from '../catalog/catalog';
 import { currentIdentity, safeLocalStorage, who as currentWho, type KeyValueStore } from '../identity/guest';
 import { appCloud } from '../supabase/cloud';
+import { createPublishSync } from '../supabase/publishApi';
 
 /**
  * The creator's games on this device (step 35, `engmakr`): every draft made in the editor and, once
@@ -22,6 +23,14 @@ import { appCloud } from '../supabase/cloud';
  * review: published for everyone is the owner's manual step until image screening (step 37) and the
  * preview recorder for creator games exist (docs/safety.md). A submission that could not be sent waits
  * (`waiting`) and goes at the next start (`flush`).
+ *
+ * v1.2 step 1 (`crpub01`): the sync is the web origin's publish function (`supabase/publishApi.ts`): an
+ * account's game is `checking` while the server checks it, then `live` (published for everyone at once,
+ * poster first) and later `clip` (the owner's recorder added its clip: `reconcile` reads it from
+ * `my_games()`), or `refused` with a calm reason (`Submission.reason`) and back to a draft (a game that was
+ * live before keeps its live copy on the server and here). A guest's game stays `local` with one line.
+ * The poster the editor drew rides along (`SubmitExtras.poster`) and is kept with the creation, so this
+ * device's card shows it too and a game that waited sends it later.
  */
 export const CREATIONS_KEY_PREFIX = 'sap:creations:';
 export const CREATIONS_VERSION = 1;
@@ -44,7 +53,7 @@ export const creationsKey = (owner: string): string => `${CREATIONS_KEY_PREFIX}$
  * that passed the check is named by its bucket key instead, and that game is sent like any other
  * (`submit_game` checks the approval again).
  */
-export const SUBMISSION_STATES = ['local', 'sending', 'waiting', 'review', 'published', 'refused', 'held'] as const;
+export const SUBMISSION_STATES = ['local', 'sending', 'waiting', 'review', 'published', 'refused', 'held', 'checking', 'live', 'clip'] as const;
 /** Step 36: why a game with the creator's own picture stays on the device (the row's line). */
 export const PHOTO_HELD_MESSAGE = 'Has a picture that wasn’t checked, so it stays on this device.';
 /** Step 36: whether a game names a picture from this device (a `photo:` path): it cannot be sent yet. */
@@ -55,7 +64,12 @@ export interface Submission {
   state: SubmissionState;
   at: number;
   message?: string;
+  /** v1.2 step 1: why the checks did not publish it (`refused`), a calm category. */
+  reason?: PublishReason;
 }
+
+/** v1.2 step 1: the states that mean "published for everyone" (the publish checks', or the review's). */
+export const LIVE_STATES: readonly SubmissionState[] = ['live', 'clip', 'published'];
 
 export type GameJson = Record<string, unknown>;
 
@@ -73,18 +87,42 @@ export interface Creation {
   published?: GameJson;
   publishedAt?: number;
   submission?: Submission;
+  /** v1.2 step 1: the poster the editor drew at publish (a WebP data URL): this device's card, and a later resend. */
+  poster?: string;
+  /** v1.2 step 1: the game's media on the server (bucket keys: poster, clips, still), from the publish answer and `my_games()`. */
+  media?: CreatorMedia;
 }
 
-/** What the server says about a submitted game. */
-export type SubmitAnswer = { ok: true; state: 'review' | 'published' } | { ok: false; message: string };
+/**
+ * What the server says about a submitted game. v1.2 step 1: `live` (published for everyone by the checks, with
+ * the poster's key), `local` (a guest's game: kept in its own feed, `message` says why), and a refusal's
+ * `reason`.
+ */
+export type SubmitAnswer =
+  | { ok: true; state: 'review' | 'published' | 'live' | 'local'; message?: string; poster?: string; publishedAt?: string }
+  | { ok: false; message: string; reason?: PublishReason };
+
+/** v1.2 step 1: what rides along with a published game (the poster the editor drew). */
+export interface SubmitExtras {
+  poster?: string;
+}
 
 /**
- * The server seam (Supabase's `submit_game`, `supabase/gamesSync.ts`): resolves with the server's answer
- * (`ok: false` is a refusal for good, said in plain words); rejects when it could not ask (offline, a
- * server failure), and the game then waits for the next start.
+ * The server seam (v1.2 step 1: the publish function, `supabase/publishApi.ts`; step 35's `submit_game` in
+ * `supabase/gamesSync.ts` keeps the same shape): resolves with the server's answer (`ok: false` is a refusal,
+ * said in plain words); rejects when it could not ask (offline, a server failure), and the game then waits
+ * for the next start.
  */
 export interface CreationsSync {
-  submit(game: GameJson): Promise<SubmitAnswer>;
+  submit(game: GameJson, extras?: SubmitExtras): Promise<SubmitAnswer>;
+}
+
+/** v1.2 step 1: where the server stands on one of the creator's games (`my_games()`). */
+export interface ServerGameState {
+  id: string;
+  status: 'review' | 'published' | 'hidden';
+  clipReady: boolean;
+  media: CreatorMedia | null;
 }
 
 export interface CreationsStoreOptions {
@@ -109,9 +147,19 @@ export interface CreationsStore {
    * Publishes `game` (already validated by the editor) on this device, then sends it to the server when
    * there is one. Resolves with the creation once the server answered (or could not be asked).
    */
-  publish(id: string, game: GameJson): Promise<Creation | undefined>;
+  publish(id: string, game: GameJson, extras?: SubmitExtras): Promise<Creation | undefined>;
   /** The published games, the newest published first. */
   published(): Creation[];
+  /**
+   * v1.2 step 1: the server's word on the creator's games (`my_games()`): a live game whose clip is recorded
+   * becomes `clip`, one pulled by a report `review`, one taken down `refused` (removed). Returns how many changed.
+   */
+  reconcile(rows: readonly ServerGameState[]): number;
+  /**
+   * v1.2 step 1: sets where a game stands as given (the design lint's and dev builds' seeds, tests): a state
+   * other than `refused` publishes the draft on this device; `refused` takes it back to a draft.
+   */
+  mark(id: string, submission: Submission, media?: CreatorMedia): Creation | undefined;
   /** Sends the submissions still waiting (the app's start); true when none is left waiting. */
   flush(): Promise<boolean>;
   /** Step 24, after `upgrade()`: the guest's games move to the account. Returns how many were added. */
@@ -131,8 +179,11 @@ const isTime = (value: unknown): value is number => typeof value === 'number' &&
 function readSubmission(value: unknown): Submission | undefined {
   if (!isRecord(value) || !(SUBMISSION_STATES as readonly unknown[]).includes(value.state) || !isTime(value.at)) return undefined;
   const message = typeof value.message === 'string' ? value.message.slice(0, 300) : undefined;
-  return { state: value.state as SubmissionState, at: value.at, ...(message ? { message } : {}) };
+  return { state: value.state as SubmissionState, at: value.at, ...(message ? { message } : {}), ...(isPublishReason(value.reason) ? { reason: value.reason } : {}) };
 }
+
+/** v1.2 step 1: a poster the device keeps: a WebP or PNG data URL within the poster's budget. */
+const isPosterData = (value: unknown): value is string => typeof value === 'string' && /^data:image\/(?:webp|png);base64,[A-Za-z0-9+/=]+$/.test(value) && value.length <= Math.ceil((POSTER_MAX_BYTES * 4) / 3) + 32;
 
 function readCreation(value: unknown): Creation | null {
   if (!isRecord(value) || !isId(value.id) || !isId(value.template) || !isRecord(value.draft) || !isTime(value.createdAt) || !isTime(value.updatedAt)) return null;
@@ -144,6 +195,9 @@ function readCreation(value: unknown): Creation | null {
   }
   const submission = readSubmission(value.submission);
   if (submission) creation.submission = submission;
+  if (isPosterData(value.poster)) creation.poster = value.poster;
+  const media = readCreatorMedia(value.media, value.id);
+  if (media) creation.media = media;
   return creation;
 }
 
@@ -260,16 +314,34 @@ export function createCreationsStore(options: CreationsStoreOptions = {}): Creat
     return next;
   };
 
-  const setSubmission = (whom: string, id: string, submission: Submission) => {
+  /** One game of `whom` changed by `change` (the owner may have changed meanwhile: a sign-in writes into the record the game belongs to). */
+  const patch = (whom: string, id: string, change: (creation: Creation) => Creation) => {
     if (owner() !== whom) {
-      // The owner changed meanwhile (a sign-in): write into the record the game belongs to.
-      const games = read(whom).map((c) => (c.id === id ? { ...c, submission } : c));
+      const games = read(whom).map((c) => (c.id === id ? change(c) : c));
       write(whom, games);
       loaded = null;
       notify();
       return;
     }
-    update(id, (c) => ({ ...c, submission }));
+    update(id, change);
+  };
+  const setSubmission = (whom: string, id: string, submission: Submission) => patch(whom, id, (c) => ({ ...c, submission }));
+
+  /**
+   * The server's answer on a creation. v1.2 step 1: `live` keeps the device's copy and the poster's key (a
+   * republished game has no clip until the recorder records it again); a refusal takes the game back to a
+   * draft (its published copy leaves this device's feed) with its calm reason.
+   */
+  const answered = (answer: SubmitAnswer) => (c: Creation): Creation => {
+    const at = now();
+    if (!answer.ok) {
+      const { published: _published, publishedAt: _publishedAt, ...draft } = c;
+      return { ...draft, submission: { state: 'refused', at, message: answer.message, ...(answer.reason ? { reason: answer.reason } : {}) } };
+    }
+    const submission: Submission = { state: answer.state, at, ...(answer.message ? { message: answer.message } : {}) };
+    if (answer.state !== 'live') return { ...c, submission };
+    const { media: _media, ...rest } = c;
+    return { ...rest, submission, ...(answer.poster ? { media: { poster: answer.poster } } : {}) };
   };
 
   const submit = (id: string): Promise<void> => {
@@ -280,11 +352,12 @@ export function createCreationsStore(options: CreationsStoreOptions = {}): Creat
     // Step 36: a game with the creator's own picture is never sent (the server takes library paths only).
     if (!sync || !creation?.published || hasDevicePhotos(creation.published)) return Promise.resolve();
     const game = creation.published;
-    setSubmission(whom, id, { state: 'sending', at: now() });
+    // v1.2 step 1: the publish function checks it (`checking`) and answers live or a reason.
+    setSubmission(whom, id, { state: 'checking', at: now() });
     const run = sync
-      .submit(game)
+      .submit(game, creation.poster ? { poster: creation.poster } : {})
       .then(
-        (answer) => setSubmission(whom, id, answer.ok ? { state: answer.state, at: now() } : { state: 'refused', at: now(), message: answer.message }),
+        (answer) => patch(whom, id, answered(answer)),
         () => setSubmission(whom, id, { state: 'waiting', at: now() }),
       )
       .finally(() => sending.delete(id));
@@ -323,11 +396,16 @@ export function createCreationsStore(options: CreationsStoreOptions = {}): Creat
       notify();
       return true;
     },
-    async publish(id, game) {
+    async publish(id, game, extras = {}) {
       const at = now();
-      // Step 36: with the creator's own picture it is published here only (`held`), never sent.
-      const submission: Submission = hasDevicePhotos(game) ? { state: 'held', at, message: PHOTO_HELD_MESSAGE } : { state: sync ? 'sending' : 'local', at };
-      const published = update(id, (c) => ({ ...c, draft: { ...game, id }, published: { ...game, id }, publishedAt: at, updatedAt: at, submission }));
+      // Step 36: with the creator's own picture it is published here only (`held`), never sent. v1.2 step 1:
+      // otherwise the publish function checks it (`checking`).
+      const submission: Submission = hasDevicePhotos(game) ? { state: 'held', at, message: PHOTO_HELD_MESSAGE } : { state: sync ? 'checking' : 'local', at };
+      const poster = isPosterData(extras.poster) ? extras.poster : undefined;
+      const published = update(id, (c) => {
+        const { poster: _old, ...rest } = c;
+        return { ...rest, draft: { ...game, id }, published: { ...game, id }, publishedAt: at, updatedAt: at, submission, ...(poster ? { poster } : {}) };
+      });
       if (!published) return undefined;
       await submit(id);
       return load().find((c) => c.id === id);
@@ -336,9 +414,37 @@ export function createCreationsStore(options: CreationsStoreOptions = {}): Creat
       load()
         .filter((c) => c.published)
         .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0) || (a.id < b.id ? -1 : 1)),
+    reconcile(rows) {
+      // Only what the server decides moves: a game this device still checks, waits to send or saw refused keeps its state.
+      const byId = new Map(rows.map((row) => [row.id, row] as const));
+      let changed = 0;
+      for (const creation of load()) {
+        const row = byId.get(creation.id);
+        const state = creation.submission?.state;
+        if (!row || !creation.published || (state !== 'live' && state !== 'clip' && state !== 'published' && state !== 'review')) continue;
+        const next: Submission = row.status === 'hidden' ? { state: 'refused', at: now(), reason: 'removed' } : row.status === 'review' ? { state: 'review', at: now() } : { state: row.clipReady ? 'clip' : 'live', at: now() };
+        const media = row.media ?? undefined;
+        if (next.state === state && JSON.stringify(media ?? null) === JSON.stringify(creation.media ?? null)) continue;
+        update(creation.id, (c) => {
+          const { media: _media, ...rest } = c;
+          return { ...rest, submission: next.state === state ? (c.submission ?? next) : next, ...(media ? { media } : {}) };
+        });
+        changed += 1;
+      }
+      return changed;
+    },
+    mark(id, submission, media) {
+      return update(id, (c) => {
+        const { published, publishedAt, media: _media, ...rest } = c;
+        const at = now();
+        const shown = submission.state === 'refused' ? {} : { published: published ?? { ...c.draft, id }, publishedAt: publishedAt ?? at };
+        return { ...rest, ...shown, submission, ...(media ? { media } : {}) };
+      });
+    },
     async flush() {
       if (!sync) return true;
-      const due = load().filter((c) => c.published && (c.submission?.state === 'waiting' || (c.submission?.state === 'sending' && !sending.has(c.id))));
+      const unsent = (c: Creation) => c.submission?.state === 'waiting' || ((c.submission?.state === 'sending' || c.submission?.state === 'checking') && !sending.has(c.id));
+      const due = load().filter((c) => c.published && unsent(c));
       await Promise.all(due.map((c) => submit(c.id)));
       return !load().some((c) => c.submission?.state === 'waiting');
     },
@@ -386,6 +492,26 @@ export function createCreationsStore(options: CreationsStoreOptions = {}): Creat
   };
 }
 
+/**
+ * v1.2 step 1: a creator game's card preview from its media (bucket keys, as root-relative paths the media
+ * resolver sends to the bucket) and, on the creator's own device, the poster it drew (a data URL, shown
+ * first). The clips only once the owner's recorder made them; until then the poster and the live engine
+ * preview over it, as for any game without a clip. Undefined when there is nothing.
+ */
+export function creatorPreview(media: CreatorMedia | null | undefined, localPoster?: string): CatalogPreview | undefined {
+  const path = (key: string) => `/${key}`;
+  const preview: CatalogPreview = {};
+  const poster = localPoster ?? (media?.poster ? path(media.poster) : undefined);
+  if (poster) preview.poster = poster;
+  if (media && hasCreatorClip(media)) {
+    preview.clips = (media.clips ?? []).map(path);
+    if (media.clip) preview.clip = path(media.clip);
+    if (media.still) preview.still = path(media.still);
+    if (media.seconds) preview.seconds = media.seconds;
+  }
+  return preview.poster || preview.clips ? preview : undefined;
+}
+
 /** The feed's entry for a published creation (the device's copy; no URL: GameHost hands it over as JSON). */
 export function creationEntry(creation: Creation): CatalogEntry | null {
   const game = creation.published;
@@ -395,6 +521,8 @@ export function creationEntry(creation: Creation): CatalogEntry | null {
   // v1.1 step 3: the account's handle and avatar on its own games (the creator line links to its page).
   const identity = currentIdentity();
   const mine = identity.kind === 'account' && identity.handle ? { creatorHandle: identity.handle, ...(identity.avatar ? { creatorAvatar: identity.avatar } : {}) } : {};
+  // v1.2 step 1: poster first (the one drawn here), the recorded clip once the server has it.
+  const preview = creatorPreview(creation.media, creation.poster);
   return {
     id: creation.id,
     source: 'engine',
@@ -406,6 +534,7 @@ export function creationEntry(creation: Creation): CatalogEntry | null {
     tags,
     length: game.length === 'medium' ? 'medium' : 'short',
     url: '',
+    ...(preview ? { preview } : {}),
     game,
   };
 }
@@ -441,12 +570,39 @@ export function withCreations<T extends { id: string }>(games: readonly T[], cre
 let appStore: CreationsStore | null = null;
 
 /**
- * The app's creations: the current identity's, in `localStorage` (memory where it refuses), sent to
- * Supabase's `submit_game` when Supabase is configured (`supabase/gamesSync.ts`), kept `local` otherwise.
+ * v1.2 step 1: the app's publish seam. With Supabase, the web origin's publish function with the session's
+ * token (a guest's games are kept local); in a dev build, the e2e's stand-in token (`window.__sapPublishToken`,
+ * read under `import.meta.env.DEV` only: an account's publish against the routed function); else null (the
+ * unit tests, the design lint, a build without Supabase: games stay in this device's feed).
+ */
+export function appPublishSync(): CreationsSync | null {
+  const cloud = appCloud();
+  if (cloud) {
+    return createPublishSync({
+      account: async () => !(await cloud.session.ready()).anonymous,
+      token: async () => {
+        await cloud.session.ready();
+        const client = await cloud.client();
+        const { data } = await client.auth.getSession();
+        return data.session?.access_token ?? null;
+      },
+    });
+  }
+  if (import.meta.env.DEV && typeof window !== 'undefined' && typeof window.__sapPublishToken === 'string') {
+    const stand = window.__sapPublishToken;
+    return createPublishSync({ account: async () => true, token: async () => stand });
+  }
+  return null;
+}
+
+/**
+ * The app's creations: the current identity's, in `localStorage` (memory where it refuses), published for
+ * everyone through the publish function when the app has a server (`appPublishSync`, v1.2 step 1; step 35's
+ * `submit_game` before), kept `local` otherwise.
  */
 export function appCreations(): CreationsStore {
   if (appStore) return appStore;
-  const store = createCreationsStore({ sync: appCloud()?.games ?? null });
+  const store = createCreationsStore({ sync: appPublishSync() });
   appStore = store;
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', (event) => {

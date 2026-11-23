@@ -3,8 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Step 37: the web origin's server functions (Cloudflare Pages Functions of the swipeandplay project): POST /api/photos/check, DELETE /api/photos, (step 41) POST, GET and DELETE /api/submissions, and (v1.1 step 6) POST /api/comments, DELETE /api/comments/<id>. Deployed with the web app by npm run deploy.",
+  "description": "Step 37: the web origin's server functions (Cloudflare Pages Functions of the swipeandplay project): POST /api/photos/check, DELETE /api/photos, (step 41) POST, GET and DELETE /api/submissions, (v1.1 step 6) POST /api/comments, DELETE /api/comments/<id>, and (v1.2 step 1) POST /api/games/publish. Deployed with the web app by npm run deploy.",
   "dependencies": {
-    "@sap/shared": "*"
+    "@sap/shared": "*",
+    "@sap/templates": "*"
   }
 }

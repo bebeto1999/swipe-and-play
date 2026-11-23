@@ -290,10 +290,10 @@ export function adviceFor(stats: GameStats): string[] {
 export type StatsEmpty = 'draft' | 'device' | 'held' | 'refused' | 'unknown' | 'review';
 
 export const EMPTY_COPY: Readonly<Record<StatsEmpty, { title: string; line: string }>> = {
-  draft: { title: 'Not published yet', line: 'Publish it first. Once it passes review and is published for everyone, its numbers show here.' },
-  device: { title: 'Only on this device so far', line: 'It goes for review when you’re online. It gets impressions only once it is published for everyone, and its numbers show here then.' },
+  draft: { title: 'Not published yet', line: 'Publish it first. Once its checks pass it is live for everyone, and its numbers show here.' },
+  device: { title: 'Only on this device so far', line: 'It is checked and goes live once you’re online. It gets impressions only once it is live for everyone, and its numbers show here then.' },
   held: { title: 'Only on this device', line: 'Its picture wasn’t checked, so it stays here and nobody else sees it: there is nothing to count.' },
-  refused: { title: 'Not accepted', line: 'It did not pass review, so nobody else sees it and there is nothing to count.' },
+  refused: { title: 'Not published', line: 'It did not pass its checks, so nobody else sees it and there is nothing to count. Fix it and publish again.' },
   unknown: { title: 'No numbers for this game', line: 'The server has no game of yours with this name. It may have been sent from another account.' },
   review: { title: 'In review', line: 'It gets impressions only once it is published for everyone. Its numbers show here then.' },
 };
@@ -313,7 +313,7 @@ export const STATUS_LINES: Readonly<Record<ServerStatus, string>> = {
 export const STATS_COUNTED_NOTE = 'Counted for every player who meets your game, you included.';
 
 /** The empty state for a game with no server rows, from its state on this device. */
-export function emptyOf(localState: 'draft' | 'local' | 'sending' | 'waiting' | 'review' | 'published' | 'refused' | 'held' | undefined): StatsEmpty {
+export function emptyOf(localState: 'draft' | 'local' | 'sending' | 'waiting' | 'review' | 'published' | 'refused' | 'held' | 'checking' | 'live' | 'clip' | undefined): StatsEmpty {
   switch (localState) {
     case 'draft':
       return 'draft';
@@ -324,6 +324,7 @@ export function emptyOf(localState: 'draft' | 'local' | 'sending' | 'waiting' | 
     case 'local':
     case 'sending':
     case 'waiting':
+    case 'checking':
       return 'device';
     default:
       return 'unknown';
