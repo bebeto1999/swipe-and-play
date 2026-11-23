@@ -8,7 +8,9 @@ import {
   clamp,
   decay,
   disc,
+  hitMap,
   hud,
+  inCanvas,
   levelInfo,
   levelRandom,
   loadSlots,
@@ -104,6 +106,8 @@ export const tapTiming: Template = {
     const style = ctx.choice('beat') || 'pulse';
     const colors = STYLE_COLORS[style] ?? PULSE_COLORS;
     const images = loadSlots(ctx, ['hero', 'target', 'backdrop']);
+    // v1.2 step 5: what each frame drew where (the editor's tap to edit).
+    const hits = hitMap(ctx.manifest);
     const cheerText = ctx.text('cheer');
     const title = ctx.text('title');
     // v1.2 step 3: the variants.
@@ -427,6 +431,8 @@ export const tapTiming: Template = {
 
     const draw = () => {
       const { w, h } = backdrop(ctx, images.backdrop, colors.bg);
+      hits.clear();
+      hits.add({ kind: 'slot', id: 'backdrop' }, 0, 0, w, h);
       // v1.2 step 4: a sky card's tint over the backdrop.
       if (hasCards && (sky === 'dusk' || sky === 'night')) rect(ctx, 0, 0, w, h, sky === 'night' ? 'rgba(8,12,40,0.45)' : 'rgba(255,120,60,0.18)');
       const u = scale(ctx);
@@ -478,6 +484,8 @@ export const tapTiming: Template = {
           const head = note.held === 'held' ? heroX : heroX - heroSide * dtNote * pxPerSecond;
           const tail = heroX - heroSide * (note.end - t) * pxPerSecond;
           const x0 = Math.min(head, tail);
+          hits.add({ kind: 'slot', id: 'target' }, x0, y - 9 * u, Math.abs(tail - head), 18 * u);
+          if (note.held !== 'held') hits.add({ kind: 'slot', id: 'target' }, head - 21.5 * u, y - 21.5 * u, 43 * u, 43 * u);
           ctx.g.save();
           ctx.g.globalAlpha = note.held === 'broken' ? 0.3 : 1;
           rect(ctx, x0, y - 9 * u, Math.abs(tail - head), 18 * u, note.held === 'held' ? colors.zone : shade(colors.note, -0.2), 9 * u);
@@ -504,6 +512,7 @@ export const tapTiming: Template = {
         } else if (style === 'pulse') r = 18 * u + 6 * u * Math.max(0, Math.sin(beatPhase * Math.PI * 2));
         if (style === 'bounce') y = (laneCount > 1 ? y : trackY) - Math.abs(Math.sin((dtNote / p) * Math.PI)) * (laneCount > 1 ? 36 : 90) * u;
         const alpha = note.judged ? 0.35 : 1;
+        hits.add({ kind: 'slot', id: 'target' }, x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
         ctx.g.save();
         ctx.g.globalAlpha = alpha;
         sprite(ctx, images.target, x, y, r * 2.4, r * 2.4, () => {
@@ -526,6 +535,7 @@ export const tapTiming: Template = {
 
       // The hero.
       const heroSize = ((laneCount > 1 ? 52 : 68) + (pop > 0 ? pop * 60 : 0)) * u;
+      hits.add({ kind: 'slot', id: 'hero' }, heroX - heroSize / 2, heroY - bob - heroSize / 2, heroSize, heroSize);
       sprite(ctx, images.hero, heroX, heroY - bob, heroSize, heroSize, () => {
         disc(ctx, heroX, heroY - bob, heroSize * 0.42, INK);
         disc(ctx, heroX - heroSize * 0.14, heroY - bob - heroSize * 0.06, heroSize * 0.07, NIGHT);
@@ -537,7 +547,8 @@ export const tapTiming: Template = {
       if (cheer > 0) toast(ctx, cheerPerfect ? cheerText : 'ok', (laneCount > 1 ? h * 0.3 : trackY - 110 * u), (cheerPerfect ? 30 : 22) * u, cheerPerfect ? colors.zone : INK, cheer * 2);
       if (levelToast > 0) toast(ctx, `Level ${level.index + 1}`, h * 0.3, 28 * u, INK, levelToast);
       if (hasCards && cardToast > 0 && ending === 'none') toast(ctx, cardText, h * 0.22, 26 * u, colors.zone, cardToast);
-      titleCard(ctx, title, t, preview);
+      const card = titleCard(ctx, title, t, preview);
+      if (card) hits.add({ kind: 'text', id: 'title' }, card.x, card.y, card.w, card.h);
       if (ending === 'lost') toast(ctx, 'Out of lives', h * 0.4, 30 * u, INK);
       if (ending === 'won') toast(ctx, 'Cleared!', h * 0.4, 30 * u, colors.zone);
       // Level progress along the bottom.
@@ -602,6 +613,7 @@ export const tapTiming: Template = {
       ghost(on) {
         ghosting = on;
       },
+      hitTest: (x, y) => (inCanvas(ctx, x, y) ? hits.at(x, y) : null),
       handOver() {
         preview = false;
         for (const note of notes) note.botAt = null;

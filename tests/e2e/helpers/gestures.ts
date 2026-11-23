@@ -86,3 +86,23 @@ export async function press(page: Page, ms: number, at: Point = centre(page)) {
 export async function tap(page: Page, at: Point = centre(page)) {
   await press(page, 40, at);
 }
+
+/**
+ * v1.2 step 5: a finger pressed and held still for `holdMs` (a long press), then slid to `to` in `steps` moves over
+ * `durationMs`, then lifted: the level chips' drag to reorder.
+ */
+export async function pressAndDrag(page: Page, from: Point, to: Point, options: { holdMs?: number; steps?: number; durationMs?: number } = {}) {
+  const holdMs = options.holdMs ?? 650;
+  const steps = options.steps ?? 12;
+  const durationMs = options.durationMs ?? 360;
+  await finger(page, async (touch) => {
+    await touch('touchStart', from);
+    await page.waitForTimeout(holdMs);
+    for (let i = 1; i <= steps; i += 1) {
+      await touch('touchMove', { x: Math.round(from.x + ((to.x - from.x) * i) / steps), y: Math.round(from.y + ((to.y - from.y) * i) / steps) });
+      await page.waitForTimeout(durationMs / steps);
+    }
+    await page.waitForTimeout(120);
+    await touch('touchEnd');
+  });
+}

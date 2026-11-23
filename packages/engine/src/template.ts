@@ -1,5 +1,5 @@
 import type { Game, TemplateManifest } from '@sap/templates';
-import type { Mode, RewardKind } from './bridge';
+import type { HitBox, HitTarget, Mode, RewardKind } from './bridge';
 
 /**
  * What the input layer hands a template. Only the kinds the manifest lists arrive; a vertical
@@ -89,6 +89,13 @@ export interface TemplateInstance {
   ghost?(on: boolean): void;
   /** v1.2 step 4, "play from here": the demo player stops and the player's own inputs drive the run from now on. */
   handOver?(): void;
+  /**
+   * v1.2 step 5, the editor's tap to edit (`sap:hit`): the manifest's part drawn at (`x`, `y`) on the last frame
+   * (an image slot, a scene part, the title, a question or scene of the content) and the box it was drawn in, or
+   * null. Reads the frame's state only: it changes nothing in the run (templates record what they draw in a
+   * `HitMap`, `templates/shared.ts`).
+   */
+  hitTest?(x: number, y: number): { target: HitTarget; box: HitBox } | null;
 }
 
 /** A template implementation: the code behind one manifest id. Added by the team, never by creators. */

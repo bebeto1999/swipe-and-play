@@ -19,7 +19,7 @@ Board version "v1.2 Creator tools": a creator makes a game, not a skin, and it r
 - [x] 4. `crlevel` Level painter and rule cards: place obstacles, coins and gaps on a timeline and watch the run; a fixed vocabulary of rules per template in the manifest; still data in the game JSON.
 
 ### M12 · v1.2 Teen-facing polish
-- [ ] 5. `credit0` The preview is the editor: tap the character, sky or ground in the preview to change them, feel labels (Chill, Normal, Hectic) instead of numbers, drag level chips; the full form stays underneath.
+- [x] 5. `credit0` The preview is the editor: tap the character, sky or ground in the preview to change them, feel labels (Chill, Normal, Hectic) instead of numbers, drag level chips; the full form stays underneath.
 - [ ] 6. `crdraw0` Draw it yourself: a small pixel and sticker drawing tool so 13-to-15 creators can put something of their own in a game; drawings go through image screening before publish.
 
 Not build tasks: `crtest1` (the owner's ten-creator test after v1.2), `crroad1` (the roadmap box).

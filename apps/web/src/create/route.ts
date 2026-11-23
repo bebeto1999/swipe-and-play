@@ -16,12 +16,14 @@ export const PHOTO_SEED_PARAM = 'photo';
 export const PUBLISH_SEED_PARAM = 'publish';
 /** v1.2 step 4, dev and design-lint builds only: `&paint=seed` keeps a painted runner draft `seed-painted` (two painted levels, rule cards; the lint renders the painter open). */
 export const PAINT_SEED_PARAM = 'paint';
+/** v1.2 step 5, dev and design-lint builds only: `&part=seed` opens the editor preview's sheet on the draft's first part (the lint renders it). */
+export const PART_SEED_PARAM = 'part';
 /** Step 39: `&stats=<id>` (a game's stats, from its row in Your games). */
 export const CREATE_STATS_PARAM = 'stats';
 /** Step 41: `&submit=1` (Submit a game: your submissions, and the upload form for accounts of 16 and over). */
 export const CREATE_SUBMIT_PARAM = 'submit';
 /** Every parameter the Create screens use (the app drops them all when it leaves). */
-export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM] as const;
+export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM] as const;
 
 export const CREATE_HREF = `/?${CREATE_PARAM}=1`;
 /** The profile's entry. */

@@ -1,4 +1,4 @@
-import { GameBridge, GameLoadError, INLINE_GAME, INLINE_WANTED_EVENT, Player, getTemplate, loadGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
+import { GameBridge, GameLoadError, HIT_EVENT, INLINE_GAME, INLINE_WANTED_EVENT, Player, getTemplate, loadGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
 import { DEV_ORIGINS, loadMediaResolver, mediaConfig, type MediaResolver } from '@sap/shared';
 import { describeIssues, type Game, type TemplateManifest } from '@sap/templates';
 
@@ -24,6 +24,9 @@ import { describeIssues, type Game, type TemplateManifest } from '@sap/templates
 // `load-error` like a URL's; the next good one clears it. Step 36: the creator's own pictures come with the
 // game (`sap:game.photos`, `photo:<id>` path to a PNG or WebP data URL), are checked again and drawn from
 // their data URL (the CSP's `img-src` has allowed `data:` since step 8); a game from a URL never takes one.
+// v1.2 step 5: `sap:hit {x, y, id}` (the editor's tap to edit) is answered with `sap:event hit {id, target, box?}`
+// (what the last frame drew there, in the manifest's words; nothing in the run changes), and `sap:pace {rate}` (the
+// editor's Edit mode) slows the run's clock, kept for every later player of the inline route.
 
 declare global {
   interface Window {
@@ -34,6 +37,8 @@ declare global {
     /** Step 35, `debug=1`: the game the player runs (resolved: absolute asset URLs), and how many games the page has started. */
     __sapGame?: () => Game | null;
     __sapGames?: number;
+    /** v1.2 step 5, `debug=1`: the hit test the editor asks over the bridge (`sap:hit`), for the e2e to find a part. */
+    __sapHit?: (x: number, y: number) => ReturnType<Player['hitTest']>;
   }
 }
 
@@ -101,6 +106,8 @@ for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) window.ad
 let player: Player | null = null;
 /** The host's sound setting as last said (`sap:sound`), kept for the next player of the inline route. */
 let soundOff = muted;
+/** v1.2 step 5: the host's pace as last said (`sap:pace`, the editor's Edit mode), kept for the next player too. */
+let pace = 1;
 
 /** A new player for `game` on the page's canvas, the old one gone: it says `sap:ready` at once. */
 function startPlayer(game: Game, manifest: TemplateManifest): Player | null {
@@ -129,9 +136,11 @@ function startPlayer(game: Game, manifest: TemplateManifest): Player | null {
       : undefined,
   });
   player = next;
+  if (pace !== 1) next.setPace(pace);
   if (debug) window.__sapSound = { log: window.__sapSound?.log ?? [], state: () => next.sound.state, muted: () => next.sound.isMuted, context: () => next.sound.contextState, ready: () => next.sound.ready };
   // Step 34: the template's own snapshot (the runner's `continues` after a rewarded continue), for the e2e.
   if (debug) window.__sapInspect = () => next.inspect();
+  if (debug) window.__sapHit = (x, y) => next.hitTest(x, y);
   if (debug) {
     window.__sapGame = () => player?.game ?? null;
     window.__sapGames = (window.__sapGames ?? 0) + 1;
@@ -204,6 +213,13 @@ bridge.on((message) => {
     return;
   }
   if (message.type === 'sap:sound') soundOff = !message.on;
+  if (message.type === 'sap:pace') pace = message.rate;
+  if (message.type === 'sap:hit') {
+    // v1.2 step 5, the editor's tap to edit: what the last frame drew there (nothing without a game).
+    const hit = player?.hitTest(message.x, message.y) ?? null;
+    bridge.send({ type: 'sap:event', name: HIT_EVENT, data: hit ? { id: message.id, target: hit.target, box: hit.box } : { id: message.id, target: null } });
+    return;
+  }
   const current = player;
   if (!current) return;
   switch (message.type) {
@@ -225,6 +241,10 @@ bridge.on((message) => {
       break;
     case 'sap:sound':
       current.setMuted(!message.on);
+      break;
+    case 'sap:pace':
+      // v1.2 step 5: the editor's Edit mode runs the preview slowly.
+      current.setPace(message.rate);
       break;
     case 'sap:reward':
       // Step 34: the player watched a rewarded ad at this game over (the runner's extra life).

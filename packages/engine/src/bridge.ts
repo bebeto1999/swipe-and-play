@@ -3,10 +3,13 @@
  * third-party games speak exactly this protocol, so the feed, the preview recorder and the
  * harness treat every game alike. Every message is a flat object whose `type` starts with `sap:`.
  */
-import { isRewardKind, type RewardKind } from '@sap/shared';
+import { HIT_EVENT, isHitAnswer, isRewardKind, type HitAnswer, type HitBox, type HitTarget, type RewardKind } from '@sap/shared';
 
 export type Mode = 'preview' | 'play';
 export type { RewardKind };
+// v1.2 step 5: the editor's hit test (`sap:hit`), answered with `sap:event hit` (`HitAnswer`).
+export { HIT_EVENT, isHitAnswer };
+export type { HitAnswer, HitBox, HitTarget };
 
 /**
  * `sap:sound {on}` (step 32): the player's sound setting, sent after `sap:ready` when sound is off and
@@ -47,7 +50,19 @@ export type HostMessage =
    * v1.2 step 4, the editor's scrubbing preview: the run fast-forwarded to `seconds` (0 to `SEEK_MAX_SECONDS`), then
    * on in `mode` (a preview plays itself from there and loops back there; play: the player's from there).
    */
-  | { type: 'sap:seek'; seconds: number; mode: Mode };
+  | { type: 'sap:seek'; seconds: number; mode: Mode }
+  /**
+   * v1.2 step 5, the editor's tap to edit: what is drawn at (`x`, `y`), CSS pixels of the game's canvas. The engine
+   * player answers `sap:event hit` with `{id, target, box?}` (`HitAnswer`, `@sap/shared` hit.ts): the manifest's
+   * part there (an image slot, a scene part, the title, a question or scene of the content) or `target: null`.
+   * It changes nothing in the run. Engine games only, and only the editor's preview asks.
+   */
+  | { type: 'sap:hit'; x: number; y: number; id: number }
+  /**
+   * v1.2 step 5, the editor's Edit mode: the run's clock goes at `rate` times real time (0.05 to 1; 1 is the
+   * game as always), so a creator can tap what moves. Kept for the next game the inline page starts.
+   */
+  | { type: 'sap:pace'; rate: number };
 
 /** The player page's `game` parameter for a game handed over the bridge (`/play/?game=inline`, step 35). */
 export const INLINE_GAME = 'inline';
@@ -72,7 +87,9 @@ export type GameMessage =
   | { type: 'sap:over'; score: number; seconds: number; rewards?: string[] }
   | { type: 'sap:event'; name: string; data?: unknown };
 
-export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward', 'sap:game', 'sap:seek'] as const;
+export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward', 'sap:game', 'sap:seek', 'sap:hit', 'sap:pace'] as const;
+/** v1.2 step 5: the slowest Edit-mode pace a host may ask for (`sap:pace`). */
+export const PACE_MIN = 0.05;
 export const GAME_MESSAGE_TYPES = ['sap:ready', 'sap:score', 'sap:over', 'sap:event'] as const;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -87,6 +104,8 @@ export function isHostMessage(value: unknown): value is HostMessage {
   if (value.type === 'sap:sound') return typeof value.on === 'boolean';
   if (value.type === 'sap:reward') return isRewardKind(value.reward);
   if (value.type === 'sap:seek') return typeof value.seconds === 'number' && Number.isFinite(value.seconds) && value.seconds >= 0 && value.seconds <= 600 && (value.mode === 'preview' || value.mode === 'play');
+  if (value.type === 'sap:hit') return typeof value.x === 'number' && Number.isFinite(value.x) && typeof value.y === 'number' && Number.isFinite(value.y) && typeof value.id === 'number' && Number.isFinite(value.id);
+  if (value.type === 'sap:pace') return typeof value.rate === 'number' && Number.isFinite(value.rate) && value.rate >= PACE_MIN && value.rate <= 1;
   if (value.type === 'sap:game') return isRecord(value.game) && !Array.isArray(value.game) && (value.photos === undefined || isStringRecord(value.photos));
   return (HOST_MESSAGE_TYPES as ReadonlyArray<string>).includes(value.type);
 }

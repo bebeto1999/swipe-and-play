@@ -1,6 +1,6 @@
 import type { Game, TemplateManifest } from '@sap/templates';
 import { SoundBank, type SoundBankOptions } from './audio';
-import type { GameMessage, Mode, RewardKind } from './bridge';
+import { PACE_MIN, type GameMessage, type HitBox, type HitTarget, type Mode, type RewardKind } from './bridge';
 import { attachInput } from './input';
 import type { GameInput, Template, TemplateContext, TemplateInstance } from './template';
 import { TITLE_CARD_SECONDS } from './templates/shared';
@@ -110,6 +110,8 @@ export class Player {
   private seeking = false;
   private loopFrom = 0;
   private soundLook = '';
+  /** v1.2 step 5: the run's clock against real time (the editor's Edit mode slows it; 1 everywhere else). */
+  private pace = 1;
 
   constructor(options: PlayerOptions) {
     this.canvas = options.canvas;
@@ -321,6 +323,28 @@ export class Player {
     return true;
   }
 
+  /**
+   * v1.2 step 5, the editor's Edit mode (`sap:pace`): the run's clock goes at `rate` times real time (`PACE_MIN` to
+   * 1), so a creator can tap what moves. 1, the default, is every game as always (the frame's time is not even
+   * multiplied then). Kept across restarts.
+   */
+  setPace(rate: number): void {
+    this.pace = Number.isFinite(rate) ? Math.min(1, Math.max(PACE_MIN, rate)) : 1;
+  }
+
+  get currentPace(): number {
+    return this.pace;
+  }
+
+  /**
+   * v1.2 step 5, the editor's tap to edit (`sap:hit`): the manifest's part the last frame drew at (`x`, `y`),
+   * with its box, or null (nothing there, or a template without a hit test). Changes nothing in the run.
+   */
+  hitTest(x: number, y: number): { target: HitTarget; box: HitBox } | null {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    return this.instance.hitTest?.(x, y) ?? null;
+  }
+
   /** The template's own snapshot (`TemplateInstance.inspect`), for tests and the player page's debug hook. */
   inspect(): Record<string, number | boolean | string> {
     return this.instance.inspect?.() ?? {};
@@ -427,7 +451,9 @@ export class Player {
   private readonly tick = (t: number): void => {
     this.frame = null;
     if (this._state !== 'playing') return;
-    const dt = this.lastFrameAt === null ? 0 : Math.min(MAX_DT, Math.max(0, (t - this.lastFrameAt) / 1000));
+    const real = this.lastFrameAt === null ? 0 : Math.min(MAX_DT, Math.max(0, (t - this.lastFrameAt) / 1000));
+    // v1.2 step 5: an Edit-mode pace slows the clock; at 1 the frame's time is used as it is.
+    const dt = this.pace === 1 ? real : real * this.pace;
     this.lastFrameAt = t;
     this.elapsed += dt;
     this.instance.tick(dt, this.elapsed);

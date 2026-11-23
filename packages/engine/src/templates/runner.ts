@@ -8,7 +8,9 @@ import {
   decay,
   disc,
   gradientRect,
+  hitMap,
   hud,
+  inCanvas,
   levelInfo,
   levelRandom,
   loadSlots,
@@ -192,6 +194,8 @@ export const runner: Template = {
     /** Seconds a tap jump stays in the air; holes and the demo player's timing scale with it. */
     const jumpAir = 2 * Math.sqrt((2 * JUMP_HEIGHT) / gravity);
     const images = loadSlots(ctx, ['runner', 'obstacle', 'coin', 'ground']);
+    // v1.2 step 5: what each frame drew where (the editor's tap to edit).
+    const hits = hitMap(ctx.manifest);
     const title = ctx.text('title');
     const gameOverText = ctx.text('gameover');
     const stars = Array.from({ length: 40 }, (_, i) => ({ x: ((i * 7919) % 1000) / 1000, y: ((i * 104729) % 1000) / 1000, r: 0.6 + ((i * 31) % 10) / 10 }));
@@ -776,7 +780,10 @@ export const runner: Template = {
       for (let x = 0; x <= w + step; x += step) {
         const gy = groundY(dist + x);
         if (gy === null) flush();
-        else path.push([x, gy]);
+        else {
+          path.push([x, gy]);
+          hits.add({ kind: 'slot', id: 'ground' }, x - step / 2, gy - 4, step, h - gy + 4);
+        }
       }
       flush();
     };
@@ -806,6 +813,9 @@ export const runner: Template = {
       const { w, h } = clear(ctx, theme.sky);
       const u = scale(ctx);
       const base = baseY();
+      // v1.2 step 5: the sky (its time of day) is everything the ground and the things on it leave.
+      hits.clear();
+      hits.add({ kind: 'part', id: 'sky' }, 0, 0, w, h);
       // Horizon band, stars and two parallax ridges.
       gradientRect(ctx, 0, base - 220, w, 220, theme.sky, theme.horizon);
       if (theme.stars) for (const s of stars) disc(ctx, s.x * w, s.y * base * 0.8, s.r, 'rgba(244,241,234,0.8)');
@@ -830,6 +840,8 @@ export const runner: Template = {
         const sx = o.x - dist;
         if (sx + o.w < 0 || sx > w) continue;
         const cx = sx + o.w / 2;
+        if (o.bar) hits.add({ kind: 'slot', id: 'obstacle' }, sx, o.base - o.h - 28, o.w, 28);
+        else hits.add({ kind: 'slot', id: 'obstacle' }, sx, o.base - o.h, o.w, o.h);
         if (o.bar) {
           // v1.2 step 3: a bar hangs from the sky on two ropes, a crate at its lower edge.
           const lower = o.base - o.h;
@@ -873,6 +885,7 @@ export const runner: Template = {
         const sx = c.x - dist;
         if (sx < -20 || sx > w + 20) continue;
         const spin = Math.abs(Math.cos(t * 5 + c.x / 40));
+        hits.add({ kind: 'slot', id: 'coin' }, sx - 12, c.y - 12, 24, 24);
         ctx.g.save();
         ctx.g.translate(sx, c.y);
         ctx.g.scale(Math.max(0.15, spin), 1);
@@ -887,7 +900,9 @@ export const runner: Template = {
         if (p.taken) continue;
         const sx = p.x - dist;
         if (sx < -30 || sx > w + 30) continue;
-        drawPower(p.kind, sx, powerY(p.x) + Math.sin(t * 4 + p.x / 50) * 4, 15);
+        const py0 = powerY(p.x) + Math.sin(t * 4 + p.x / 50) * 4;
+        hits.add({ kind: 'part', id: 'power' }, sx - 15, py0 - 15, 30, 30);
+        drawPower(p.kind, sx, py0, 15);
       }
 
       // The runner.
@@ -897,6 +912,7 @@ export const runner: Template = {
       const squash = low ? DUCK_H / RUNNER_H : grounded ? 1 : 0.92;
       const cy = low ? py - DUCK_H / 2 : py - RUNNER_H / 2;
       if (bubble > 0) ring(ctx, rx, py - RUNNER_H / 2, 30, 'rgba(67,176,255,0.85)', 4);
+      hits.add({ kind: 'slot', id: 'runner' }, rx - (low ? 26 : 23), cy - (46 * squash) / 2, low ? 52 : 46, 46 * squash);
       // Step 34: the shield after a continue blinks the runner.
       ctx.g.save();
       if (shield > 0 && Math.floor(shield * 8) % 2 === 1) ctx.g.globalAlpha = 0.4;
@@ -933,7 +949,8 @@ export const runner: Template = {
         const running = magnet > 0 ? 'magnet' : slow > 0 ? 'slow' : bubble > 0 ? 'shield' : null;
         if (running && ending === 'none') drawPower(running, w - 30 * u, 84 * u, 13 * u);
       }
-      titleCard(ctx, title, t, preview);
+      const card = titleCard(ctx, title, t, preview);
+      if (card) hits.add({ kind: 'text', id: 'title' }, card.x, card.y, card.w, card.h);
       rect(ctx, 0, h - 4 * u, w * progress(), 4 * u, '#f7c873');
     };
 
@@ -988,6 +1005,7 @@ export const runner: Template = {
         }
         shield = Math.max(shield, SHIELD_SECONDS * 0.6);
       },
+      hitTest: (x, y) => (inCanvas(ctx, x, y) ? hits.at(x, y) : null),
       handOver() {
         preview = false;
         botHold = 0;

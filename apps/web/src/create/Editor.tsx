@@ -1,20 +1,25 @@
-import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { INPUT_LABELS, MOOD_LABELS, isPhotoPath, ownPicturePathsOf, photoPath, photoPathsOf, type MoodId } from '@sap/shared';
 import {
-  addLevel,
+  addGameLevel,
   draftLength,
   editorForm,
+  editorParts,
   fieldIssues,
   levelRules,
-  moveLevel,
+  levelStart,
+  moveGameLevel,
+  nextLevelSeed,
   paramHint,
   paramValue,
-  removeLevel,
+  partOf,
+  removeGameLevel,
   snapParam,
   validateCreatorGame,
   withDerivedLength,
   withTitle,
   type EditorField,
+  type EditorPart,
   type Game,
   type GameLevel,
   type Issue,
@@ -25,7 +30,15 @@ import { ArrowIcon, SoundIcon } from '../feed/icons';
 import { ContentField } from './ContentFields';
 import { Advanced, advancedWarnings } from './Advanced';
 import { SubBack } from '../shell/SubBack';
-import { GameHost, type GameSeek } from '../game/GameHost';
+import { GameHost, type GameHostHandle, type GameHostState, type GameSeek } from '../game/GameHost';
+import type { HitBox } from '@sap/shared';
+import { canRedo, canUndo, draftHistoryOf, pushDraft, redoDraft, undoDraft, type DraftHistory } from './draftHistory';
+import { LevelChips } from './LevelChips';
+import { UndoIcon } from './paintIcons';
+import { PartSheet } from './PartSheet';
+import { FeelRows, PartsRow } from './QuickEdit';
+import { TAP_HINT, TAP_HINT_CLOSE, tapHintDone, tapHintWanted } from './tapHint';
+import { CloseIcon } from '../feed/icons';
 import { mediaCrossOrigin, mediaUrl } from '../media/media';
 import { GUEST_CREATOR, creatorName, hasDevicePhotos, type Creation, type CreationsStore } from './creations';
 import { lookLabel, slotLooks } from './library';
@@ -59,6 +72,12 @@ const PhotoSheet = lazy(() => import('./PhotoSheet').then((module) => ({ default
  *
  * A new kind of param (a richer control), a per-level setting or a new template reaches this screen
  * through the manifest: `EditorField` and `PARAM_CONTROLS` are the seams; nothing here names a template.
+ *
+ * v1.2 step 5 (`credit0`), the preview is the editor: the preview's Edit mode (a tap asks the engine what is there
+ * and opens that part's sheet, `PartSheet.tsx`) and Play mode, the Parts row, the feel chips and the level chips
+ * (`QuickEdit.tsx`, `LevelChips.tsx`) sit above the form and change the SAME draft, the present of one history
+ * (`draftHistory.ts`): Undo and Redo cover every view. The parts come from the manifest (`@sap/templates`
+ * `editorParts`), the feel words from its number params (`feel.ts`), the level moves from `levelEdit.ts`.
  */
 export const PREVIEW_DEBOUNCE_MS = 250;
 export const AUTOSAVE_MS = 400;
@@ -85,6 +104,28 @@ export const FIX_IT = 'Fix it';
 /** v1.2 step 4: the preview line while the creator plays from a point, and the band's line when the advanced tools have things to look at. */
 export const PLAYING_FROM = (seconds: number) => `Playing from ${Math.round(seconds * 10) / 10} s: tap the preview to play.`;
 export const ADVANCED_NOTE = (count: number) => `Advanced: ${count} ${count === 1 ? 'thing' : 'things'} to look at before you publish.`;
+
+/**
+ * v1.2 step 5 (`credit0`), the preview is the editor. The preview has two modes, a clear toggle beside it: EDIT
+ * (the default) runs the game at `EDIT_PACE` and a tap on it asks the engine what is there (`GameHostHandle.hitTest`,
+ * `sap:hit`): the part gets a sticker-style highlight for `HIGHLIGHT_MS` and its choices open in place in a sheet
+ * (`PartSheet.tsx`); PLAY hands the preview to the creator's thumb at full pace. Taps either select or play, never
+ * both: in Edit a transparent layer over the frame takes them (a vertical swipe on it is still the page's scroll).
+ */
+export const EDIT_PACE = 0.4;
+export const HIGHLIGHT_MS = 2000;
+export const PREVIEW_COPY = {
+  modes: 'Preview mode',
+  edit: 'Edit',
+  play: 'Play',
+  playing: 'Your turn: play it in the preview. Edit to change it.',
+  over: 'Game over.',
+  again: 'Play again',
+  quick: 'Tap to change',
+  undo: 'Undo',
+  redo: 'Redo',
+  nothing: 'Nothing to change there. Every part is listed under Tap to change.',
+} as const;
 
 /** v1.2 step 1: where a refusal's fix starts (the field it is about), or null when there is no field to point at. */
 export function fixSelector(reason: PublishReason | undefined): string | null {
@@ -177,10 +218,15 @@ export interface EditorProps {
   photoCheck?: PhotoCheck | null;
   /** v1.2 step 1: draws the poster the game goes live with (`poster.ts` `makePoster`; tests pass a stand-in). */
   poster?: typeof makePoster;
+  /** v1.2 step 5, dev and design-lint builds (`&part=seed`): opens the preview's sheet on the first part. */
+  seedPart?: boolean;
 }
 
-export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound, photoAccess = 'guest', photoStore: photoStoreProp, seedPhoto = false, photoCheck = null, poster = makePoster }: EditorProps) {
-  const [draft, setDraft] = useState<Game>(() => withDerivedLength(manifest, asDraft(creation.draft, manifest)));
+export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound, photoAccess = 'guest', photoStore: photoStoreProp, seedPhoto = false, photoCheck = null, poster = makePoster, seedPart = false }: EditorProps) {
+  // v1.2 step 5: the draft is the present of ONE history: the form, the preview's sheet, the feel and level chips,
+  // the painter and the cards all change it through `change`, so Undo and Redo cover every view.
+  const [history, setHistory] = useState<DraftHistory>(() => draftHistoryOf(withDerivedLength(manifest, asDraft(creation.draft, manifest))));
+  const draft = history.present;
   const latest = useRef(draft);
   latest.current = draft;
   const form = useMemo(() => editorForm(manifest), [manifest]);
@@ -233,14 +279,90 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   // v1.2 step 4: the painter's scrubbing preview (where the run is shown from) and "play from here".
   const [seek, setSeek] = useState<GameSeek | null>(null);
   const [playFrom, setPlayFrom] = useState<number | null>(null);
+  // v1.2 step 5: Edit (the default: taps select a part) or Play (taps play the game); step 4's "Play from here" is Play from a second.
+  const [previewMode, setPreviewMode] = useState<'edit' | 'play'>('edit');
+  const [hostState, setHostState] = useState<GameHostState>('loading');
+  const hostRef = useRef<GameHostHandle>(null);
   const watchFrom = (seconds: number | null) => {
     setPlayFrom(null);
+    setPreviewMode('edit');
     setSeek(seconds === null ? null : { seconds });
   };
   const playFromHere = (seconds: number | null) => {
     setPlayFrom(seconds);
+    setPreviewMode(seconds === null ? 'edit' : 'play');
     setSeek((was) => (seconds === null ? (was ? { seconds: was.seconds } : null) : { seconds }));
   };
+  const toEdit = () => {
+    setPlayFrom(null);
+    setPreviewMode('edit');
+  };
+  const toPlay = () => {
+    setSheet(null);
+    setHighlight(null);
+    setPreviewMode('play');
+  };
+  /** Play again after a run in Play: from the same second (a seek goes out again), else from the start. */
+  const playAgain = () => {
+    if (seek && seek.seconds > 0) setSeek({ seconds: seek.seconds });
+    else hostRef.current?.restart();
+  };
+
+  // v1.2 step 5: the level shown (the chips, the form's list and the painter agree on it).
+  const [levelPick, setLevelPick] = useState(0);
+  const levelIndex = Math.min(levelPick, Math.max(0, draft.levels.length - 1));
+  const selectLevel = (index: number) => {
+    setLevelPick(index);
+    watchFrom(index > 0 ? levelStart(manifest, latest.current, index) : null);
+  };
+
+  // v1.2 step 5: the part whose sheet is open, the tapped part's highlight, and the one-time hint.
+  const parts = useMemo(() => editorParts(manifest, draft), [manifest, draft]);
+  const [sheet, setSheet] = useState<{ part: EditorPart; focus?: { answer?: number; choice?: number } } | null>(() => (seedPart ? (editorParts(manifest, draft)[0] ? { part: editorParts(manifest, draft)[0] as EditorPart } : null) : null));
+  const [highlight, setHighlight] = useState<{ box: HitBox; key: string; label: string } | null>(null);
+  const [tapNote, setTapNote] = useState(false);
+  const [hint, setHint] = useState(() => !seedPart && tapHintWanted());
+  const dismissHint = () => {
+    if (!hint) return;
+    setHint(false);
+    tapHintDone();
+  };
+  const tapTurn = useRef(0);
+  const onPreviewTap = (event: MouseEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - box.left;
+    const y = event.clientY - box.top;
+    dismissHint();
+    const turn = (tapTurn.current += 1);
+    void hostRef.current?.hitTest(x, y).then((answer) => {
+      if (turn !== tapTurn.current || !mounted.current) return;
+      const target = answer?.target ?? null;
+      const part = target ? partOf(manifest, latest.current, target) : null;
+      if (!part || !target) {
+        setHighlight(null);
+        setTapNote(answer !== null);
+        return;
+      }
+      setTapNote(false);
+      setHighlight(answer?.box ? { box: answer.box, key: part.key, label: part.label } : null);
+      const focus = target.kind === 'question' && target.answer !== undefined ? { answer: target.answer } : target.kind === 'scene' && target.choice !== undefined ? { choice: target.choice } : undefined;
+      setSheet(focus ? { part, focus } : { part });
+    });
+  };
+  const openPart = (part: EditorPart) => {
+    dismissHint();
+    setHighlight(null);
+    setTapNote(false);
+    setSheet({ part });
+  };
+  useEffect(() => {
+    if (!highlight) return;
+    const timer = setTimeout(() => setHighlight(null), HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
+  }, [highlight]);
+  const editorRoot = useRef<HTMLDivElement>(null);
+  // The open sheet's part, as the draft has it now (a question removed meanwhile closes it).
+  const sheetPart = sheet ? (partOf(manifest, draft, sheet.part.target) ?? null) : null;
   const toLookAt = useMemo(() => advancedWarnings(manifest, draft), [manifest, draft]);
   const [blocked, setBlocked] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -307,9 +429,18 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
     if (confirming) keep.current?.focus({ preventScroll: true });
   }, [confirming]);
 
-  const change = (next: Game) => {
+  /** A change from any view: one undo step (`key`: typing in one field within a moment is one step). */
+  const change = (next: Game, key?: string) => {
     setBlocked(false);
-    setDraft(withDerivedLength(manifest, next));
+    setHistory((was) => pushDraft(was, withDerivedLength(manifest, next), key ? { key } : {}));
+  };
+  const undo = () => {
+    setBlocked(false);
+    setHistory(undoDraft);
+  };
+  const redo = () => {
+    setBlocked(false);
+    setHistory(redoDraft);
   };
 
   /** The first field that says what is wrong takes the focus. */
@@ -387,7 +518,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   const errorOf = (path: string) => issues[path];
 
   return (
-    <div className="create__screen" data-testid="create-editor" data-template={manifest.id} data-valid={ok ? 'true' : 'false'} data-photos={photoAccess}>
+    <div ref={editorRoot} className="create__screen" data-testid="create-editor" data-template={manifest.id} data-valid={ok ? 'true' : 'false'} data-photos={photoAccess} data-preview-mode={previewMode}>
       <SubBack label={backLabel} onBack={onBack} name="Your games" />
       <section className="grid create create--editor" aria-labelledby={titleId}>
         <div className="create__editor">
@@ -403,14 +534,48 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
           <div className="create__preview" data-testid="create-preview">
             <div className="create__stage">
               {preview ? (
-                <GameHost key={creation.id} className="create__host" game={preview as unknown as Record<string, unknown>} photos={photoData} mode={playFrom !== null ? 'play' : 'preview'} seek={seek} paused={paused || photoSlot !== null} title={`Preview of ${title}`} debug={debug} gamesOrigin={gamesOrigin} />
+                <GameHost
+                  ref={hostRef}
+                  key={creation.id}
+                  className="create__host"
+                  game={preview as unknown as Record<string, unknown>}
+                  photos={photoData}
+                  mode={previewMode === 'play' ? 'play' : 'preview'}
+                  pace={previewMode === 'edit' ? EDIT_PACE : 1}
+                  seek={seek}
+                  paused={paused || photoSlot !== null}
+                  title={`Preview of ${title}`}
+                  debug={debug}
+                  gamesOrigin={gamesOrigin}
+                  onStateChange={setHostState}
+                />
               ) : (
                 <p className="create__stage-note">{PREVIEW_STALE}</p>
               )}
+              {/* v1.2 step 5: in Edit a tap on the preview selects (never plays): this layer takes it; a vertical swipe stays the page's scroll. */}
+              {preview && previewMode === 'edit' ? <div className="create__tap" aria-hidden="true" data-testid="preview-tap" onClick={onPreviewTap} /> : null}
+              {highlight && previewMode === 'edit' ? (
+                <div className="create__hit" aria-hidden="true" data-testid="hit-highlight" data-part={highlight.key} style={{ left: `${Math.round(highlight.box.x)}px`, top: `${Math.round(highlight.box.y)}px`, width: `${Math.round(highlight.box.w)}px`, height: `${Math.round(highlight.box.h)}px` }}>
+                  <span className="create__hit-tag">{highlight.label}</span>
+                </div>
+              ) : null}
             </div>
-            <p className="create__preview-note" aria-live="polite" data-testid="preview-note" data-state={ok ? (playFrom !== null ? 'playing' : 'live') : 'stale'}>
-              {ok ? (playFrom !== null ? PLAYING_FROM(playFrom) : PREVIEW_LIVE) : PREVIEW_STALE}
+            <p className="create__preview-note" aria-live="polite" data-testid="preview-note" data-state={ok ? (previewMode === 'play' ? 'playing' : 'live') : 'stale'}>
+              {ok ? (previewMode === 'play' ? (hostState === 'over' ? PREVIEW_COPY.over : playFrom !== null ? PLAYING_FROM(playFrom) : PREVIEW_COPY.playing) : tapNote ? PREVIEW_COPY.nothing : PREVIEW_LIVE) : PREVIEW_STALE}
             </p>
+            <div className="create__modes" role="group" aria-label={PREVIEW_COPY.modes}>
+              <button type="button" className="mood create__mode" aria-pressed={previewMode === 'edit'} data-testid="preview-edit" onClick={toEdit}>
+                {PREVIEW_COPY.edit}
+              </button>
+              <button type="button" className="mood create__mode" aria-pressed={previewMode === 'play'} data-testid="preview-play" onClick={toPlay}>
+                {PREVIEW_COPY.play}
+              </button>
+              {previewMode === 'play' && hostState === 'over' ? (
+                <button type="button" className="btn btn--ghost create__small" data-testid="preview-again" onClick={playAgain}>
+                  {PREVIEW_COPY.again}
+                </button>
+              ) : null}
+            </div>
             <div className="create__actions">
               <button type="button" className="btn btn--ghost" data-testid="test-draft" onClick={test}>
                 {TEST_ON_PHONE}
@@ -460,6 +625,36 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
             ) : null}
           </div>
 
+          {/* v1.2 step 5: the preview side of the editor: the parts to tap (the keyboard's way too), the feel words, the level chips, one Undo and Redo. */}
+          <section className="create__quick quick" aria-labelledby={`${titleId}-quick`} data-testid="quick-edit">
+            <div className="quick__head">
+              <h3 className="create__section-title" id={`${titleId}-quick`}>
+                {PREVIEW_COPY.quick}
+              </h3>
+              <div className="quick__history">
+                <button type="button" className="btn btn--ghost create__small" disabled={!canUndo(history)} data-testid="undo" onClick={undo}>
+                  <UndoIcon />
+                  {PREVIEW_COPY.undo}
+                </button>
+                <button type="button" className="btn btn--ghost create__small" disabled={!canRedo(history)} data-testid="redo" onClick={redo}>
+                  <UndoIcon className="paint__redo" />
+                  {PREVIEW_COPY.redo}
+                </button>
+              </div>
+            </div>
+            {hint ? (
+              <div className="quick__hint" role="status" data-testid="tap-hint">
+                <p className="quick__hint-line">{TAP_HINT}</p>
+                <button type="button" className="quick__hint-close" aria-label={TAP_HINT_CLOSE} data-testid="tap-hint-close" onClick={dismissHint}>
+                  <CloseIcon width={18} height={18} />
+                </button>
+              </div>
+            ) : null}
+            <PartsRow parts={parts} open={sheetPart?.key ?? null} onOpen={openPart} />
+            <FeelRows manifest={manifest} draft={draft} onChange={change} />
+            {manifest.content ? null : <LevelChips manifest={manifest} draft={draft} selected={levelIndex} onSelect={selectLevel} onChange={change} />}
+          </section>
+
           <form ref={formRef} className="create__form" noValidate onSubmit={(event) => event.preventDefault()}>
             {form.sections.map((section) => (
               <section key={section.id} className="create__section" data-section={section.id} aria-labelledby={`${titleId}-${section.id}`}>
@@ -485,6 +680,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
                     issues={field.kind === 'content' && !checked.ok ? checked.issues : undefined}
                     onChange={change}
                     playSound={playSound}
+                    level={levelIndex}
                     photo={allowed && field.kind === 'asset' && field.asset === 'image' ? { path: slotPhotos[field.id], data: photoData, onOpen: () => setPhotoSlot(field.id) } : undefined}
                   />
                 ))}
@@ -498,6 +694,9 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
                     onWatch={watchFrom}
                     onPlay={playFromHere}
                     playing={playFrom !== null}
+                    level={levelIndex}
+                    onLevel={selectLevel}
+                    history={{ canUndo: canUndo(history), canRedo: canRedo(history), undo, redo }}
                     defaultOpen={draft.levels.some((level) => level.pieces !== undefined) || (draft.rules?.length ?? 0) > 0}
                   />
                 ) : null}
@@ -534,6 +733,23 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
           </div>
         </div>
       </section>
+      {sheetPart && previewMode === 'edit' ? (
+        <PartSheet
+          part={sheetPart}
+          manifest={manifest}
+          draft={draft}
+          library={library}
+          onChange={change}
+          onClose={() => {
+            setSheet(null);
+            setHighlight(null);
+          }}
+          photoAccess={photoAccess}
+          photo={allowed && sheetPart.kind === 'slot' ? { path: slotPhotos[sheetPart.id], data: photoData, onOpen: () => setPhotoSlot(sheetPart.id) } : undefined}
+          focus={sheet?.focus}
+          returnFocus={() => editorRoot.current?.querySelector<HTMLElement>(`[data-testid="part"][data-part="${sheetPart.key}"]`) ?? null}
+        />
+      ) : null}
       {photoSlot && allowed ? <PhotoTool manifest={manifest} slotId={photoSlot} creation={creation.id} seed={seedPhoto} check={photoCheck} onUse={placePhoto} onCancel={() => setPhotoSlot(null)} /> : null}
     </div>
   );
@@ -560,8 +776,11 @@ interface FieldProps {
   errors: string[] | undefined;
   /** v1.2 step 2: every issue of the draft, for a content field's per-item words. */
   issues?: readonly Issue[];
-  onChange: (next: Game) => void;
+  /** v1.2 step 5: `key` (the field's path) groups typing and sliding into one undo step. */
+  onChange: (next: Game, key?: string) => void;
   playSound: (url: string) => void;
+  /** v1.2 step 5: the level shown (the level list marks it; the chips and the painter show the same one). */
+  level?: number;
   /** The first pictures load at once (the screen's first images); the rest as they near the view. */
   eager?: boolean;
   /**
@@ -572,7 +791,7 @@ interface FieldProps {
 }
 
 /** One generated field: its label, its control by kind, and what is wrong with it in plain words. */
-function Field({ field, draft, manifest, library, errors: allErrors, issues, onChange, playSound, eager = false, photo }: FieldProps) {
+function Field({ field, draft, manifest, library, errors: allErrors, issues, onChange, playSound, eager = false, photo, level }: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
   // v1.2 step 2: a content field says what is wrong next to each question or scene; under the field, the list's own words only.
@@ -588,7 +807,7 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
   switch (field.kind) {
     case 'title':
       labelled = true;
-      control = <input id={id} className="create__input" type="text" value={draft.title} maxLength={field.max} autoComplete="off" aria-invalid={invalid} aria-describedby={describedBy} onChange={(event) => onChange(withTitle(manifest, draft, event.target.value))} />;
+      control = <input id={id} className="create__input" type="text" value={draft.title} maxLength={field.max} autoComplete="off" aria-invalid={invalid} aria-describedby={describedBy} onChange={(event) => onChange(withTitle(manifest, draft, event.target.value), field.path)} />;
       break;
     case 'text': {
       labelled = true;
@@ -608,7 +827,7 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
             const texts = { ...draft.texts };
             if (event.target.value === '' && !field.required) delete texts[field.id];
             else texts[field.id] = event.target.value;
-            onChange({ ...draft, texts });
+            onChange({ ...draft, texts }, field.path);
           }}
         />
       );
@@ -706,7 +925,7 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
     case 'param': {
       const param = field.param;
       const value = paramValue(param, draft);
-      const set = (next: number | boolean | string) => onChange({ ...draft, params: { ...draft.params, [param.id]: next } });
+      const set = (next: number | boolean | string, key?: string) => onChange({ ...draft, params: { ...draft.params, [param.id]: next } }, key);
       hint = paramHint(param, value);
       const paramDescribedBy = [hint ? hintId : null, describedBy].filter(Boolean).join(' ') || undefined;
       if (param.type === 'number') {
@@ -714,7 +933,7 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
         const number = typeof value === 'number' ? value : param.default;
         control = (
           <div className="create__slider">
-            <input id={id} className="create__range" type="range" min={param.min} max={param.max} step={param.step} value={number} aria-invalid={invalid} aria-describedby={paramDescribedBy} aria-valuetext={String(number)} onChange={(event) => set(snapParam(param, Number(event.target.value)))} />
+            <input id={id} className="create__range" type="range" min={param.min} max={param.max} step={param.step} value={number} aria-invalid={invalid} aria-describedby={paramDescribedBy} aria-valuetext={String(number)} onChange={(event) => set(snapParam(param, Number(event.target.value)), field.path)} />
             <output className="create__value" htmlFor={id} data-testid="param-value">
               {number}
             </output>
@@ -743,10 +962,10 @@ function Field({ field, draft, manifest, library, errors: allErrors, issues, onC
       break;
     }
     case 'content':
-      control = <ContentField manifest={manifest} draft={draft} issues={issues ?? []} labelId={`${id}-label`} onChange={onChange} />;
+      control = <ContentField manifest={manifest} draft={draft} issues={issues ?? []} labelId={`${id}-label`} onChange={(next) => onChange(next, 'content')} />;
       break;
     case 'levels':
-      control = <LevelsControl field={field} draft={draft} manifest={manifest} labelId={`${id}-label`} describedBy={describedBy} onChange={onChange} />;
+      control = <LevelsControl field={field} draft={draft} manifest={manifest} labelId={`${id}-label`} describedBy={describedBy} onChange={onChange} selected={level} />;
       break;
   }
 
@@ -782,16 +1001,16 @@ function listErrors(manifest: TemplateManifest, issues: readonly Issue[] | undef
   return lines.length ? [...new Set(lines)] : undefined;
 }
 
-function LevelsControl({ field, draft, manifest, labelId, describedBy, onChange }: { field: Extract<EditorField, { kind: 'levels' }>; draft: Game; manifest: TemplateManifest; labelId: string; describedBy?: string; onChange: (next: Game) => void }) {
+function LevelsControl({ field, draft, manifest, labelId, describedBy, onChange, selected }: { field: Extract<EditorField, { kind: 'levels' }>; draft: Game; manifest: TemplateManifest; labelId: string; describedBy?: string; onChange: (next: Game) => void; selected?: number }) {
   const [next, setNext] = useState(field.patterns[0]?.id ?? '');
   const selectId = useId();
   const rules = levelRules(manifest, draft.levels);
   const patternOf = (id: string) => field.patterns.find((p) => p.id === id);
   const length = draftLength(manifest, draft);
-  const setLevels = (levels: GameLevel[] | null) => {
-    if (levels) onChange({ ...draft, levels });
+  // v1.2 step 5: moves on the whole draft (`levelEdit.ts`): a level's painted pieces and the cards naming its number follow it.
+  const setGame = (next: Game | null) => {
+    if (next) onChange(next);
   };
-  const nextSeed = () => draft.levels.reduce((max, level) => Math.max(max, level.seed ?? 0), 0) + 1;
 
   return (
     <div className="create__levels-box" aria-describedby={describedBy}>
@@ -800,19 +1019,19 @@ function LevelsControl({ field, draft, manifest, labelId, describedBy, onChange 
           const pattern = patternOf(level.pattern);
           const name = pattern?.label ?? level.pattern;
           return (
-            <li key={`${i}:${level.pattern}:${level.seed ?? ''}`} className="create__level" data-testid="level" data-pattern={level.pattern}>
+            <li key={`${i}:${level.pattern}:${level.seed ?? ''}`} className="create__level" data-testid="level" data-pattern={level.pattern} data-selected={selected === i ? 'true' : undefined} aria-current={selected === i ? 'true' : undefined}>
               <span className="create__level-name">
                 {i + 1}. {name}
               </span>
               <span className="create__level-time">{pattern ? `${pattern.seconds} s` : ''}</span>
               <span className="create__level-actions">
-                <button type="button" className="btn btn--ghost create__small" aria-label={`Move level ${i + 1} up`} disabled={i === 0} onClick={() => setLevels(moveLevel(draft.levels, i, i - 1))}>
+                <button type="button" className="btn btn--ghost create__small" aria-label={`Move level ${i + 1} up`} disabled={i === 0} onClick={() => setGame(moveGameLevel(draft, i, i - 1))}>
                   <ArrowIcon width={18} height={18} />
                 </button>
-                <button type="button" className="btn btn--ghost create__small create__down" aria-label={`Move level ${i + 1} down`} disabled={i === draft.levels.length - 1} onClick={() => setLevels(moveLevel(draft.levels, i, i + 1))}>
+                <button type="button" className="btn btn--ghost create__small create__down" aria-label={`Move level ${i + 1} down`} disabled={i === draft.levels.length - 1} onClick={() => setGame(moveGameLevel(draft, i, i + 1))}>
                   <ArrowIcon width={18} height={18} />
                 </button>
-                <button type="button" className="btn btn--ghost create__small" aria-label={`Remove level ${i + 1}`} disabled={!rules.canRemove} data-testid="remove-level" onClick={() => setLevels(removeLevel(manifest, draft.levels, i))}>
+                <button type="button" className="btn btn--ghost create__small" aria-label={`Remove level ${i + 1}`} disabled={!rules.canRemove} data-testid="remove-level" onClick={() => setGame(removeGameLevel(manifest, draft, i))}>
                   Remove
                 </button>
               </span>
@@ -831,7 +1050,7 @@ function LevelsControl({ field, draft, manifest, labelId, describedBy, onChange 
             </option>
           ))}
         </select>
-        <button type="button" className="btn btn--ghost" disabled={!rules.canAdd} data-testid="add-level" onClick={() => setLevels(addLevel(manifest, draft.levels, next, nextSeed()))}>
+        <button type="button" className="btn btn--ghost" disabled={!rules.canAdd} data-testid="add-level" onClick={() => setGame(addGameLevel(manifest, draft, next, nextLevelSeed(draft.levels)))}>
           {ADD_LEVEL}
         </button>
       </div>

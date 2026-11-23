@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
-import { HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, type GameMessage, type Mode } from '@sap/engine/bridge';
+import { HIT_EVENT, HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, isHitAnswer, type GameMessage, type HitAnswer, type Mode } from '@sap/engine/bridge';
 import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isThirdPartySource, ownPicturePathsOf, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { loadDevicePhotos, type PhotoLoader } from '../create/photoRefs';
 import { GAMES_ORIGIN } from './origin';
@@ -88,7 +88,16 @@ export interface GameHostHandle {
    * over in play mode only. The run goes on: the state is `playing` again. Returns whether it was sent.
    */
   reward(kind: RewardKind): boolean;
+  /**
+   * v1.2 step 5, the editor's tap to edit: asks the engine player what it drew at (`x`, `y`), CSS pixels of the
+   * frame (`sap:hit`), and resolves with its answer (`sap:event hit`: the manifest's part and its box, or
+   * `target: null`), or null when there is no answer within `HIT_TIMEOUT_MS` (no engine game, not ready yet).
+   */
+  hitTest(x: number, y: number): Promise<HitAnswer | null>;
 }
+
+/** v1.2 step 5: how long a hit test waits for the frame's answer. */
+export const HIT_TIMEOUT_MS = 1500;
 
 /**
  * v1.2 step 4, the editor's scrubbing preview: where in the run the game should be. A new object goes out again
@@ -133,6 +142,12 @@ export interface GameHostProps {
    * new object is passed. The editor's painter scrubs its preview and plays from a point with it.
    */
   seek?: GameSeek | null;
+  /**
+   * v1.2 step 5 (engine games): the run's clock against real time (`sap:pace`; the editor's Edit mode runs the
+   * preview slowly so a creator can tap what moves). 1, the default, sends nothing; any other value goes out right
+   * after `sap:ready` (each new inline game says it again) and whenever it changes.
+   */
+  pace?: number;
   /**
    * Step 32, the player's Sound setting off: `sap:sound {on: false}` goes out right after `sap:ready`
    * (before the first mode, so a run never makes a sound), and `sap:sound` with the new value whenever
@@ -261,6 +276,10 @@ export function GameHost(props: GameHostProps) {
   const hiddenPausedRef = useRef(false);
   // v1.2 step 4: the seek the last start carried (a mode change and a new seek in one render go out once).
   const sentSeekRef = useRef<GameSeek | null | undefined>(undefined);
+  // v1.2 step 5: the pace the frame was last told (1: nothing sent), and the hit tests waiting for an answer.
+  const sentPaceRef = useRef(1);
+  const hitIdRef = useRef(0);
+  const hitWaitersRef = useRef(new Map<number, (answer: HitAnswer | null) => void>());
   const stateRef = useRef<GameHostState>('loading');
   // The latest props, read from handlers without re-running the effects.
   const latest = useRef(props);
@@ -324,6 +343,11 @@ export function GameHost(props: GameHostProps) {
     send(Object.keys(photos).length ? { type: 'sap:game', game, photos } : { type: 'sap:game', game });
     sentGameRef.current = game;
   };
+  const sendPace = (rate: number) => {
+    if (page.opaque) return;
+    send({ type: 'sap:pace', rate });
+    sentPaceRef.current = rate;
+  };
   const sendSound = (on: boolean) => {
     send({ type: 'sap:sound', on });
     sentSoundRef.current = on;
@@ -363,6 +387,7 @@ export function GameHost(props: GameHostProps) {
     sentModeRef.current = null;
     sentSoundRef.current = null;
     sentGameRef.current = null;
+    sentPaceRef.current = 1;
     heardRef.current = false;
     hiddenPausedRef.current = false;
     setState('loading');
@@ -406,6 +431,8 @@ export function GameHost(props: GameHostProps) {
           latest.current.onReady?.({ needsVerticalInput: message.needsVerticalInput ?? false, rewards: rewardKinds(message.rewards) });
           // Step 32: sound off goes out before the first mode, so the run starts silent.
           if (latest.current.muted) sendSound(false);
+          // v1.2 step 5: an Edit-mode pace before the run starts (the inline page keeps it for its next game too).
+          if ((latest.current.pace ?? 1) !== 1) sendPace(latest.current.pace ?? 1);
           startMode(latest.current.mode ?? 'preview');
           break;
         case 'sap:score':
@@ -418,6 +445,12 @@ export function GameHost(props: GameHostProps) {
         case 'sap:event':
           // Step 35: the inline page listens and asks for its game.
           if (message.name === INLINE_WANTED_EVENT) sendGame();
+          // v1.2 step 5: a hit test's answer goes to the one waiting for it.
+          if (message.name === HIT_EVENT && isHitAnswer(message.data)) {
+            const waiter = hitWaitersRef.current.get(message.data.id);
+            hitWaitersRef.current.delete(message.data.id);
+            waiter?.(message.data);
+          }
           if (message.name === 'load-error') {
             disarm();
             setState('error');
@@ -494,6 +527,13 @@ export function GameHost(props: GameHostProps) {
     else if (!hiddenPausedRef.current) resumeNow();
   }, [paused]);
 
+  // v1.2 step 5: the pace changed after the handshake (the editor's Edit and Play): the run follows at once.
+  const paceProp = props.pace ?? 1;
+  useEffect(() => {
+    if (!readyRef.current || sentPaceRef.current === paceProp) return;
+    sendPace(paceProp);
+  }, [paceProp]);
+
   // Step 32: the Sound setting changed after the handshake: the game follows at once, running or not.
   useEffect(() => {
     if (!readyRef.current) return;
@@ -523,8 +563,23 @@ export function GameHost(props: GameHostProps) {
         if (latest.current.paused) pauseNow();
         return true;
       },
+      hitTest: (x: number, y: number) =>
+        new Promise<HitAnswer | null>((resolve) => {
+          if (!readyRef.current || page.opaque || !bridgeRef.current) {
+            resolve(null);
+            return;
+          }
+          hitIdRef.current += 1;
+          const id = hitIdRef.current;
+          hitWaitersRef.current.set(id, resolve);
+          send({ type: 'sap:hit', x, y, id });
+          setTimeout(() => {
+            if (!hitWaitersRef.current.delete(id)) return;
+            resolve(null);
+          }, HIT_TIMEOUT_MS);
+        }),
     }),
-    [],
+    [page.opaque],
   );
 
   return (

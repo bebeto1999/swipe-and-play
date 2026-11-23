@@ -48,7 +48,8 @@ import { ArrowIcon } from '../feed/icons';
  * each choice's scene from a list (or makes a new scene or ending from it), and its map lists every scene
  * with where it stands: the start, an ending, or a calm note (no choice leads here yet, never reaches an
  * ending, a choice that leads nowhere) before Publish. The list operations are `@sap/templates`'
- * (`contentEdit.ts`): this file only renders them. Step 5 (`credit0`) makes the preview the editor; not here.
+ * (`contentEdit.ts`): this file only renders them. v1.2 step 5 (`credit0`): the preview's sheet (`PartSheet.tsx`)
+ * edits one question or scene in place with the same `CharField` and the same operations.
  */
 
 export const CONTENT_COPY = {
@@ -98,7 +99,7 @@ export function sceneName(content: StoryContent, index: number): string {
   return `Scene ${index + 1}${short ? `: ${short}` : ''}`;
 }
 
-interface CharFieldProps {
+export interface CharFieldProps {
   id: string;
   label: string;
   value: string;
@@ -112,7 +113,7 @@ interface CharFieldProps {
 }
 
 /** A text input or text area with its label and its character count, shown as you type. */
-function CharField({ id, label, value, max, multiline = false, invalid, placeholder, hideLabel = false, testId, onChange }: CharFieldProps) {
+export function CharField({ id, label, value, max, multiline = false, invalid, placeholder, hideLabel = false, testId, onChange }: CharFieldProps) {
   const countId = `${id}-count`;
   const props = { id, value, maxLength: max, placeholder, autoComplete: 'off', 'aria-invalid': invalid ? true : undefined, 'aria-describedby': countId, 'data-testid': testId };
   return (

@@ -2,6 +2,7 @@ import { INPUT_KINDS } from '@sap/shared';
 import { z } from 'zod';
 import { RuleSpecSchema } from './cards';
 import { ContentSpecSchema } from './content';
+import { feelLabelIssues } from './feel';
 import { PaintSpecSchema } from './paint';
 import { CategorySchema } from './vocabulary';
 
@@ -45,6 +46,13 @@ export const TextSlotSchema = z.strictObject({
 /** v1.2 step 3: one calm line under a control saying what it changes for the player ("Players tap the lower half to duck."). */
 const Hint = z.string().min(1).max(100);
 const ParamBase = { id: IdSchema, label: Label, hint: Hint.optional() };
+/**
+ * v1.2 step 5 (`credit0`): a number a creator FEELS rather than reads (a run speed, a gravity, a timer) may carry
+ * two to four words, each naming one value inside the param's range ("Chill" 4.5, "Normal" 6, "Hectic" 9), in
+ * ascending order of value (`feel.ts`). The editor's preview side shows them as chips; any other value reads
+ * "Custom". The game still stores the number: nothing about a game, its checks or the server changes.
+ */
+export const FeelLabelSchema = z.strictObject({ label: z.string().min(1).max(16), value: z.number() });
 export const NumberParamSchema = z.strictObject({
   ...ParamBase,
   type: z.literal('number'),
@@ -52,7 +60,16 @@ export const NumberParamSchema = z.strictObject({
   max: z.number(),
   step: z.number().positive(),
   default: z.number(),
+  feel: z.array(FeelLabelSchema).min(2).max(4).optional(),
 });
+
+/**
+ * v1.2 step 5 (`credit0`): a part of the scene a creator can tap in the editor's preview that is not a picture
+ * slot (every image slot is one by itself): a CHOICE param the template draws as a part of the scene (the
+ * runner's sky is its Time of day, flick's table its surface), named by the word the creator sees. The engine's
+ * hit test answers its `id`; the editor opens the param's choices.
+ */
+export const ScenePartSchema = z.strictObject({ id: IdSchema, label: Label, param: IdSchema });
 export const BooleanParamSchema = z.strictObject({ ...ParamBase, type: z.literal('boolean'), default: z.boolean() });
 export const ChoiceParamSchema = z.strictObject({
   ...ParamBase,
@@ -122,6 +139,8 @@ export const TemplateManifestSchema = z
     paint: PaintSpecSchema.optional(),
     /** v1.2 step 4: the rule cards the template takes (`cards.ts`): its triggers, effects and how many. Absent: none. */
     rules: RuleSpecSchema.optional(),
+    /** v1.2 step 5: the scene's tappable parts beside the picture slots (`ScenePartSchema`). Absent: the picture slots alone. */
+    parts: z.array(ScenePartSchema).max(8).optional(),
   })
   .superRefine((m, ctx) => {
     uniqueIds(m.inputs.map((id) => ({ id })), 'inputs', ctx);
@@ -183,6 +202,14 @@ export const TemplateManifestSchema = z
         });
       }
     }
+    if (m.parts) {
+      uniqueIds(m.parts, 'parts', ctx);
+      m.parts.forEach((part, i) => {
+        if (m.assetSlots.some((slot) => slot.id === part.id)) ctx.addIssue({ code: 'custom', message: `"${part.id}" is already an asset slot`, path: ['parts', i, 'id'] });
+        const param = m.params.find((q) => q.id === part.param);
+        if (param?.type !== 'choice') ctx.addIssue({ code: 'custom', message: `"${part.param}" is not a choice param of this template`, path: ['parts', i, 'param'] });
+      });
+    }
     m.params.forEach((p, i) => {
       if (p.type === 'number') {
         if (!(p.min < p.max)) ctx.addIssue({ code: 'custom', message: 'min must be below max', path: ['params', i, 'min'] });
@@ -190,6 +217,8 @@ export const TemplateManifestSchema = z
           ctx.addIssue({ code: 'custom', message: `default must be between ${p.min} and ${p.max}`, path: ['params', i, 'default'] });
         else if (!onStep(p.default, p.min, p.step))
           ctx.addIssue({ code: 'custom', message: `default is not on the ${p.step} step grid`, path: ['params', i, 'default'] });
+        // v1.2 step 5: the feel words, each inside the range and on its grid, in ascending order, no word twice.
+        if (p.feel) for (const issue of feelLabelIssues(p)) ctx.addIssue({ code: 'custom', message: issue.message, path: ['params', i, 'feel', ...issue.at] });
       } else if (p.type === 'choice') {
         uniqueIds(p.choices, `params[${i}].choices`, ctx);
         if (!p.choices.some((c) => c.id === p.default))

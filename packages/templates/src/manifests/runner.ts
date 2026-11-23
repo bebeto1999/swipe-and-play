@@ -24,8 +24,9 @@ export const runner: TemplateManifest = {
     { id: 'gameover', label: 'Line on the crash screen', max: 24, default: 'Ouch!' },
   ],
   params: [
-    { id: 'speed', label: 'Run speed', type: 'number', min: 3, max: 12, step: 0.5, default: 6 },
-    { id: 'gravity', label: 'Gravity', type: 'number', min: 0.5, max: 2, step: 0.1, default: 1 },
+    // v1.2 step 5 (credit0): feel words for the numbers a creator feels (the preview side's chips).
+    { id: 'speed', label: 'Run speed', type: 'number', min: 3, max: 12, step: 0.5, default: 6, feel: [{ label: 'Chill', value: 4.5 }, { label: 'Normal', value: 6 }, { label: 'Hectic', value: 9 }] },
+    { id: 'gravity', label: 'Gravity', type: 'number', min: 0.5, max: 2, step: 0.1, default: 1, feel: [{ label: 'Floaty', value: 0.7 }, { label: 'Normal', value: 1 }, { label: 'Heavy', value: 1.5 }] },
     { id: 'coins', label: 'Coins on the track', type: 'boolean', default: true },
     {
       id: 'theme',
@@ -102,4 +103,9 @@ export const runner: TemplateManifest = {
     max: 160,
   },
   rules: { triggers: ['time', 'score', 'coins', 'level'], effects: ['speed', 'sky', 'sounds', 'boss', 'power'], max: 8 },
+  // v1.2 step 5 (credit0): what a tap on the preview can change beside the pictures: the sky (its time of day) and a power-up.
+  parts: [
+    { id: 'sky', label: 'Sky', param: 'theme' },
+    { id: 'power', label: 'Power-up', param: 'powerup' },
+  ],
 };

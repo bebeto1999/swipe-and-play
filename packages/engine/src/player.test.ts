@@ -362,3 +362,42 @@ describe('dev games', () => {
     }
   });
 });
+
+describe('Player: the editor’s Edit mode (v1.2 step 5)', () => {
+  it('setPace slows the run’s clock (kept across restarts); 1 is the clock as always; out-of-range rates are clamped', () => {
+    const { player, c } = setup('runner');
+    player.start('preview');
+    c.frames(31, 16);
+    const full = player.seconds;
+    expect(full).toBeCloseTo(0.48, 5);
+    player.setPace(0.4);
+    player.restart();
+    c.frames(31, 16);
+    expect(player.seconds).toBeCloseTo(full * 0.4, 5);
+    player.setPace(5);
+    expect(player.currentPace).toBe(1);
+    player.setPace(0);
+    expect(player.currentPace).toBeCloseTo(0.05, 9);
+    player.setPace(Number.NaN);
+    expect(player.currentPace).toBe(1);
+  });
+
+  it('hitTest asks the template what its last frame drew there and sends nothing', () => {
+    const { player, c, sent } = setup('runner');
+    player.start('preview');
+    c.frames(10);
+    const before = sent.length;
+    expect(player.hitTest(180, 10)?.target).toEqual({ kind: 'part', id: 'sky' });
+    expect(player.hitTest(-1, 10)).toBeNull();
+    expect(player.hitTest(Number.NaN, 10)).toBeNull();
+    expect(sent.length).toBe(before);
+  });
+
+  it('a template without a hit test answers nothing', () => {
+    const plain: Template = { id: 'tap-timing', create: () => ({ start: () => undefined, tick: () => undefined }) };
+    const { player, c } = setup('tap-timing', plain);
+    player.start('preview');
+    c.frames(2);
+    expect(player.hitTest(10, 10)).toBeNull();
+  });
+});

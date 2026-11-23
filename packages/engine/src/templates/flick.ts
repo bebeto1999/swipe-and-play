@@ -6,6 +6,8 @@ import {
   decay,
   disc,
   gradientRect,
+  hitMap,
+  inCanvas,
   hud,
   levelInfo,
   levelRandom,
@@ -162,6 +164,8 @@ export const flick: Template = {
     let cardToast = 0;
     let cardText = '';
     const images = loadSlots(ctx, ['puck', 'goal', 'wall']);
+    // v1.2 step 5: what each frame drew where (the editor's tap to edit).
+    const hits = hitMap(ctx.manifest);
     const title = ctx.text('title');
     const winText = ctx.text('win');
 
@@ -548,6 +552,8 @@ export const flick: Template = {
       const floor = floorY();
       const l = launch();
       gradientRect(ctx, 0, 0, w, h, table.top, table.bottom);
+      hits.clear();
+      hits.add({ kind: 'part', id: 'table' }, 0, 0, w, h);
       rect(ctx, 0, floor, w, h - floor, table.floor);
       rect(ctx, 0, floor - 3, w, 3, 'rgba(244,241,234,0.35)');
       // Launch pad and the shot clock.
@@ -581,6 +587,7 @@ export const flick: Template = {
         // A wall picture is stretched to the wall with its long axis along the wall's: a lying wall
         // gets the (upright) picture turned a quarter, not squashed flat.
         const img = images.wall;
+        hits.add({ kind: 'slot', id: 'wall' }, wall.x, wall.y, wall.w, wall.h);
         if (img && img.width > 0 && img.height > 0) {
           if (wall.w > wall.h === img.width > img.height) ctx.g.drawImage(img, wall.x, wall.y, wall.w, wall.h);
           else {
@@ -598,6 +605,7 @@ export const flick: Template = {
       for (const goal of goals) {
         ctx.g.save();
         ctx.g.globalAlpha = goal.hit ? 0.35 : 1;
+        hits.add({ kind: 'slot', id: 'goal' }, goal.x - 32 * u, goal.y - 32 * u, 64 * u, 64 * u);
         sprite(ctx, images.goal, goal.x, goal.y, 64 * u, 64 * u, () => {
           rect(ctx, goal.x - GOAL_W / 2 - 6, goal.y - 36, 6, 42, '#f7c873', 2);
           rect(ctx, goal.x + GOAL_W / 2, goal.y - 36, 6, 42, '#f7c873', 2);
@@ -633,6 +641,7 @@ export const flick: Template = {
       }
 
       for (const [i, p] of trail.entries()) disc(ctx, p.x, p.y, PUCK_R * (0.3 + (0.5 * i) / trail.length), `rgba(244,241,234,${0.08 + (0.1 * i) / trail.length})`);
+      hits.add({ kind: 'slot', id: 'puck' }, puck.x - PUCK_R, puck.y - PUCK_R, PUCK_R * 2, PUCK_R * 2);
       ctx.g.save();
       ctx.g.translate(puck.x, puck.y);
       ctx.g.rotate(puck.spin);
@@ -647,7 +656,8 @@ export const flick: Template = {
       if (cheer > 0) toast(ctx, cheerText, h * 0.6, 28 * u, '#b6f542', cheer * 1.5);
       if (levelToast > 0) toast(ctx, `Level ${level.index + 1}`, h * 0.3, 28 * u, INK, levelToast);
       if (hasCards && cardToast > 0 && ending === 'none') toast(ctx, cardText, h * 0.22, 26 * u, '#b6f542', cardToast);
-      titleCard(ctx, title, t, preview);
+      const card = titleCard(ctx, title, t, preview);
+      if (card) hits.add({ kind: 'text', id: 'title' }, card.x, card.y, card.w, card.h);
       if (ending === 'lost-shots') toast(ctx, 'Out of shots', h * 0.4, 30 * u, INK);
       if (ending === 'lost-time') toast(ctx, 'Time!', h * 0.4, 30 * u, INK);
       if (ending === 'won') toast(ctx, 'All cleared!', h * 0.4, 30 * u, '#b6f542');
@@ -659,6 +669,7 @@ export const flick: Template = {
     };
 
     return {
+      hitTest: (x, y) => (inCanvas(ctx, x, y) ? hits.at(x, y) : null),
       start(mode) {
         // v1.2 step 4: the cards and what they changed start over with the run.
         if (hasCards) {

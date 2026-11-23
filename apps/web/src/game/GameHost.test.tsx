@@ -579,3 +579,46 @@ describe('GameHost: the editor’s scrubbing preview (v1.2 step 4, sap:seek)', (
     expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
   });
 });
+
+describe('v1.2 step 5: the editor’s tap to edit and Edit-mode pace', () => {
+  it('asks the frame what is at a point (sap:hit) and resolves with its answer; another id is not it', async () => {
+    const ref = createRef<GameHostHandle>();
+    const { posted, fromGame, ready } = mount({ ref });
+    ready();
+    const asked = ref.current?.hitTest(40.5, 120);
+    const hit = posted.find((m) => (m as { type?: string }).type === 'sap:hit') as { x: number; y: number; id: number };
+    expect(hit).toMatchObject({ type: 'sap:hit', x: 40.5, y: 120 });
+    fromGame({ type: 'sap:event', name: 'hit', data: { id: hit.id + 1, target: { kind: 'slot', id: 'goal' } } });
+    fromGame({ type: 'sap:event', name: 'hit', data: { id: hit.id, target: { kind: 'slot', id: 'runner' }, box: { x: 30, y: 100, w: 46, h: 46 } } });
+    await expect(asked).resolves.toEqual({ id: hit.id, target: { kind: 'slot', id: 'runner' }, box: { x: 30, y: 100, w: 46, h: 46 } });
+  });
+
+  it('resolves null without an answer in time, and at once before the frame is ready', async () => {
+    vi.useFakeTimers();
+    const ref = createRef<GameHostHandle>();
+    const { posted, ready } = mount({ ref });
+    await expect(ref.current?.hitTest(1, 1)).resolves.toBeNull();
+    expect(posted.some((m) => (m as { type?: string }).type === 'sap:hit')).toBe(false);
+    ready();
+    const asked = ref.current?.hitTest(1, 1);
+    vi.advanceTimersByTime(1600);
+    await expect(asked).resolves.toBeNull();
+  });
+
+  it('sends a pace other than 1 after sap:ready and before the mode, and each change after', () => {
+    const { posted, ready, rerender } = mount({ pace: 0.4 });
+    ready();
+    const types = posted.map((m) => (m as { type: string }).type);
+    expect(types.indexOf('sap:pace')).toBeGreaterThanOrEqual(0);
+    expect(types.indexOf('sap:pace')).toBeLessThan(types.indexOf('sap:mode'));
+    expect(posted).toContainEqual({ type: 'sap:pace', rate: 0.4 });
+    rerender(<GameHost gameUrl={GAME} gamesOrigin={GAMES} title={TITLE} pace={1} />);
+    expect(posted.at(-1)).toEqual({ type: 'sap:pace', rate: 1 });
+  });
+
+  it('sends no pace at all for the default (every feed card)', () => {
+    const { posted, ready } = mount();
+    ready();
+    expect(posted.some((m) => (m as { type?: string }).type === 'sap:pace')).toBe(false);
+  });
+});

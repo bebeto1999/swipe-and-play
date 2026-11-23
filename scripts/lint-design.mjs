@@ -67,6 +67,9 @@ const FLICK_URL = `${URL_}?create=1&seed=flick&draft=seed-flick&variant=swipe`;
 // v1.2 step 4: the level painter and the rule cards open on a painted runner draft (`&paint=seed`, dev and lint builds: a
 // painted level with a calm warning or two, two cards, the composer).
 const PAINT_URL = `${URL_}?create=1&seed=runner&paint=seed&draft=seed-painted&variant=swipe`;
+// v1.2 step 5: the preview is the editor: the runner editor with its preview's sheet open on the first part (`&part=seed`,
+// dev and lint builds), over the Parts row, the feel chips and the level chips (EDITOR_URL shows them closed, with the hint).
+const PART_URL = `${URL_}?create=1&seed=runner&draft=seed-runner&part=seed&variant=swipe`;
 // Step 39: a game's stats (the seeded draft's stand-in numbers: the funnel, the chart, the advice; no server in the lint build).
 const STATS_URL = `${URL_}?create=1&seed=runner&stats=seed-runner&variant=swipe`;
 const SIGN_IN_URL = `${URL_}?profile=1&seed=${encodeURIComponent(FIRST_GAME)}&signin=1&variant=swipe`;
@@ -150,7 +153,7 @@ async function waitForServer(url, ms) {
 }
 await waitForServer(URL_, 20_000);
 
-const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', QUIZ_URL, '--url', STORY_URL, '--url', TAP_URL, '--url', FLICK_URL, '--url', PAINT_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', PUBLISH_URL, '--url', REFUSED_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', QUIZ_URL, '--url', STORY_URL, '--url', TAP_URL, '--url', FLICK_URL, '--url', PAINT_URL, '--url', PART_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', PUBLISH_URL, '--url', REFUSED_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
 const run = spawnSync(process.execPath, args, {
   cwd: ROOT,
   encoding: 'utf8',
@@ -173,7 +176,7 @@ for (const f of report.findings ?? []) {
   console.log(`  ${f.grade} ${f.gate} ${rel(f.file)}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ''}`);
 }
 const s = report.summary ?? {};
-console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${QUIZ_URL}, ${STORY_URL}, ${TAP_URL}, ${FLICK_URL}, ${PAINT_URL}, ${STATS_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${PHOTO_URL}, ${SUBMIT_URL}, ${COMMENTS_URL}, ${PUBLISH_URL} and ${REFUSED_URL}`);
+console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${QUIZ_URL}, ${STORY_URL}, ${TAP_URL}, ${FLICK_URL}, ${PAINT_URL}, ${PART_URL}, ${STATS_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${PHOTO_URL}, ${SUBMIT_URL}, ${COMMENTS_URL}, ${PUBLISH_URL} and ${REFUSED_URL}`);
 if (typeof s.render === 'string' && s.render.startsWith('not run')) fail(`the render tier did not run: ${s.render}`);
 if ((s.fails ?? 0) > 0) fail('fix every FAIL before the step is marked done (design.md)');
 if ((s.reflex ?? 0) > 0) fail('fix or waive every REFLEX (a waiver line in apps/web/src/styles/app.css with a reason)');

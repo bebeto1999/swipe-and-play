@@ -104,9 +104,20 @@ export interface AdvancedProps {
   playing: boolean;
   /** Open at first (the draft already has painted levels or cards). */
   defaultOpen?: boolean;
+  /**
+   * v1.2 step 5: the level shown, kept by the editor (its level chips and the form's list show the same one), and
+   * how the painter's own level chips change it. Absent: the painter keeps its own.
+   */
+  level?: number;
+  onLevel?: (index: number) => void;
+  /**
+   * v1.2 step 5: the editor's one undo and redo over the whole draft (every view's changes). Absent (the painter on
+   * its own): the painter keeps its own history of the levels and the cards, as in step 4.
+   */
+  history?: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void };
 }
 
-export function Advanced({ manifest, draft, errors, onChange, onWatch, onPlay, playing, defaultOpen = false }: AdvancedProps) {
+export function Advanced({ manifest, draft, errors, onChange, onWatch, onPlay, playing, defaultOpen = false, level, onLevel, history: shared }: AdvancedProps) {
   const [open, setOpen] = useState(defaultOpen || Boolean(errors?.paint?.length || errors?.rules?.length));
   const id = useId();
   const latest = useRef(draft);
@@ -117,10 +128,10 @@ export function Advanced({ manifest, draft, errors, onChange, onWatch, onPlay, p
     if (invalid) setOpen(true);
   }, [invalid]);
 
-  /** A painter or card change, kept for undo. */
+  /** A painter or card change, kept for undo (the editor's history when it shares one). */
   const apply = (next: Snapshot) => {
     const current = latest.current;
-    setHistory((was) => historyPush({ ...was, present: { levels: current.levels, ...(current.rules ? { rules: current.rules } : {}) } }, next));
+    if (!shared) setHistory((was) => historyPush({ ...was, present: { levels: current.levels, ...(current.rules ? { rules: current.rules } : {}) } }, next));
     const game: Game = { ...current, levels: next.levels };
     if (next.rules) game.rules = next.rules;
     else delete game.rules;
@@ -133,12 +144,14 @@ export function Advanced({ manifest, draft, errors, onChange, onWatch, onPlay, p
     onChange(game);
   };
   const undo = () => {
+    if (shared) return shared.undo();
     const back = historyUndo(history);
     if (back === history) return;
     setHistory(back);
     restore(back.present);
   };
   const redo = () => {
+    if (shared) return shared.redo();
     const forth = historyRedo(history);
     if (forth === history) return;
     setHistory(forth);
@@ -175,8 +188,10 @@ export function Advanced({ manifest, draft, errors, onChange, onWatch, onPlay, p
               onWatch={onWatch}
               onPlay={onPlay}
               playing={playing}
-              canUndo={history.past.length > 0}
-              canRedo={history.future.length > 0}
+              canUndo={shared ? shared.canUndo : history.past.length > 0}
+              canRedo={shared ? shared.canRedo : history.future.length > 0}
+              level={level}
+              onLevel={onLevel}
               undo={undo}
               redo={redo}
             />
@@ -200,14 +215,18 @@ interface PainterProps {
   canRedo: boolean;
   undo: () => void;
   redo: () => void;
+  /** v1.2 step 5: the level shown, kept by the editor (absent: the painter's own). */
+  level?: number;
+  onLevel?: (index: number) => void;
 }
 
 const spotKey = (at: number, lane: number) => `${at}:${lane}`;
 
-function Painter({ manifest, draft, errors, apply, onWatch, onPlay, playing, canUndo, canRedo, undo, redo }: PainterProps) {
+function Painter({ manifest, draft, errors, apply, onWatch, onPlay, playing, canUndo, canRedo, undo, redo, level: shownLevel, onLevel }: PainterProps) {
   const id = useId();
   const spec = manifest.paint;
-  const [levelIndex, setLevelIndex] = useState(0);
+  const [ownLevel, setLevelIndex] = useState(0);
+  const levelIndex = shownLevel ?? ownLevel;
   const index = Math.min(levelIndex, Math.max(0, draft.levels.length - 1));
   const timeline = paintTimeline(manifest, draft, index);
   // The palette: the kinds the game's variants play (a kind that needs another variant is left out of it).
@@ -216,6 +235,13 @@ function Painter({ manifest, draft, errors, apply, onWatch, onPlay, playing, can
   const chosen: PaintKind | null = kind && palette.includes(kind) ? kind : (palette[0] ?? null);
   const [selected, setSelected] = useState<{ at: number; lane: number } | null>(null);
   const [watchAt, setWatchAt] = useState(0);
+  // v1.2 step 5: another level shown from elsewhere (the editor's level chips): nothing stays selected on this one.
+  const [seenLevel, setSeenLevel] = useState(index);
+  if (seenLevel !== index) {
+    setSeenLevel(index);
+    setSelected(null);
+    setWatchAt(0);
+  }
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -279,7 +305,8 @@ function Painter({ manifest, draft, errors, apply, onWatch, onPlay, playing, can
                 setLevelIndex(i);
                 setSelected(null);
                 setWatchAt(0);
-                onWatch(i > 0 ? levelStart(manifest, draft, i) : null);
+                if (onLevel) onLevel(i);
+                else onWatch(i > 0 ? levelStart(manifest, draft, i) : null);
               }}
             >
               Level {i + 1}

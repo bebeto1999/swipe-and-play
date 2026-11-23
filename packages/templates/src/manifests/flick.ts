@@ -24,9 +24,10 @@ export const flick: TemplateManifest = {
     { id: 'win', label: 'Line when the puck goes in', max: 20, default: 'Goal!' },
   ],
   params: [
-    { id: 'friction', label: 'Table friction', type: 'number', min: 0.01, max: 0.2, step: 0.01, default: 0.05 },
-    { id: 'power', label: 'Flick power', type: 'number', min: 1, max: 5, step: 0.5, default: 3 },
-    { id: 'walls', label: 'Walls per level', type: 'number', min: 0, max: 6, step: 1, default: 2 },
+    // v1.2 step 5 (credit0): feel words for the numbers a creator feels (the preview side's chips).
+    { id: 'friction', label: 'Table friction', type: 'number', min: 0.01, max: 0.2, step: 0.01, default: 0.05, feel: [{ label: 'Slippery', value: 0.02 }, { label: 'Normal', value: 0.05 }, { label: 'Sticky', value: 0.12 }] },
+    { id: 'power', label: 'Flick power', type: 'number', min: 1, max: 5, step: 0.5, default: 3, feel: [{ label: 'Gentle', value: 2 }, { label: 'Normal', value: 3 }, { label: 'Wild', value: 4.5 }] },
+    { id: 'walls', label: 'Walls per level', type: 'number', min: 0, max: 6, step: 1, default: 2, feel: [{ label: 'Open', value: 0 }, { label: 'Normal', value: 2 }, { label: 'Packed', value: 5 }] },
     { id: 'tilt-assist', label: 'Tilt steers the puck', type: 'boolean', default: false },
     {
       id: 'table',
@@ -52,4 +53,6 @@ export const flick: TemplateManifest = {
   variants: ['moving', 'wind'],
   // v1.2 step 4 (crlevel): rule cards only (a flick level is a table laid out at once, not a timeline to paint).
   rules: { triggers: ['time', 'score', 'level'], effects: ['sky', 'sounds', 'boss', 'wind'], max: 8 },
+  // v1.2 step 5 (credit0): a tap on the table (no picture slot) changes its surface.
+  parts: [{ id: 'table', label: 'Table', param: 'table' }],
 };

@@ -11,6 +11,8 @@ import {
   drawLines,
   fitText as fitTextOnce,
   fitTextCache,
+  hitMap,
+  inCanvas,
   levelInfo,
   levelRandom,
   loadSlots,
@@ -92,6 +94,8 @@ export const quiz: Template = {
     const title = ctx.text('title') || ctx.game.title;
     const perfectText = ctx.text('perfect');
     const images = loadSlots(ctx, ['backdrop', 'host']);
+    // v1.2 step 5: what each frame drew where (the editor's tap to edit).
+    const hits = hitMap(ctx.manifest);
     const total = content.questions.length;
 
     let preview = false;
@@ -204,6 +208,7 @@ export const quiz: Template = {
     const drawHost = (cx: number, cy: number, size: number, u: number) => {
       const bob = Math.sin(t * 3) * 3 * u - joy * 18 * u;
       const dx = shake > 0 ? Math.sin(t * 60) * 6 * u * shake : 0;
+      hits.add({ kind: 'slot', id: 'host' }, cx + dx - size / 2, cy + bob - size / 2, size, size);
       sprite(ctx, images.host, cx + dx, cy + bob, size, size, () => {
         disc(ctx, cx + dx, cy + bob, size * 0.4, '#ffd166');
         disc(ctx, cx + dx - size * 0.13, cy + bob - size * 0.05, size * 0.06, NIGHT);
@@ -218,6 +223,7 @@ export const quiz: Template = {
       const cy = h * 0.46;
       if (images.host) drawHost(w / 2, cy - ch / 2 - 64 * u, 112 * u, u);
       drawCard(24 * u, cy - ch / 2, cw, ch, u);
+      hits.add({ kind: 'text', id: 'title' }, 24 * u, cy - ch / 2, cw, ch);
       drawLines(ctx, fitted, w / 2, cy - ch / 2 + 24 * u, style.cardText, 'center', 900);
       const line = `${total} question${total === 1 ? '' : 's'}${maxLives > 0 ? `, ${maxLives} ${maxLives === 1 ? 'life' : 'lives'}` : ''}`;
       text(ctx, line, w / 2, cy + ch / 2 - 30 * u, 16 * u, style.cardText, 'center', 700);
@@ -249,6 +255,8 @@ export const quiz: Template = {
       const fitted: FittedText = fitText(ctx, q.text, cw - 36 * u, 5, 22 * u, 15 * u, 800);
       const ch = Math.max(84 * u, fitted.lead * fitted.lines.length + 34 * u);
       drawCard(pad, cardTop, cw, ch, u);
+      const asked = order[at] ?? at;
+      hits.add({ kind: 'question', index: asked }, pad, cardTop, cw, ch);
       drawLines(ctx, fitted, w / 2, cardTop + (ch - fitted.lead * fitted.lines.length) / 2, style.cardText, 'center', 800);
       // The timer bar.
       const barTop = cardTop + ch + 12 * u;
@@ -270,6 +278,7 @@ export const quiz: Template = {
         const x = pad + (shown % cols) * (bw + gap);
         const y = top + Math.floor(shown / cols) * (bh + gap);
         boxes.push({ x, y, w: bw, h: bh });
+        hits.add({ kind: 'question', index: asked, answer: original }, x, y, bw, bh);
         const revealing = phase !== 'ask';
         const isRight = shown === shownRight;
         const isChosen = shown === chosen;
@@ -321,6 +330,8 @@ export const quiz: Template = {
 
     const draw = () => {
       const { w, h } = backdrop(ctx, images.backdrop, '#2a1f4f');
+      hits.clear();
+      hits.add({ kind: 'slot', id: 'backdrop' }, 0, 0, w, h);
       const u = unit();
       // A soft shade keeps the words readable on any backdrop.
       rect(ctx, 0, 0, w, h, 'rgba(16,20,24,0.18)');
@@ -331,6 +342,7 @@ export const quiz: Template = {
 
     return {
       start,
+      hitTest: (x, y) => (inCanvas(ctx, x, y) ? hits.at(x, y) : null),
       tick(dt, elapsed) {
         t = elapsed;
         pop = decay(pop, dt);

@@ -1,4 +1,5 @@
 import { rng } from '@sap/templates';
+import type { HitBox, HitTarget } from '../bridge';
 import type { TemplateContext } from '../template';
 
 /**
@@ -236,9 +237,9 @@ export const TITLE_CARD_SECONDS = 2.6;
  * The game's title in the first seconds of a round (and the mode, so a preview reads as one). Not on a
  * preview's silent loop (`ctx.intro()` false, step 22): the title showed when the preview started.
  */
-export function titleCard(ctx: TemplateContext, title: string, t: number, preview: boolean): void {
+export function titleCard(ctx: TemplateContext, title: string, t: number, preview: boolean): HitBox | null {
   const until = TITLE_CARD_SECONDS;
-  if (t > until || ctx.intro?.() === false) return;
+  if (t > until || ctx.intro?.() === false) return null;
   const { w, h } = ctx.size();
   const u = scale(ctx);
   const alpha = clamp((until - t) / 0.6, 0, 1);
@@ -248,6 +249,60 @@ export function titleCard(ctx: TemplateContext, title: string, t: number, previe
   text(ctx, title, w / 2, h * 0.84 - 4 * u, 20 * u, INK, 'center', 900);
   text(ctx, preview ? 'preview' : 'go!', w / 2, h * 0.84 + 16 * u, 12 * u, 'rgba(244,241,234,0.7)', 'center', 600);
   ctx.g.restore();
+  // v1.2 step 5: where the card was drawn (the editor's tap to edit opens the title there).
+  return { x: w * 0.1, y: h * 0.84 - 26 * u, w: w * 0.8, h: 52 * u };
+}
+
+/**
+ * v1.2 step 5 (`credit0`), the editor's tap to edit: what a template drew where on its last frame, in the
+ * manifest's words (`HitTarget`). A template clears it at the start of each frame it draws and adds each part as
+ * it draws it, so a later part lies over an earlier one (`at` looks from the top); `TemplateInstance.hitTest`
+ * reads it. Plain bookkeeping beside the drawing: no canvas call, no effect on the run (golden.test).
+ */
+export interface HitMap {
+  clear(): void;
+  add(target: HitTarget, x: number, y: number, w: number, h: number): void;
+  at(x: number, y: number): { target: HitTarget; box: HitBox } | null;
+}
+
+/** A small part is hit within this many CSS pixels of its middle, whatever its drawn size (a coin is 24 px). */
+export const HIT_MIN = 32;
+
+export function hitMap(manifest?: TemplateContext['manifest']): HitMap {
+  const parts: Array<{ target: HitTarget; box: HitBox }> = [];
+  // Only what the manifest names: an image slot, a scene part, a text slot (content items are the game's own).
+  const named = (target: HitTarget): boolean => {
+    if (!manifest) return true;
+    if (target.kind === 'slot') return manifest.assetSlots.some((slot) => slot.id === target.id && slot.kind === 'image');
+    if (target.kind === 'part') return (manifest.parts ?? []).some((part) => part.id === target.id);
+    if (target.kind === 'text') return manifest.textSlots.some((slot) => slot.id === target.id);
+    return manifest.content !== undefined;
+  };
+  return {
+    clear: () => {
+      parts.length = 0;
+    },
+    add: (target, x, y, w, h) => {
+      if (named(target) && Number.isFinite(x) && Number.isFinite(y) && w > 0 && h > 0) parts.push({ target, box: { x, y, w, h } });
+    },
+    at: (x, y) => {
+      for (let i = parts.length - 1; i >= 0; i -= 1) {
+        const part = parts[i];
+        if (!part) continue;
+        const { box } = part;
+        const padX = Math.max(0, (HIT_MIN - box.w) / 2);
+        const padY = Math.max(0, (HIT_MIN - box.h) / 2);
+        if (x >= box.x - padX && x <= box.x + box.w + padX && y >= box.y - padY && y <= box.y + box.h + padY) return { target: part.target, box: { ...box } };
+      }
+      return null;
+    },
+  };
+}
+
+/** The canvas's own box: a hit outside it answers nothing. */
+export function inCanvas(ctx: TemplateContext, x: number, y: number): boolean {
+  const { w, h } = ctx.size();
+  return x >= 0 && y >= 0 && x <= w && y <= h;
 }
 
 /** A short line in the middle of the screen (level up, cheer, game over). */

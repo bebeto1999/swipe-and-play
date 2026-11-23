@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GameBridge, HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, OPAQUE_ORIGIN, isGameMessage, isHostMessage, type GameMessage, type HostMessage } from './bridge';
+import { GameBridge, HIT_EVENT, HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, OPAQUE_ORIGIN, isGameMessage, isHitAnswer, isHostMessage, type GameMessage, type HostMessage } from './bridge';
 
 const FEED = 'http://feed.test';
 const GAMES = 'http://games.test';
@@ -18,6 +18,25 @@ function pair() {
 }
 
 describe('message guards', () => {
+  it('carry the editor’s tap to edit and pace (v1.2 step 5): sap:hit {x, y, id}, sap:pace {rate} within 0.05..1', () => {
+    expect(isHostMessage({ type: 'sap:hit', x: 12.5, y: 300, id: 4 })).toBe(true);
+    expect(isHostMessage({ type: 'sap:hit', x: 12, y: '300', id: 4 })).toBe(false);
+    expect(isHostMessage({ type: 'sap:hit', x: Number.NaN, y: 3, id: 4 })).toBe(false);
+    expect(isHostMessage({ type: 'sap:hit', x: 1, y: 3 })).toBe(false);
+    expect(isHostMessage({ type: 'sap:pace', rate: 0.4 })).toBe(true);
+    expect(isHostMessage({ type: 'sap:pace', rate: 1 })).toBe(true);
+    expect(isHostMessage({ type: 'sap:pace', rate: 0 })).toBe(false);
+    expect(isHostMessage({ type: 'sap:pace', rate: 2 })).toBe(false);
+    // The answer is an ordinary sap:event; its data is checked by the host.
+    expect(isGameMessage({ type: 'sap:event', name: HIT_EVENT, data: { id: 4, target: { kind: 'slot', id: 'runner' } } })).toBe(true);
+    expect(isHitAnswer({ id: 4, target: { kind: 'slot', id: 'runner' }, box: { x: 1, y: 2, w: 3, h: 4 } })).toBe(true);
+    expect(isHitAnswer({ id: 4, target: null })).toBe(true);
+    expect(isHitAnswer({ id: 4, target: { kind: 'slot', id: 'Runner!' } })).toBe(false);
+    expect(isHitAnswer({ id: 4, target: { kind: 'question', index: -1 } })).toBe(false);
+    expect(isHitAnswer({ id: 4, target: { kind: 'scene', index: 2, choice: 1 }, box: { x: 1 } })).toBe(false);
+    expect(isHitAnswer({ target: null })).toBe(false);
+  });
+
   it('accept the protocol and nothing else', () => {
     expect(isHostMessage({ type: 'sap:mode', mode: 'play' })).toBe(true);
     expect(isHostMessage({ type: 'sap:mode', mode: 'sideways' })).toBe(false);

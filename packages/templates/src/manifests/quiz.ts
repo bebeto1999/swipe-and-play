@@ -26,7 +26,8 @@ export const quiz: TemplateManifest = {
     { id: 'perfect', label: 'Line for a perfect score', max: 24, default: 'Perfect score!' },
   ],
   params: [
-    { id: 'timer', label: 'Seconds per question', type: 'number', min: 5, max: 25, step: 1, default: 12 },
+    // v1.2 step 5 (credit0): feel words for the timer (the preview side's chips).
+    { id: 'timer', label: 'Seconds per question', type: 'number', min: 5, max: 25, step: 1, default: 12, feel: [{ label: 'Hectic', value: 6 }, { label: 'Normal', value: 12 }, { label: 'Chill', value: 20 }] },
     { id: 'lives', label: 'Lives (0: no lives)', type: 'number', min: 0, max: 5, step: 1, default: 0 },
     { id: 'shuffle', label: 'Shuffle the answers', type: 'boolean', default: true },
     { id: 'shuffle-questions', label: 'Shuffle the questions', type: 'boolean', default: false },

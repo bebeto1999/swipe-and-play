@@ -12,6 +12,8 @@ import {
   drawLines,
   fitText as fitTextOnce,
   fitTextCache,
+  hitMap,
+  inCanvas,
   levelInfo,
   levelRandom,
   loadSlots,
@@ -92,6 +94,8 @@ export const story: Template = {
     const endBanner = ctx.text('the-end') || 'The end';
     const slots = [...new Set(content.scenes.flatMap((s) => [s.place, ...(s.who ? [s.who] : [])]))];
     const images = loadSlots(ctx, slots);
+    // v1.2 step 5: what each frame drew where (the editor's tap to edit).
+    const hits = hitMap(ctx.manifest);
     const byId = new Map(content.scenes.map((s, i) => [s.id, i] as const));
 
     let preview = false;
@@ -190,6 +194,9 @@ export const story: Template = {
       ctx.g.globalAlpha = alpha;
       backdrop(ctx, images[s.place] ?? null, '#2b2140', s.place);
       ctx.g.restore();
+      // v1.2 step 5: the place on show (the newer one while a turn fades in).
+      const { w, h } = ctx.size();
+      if (alpha >= 0.5) hits.add({ kind: 'slot', id: s.place }, 0, 0, w, h);
     };
 
     const drawCharacter = (s: StoryScene, w: number, h: number, u: number, alpha: number) => {
@@ -205,6 +212,7 @@ export const story: Template = {
       ctx.g.scale(1, 0.18);
       disc(ctx, 0, 0, size * 0.34, 'rgba(16,20,24,0.3)');
       ctx.g.restore();
+      if (alpha >= 0.5) hits.add({ kind: 'slot', id: s.who }, cx - size / 2, cy - size / 2, size, size);
       sprite(ctx, images[s.who] ?? null, cx, cy, size, size, () => {
         disc(ctx, cx, cy, size * 0.38, '#ffd166');
         disc(ctx, cx - size * 0.12, cy - size * 0.05, size * 0.05, NIGHT);
@@ -249,6 +257,7 @@ export const story: Template = {
       ctx.g.globalAlpha = alpha;
       // The ending's banner rides on the box's top edge.
       drawBox(pad, top, bw, bh, u, s.who ? w / 2 : null);
+      if (alpha >= 0.5) hits.add({ kind: 'scene', index: at }, pad, top, bw, bh);
       drawLines(ctx, visible, pad + 18 * u, top + 17 * u, frame.text, 'left', frame.family ? 600 : 700, frame.family);
       if (s.ending) {
         const banner = s.ending === 'good' ? goodBanner : endBanner;
@@ -277,10 +286,11 @@ export const story: Template = {
       if (choicesAt < 0) choicesAt = t;
       let y = top + bh + 16 * u;
       const appear = clamp((t - choicesAt) / 0.25, 0, 1);
-      s.choices.forEach((choice) => {
+      s.choices.forEach((choice, index) => {
         const fittedChoice = fitText(ctx, choice.text, bw - 40 * u, 2, 18 * u, 14 * u, 800, frame.family);
         const ch = Math.max(48 * u, fittedChoice.lead * fittedChoice.lines.length + 22 * u);
         boxes.push({ x: pad, y, w: bw, h: ch });
+        if (alpha >= 0.5) hits.add({ kind: 'scene', index: at, choice: index }, pad, y, bw, ch);
         ctx.g.save();
         ctx.g.globalAlpha = alpha * appear;
         rect(ctx, pad + 3 * u, y + 4 * u, bw, ch, 'rgba(16,20,24,0.35)', ch / 2);
@@ -308,6 +318,7 @@ export const story: Template = {
       const ch = fitted.lead * fitted.lines.length + 70 * u;
       const cy = h * 0.48;
       drawBox(24 * u, cy - ch / 2, cw, ch, u, null);
+      hits.add({ kind: 'text', id: 'title' }, 24 * u, cy - ch / 2, cw, ch);
       drawLines(ctx, fitted, w / 2, cy - ch / 2 + 20 * u, frame.text, 'center', 900, frame.family);
       text(ctx, 'a choice story', w / 2, cy + ch / 2 - 24 * u, 15 * u, frame.text, 'center', 700);
       text(ctx, preview ? 'preview' : 'tap a choice to go on', w / 2, cy + ch / 2 + 28 * u, 14 * u, INK, 'center', 700);
@@ -316,6 +327,7 @@ export const story: Template = {
     const draw = () => {
       const { w, h } = ctx.size();
       const u = unit();
+      hits.clear();
       if (phase === 'turn') {
         const k = clamp((t - phaseAt) / TURN_SECONDS, 0, 1);
         drawPlace(from, 1);
@@ -334,6 +346,7 @@ export const story: Template = {
 
     return {
       start,
+      hitTest: (x, y) => (inCanvas(ctx, x, y) ? hits.at(x, y) : null),
       tick(dt, elapsed) {
         t = elapsed;
         pop = decay(pop, dt);

@@ -30,7 +30,8 @@ export const story: TemplateManifest = {
     { id: 'the-end', label: 'Banner on another ending', max: 24, default: 'The end' },
   ],
   params: [
-    { id: 'timer', label: 'Seconds to choose (0: no limit)', type: 'number', min: 0, max: 20, step: 5, default: 15 },
+    // v1.2 step 5 (credit0): feel words for the timer (the preview side's chips); 0 is no limit.
+    { id: 'timer', label: 'Seconds to choose (0: no limit)', type: 'number', min: 0, max: 20, step: 5, default: 15, feel: [{ label: 'No rush', value: 0 }, { label: 'Hectic', value: 5 }, { label: 'Normal', value: 15 }, { label: 'Chill', value: 20 }] },
     {
       id: 'typing',
       label: 'Words appear',

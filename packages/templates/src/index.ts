@@ -19,3 +19,6 @@ export * from './variant';
 export * from './paint';
 export * from './cards';
 export * from './paintEdit';
+export * from './feel';
+export * from './parts';
+export * from './levelEdit';

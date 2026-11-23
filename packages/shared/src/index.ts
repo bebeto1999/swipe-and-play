@@ -16,6 +16,7 @@ export * from './creators';
 export * from './comments';
 export * from './publish';
 export * from './variants';
+export * from './hit';
 
 export const APP_NAME = 'Swipe And Play';
 export const TAGLINE = 'Swipe. Play. No more choosing.';

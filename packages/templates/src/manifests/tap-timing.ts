@@ -23,8 +23,9 @@ export const tapTiming: TemplateManifest = {
     { id: 'cheer', label: 'Cheer on a perfect hit', max: 20, default: 'Nice!' },
   ],
   params: [
-    { id: 'bpm', label: 'Beats per minute', type: 'number', min: 60, max: 180, step: 5, default: 100 },
-    { id: 'hit-window', label: 'Hit window (ms)', type: 'number', min: 60, max: 240, step: 10, default: 120 },
+    // v1.2 step 5 (credit0): feel words for the numbers a creator feels (the preview side's chips).
+    { id: 'bpm', label: 'Beats per minute', type: 'number', min: 60, max: 180, step: 5, default: 100, feel: [{ label: 'Chill', value: 80 }, { label: 'Normal', value: 100 }, { label: 'Hectic', value: 140 }] },
+    { id: 'hit-window', label: 'Hit window (ms)', type: 'number', min: 60, max: 240, step: 10, default: 120, feel: [{ label: 'Strict', value: 80 }, { label: 'Normal', value: 120 }, { label: 'Kind', value: 180 }] },
     { id: 'lives', label: 'Lives', type: 'number', min: 1, max: 5, step: 1, default: 3 },
     { id: 'mirror', label: 'Mirror the targets', type: 'boolean', default: false },
     {
