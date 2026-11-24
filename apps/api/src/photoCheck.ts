@@ -1,3 +1,4 @@
+import { checkFrame, decodePng, isUploadSlotKind, type ArtSlotKind } from '@sap/deck/art';
 import { MEDIA_CACHE_CONTROL, PHOTO_MAX_BYTES, isDrawing, screenedPhotoPath } from '@sap/shared';
 import type { Deps, Env } from './env';
 import { bearer, json, problem } from './http';
@@ -32,6 +33,15 @@ import { Unavailable, readProfile, recordCheck, verifyCaller, type Caller, type 
  * `teen`); anything else still needs 16 and over (a teen's photo, or a photo dressed as a drawing: 403). The
  * screening records `drawing` (`record_photo_check`'s `p_drawing`), which the publish checks read for a teen. A
  * drawing is screened exactly like a photo.
+ *
+ * v2.0 step 6 (`e2artsp`): a v2 ASSET for a pack slot is the same call with `?slot=<kind>` (`@sap/deck/art`
+ * `UPLOAD_SLOT_KINDS`: hero, enemy, prop, tile, fx, ui; a layer is pack art). It must be a PNG of the slot's fixed size
+ * (`ART_SLOTS`: the checker reads its pixels) and pass every rule of the art spec (`checkFrame`: the byte cap, a clear
+ * edge, flat or cel shading, no glow, no soft or drop shadow), AFTER the caller is known and BEFORE the screening opens:
+ * a refused frame counts against no daily limit and calls no model. Answers 422 `{error: 'art', issues: [{code,
+ * message}]}`, 415 `not-a-picture` for a WebP, 422 `slot` for an unknown kind. Without `slot` (every v1 photo and
+ * drawing) nothing here changes: no pixel is read and no art rule applies (`docs/engine-v2/art-spec.md` records what
+ * the v1 pictures would score).
  */
 export async function handlePhotoCheck(request: Request, env: Env, deps: Deps = {}): Promise<Response> {
   if (request.method !== 'POST') return problem(405, 'method', { allow: 'POST' });
@@ -39,6 +49,9 @@ export async function handlePhotoCheck(request: Request, env: Env, deps: Deps = 
   if (!AI || !MEDIA || !SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !PHOTO_CHECK_SECRET) return problem(503, 'not-configured');
   const token = bearer(request);
   if (!token) return problem(401, 'session');
+  const slotParam = new URL(request.url).searchParams.get('slot');
+  const slot: ArtSlotKind | null | undefined = slotParam === null ? null : isUploadSlotKind(slotParam) ? slotParam : undefined;
+  if (slot === undefined) return problem(422, 'slot');
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > PHOTO_MAX_BYTES) return problem(413, 'too-big');
 
@@ -62,6 +75,15 @@ export async function handlePhotoCheck(request: Request, env: Env, deps: Deps = 
   } catch (error) {
     if (error instanceof Unavailable) return problem(503, 'unavailable');
     throw error;
+  }
+
+  // v2.0 step 6: a v2 asset for a slot passes the art spec before the screening opens (no limit spent, no model).
+  if (slot) {
+    if (picture.type !== 'image/png') return problem(415, 'not-a-picture');
+    const image = await decodePng(bytes);
+    if ('problem' in image) return problem(415, 'not-a-picture');
+    const { issues } = checkFrame(image, slot, { bytes: bytes.length });
+    if (issues.length) return json(422, { error: 'art', issues: issues.map(({ code, message }) => ({ code, message })) });
   }
 
   const sha256 = await sha256Hex(bytes);

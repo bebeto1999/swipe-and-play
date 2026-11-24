@@ -9,6 +9,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./vocabulary": "./src/vocabulary.ts",
+    "./art": "./src/art/index.ts",
+    "./atlas": "./src/atlas.ts",
     "./fixtures/*": "./fixtures/*"
   },
   "dependencies": {

@@ -1,5 +1,6 @@
 import { INPUT_LABELS, isForbiddenInput } from '@sap/shared';
 import { BrickSchema, DeckSchema, type Brick, type Card, type Deck, type Effect, type Moment, type Thing, type Trigger } from './schema';
+import { checkDeckWeight, type DeckWeights } from './art/weight';
 import { fail, issuesOf, type Issue, type Validation } from './validation';
 import { CAPS, CONTROL_FITS, CONTROL_VERB_LABELS, GAME_MAX_BYTES, PACK_ART_PREFIX, TIER_LABELS, TIERS, artKind, capMessage, type Caps, type Tier } from './vocabulary';
 
@@ -17,6 +18,11 @@ export interface ValidateDeckOptions {
   tier?: Tier;
   /** The deck's pack's slot ids (step 7): `pack:` art outside them is an issue. Absent: pack slots are not checked. */
   packSlots?: ReadonlyArray<string>;
+  /**
+   * v2.0 step 6: the files' weights (`checkDeckWeight`): with them the whole game (JSON, pack, own pictures) is held
+   * under `GAME_MAX_BYTES`, and a part that cannot be weighed is an issue. Absent: only the JSON is held to the cap.
+   */
+  weights?: DeckWeights;
 }
 
 const rank = (tier: Tier) => TIERS.indexOf(tier);
@@ -122,6 +128,7 @@ export function deckIssues(deck: Deck, options: ValidateDeckOptions = {}): Issue
   const packSlots = options.packSlots ? new Set(options.packSlots) : null;
   deck.things.forEach((thing, i) => thingIssues(thing, `things[${i}]`, world, deck.pack ?? null, packSlots, add));
   deck.cards.forEach((card, i) => cardIssues(card, `cards[${i}]`, world, caps, add));
+  if (options.weights) issues.push(...checkDeckWeight(deck, options.weights).issues);
   return issues;
 }
 

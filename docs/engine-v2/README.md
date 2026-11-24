@@ -223,8 +223,9 @@ seeds must load without a throw.
 
 `CAPS` in `vocabulary.ts`; `validateDeck` applies the deck's `tier` (or the caller's, which refuses a deck
 that needs more). A breach reads in plain words: "at most 8 cards in a game, this one has 9 (the Studio tier
-allows 50)". The byte caps on the files are the checker's (step 6); `validateDeck` holds the JSON itself under
-the game cap.
+allows 50)". The byte caps on the files are the checker's (step 6: `checkDeckWeight` and `validateDeck({weights})` for the
+game, `validateAtlasManifest` for the pack, `checkFrame` per frame; `art-spec.md`); `validateDeck` alone holds the JSON
+itself under the game cap.
 
 ## Decisions recorded in this step
 
@@ -407,3 +408,28 @@ finishes it.
   (3.3 with shadows); at 1x 0.10 / 0.20 and 0.37 / 0.42 ms; 60 fps throughout. On the shell's default software GPU
   (SwiftShader, where every e2e runs) one full-screen composite alone costs about 7 ms at 1x: the 2D path 19.9 ms at 4x
   (3.8 at 1x), a forced WebGL 41 ms. `__sapRuntime().lightMs` is the pass's average over about thirty frames.
+
+## What step 6 built: the art spec in the checker (`@sap/deck/art`, `@sap/deck/atlas`)
+
+Built on 2026-11-24 (box `e2artsp`). The rules, the numbers, the measured margins, where each rule runs and the
+prompt rules for step 8 are `art-spec.md`; this is the code's record.
+
+| Module | What it is |
+|---|---|
+| `art/spec.ts` | the slot kinds and their fixed frame sizes (`ART_SLOTS`: hero and enemy 256, prop, tile and fx 128, ui 64, layer 512 by 1024), `slotKindOf`, the atlas sides and caps, the palette size, sounds, the license tags, `ART_CAPS`, `bytesWords`/`overWords` |
+| `art/image.ts` | `measureArt` and `bakedLight`: the heuristic on raw RGBA (soft pairs, flat tones, fading and dark see-through pixels, the diagonal rims' dark shares, the light trend reported), `LIGHT_RULES`, `LIGHT_PROBLEM_WORDS` |
+| `art/frame.ts` | `checkFrame(image, kind, {bytes?, palette?})`: every rule on one frame with a code and words; `offPaletteShare`, `cutFrame`, `isClear` |
+| `art/png.ts` | `decodePng` (any 8-bit non-interlaced PNG through the platform's `DecompressionStream`, a bomb stopped at the header's size) and `encodePng` |
+| `art/weight.ts` | `checkDeckWeight` (JSON + pack + own pictures, 6 MB; a part it cannot weigh is an issue), `deckArtRefs`, `deckPictureRefs`; `validateDeck({weights})` applies it |
+| `art/prompt.ts` | `SHEET_STYLE`, `SHEET_NEGATIVE`, `keyColourFor`, `sheetPrompt`: what every step 8 sheet prompt carries |
+| `atlas.ts` | the atlas manifest (`AtlasManifestSchema`, zod): palette, lossless WebP atlases with their bytes, slots with frames on their kind's grid, sounds, a license and source on every asset; `validateAtlasManifest`, `packWeight` (1.5 MB), `packSlotIds` (for `validateDeck({packSlots})`), `checkAtlasFiles` (the files' bytes and pixels, every frame through `checkFrame` with the palette, art no frame claims) |
+| `apps/api` `photoCheck.ts` | `?slot=<kind>` (`UPLOAD_SLOT_KINDS`: every kind but `layer`): a v2 asset passes `checkFrame` after the caller and before the screening (422 `art`); without a slot nothing changed |
+
+`@sap/deck/art` is a second zod-free door of the package (beside `/vocabulary`): the server function and node scripts
+import it without zod; the full `@sap/deck` re-exports it (tree-shaken where unused). The atlas manifest is its own
+entry, `@sap/deck/atlas` (zod), NOT re-exported by the index: its schemas are built when the module loads, so the
+game origin's player (which imports the full `@sap/deck`) would otherwise carry them. Tests: `art/*.test.ts` (the heuristic on
+synthetic flat, cel, gradient-lit, banded, glowing, soft-, hard- and contact-shadowed sprites at 64 to 256 px; the PNG
+reader; every frame rule; the slot table; the weight; the prompt) and `art/library.test.ts` (the 136 library pictures
+rasterized by the headless shell, and the drawings, all passing), `atlas.test.ts`, and the slot path in
+`apps/api/src/photoCheck.test.ts`.

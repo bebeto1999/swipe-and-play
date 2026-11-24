@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DRAWING_PALETTE, MEDIA_CACHE_CONTROL, PHOTO_MAX_BYTES, blankDrawing, encodeDrawing, hexRgb, pngOf } from '@sap/shared';
+import { ART_SLOTS, encodePng, type RgbaImage } from '@sap/deck/art';
 import { handlePhotoCheck } from './photoCheck';
 import { PHOTO_MODEL } from './screen';
 import { OTHER, SECRET, USER, checkRequest, cleanAnswer, envWith, fakeAi, fakeBucket, fakeSupabase, pngBytes, webpBytes, type FakeUser } from './testing';
@@ -255,5 +256,78 @@ describe('POST /api/photos/check: the screening', () => {
     const theirs = (await (await handlePhotoCheck(checkRequest(bytes, { token: `token-${OTHER}` }), env, { fetch: supabase.fetch, log: () => undefined })).json()) as { key: string };
     expect(mine.key.startsWith(`photos/${USER}/`)).toBe(true);
     expect(theirs.key.startsWith(`photos/${OTHER}/`)).toBe(true);
+  });
+});
+
+describe('POST /api/photos/check?slot=<kind>: a v2 asset passes the art spec first (v2.0 step 6)', () => {
+  /** A 256 by 256 hero frame: a flat disc on a clear background, or the same disc lit by a smooth gradient. */
+  const hero = (lit: boolean, size = 256): RgbaImage => {
+    const rgba = new Uint8ClampedArray(size * size * 4);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        if (Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) > size * 0.4) continue;
+        const t = (x + y) / (2 * size);
+        rgba.set(lit ? [Math.round(235 - 165 * t), Math.round(255 - 160 * t), Math.round(150 - 140 * t), 255] : [200, 240, 58, 255], (y * size + x) * 4);
+      }
+    }
+    return { width: size, height: size, rgba };
+  };
+  const slotRun = async (bytes: Uint8Array, slot: string, options: { type?: string; users?: FakeUser[] } = {}) => {
+    const supabase = fakeSupabase(options.users ?? [ADULT]);
+    const ai = fakeAi(cleanAnswer());
+    const bucket = fakeBucket();
+    const request = new Request(`https://swipeandplay.pages.dev/api/photos/check?slot=${slot}`, {
+      method: 'POST',
+      headers: { 'content-type': options.type ?? 'image/png', authorization: `Bearer token-${USER}` },
+      body: bytes as Uint8Array<ArrayBuffer>,
+    });
+    const response = await handlePhotoCheck(request, envWith({ AI: ai, MEDIA: bucket }), { fetch: supabase.fetch, log: () => undefined });
+    return { response, body: (await response.json()) as Record<string, unknown>, supabase, ai, bucket };
+  };
+
+  it('a flat frame of the slot’s size is screened like any picture and stored under the same key', async () => {
+    const bytes = await encodePng(hero(false));
+    const sha = await sha256Hex(bytes);
+    const { response, body, ai, bucket } = await slotRun(bytes, 'hero');
+    expect(response.status).toBe(200);
+    expect(body).toEqual({ verdict: 'approved', key: `photos/${USER}/${sha}.png`, drawing: false });
+    expect(ai.run).toHaveBeenCalledTimes(1);
+    expect(bucket.objects.has(`photos/${USER}/${sha}.png`)).toBe(true);
+  });
+
+  it('a lit frame or one of the wrong size is 422 with its issues, before the screening opens: no limit spent, no model', async () => {
+    const lit = await slotRun(await encodePng(hero(true)), 'hero');
+    expect(lit.response.status).toBe(422);
+    expect(lit.body).toEqual({ error: 'art', issues: [{ code: 'soft-shading', message: expect.stringContaining('soft shading') }] });
+    expect(lit.ai.run).not.toHaveBeenCalled();
+    expect(lit.supabase.rows).toEqual([]);
+    expect(lit.supabase.calls.some((call) => call.path === '/rest/v1/rpc/record_photo_check')).toBe(false);
+    const small = await slotRun(await encodePng(hero(false, 128)), 'hero');
+    expect(small.body).toEqual({ error: 'art', issues: [{ code: 'size', message: 'a hero frame is 256 by 256 pixels, this one is 128 by 128' }] });
+    expect((await slotRun(await encodePng(hero(false, 128)), 'prop')).response.status).toBe(200);
+    expect(ART_SLOTS.prop.w).toBe(128);
+  });
+
+  it('a WebP for a slot is 415 (the checker reads a PNG’s pixels); an unknown slot or a layer is 422 before anything is read', async () => {
+    expect((await slotRun(webpBytes(256, 256), 'hero', { type: 'image/webp' })).response.status).toBe(415);
+    const unknown = await slotRun(await encodePng(hero(false)), 'boss');
+    expect(unknown.response.status).toBe(422);
+    expect(unknown.body).toEqual({ error: 'slot' });
+    expect(unknown.supabase.calls).toEqual([]);
+    // A parallax layer is pack art (checked in node), never an upload.
+    expect((await slotRun(await encodePng(hero(false)), 'layer')).body).toEqual({ error: 'slot' });
+  });
+
+  it('a slot upload is for players of 16 and over like a photo (a teen draws instead)', async () => {
+    const teen = await slotRun(await encodePng(hero(false)), 'hero', { users: [{ id: USER, band: 'teen' }] });
+    expect(teen.response.status).toBe(403);
+    expect(teen.ai.run).not.toHaveBeenCalled();
+  });
+
+  it('without a slot nothing changes: a soft-shaded v1 picture is screened as before (the art spec never refuses v1)', async () => {
+    const { response, body, ai } = await run(await encodePng(hero(true)));
+    expect(response.status).toBe(200);
+    expect(body.verdict).toBe('approved');
+    expect(ai.run).toHaveBeenCalledTimes(1);
   });
 });
