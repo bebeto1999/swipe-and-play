@@ -20,12 +20,14 @@ export const PAINT_SEED_PARAM = 'paint';
 export const PART_SEED_PARAM = 'part';
 /** v1.2 step 6, dev and design-lint builds only: `&draw=seed` opens the editor's pixel tool on the first picture slot with a drawn sample (the lint renders it). */
 export const DRAW_SEED_PARAM = 'draw';
+/** v2.0 step 2, dev and design-lint builds only: `&feel=seed` opens the editor's Feel sheet (the feel words over the paused game; the lint renders it). */
+export const FEEL_SEED_PARAM = 'feel';
 /** Step 39: `&stats=<id>` (a game's stats, from its row in Your games). */
 export const CREATE_STATS_PARAM = 'stats';
 /** Step 41: `&submit=1` (Submit a game: your submissions, and the upload form for accounts of 16 and over). */
 export const CREATE_SUBMIT_PARAM = 'submit';
 /** Every parameter the Create screens use (the app drops them all when it leaves). */
-export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, DRAW_SEED_PARAM] as const;
+export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM] as const;
 
 export const CREATE_HREF = `/?${CREATE_PARAM}=1`;
 /** The profile's entry. */

@@ -670,6 +670,7 @@ export const flick: Template = {
 
     return {
       hitTest: (x, y) => (inCanvas(ctx, x, y) ? hits.at(x, y) : null),
+      parts: () => hits.all(),
       start(mode) {
         // v1.2 step 4: the cards and what they changed start over with the run.
         if (hasCards) {

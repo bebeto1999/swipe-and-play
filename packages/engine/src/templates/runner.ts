@@ -1006,6 +1006,7 @@ export const runner: Template = {
         shield = Math.max(shield, SHIELD_SECONDS * 0.6);
       },
       hitTest: (x, y) => (inCanvas(ctx, x, y) ? hits.at(x, y) : null),
+      parts: () => hits.all(),
       handOver() {
         preview = false;
         botHold = 0;

@@ -3,9 +3,9 @@
    back, a scrolling body. Your games: the head "Make a game" (Bowlby) and one Sofia line, the pink New
    game (the screen's one action), then the games as plain rows on dashed rules with a lime state tag.
    Pick a template: three paper stickers tilted a degree each way, each a live preview (the real game,
-   phone-shaped) beside its name, one line, what players do and a ghost "Use". The editor: the live
-   preview (phone-shaped, held at the top of the scroll on phones, on the left from 48rem) with the
-   ghost Test on this phone and the pink Publish (the screen's one action), then the generated form in
+   phone-shaped) beside its name, one line, what players do and a ghost "Use". The editor (since v2.0
+   step 2 "Lite in Style 3": the paused game filling the screen with callouts on its things, a right rail
+   and a bottom bar with the pink Play it beside the cream Publish, see below), then the generated form in
    plain groups on dashed rules, each a Bowlby head: inputs with the 2px ink edge at the card radius
    (48px, 16px type), mood and choice chips, the library's looks as small square tiles (pictures) or
    pills (sounds), ink-ringed when chosen, sliders in ink, the Settings switch, the level list as rows
@@ -238,7 +238,26 @@
   padding: 0 var(--space-md);
 }
 
-/* The editor: the preview and its actions, then the form. */
+/* v2.0 step 2 (credit0), "Lite in Style 3": the editor IS the paused game. One scroller: the world (the live preview
+   filling the screen above the bar, bled to the edges, the game's own canvas on ink) wearing the way back, the pill,
+   the callouts on the things, the right rail and the Edit/Play chips; then the draft's name, the parts and the form in
+   plain groups on dashed rules; last in the DOM the bottom bar on paper, held at the foot of the scroller while the
+   form scrolls beneath it. Hard 2px offset shadows on the pills and squares over the game (no blur), lime for the
+   selected thing and the open door, the one pink action is Play it. Tokens only; motion on translate alone. */
+.create__screen--world {
+  /* How much of the world stays in view at the top once the form is scrolled: the ground band with the hero and the Edit/Play chips. */
+  --world-peek: 12rem;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* No padding on the scroller: the world starts at its top and the bar (sticky, last) ends at its bottom; a scroller's
+   padding would inset the sticky rectangle and leave a band under the bar. */
+.create__screen--world > .grid {
+  grid-row: 1;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 .create__editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -252,49 +271,31 @@
   margin-bottom: 0;
 }
 
-/* On phones the held preview carries the rule above the first group. */
-.create__form > .create__section:first-child {
-  border-top: 0;
-}
-
-/* On phones the preview stays at the top of the scroll: the game beside the two actions. */
-.create__preview {
+/* The world: as tall as the screen leaves above the bar (`--world-h`, measured by the editor; the fallback is a phone's). It is
+   sticky with a negative top, so once the form is scrolled its bottom band (`--world-peek`) stays in view at the top: the live
+   preview keeps drawing (a cross-origin frame scrolled wholly out of view stops) and the painter's scrub shows there. */
+.world {
   position: sticky;
-  top: calc(-1 * var(--space-lg));
-  z-index: var(--z-raised);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    "stage note"
-    "stage modes"
-    "stage actions"
-    "stage blocked"
-    "stage state";
-  align-content: end;
-  gap: var(--space-xs) var(--space-md);
+  top: calc(var(--world-peek) - var(--world-h, calc(100dvh - 15rem)));
+  z-index: 3;
+  height: var(--world-h, calc(100dvh - 15rem));
+  min-height: 18rem;
   margin-inline: calc(-1 * var(--gutter));
-  padding: var(--space-sm) var(--gutter);
-  border-bottom: var(--rule-bar) dashed var(--color-rule);
-  background: var(--color-paper);
+  overflow: clip;
+  background: var(--color-ink);
 }
 
-.create__stage {
-  grid-area: stage;
+.world__stage {
   position: relative;
-  height: min(34dvh, 22rem);
-  aspect-ratio: 9 / 16;
-  overflow: clip;
-  border: 4px solid var(--color-white);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-press);
-  background: var(--color-ink);
+  width: 100%;
+  height: 100%;
 }
 
 .create__stage-note {
   display: grid;
   place-items: center;
   height: 100%;
-  padding: var(--space-sm);
+  padding: var(--space-sm) var(--space-xl);
   color: var(--color-paper);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -302,42 +303,442 @@
   text-align: center;
 }
 
-.create__preview-note {
-  grid-area: note;
-  align-self: end;
-  color: var(--color-ink-2);
+/* v1.2 step 5: in Edit a transparent layer over the frame takes the taps (no touch-action: a vertical swipe on it is
+   the page's scroll) and the tapped part wears a sticker ring (white die-cut, ink edge) and its lime tag. */
+.create__tap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.create__hit {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 3px var(--color-white), inset 0 0 0 5px var(--color-ink), 0 0 0 2px var(--color-ink);
+}
+
+.create__hit-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: var(--space-3xs) var(--space-xs);
+  border: 2px solid var(--color-white);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-2);
+  box-shadow: var(--shadow-press);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  rotate: -3deg;
+}
+
+/* The way back floats at the top left: a paper disc, so it reads over any sky. */
+.world__back {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  z-index: 5;
+}
+
+.world__back .sub-back {
+  padding: 0;
+}
+
+.world__back .sub-back__btn {
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 2px var(--color-ink), 2px 2px 0 var(--color-ink);
+}
+
+/* The pill: paper, an ink edge, a hard 2px shadow; it says what to do now (what is wrong, in the error colour). */
+.world__pill {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
+  left: calc(var(--space-sm) + 44px + var(--space-xs));
+  z-index: 5;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: var(--space-xs) var(--space-md);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  box-shadow: 2px 2px 0 var(--color-ink);
+  color: var(--color-ink);
   font-size: var(--text-sm);
-  line-height: 1.45;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
 }
 
-.create__preview-note[data-state="stale"] {
+.world__pill[data-state="stale"] {
   color: var(--color-error);
-  font-weight: 600;
 }
 
-.create__actions {
-  grid-area: actions;
+/* The callouts: small paper stickers standing on the things the engine drew, moved by translate alone (the frame's
+   boxes change as the game idles); the lime one is the selected thing. A tail points at the thing. */
+.world__callouts {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.callout {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: grid;
-  justify-items: start;
+  gap: var(--space-3xs);
+  max-width: 176px;
+  padding: var(--space-2xs) var(--space-xs);
+  border: 2px solid var(--color-ink);
+  border-radius: 12px;
+  background: var(--color-paper-3);
+  box-shadow: 2px 2px 0 var(--color-ink);
+  color: var(--color-ink);
+  text-align: left;
+  translate: var(--x, 0px) var(--y, 0px);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: translate var(--dur-short) var(--ease-out);
+}
+
+.callout[data-active="true"] {
+  background: var(--color-accent-2);
+}
+
+.callout:hover:not(:disabled) {
+  background: var(--color-paper-2);
+}
+
+.callout[data-active="true"]:hover:not(:disabled) {
+  background: var(--color-accent-2);
+}
+
+.callout:active:not(:disabled) {
+  translate: calc(var(--x, 0px) + 2px) calc(var(--y, 0px) + 2px);
+  box-shadow: 0 0 0 var(--color-ink);
+}
+
+.callout:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.callout:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.callout__label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.callout__hint {
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.callout::after {
+  content: "";
+  position: absolute;
+  left: var(--tail, 50%);
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  translate: -50% 0;
+  rotate: 45deg;
+}
+
+.callout[data-side="above"]::after {
+  bottom: -7px;
+  border-right: 2px solid var(--color-ink);
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.callout[data-side="below"]::after {
+  top: -7px;
+  border-top: 2px solid var(--color-ink);
+  border-left: 2px solid var(--color-ink);
+}
+
+/* Beside its thing (the hero, who jumps): the tail on the left edge points left. */
+.callout[data-side="beside"]::after {
+  top: var(--tail, 50%);
+  left: -7px;
+  border-bottom: 2px solid var(--color-ink);
+  border-left: 2px solid var(--color-ink);
+  translate: 0 -50%;
+}
+
+.callout[data-side="inside"]::after {
+  content: none;
+}
+
+/* The rail: three 48px paper squares at the bottom right (the thumb's reach, and inside the band that peeks once the form is
+   scrolled): Undo, Shuffle the look, Feel (lime while its sheet is open). */
+.world__rail {
+  position: absolute;
+  right: var(--space-sm);
+  bottom: var(--space-sm);
+  z-index: 5;
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.rail__btn {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-3xs);
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--color-ink);
+  border-radius: 12px;
+  background: var(--color-paper-3);
+  box-shadow: 2px 2px 0 var(--color-ink);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: translate var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+
+.rail__btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.rail__word {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.rail__btn:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.rail__btn:active:not(:disabled) {
+  translate: 2px 2px;
+  box-shadow: 0 0 0 var(--color-ink);
+}
+
+.rail__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Open (its sheet is up): a lime ring inside the square, the paper fill kept (the fills that act stay pink and lime tags). */
+.rail__btn[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 4px var(--color-accent-2), 2px 2px 0 var(--color-ink);
+}
+
+.rail__btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* Edit and Play as two small chips at the foot of the world, paper-filled so they read on any ground; Play again beside them after a run. */
+.world__modes {
+  position: absolute;
+  bottom: var(--space-sm);
+  left: var(--space-sm);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.world__modes .create__mode {
+  min-height: 36px;
+  padding: 0 var(--space-sm);
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 2px var(--color-ink), 2px 2px 0 var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.world__modes .create__mode[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.world__modes .create__again {
+  min-height: 36px;
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 2px var(--color-ink), 2px 2px 0 var(--color-ink);
+}
+
+/* Under the world: the draft's name (Bowlby, a step down from a screen's head) beside Redo. The groups scroll into view under the peeking band. */
+.create__quick,
+.create--editor .create__section,
+.create__danger {
+  scroll-margin-top: calc(var(--world-peek) + var(--space-sm));
+}
+
+.create__quick .grid__head {
+  margin-bottom: 0;
+}
+
+.create__title {
+  font-size: var(--text-xl);
+}
+
+/* The bottom bar on paper, held at the foot of the scroller (last in the DOM, so sticky keeps it at the bottom while the
+   form scrolls beneath): the doors (the one in view lime), then the pink Play it beside the cream Publish, then where
+   Publish stands. It ends flush with the tab bar (the scroller has no padding on this screen). */
+.world__bar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-raised);
+  display: grid;
+  gap: var(--space-xs);
+  margin: var(--space-md) calc(-1 * var(--gutter)) 0;
+  padding: var(--space-xs) var(--gutter) calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
+  border-top: 2px solid var(--color-ink);
+  background: var(--color-paper);
+}
+
+.bar__doors {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-xs);
+}
+
+.bar__pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.bar__pill[aria-pressed="true"] {
+  background: var(--color-accent-2);
+}
+
+.bar__pill:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.bar__pill:active:not(:disabled) {
+  translate: 0 1px;
+}
+
+.bar__pill:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.bar__pill:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.bar__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-sm);
+  align-items: center;
 }
 
-.create__actions .btn {
-  padding: 0 var(--space-md);
+.bar__play {
+  min-height: 48px;
+  padding: 0 var(--space-lg);
 }
 
-.create__actions .btn--primary {
-  padding: 0 var(--space-xl);
+.bar__publish {
+  min-height: 44px;
+  padding: 0 var(--space-lg);
+  background: var(--color-paper-3);
 }
 
-.create__preview > .create__error {
-  grid-area: blocked;
+.world__bar .create__held,
+.world__bar .create__error {
+  margin: 0;
+}
+
+/* Wider screens: the world phone-shaped on the left with the bar under it; the name, the parts and the form on the right. */
+@media (min-width: 48rem) {
+  .create__screen--world > .grid {
+    padding-top: var(--space-lg);
+  }
+
+  .create__editor {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "world quick"
+      "bar form"
+      ". danger";
+    align-items: start;
+    column-gap: var(--space-xl);
+  }
+
+  .world {
+    grid-area: world;
+    position: relative;
+    top: auto;
+    height: auto;
+    aspect-ratio: 9 / 16;
+    margin-inline: 0;
+    border: 4px solid var(--color-white);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-press);
+  }
+
+  .world__bar {
+    grid-area: bar;
+    position: static;
+    margin: 0;
+    padding: var(--space-sm) 0 0;
+    border-top: var(--rule-bar) dashed var(--color-rule);
+  }
+
+  .create__quick {
+    grid-area: quick;
+  }
+
+  .create__form {
+    grid-area: form;
+  }
+
+  .create__danger {
+    grid-area: danger;
+  }
 }
 
 /* v1.2 step 1: where Publish stands. Checking: one ink-2 line (the button says Checking...). Refused: the calm
    reason in the error colour, Sofia 600, and a ghost Fix it beside it, one tap to the field. */
 .create__publish-state {
-  grid-area: state;
   max-width: 40ch;
   color: var(--color-ink-2);
   font-size: var(--text-sm);
@@ -345,7 +746,6 @@
 }
 
 .create__refusal {
-  grid-area: state;
   display: grid;
   justify-items: start;
   gap: var(--space-xs);
@@ -895,57 +1295,6 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
-/* Wider screens: the preview on the left, held while the form scrolls. */
-@media (min-width: 48rem) {
-  .create__editor {
-    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
-    grid-template-areas:
-      "head head"
-      "preview quick"
-      "preview form"
-      "preview danger";
-    align-items: start;
-    column-gap: var(--space-xl);
-  }
-
-  .create__head {
-    grid-area: head;
-  }
-
-  .create__preview {
-    grid-area: preview;
-    top: 0;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "stage"
-      "note"
-      "modes"
-      "actions"
-      "blocked"
-      "state";
-    margin-inline: 0;
-    padding: 0;
-    border-bottom: 0;
-  }
-
-  .create__stage {
-    width: 100%;
-    height: auto;
-  }
-
-  .create__form {
-    grid-area: form;
-  }
-
-  .create__quick {
-    grid-area: quick;
-  }
-
-  .create__danger {
-    grid-area: danger;
-  }
-}
-
 /* Step 41: on Your games, under the list (which ends on its own dashed rule): a game made elsewhere goes through Submit a game (a ghost pill). */
 .create__section.create__elsewhere {
   justify-items: start;
@@ -1416,53 +1765,7 @@
   padding: 0 var(--space-md);
 }
 
-/* v1.2 step 5 (credit0): the preview is the editor. Edit and Play as two chips beside the preview (the chosen one
-   ink-filled); in Edit a transparent layer over the frame takes the taps (no touch-action: a vertical swipe on it
-   is the page's scroll) and the tapped part wears a sticker ring (white die-cut, ink edge) and its lime tag. */
-.create__modes {
-  grid-area: modes;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.create__mode {
-  padding: 0 var(--space-md);
-}
-
-.create__tap {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.create__hit {
-  position: absolute;
-  z-index: 2;
-  pointer-events: none;
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 3px var(--color-white), inset 0 0 0 5px var(--color-ink), 0 0 0 2px var(--color-ink);
-}
-
-.create__hit-tag {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: var(--space-3xs) var(--space-xs);
-  border: 2px solid var(--color-white);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-2);
-  box-shadow: var(--shadow-press);
-  color: var(--color-ink);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  white-space: nowrap;
-  rotate: -3deg;
-}
-
-/* The preview side: its head with one Undo and Redo, the hint, the parts, the feel words, the level chips. */
+/* Under the world (v2.0 step 2): the draft's name beside Redo, then the parts as chips (the keyboard's way to the sheets). */
 .quick {
   display: grid;
   gap: var(--space-md);
@@ -1475,15 +1778,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xs);
-}
-
-.quick__history {
-  display: flex;
-  gap: var(--space-xs);
-}
-
-.quick__history .btn {
-  gap: var(--space-2xs);
 }
 
 .quick__group {
@@ -1539,25 +1833,6 @@
   font-weight: 700;
 }
 
-/* The one-time hint: the white note sticker, level, with a round Close. */
-.quick__hint {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
-  border: 4px solid var(--color-white);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-3);
-  box-shadow: var(--shadow-press);
-}
-
-.quick__hint-line {
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.quick__hint-close,
 .partsheet__close {
   display: grid;
   flex: none;
@@ -1574,7 +1849,6 @@
   touch-action: manipulation;
 }
 
-.quick__hint-close:focus-visible,
 .partsheet__close:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
@@ -1758,7 +2032,7 @@
   .partsheet {
     right: max(var(--gutter), calc((100% - 64rem) / 2));
     left: auto;
-    width: min(30rem, calc(100% - 18rem - 3 * var(--gutter)));
+    width: min(30rem, calc(100% - 22rem - 3 * var(--gutter)));
     margin-inline: 0;
   }
 }

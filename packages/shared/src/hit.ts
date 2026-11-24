@@ -75,6 +75,36 @@ export function isHitAnswer(value: unknown): value is HitAnswer {
 }
 
 /**
+ * v2.0 step 2 (`credit0`, "Lite in Style 3"): the editor's callouts sit ON the things the game drew, so the editor
+ * asks the player for every part of its last frame at once (`sap:parts {id}`) and the player answers with
+ * `sap:event parts` ({@link PartsAnswer}): the same record `sap:hit` reads, bottom to top in drawing order, one
+ * entry per drawn box (an obstacle row is several). Read-only like `sap:hit`: nothing in the run changes.
+ */
+export const PARTS_EVENT = 'parts';
+
+/** One drawn part: its manifest name and where it was drawn. */
+export interface PartBox {
+  target: HitTarget;
+  box: HitBox;
+}
+
+/** The player's answer to `sap:parts {id}`. */
+export interface PartsAnswer {
+  id: number;
+  parts: PartBox[];
+}
+
+/** At most this many boxes travel in one answer (a long coin arc is many boxes; the editor needs one per part). */
+export const PARTS_MAX = 200;
+
+export const isPartBox = (value: unknown): value is PartBox => isRecord(value) && isHitTarget(value.target) && isHitBox(value.box);
+
+export function isPartsAnswer(value: unknown): value is PartsAnswer {
+  if (!isRecord(value) || typeof value.id !== 'number' || !Number.isFinite(value.id)) return false;
+  return Array.isArray(value.parts) && value.parts.length <= PARTS_MAX && value.parts.every(isPartBox);
+}
+
+/**
  * One string per tappable part, the same for a tap and for the editor's Parts row: `slot:runner`,
  * `part:sky`, `text:title`, `question:2`, `scene:0` (an answer or a choice opens its question or scene).
  */

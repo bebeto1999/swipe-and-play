@@ -614,6 +614,7 @@ export const tapTiming: Template = {
         ghosting = on;
       },
       hitTest: (x, y) => (inCanvas(ctx, x, y) ? hits.at(x, y) : null),
+      parts: () => hits.all(),
       handOver() {
         preview = false;
         for (const note of notes) note.botAt = null;

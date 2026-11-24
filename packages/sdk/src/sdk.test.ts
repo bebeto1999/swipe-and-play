@@ -63,8 +63,8 @@ describe('the SDK surface', () => {
 
   // v1.2 step 4: sap:seek (the editor's scrubbing preview) is engine-only too: GameHost never sends it to a build.
   // v1.2 step 5: so are sap:hit and sap:pace (the editor's tap to edit and its Edit-mode pace).
-  it('speaks the bridge: every host type but the engine-only sap:game, sap:seek, sap:hit and sap:pace, the same rewards', () => {
-    const engineOnly = ['sap:game', 'sap:seek', 'sap:hit', 'sap:pace'];
+  it('speaks the bridge: every host type but the engine-only sap:game, sap:seek, sap:hit, sap:pace and sap:parts, the same rewards', () => {
+    const engineOnly = ['sap:game', 'sap:seek', 'sap:hit', 'sap:pace', 'sap:parts'];
     expect([...SDK_HOST_TYPES].sort()).toEqual(HOST_MESSAGE_TYPES.filter((t) => !engineOnly.includes(t)).sort());
     expect([...REWARD_KINDS]).toEqual([...SHARED_REWARDS]);
     expect(readHostMessage({ type: 'sap:mode', mode: 'play' })).toEqual({ type: 'sap:mode', mode: 'play' });
@@ -75,6 +75,7 @@ describe('the SDK surface', () => {
     expect(readHostMessage({ type: 'sap:seek', seconds: 3, mode: 'preview' })).toBeNull();
     expect(readHostMessage({ type: 'sap:hit', x: 10, y: 20, id: 1 })).toBeNull();
     expect(readHostMessage({ type: 'sap:pace', rate: 0.4 })).toBeNull();
+    expect(readHostMessage({ type: 'sap:parts', id: 1 })).toBeNull();
     expect(readHostMessage('sap:pause')).toBeNull();
   });
 });

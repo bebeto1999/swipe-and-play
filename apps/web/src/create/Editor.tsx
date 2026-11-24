@@ -1,10 +1,11 @@
-import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { INPUT_LABELS, MOOD_LABELS, dataUrlBytesOf, isPhotoPath, ownPicturePathsOf, photoPath, photoPathsOf, type MoodId } from '@sap/shared';
+import { Suspense, lazy, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { INPUT_LABELS, MOOD_LABELS, dataUrlBytesOf, isPhotoPath, ownPicturePathsOf, photoPath, photoPathsOf, type HitBox, type MoodId } from '@sap/shared';
 import {
   addGameLevel,
   draftLength,
   editorForm,
   editorParts,
+  feelParams,
   fieldIssues,
   levelRules,
   levelStart,
@@ -26,19 +27,17 @@ import {
   type Library,
   type TemplateManifest,
 } from '@sap/templates';
-import { ArrowIcon, SoundIcon } from '../feed/icons';
+import { ArrowIcon, SlidersIcon, SoundIcon } from '../feed/icons';
 import { ContentField } from './ContentFields';
 import { Advanced, advancedWarnings } from './Advanced';
 import { SubBack } from '../shell/SubBack';
 import { GameHost, type GameHostHandle, type GameHostState, type GameSeek } from '../game/GameHost';
-import type { HitBox } from '@sap/shared';
 import { canRedo, canUndo, draftHistoryOf, pushDraft, redoDraft, undoDraft, type DraftHistory } from './draftHistory';
 import { LevelChips } from './LevelChips';
-import { UndoIcon } from './paintIcons';
+import { ShuffleIcon, UndoIcon } from './paintIcons';
 import { PartSheet } from './PartSheet';
-import { FeelRows, PartsRow } from './QuickEdit';
-import { TAP_HINT, TAP_HINT_CLOSE, tapHintDone, tapHintWanted } from './tapHint';
-import { CloseIcon } from '../feed/icons';
+import { FeelSheet, PartsRow } from './QuickEdit';
+import { CALLOUT_REFRESH_MS, calloutSize, calloutWords, heroKey, pickCalloutBoxes, placeCallouts, sameBoxes, shuffleLook, stageSizeOf, type CalloutContext, type CalloutWords, type Placed, type Rect, type Size, type ToPlace } from './callouts';
 import { mediaCrossOrigin, mediaUrl } from '../media/media';
 import { GUEST_CREATOR, creatorName, hasDevicePhotos, type Creation, type CreationsStore } from './creations';
 import { lookLabel, slotLooks } from './library';
@@ -80,6 +79,14 @@ const DrawSheet = lazy(() => import('./DrawSheet').then((module) => ({ default: 
  * (`QuickEdit.tsx`, `LevelChips.tsx`) sit above the form and change the SAME draft, the present of one history
  * (`draftHistory.ts`): Undo and Redo cover every view. The parts come from the manifest (`@sap/templates`
  * `editorParts`), the feel words from its number params (`feel.ts`), the level moves from `levelEdit.ts`.
+ *
+ * v2.0 step 2 (`credit0`, "Lite in Style 3"): the editor IS the paused game. The preview fills the screen under a
+ * pill ("Paused · tap anything to change it"); CALLOUTS sit on the things the engine drew (`sap:parts`, polled every
+ * `CALLOUT_REFRESH_MS` in Edit; `callouts.ts` picks one box per part, words it and places it), the hero's in lime; a
+ * right rail holds Undo, Shuffle the look (`shuffleLook`) and Feel (the feel words in a sheet, `FeelSheet`); a bottom
+ * bar held at the foot of the scroller carries the doors Look · Sound · Rules · Levels (each scrolls to its group of
+ * the form, which stays whole underneath), the pink "Play it" (Test on this phone) and the cream Publish. A restyle
+ * and a reordering: the flow, `validateCreatorGame`, the publish path and the runtime's play are untouched.
  */
 export const PREVIEW_DEBOUNCE_MS = 250;
 export const AUTOSAVE_MS = 400;
@@ -120,14 +127,28 @@ export const PREVIEW_COPY = {
   modes: 'Preview mode',
   edit: 'Edit',
   play: 'Play',
-  playing: 'Your turn: play it in the preview. Edit to change it.',
+  playing: 'Your turn: play it here. Edit to change it.',
   over: 'Game over.',
   again: 'Play again',
-  quick: 'Tap to change',
+  /** v2.0 step 2: the pill over the paused game (the owner's words from the design canvas). */
+  paused: 'Paused · tap anything to change it',
   undo: 'Undo',
   redo: 'Redo',
-  nothing: 'Nothing to change there. Every part is listed under Tap to change.',
+  nothing: 'Nothing to change there. Tap a thing with a label.',
+  /** v2.0 step 2: the rail, the doors and the loud action. */
+  rail: 'Quick tools',
+  shuffle: 'Shuffle the look',
+  shuffleShort: 'Shuffle',
+  feel: 'Feel',
+  doors: 'Go to',
+  playIt: 'Play it',
 } as const;
+
+/** v2.0 step 2: the bottom bar's doors, by the groups the form has (Words for a text template, Levels for the rest). */
+export const DOOR_LABELS = { look: 'Look', sound: 'Sound', rules: 'Rules', levels: 'Levels', words: 'Words' } as const;
+export type Door = keyof typeof DOOR_LABELS;
+/** How much of the stage's top the pill and the way back keep clear of callouts (CSS pixels). */
+export const CALLOUT_TOP_CLEAR = 72;
 
 /** v1.2 step 1: where a refusal's fix starts (the field it is about), or null when there is no field to point at. */
 export function fixSelector(reason: PublishReason | undefined): string | null {
@@ -226,9 +247,13 @@ export interface EditorProps {
   seedDraw?: boolean;
   /** v1.2 step 6, tests: the pixel tool's picture reader (`DrawSheet` `rasterizePicture` by default). */
   rasterize?: (url: string, size: number) => Promise<Uint8ClampedArray | null>;
+  /** v2.0 step 2, dev and design-lint builds (`&feel=seed`): opens the Feel sheet over the paused game. */
+  seedFeel?: boolean;
+  /** v2.0 step 2: the rail's Shuffle the look draws from it (tests pass a seeded one). */
+  random?: () => number;
 }
 
-export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound, photoAccess = 'guest', photoStore: photoStoreProp, seedPhoto = false, photoCheck = null, poster = makePoster, seedPart = false, seedDraw = false, rasterize }: EditorProps) {
+export function Editor({ creation, manifest, library, store, backLabel, onBack, onTest, onPublished, onDeleted, debug, gamesOrigin, paused, playSound = defaultPlaySound, photoAccess = 'guest', photoStore: photoStoreProp, seedPhoto = false, photoCheck = null, poster = makePoster, seedPart = false, seedDraw = false, rasterize, seedFeel = false, random = Math.random }: EditorProps) {
   // v1.2 step 5: the draft is the present of ONE history: the form, the preview's sheet, the feel and level chips,
   // the painter and the cards all change it through `change`, so Undo and Redo cover every view.
   const [history, setHistory] = useState<DraftHistory>(() => draftHistoryOf(withDerivedLength(manifest, asDraft(creation.draft, manifest))));
@@ -326,6 +351,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   };
   const toPlay = () => {
     setSheet(null);
+    setFeelOpen(false);
     setHighlight(null);
     setPreviewMode('play');
   };
@@ -343,23 +369,24 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
     watchFrom(index > 0 ? levelStart(manifest, latest.current, index) : null);
   };
 
-  // v1.2 step 5: the part whose sheet is open, the tapped part's highlight, and the one-time hint.
+  // v1.2 step 5: the part whose sheet is open and the tapped part's highlight. v2.0 step 2: the Feel sheet (the rail's).
   const parts = useMemo(() => editorParts(manifest, draft), [manifest, draft]);
-  const [sheet, setSheet] = useState<{ part: EditorPart; focus?: { answer?: number; choice?: number } } | null>(() => (seedPart ? (editorParts(manifest, draft)[0] ? { part: editorParts(manifest, draft)[0] as EditorPart } : null) : null));
+  // : where the sheet was opened from, so the focus goes back there on close (a callout, the Parts chip, or a finger on the game: the callout if shown, else the chip).
+  const [sheet, setSheet] = useState<{ part: EditorPart; focus?: { answer?: number; choice?: number }; from: 'callout' | 'chip' | 'tap' } | null>(() => (seedPart ? (editorParts(manifest, draft)[0] ? { part: editorParts(manifest, draft)[0] as EditorPart, from: 'chip' } : null) : null));
   const [highlight, setHighlight] = useState<{ box: HitBox; key: string; label: string } | null>(null);
   const [tapNote, setTapNote] = useState(false);
-  const [hint, setHint] = useState(() => !seedPart && tapHintWanted());
-  const dismissHint = () => {
-    if (!hint) return;
-    setHint(false);
-    tapHintDone();
+  const [feelOpen, setFeelOpen] = useState(seedFeel && !seedPart);
+  const feelButton = useRef<HTMLButtonElement>(null);
+  const toggleFeel = () => {
+    setSheet(null);
+    setHighlight(null);
+    setFeelOpen((was) => !was);
   };
   const tapTurn = useRef(0);
   const onPreviewTap = (event: MouseEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const x = event.clientX - box.left;
     const y = event.clientY - box.top;
-    dismissHint();
     const turn = (tapTurn.current += 1);
     void hostRef.current?.hitTest(x, y).then((answer) => {
       if (turn !== tapTurn.current || !mounted.current) return;
@@ -371,16 +398,17 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
         return;
       }
       setTapNote(false);
+      setFeelOpen(false);
       setHighlight(answer?.box ? { box: answer.box, key: part.key, label: part.label } : null);
       const focus = target.kind === 'question' && target.answer !== undefined ? { answer: target.answer } : target.kind === 'scene' && target.choice !== undefined ? { choice: target.choice } : undefined;
-      setSheet(focus ? { part, focus } : { part });
+      setSheet(focus ? { part, focus, from: 'tap' } : { part, from: 'tap' });
     });
   };
-  const openPart = (part: EditorPart) => {
-    dismissHint();
+  const openPart = (part: EditorPart, from: 'callout' | 'chip' = 'chip') => {
     setHighlight(null);
     setTapNote(false);
-    setSheet({ part });
+    setFeelOpen(false);
+    setSheet({ part, from });
   };
   useEffect(() => {
     if (!highlight) return;
@@ -390,6 +418,139 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   const editorRoot = useRef<HTMLDivElement>(null);
   // The open sheet's part, as the draft has it now (a question removed meanwhile closes it).
   const sheetPart = sheet ? (partOf(manifest, draft, sheet.part.target) ?? null) : null;
+
+  // v2.0 step 2: the callouts. While the paused game idles in Edit, the frame is asked for every part it drew
+  // (`listParts`, `sap:parts`); one box per part is kept (`pickCalloutBoxes`) and the stage's size remembered.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [boxes, setBoxes] = useState<ReadonlyMap<string, HitBox>>(() => new Map());
+  const [stageSize, setStageSize] = useState<Size>({ w: 360, h: 640 });
+  useEffect(() => {
+    if (!preview || previewMode !== 'edit' || hostState !== 'playing' || paused || photoSlot !== null) return;
+    let live = true;
+    const ask = () => {
+      void hostRef.current?.listParts().then((found) => {
+        if (!live || !found) return;
+        const rect = stageRef.current?.getBoundingClientRect();
+        const size = stageSizeOf(rect ? { w: rect.width, h: rect.height } : null, found);
+        const picked = pickCalloutBoxes(found, size);
+        setStageSize((was) => (was.w === size.w && was.h === size.h ? was : size));
+        setBoxes((was) => (sameBoxes(was, picked) ? was : picked));
+      });
+    };
+    ask();
+    const timer = setInterval(ask, CALLOUT_REFRESH_MS);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [preview, previewMode, hostState, paused, photoSlot]);
+  const hero = useMemo(() => heroKey(manifest, new Set(boxes.keys()), sheetPart?.key ?? null), [manifest, boxes, sheetPart?.key]);
+  const callouts = useMemo((): Array<Placed & { part: EditorPart; words: CalloutWords }> => {
+    const ctx: CalloutContext = {
+      manifest,
+      draft,
+      library,
+      hero,
+      ownName: (slot) => {
+        const chosen = draft.assets[slot];
+        if (!chosen) return null;
+        if (drawingPaths.has(chosen)) return DRAW_COPY.yours;
+        return isPhotoPath(chosen) || Object.hasOwn(photoData, chosen) ? PHOTO_COPY.yours : null;
+      },
+    };
+    const items: Array<ToPlace & { part: EditorPart; words: CalloutWords }> = [];
+    for (const part of parts) {
+      const box = boxes.get(part.key);
+      if (!box) continue;
+      const words = calloutWords(part, ctx);
+      items.push({ key: part.key, box, size: calloutSize(words), part, words, first: part.key === hero });
+    }
+    // The rail (bottom right) and the mode chips (bottom left) are the stage's own; the pill and the way back are the top band.
+    const reserved: Rect[] = [
+      { x: stageSize.w - 68, y: stageSize.h - 184, w: 68, h: 184 },
+      { x: 0, y: stageSize.h - 60, w: 190, h: 60 },
+    ];
+    const placed = placeCallouts(items, stageSize, reserved, CALLOUT_TOP_CLEAR);
+    const byKey = new Map(items.map((item) => [item.key, item]));
+    return placed.flatMap((entry) => {
+      const item = byKey.get(entry.key);
+      return item ? [{ ...entry, part: item.part, words: item.words }] : [];
+    });
+  }, [parts, boxes, manifest, draft, library, hero, stageSize, drawingPaths, photoData]);
+
+  // v2.0 step 2: the rail's Shuffle the look (one undo step; the creator's own pictures stay).
+  const canShuffle = manifest.assetSlots.some((slot) => slot.kind === 'image' && slotLooks(library, manifest.id, slot.id).length > 1) || (manifest.parts ?? []).some((part) => manifest.params.some((param) => param.id === part.param && param.type === 'choice' && param.choices.length > 1));
+  const shuffle = () => {
+    const next = shuffleLook(manifest, latest.current, library, random, (slot) => {
+      const chosen = latest.current.assets[slot];
+      return chosen !== undefined && (drawingPaths.has(chosen) || isPhotoPath(chosen) || Object.hasOwn(photoData, chosen));
+    });
+    if (next) change(next);
+  };
+
+  // v2.0 step 2: the bottom bar's doors: each scrolls the screen to its group of the form; the one in view is lime.
+  const doors = useMemo((): Array<{ id: Door; label: string }> => {
+    const list: Array<{ id: Door; label: string }> = [{ id: 'look', label: DOOR_LABELS.look }];
+    if (form.sections.some((s) => s.id === 'sounds')) list.push({ id: 'sound', label: DOOR_LABELS.sound });
+    if (form.sections.some((s) => s.id === 'play' || s.id === 'rules')) list.push({ id: 'rules', label: DOOR_LABELS.rules });
+    if (manifest.content) list.push({ id: 'words', label: DOOR_LABELS.words });
+    else if (form.sections.some((s) => s.id === 'levels')) list.push({ id: 'levels', label: DOOR_LABELS.levels });
+    return list;
+  }, [form, manifest]);
+  const [door, setDoor] = useState<Door>('look');
+  const scrollerOf = () => editorRoot.current?.querySelector<HTMLElement>('.grid') ?? null;
+  const doorTarget = (id: Door): HTMLElement | null => {
+    const root = editorRoot.current;
+    if (!root) return null;
+    if (id === 'look') return root.querySelector<HTMLElement>('.world');
+    if (id === 'sound') return root.querySelector<HTMLElement>('[data-section="sounds"]');
+    if (id === 'rules') return root.querySelector<HTMLElement>('[data-section="play"]') ?? root.querySelector<HTMLElement>('[data-section="rules"]');
+    if (id === 'words') return root.querySelector<HTMLElement>('[data-section="content"]');
+    return root.querySelector<HTMLElement>('[data-section="levels"]');
+  };
+  const goDoor = (id: Door) => {
+    setDoor(id);
+    if (id === 'look') scrollerOf()?.scrollTo?.({ top: 0 });
+    else doorTarget(id)?.scrollIntoView?.({ block: 'start' });
+  };
+  useEffect(() => {
+    const scroller = scrollerOf();
+    if (!scroller) return;
+    const onScroll = () => {
+      if (!scroller.clientHeight) return;
+      const top = scroller.getBoundingClientRect().top;
+      const limit = scroller.clientHeight * 0.45;
+      let best: { id: Door; at: number } = { id: 'look', at: Number.NEGATIVE_INFINITY };
+      for (const entry of doors) {
+        if (entry.id === 'look') continue;
+        const at = (doorTarget(entry.id)?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY) - top;
+        if (at <= limit && at > best.at) best = { id: entry.id, at };
+      }
+      setDoor((was) => (was === best.id ? was : best.id));
+    };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => scroller.removeEventListener('scroll', onScroll);
+    // `doorTarget` reads the DOM at call time; the doors list is what can change.
+  }, [doors]);
+
+  // v2.0 step 2: the paused game takes the screen above the bar: its height is the scroller's less the bar's (measured, so a
+  // state line under Publish or a notch never pushes the chips under the bar). Without ResizeObserver (jsdom) the CSS default holds.
+  const barRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = editorRoot.current;
+    const bar = barRef.current;
+    const scroller = scrollerOf();
+    if (!root || !bar || !scroller || typeof ResizeObserver === 'undefined') return;
+    const fit = () => {
+      const height = scroller.clientHeight - bar.offsetHeight;
+      if (height > 0) root.style.setProperty('--world-h', `${Math.round(height)}px`);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(bar);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, []);
   const toLookAt = useMemo(() => advancedWarnings(manifest, draft), [manifest, draft]);
   const [blocked, setBlocked] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -617,23 +778,18 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
 
   const title = draft.title.trim() || 'Untitled game';
   const errorOf = (path: string) => issues[path];
+  /** The pill over the paused game: what to do now, or what is wrong. */
+  const pill = !ok ? PREVIEW_STALE : previewMode === 'play' ? (hostState === 'over' ? PREVIEW_COPY.over : playFrom !== null ? PLAYING_FROM(playFrom) : PREVIEW_COPY.playing) : tapNote ? PREVIEW_COPY.nothing : PREVIEW_COPY.paused;
 
   return (
-    <div ref={editorRoot} className="create__screen" data-testid="create-editor" data-template={manifest.id} data-valid={ok ? 'true' : 'false'} data-photos={photoAccess} data-preview-mode={previewMode}>
-      <SubBack label={backLabel} onBack={onBack} name="Your games" />
+    <div ref={editorRoot} className="create__screen create__screen--world" data-testid="create-editor" data-template={manifest.id} data-valid={ok ? 'true' : 'false'} data-photos={photoAccess} data-preview-mode={previewMode} data-door={door}>
       <section className="grid create create--editor" aria-labelledby={titleId}>
         <div className="create__editor">
-          <div className="grid__head create__head">
-            <h2 className="grid__title" id={titleId}>
-              {title}
-            </h2>
-            <p className="grid__line">
-              {form.name}. {EDITOR_LINE}
-            </p>
-          </div>
-
-          <div className="create__preview" data-testid="create-preview">
-            <div className="create__stage">
+          {/* v2.0 step 2: the editor IS the paused game. The preview fills the screen; the pill says what to do; the callouts
+              sit on the things the engine drew (`sap:parts`); the rail holds Undo, Shuffle the look and Feel; the Edit and
+              Play chips wait at the foot. The way back floats at the top left. */}
+          <div className="world" data-testid="create-preview" data-mode={previewMode}>
+            <div ref={stageRef} className="world__stage">
               {preview ? (
                 <GameHost
                   ref={hostRef}
@@ -660,11 +816,62 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
                   <span className="create__hit-tag">{highlight.label}</span>
                 </div>
               ) : null}
+              {/* v2.0 step 2: one callout per part the frame drew, standing on it; the lime one is the selected thing (the hero until a sheet opens). */}
+              {preview && previewMode === 'edit' ? (
+                <div className="world__callouts" data-testid="callouts">
+                  {callouts.map((callout) => (
+                    <button
+                      key={callout.key}
+                      type="button"
+                      className="callout"
+                      data-testid="callout"
+                      data-part={callout.key}
+                      data-active={callout.key === hero ? 'true' : undefined}
+                      data-side={callout.side}
+                      data-x={callout.x}
+                      data-y={callout.y}
+                      style={{ '--x': `${callout.x}px`, '--y': `${callout.y}px`, '--tail': `${callout.tail}px` } as CSSProperties}
+                      aria-expanded={sheetPart?.key === callout.key}
+                      onClick={() => openPart(callout.part, 'callout')}
+                    >
+                      <span className="callout__label">{callout.words.label}</span>
+                      <span className="callout__hint">{callout.words.hint}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
-            <p className="create__preview-note" aria-live="polite" data-testid="preview-note" data-state={ok ? (previewMode === 'play' ? 'playing' : 'live') : 'stale'}>
-              {ok ? (previewMode === 'play' ? (hostState === 'over' ? PREVIEW_COPY.over : playFrom !== null ? PLAYING_FROM(playFrom) : PREVIEW_COPY.playing) : tapNote ? PREVIEW_COPY.nothing : PREVIEW_LIVE) : PREVIEW_STALE}
+            <div className="world__back">
+              <SubBack label={backLabel} onBack={onBack} name="Your games" />
+            </div>
+            <p className="world__pill" aria-live="polite" data-testid="preview-note" data-state={ok ? (previewMode === 'play' ? 'playing' : 'live') : 'stale'}>
+              {pill}
             </p>
-            <div className="create__modes" role="group" aria-label={PREVIEW_COPY.modes}>
+            {previewMode === 'edit' ? (
+              <div className="world__rail" role="group" aria-label={PREVIEW_COPY.rail}>
+                <button type="button" className="rail__btn" disabled={!canUndo(history)} aria-label={PREVIEW_COPY.undo} title={PREVIEW_COPY.undo} data-testid="undo" onClick={undo}>
+                  <UndoIcon width={22} height={22} />
+                  <span className="rail__word" aria-hidden="true">
+                    {PREVIEW_COPY.undo}
+                  </span>
+                </button>
+                <button type="button" className="rail__btn" disabled={!canShuffle} aria-label={PREVIEW_COPY.shuffle} title={PREVIEW_COPY.shuffle} data-testid="shuffle-look" onClick={shuffle}>
+                  <ShuffleIcon />
+                  <span className="rail__word" aria-hidden="true">
+                    {PREVIEW_COPY.shuffleShort}
+                  </span>
+                </button>
+                {feelParams(manifest).length ? (
+                  <button ref={feelButton} type="button" className="rail__btn" aria-label={PREVIEW_COPY.feel} title={PREVIEW_COPY.feel} aria-expanded={feelOpen} data-testid="feel-open" onClick={toggleFeel}>
+                    <SlidersIcon width={22} height={22} />
+                    <span className="rail__word" aria-hidden="true">
+                      {PREVIEW_COPY.feel}
+                    </span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="world__modes create__modes" role="group" aria-label={PREVIEW_COPY.modes}>
               <button type="button" className="mood create__mode" aria-pressed={previewMode === 'edit'} data-testid="preview-edit" onClick={toEdit}>
                 {PREVIEW_COPY.edit}
               </button>
@@ -672,88 +879,32 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
                 {PREVIEW_COPY.play}
               </button>
               {previewMode === 'play' && hostState === 'over' ? (
-                <button type="button" className="btn btn--ghost create__small" data-testid="preview-again" onClick={playAgain}>
+                <button type="button" className="btn btn--ghost create__small create__again" data-testid="preview-again" onClick={playAgain}>
                   {PREVIEW_COPY.again}
                 </button>
               ) : null}
             </div>
-            <div className="create__actions">
-              <button type="button" className="btn btn--ghost" data-testid="test-draft" onClick={test}>
-                {TEST_ON_PHONE}
-              </button>
-              <button
-                type="button"
-                className="btn btn--primary create__publish"
-                data-testid="publish"
-                data-state={checking ? 'checking' : undefined}
-                aria-disabled={ok && !checking ? undefined : 'true'}
-                aria-describedby={blocked ? `${titleId}-blocked` : named.length ? `${titleId}-held` : checking || refusal ? `${titleId}-publish-state` : undefined}
-                onClick={() => void publish()}
-              >
-                {checking ? CHECKING : PUBLISH}
-              </button>
-              {named.length ? (
-                <p className="create__held" id={`${titleId}-held`} data-testid="photo-held">
-                  {PHOTO_COPY.held}
-                </p>
-              ) : null}
-              {toLookAt ? (
-                <p className="create__held" data-testid="advanced-note">
-                  {ADVANCED_NOTE(toLookAt)}
-                </p>
-              ) : null}
-            </div>
-            {blocked && !ok ? (
-              <p className="create__error" id={`${titleId}-blocked`} role="alert" data-testid="publish-blocked">
-                {FIX_FIRST}
-              </p>
-            ) : null}
-            {/* v1.2 step 1: the server checks the game before it is live for everyone; a refusal says why, calmly, with the way to the field. */}
-            {checking ? (
-              <p className="create__publish-state" id={`${titleId}-publish-state`} role="status" data-testid="publish-state" data-state="checking">
-                {PUBLISH_CHECKING_LINE}
-              </p>
-            ) : null}
-            {!checking && refusal ? (
-              <div className="create__refusal" id={`${titleId}-publish-state`} role="alert" data-testid="publish-state" data-state="refused" data-reason={refusal.reason}>
-                <p className="create__refusal-line">{refusal.message}</p>
-                {fixSelector(refusal.reason) ? (
-                  <button type="button" className="btn btn--ghost create__fix" data-testid="publish-fix" onClick={() => fix(refusal.reason)}>
-                    {FIX_IT}
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
           </div>
 
-          {/* v1.2 step 5: the preview side of the editor: the parts to tap (the keyboard's way too), the feel words, the level chips, one Undo and Redo. */}
-          <section className="create__quick quick" aria-labelledby={`${titleId}-quick`} data-testid="quick-edit">
+          {/* v1.2 step 5, restyled in v2.0 step 2: under the paused game, the draft's name with Redo, then the parts as chips
+              (the keyboard's and screen reader's way to the same sheets as the callouts). The feel words moved into the
+              rail's Feel sheet, the level chips into the form's Levels group (the bar's Levels door lands there). */}
+          <section className="create__quick quick" aria-labelledby={titleId} data-testid="quick-edit">
             <div className="quick__head">
-              <h3 className="create__section-title" id={`${titleId}-quick`}>
-                {PREVIEW_COPY.quick}
-              </h3>
-              <div className="quick__history">
-                <button type="button" className="btn btn--ghost create__small" disabled={!canUndo(history)} data-testid="undo" onClick={undo}>
-                  <UndoIcon />
-                  {PREVIEW_COPY.undo}
-                </button>
-                <button type="button" className="btn btn--ghost create__small" disabled={!canRedo(history)} data-testid="redo" onClick={redo}>
-                  <UndoIcon className="paint__redo" />
-                  {PREVIEW_COPY.redo}
-                </button>
+              <div className="grid__head create__head">
+                <h2 className="grid__title create__title" id={titleId}>
+                  {title}
+                </h2>
+                <p className="grid__line">
+                  {form.name}. {EDITOR_LINE}
+                </p>
               </div>
+              <button type="button" className="btn btn--ghost create__small" disabled={!canRedo(history)} data-testid="redo" onClick={redo}>
+                <UndoIcon className="paint__redo" />
+                {PREVIEW_COPY.redo}
+              </button>
             </div>
-            {hint ? (
-              <div className="quick__hint" role="status" data-testid="tap-hint">
-                <p className="quick__hint-line">{TAP_HINT}</p>
-                <button type="button" className="quick__hint-close" aria-label={TAP_HINT_CLOSE} data-testid="tap-hint-close" onClick={dismissHint}>
-                  <CloseIcon width={18} height={18} />
-                </button>
-              </div>
-            ) : null}
-            <PartsRow parts={parts} open={sheetPart?.key ?? null} onOpen={openPart} />
-            <FeelRows manifest={manifest} draft={draft} onChange={change} />
-            {manifest.content ? null : <LevelChips manifest={manifest} draft={draft} selected={levelIndex} onSelect={selectLevel} onChange={change} />}
+            <PartsRow parts={parts} open={sheetPart?.key ?? null} onOpen={(part) => openPart(part, 'chip')} />
           </section>
 
           <form ref={formRef} className="create__form" noValidate onSubmit={(event) => event.preventDefault()}>
@@ -769,6 +920,8 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
                     {PHOTO_COPY.signIn}
                   </p>
                 ) : null}
+                {/* v2.0 step 2: the level chips open the Levels group (a tap shows the level, a long press and a sideways drag moves it); the list and the painter follow. */}
+                {section.id === 'levels' && !manifest.content ? <LevelChips manifest={manifest} draft={draft} selected={levelIndex} onSelect={selectLevel} onChange={change} /> : null}
                 {section.fields.filter((field) => field.kind !== 'paint' && field.kind !== 'rules').map((field, index) => (
                   <Field
                     key={field.path}
@@ -833,6 +986,66 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
               </button>
             )}
           </div>
+
+          {/* v2.0 step 2: the bottom bar, held at the foot of the screen on paper: the doors to the form's groups (the active one
+              lime), then the pink "Play it" (Test on this phone, the screen's one loud action) beside the cream Publish, with
+              where Publish stands under them. Last in the DOM so it stays at the bottom while the form scrolls beneath. */}
+          <div ref={barRef} className="world__bar" data-testid="editor-bar">
+            <div className="bar__doors" role="group" aria-label={PREVIEW_COPY.doors}>
+              {doors.map((entry) => (
+                <button key={entry.id} type="button" className="bar__pill" aria-pressed={door === entry.id} data-testid="door" data-door={entry.id} onClick={() => goDoor(entry.id)}>
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+            <div className="bar__actions">
+              <button type="button" className="btn btn--primary bar__play" data-testid="test-draft" onClick={test}>
+                {PREVIEW_COPY.playIt}
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost bar__publish create__publish"
+                data-testid="publish"
+                data-state={checking ? 'checking' : undefined}
+                aria-disabled={ok && !checking ? undefined : 'true'}
+                aria-describedby={blocked ? `${titleId}-blocked` : named.length ? `${titleId}-held` : checking || refusal ? `${titleId}-publish-state` : undefined}
+                onClick={() => void publish()}
+              >
+                {checking ? CHECKING : PUBLISH}
+              </button>
+            </div>
+            {named.length ? (
+              <p className="create__held" id={`${titleId}-held`} data-testid="photo-held">
+                {PHOTO_COPY.held}
+              </p>
+            ) : null}
+            {toLookAt ? (
+              <p className="create__held" data-testid="advanced-note">
+                {ADVANCED_NOTE(toLookAt)}
+              </p>
+            ) : null}
+            {blocked && !ok ? (
+              <p className="create__error" id={`${titleId}-blocked`} role="alert" data-testid="publish-blocked">
+                {FIX_FIRST}
+              </p>
+            ) : null}
+            {/* v1.2 step 1: the server checks the game before it is live for everyone; a refusal says why, calmly, with the way to the field. */}
+            {checking ? (
+              <p className="create__publish-state" id={`${titleId}-publish-state`} role="status" data-testid="publish-state" data-state="checking">
+                {PUBLISH_CHECKING_LINE}
+              </p>
+            ) : null}
+            {!checking && refusal ? (
+              <div className="create__refusal" id={`${titleId}-publish-state`} role="alert" data-testid="publish-state" data-state="refused" data-reason={refusal.reason}>
+                <p className="create__refusal-line">{refusal.message}</p>
+                {fixSelector(refusal.reason) ? (
+                  <button type="button" className="btn btn--ghost create__fix" data-testid="publish-fix" onClick={() => fix(refusal.reason)}>
+                    {FIX_IT}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
       </section>
       {sheetPart && previewMode === 'edit' ? (
@@ -849,10 +1062,17 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
           photoAccess={photoAccess}
           photo={sheetPart.kind === 'slot' ? ownFor(sheetPart.id) : undefined}
           focus={sheet?.focus}
-          returnFocus={() => editorRoot.current?.querySelector<HTMLElement>(`[data-testid="part"][data-part="${sheetPart.key}"]`) ?? null}
+          returnFocus={() => {
+            const root = editorRoot.current;
+            if (!root) return null;
+            const callout = root.querySelector<HTMLElement>(`[data-testid="callout"][data-part="${sheetPart.key}"]`);
+            const chip = root.querySelector<HTMLElement>(`[data-testid="part"][data-part="${sheetPart.key}"]`);
+            return (sheet?.from === 'chip' ? chip : (callout ?? chip)) ?? null;
+          }}
           drawTool={(slot) => drawButton(slot.id, 'sheet-draw-open')}
         />
       ) : null}
+      {feelOpen && previewMode === 'edit' ? <FeelSheet manifest={manifest} draft={draft} onChange={change} onClose={() => setFeelOpen(false)} returnFocus={() => feelButton.current} /> : null}
       {photoSlot && allowed ? <PhotoTool manifest={manifest} slotId={photoSlot} creation={creation.id} seed={seedPhoto} check={photoCheck} onUse={placePhoto} onCancel={() => setPhotoSlot(null)} /> : null}
       {drawSlot ? (
         <DrawTool

@@ -70,6 +70,9 @@ const PAINT_URL = `${URL_}?create=1&seed=runner&paint=seed&draft=seed-painted&va
 // v1.2 step 5: the preview is the editor: the runner editor with its preview's sheet open on the first part (`&part=seed`,
 // dev and lint builds), over the Parts row, the feel chips and the level chips (EDITOR_URL shows them closed, with the hint).
 const PART_URL = `${URL_}?create=1&seed=runner&draft=seed-runner&part=seed&variant=swipe`;
+// v2.0 step 2: Lite in Style 3: the runner editor's Feel sheet (the feel words over the paused game, `&feel=seed`, dev and lint
+// builds); EDITOR_URL shows the paused game itself with its pill, rail and bottom bar (the callouts need the frame's answer, which the lint build has not).
+const FEEL_URL = `${URL_}?create=1&seed=runner&draft=seed-runner&feel=seed&variant=swipe`;
 // v1.2 step 6: Draw it yourself: the pixel tool over the runner editor, open on a drawn sample with Mirror on (`&draw=seed`, dev and lint builds; a guest's tool: the drawing stays on this device).
 const DRAW_URL = `${URL_}?create=1&seed=runner&draft=seed-runner&draw=seed&variant=swipe`;
 // Step 39: a game's stats (the seeded draft's stand-in numbers: the funnel, the chart, the advice; no server in the lint build).
@@ -155,7 +158,7 @@ async function waitForServer(url, ms) {
 }
 await waitForServer(URL_, 20_000);
 
-const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', QUIZ_URL, '--url', STORY_URL, '--url', TAP_URL, '--url', FLICK_URL, '--url', PAINT_URL, '--url', PART_URL, '--url', DRAW_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', PUBLISH_URL, '--url', REFUSED_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', QUIZ_URL, '--url', STORY_URL, '--url', TAP_URL, '--url', FLICK_URL, '--url', PAINT_URL, '--url', PART_URL, '--url', FEEL_URL, '--url', DRAW_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', PUBLISH_URL, '--url', REFUSED_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
 const run = spawnSync(process.execPath, args, {
   cwd: ROOT,
   encoding: 'utf8',

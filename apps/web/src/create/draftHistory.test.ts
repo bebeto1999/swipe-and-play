@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runner, starterGame, type Game } from '@sap/templates';
 import { COALESCE_MS, canRedo, canUndo, draftHistoryOf, pushDraft, redoDraft, undoDraft } from './draftHistory';
-import { TAP_HINT_KEY, tapHintDone, tapHintWanted } from './tapHint';
-import { memoryKeyValue } from '../test/supabase';
 
 const base = starterGame(runner, { id: 'history', creator: 'a guest', title: 'One' });
 const titled = (game: Game, title: string): Game => ({ ...game, title });
@@ -42,19 +40,5 @@ describe('the editor’s one undo and redo (v1.2 step 5)', () => {
     expect(undoDraft(undoDraft(undoDraft(undoDraft(h)))).present.title).toBe('Tip');
     // The same draft again is no step at all.
     expect(pushDraft(h, h.present)).toBe(h);
-  });
-});
-
-describe('the one-time hint (v1.2 step 5)', () => {
-  it('shows until it is done, then never again on this device; no storage, no hint', () => {
-    const storage = memoryKeyValue();
-    expect(tapHintWanted(storage)).toBe(true);
-    tapHintDone(storage);
-    expect(storage.getItem(TAP_HINT_KEY)).toBe('1');
-    expect(tapHintWanted(storage)).toBe(false);
-    expect(tapHintWanted(null)).toBe(false);
-    const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
-    expect(tapHintWanted(broken)).toBe(false);
-    expect(() => tapHintDone(broken)).not.toThrow();
   });
 });

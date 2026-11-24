@@ -347,6 +347,14 @@ export class Player {
     return this.instance.hitTest?.(x, y) ?? null;
   }
 
+  /**
+   * v2.0 step 2 (`credit0`), the editor's callouts (`sap:parts`): every part the last frame drew, with its box (a
+   * template without the record answers none). Reads the frame's state only: nothing in the run changes.
+   */
+  parts(): Array<{ target: HitTarget; box: HitBox }> {
+    return this.instance.parts?.() ?? [];
+  }
+
   /** The template's own snapshot (`TemplateInstance.inspect`), for tests and the player page's debug hook. */
   inspect(): Record<string, number | boolean | string> {
     return this.instance.inspect?.() ?? {};

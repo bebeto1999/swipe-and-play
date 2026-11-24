@@ -3,13 +3,16 @@
  * third-party games speak exactly this protocol, so the feed, the preview recorder and the
  * harness treat every game alike. Every message is a flat object whose `type` starts with `sap:`.
  */
-import { HIT_EVENT, isHitAnswer, isRewardKind, type HitAnswer, type HitBox, type HitTarget, type RewardKind } from '@sap/shared';
+import { HIT_EVENT, PARTS_EVENT, isHitAnswer, isPartsAnswer, isRewardKind, type HitAnswer, type HitBox, type HitTarget, type PartBox, type PartsAnswer, type RewardKind } from '@sap/shared';
 
 export type Mode = 'preview' | 'play';
 export type { RewardKind };
 // v1.2 step 5: the editor's hit test (`sap:hit`), answered with `sap:event hit` (`HitAnswer`).
 export { HIT_EVENT, isHitAnswer };
 export type { HitAnswer, HitBox, HitTarget };
+// v2.0 step 2: the editor's callouts (`sap:parts`), answered with `sap:event parts` (`PartsAnswer`).
+export { PARTS_EVENT, isPartsAnswer };
+export type { PartBox, PartsAnswer };
 
 /**
  * `sap:sound {on}` (step 32): the player's sound setting, sent after `sap:ready` when sound is off and
@@ -62,7 +65,12 @@ export type HostMessage =
    * v1.2 step 5, the editor's Edit mode: the run's clock goes at `rate` times real time (0.05 to 1; 1 is the
    * game as always), so a creator can tap what moves. Kept for the next game the inline page starts.
    */
-  | { type: 'sap:pace'; rate: number };
+  | { type: 'sap:pace'; rate: number }
+  /**
+   * v2.0 step 2 (`credit0`), the editor's callouts: every part the last frame drew, with its box (`sap:event parts`,
+   * `PartsAnswer`: the record `sap:hit` reads, whole). Read-only like `sap:hit`; only the editor's preview asks.
+   */
+  | { type: 'sap:parts'; id: number };
 
 /** The player page's `game` parameter for a game handed over the bridge (`/play/?game=inline`, step 35). */
 export const INLINE_GAME = 'inline';
@@ -87,7 +95,7 @@ export type GameMessage =
   | { type: 'sap:over'; score: number; seconds: number; rewards?: string[] }
   | { type: 'sap:event'; name: string; data?: unknown };
 
-export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward', 'sap:game', 'sap:seek', 'sap:hit', 'sap:pace'] as const;
+export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward', 'sap:game', 'sap:seek', 'sap:hit', 'sap:pace', 'sap:parts'] as const;
 /** v1.2 step 5: the slowest Edit-mode pace a host may ask for (`sap:pace`). */
 export const PACE_MIN = 0.05;
 export const GAME_MESSAGE_TYPES = ['sap:ready', 'sap:score', 'sap:over', 'sap:event'] as const;
@@ -106,6 +114,7 @@ export function isHostMessage(value: unknown): value is HostMessage {
   if (value.type === 'sap:seek') return typeof value.seconds === 'number' && Number.isFinite(value.seconds) && value.seconds >= 0 && value.seconds <= 600 && (value.mode === 'preview' || value.mode === 'play');
   if (value.type === 'sap:hit') return typeof value.x === 'number' && Number.isFinite(value.x) && typeof value.y === 'number' && Number.isFinite(value.y) && typeof value.id === 'number' && Number.isFinite(value.id);
   if (value.type === 'sap:pace') return typeof value.rate === 'number' && Number.isFinite(value.rate) && value.rate >= PACE_MIN && value.rate <= 1;
+  if (value.type === 'sap:parts') return typeof value.id === 'number' && Number.isFinite(value.id);
   if (value.type === 'sap:game') return isRecord(value.game) && !Array.isArray(value.game) && (value.photos === undefined || isStringRecord(value.photos));
   return (HOST_MESSAGE_TYPES as ReadonlyArray<string>).includes(value.type);
 }

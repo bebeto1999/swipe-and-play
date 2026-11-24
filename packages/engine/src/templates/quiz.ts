@@ -343,6 +343,7 @@ export const quiz: Template = {
     return {
       start,
       hitTest: (x, y) => (inCanvas(ctx, x, y) ? hits.at(x, y) : null),
+      parts: () => hits.all(),
       tick(dt, elapsed) {
         t = elapsed;
         pop = decay(pop, dt);

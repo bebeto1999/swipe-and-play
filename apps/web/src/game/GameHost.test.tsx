@@ -593,6 +593,23 @@ describe('v1.2 step 5: the editor’s tap to edit and Edit-mode pace', () => {
     await expect(asked).resolves.toEqual({ id: hit.id, target: { kind: 'slot', id: 'runner' }, box: { x: 30, y: 100, w: 46, h: 46 } });
   });
 
+  it('asks the frame for every drawn part (sap:parts, v2.0 step 2) and resolves with the list; null before ready', async () => {
+    const ref = createRef<GameHostHandle>();
+    const { posted, fromGame, ready } = mount({ ref });
+    await expect(ref.current?.listParts()).resolves.toBeNull();
+    ready();
+    const asked = ref.current?.listParts();
+    const sent = posted.find((m) => (m as { type?: string }).type === 'sap:parts') as { id: number };
+    expect(sent).toMatchObject({ type: 'sap:parts' });
+    const parts = [
+      { target: { kind: 'part', id: 'sky' }, box: { x: 0, y: 0, w: 360, h: 640 } },
+      { target: { kind: 'slot', id: 'runner' }, box: { x: 30, y: 100, w: 46, h: 46 } },
+    ];
+    fromGame({ type: 'sap:event', name: 'parts', data: { id: sent.id + 1, parts: [] } });
+    fromGame({ type: 'sap:event', name: 'parts', data: { id: sent.id, parts } });
+    await expect(asked).resolves.toEqual(parts);
+  });
+
   it('resolves null without an answer in time, and at once before the frame is ready', async () => {
     vi.useFakeTimers();
     const ref = createRef<GameHostHandle>();

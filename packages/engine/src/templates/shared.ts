@@ -263,6 +263,8 @@ export interface HitMap {
   clear(): void;
   add(target: HitTarget, x: number, y: number, w: number, h: number): void;
   at(x: number, y: number): { target: HitTarget; box: HitBox } | null;
+  /** v2.0 step 2: every recorded part with a copy of its box, bottom to top (the editor's callouts, `sap:parts`). */
+  all(): Array<{ target: HitTarget; box: HitBox }>;
 }
 
 /** A small part is hit within this many CSS pixels of its middle, whatever its drawn size (a coin is 24 px). */
@@ -296,6 +298,7 @@ export function hitMap(manifest?: TemplateContext['manifest']): HitMap {
       }
       return null;
     },
+    all: () => parts.map((part) => ({ target: part.target, box: { ...part.box } })),
   };
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GameBridge, HIT_EVENT, HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, OPAQUE_ORIGIN, isGameMessage, isHitAnswer, isHostMessage, type GameMessage, type HostMessage } from './bridge';
+import { GameBridge, HIT_EVENT, HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, OPAQUE_ORIGIN, PARTS_EVENT, isGameMessage, isHitAnswer, isHostMessage, isPartsAnswer, type GameMessage, type HostMessage } from './bridge';
 
 const FEED = 'http://feed.test';
 const GAMES = 'http://games.test';
@@ -35,6 +35,15 @@ describe('message guards', () => {
     expect(isHitAnswer({ id: 4, target: { kind: 'question', index: -1 } })).toBe(false);
     expect(isHitAnswer({ id: 4, target: { kind: 'scene', index: 2, choice: 1 }, box: { x: 1 } })).toBe(false);
     expect(isHitAnswer({ target: null })).toBe(false);
+  });
+
+  it('carry the editor’s callouts (v2.0 step 2): sap:parts {id}, answered as an ordinary sap:event parts', () => {
+    expect(isHostMessage({ type: 'sap:parts', id: 7 })).toBe(true);
+    expect(isHostMessage({ type: 'sap:parts' })).toBe(false);
+    expect(isHostMessage({ type: 'sap:parts', id: Number.NaN })).toBe(false);
+    expect(isGameMessage({ type: 'sap:event', name: PARTS_EVENT, data: { id: 7, parts: [] } })).toBe(true);
+    expect(isPartsAnswer({ id: 7, parts: [{ target: { kind: 'part', id: 'sky' }, box: { x: 0, y: 0, w: 360, h: 640 } }] })).toBe(true);
+    expect(isPartsAnswer({ id: 7, parts: [{ target: { kind: 'part', id: 'sky' } }] })).toBe(false);
   });
 
   it('accept the protocol and nothing else', () => {

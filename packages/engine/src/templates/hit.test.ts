@@ -60,6 +60,10 @@ function offCanvasAnswersNothing(h: Harness) {
 function asksChangeNothing(h: Harness) {
   const before = JSON.stringify(h.inspect());
   for (let i = 0; i < 50; i += 1) h.instance.hitTest?.(i * 7, i * 12);
+  // v2.0 step 2: the whole record (the editor's callouts) agrees with the scan and changes nothing either.
+  const listed = new Set((h.instance.parts?.() ?? []).map((p) => hitKey(p.target)));
+  for (const key of scan(h, 16).keys()) expect(listed.has(key.split('/')[0] ?? key)).toBe(true);
+  for (const part of h.instance.parts?.() ?? []) expect(part.box.w > 0 && part.box.h > 0).toBe(true);
   expect(JSON.stringify(h.inspect())).toBe(before);
 }
 

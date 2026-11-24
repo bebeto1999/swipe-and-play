@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
-import { HIT_EVENT, HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, isHitAnswer, type GameMessage, type HitAnswer, type Mode } from '@sap/engine/bridge';
+import { HIT_EVENT, HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, isHitAnswer, isPartsAnswer, type GameMessage, type HitAnswer, type Mode, type PartBox } from '@sap/engine/bridge';
 import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isThirdPartySource, ownPicturePathsOf, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { loadDevicePhotos, type PhotoLoader } from '../create/photoRefs';
 import { GAMES_ORIGIN } from './origin';
@@ -94,6 +94,12 @@ export interface GameHostHandle {
    * `target: null`), or null when there is no answer within `HIT_TIMEOUT_MS` (no engine game, not ready yet).
    */
   hitTest(x: number, y: number): Promise<HitAnswer | null>;
+  /**
+   * v2.0 step 2 (`credit0`), the editor's callouts: asks the engine player for every part its last frame drew, with
+   * its box (`sap:parts`, answered `sap:event parts`), and resolves with the list, or null when there is no answer
+   * within `HIT_TIMEOUT_MS` (no engine game, not ready yet). Read-only like `hitTest`.
+   */
+  listParts(): Promise<PartBox[] | null>;
 }
 
 /** v1.2 step 5: how long a hit test waits for the frame's answer. */
@@ -280,6 +286,8 @@ export function GameHost(props: GameHostProps) {
   const sentPaceRef = useRef(1);
   const hitIdRef = useRef(0);
   const hitWaitersRef = useRef(new Map<number, (answer: HitAnswer | null) => void>());
+  // v2.0 step 2: the parts lists waiting for an answer (the editor's callouts), by the same running id.
+  const partsWaitersRef = useRef(new Map<number, (answer: PartBox[] | null) => void>());
   const stateRef = useRef<GameHostState>('loading');
   // The latest props, read from handlers without re-running the effects.
   const latest = useRef(props);
@@ -451,6 +459,12 @@ export function GameHost(props: GameHostProps) {
             hitWaitersRef.current.delete(message.data.id);
             waiter?.(message.data);
           }
+          // v2.0 step 2: a parts list's answer goes to the one waiting for it.
+          if (message.name === PARTS_EVENT && isPartsAnswer(message.data)) {
+            const waiter = partsWaitersRef.current.get(message.data.id);
+            partsWaitersRef.current.delete(message.data.id);
+            waiter?.(message.data.parts);
+          }
           if (message.name === 'load-error') {
             disarm();
             setState('error');
@@ -575,6 +589,21 @@ export function GameHost(props: GameHostProps) {
           send({ type: 'sap:hit', x, y, id });
           setTimeout(() => {
             if (!hitWaitersRef.current.delete(id)) return;
+            resolve(null);
+          }, HIT_TIMEOUT_MS);
+        }),
+      listParts: () =>
+        new Promise<PartBox[] | null>((resolve) => {
+          if (!readyRef.current || page.opaque || !bridgeRef.current) {
+            resolve(null);
+            return;
+          }
+          hitIdRef.current += 1;
+          const id = hitIdRef.current;
+          partsWaitersRef.current.set(id, resolve);
+          send({ type: 'sap:parts', id });
+          setTimeout(() => {
+            if (!partsWaitersRef.current.delete(id)) return;
             resolve(null);
           }, HIT_TIMEOUT_MS);
         }),

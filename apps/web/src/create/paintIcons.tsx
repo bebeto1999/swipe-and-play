@@ -68,6 +68,16 @@ export function KindIcon({ kind, ...props }: { kind: PaintKind } & SVGProps<SVGS
   );
 }
 
+/** v2.0 step 2: the rail's "Shuffle the look": two crossing arrows. */
+export function ShuffleIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...props}>
+      <path d="M4 7h3.5c1.6 0 3 .8 3.9 2.1l1.2 1.8M4 17h3.5c1.6 0 3-.8 3.9-2.1l3.2-4.8c.9-1.3 2.3-2.1 3.9-2.1H20M12.6 13.9l1.2 1.8c.9 1.3 2.3 2.1 3.9 2.1H20" />
+      <path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5" />
+    </svg>
+  );
+}
+
 /** Undo and redo: a curved arrow, turned for redo by the caller's class. */
 export function UndoIcon(props: SVGProps<SVGSVGElement>) {
   return (

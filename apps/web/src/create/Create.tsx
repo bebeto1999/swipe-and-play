@@ -32,7 +32,7 @@ import { appPhotoCheck, type PhotoCheck } from './photoCheck';
 import { ChartIcon, UploadIcon } from './photoIcons';
 import { photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
 import type { PhotoStore } from './photos';
-import { CREATE_SEED_PARAM, DRAW_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, PHOTO_SEED_PARAM, PUBLISH_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
+import { CREATE_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, PHOTO_SEED_PARAM, PUBLISH_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
 import { STATS_ENTRY, Stats } from './Stats';
 import { Submit } from './Submit';
 import { SUBMIT_COPY, appSubmissionsApi, submitAccess, type SubmissionsApi, type SubmitAccess } from './submissions';
@@ -154,9 +154,11 @@ export interface CreateProps {
   submitAccess?: SubmitAccess;
   now?: () => number;
   playSound?: (url: string) => void;
+  /** v2.0 step 2, tests: the editor's Shuffle the look draws from it. */
+  random?: () => number;
 }
 
-export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore, photoCheck: checkProp, statsSource: statsProp, submissions: submissionsProp, submitAccess: submitAccessProp }: CreateProps) {
+export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore, photoCheck: checkProp, statsSource: statsProp, submissions: submissionsProp, submitAccess: submitAccessProp, random }: CreateProps) {
   const store = useCreations(storeProp ?? appCreations());
   const [view, setView] = useState<CreateView>(() => createViewOf(window.location.search));
   const [library, setLibrary] = useState<Library | null>(libraryProp ?? null);
@@ -190,6 +192,8 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
   const seedPart = seedAllowed && new URLSearchParams(window.location.search).get(PART_SEED_PARAM) === 'seed';
   // v1.2 step 6, dev and lint: the pixel tool open on a drawn sample.
   const seedDraw = seedAllowed && new URLSearchParams(window.location.search).get(DRAW_SEED_PARAM) === 'seed';
+  // v2.0 step 2, dev and lint: the Feel sheet open over the paused game.
+  const seedFeel = seedAllowed && new URLSearchParams(window.location.search).get(FEEL_SEED_PARAM) === 'seed';
   // Step 37: the check before a picture can be shared (none without Supabase: pictures stay on the device).
   const [check] = useState<PhotoCheck | null>(() => (checkProp === undefined ? appPhotoCheck() : checkProp));
   // Step 39: a game's numbers (the server's; the seed's in dev and lint builds without one).
@@ -309,7 +313,9 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
           seedPhoto={seedPhoto}
           seedPart={seedPart}
           seedDraw={seedDraw}
+          seedFeel={seedFeel}
           photoCheck={check}
+          {...(random ? { random } : {})}
         />
       ) : null}
       {view.kind === 'test' && creation && manifest ? <TestPlay creation={creation} manifest={manifest} onBack={() => back({ kind: 'edit', id: creation.id })} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}

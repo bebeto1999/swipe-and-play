@@ -1,4 +1,5 @@
-import { GameBridge, GameLoadError, HIT_EVENT, INLINE_GAME, INLINE_WANTED_EVENT, Player, getTemplate, loadGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
+import { GameBridge, GameLoadError, HIT_EVENT, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, Player, getTemplate, loadGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
+import { PARTS_MAX } from '@sap/shared';
 import { DEV_ORIGINS, loadMediaResolver, mediaConfig, type MediaResolver } from '@sap/shared';
 import { describeIssues, type Game, type TemplateManifest } from '@sap/templates';
 
@@ -39,6 +40,8 @@ declare global {
     __sapGames?: number;
     /** v1.2 step 5, `debug=1`: the hit test the editor asks over the bridge (`sap:hit`), for the e2e to find a part. */
     __sapHit?: (x: number, y: number) => ReturnType<Player['hitTest']>;
+    /** v2.0 step 2, `debug=1`: every part the last frame drew (`sap:parts`), the editor's callouts. */
+    __sapParts?: () => ReturnType<Player['parts']>;
   }
 }
 
@@ -141,6 +144,7 @@ function startPlayer(game: Game, manifest: TemplateManifest): Player | null {
   // Step 34: the template's own snapshot (the runner's `continues` after a rewarded continue), for the e2e.
   if (debug) window.__sapInspect = () => next.inspect();
   if (debug) window.__sapHit = (x, y) => next.hitTest(x, y);
+  if (debug) window.__sapParts = () => next.parts();
   if (debug) {
     window.__sapGame = () => player?.game ?? null;
     window.__sapGames = (window.__sapGames ?? 0) + 1;
@@ -218,6 +222,12 @@ bridge.on((message) => {
     // v1.2 step 5, the editor's tap to edit: what the last frame drew there (nothing without a game).
     const hit = player?.hitTest(message.x, message.y) ?? null;
     bridge.send({ type: 'sap:event', name: HIT_EVENT, data: hit ? { id: message.id, target: hit.target, box: hit.box } : { id: message.id, target: null } });
+    return;
+  }
+  if (message.type === 'sap:parts') {
+    // v2.0 step 2, the editor's callouts: every part the last frame drew (none without a game); the newest first when there are too many.
+    const parts = player?.parts() ?? [];
+    bridge.send({ type: 'sap:event', name: PARTS_EVENT, data: { id: message.id, parts: parts.length > PARTS_MAX ? parts.slice(parts.length - PARTS_MAX) : parts } });
     return;
   }
   const current = player;

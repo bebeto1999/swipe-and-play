@@ -96,6 +96,11 @@ export interface TemplateInstance {
    * `HitMap`, `templates/shared.ts`).
    */
   hitTest?(x: number, y: number): { target: HitTarget; box: HitBox } | null;
+  /**
+   * v2.0 step 2 (`credit0`), the editor's callouts (`sap:parts`): every part the last frame drew with its box, bottom
+   * to top in drawing order (the whole `HitMap`). Read-only like `hitTest`: nothing in the run changes.
+   */
+  parts?(): Array<{ target: HitTarget; box: HitBox }>;
 }
 
 /** A template implementation: the code behind one manifest id. Added by the team, never by creators. */

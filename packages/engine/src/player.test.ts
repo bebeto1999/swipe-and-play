@@ -399,5 +399,21 @@ describe('Player: the editor’s Edit mode (v1.2 step 5)', () => {
     player.start('preview');
     c.frames(2);
     expect(player.hitTest(10, 10)).toBeNull();
+    expect(player.parts()).toEqual([]);
+  });
+
+  it('parts() lists every part the last frame drew, bottom to top, and sends nothing (v2.0 step 2)', () => {
+    const { player, c, sent } = setup('runner');
+    player.start('preview');
+    c.frames(10);
+    const before = sent.length;
+    const parts = player.parts();
+    expect(parts[0]?.target).toEqual({ kind: 'part', id: 'sky' });
+    expect(parts.some((p) => p.target.kind === 'slot' && p.target.id === 'runner')).toBe(true);
+    for (const part of parts) expect(part.box.w).toBeGreaterThan(0);
+    // The same record the hit test reads: the part on top at a point is the last listed one holding it.
+    const at = player.hitTest(180, 10);
+    expect(at?.target).toEqual(parts.filter((p) => p.box.x <= 180 && 180 <= p.box.x + p.box.w && p.box.y <= 10 && 10 <= p.box.y + p.box.h).at(-1)?.target);
+    expect(sent.length).toBe(before);
   });
 });
