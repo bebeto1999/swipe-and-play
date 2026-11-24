@@ -185,7 +185,7 @@ diffed; the v1 player retires only when all pass. Pop Parade (the SDK's third-pa
 | Control `tap → jump` etc. | the verb's impulse on the thing; a `hold` verb lasts while the finger is down; `hdrag → aim` is the Aim card's pull-and-release; `steer` reads the drag's dx or the tilt |
 | Touch | on overlap of the pair (each ordered pair fires its own rules), the effect runs, then the other thing's fate |
 | Counts | `score` is the score sent to the feed, `lives` at 0 loses, `timer` counts down a second a second and loses at 0, `own` is shown when `show` |
-| Lights | step 5: `glow` around the thing, `beam` toward its aim, `light-up` a lit state the `light` trigger and `solid while lit` read; the Darkness dial is the layer they draw onto |
+| Lights | step 5 (built: "What step 5 built"): `glow` around the thing, `beam` toward its aim, `light-up` a lit state the `light` trigger and `solid while lit` read (lit by its switch, or by a glow or beam that falls on it); the Darkness dial is the layer they draw onto |
 
 Step 4 is done when the Run fixture (`run-hop`) and the Aim fixture (`aim-knock`) play from JSON v2 on the game
 origin behind the same bridge and sandbox and replay to the frame; the mixed fixture and 500 `randomDeck`
@@ -330,3 +330,80 @@ under node (the harness). The game origin (`apps/games`) imports it beside the v
 - A preview plays itself with `Demo` (its own stream from the seed), loops 1.5 s after its end and sends nothing;
   play mode is the thumb's and sends the score and the over. The seed is `deck.seed` (0 when absent) or, with
   `daily`, the UTC day hashed with the deck's id.
+
+## What step 5 built: 2D lighting (`light.ts`, `lightpass.ts`)
+
+Built on 2026-11-24 (box `e2light`; "Built despite a weak review, approved in the planning chat"). The light model
+was step 4's (`card.lights`, lit flags, the eight counted, the `light` effect and trigger); step 5 draws it and
+finishes it.
+
+| Module | What it is |
+|---|---|
+| `light.ts` | the geometry, node-safe, shared by the simulation and the pass: `DARKNESS_AMBIENT`, `LIGHT_RGB`, `MAP_TINT`, `INTENSITY`, `HALO`, the beam (`BEAM_LENGTH`, `BEAM_SPREAD`, `BEAM_EDGE`, `BEAM_SOURCE`, `AHEAD_TILT`), `LIGHT_UP_REACH`, `SHONE_MIN`, `FLICKER`, the shadows (`SHADOW_DISCS`, `SHADOW_DEPTH`, `SHADOW_SOFT`); `aimPoint`, `shapeOf`, `falloff`, `shade`, `shinesOn`, `lightAt`, `discsOf` |
+| `lightpass.ts` `LightPass` | the pass: `deckUsesLight`, `softwareRenderer`, the path chosen once at boot (`path`: webgl, 2d, none), `begin` / `halo` / `darkness` (and `draw`, all three), the GLSL strings `LIGHT_VERTEX` and `LIGHT_FRAGMENT`, the 2D painter, `ms` and `drawn` (the cost), `destroy` |
+| `sim.ts` | the finger from the input log (`snapshot().finger`), copies made after the card began carry their lights, a rule's switch kept for them, Glow Road's shine (`shineTick`), the ranking, `snapshot().lights` and `darkness`, `inspect().litThings` and `darkness` |
+| `render.ts` | the draw order: the sky, the halo, the things, the darkness, then the overlays and the HUD |
+| `player.ts` | the `lightPath` option; `inspect()` adds `lightPath`, `lightMs`, `lightFrames`, `shadows` (the page's `__sapRuntime()` with `debug=1`); `destroy` releases the WebGL context |
+| `apps/games/src/play.ts` | `light=2d` or `light=webgl` with `debug=1` forces a path for a proof |
+| `@sap/deck` | a light may sit on a thing its card spawns; the lit fixture `glow-night` (Darkness dark at night: a warm glow on the hero, a lamp's cool beam on the finger, fireflies spawned with a lime light-up, a glow stone that wakes when the beam finds it; not in the v2 golden, proved by its own tests) |
+
+### Decisions of step 5
+
+- The Darkness word is the light map's floor: none 1 (no darkness layer: only the halos are drawn), dim 0.55, dark
+  0.28, black 0.07; every light adds toward 1, and the map is laid over the world and the letterbox bars with
+  `multiply`. The overlays, the say box, the pills and the HUD are drawn after it, fully lit.
+- One falloff for every light, (1 - u²)² from the thing out to the reach (`REACH_UNITS` near 60, mid 120, far 220). A
+  glow's radius is the reach plus half the thing; a light-up is half the thing's diagonal plus 0.4 of the reach, core
+  1.35 (the thing shows fully); a beam is a cone of 40 degrees (half-angle 0.35 rad, its edge soft from 0.6 of it), 3
+  times the reach long plus half the thing (a far beam crosses the screen: 680 units; 2.2 was tried and a stone 540
+  units from its lamp stayed dark), its holder glowing at 0.3 of the reach.
+- A beam's aim: `finger` is the input log's last spot (a tap, a hold, a drag; a tilt leaves it), in stage units plus the
+  camera, kept when the finger lifts, `ahead` before the first touch; `hero` points at the hero (ahead when the beam is
+  on the hero); `ahead` (also an absent aim) is the way the thing faces tilted 0.45 rad toward its gravity, a headlamp.
+  The finger's reach is the beam's length. The finger lives in the simulation (deterministic, so a replay draws the
+  same beam) and is not hashed.
+- Colours white, warm, cool, lime, pink; the map mixes a colour halfway to white (`MAP_TINT` 0.5), so a pink lamp
+  still shows the scene; the halo adds the full colour times 0.34 (glow), 0.2 (beam), 0.55 (light-up). A warm light
+  flickers by 6% from the tick and the body id, in the drawing only.
+- The halo is light in the air: added after the sky and BEFORE the things, so it shows around a thing and never on it
+  (the hero stays lime under a warm glow), and the darkness, laid after the things, dims it with them. Tried and
+  dropped: the halo over everything (it washed the lime hero and the fireflies yellow) and a halo with a hole in the
+  middle (a dark rim around every lit thing).
+- Glow Road's seam is in the simulation: a light-up is lit while a lit, counted glow or beam has a strength of at
+  least 0.1 (`SHONE_MIN`) at its centre or near an edge (`shinesOn`, the same `falloff` the pass draws), whatever its
+  switch; `solid while lit | dark` and the `light` trigger read it, and the `light` sticker fires when it changes.
+  Light-ups do not light each other. No linger: "platforms fade when you look away" and the battery are step 19's.
+- Copies made after a card began (spawned, returned, the next lap of a Run card, a reloaded shot) carry their thing's
+  lights on that card, switched as the last `light` effect left the thing. `validateDeck` lets a light sit on a thing
+  the card spawns (a spawner's, or a rule card's `spawn`) and counts only the placed copies against eight; at run time
+  the eight counted are the glows and beams first (a light-up is lit by them), then far before mid before near, then
+  the order they came; a light that goes frees its place.
+- WebGL: ONE draw (a full-screen triangle) on an offscreen canvas of half the canvas's CSS pixels, the map's rows on
+  top, a gap of two rows, the halo's rows under; GLSL ES 1.0, `highp` where the GPU has it, every position in map
+  heights (safe in `mediump`), a 1/255 dither on the map; at most eight lights and eight shadow discs as uniform
+  arrays; the halo (only inside the lights' box) and the map drawn up by two `drawImage`s with bilinear smoothing, in
+  the same task as the draw (`preserveDrawingBuffer` false).
+- The path is chosen once at boot: none for a deck without a light or a darkness (no context is made), WebGL on a GPU,
+  the 2D path where WebGL is missing, fails to compile or is drawn by the CPU (SwiftShader, llvmpipe: measured about
+  nine times dearer than the 2D path there); a lost context hands over to the 2D path for good. The canvas and its
+  context belong to the renderer: kept across restarts, released with `WEBGL_lose_context` when the player goes.
+- The 2D fallback looks close: the same map, halo, numbers and composites, radial gradients of eleven stops, the
+  beam's soft edge in five nested cones (a faint step at its edge), the Studio shadows hard-edged (a canvas blur cost
+  more than the whole pass where the 2D path runs: 45 against 20 ms a frame at 4x on the software shell).
+- Soft shadows (the Studio tier, `CAPS.studio.softShadows`), cheap ones: at most eight blockers a frame, each a disc
+  (every thing is square): solid, non-ghost things near a light, never the ground strip, a light-up or the light's own
+  thing; a pixel is shaded where the ray from the light passes within the disc, with a penumbra of 0.3 of its radius
+  plus 0.12 of the distance behind it, at most 0.82 deep. Glows and beams cast them, light-ups do not, the halo is not
+  shadowed.
+- The CSP: the shaders are GLSL strings that WebGL compiles (a CSP governs scripts, not shader compilation); nothing
+  evaluates code, starts a worker or writes an inline style (`lightpass.test.ts` reads the files for them);
+  `apps/games/src/csp.ts` is unchanged (`script-src 'self'`, `worker-src 'none'`, `style-src 'self'`).
+- Determinism: the pass reads the snapshot and nothing else (a test draws every frame on both paths and the hashes stay
+  the same); the v2 golden (`golden.json`) and the v1 golden are byte-identical: none of the eight fixtures has a
+  light-up, a spawned light or a lap light.
+- The budget: the light pass at most 2 ms of the main thread a frame on the path a phone takes, at 390 by 844,
+  deviceScaleFactor 2, eight lights, Darkness black, 4x CPU throttling. Measured in the headless shell on this PC's GPU
+  (`--enable-gpu --use-angle=d3d11`): WebGL 0.73 ms a frame (0.71 with the Studio shadows), the 2D fallback 2.2 ms
+  (3.3 with shadows); at 1x 0.10 / 0.20 and 0.37 / 0.42 ms; 60 fps throughout. On the shell's default software GPU
+  (SwiftShader, where every e2e runs) one full-screen composite alone costs about 7 ms at 1x: the 2D path 19.9 ms at 4x
+  (3.8 at 1x), a forced WebGL 41 ms. `__sapRuntime().lightMs` is the pass's average over about thirty frames.

@@ -1,4 +1,5 @@
-import type { BodyKind, CardKind, HitBox, HitTarget, MoveKind, PathPlay, TimeOfDayWord } from './words';
+import type { LightSource } from './light';
+import type { BodyKind, CardKind, DarknessWord, HitBox, HitTarget, MoveKind, PathPlay, TimeOfDayWord } from './words';
 
 /**
  * What the input layer hands the simulation (v2.0 step 4): the four gestures of the input rule, in WORLD
@@ -170,4 +171,8 @@ export interface Snapshot {
   over: { won: boolean; score: number } | null;
   /** The world's width in units (a Run card's lap length; the arena's one screen). */
   worldW: number;
+  /** Step 5: the card's Darkness dial, the lights lit and counted now (at most eight), and the finger's last spot in stage units (a beam's `finger` aim; null before the first touch). */
+  darkness: DarknessWord;
+  lights: LightSource[];
+  finger: { x: number; y: number; down: boolean } | null;
 }

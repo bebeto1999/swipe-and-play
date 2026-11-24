@@ -2,6 +2,7 @@ import type { Deck } from '@sap/deck';
 import type { InputKind } from '@sap/shared';
 import { Demo } from './demo';
 import { attachInput, type PointerInput } from './input';
+import type { LightPathChoice } from './lightpass';
 import { Renderer, toStage } from './render';
 import { Recorder, type Replay } from './replay';
 import { Sim } from './sim';
@@ -47,6 +48,9 @@ export interface RuntimePlayerOptions {
   /** The seed to play with (absent: the deck's, or the day's for a `daily` deck: `day` read once, `new Date()` by default). */
   seed?: number;
   day?: string;
+  /** Step 5: the light pass's path (`auto` by default: WebGL, else the 2D fallback; chosen once here) and its canvases' maker (tests). */
+  lightPath?: LightPathChoice;
+  createCanvas?: () => HTMLCanvasElement | null;
 }
 
 /** A frame longer than this runs only this much simulation (a tab that was hidden does not fast-forward for ever). */
@@ -129,7 +133,7 @@ export class RuntimePlayer {
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(this.canvas);
     }
-    this.renderer = new Renderer({ deck: options.deck, loadImage: options.loadImage ?? defaultLoadImage, resolveArt: options.resolveArt });
+    this.renderer = new Renderer({ deck: options.deck, loadImage: options.loadImage ?? defaultLoadImage, resolveArt: options.resolveArt, lightPath: options.lightPath, createCanvas: options.createCanvas });
     this.sounds = new Sounds({ muted: options.muted, ...options.audio });
     this.sim = new Sim(options.deck, { seed: this.seed });
     this.recorder = new Recorder(this.seed);
@@ -222,7 +226,20 @@ export class RuntimePlayer {
 
   /** The simulation's snapshot plus the player's own (the page's `?debug=1` hook and tests). */
   inspect(): Record<string, number | boolean | string> {
-    return { ...this.sim.inspect(), mode: this._mode ?? '', playerState: this._state, seed: this.seed, frames: this.ticks, logged: this.recorder.log.length };
+    const lights = this.renderer.lights;
+    return {
+      ...this.sim.inspect(),
+      mode: this._mode ?? '',
+      playerState: this._state,
+      seed: this.seed,
+      frames: this.ticks,
+      logged: this.recorder.log.length,
+      // Step 5: the light pass chosen at boot, its average cost a frame (ms) and the frames it drew, and whether the tier casts shadows.
+      lightPath: lights.path,
+      lightMs: Math.round(lights.ms * 1000) / 1000,
+      lightFrames: lights.drawn,
+      shadows: lights.shadows,
+    };
   }
 
   /** The run so far as a replay: its seed, its ticks and its input log. */
@@ -240,6 +257,7 @@ export class RuntimePlayer {
     this.detachInput();
     this.resizeObserver?.disconnect();
     this.sounds.destroy();
+    this.renderer.destroy();
     this.listeners.clear();
   }
 

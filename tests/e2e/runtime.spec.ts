@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { swipe, tap, type Point } from './helpers/gestures';
+import { press, swipe, tap, type Point } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
 
 // v2.0 step 4 (`e2runtm`): the v2 runtime on the game origin. The SAME player page (`/play/`) picks the runtime
@@ -129,6 +129,84 @@ test('the bridge drives a deck like a v1 game: mode, pause, resume, restart; a p
   await expect(page.getByTestId('status')).toHaveText('playing');
   await expect.poll(async () => Number((await runtime(page)).launches), { timeout: 10_000 }).toBeGreaterThan(0);
   expect((await messages(page)).filter((m) => m.type === 'sap:over' || m.type === 'sap:score')).toHaveLength(0);
+});
+
+// v2.0 step 5 (`e2light`): the light pass. The lit fixture (`glow-night`: Darkness dark at night, a warm glow on
+// the hero, a lamp's beam on the finger, fireflies that light up, a glow stone that wakes when the beam finds it).
+// `__sapRuntime()` reports the path chosen at boot (`lightPath`: webgl on a GPU, else 2d; the headless shell's
+// WebGL is SwiftShader, so `auto` is 2d here and `light=webgl` forces the WebGL path), the lit lights and their
+// things. Pixels are read from the page's own canvas: near the hero is brighter than as far away at the same height.
+
+/** The mean brightness (0 to 255) of a few CSS pixels of the stage around a STAGE point (world units without the camera). */
+async function brightness(page: Page, at: { x: number; y: number }): Promise<number> {
+  return page.evaluate(({ x, y }) => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#stage');
+    const g = canvas?.getContext('2d');
+    if (!canvas || !g) return -1;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const scale = Math.min(w / 360, h / 640);
+    const dpr = canvas.width / w;
+    const cx = ((w - 360 * scale) / 2 + x * scale) * dpr;
+    const cy = ((h - 640 * scale) / 2 + y * scale) * dpr;
+    const d = g.getImageData(Math.round(cx - 4), Math.round(cy - 4), 9, 9).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += 0.2126 * (d[i] ?? 0) + 0.7152 * (d[i + 1] ?? 0) + 0.0722 * (d[i + 2] ?? 0);
+    return sum / (d.length / 4);
+  }, at);
+}
+
+for (const light of ['auto', 'webgl', '2d'] as const) {
+  test(`the lit fixture (${light}): a lit hero in the dark, the pass chosen at boot, brighter near the hero than far from it`, async ({ page }) => {
+    await page.goto(playUrl('glow-night', `&mode=play&debug=1${light === 'auto' ? '' : `&light=${light}`}`));
+    await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+    await expect.poll(async () => Number((await runtime(page)).lightFrames)).toBeGreaterThan(20);
+    const r = await runtime(page);
+    expect(r.darkness).toBe('dark');
+    expect(Number(r.lights)).toBeGreaterThanOrEqual(2);
+    expect(String(r.litThings)).toContain('kid');
+    expect(String(r.litThings)).toContain('lamp');
+    expect(r.lightPath).toBe(light === 'auto' ? '2d' : light);
+    expect(r.shadows).toBe(false);
+    // The hero stands at x 222 on the ground (its centre at y 568): 98 units above it is in its glow; the far
+    // left at the same height is outside every light (the beam passes above it, the stone is dark).
+    const near = await brightness(page, { x: 222, y: 470 });
+    const far = await brightness(page, { x: 20, y: 470 });
+    expect(near).toBeGreaterThan(far * 1.5);
+    expect(near - far).toBeGreaterThan(12);
+  });
+}
+
+test('the beam follows the finger: a finger held on the glow stone lights it (Glow Road’s seam), nothing else moves', async ({ page }) => {
+  await page.goto(playUrl('glow-night'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect.poll(async () => Number((await runtime(page)).tick)).toBeGreaterThan(30);
+  expect(String((await runtime(page)).litThings)).not.toContain('stone');
+  const stone = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#stage');
+    const w = canvas?.clientWidth ?? 0;
+    const h = canvas?.clientHeight ?? 0;
+    const scale = Math.min(w / 360, h / 640);
+    return { x: Math.round((w - 360 * scale) / 2 + 40 * scale), y: Math.round((h - 640 * scale) / 2 + 580 * scale) };
+  });
+  // A hold (no verb of the hero's) aims the lamp's beam at the finger; the hero's own glow does not reach the stone.
+  await press(page, 700, stone);
+  await expect.poll(async () => String((await runtime(page)).litThings)).toContain('stone');
+  expect(Number((await runtime(page)).verbs)).toBe(0);
+  expect((await inputs(page)).map((i) => `${i.kind}:${(i as { phase?: string }).phase ?? ''}`)).toEqual(['hold:start', 'hold:end']);
+  // The finger is in the replay log, so a replay draws the same beam and lights the same stone.
+  expect((await page.evaluate(() => window.__sapReplay?.()))?.log.map((e) => e.input.kind)).toEqual(['hold', 'hold']);
+});
+
+test('the Beat fixture at night: its pink glow on the drum is lit and drawn', async ({ page }) => {
+  await page.goto(playUrl('beat-tap'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect.poll(async () => Number((await runtime(page)).lightFrames)).toBeGreaterThan(5);
+  const r = await runtime(page);
+  expect(r.lights).toBe(1);
+  expect(r.litThings).toBe('drum');
+  expect(r.darkness).toBe('none');
+  expect(['webgl', '2d']).toContain(r.lightPath);
 });
 
 test('a v1 game still boots the v1 player on the same page', async ({ page }) => {

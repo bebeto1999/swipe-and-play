@@ -7,7 +7,9 @@ import type { SimInput } from '../types';
 /** The deck fixtures as JSON (`packages/deck/fixtures/<name>.json`); a path, not a URL, so the jsdom files read them too. */
 const FIXTURES = `${join(__dirname, '..', '..', '..', 'deck', 'fixtures')}/`;
 export const FIXTURE_NAMES = ['run-hop', 'arena-swarm', 'aim-knock', 'beat-tap', 'ask-jump', 'tell-fork', 'dress-frog', 'mixed-frog'] as const;
-export function fixture(name: (typeof FIXTURE_NAMES)[number]): Deck {
+/** Step 5's lit fixture: not in the v2 golden (golden.json keeps step 4's eight), proved by its own tests. */
+export const LIT_FIXTURES = ['glow-night'] as const;
+export function fixture(name: (typeof FIXTURE_NAMES)[number] | (typeof LIT_FIXTURES)[number]): Deck {
   return checked(JSON.parse(readFileSync(`${FIXTURES}${name}.json`, 'utf8')));
 }
 

@@ -6,7 +6,7 @@ import { CAPS, CONTROL_FITS, CONTROL_VERB_LABELS, GAME_MAX_BYTES, PACK_ART_PREFI
 /**
  * `validateDeck` (v2.0 step 3): the one check of a deck, in the style of `@sap/templates` `validateGame`:
  * the schema (`DeckSchema`), then the tier's caps, then every reference (a placed thing, a touch rule's pair,
- * a moment's count, card or thing, a light on a thing placed on its card, a patrol's path, a Beat card's beat,
+ * a moment's count, card or thing, a light on a thing placed or spawned on its card, a patrol's path, a Beat card's beat,
  * a Tell card's graph), then the input rule by name (the schema already refuses a vertical gesture; this says
  * it in the rule's words wherever one hides). Issues come with readable paths; the first failing layer answers
  * (a deck that is not even the right shape gets the schema's issues alone).
@@ -246,12 +246,16 @@ function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) 
       if (!placed.has(j[end])) add(`${at}.joints[${i}].${end}`, `"${j[end]}" is not placed on this card`);
     }
   });
-  // Eight lights at once: a light is on every placed copy of its thing.
+  // Eight lights at once: a light is on every placed copy of its thing. Since v2.0 step 5 a light may also sit on a
+  // thing the card spawns (a spawner's, or a rule card's `spawn`): its copies carry it, and the runtime counts them
+  // when they come (the dimmest beyond eight are dropped), so only the placed copies count here.
+  const spawned = new Set<string>((card.spawners ?? []).map((s) => s.thing));
+  for (const m of moments) if (m.then.do === 'spawn') spawned.add(m.then.thing);
   let lit = 0;
   (card.lights ?? []).forEach((light, i) => {
     const copies = placed.get(light.thing);
-    if (copies === undefined) add(`${at}.lights[${i}].thing`, `"${light.thing}" is not placed on this card, so the light would light nothing`);
-    else lit += copies;
+    if (copies !== undefined) lit += copies;
+    else if (!spawned.has(light.thing)) add(`${at}.lights[${i}].thing`, `"${light.thing}" is not placed or spawned on this card, so the light would light nothing`);
   });
   if (lit > caps.lights) add(`${at}.lights`, capMessage('lights lit at once on a card (a light counts once per placed copy of its thing)', caps.lights, lit));
   card.reset?.forEach((id, i) => {

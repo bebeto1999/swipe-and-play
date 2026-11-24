@@ -209,7 +209,7 @@ export const TIMER_SECONDS: Readonly<Record<TimerWord, number>> = { none: 0, cal
 /** A Beat card's window, seconds either side of a tap. */
 export const WINDOW_SECONDS: Readonly<Record<WindowWord, number>> = { forgiving: 0.18, normal: 0.12, strict: 0.07 };
 export const BEAT_MISSES_DEFAULT = 3;
-/** A light's reach, units (step 5 draws them; step 4 ranks them: the dimmest beyond eight are dropped). */
+/** A light's reach, units: a glow's radius, a beam's length over `BEAM_LENGTH` (`light.ts`); the ranking drops the dimmest beyond eight. */
 export const REACH_UNITS: Readonly<Record<ReachWord, number>> = { near: 60, mid: 120, far: 220 };
 
 // ---------------------------------------------------------------------------------------------
@@ -244,9 +244,9 @@ export const EFFECT_STATUS: Readonly<Record<EffectKind, Status>> = {
   go: 'runs',
   win: 'runs',
   lose: 'runs',
-  // `solid` without `while` runs; `while lit | dark` reads the light model, which step 5 draws and step 19 (Glow Road) proves.
+  // `solid` without `while` runs; `while lit | dark` reads the light model (a switch, or since step 5 a glow or beam that falls on a light-up); step 19 (Glow Road) builds on it.
   solid: 'runs',
-  // The light model (lit flags, the `light` event) runs; nothing is drawn until step 5.
+  // The light model (lit flags, the `light` event) runs; step 5 draws it (`lightpass.ts`) and keeps the switch for copies made later.
   light: 'runs',
   speed: 'runs',
   sky: 'runs',
@@ -262,7 +262,7 @@ export const TRIGGER_STATUS: Readonly<Record<TriggerKind, Status>> = {
   time: 'runs',
   count: 'runs',
   touch: 'runs',
-  // Fires from the light model's `light` events (a `light` effect); step 5 adds the finger-driven beams.
+  // Fires from the light model's `light` events: a `light` effect, or (step 5) a light-up lit or put out by a glow or a beam (the finger's).
   light: 'runs',
   // Progression (step 21): the runtime has no record of a player's best; the trigger never fires until then.
   best: 'deferred:step 21 (progression, e2progr)',

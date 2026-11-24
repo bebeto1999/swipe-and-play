@@ -1,5 +1,6 @@
-import type { Card, Count, Deck, Effect, Look, Moment, Path, Thing } from '@sap/deck';
+import type { Card, Count, Deck, Effect, Light, Look, Moment, Path, Thing } from '@sap/deck';
 import { dialsOf, nextCardOf } from '@sap/deck';
+import { aimPoint, shapeOf, shinesOn, type LightShape, type LightSource } from './light';
 import { collide, integrate, solveJoints, touches, type Gravity, type JointLink } from './physics';
 import { Random, fnv, hex, seedOf } from './random';
 import {
@@ -47,12 +48,12 @@ import {
   type SoundSlot,
 } from './stickers';
 import type { BeatNote, Body, HudCount, MoveState, OverlayBox, Particle, Segment, SimEvent, SimInput, Snapshot } from './types';
-import { CAPS, RETURN_SECONDS, TICK_HZ, WORLD, type CardKind, type HitBox, type Scroll, type TimeOfDayWord } from './words';
+import { CAPS, RETURN_SECONDS, TICK_HZ, WORLD, type CardKind, type DarknessWord, type HitBox, type LightKind, type Scroll, type TimeOfDayWord } from './words';
 
 /**
  * The simulation (v2.0 step 4, `e2runtm`): a deck played at fixed ticks. One instance is one run: the card
  * stack in order, one count store, one seeded random stream, the live bodies of the current card, its
- * spawners, joints, lights (the model only: step 5 draws them) and moments. `step()` is one tick of
+ * spawners, joints, lights (the model: lit states, the eight counted, Glow Road's shine; `lightpass.ts` draws them) and moments. `step()` is one tick of
  * `1 / TICK_HZ` seconds; inputs queue through `input()` and are applied at the start of the next tick, in
  * WORLD units; nothing reads a clock. `hash()` is the state of the run after a tick, and the replay harness
  * proves the same deck, seed and input log give the same hash every tick. The display reads `snapshot()`.
@@ -95,12 +96,12 @@ interface SpawnerState {
   next: number;
 }
 
-interface LightState {
-  thing: string;
-  body: number;
-  kind: string;
-  reach: number;
+interface LightState extends LightSource {
+  kind: LightKind;
+  /** The light's switch: its card's `lit` (absent: on), then `light` effects. */
   lit: boolean;
+  /** A light-up lit by a glow or a beam that falls on it (step 5, Glow Road's seam): lit while it is shone on, whatever its switch. */
+  shone: boolean;
   /** Beyond the eighth brightest: kept in the model, never counted as lit. */
   dropped: boolean;
 }
@@ -198,6 +199,12 @@ export class Sim {
   private outlines: Array<{ owner: Body; segments: Segment[] }> = [];
   private spawners: SpawnerState[] = [];
   private lights: LightState[] = [];
+  /** Step 5: a thing's light switch as `light` effects left it on this card, for the copies made after (spawned, returned, the next lap). */
+  private readonly switched = new Map<string, boolean>();
+  /** Step 5: the card has a light-up and a glow or beam that can light it (the per-tick shine test runs only then). */
+  private shines = false;
+  /** Step 5: the finger's last spot in stage units, from the input log (a beam's `finger` aim): deterministic, never a pointer read. */
+  private finger: { x: number; y: number; down: boolean } | null = null;
   private returns: Return[] = [];
   private camera = { x: 0, y: 0 };
   private held = new Set<string>();
@@ -235,6 +242,7 @@ export class Sim {
     this.modes.clear();
     this.outbox.length = 0;
     this.inputs.length = 0;
+    this.finger = null;
     for (const c of this.countDefs) this.counts.set(c.id, c.start);
     this.visit = 0;
     this.loadCard(0);
@@ -326,14 +334,17 @@ export class Sim {
     this.tieJoints();
     // Lights: every placed copy carries one; the dimmest beyond the cap are dropped.
     this.lights = [];
+    this.switched.clear();
     for (const light of card.lights ?? []) {
       for (const b of this.bodies) {
         if (b.thing !== light.thing) continue;
-        const state: LightState = { thing: light.thing, body: b.id, kind: light.kind, reach: REACH_UNITS[light.reach ?? 'mid'], lit: light.lit !== false, dropped: false };
+        const state = lightState(light, b.id, light.lit !== false);
         this.lights.push(state);
         b.lit = state.lit;
       }
     }
+    const kinds = new Set((card.lights ?? []).map((l) => l.kind));
+    this.shines = kinds.has('light-up') && (kinds.has('glow') || kinds.has('beam'));
     this.rankLights();
     // Spawners.
     this.spawners = (card.spawners ?? []).map((s) => {
@@ -524,7 +535,10 @@ export class Sim {
     body.removed = true;
     if (burst) this.burst(body.x, body.y);
     for (const b of this.bodies) if (b.carriedBy === body.id) this.release(b);
+    const before = this.lights.length;
     this.lights = this.lights.filter((l) => l.body !== body.id);
+    // A light gone frees its place among the eight: the next brightest is counted again.
+    if (this.lights.length !== before) this.rankLights();
     this.outlines = this.outlines.filter((o) => o.owner !== body);
   }
 
@@ -540,17 +554,85 @@ export class Sim {
     }
   }
 
+  /**
+   * The eight lit lights that count: the glows and beams before the light-ups (a light-up is lit by them, so a
+   * source is never dropped for what it lights), then far before mid before near, then in the order they came.
+   */
   private rankLights(): void {
-    const lit = this.lights.filter((l) => l.lit);
-    lit.sort((p, q) => q.reach - p.reach);
+    const lit = this.lights.filter((l) => l.lit || l.shone);
+    lit.sort((p, q) => Number(p.kind === 'light-up') - Number(q.kind === 'light-up') || q.reach - p.reach);
+    for (const l of this.lights) l.dropped = false;
     lit.forEach((l, i) => {
       l.dropped = i >= CAPS.free.lights;
     });
   }
 
-  /** The lights lit and counted now (the model step 5 draws). */
-  litLights(): Array<{ thing: string; body: number; kind: string; reach: number }> {
-    return this.lights.filter((l) => l.lit && !l.dropped).map(({ thing, body, kind, reach }) => ({ thing, body, kind, reach }));
+  /** The lights lit and counted now (the model the light pass draws, at most eight). */
+  litLights(): LightSource[] {
+    return this.lights.filter((l) => (l.lit || l.shone) && !l.dropped).map(({ thing, body, kind, colour, reach, aim }) => ({ thing, body, kind, colour, reach, aim }));
+  }
+
+  /** A copy made after the card began (spawned, returned, the next lap, a reloaded shot) carries its thing's lights, switched as the rules left them. */
+  private lightUp(b: Body): void {
+    let added = false;
+    for (const light of this.card.lights ?? []) {
+      if (light.thing !== b.thing) continue;
+      if (this.lights.some((l) => l.body === b.id && l.kind === light.kind)) continue;
+      const state = lightState(light, b.id, this.switched.get(light.thing) ?? light.lit !== false);
+      this.lights.push(state);
+      b.lit = state.lit;
+      added = true;
+    }
+    if (added) this.rankLights();
+  }
+
+  /** A light's lit state changed (its switch or its shine): the `light` sticker and the card's `light` moments. */
+  private lightChanged(thing: string, lit: boolean): void {
+    this.outbox.push({ kind: 'light', thing, lit });
+    (this.card.moments ?? []).forEach((m, i) => {
+      if (m.when.on === 'light' && m.when.thing === thing && (m.when.is === 'lit') === lit) this.fireMoment(m, i, {});
+    });
+  }
+
+  /**
+   * Glow Road's seam (step 5): a light-up is lit while a lit glow or beam falls on it (`shinesOn` in `light.ts`, the
+   * same geometry the light pass draws), whatever its switch; the `light` trigger fires and `solid while lit | dark`
+   * reads it. Runs only on a card with a light-up and a glow or beam; the finger is the input log's.
+   */
+  private shineTick(): void {
+    if (!this.shines) return;
+    const card = this.card;
+    const hero = this.hero();
+    const shapes: LightShape[] = [];
+    for (const l of this.lights) {
+      if (l.kind === 'light-up' || !l.lit || l.dropped) continue;
+      const b = this.bodies.find((x) => x.id === l.body && !x.removed);
+      if (b) shapes.push(shapeOf(l, b, aimPoint(l, b, hero, this.finger, this.camera), this.tick));
+    }
+    let changed = false;
+    for (const l of this.lights) {
+      if (l.kind !== 'light-up') continue;
+      const b = this.bodies.find((x) => x.id === l.body && !x.removed);
+      if (!b) continue;
+      const shone = shapes.some((s) => shinesOn(s, b));
+      if (shone === l.shone) continue;
+      const before = l.lit || l.shone;
+      l.shone = shone;
+      changed = true;
+      const now = l.lit || l.shone;
+      if (before === now) continue;
+      b.lit = now;
+      this.lightChanged(l.thing, now);
+      if (this.state !== 'playing' || this.card !== card) return;
+    }
+    if (changed) this.rankLights();
+  }
+
+  /** The finger's spot for a beam's aim, from the input itself (stage units): a tap leaves it up, a hold or a drag holds it down until it ends. */
+  private track(e: SimInput): void {
+    if (e.kind === 'tilt') return;
+    const down = e.kind === 'tap' ? false : e.phase !== 'end';
+    this.finger = { x: e.x, y: e.y, down };
   }
 
   // -----------------------------------------------------------------------------------------
@@ -591,6 +673,8 @@ export class Sim {
     if (this.state !== 'playing') return;
     this.spawnersTick(dt);
     this.returnsTick();
+    this.shineTick();
+    if (this.state !== 'playing') return;
     this.momentsTick();
     if (this.state !== 'playing') return;
     this.goalsTick();
@@ -766,6 +850,7 @@ export class Sim {
   // Input and verbs
   // -----------------------------------------------------------------------------------------
   private applyInput(e: SimInput): void {
+    this.track(e);
     if (this.overlayInput(e)) return;
     for (const b of this.bodies) {
       if (b.removed) continue;
@@ -1058,7 +1143,8 @@ export class Sim {
       this.card.put.forEach((p, i) => {
         if ((this.things.get(p.of)?.control?.length ?? 0) > 0) return;
         const shift = r.dir * r.lap * r.lapLength;
-        this.makeBody(p.of, p.x + (r.axis === 'x' ? shift : 0), p.y + (r.axis === 'y' ? shift : 0), i, r.lap, p.flip === true);
+        const made = this.makeBody(p.of, p.x + (r.axis === 'x' ? shift : 0), p.y + (r.axis === 'y' ? shift : 0), i, r.lap, p.flip === true);
+        if (made) this.lightUp(made);
       });
       this.tieJoints();
     }
@@ -1125,6 +1211,7 @@ export class Sim {
       ball.vy = 0;
       ball.invMass = BODY_RULES[ball.kind].dynamic ? 1 / ball.mass : 0;
       this.tieJoints();
+      this.lightUp(ball);
     }
   }
 
@@ -1535,17 +1622,21 @@ export class Sim {
       case 'light': {
         const thing = effect.thing ?? ctx.self?.thing ?? hero?.thing;
         if (!thing) return;
+        // The thing's switch for the copies made later (spawned, returned, the next lap).
+        const def = (this.card.lights ?? []).find((l) => l.thing === thing);
+        const was = this.switched.get(thing) ?? def?.lit !== false;
+        this.switched.set(thing, effect.set === 'toggle' ? !was : effect.set === 'on');
         for (const l of this.lights) {
           if (l.thing !== thing) continue;
           const lit = effect.set === 'toggle' ? !l.lit : effect.set === 'on';
           if (lit === l.lit) continue;
+          const before = l.lit || l.shone;
           l.lit = lit;
+          const now = l.lit || l.shone;
+          if (before === now) continue;
           const body = this.bodies.find((b) => b.id === l.body);
-          if (body) body.lit = lit;
-          this.outbox.push({ kind: 'light', thing, lit });
-          (this.card.moments ?? []).forEach((m, i) => {
-            if (m.when.on === 'light' && m.when.thing === thing && (m.when.is === 'lit') === lit) this.fireMoment(m, i, {});
-          });
+          if (body) body.lit = now;
+          this.lightChanged(thing, now);
         }
         this.rankLights();
         return;
@@ -1681,7 +1772,10 @@ export class Sim {
         break;
     }
     const made = this.makeBody(thing, x, y, -1, this.run?.lap ?? 0);
-    if (made) this.tally.spawned += 1;
+    if (made) {
+      this.tally.spawned += 1;
+      this.lightUp(made);
+    }
     return made;
   }
 
@@ -1692,7 +1786,10 @@ export class Sim {
     this.returns = this.returns.filter((r) => r.at > this.cardTime);
     for (const r of due) {
       const made = this.makeBody(r.thing, r.x, r.y, r.put, r.lap);
-      if (made) this.burst(made.x, made.y);
+      if (made) {
+        this.burst(made.x, made.y);
+        this.lightUp(made);
+      }
     }
   }
 
@@ -1814,6 +1911,8 @@ export class Sim {
       music: this.music,
       pace: this.pace,
       lights: this.litLights().length,
+      litThings: [...new Set(this.litLights().map((l) => l.thing))].join(','),
+      darkness: this.darkness(),
       hash: this.hash(),
     };
     for (const [id, v] of this.counts) out[`count:${id}`] = v;
@@ -1908,8 +2007,21 @@ export class Sim {
       beat: this.beat ? { notes: this.beat.notes, lanes: this.beat.lanes, misses: this.beat.misses, missesMax: this.beat.missesMax, hitLineY: BEAT_LINE_Y } : null,
       over: this.state === 'over' ? { won: this.won, score: this.score } : null,
       worldW: this.run ? this.run.lapLength : WORLD.w,
+      darkness: this.darkness(),
+      lights: this.litLights(),
+      finger: this.finger ? { ...this.finger } : null,
     };
   }
+
+  /** The card's Darkness dial (step 5): how much of it the lights must show. */
+  darkness(): DarknessWord {
+    return dialsOf(this.deck, this.card).darkness as DarknessWord;
+  }
+}
+
+/** A light's model on one copy of its thing. */
+function lightState(light: Light, body: number, lit: boolean): LightState {
+  return { thing: light.thing, body, kind: light.kind, colour: light.colour ?? 'white', reach: REACH_UNITS[light.reach ?? 'mid'], aim: light.aim ?? 'ahead', lit, shone: false, dropped: false };
 }
 
 /** A path's offset at `ms`, interpolated between its points (held at the ends). */

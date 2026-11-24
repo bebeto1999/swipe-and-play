@@ -40,6 +40,10 @@ import { describeIssues, type Game, type TemplateManifest } from '@sap/templates
 // the page exposes `window.__sapRuntime()` (the run's tick, card, hash and tallies) and `window.__sapReplay()`
 // (the run's seed and input log). The inline route takes a deck too (Studio, step 14). The fixtures are served
 // in dev only (`/dev/decks/<name>.json`, vite.config.ts `deckFixtures`); no catalog entry, nothing deployed.
+// v2.0 step 5 (`e2light`): the runtime draws its lights in one WebGL pass (GLSL strings the GPU compiles: the CSP
+// needs no change) or a 2D fallback, chosen once at boot; `__sapRuntime()` reports `lightPath`, `lightMs` (the
+// pass's average cost a frame), `lights`, `litThings`, `darkness` and `shadows`; `light=2d|webgl` with `debug=1`
+// picks the path for a proof.
 
 declare global {
   interface Window {
@@ -76,6 +80,8 @@ const gameUrl = query.get('game');
 const autoMode = query.get('mode');
 const debug = query.get('debug') === '1';
 const muted = query.get('sound') === 'off';
+// v2.0 step 5: with debug=1, `light=2d` or `light=webgl` picks the light pass's path for a proof (absent: WebGL, else the 2D fallback).
+const lightChoice = debug && (query.get('light') === '2d' || query.get('light') === 'webgl') ? (query.get('light') as '2d' | 'webgl') : 'auto';
 if (debug) {
   window.__sapInputs = [];
   window.__sapTicks = 0;
@@ -201,6 +207,7 @@ function startRuntime(deck: Deck, base: string, media: MediaResolver | null, pho
     send: (message) => bridge.send(message),
     muted: soundOff,
     resolveArt,
+    lightPath: lightChoice,
     audio: debug ? { onPlay: (slot, played) => window.__sapSound?.log.push({ slot, played }) } : undefined,
     onInput: debug ? (event) => window.__sapInputs?.push(event) : undefined,
     onFrame: debug

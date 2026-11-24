@@ -1,5 +1,6 @@
 import type { Deck, Look } from '@sap/deck';
 import { artKind } from '@sap/deck/vocabulary';
+import { LightPass, type LightPathChoice } from './lightpass';
 import type { Body, OverlayBox, Snapshot } from './types';
 import { WORLD, type HitBox, type HitTarget, type TimeOfDayWord } from './words';
 
@@ -9,7 +10,8 @@ import { WORLD, type HitBox, type HitTarget, type TimeOfDayWord } from './words'
  * until then every thing is a stand-in (a rounded shape in a colour of its own, the hero in lime), and a URL
  * or a screened picture is drawn when it has loaded. Every drawn thing and overlay box lands in the hit
  * record (`hitAt`, `parts`) in CSS pixels, so `sap:hit` and `sap:parts` answer from the runtime as v1 did.
- * Nothing here changes the simulation. The look borrows the Sticker theme's colours (paper, ink, lime, pink);
+ * Step 5: the light pass (`lightpass.ts`) adds its halo behind the things and its darkness over them, under the
+ * overlays and the HUD. Nothing here changes the simulation. The look borrows the Sticker theme's colours (paper, ink, lime, pink);
  * the game origin's canvases are outside Hallmark's scope (`design.md`).
  */
 export interface StageTransform {
@@ -48,6 +50,10 @@ export interface RendererOptions {
   loadImage?: (url: string) => Promise<HTMLImageElement | null>;
   /** Turns an art ref into a URL to load (a relative URL against the deck's, a screened key against the media bucket), or null for a stand-in. */
   resolveArt?: (ref: string) => string | null;
+  /** Step 5: the light pass's path (`auto`: WebGL, else the 2D fallback) and its canvases' maker and clock (tests). */
+  lightPath?: LightPathChoice;
+  createCanvas?: () => HTMLCanvasElement | null;
+  now?: () => number;
 }
 
 interface Part {
@@ -66,16 +72,23 @@ export class Renderer {
   private transform: StageTransform = { scale: 1, ox: 0, oy: 0 };
   /** A Dress pick: the look a thing wears now (the simulation's own copy drives sizes; this drives the picture). */
   private readonly looks = new Map<string, Look>();
+  /** Step 5: the darkness layer and the lights, between the world and the overlays; kept across restarts, released by `destroy`. */
+  readonly lights: LightPass;
 
   constructor(options: RendererOptions) {
     this.deck = options.deck;
     this.loadImage = options.loadImage ?? null;
     this.resolveArt = options.resolveArt ?? ((ref) => (artKind(ref) === 'url' ? ref : null));
     options.deck.things.forEach((t, i) => this.colours.set(t.id, STAND_INS[i % STAND_INS.length] ?? '#999'));
+    this.lights = new LightPass({ deck: options.deck, path: options.lightPath, createCanvas: options.createCanvas, now: options.now });
   }
 
   get stage(): StageTransform {
     return this.transform;
+  }
+
+  destroy(): void {
+    this.lights.destroy();
   }
 
   /** The thing drawn under (x, y) in CSS pixels, topmost first, or null. */
@@ -114,18 +127,27 @@ export class Renderer {
     this.transform = t;
     this.parts = [];
     const sky = SKIES[snap.sky] ?? SKIES.day;
+    // The shake: a decaying offset from the tick, never from a clock (the world, the lights and the overlays share it).
+    const k = snap.shake > 0 ? snap.shake * 14 : 0;
+    const shake = { x: k ? ((snap.tick % 3) - 1) * k : 0, y: k ? ((snap.tick % 2) * 2 - 1) * k * 0.6 : 0 };
+    const stage = () => {
+      g.translate(t.ox, t.oy);
+      g.scale(t.scale, t.scale);
+      if (k) g.translate(shake.x, shake.y);
+    };
+    // Step 5: the light pass readies its map, adds its halo to the sky (light in the air, behind the things, so a
+    // lit thing keeps its colours), and lays the darkness over the world and the letterbox bars, under the
+    // overlays and the HUD (which stay fully lit).
+    this.lights.begin(snap, alpha, w, h, t, shake);
     g.save();
     g.fillStyle = sky.top;
     g.fillRect(0, 0, w, h);
-    g.translate(t.ox, t.oy);
-    g.scale(t.scale, t.scale);
-    // The shake: a decaying offset from the tick, never from a clock.
-    if (snap.shake > 0) {
-      const k = snap.shake * 14;
-      g.translate(((snap.tick % 3) - 1) * k, ((snap.tick % 2) * 2 - 1) * k * 0.6);
-    }
+    stage();
     this.drawSky(g, sky, snap);
+    g.restore();
+    this.lights.halo(g);
     g.save();
+    stage();
     g.beginPath();
     g.rect(0, 0, WORLD.w, WORLD.h);
     g.clip();
@@ -135,6 +157,9 @@ export class Renderer {
     this.drawAim(g, snap);
     this.drawParticles(g, snap);
     g.restore();
+    this.lights.darkness(g);
+    g.save();
+    stage();
     this.drawOverlays(g, snap);
     this.drawHud(g, snap);
     if (snap.hitStop > 0) {

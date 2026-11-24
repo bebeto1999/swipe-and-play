@@ -120,12 +120,18 @@ describe('validateDeck: references', () => {
     const deck = mixed();
     const run = card(deck, 'run');
     run.lights = [{ thing: 'boss', kind: 'glow' }];
-    expect(issuesOf(deck)).toEqual([{ path: 'cards[0].lights[0].thing', message: '"boss" is not placed on this card, so the light would light nothing' }]);
+    expect(issuesOf(deck)).toEqual([{ path: 'cards[0].lights[0].thing', message: '"boss" is not placed or spawned on this card, so the light would light nothing' }]);
     // Four grounds, four coins, one frog: nine lit copies.
     run.lights = [{ thing: 'ground', kind: 'glow' }, { thing: 'coin', kind: 'light-up' }, { thing: 'frog', kind: 'beam', aim: 'finger' }];
     expect(issuesOf(deck)).toEqual([{ path: 'cards[0].lights', message: 'at most 8 lights lit at once on a card (a light counts once per placed copy of its thing), this one has 9' }]);
     run.lights.pop();
     expect(issuesOf(deck)).toEqual([]);
+    // Step 5: a light may sit on a thing the card spawns (the arena's birds), not on one it neither places nor spawns.
+    const arena = card(deck, 'arena');
+    arena.lights = [{ thing: 'bird', kind: 'light-up', colour: 'lime' }];
+    expect(issuesOf(deck)).toEqual([]);
+    arena.lights = [{ thing: 'coin', kind: 'glow' }];
+    expect(paths(deck)).toEqual(['cards[2].lights[0].thing']);
   });
 
   it('a spawner has a rhythm or a beat, `here` needs a spot, a moment can only switch its own card’s spawner', () => {
