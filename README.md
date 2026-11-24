@@ -14,4 +14,4 @@ npm run e2e                      # Playwright only; it starts both dev servers i
 npm run typecheck                # tsc over every workspace and the e2e tests
 ```
 
-See `PLAN.md` for the build plan and `HANDOFF.md` for conventions and how to run.
+See `PLAN.md` for the build plan, `HANDOFF.md` for conventions and how to run (short, the rules every chat follows) and `docs/handoff-v1.md` for the v1.x detail behind each of them.
