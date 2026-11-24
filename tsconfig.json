@@ -20,6 +20,9 @@
       "path": "packages/templates"
     },
     {
+      "path": "packages/deck"
+    },
+    {
       "path": "packages/assets"
     },
     {

@@ -1,0 +1,248 @@
+# Engine v2: one runtime, two editors
+
+The architecture record of v2.0 "Engine: Lite + Studio" (board box `e2onert`, written in v2.0 step 3 on
+2026-11-24). It fixes the data model (Game JSON v2, `@sap/deck`), what the runtime of step 4 must implement,
+how Lite's templates and the converter map onto it, and the migration path. The design intent is the owner's
+canvas (`design-canvas.md`); the boxes say what each feature does. When this file and a later step disagree,
+the later step records the difference in HANDOFF.md "Decisions to keep" and here.
+
+## The decision
+
+The current engine (`@sap/engine` + `@sap/templates`) is right for remixing and wrong for originality: a
+creator makes a skin, not a game. Replacing it would throw away the templates, the catalog and the beta
+creators' games; bolting Studio onto the old runtime would mean two physics, two sets of bugs, two harnesses.
+So the runtime is rebuilt ONCE with everything Studio needs (physics, lights, spawners, modes), templates
+become starter decks on it, a converter carries every existing game across under the same id, and Lite and
+Studio are two views of the same data: any Lite game opens in Studio. Players never notice the migration;
+creators get one ladder from remix to original.
+
+- ONE runtime: `packages/runtime` (step 4), a deterministic 2D engine behind the same bridge and sandbox as
+  the v1 player: fixed ticks, a seeded random, bodies with a gravity vector, wheels, ropes and joints,
+  spawners, built-in juice, a card stack, an event bus, lights (step 5), caps enforced.
+- TWO editors writing the same JSON: Lite (`apps/web/src/create`, today's manifest-driven form restyled in
+  step 2) for quick remixes of starter decks, and Studio (`apps/web/src/studio`, step 14, behind a "More"
+  door) where the world is the editor: tap a thing (its stickers), pinch two things (a touch rule), teach by
+  doing (paths, beats), turn a dial.
+- ONE format: Game JSON v2, a DECK (`@sap/deck`, this step). The AI draft (a later build), bricks (step 15),
+  remix (step 22) and the converter (step 13) all fill the same JSON; the harness fuzzes it (`randomDeck`).
+
+## The data model in one page
+
+A deck is a JSON object with `v: 2`. Everything is a closed word list (`packages/deck/src/vocabulary.ts`);
+nothing is a number with a name except positions, times, counts' starts and a few small integers.
+
+| Part | What it is | Where |
+|---|---|---|
+| Header | `id` (the same as the v1 game it replaces), `title`, `creator`, `tags` (moods, at most 3), `length`, `preview?`, `pack?` (the asset pack, step 7), `tier?` (free or studio), `seed?` and `daily?`, `remix?` + `noRemix?` (the chain of credit), `lite?` (the Lite template it came from), `bricks?` (credit), `source?: 'engine'` | `deck.*` |
+| Dials | Gravity, Speed, Time of day, Bounce, Chaos, Darkness: feel words (`DIAL_WORDS`, `DIAL_DEFAULTS`); a card's dials override the deck's | `deck.dials`, `card.dials` |
+| Counts | Declared ONCE per deck: `{id, label, start, role: score \| lives \| timer \| own, max?, show?}`. One store per run, so counts travel between cards by construction; a card's `reset` lists the ones it starts afresh | `deck.counts` |
+| Things | The cast, defined once and PLACED on cards: `{id, name, look, body, moves?, control?, touch?, counts?, modes?}`: the six trays | `deck.things` |
+| · Look | `art` (a pack slot `pack:<slot>`, a checked `photos/...` key for a photo or a drawing, a `photo:<id>` on the device, or a relative URL), `size` word, `flip` | |
+| · Body | `is`: still, falls, floats, bounces, slides, spins, rolls (a wheel), ghost; `weight`, `shape`, `outline?` (a traced ground: a path) | |
+| · Moves | `does`: none, patrols (a `path`, `play` repeat / once / near), follows, flees, wanders, with-you; `pace` | |
+| · Control | `[{on: tap \| hold \| hdrag \| tilt, does: jump, float, dash, duck, flap, steer, aim, shoot, grab, flip}]`: one per gesture, each verb one its gesture can drive (`CONTROL_FITS`); the input rule from `@sap/shared` is the list, so a vertical swipe or drag cannot be written | |
+| · Touch | `[{with: <thing>, then: <effect>, other?: vanishes \| stays \| returns \| follows}]` | |
+| · Counts | the ids of the counts this thing carries (what its tray shows) | |
+| · Modes | `[{id, look?, body?, moves?}]`: another state a `mode` effect switches to (Studio's Modes, step 14) | |
+| Paths | `{id, points: [{t, dx, dy}]}`: offsets from the thing's start, in ms (teach by doing: drag a thing) | `deck.paths` |
+| Beats | `{id, taps: [{t, lane?, hold?}]}`: a recorded rhythm (tap a beat) | `deck.beats` |
+| Cards | 1 to 8 (50 in Studio), each of one kind: `run` (scroll, screens), `arena` (edges), `aim` (shots, power), `beat` (a beat, lanes, window, misses), `ask` (questions with answers and the right one, tap or jump style, a timer word, pass, asker), `tell` (pages with choices or an ending: a checked graph), `dress` (a thing and its look options) | `deck.cards` |
+| · on every card | `put` (placements `{of, x, y, flip?}`, at most 60), `moments` (at most 12), `spawners`, `joints`, `lights` (at most 8 lit, counted per placed copy), `dials`, `reset`, `goal` (survive, collect, reach, clear), `limit` (seconds before it is lost), `next` | |
+| Moments | `{when: <trigger>, then: <effect>, every?}`: rule cards on the timeline. Triggers: start, time, count reaches, touch (a pair), light (lit or dark), best. Effects: count ±n, ouch, bounce, carry, open, say, go (a card), win, lose, solid (while lit or dark: Glow Road), light on/off/toggle, speed, sky, music, slowmo, spawn, spawner on/off, mode | `card.moments` |
+| Spawners | `{id, thing, from: right \| left \| top \| bottom \| anywhere \| here (+at), rhythm word OR beat, cap, on?}` | `card.spawners` |
+| Joints | `{kind: rope \| pin \| spring, a, b, length?}` between two placed things | `card.joints` |
+| Lights | `{thing, kind: glow \| beam \| light-up, colour, reach, aim?, lit?}` (step 5) | `card.lights` |
+
+The world is `WORLD` 360 by 640 units per screen (a Run card is `screens` of them long); positions are world
+units; the runtime ticks at `TICK_HZ` 60.
+
+### A small deck (the Run fixture, cut down)
+
+```json
+{
+  "v": 2, "id": "fixture-run-hop", "title": "Frog Hop", "creator": "harness",
+  "tags": ["quick-reflex"], "length": "short", "pack": "meadow", "seed": 7,
+  "dials": { "gravity": "normal", "speed": "normal" },
+  "counts": [
+    { "id": "coins", "label": "Coins", "start": 0, "role": "score" },
+    { "id": "lives", "label": "Lives", "start": 3, "role": "lives", "max": 3 }
+  ],
+  "things": [
+    { "id": "frog", "name": "Frog", "look": { "art": "pack:hero" }, "body": { "is": "falls" },
+      "control": [{ "on": "tap", "does": "jump" }, { "on": "hold", "does": "float" }],
+      "touch": [
+        { "with": "coin", "then": { "do": "count", "count": "coins", "by": 1 }, "other": "vanishes" },
+        { "with": "block", "then": { "do": "ouch" } }
+      ],
+      "counts": ["coins", "lives"] },
+    { "id": "coin", "name": "Coin", "look": { "art": "pack:prop-1", "size": "small" }, "body": { "is": "ghost" } },
+    { "id": "block", "name": "Block", "look": { "art": "pack:tile" }, "body": { "is": "still", "shape": "box" } },
+    { "id": "ground", "name": "Ground", "look": { "art": "pack:tile", "size": "huge" }, "body": { "is": "still" } }
+  ],
+  "cards": [
+    { "id": "run", "kind": "run", "scroll": "right", "screens": 6,
+      "put": [ { "of": "frog", "x": 80, "y": 520 }, { "of": "ground", "x": 0, "y": 600 },
+               { "of": "block", "x": 420, "y": 560 }, { "of": "coin", "x": 600, "y": 440 } ],
+      "moments": [
+        { "when": { "on": "time", "seconds": 20 }, "then": { "do": "speed", "to": "faster" } },
+        { "when": { "on": "count", "count": "lives", "reaches": 0 }, "then": { "do": "lose" } }
+      ],
+      "goal": { "kind": "survive", "seconds": 40 } }
+  ]
+}
+```
+
+Reads as: a frog that falls, taps to jump and holds to float, on a six-screen meadow scrolling right; coins
+count, a block hurts; at twenty seconds the run gets faster; no lives left loses; forty seconds survived wins.
+The eight fixtures under `packages/deck/fixtures/` are one small valid deck per card kind (`run-hop`,
+`arena-swarm`, `aim-knock`, `beat-tap`, `ask-jump`, `tell-fork`, `dress-frog`) and the mixed `mixed-frog`
+(the canvas's screen D: Run into Ask into Arena into Tell, the frog and the counts travelling).
+
+### The package
+
+`@sap/deck` (`packages/deck`, deck → shared only): `vocabulary.ts` (every list, the feel words, the caps, `capMessage`,
+`artKind`; plain TS the web bundle may import as `@sap/deck/vocabulary`), `schema.ts` (`DeckSchema` and its parts,
+`BrickSchema`, the types), `validate.ts` (`validateDeck(json, {tier?, packSlots?})` → `{ok, deck} | {ok: false,
+issues}`, `validateBrick`, `deckIssues`), `validation.ts` (`Issue`, `describeIssues`), `texts.ts` (`deckTexts`: every
+word the publish filter must see), `deck.ts` (`isDeckJson`, `deckKinds`, `deckTemplateKey`, `dialsOf`, `heroesOf`,
+`nextCardOf`), `random.ts` (`randomDeck(seed, {kinds?, tier?})`, `rng`), `fixtures/*.json` (importable as
+`@sap/deck/fixtures/<name>.json`), `convert/` (step 13's, a README stub).
+
+## Lite on decks: a template is a starter deck plus the stickers Lite exposes
+
+Lite stays the manifest-driven form the ten-creator test runs on; it keeps writing v1 game JSON until step 13.
+After the converter, every Lite template is a STARTER DECK (a deck with `lite: {template, version}`) plus a
+list of which deck fields its knobs edit. The manifest's parts map one to one:
+
+| Lite manifest | In the deck |
+|---|---|
+| `assetSlots` (image) | a thing's `look.art` (the hero slot is the thing with the Control sticker; a backdrop is a `ghost` thing; sounds are the pack's) |
+| `params` with feel words (speed, gravity, bpm) | the dials (`speed`, `gravity`), a Beat card's beat, a card's words; the feel words become the dial's words |
+| `params` choices (time of day, surface) | `dials.timeOfDay`; a thing's `look`/`body` swap |
+| variants (`crvarnt`: jump, duck, double jump; lanes; wind) | the hero's Control list (`tap → jump`, a second `tap → duck`…); a Beat card's `lanes`; an Aim card's dial |
+| `levels` and painted `pieces` | a Run card's placements along x (a piece `at` seconds × the pace = x); several levels = several cards, or one longer card with moments |
+| `rules` (rule cards: time, score, coins, level → speed, sky, sounds, boss, power, wind) | moments (`time`/`count` → `speed`, `sky`, `music`, `spawn boss`, `mode`) |
+| `content` (quiz, story) | an Ask card's questions, a Tell card's pages |
+| `texts` (title, cheer line) | `title`, `say` lines |
+| `parts` (the scene's tappable parts) | the things themselves: every thing is tappable in Studio; Lite's callouts keep coming from the engine's hit test |
+
+Lite exposes a SUBSET of the stickers per starter deck (its "How it plays", Look, Sound, Rules, Levels doors);
+Studio exposes all of them. Any Lite game opens in Studio because it is the same deck.
+
+## What the converter does per template (step 13)
+
+Every v1 game JSON becomes a deck under the SAME id (`DeckIdSchema` is v1's `IdSchema`, so every id fits),
+with `lite: {template, version}` set, `tags`, `length`, `creator`, `preview` and `source` copied, `seed` from
+the first level's seed:
+
+| v1 template | Deck |
+|---|---|
+| runner | one Run card per level (or one card, the levels joined), the runner thing `falls` with `tap → jump` (+ `hold → float`; the duck variant adds `tap → duck`, double jump is a dial of the jump verb), ground `still`, obstacles `still` boxes, coins `ghost` with a count rule, power-ups as things with touch rules, rule cards as moments |
+| tap-timing | a Beat card whose beat is built from the pattern and bpm (taps every 60000/bpm ms, lanes from the variant, holds from the long notes), `misses` from lives |
+| flick | an Aim card: the puck `falls` with `hdrag → aim`, a rope joint to the launcher, targets as `falls` boxes, `shots` from the lives, wind as a moment |
+| quiz | an Ask card (tap style) with the questions, the timer word from the seconds param, the host thing as `asker` |
+| story | a Tell card with the pages (scene id → page id, `who` → `who`, places as `ghost` things), the same graph |
+
+Recorded runs (the e2e's and the catalog's golden replays) are replayed on both runtimes and the outcomes
+diffed; the v1 player retires only when all pass. Pop Parade (the SDK's third-party build) is not converted.
+
+## What the runtime of step 4 must implement
+
+- The tick: `TICK_HZ` 60 fixed steps, the display interpolating; input is sampled per tick; nothing reads a
+  wall clock. The same deck, the same seed and the same input log give the same frames (the replay harness
+  diffs them). The v1 input layer's rule stays: passive listeners, no `preventDefault`, `touch-action: pan-y
+  pinch-zoom`, nothing emitted once a touch moves vertically.
+- The random: one mulberry32 stream (`rng` in `random.ts`) seeded from `deck.seed` (0 when absent), or the day's
+  seed when `daily` (the date in UTC, hashed), advanced only by the simulation (spawners, `wanders`, `chaos`).
+- The card stack: the deck's cards in order; a card is won by its `goal` (or a `win`/`go` effect), lost by its
+  `limit`, a `lose` effect or a `lives` count at 0; `next` (else the following card) is pushed; after the last
+  card the game is over with the `score` count as the score (`sap:over`). Counts live in one store for the run;
+  a card's `reset` sets the named ones back to `start`. A Dress card's pick replaces the thing's look for the rest
+  of the run.
+- The event bus: `touch (a, b)` from the physics, `verb (thing, does)` from the input, `count (id, value)`,
+  `moment (card, index)`, `light (thing, lit)`; moments and touch rules subscribe; `every` decides whether a
+  moment fires again.
+- Caps at run time: at most `onScreen` (60) live things per card (a spawner that would exceed it waits), the
+  dimmest lights beyond 8 are dropped, a `returns` thing comes back after `RETURN_SECONDS`.
+- Juice is built in, not data: squash on landing, hit-stop on `ouch`, particles on `vanishes`, shake on `lose`,
+  a sound per input and per effect (the pack's six sounds).
+- The sticker behaviours, as the runtime reads them:
+
+| Sticker | Behaviour |
+|---|---|
+| Body `still` | static body, collides |
+| Body `falls` | dynamic, gravity (the dial's vector), collides |
+| Body `floats` | dynamic, no gravity, collides |
+| Body `bounces` | `falls` with high restitution (the Bounce dial lifts it further) |
+| Body `slides` | `falls` with low friction |
+| Body `spins` | static position, rotates |
+| Body `rolls` | a round dynamic body that rolls (the hill driver's wheels) |
+| Body `ghost` | no collision; touch rules still fire on overlap |
+| Moves `patrols` | follows its path's offsets by time (`repeat` loops, `once` plays on card start, `near` when the hero is within a screen) |
+| Moves `follows` / `flees` | steers toward / away from the hero at its pace |
+| Moves `wanders` | a random walk from the deck's random stream |
+| Moves `with-you` | pinned to the hero (a pet, a carried thing) |
+| Control `tap → jump` etc. | the verb's impulse on the thing; a `hold` verb lasts while the finger is down; `hdrag → aim` is the Aim card's pull-and-release; `steer` reads the drag's dx or the tilt |
+| Touch | on overlap of the pair (each ordered pair fires its own rules), the effect runs, then the other thing's fate |
+| Counts | `score` is the score sent to the feed, `lives` at 0 loses, `timer` counts down a second a second and loses at 0, `own` is shown when `show` |
+| Lights | step 5: `glow` around the thing, `beam` toward its aim, `light-up` a lit state the `light` trigger and `solid while lit` read; the Darkness dial is the layer they draw onto |
+
+Step 4 is done when the Run fixture (`run-hop`) and the Aim fixture (`aim-knock`) play from JSON v2 on the game
+origin behind the same bridge and sandbox and replay to the frame; the mixed fixture and 500 `randomDeck`
+seeds must load without a throw.
+
+## The migration path
+
+1. Today (steps 3 to 12): `@sap/engine` keeps serving every existing game; nothing live reads `@sap/deck`. The
+   v2 player ships beside the v1 player on the game origin (step 4) and plays fixtures and the harness only.
+2. The player page picks the runtime by the JSON itself: `v: 2` (`isDeckJson`) is a deck for the v2 runtime,
+   anything else is v1's `{template, version}` for the v1 player. No new URL, no new bridge message.
+3. The entry format keeps `source: 'engine'` for decks (they are our runtime, the same `allow-scripts
+   allow-same-origin` sandbox and CSP); the catalog's JSON per game IS the deck, with `source` written by the
+   form. The catalog index's `template` key (the feed's order and diversity key) is `deckTemplateKey(deck)`: the
+   Lite template the deck came from, so a converted game keeps its grouping, else `deck-<first card's kind>`.
+4. Step 13 converts every v1 game under the same id, replays the recorded runs on both, retires the v1 player
+   when all pass; the v1 golden replay is then replaced by the v2 one. Creator games on dev and live convert the
+   same way (the server's `validateCreatorGame` grows a deck branch then; `deckTexts` is its text source).
+5. New decks (steps 10, 18, 19, 20) enter through the exploration slot; Studio sits behind a "More" door; the
+   feed and v1.1 stay untouched (the gates in `e2scope`).
+
+## The caps
+
+| Cap | Free | Studio tier |
+|---|---|---|
+| Cards in a deck | 8 | 50 |
+| Things a deck defines | 60 | 200 |
+| Things on screen per card (placed, spawned copies count at run time) | 60 | 60 |
+| Rule cards (moments) per card | 12 | 12 |
+| Lights lit at once per card (counted per placed copy) | 8 | 8 |
+| A drawing's side | 64 px | 64 px |
+| A pack | 1.5 MB | 1.5 MB |
+| A game (JSON, pack and own pictures) | 6 MB | 6 MB |
+| Own uploaded art, soft shadows | no | yes |
+
+`CAPS` in `vocabulary.ts`; `validateDeck` applies the deck's `tier` (or the caller's, which refuses a deck
+that needs more). A breach reads in plain words: "at most 8 cards in a game, this one has 9 (the Studio tier
+allows 50)". The byte caps on the files are the checker's (step 6); `validateDeck` holds the JSON itself under
+the game cap.
+
+## Decisions recorded in this step
+
+- The version field is `v: 2` (an integer, not a template version string); a deck has no `template`; the
+  player branches on it. The id rule is v1's (`^[a-z][a-z0-9-]{0,39}$`); the converter keeps the id verbatim.
+- Things are defined once per deck and PLACED per card (`put`), so one Coin is one thing however many are on
+  screen, touch rules pair definitions, spawners copy one, and the on-screen cap counts placements.
+- Counts are declared once per deck, kept in one store per run and travel by construction; a card's `reset`
+  starts the named ones afresh; a thing's Counts tray lists the ids it shows.
+- Paths and beats are deck-level lists of timestamps (a path's points are offsets from the thing's start), so
+  any thing or spawner can reuse them and bricks can carry them.
+- A drawing travels exactly as in v1: `photo:<id>` on the device, `photos/<user>/<sha256>.png` once screened
+  (`drawingProblem` is the pixel test; the 64 by 64 cap is `@sap/shared`'s); pack art is `pack:<slot>`; a URL
+  is relative and has no scheme.
+- Lights live on the card and name a placed thing; the eight-light cap counts every placed copy.
+- The effects and triggers are ONE list shared by touch rules and moments; `solid while lit`, `light`,
+  `spawner`, `mode` and `best` are the seams for Glow Road (step 19), Modes (step 14) and progression (step 21).
+- The tier is a field of the deck (`tier`, free by default); `validateDeck({tier})` refuses a deck above the
+  account's; only cards and things lift in Studio.
+- `@sap/deck` sits beside `@sap/templates` in the dependency graph (deck → shared only); zod stays out of the
+  web app's main bundle (`@sap/deck/vocabulary` is the plain-TS door); nothing under `apps/*` imports it yet.

@@ -1,0 +1,46 @@
+{
+  "v": 2,
+  "id": "fixture-aim-knock",
+  "source": "engine",
+  "title": "Knock the Crates",
+  "creator": "harness",
+  "tags": ["aim"],
+  "length": "short",
+  "pack": "harbour",
+  "seed": 11,
+  "dials": { "gravity": "normal", "bounce": "some" },
+  "counts": [{ "id": "score", "label": "Score", "start": 0, "role": "score" }],
+  "things": [
+    {
+      "id": "ball",
+      "name": "Cannonball",
+      "look": { "art": "pack:hero", "size": "small" },
+      "body": { "is": "falls", "weight": "heavy", "shape": "ball" },
+      "control": [{ "on": "hdrag", "does": "aim" }],
+      "touch": [{ "with": "crate", "then": { "do": "count", "count": "score", "by": 5 }, "other": "vanishes" }]
+    },
+    { "id": "fork", "name": "Slingshot", "look": { "art": "pack:prop-1", "size": "medium" }, "body": { "is": "still" } },
+    { "id": "crate", "name": "Crate", "look": { "art": "pack:tile", "size": "medium" }, "body": { "is": "falls", "shape": "box" } },
+    { "id": "ground", "name": "Dock", "look": { "art": "pack:tile", "size": "huge" }, "body": { "is": "still", "shape": "box" } }
+  ],
+  "cards": [
+    {
+      "id": "aim",
+      "kind": "aim",
+      "name": "The dock",
+      "shots": 3,
+      "power": "normal",
+      "put": [
+        { "of": "fork", "x": 60, "y": 520 },
+        { "of": "ball", "x": 60, "y": 500 },
+        { "of": "ground", "x": 0, "y": 600 },
+        { "of": "crate", "x": 260, "y": 560 },
+        { "of": "crate", "x": 300, "y": 560 },
+        { "of": "crate", "x": 280, "y": 520 }
+      ],
+      "joints": [{ "kind": "rope", "a": "ball", "b": "fork", "length": "short" }],
+      "goal": { "kind": "clear", "thing": "crate" },
+      "moments": [{ "when": { "on": "count", "count": "score", "reaches": 15 }, "then": { "do": "music", "to": "party" } }]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "v": 2,
+  "id": "fixture-tell-fork",
+  "title": "The Fork in the Path",
+  "creator": "harness",
+  "tags": ["chill"],
+  "length": "short",
+  "pack": "meadow",
+  "things": [{ "id": "frog", "name": "Frog", "look": { "art": "pack:hero" }, "body": { "is": "ghost" } }],
+  "cards": [
+    {
+      "id": "tell",
+      "kind": "tell",
+      "put": [{ "of": "frog", "x": 180, "y": 500 }],
+      "pages": [
+        { "id": "start", "text": "The path splits by the old oak. Which way?", "who": "frog", "choices": [{ "text": "Left, to the river", "to": "river" }, { "text": "Right, up the hill", "to": "hill" }] },
+        { "id": "river", "text": "The river is cold and quick. A log floats by.", "choices": [{ "text": "Hop on the log", "to": "home" }, { "text": "Wait on the bank", "to": "lost" }] },
+        { "id": "hill", "text": "From the hilltop you can see the pond.", "choices": [{ "text": "Run down to it", "to": "home" }] },
+        { "id": "home", "text": "Home before dark. Well hopped!", "ending": "good" },
+        { "id": "lost", "text": "Night falls on the bank. Try again?", "ending": "other" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "v": 2,
+  "id": "fixture-run-hop",
+  "source": "engine",
+  "title": "Frog Hop",
+  "creator": "harness",
+  "tags": ["quick-reflex"],
+  "length": "short",
+  "pack": "meadow",
+  "seed": 7,
+  "dials": { "gravity": "normal", "speed": "normal", "timeOfDay": "day" },
+  "counts": [
+    { "id": "coins", "label": "Coins", "start": 0, "role": "score" },
+    { "id": "lives", "label": "Lives", "start": 3, "role": "lives", "max": 3 }
+  ],
+  "things": [
+    {
+      "id": "frog",
+      "name": "Frog",
+      "look": { "art": "pack:hero", "size": "medium" },
+      "body": { "is": "falls" },
+      "control": [
+        { "on": "tap", "does": "jump" },
+        { "on": "hold", "does": "float" }
+      ],
+      "touch": [
+        { "with": "coin", "then": { "do": "count", "count": "coins", "by": 1 }, "other": "vanishes" },
+        { "with": "block", "then": { "do": "ouch" } }
+      ],
+      "counts": ["coins", "lives"]
+    },
+    { "id": "coin", "name": "Coin", "look": { "art": "pack:prop-1", "size": "small" }, "body": { "is": "ghost" } },
+    { "id": "block", "name": "Block", "look": { "art": "pack:tile", "size": "medium" }, "body": { "is": "still", "shape": "box" } },
+    { "id": "ground", "name": "Ground", "look": { "art": "pack:tile", "size": "huge" }, "body": { "is": "still", "shape": "box" } }
+  ],
+  "cards": [
+    {
+      "id": "run",
+      "kind": "run",
+      "name": "The meadow",
+      "scroll": "right",
+      "screens": 6,
+      "put": [
+        { "of": "frog", "x": 80, "y": 520 },
+        { "of": "ground", "x": 0, "y": 600 },
+        { "of": "ground", "x": 720, "y": 600 },
+        { "of": "ground", "x": 1440, "y": 600 },
+        { "of": "block", "x": 420, "y": 560 },
+        { "of": "block", "x": 900, "y": 560 },
+        { "of": "block", "x": 1500, "y": 560 },
+        { "of": "coin", "x": 600, "y": 440 },
+        { "of": "coin", "x": 640, "y": 420 },
+        { "of": "coin", "x": 680, "y": 440 },
+        { "of": "coin", "x": 1200, "y": 440 }
+      ],
+      "moments": [
+        { "when": { "on": "time", "seconds": 20 }, "then": { "do": "speed", "to": "faster" } },
+        { "when": { "on": "count", "count": "coins", "reaches": 3 }, "then": { "do": "sky", "to": "dusk" } },
+        { "when": { "on": "count", "count": "lives", "reaches": 0 }, "then": { "do": "lose" } }
+      ],
+      "goal": { "kind": "survive", "seconds": 40 }
+    }
+  ]
+}

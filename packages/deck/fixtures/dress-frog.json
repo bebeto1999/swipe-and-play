@@ -1,0 +1,36 @@
+{
+  "v": 2,
+  "id": "fixture-dress-frog",
+  "title": "Dress the Frog",
+  "creator": "harness",
+  "tags": ["chill", "silly"],
+  "length": "short",
+  "pack": "meadow",
+  "things": [
+    { "id": "frog", "name": "Frog", "look": { "art": "pack:hero" }, "body": { "is": "falls" }, "control": [{ "on": "tap", "does": "jump" }] },
+    { "id": "ground", "name": "Ground", "look": { "art": "pack:tile", "size": "huge" }, "body": { "is": "still", "shape": "box" } }
+  ],
+  "cards": [
+    {
+      "id": "dress",
+      "kind": "dress",
+      "thing": "frog",
+      "put": [{ "of": "frog", "x": 180, "y": 400 }],
+      "options": [
+        { "label": "Classic green", "look": { "art": "pack:hero" } },
+        { "label": "Top hat", "look": { "art": "pack:hero-hat", "size": "big" } },
+        { "label": "Drawn by you", "look": { "art": "photos/0f3c2b1a-5d6e-4f70-8a9b-0c1d2e3f4a5b/ab12cd34ab12cd34ab12cd34ab12cd34ab12cd34ab12cd34ab12cd34ab12cd34.png" } }
+      ]
+    },
+    {
+      "id": "hop",
+      "kind": "run",
+      "screens": 2,
+      "put": [
+        { "of": "frog", "x": 80, "y": 520 },
+        { "of": "ground", "x": 0, "y": 600 }
+      ],
+      "goal": { "kind": "survive", "seconds": 10 }
+    }
+  ]
+}

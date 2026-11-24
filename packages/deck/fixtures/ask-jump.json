@@ -1,0 +1,36 @@
+{
+  "v": 2,
+  "id": "fixture-ask-jump",
+  "title": "Pond Quiz",
+  "creator": "harness",
+  "tags": ["brainy"],
+  "length": "short",
+  "pack": "meadow",
+  "counts": [
+    { "id": "right", "label": "Right answers", "start": 0, "role": "score" },
+    { "id": "lives", "label": "Lives", "start": 3, "role": "lives" }
+  ],
+  "things": [
+    { "id": "frog", "name": "Frog", "look": { "art": "pack:hero" }, "body": { "is": "falls" }, "control": [{ "on": "tap", "does": "jump" }, { "on": "hdrag", "does": "steer" }] },
+    { "id": "lily", "name": "Lily pad", "look": { "art": "pack:tile", "size": "big" }, "body": { "is": "still", "shape": "box" } }
+  ],
+  "cards": [
+    {
+      "id": "ask",
+      "kind": "ask",
+      "style": "jump",
+      "timer": "calm",
+      "pass": 2,
+      "asker": "frog",
+      "put": [
+        { "of": "frog", "x": 180, "y": 500 },
+        { "of": "lily", "x": 180, "y": 600 }
+      ],
+      "questions": [
+        { "text": "What does a tadpole grow into?", "answers": ["A frog", "A fish", "A fly"], "right": 0 },
+        { "text": "Where do frogs lay their eggs?", "answers": ["In a tree", "In water"], "right": 1 },
+        { "text": "What do frogs catch with their tongue?", "answers": ["Flies", "Clouds", "Rocks", "Shoes"], "right": 0 }
+      ]
+    }
+  ]
+}
