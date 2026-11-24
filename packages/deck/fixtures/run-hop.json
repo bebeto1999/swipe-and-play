@@ -6,7 +6,7 @@
   "creator": "harness",
   "tags": ["quick-reflex"],
   "length": "short",
-  "pack": "meadow",
+  "pack": "jungle",
   "seed": 7,
   "dials": { "gravity": "normal", "speed": "normal", "timeOfDay": "day" },
   "counts": [

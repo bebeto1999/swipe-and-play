@@ -116,10 +116,10 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
           // The catalog (game JSON and stand-in assets) is game data, fetched by the game origin's
           // player: not part of the shell, not precached (the feed will cache what it prefetches).
-          globIgnores: ['**/node_modules/**', 'catalog/**', 'library/**', 'sdk/**'],
+          globIgnores: ['**/node_modules/**', 'catalog/**', 'library/**', 'packs/**', 'sdk/**'],
           navigateFallback: '/index.html',
           // Games live on another origin and are never cached by the shell's service worker.
-          navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/library\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/library\//, /^\/packs\//],
           // What the feed itself reads from the catalog (the index, the prefetched JSON and assets)
           // is kept stale-while-revalidate, so a revisit opens the feed offline. The player's own
           // requests come from the game origin and never pass through this worker; they rely on the
@@ -128,7 +128,7 @@ export default defineConfig(({ mode }) => {
             {
               // Inline on purpose: Workbox copies this function's source into sw.js, so it may not
               // reference anything outside itself (SHARED_DATA_PATHS spelled out).
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && (url.pathname.startsWith('/catalog/') || url.pathname.startsWith('/library/')),
+              urlPattern: ({ url, sameOrigin }) => sameOrigin && (url.pathname.startsWith('/catalog/') || url.pathname.startsWith('/library/') || url.pathname.startsWith('/packs/')),
               handler: 'StaleWhileRevalidate',
               options: { cacheName: 'sap-catalog', expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600 } },
             },
@@ -141,8 +141,8 @@ export default defineConfig(({ mode }) => {
         devOptions: { enabled: true, type: 'module' },
       }),
     ],
-    // Vite's own CORS (any localhost origin may read any dev file) is off: only /catalog/* and
-    // /library/* are meant to be read cross-origin, and catalogCors() answers for them.
+    // Vite's own CORS (any localhost origin may read any dev file) is off: only /catalog/*, /library/* and
+    // /packs/* are meant to be read cross-origin, and catalogCors() answers for them.
     server: { port: 5173, strictPort: true, cors: false },
     preview: { port: 5173, strictPort: true, cors: false },
   };

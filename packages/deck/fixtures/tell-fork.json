@@ -5,7 +5,7 @@
   "creator": "harness",
   "tags": ["chill"],
   "length": "short",
-  "pack": "meadow",
+  "pack": "jungle",
   "things": [{ "id": "frog", "name": "Frog", "look": { "art": "pack:hero" }, "body": { "is": "ghost" } }],
   "cards": [
     {

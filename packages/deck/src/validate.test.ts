@@ -218,8 +218,8 @@ describe('validateDeck: references', () => {
     expect(issuesOf(deck)[0]).toEqual({ path: 'things[0].look.art', message: '"pack:hero" names a pack slot, but the deck has no pack' });
     const slots = ['hero', 'prop-1', 'tile', 'enemy-1', 'enemy-2', 'enemy-3'];
     const issues = issuesOf(mixed(), { packSlots: slots });
-    expect(issues).toEqual([{ path: 'things[0].modes[0].look.art', message: '"hero-hat" is not a slot of the pack "meadow"' }]);
-    expect(validateDeck(mixed(), { packSlots: [...slots, 'hero-hat'] }).ok).toBe(true);
+    expect(issues).toEqual([{ path: 'things[0].modes[0].look.art', message: '"hero-2" is not a slot of the pack "jungle"' }]);
+    expect(validateDeck(mixed(), { packSlots: [...slots, 'hero-2'] }).ok).toBe(true);
   });
 
   it('ids are unique: things, counts, cards, pages, spawners, modes; a remix is not of itself', () => {

@@ -18,7 +18,7 @@ const PHOTO = 'photos/0f3c2b1a-5d6e-4f70-8a9b-0c1d2e3f4a5b/ab12cd34ab12cd34ab12c
 describe('the pictures a deck names', () => {
   it('lists every look once (things, their modes, Dress options) and the own pictures apart from the pack’s', () => {
     const dress = fixture('dress-frog');
-    expect(deckArtRefs(dress)).toEqual(expect.arrayContaining(['pack:hero', 'pack:hero-hat', 'pack:tile', PHOTO]));
+    expect(deckArtRefs(dress)).toEqual(expect.arrayContaining(['pack:hero', 'pack:hero-2', 'pack:tile', PHOTO]));
     expect(new Set(deckArtRefs(dress)).size).toBe(deckArtRefs(dress).length);
     expect(deckPictureRefs(dress)).toEqual([PHOTO]);
     expect(deckPictureRefs(fixture('run-hop'))).toEqual([]);
@@ -45,8 +45,8 @@ describe('checkDeckWeight', () => {
 
   it('a part it cannot weigh is an issue: a check that cannot weigh does not pass', () => {
     const weight = checkDeckWeight(fixture('dress-frog'), {});
-    expect(weight.unknown).toEqual(['meadow', PHOTO]);
-    expect(weight.issues.map((i) => i.message)).toEqual(['"meadow" could not be weighed', `"${PHOTO}" could not be weighed`]);
+    expect(weight.unknown).toEqual(['jungle', PHOTO]);
+    expect(weight.issues.map((i) => i.message)).toEqual(['"jungle" could not be weighed', `"${PHOTO}" could not be weighed`]);
     expect(weight.issues[0]?.path).toBe('pack');
   });
 });
@@ -60,6 +60,6 @@ describe('validateDeck with the files’ weights', () => {
     expect(heavy.ok).toBe(false);
     if (!heavy.ok) expect(heavy.issues[0]?.message).toContain('weighs at most 6 MB');
     const unweighed = validateDeck(json, { weights: {} });
-    expect(unweighed.ok ? [] : unweighed.issues).toEqual([{ path: 'pack', message: '"meadow" could not be weighed' }]);
+    expect(unweighed.ok ? [] : unweighed.issues).toEqual([{ path: 'pack', message: '"jungle" could not be weighed' }]);
   });
 });

@@ -433,3 +433,64 @@ synthetic flat, cel, gradient-lit, banded, glowing, soft-, hard- and contact-sha
 reader; every frame rule; the slot table; the weight; the prompt) and `art/library.test.ts` (the 136 library pictures
 rasterized by the headless shell, and the drawings, all passing), `atlas.test.ts`, and the slot path in
 `apps/api/src/photoCheck.test.ts`.
+
+## What step 7 built: the asset packs (`@sap/packs`, `packages/packs`; `@sap/deck/art` `packs.ts`)
+
+Built on 2026-11-24 (box `e2asset`). A pack is one theme, one palette and a FIXED manifest: `pack:hero` with the poses
+`idle`, `move`, `jump`, `hurt`; `enemy-1`, `enemy-2`, `enemy-3`; `tile`, `tile-2`; `prop-1`, `prop-2`, `prop-3`; `fx` (a puff
+in four frames); `ui-heart`, `ui-star`; `layer-far`, `layer-mid`, `layer-near`; the sounds `jump`, `pickup`, `hurt`, `pop`,
+`win`, `lose` and the music `loop` (`PACK_SLOTS`, `PACK_SOUNDS`, `PACK_LOOP`, `packIssues`). The eight library looks are
+the first eight packs (`neon`, `desert`, `night-city`, `beach`, `ice`, `candy`, `ember`, `jungle`, 131 to 144 KB each),
+served by the feed origin at `/packs/<id>/pack.json` with the atlases and sounds beside it and the browse index at
+`/packs/packs.json` (CORS and caching as `/library/*`: `SHARED_DATA_PATHS`). Every first-party deck wears one pack; the
+fixtures wear `jungle`, `neon` and `beach`.
+
+| Module | What it is |
+|---|---|
+| `@sap/deck/atlas` | a frame gains an optional `top`, its first row with art (a layer: the rows above are see-through; `checkAtlasFiles` refuses art above it) |
+| `@sap/deck/art` `packs.ts` | plain data, no zod: the fixed manifest (`PACK_SLOTS`, `HERO_POSES`, `PACK_SOUNDS`, `PACK_LOOP`, `packIssues`), the manifest as data (`PackManifestData`, `isPackManifestData`: the player's shape check), `packFrame` (a slot's frame by pose, falling back to its first), the browse model (`PackIndex`, `packIndex(manifests)`, `slotChoices(index, kind, {pack, matchPack, uploads})`, `uploadChoice`), the paths (`PACKS_PATH`, `packManifestUrl`, `PACK_INDEX_URL`) |
+| `packs/frames.ts` | how a look becomes frames: each slot's library drawing nested at its slot's size filling 84 to 92 percent of the frame (the art spec's margin); the hero's poses as transforms of the one runner (a lean, a stretch up, a tilt back); the boss the quiz host mirrored; the tiles as windows of the ground strip and the wall; the extra `hero-2` (the look's other character, a Dress card's second look) |
+| `packs/draw.ts` | what the library never drew: the puff (four frames), the heart and the star, the three layers per look (hills, skylines, mountains, pines, trees, palms, cacti, posts, bushes, lollipops, flames, waves, umbrellas, mounds, spires; periodic in 512, nothing crossing an edge; the ground line at layer y 960) |
+| `packs/shell.ts` | the headless shell as a rasterizer (the same Chromium that draws the library) and the contact sheets' screenshotter |
+| `packs/pixels.ts` | `hardenAlpha` (every see-through pixel off the one-pixel rim goes: the auras), `flatColours`, `paletteFor` (the look's eleven, then the biggest blends, 32 at most), `quantize` (every opaque pixel to the nearest palette colour) |
+| `packs/atlas.ts` | the layout: one atlas per cell size (`things-256`, `props-128` for props, tiles and fx, `ui-64`, `layers-512`), a square-ish grid with power-of-two sides |
+| `packs/webp.ts` | lossless WebP through ffmpeg-static's libwebp, encoded from and decoded to raw RGBA (the checks read the pixels that ship) |
+| `packs/sounds.ts` | the six sounds from the library's gestures in the look's sound look (`SOUND_LOOK_OF`), the loop a seeded pentatonic phrase of exactly four seconds in the same style; 16 kHz 8-bit WAV |
+| `packs/build.ts` | `buildPack(look, shell)`: render, harden, palette, quantize, lay, encode, manifest (`own` on every asset, the source named), then `validateAtlasManifest`, `packIssues`, `checkAtlasFiles` on the decoded WebP: an issue is a throw, never a file |
+| `packs/disk.ts`, `cli.ts` | `npm run packs [-- --only <id> --sheets <dir>]` writes `apps/web/public/packs`; `npm run packs:check` checks what is on disk (manifests, files, every frame, the weight, the index), not a byte compare with a rebuild |
+| `@sap/runtime` `render.ts` | `PackArt {manifest, base}`: the atlases loaded once (`packState`: none, loading, ready, failed), a `pack:` ref drawn from its frame's source rectangle, the hero's pose from its state (`poseOf`: hurt while safe, jump in the air, `move`/`idle` alternating every `WALK_TICKS` 8 at speed), a tile repeated across a ground strip (the tiles in view only), the layers at `LAYER_PARALLAX` 0.15 / 0.35 / 0.6 of the camera over the runtime's own sky (the stand-in hills go), each drawn from its `top` row, the puff for the particles by age, the heart for the lives |
+| `@sap/runtime` `sounds.ts` | a `SoundBank`: the pack's files fetched and decoded after the first play start, played in place of the blips (`BANK_GAIN`), the loop under play (`music(on)`, `LOOP_GAIN`; off at the end and while muted) |
+| `apps/games` `play.ts`, `vite.config.ts` | `loadPack` (the manifest beside the deck's origin, shape-checked; a failure is a warning and the stand-ins); `__sapRuntime()` adds `pack`, `packArt`, `packSounds`, `music`; the dev server answers `/packs/*` from the web app's folder for the fixtures |
+
+### Decisions of step 7
+
+- Packs live in `packages/packs` (node; packs → deck → shared, plus `@sap/assets` for the library's looks and
+  drawings, never engine or templates directly) and are written into `apps/web/public/packs/<id>/`, served like the
+  library with its CORS; R2 is a later step (the media manifest and `media:upload` would need the packs' keys).
+- The fixed manifest is the required list; a pack may carry more slots (`hero-2`), never fewer. The slot ids are the
+  contract every deck is written against.
+- A library look becomes a pack by rendering its SVGs in the headless shell at the slot sizes with the art spec's
+  margin; the translucent auras are DROPPED (hard alpha: a see-through pixel off the rim goes), not kept as FX; the
+  palette is the look's eleven colours plus the blends its overlays make, and every opaque pixel is snapped to it.
+- The hero's four poses are transforms of the one library drawing until step 8's sheets draw real poses; the
+  library has three characters per look, so the boss (`enemy-3`) is the quiz host mirrored and `hero-2` the tap-timing
+  hero: the same character twice in some looks, which step 8 replaces.
+- The sky stays the runtime's (time of day keeps working); a pack's layers are see-through scenery over it, scrolling
+  at 0.15, 0.35 and 0.6 of the camera.
+- The runtime draws an atlas frame with one `drawImage` from a source rectangle; the pose is read from the body's
+  state on the display side only, so the v2 golden is untouched (art never moves anything).
+- The cost of the layers is paid once in the builder, not every frame: three full 512 by 1024 layers blitted twice
+  each at the Pixel 7's 2.6 device pixels dropped the headless shell's CPU canvas from 60 to 27 frames a second (a
+  40 ms finger tap then arrived as a hold: the Run fixture's tap test failed), so the builder writes each layer's first
+  row with art into the manifest (`top`, checked against the pixels) and the runtime draws from there (about a quarter
+  of the rows) and skips a ground strip's tiles outside the camera: 60 frames a second again with the pack.
+- The six pack sounds fill the runtime's slots of the same name; the other eight slots keep their synth blips. The
+  loop plays from the play start to the end of the run, pauses with the context, never in a preview; `music` effects
+  still only announce (one loop per pack).
+- "Match my pack" (on by default) keeps the choices of a slot kind to the deck's pack; off, every pack's follow,
+  the deck's first; a creator's checked upload (`?slot=<kind>`) lands as a one-frame entry of its kind under the
+  `creator` license (the spec's tag for a creator's own upload) and its key goes in `look.art` in place of
+  `pack:<slot>`.
+- `packs:check` checks the artifacts on disk, not a byte compare with a rebuild: the shell's rasterization may drift
+  by a pixel across Chromium versions while every check stays exact. ffmpeg's libwebp has no `exact` flag, so the
+  colour UNDER a fully clear pixel may change in the file; nothing reads it (the tests compare visible pixels).

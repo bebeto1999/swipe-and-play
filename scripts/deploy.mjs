@@ -112,6 +112,9 @@ if (!flag('skip-build')) {
   // Step 28: never ship a catalog whose media are not in the bucket as they are on disk (or a stale catalog).
   console.log('\ndeploy: npm run catalog:check (the catalog, its clips and the media manifest)');
   if (!run(`${NPM} run catalog:check`)) fail('npm run catalog:check failed: run npm run catalog / npm run media:upload first');
+  // v2.0 step 7: the asset packs ship with the web origin (`/packs/*`): never a pack with a broken file or frame.
+  console.log('\ndeploy: npm run packs:check (the asset packs on disk)');
+  if (!run(`${NPM} run packs:check`)) fail('npm run packs:check failed: run npm run packs first');
   for (const site of SITES) {
     console.log(`\ndeploy: building ${site.name} into ${site.dist}`);
     const outDir = path.basename(site.dist);

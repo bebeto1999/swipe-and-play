@@ -10,3 +10,5 @@ export * from './frame';
 export * from './png';
 export * from './weight';
 export * from './prompt';
+// v2.0 step 7: the fixed manifest of a pack and the browse model (`packs.json`), plain data.
+export * from './packs';

@@ -6,7 +6,7 @@
   "creator": "kofi",
   "tags": ["quick-reflex", "brainy"],
   "length": "medium",
-  "pack": "meadow",
+  "pack": "jungle",
   "seed": 42,
   "remix": { "of": "frog-hop-original", "chain": [{ "id": "frog-hop-original", "creator": "ada" }] },
   "dials": { "gravity": "normal", "speed": "normal", "timeOfDay": "day", "bounce": "some" },
@@ -33,7 +33,7 @@
         { "with": "bird", "then": { "do": "ouch" }, "other": "stays" }
       ],
       "counts": ["homework", "lives"],
-      "modes": [{ "id": "hat", "look": { "art": "pack:hero-hat", "size": "medium" } }]
+      "modes": [{ "id": "hat", "look": { "art": "pack:hero-2", "size": "medium" } }]
     },
     { "id": "coin", "name": "Coin", "look": { "art": "pack:prop-1", "size": "small" }, "body": { "is": "ghost" } },
     { "id": "block", "name": "Block", "look": { "art": "pack:tile" }, "body": { "is": "still", "shape": "box" } },

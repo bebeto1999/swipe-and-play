@@ -30,6 +30,8 @@
     "games:sql": "npm run games-sql -w @sap/catalog-form --",
     "library": "npm run write -w @sap/assets",
     "library:check": "npm run check -w @sap/assets",
+    "packs": "npm run write -w @sap/packs --",
+    "packs:check": "npm run check -w @sap/packs",
     "sdk": "npm run write -w @sap/sdk",
     "sdk:check": "npm run check -w @sap/sdk",
     "sap:check": "npm run check -w @sap/sap-check --",

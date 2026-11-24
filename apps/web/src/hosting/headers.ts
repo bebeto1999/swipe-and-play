@@ -3,8 +3,8 @@
  * uses it for the dev and preview servers and writes `dist/_headers`, the file Cloudflare Pages reads.
  * Nothing in the app imports it.
  *
- * - The catalog (`/catalog/*`: game JSON, index and assets) and the built-in asset library (`/library/*`)
- *   are public data the game origin's player reads: wildcard CORS, CORP cross-origin, a short freshness
+ * - The catalog (`/catalog/*`: game JSON, index and assets), the built-in asset library (`/library/*`) and the
+ *   asset packs (`/packs/*`, v2.0 step 7) are public data the game origin's player reads: wildcard CORS, CORP cross-origin, a short freshness
  *   with revalidation and no `Vary: Origin`, so the feed's prefetch and the player share one cached copy
  *   (step 11). The only paths another origin may read.
  * - The built shell's hashed `/assets/*` are immutable; the HTML, the service worker and the manifest
@@ -18,8 +18,8 @@
  * shared data only: a more specific rule's header survives the detach (checked on the live site).
  */
 
-/** The feed origin's paths that the game origin reads: public game data, CORS-readable and cacheable. */
-export const SHARED_DATA_PATHS = ['/catalog/', '/library/'] as const;
+/** The feed origin's paths that the game origin reads: public game data, CORS-readable and cacheable (v2.0 step 7: the asset packs too). */
+export const SHARED_DATA_PATHS = ['/catalog/', '/library/', '/packs/'] as const;
 export const isSharedData = (url: string | undefined): boolean => SHARED_DATA_PATHS.some((prefix) => url?.startsWith(prefix) === true);
 export const CATALOG_CACHE_CONTROL = 'public, max-age=300, stale-while-revalidate=86400';
 export const ASSETS_CACHE_CONTROL = 'public, max-age=31536000, immutable';

@@ -162,6 +162,35 @@ function deckFixtures(): Plugin {
   };
 }
 
+/** v2.0 step 7: the packs, as the web app serves them (`apps/web/public/packs`), for the fixtures in dev only. */
+const PACKS_DIR = fileURLToPath(new URL('../web/public/packs', import.meta.url));
+const PACK_TYPES: Readonly<Record<string, string>> = { json: 'application/json', webp: 'image/webp', wav: 'audio/wav', mp3: 'audio/mpeg' };
+
+/**
+ * v2.0 step 7 (`e2asset`): a deck fixture served at `/dev/decks/` resolves its pack against this origin, so the DEV
+ * server answers `/packs/<id>/<file>` and `/packs/packs.json` from the web app's public folder (the files the feed
+ * origin serves in production under `/packs/*`). Serve only, like `deckFixtures`: nothing is copied into the build.
+ */
+function packFiles(): Plugin {
+  return {
+    name: 'sap:pack-files',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const match = /^\/packs\/((?:[a-z0-9-]+\/)?[a-z0-9-]+\.(json|webp|wav|mp3))(?:\?.*)?$/.exec(req.url ?? '');
+        const file = match ? resolve(PACKS_DIR, match[1] ?? '') : null;
+        if (!file || !match || !existsSync(file)) {
+          next();
+          return;
+        }
+        res.setHeader('Content-Type', PACK_TYPES[match[2] ?? ''] ?? 'application/octet-stream');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(readFileSync(file));
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const feedOrigins = feedOriginsFrom(env);
@@ -171,7 +200,7 @@ export default defineConfig(({ mode }) => {
   // define below gives it and the CSP lets that origin in (img-src, media-src, connect-src) and no other.
   const media = mediaConfig({ ...loadEnv(mode, WEB_DIR, 'VITE_MEDIA_'), ...env, MODE: mode });
   return {
-    plugins: [csp(feedOrigins, supabaseOriginFrom(supabaseEnv, mode), media?.origin ?? null), publicBuildPages(), deckFixtures(), dropDevFixtures()],
+    plugins: [csp(feedOrigins, supabaseOriginFrom(supabaseEnv, mode), media?.origin ?? null), publicBuildPages(), deckFixtures(), packFiles(), dropDevFixtures()],
     define: { 'import.meta.env.VITE_MEDIA_BASE': JSON.stringify(media?.base ?? '') },
     server: { port: 5174, strictPort: true, cors: DEV_CORS },
     preview: { port: 5174, strictPort: true, cors: DEV_CORS },

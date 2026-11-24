@@ -1,7 +1,8 @@
 import { isDeckJson, type Deck } from '@sap/deck';
+import { isPackManifestData, packDir, packManifestUrl } from '@sap/deck/art';
 import { artKind } from '@sap/deck/vocabulary';
 import { GameBridge, GameLoadError, HIT_EVENT, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, Player, getTemplate, resolveGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
-import { DeckLoadError, RuntimePlayer, loadDeck, type Replay } from '@sap/runtime';
+import { DeckLoadError, RuntimePlayer, loadDeck, type PackArt, type Replay } from '@sap/runtime';
 import { PARTS_MAX } from '@sap/shared';
 import { DEV_ORIGINS, loadMediaResolver, mediaConfig, type MediaResolver } from '@sap/shared';
 import { describeIssues, type Game, type TemplateManifest } from '@sap/templates';
@@ -44,6 +45,10 @@ import { describeIssues, type Game, type TemplateManifest } from '@sap/templates
 // needs no change) or a 2D fallback, chosen once at boot; `__sapRuntime()` reports `lightPath`, `lightMs` (the
 // pass's average cost a frame), `lights`, `litThings`, `darkness` and `shadows`; `light=2d|webgl` with `debug=1`
 // picks the path for a proof.
+// v2.0 step 7 (`e2asset`): a deck's `pack` names an asset pack served beside the deck's origin at `/packs/<id>/`
+// (`loadPack`: the manifest fetched and checked for shape, no zod; the runtime loads the atlases and sounds from the
+// same folder). A pack that cannot be fetched leaves the stand-ins and the synth blips (a warning, never a load error:
+// art never decides whether a game plays). `__sapRuntime()` reports `pack`, `packArt`, `packSounds` and `music`.
 
 declare global {
   interface Window {
@@ -184,7 +189,7 @@ function startPlayer(game: Game, manifest: TemplateManifest): Player | null {
  * once. `base` is where the deck's relative art resolves (its JSON's URL, or the host's origin on the inline route);
  * `photos` are the creator's own pictures that came with an inline deck (`photo:<id>` to a data URL).
  */
-function startRuntime(deck: Deck, base: string, media: MediaResolver | null, photos?: Record<string, string>): RuntimePlayer {
+function startRuntime(deck: Deck, base: string, media: MediaResolver | null, photos?: Record<string, string>, pack: PackArt | null = null): RuntimePlayer {
   if (!canvas) throw new Error('No canvas on the page');
   player?.destroy();
   player = null;
@@ -208,6 +213,7 @@ function startRuntime(deck: Deck, base: string, media: MediaResolver | null, pho
     muted: soundOff,
     resolveArt,
     lightPath: lightChoice,
+    pack,
     audio: debug ? { onPlay: (slot, played) => window.__sapSound?.log.push({ slot, played }) } : undefined,
     onInput: debug ? (event) => window.__sapInputs?.push(event) : undefined,
     onFrame: debug
@@ -232,6 +238,26 @@ function startRuntime(deck: Deck, base: string, media: MediaResolver | null, pho
   setState(next.state);
   document.title = `${deck.title} · Swipe And Play`;
   return next;
+}
+
+/**
+ * v2.0 step 7: the deck's pack from `/packs/<id>/pack.json` beside the deck's origin (the feed origin for a catalog
+ * deck, the host's for an inline one, the game origin's dev middleware for a fixture); null without a pack, or when
+ * the fetch or the shape fails (logged; the stand-ins stay).
+ */
+async function loadPack(deck: Deck, base: string): Promise<PackArt | null> {
+  if (!deck.pack) return null;
+  try {
+    const url = new URL(packManifestUrl(deck.pack), base).href;
+    const response = await fetch(url, { credentials: 'omit' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const json: unknown = await response.json();
+    if (!isPackManifestData(json) || json.pack !== deck.pack) throw new Error('not a pack manifest');
+    return { manifest: json, base: new URL(packDir(deck.pack), base).href };
+  } catch (error) {
+    console.warn(`The pack "${deck.pack}" could not be loaded (${error instanceof Error ? error.message : String(error)}): the stand-ins play.`);
+    return null;
+  }
 }
 
 /** A game JSON by URL (the same fetch `loadGame` makes), so the page can tell a deck from a v1 game before either loader runs. */
@@ -291,9 +317,10 @@ async function loadInline(input: Record<string, unknown>, photos?: Record<string
     if (isDeckJson(input)) {
       // v2.0 step 4: a deck over the bridge (Studio's live preview, step 14): checked by `loadDeck`, its art against the host.
       const deck = loadDeck(input, { url: INLINE_GAME });
-      const media = await resolverFor(host);
+      const base = new URL('/', host).href;
+      const [media, pack] = await Promise.all([resolverFor(host), loadPack(deck, base)]);
       if (turn !== inlineTurn) return;
-      const next = startRuntime(deck, new URL('/', host).href, media.active ? media : null, photos);
+      const next = startRuntime(deck, base, media.active ? media : null, photos, pack);
       if (autoMode === 'play' || autoMode === 'preview') next.start(autoMode as Mode);
       return;
     }
@@ -386,7 +413,9 @@ async function boot(): Promise<void> {
   if (isDeckJson(json)) {
     // v2.0 step 4: `v: 2` is a deck for the v2 runtime (the README's migration path); its art resolves against its URL.
     const deck = loadDeck(json, { url: gameUrl });
-    const started = startRuntime(deck, new URL(gameUrl, location.href).href, media.active ? media : null);
+    const base = new URL(gameUrl, location.href).href;
+    const pack = await loadPack(deck, base);
+    const started = startRuntime(deck, base, media.active ? media : null, undefined, pack);
     if (autoMode === 'play' || autoMode === 'preview') started.start(autoMode as Mode);
     return;
   }

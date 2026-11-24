@@ -1,19 +1,46 @@
 import type { Deck, Look } from '@sap/deck';
+import { packFrame, packSlotOf, type HeroPose, type PackManifestData } from '@sap/deck/art';
 import { artKind } from '@sap/deck/vocabulary';
 import { LightPass, type LightPathChoice } from './lightpass';
+import { PARTICLE_SECONDS } from './stickers';
 import type { Body, OverlayBox, Snapshot } from './types';
 import { WORLD, type HitBox, type HitTarget, type TimeOfDayWord } from './words';
 
 /**
  * The display (v2.0 step 4): draws a `Snapshot` onto a 2D canvas, interpolating each body between its last
- * two ticks by `alpha`, inside a letterbox that fits `WORLD` (360 by 640) into the canvas. Pack art is step 7:
- * until then every thing is a stand-in (a rounded shape in a colour of its own, the hero in lime), and a URL
+ * two ticks by `alpha`, inside a letterbox that fits `WORLD` (360 by 640) into the canvas. Without a pack every
+ * thing is a stand-in (a rounded shape in a colour of its own, the hero in lime), and a URL
  * or a screened picture is drawn when it has loaded. Every drawn thing and overlay box lands in the hit
  * record (`hitAt`, `parts`) in CSS pixels, so `sap:hit` and `sap:parts` answer from the runtime as v1 did.
  * Step 5: the light pass (`lightpass.ts`) adds its halo behind the things and its darkness over them, under the
- * overlays and the HUD. Nothing here changes the simulation. The look borrows the Sticker theme's colours (paper, ink, lime, pink);
+ * overlays and the HUD. Step 7: with a pack (`PackArt`: its manifest and the URL of its folder) a `pack:<slot>` ref
+ * is drawn from the pack's atlas (one image per atlas, loaded once; a source rectangle per frame, `packFrame`): the
+ * hero's pose from the body's state (hurt while safe, jump in the air, move and idle alternating on the ground at
+ * speed), a tile repeated across a ground strip, the three parallax layers behind the things over the runtime's own
+ * sky, the puff's frames for the particles and the heart for the lives. A slot the pack lacks, or an atlas still
+ * loading, keeps the stand-in. Nothing here changes the simulation. The look borrows the Sticker theme's colours (paper, ink, lime, pink);
  * the game origin's canvases are outside Hallmark's scope (`design.md`).
  */
+export interface PackArt {
+  manifest: PackManifestData;
+  /** The URL of the pack's folder, ending in a slash: the atlases and sounds are named relative to it. */
+  base: string;
+}
+
+/** How fast a layer scrolls against the camera, far to near; the layer's height is the world's. */
+export const LAYER_PARALLAX: Readonly<Record<'layer-far' | 'layer-mid' | 'layer-near', number>> = { 'layer-far': 0.15, 'layer-mid': 0.35, 'layer-near': 0.6 };
+/** The hero alternates `move` and `idle` every this many ticks while it runs: a two-frame walk. */
+export const WALK_TICKS = 8;
+/** Units a tick of sideways speed that counts as moving (a pixel a frame, about). */
+const MOVING_SPEED = 20;
+
+/** The hero's pose from a body's state (display only: the simulation never reads it). */
+export function poseOf(b: Body, tick: number): HeroPose {
+  if (b.safe > 0) return 'hurt';
+  if (b.gravity && !b.grounded && b.kind !== 'floats') return 'jump';
+  if (Math.abs(b.vx) >= MOVING_SPEED || b.driven) return Math.floor(tick / WALK_TICKS) % 2 === 0 ? 'move' : 'idle';
+  return 'idle';
+}
 export interface StageTransform {
   scale: number;
   ox: number;
@@ -54,7 +81,21 @@ export interface RendererOptions {
   lightPath?: LightPathChoice;
   createCanvas?: () => HTMLCanvasElement | null;
   now?: () => number;
+  /** Step 7: the deck's pack, loaded by the page; absent or null: `pack:` refs are stand-ins. */
+  pack?: PackArt | null;
 }
+
+/** A frame as drawn: its atlas and source rectangle, and a layer's first row with art. */
+interface AtlasFrame {
+  img: HTMLImageElement;
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  top: number;
+}
+
+export type PackState = 'none' | 'loading' | 'ready' | 'failed';
 
 interface Part {
   target: HitTarget;
@@ -74,6 +115,10 @@ export class Renderer {
   private readonly looks = new Map<string, Look>();
   /** Step 5: the darkness layer and the lights, between the world and the overlays; kept across restarts, released by `destroy`. */
   readonly lights: LightPass;
+  /** Step 7: the pack and its atlases (one image each), asked for once at construction. */
+  private readonly pack: PackArt | null;
+  private readonly atlases = new Map<string, HTMLImageElement | null>();
+  private atlasesPending = 0;
 
   constructor(options: RendererOptions) {
     this.deck = options.deck;
@@ -81,6 +126,49 @@ export class Renderer {
     this.resolveArt = options.resolveArt ?? ((ref) => (artKind(ref) === 'url' ? ref : null));
     options.deck.things.forEach((t, i) => this.colours.set(t.id, STAND_INS[i % STAND_INS.length] ?? '#999'));
     this.lights = new LightPass({ deck: options.deck, path: options.lightPath, createCanvas: options.createCanvas, now: options.now });
+    this.pack = options.pack ?? null;
+    if (this.pack && this.loadImage) {
+      for (const atlas of this.pack.manifest.atlases) {
+        this.atlasesPending += 1;
+        void this.loadImage(`${this.pack.base}${atlas.file}`).then(
+          (img) => this.atlasLoaded(atlas.file, img),
+          () => this.atlasLoaded(atlas.file, null),
+        );
+      }
+    }
+  }
+
+  private atlasLoaded(file: string, img: HTMLImageElement | null): void {
+    this.atlases.set(file, img && img.width > 0 ? img : null);
+    this.atlasesPending -= 1;
+  }
+
+  /** The pack's id, or an empty string. */
+  get packId(): string {
+    return this.pack?.manifest.pack ?? '';
+  }
+
+  /** Whether the pack's atlases are there to draw from. */
+  get packState(): PackState {
+    if (!this.pack) return 'none';
+    if (this.atlasesPending > 0) return 'loading';
+    return this.pack.manifest.atlases.every((a) => this.atlases.get(a.file)) ? 'ready' : 'failed';
+  }
+
+  /** A pack slot's frame with its atlas loaded, or null (no pack, no slot, not loaded yet, or failed). */
+  private frame(slot: string, pose?: string): AtlasFrame | null {
+    if (!this.pack) return null;
+    const found = packFrame(this.pack.manifest, slot, pose);
+    const img = found ? this.atlases.get(found.atlas) : null;
+    if (!found || !img) return null;
+    return { img, sx: found.x, sy: found.y, sw: found.w, sh: found.h, top: Math.min(found.top ?? 0, found.h - 1) };
+  }
+
+  /** Every frame of a slot, in the manifest's order, when the atlas is there (the puff's frames by age). */
+  private frames(slot: string): AtlasFrame[] {
+    const found = this.pack?.manifest.slots.find((s) => s.id === slot);
+    if (!found) return [];
+    return found.frames.map((f) => this.frame(slot, f.pose)).filter((f): f is AtlasFrame => f !== null);
   }
 
   get stage(): StageTransform {
@@ -144,6 +232,7 @@ export class Renderer {
     g.fillRect(0, 0, w, h);
     stage();
     this.drawSky(g, sky, snap);
+    this.drawLayers(g, snap);
     g.restore();
     this.lights.halo(g);
     g.save();
@@ -180,6 +269,12 @@ export class Renderer {
     g.fillRect(0, 0, WORLD.w, WORLD.h * 0.55);
     g.fillStyle = sky.bottom;
     g.fillRect(0, WORLD.h * 0.55, WORLD.w, WORLD.h * 0.45);
+    if (snap.sky === 'night') {
+      g.fillStyle = '#FFF6D5';
+      for (let i = 0; i < 14; i += 1) g.fillRect(((i * 97) % WORLD.w) + 4, (i * 53) % 260, 2, 2);
+    }
+    // Step 7: a pack's layers replace the stand-in hills (drawn by `drawLayers` when the pack is there).
+    if (this.packState === 'ready') return;
     // Far hills, parallax at a third of the camera.
     g.fillStyle = sky.far;
     const shift = -(snap.camera.x * 0.3) % 240;
@@ -192,9 +287,24 @@ export class Renderer {
       g.closePath();
       g.fill();
     }
-    if (snap.sky === 'night') {
-      g.fillStyle = '#FFF6D5';
-      for (let i = 0; i < 14; i += 1) g.fillRect(((i * 97) % WORLD.w) + 4, (i * 53) % 260, 2, 2);
+  }
+
+  /**
+   * Step 7: the pack's three parallax layers, far to near, each the world's height and repeating sideways. Only the
+   * rows from the frame's first row with art are drawn (`top`: the sky above is see-through), which keeps the CPU
+   * canvas of the headless shell near 60 frames a second where the full frames cost half of them.
+   */
+  private drawLayers(g: CanvasRenderingContext2D, snap: Snapshot): void {
+    if (this.packState !== 'ready') return;
+    for (const [slot, factor] of Object.entries(LAYER_PARALLAX)) {
+      const f = this.frame(slot);
+      if (!f) continue;
+      const k = WORLD.h / f.sh;
+      const lw = f.sw * k;
+      const sh = f.sh - f.top;
+      let shift = -((snap.camera.x * factor) % lw);
+      if (shift > 0) shift -= lw;
+      for (let x = shift; x < WORLD.w; x += lw) g.drawImage(f.img, f.sx, f.sy + f.top, f.sw, sh, x, f.top * k, lw, sh * k);
     }
   }
 
@@ -213,8 +323,24 @@ export class Renderer {
     if (b.angle !== 0) g.rotate(b.angle);
     const colour = stand ? CARD : b.hero ? LIME : (this.colours.get(b.thing) ?? '#999');
     const ground = b.kind === 'still' && b.w >= WORLD.w;
-    const img = stand ? null : this.picture(b.thing);
-    if (img && img.width > 0 && img.height > 0) {
+    const atlas = stand ? null : this.packFrameOf(b, snap.tick);
+    const img = stand || atlas ? null : this.picture(b.thing);
+    if (atlas) {
+      if (atlas.kind === 'tile' && b.w > b.h * 1.5) {
+        // A strip (the ground): the tile repeated at the strip's height, so it never stretches; only the tiles in view.
+        const n = Math.ceil(b.w / b.h);
+        const left = x - b.w / 2;
+        for (let i = 0; i < n; i += 1) {
+          const tx = left + i * b.h;
+          if (tx + b.h < snap.camera.x - 8 || tx > snap.camera.x + WORLD.w + 8) continue;
+          const dw = Math.min(b.h, b.w - i * b.h);
+          g.drawImage(atlas.img, atlas.sx, atlas.sy, (atlas.sw * dw) / b.h, atlas.sh, -b.w / 2 + i * b.h, -b.h / 2, dw, b.h);
+        }
+      } else {
+        const k = Math.min(b.w / atlas.sw, b.h / atlas.sh);
+        g.drawImage(atlas.img, atlas.sx, atlas.sy, atlas.sw, atlas.sh, (-atlas.sw * k) / 2, (-atlas.sh * k) / 2, atlas.sw * k, atlas.sh * k);
+      }
+    } else if (img && img.width > 0 && img.height > 0) {
       const k = Math.min(b.w / img.width, b.h / img.height);
       g.drawImage(img, (-img.width * k) / 2, (-img.height * k) / 2, img.width * k, img.height * k);
     } else if (ground) {
@@ -255,6 +381,20 @@ export class Renderer {
     if (!stand) this.box({ kind: 'part', id: b.thing }, x - b.w / 2 - snap.camera.x, y - b.h / 2 - snap.camera.y, b.w, b.h);
   }
 
+  /** Step 7: the atlas frame a body wears (its look's `pack:` slot in the pose its state picks), or null for the stand-in. */
+  private packFrameOf(b: Body, tick: number): (AtlasFrame & { kind: string }) | null {
+    if (!this.pack) return null;
+    const def = this.deck.things.find((t) => t.id === b.thing);
+    const ref = (this.looks.get(b.thing) ?? def?.look)?.art;
+    const slot = ref ? packSlotOf(ref) : null;
+    if (!slot) return null;
+    // The pose is the hero's (a one-frame slot falls back to its frame anyway).
+    const found = packFrame(this.pack.manifest, slot, b.hero ? poseOf(b, tick) : undefined);
+    const img = found ? this.atlases.get(found.atlas) : null;
+    if (!found || !img) return null;
+    return { img, sx: found.x, sy: found.y, sw: found.w, sh: found.h, top: 0, kind: found.kind };
+  }
+
   private drawAim(g: CanvasRenderingContext2D, snap: Snapshot): void {
     if (!snap.aim) return;
     const { pull, launch } = snap.aim;
@@ -285,8 +425,17 @@ export class Renderer {
 
   private drawParticles(g: CanvasRenderingContext2D, snap: Snapshot): void {
     const colours = [LIME, PINK, '#FFD166'];
+    // Step 7: the pack's puff, a frame by the particle's age, young to old.
+    const puff = this.packState === 'ready' ? this.frames('fx') : [];
     for (const p of snap.particles) {
       g.globalAlpha = Math.max(0, Math.min(1, p.life * 2));
+      const age = Math.max(0, Math.min(1, 1 - p.life / PARTICLE_SECONDS));
+      const f = puff[Math.min(puff.length - 1, Math.floor(age * puff.length))];
+      if (f) {
+        const s = 14;
+        g.drawImage(f.img, f.sx, f.sy, f.sw, f.sh, p.x - s / 2, p.y - s / 2, s, s);
+        continue;
+      }
       g.fillStyle = colours[p.colour] ?? LIME;
       g.fillRect(p.x - 3, p.y - 3, 6, 6);
     }
@@ -411,7 +560,15 @@ export class Renderer {
     }
     if (lives) {
       const total = Math.max(lives.max ?? lives.value, lives.value);
+      // Step 7: the pack's heart for each life (a spent one dimmed), else the pink dots.
+      const heart = this.packState === 'ready' ? this.frame('ui-heart') : null;
       for (let i = 0; i < Math.min(total, 10); i += 1) {
+        if (heart) {
+          g.globalAlpha = i < lives.value ? 1 : 0.3;
+          g.drawImage(heart.img, heart.sx, heart.sy, heart.sw, heart.sh, 13 + i * 20, 17, 18, 18);
+          g.globalAlpha = 1;
+          continue;
+        }
         g.fillStyle = i < lives.value ? PINK : 'rgba(20,20,19,0.25)';
         g.beginPath();
         g.arc(22 + i * 20, 26, 7, 0, Math.PI * 2);

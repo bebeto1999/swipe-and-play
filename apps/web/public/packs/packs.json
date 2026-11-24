@@ -1,0 +1,2999 @@
+{
+  "v": 1,
+  "packs": [
+    {
+      "id": "beach",
+      "name": "Beach",
+      "theme": [
+        "beach",
+        "summer",
+        "sea",
+        "sunny"
+      ],
+      "palette": [
+        "#bfefff",
+        "#4cc9f0",
+        "#ff6b5a",
+        "#d94a3d",
+        "#2ec4b6",
+        "#ffd166",
+        "#ff9f1c",
+        "#123a4f",
+        "#fffaf0",
+        "#f6dca0",
+        "#e3b96b",
+        "#ff8070",
+        "#ffa861",
+        "#88cfac",
+        "#c5e2ef",
+        "#ffddd2",
+        "#666d5a",
+        "#847f5e",
+        "#b89f65",
+        "#ff9586",
+        "#e85749",
+        "#ffc1b4",
+        "#fef6e4",
+        "#fd8268",
+        "#e7c076"
+      ],
+      "url": "/packs/beach/pack.json",
+      "bytes": 150550,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/beach/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/beach/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/beach/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/beach/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/beach/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/beach/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/beach/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/beach/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/beach/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/beach/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/beach/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/beach/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/beach/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/beach/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/beach/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/beach/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/beach/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/beach/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/beach/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/beach/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/beach/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/beach/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/beach/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/beach/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/beach/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/beach/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/beach/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/beach/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/beach/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "candy",
+      "name": "Candy",
+      "theme": [
+        "candy",
+        "sweet",
+        "cute",
+        "pastel"
+      ],
+      "palette": [
+        "#ffe3f1",
+        "#ffa8d5",
+        "#ff5fae",
+        "#d93d8c",
+        "#7ad7f0",
+        "#fff07a",
+        "#e5383b",
+        "#5a1f3d",
+        "#ffffff",
+        "#7a4a2e",
+        "#5a3320",
+        "#c27a3e",
+        "#e8b06a",
+        "#ffc48a",
+        "#ffd7eb",
+        "#d7f3fa",
+        "#f7c3c4",
+        "#ffcfe7",
+        "#ffe89c"
+      ],
+      "url": "/packs/candy/pack.json",
+      "bytes": 144288,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/candy/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/candy/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/candy/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/candy/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/candy/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/candy/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/candy/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/candy/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/candy/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/candy/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/candy/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/candy/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/candy/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/candy/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/candy/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/candy/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/candy/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/candy/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/candy/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/candy/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/candy/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/candy/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/candy/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/candy/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/candy/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/candy/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/candy/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/candy/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/candy/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "desert",
+      "name": "Desert",
+      "theme": [
+        "desert",
+        "sunny",
+        "warm",
+        "sand"
+      ],
+      "palette": [
+        "#ffd59a",
+        "#ff8a50",
+        "#3f9b5a",
+        "#2c7443",
+        "#d9713a",
+        "#ffd166",
+        "#ff5d8f",
+        "#3a200e",
+        "#fff3df",
+        "#e8b86a",
+        "#c98a3e",
+        "#fae0c6",
+        "#d2984b",
+        "#dd8648",
+        "#ffe9bb",
+        "#33834c",
+        "#eaac84",
+        "#cea15c"
+      ],
+      "url": "/packs/desert/pack.json",
+      "bytes": 139532,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/desert/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/desert/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/desert/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/desert/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/desert/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/desert/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/desert/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/desert/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/desert/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/desert/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/desert/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/desert/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/desert/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/desert/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/desert/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/desert/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/desert/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/desert/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/desert/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/desert/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/desert/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/desert/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/desert/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/desert/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/desert/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/desert/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/desert/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/desert/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/desert/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "ember",
+      "name": "Ember",
+      "theme": [
+        "fire",
+        "lava",
+        "hot",
+        "volcano"
+      ],
+      "palette": [
+        "#2a0a0a",
+        "#6a1c07",
+        "#ff7a2f",
+        "#d94f14",
+        "#ffd23f",
+        "#ff3d3d",
+        "#fff1a8",
+        "#1a0805",
+        "#ffe8c8",
+        "#3a1a12",
+        "#24100b",
+        "#ffaf38",
+        "#1f0c08",
+        "#c83230",
+        "#3e2a21",
+        "#ffeb92",
+        "#92451d",
+        "#711d1b",
+        "#ff493a",
+        "#c49a31",
+        "#d73634"
+      ],
+      "url": "/packs/ember/pack.json",
+      "bytes": 152448,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/ember/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/ember/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/ember/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/ember/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/ember/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/ember/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/ember/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ember/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ember/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ember/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ember/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ember/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/ember/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/ember/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/ember/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/ember/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/ember/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/ember/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ember/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ember/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ember/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/ember/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/ember/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/ember/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/ember/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/ember/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/ember/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/ember/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/ember/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "ice",
+      "name": "Ice",
+      "theme": [
+        "ice",
+        "snow",
+        "cold",
+        "winter"
+      ],
+      "palette": [
+        "#e6f6ff",
+        "#9fd3f0",
+        "#2f4f73",
+        "#1d3550",
+        "#7fc4e8",
+        "#ff9f1c",
+        "#ff5a5a",
+        "#10283d",
+        "#ffffff",
+        "#f2faff",
+        "#b9def2",
+        "#16212c",
+        "#505861",
+        "#629bbf",
+        "#cce7f6",
+        "#d9edf8",
+        "#bfe2f4"
+      ],
+      "url": "/packs/ice/pack.json",
+      "bytes": 147860,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/ice/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/ice/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/ice/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/ice/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/ice/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/ice/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/ice/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ice/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ice/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ice/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ice/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ice/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/ice/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/ice/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/ice/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/ice/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/ice/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/ice/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ice/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ice/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/ice/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/ice/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/ice/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/ice/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/ice/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/ice/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/ice/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/ice/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/ice/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "jungle",
+      "name": "Jungle",
+      "theme": [
+        "jungle",
+        "green",
+        "nature",
+        "wild"
+      ],
+      "palette": [
+        "#c9f29b",
+        "#4caf50",
+        "#3fae49",
+        "#2a7d33",
+        "#ffd23f",
+        "#ff6f3c",
+        "#e5383b",
+        "#0f2a12",
+        "#f4ffe8",
+        "#6b4a2b",
+        "#4a3320",
+        "#76c679",
+        "#7eca80",
+        "#bc8540",
+        "#2b3319",
+        "#fab08a",
+        "#d9a066",
+        "#67a469",
+        "#2f8c39",
+        "#4d3521"
+      ],
+      "url": "/packs/jungle/pack.json",
+      "bytes": 144913,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/jungle/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/jungle/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/jungle/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/jungle/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/jungle/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/jungle/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/jungle/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/jungle/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/jungle/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/jungle/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/jungle/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/jungle/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/jungle/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/jungle/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/jungle/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/jungle/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/jungle/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/jungle/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/jungle/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/jungle/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/jungle/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/jungle/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/jungle/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/jungle/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/jungle/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/jungle/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/jungle/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/jungle/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/jungle/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "neon",
+      "name": "Neon",
+      "theme": [
+        "neon",
+        "night",
+        "glow",
+        "synth"
+      ],
+      "palette": [
+        "#120a2e",
+        "#3a0f6e",
+        "#ff4fa3",
+        "#b8237a",
+        "#43e0ff",
+        "#b6f542",
+        "#ffe66d",
+        "#0a0518",
+        "#f4f1ea",
+        "#1a0b3a",
+        "#2b1257",
+        "#1a475d",
+        "#9d316b",
+        "#8ea5da",
+        "#264b75",
+        "#989ed5",
+        "#2c88a2"
+      ],
+      "url": "/packs/neon/pack.json",
+      "bytes": 134554,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/neon/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/neon/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/neon/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/neon/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/neon/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/neon/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/neon/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/neon/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/neon/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/neon/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/neon/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/neon/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/neon/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/neon/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/neon/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/neon/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/neon/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/neon/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/neon/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/neon/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/neon/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/neon/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/neon/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/neon/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/neon/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/neon/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/neon/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/neon/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/neon/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "night-city",
+      "name": "Night city",
+      "theme": [
+        "city",
+        "night",
+        "urban",
+        "rooftops"
+      ],
+      "palette": [
+        "#070b1a",
+        "#26305c",
+        "#5b63d9",
+        "#3a3f8f",
+        "#ffd166",
+        "#ff5d8f",
+        "#ff8c42",
+        "#05070f",
+        "#e8ecff",
+        "#3a4060",
+        "#262b44",
+        "#747ce0",
+        "#f1e2c2",
+        "#efe4d1",
+        "#ce5ea5",
+        "#2e303a",
+        "#6f717e"
+      ],
+      "url": "/packs/night-city/pack.json",
+      "bytes": 135190,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/night-city/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/night-city/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/night-city/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/night-city/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/night-city/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/night-city/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/night-city/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-city/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-city/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-city/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-city/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-city/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/night-city/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/night-city/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/night-city/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/night-city/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/night-city/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/night-city/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-city/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-city/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-city/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "own",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/night-city/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/night-city/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/night-city/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/night-city/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/night-city/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/night-city/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/night-city/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/night-city/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    }
+  ]
+}

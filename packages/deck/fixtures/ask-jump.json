@@ -5,7 +5,7 @@
   "creator": "harness",
   "tags": ["brainy"],
   "length": "short",
-  "pack": "meadow",
+  "pack": "jungle",
   "counts": [
     { "id": "right", "label": "Right answers", "start": 0, "role": "score" },
     { "id": "lives", "label": "Lives", "start": 3, "role": "lives" }

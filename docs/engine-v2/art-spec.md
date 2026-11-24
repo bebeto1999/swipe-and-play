@@ -59,6 +59,19 @@ For creators and for the pipeline alike.
    it loads whole). **A game: at most 6 MB** (its deck JSON, its pack and its own pictures, each picture counted once;
    the feed's clip and poster are not the game's).
 
+## The packs (step 7)
+
+A pack fills a FIXED manifest (`@sap/deck/art` `packs.ts`): `hero` with `idle`, `move`, `jump` and `hurt`; `enemy-1` to
+`enemy-3`; `tile` and `tile-2`; `prop-1` to `prop-3`; `fx` (a puff, four frames young to old); `ui-heart` and `ui-star`;
+`layer-far`, `layer-mid` and `layer-near` (see-through scenery over the runtime's sky, repeating sideways); the sounds
+`jump`, `pickup`, `hurt`, `pop`, `win`, `lose` and the music `loop`. `packIssues` names what a valid atlas manifest still
+lacks. The packs are served at `/packs/<id>/pack.json` with their files beside them and the browse index at
+`/packs/packs.json` (every pack with its theme, palette, slots as source rectangles on served URLs, and sounds;
+`slotChoices` filters by slot kind with "match my pack" on by default). A layer's frame records its first row with
+art (`top` in the manifest, checked against the pixels): the runtime draws a layer from there, since the sky above is
+see-through and the full frames cost a CPU canvas half its frames. The eight library packs are built by
+`npm run packs` (`docs/engine-v2/README.md` "What step 7 built").
+
 ## Where each rule is enforced
 
 | Rule | Code | The upload check (`POST /api/photos/check?slot=<kind>`) | The pack pipeline (node, steps 7 and 8) | Publish of a deck (step 13) | The device (Studio, step 14 on) |
@@ -151,9 +164,10 @@ The v1 photo and drawing flow keeps its behaviour: nothing above applies to it. 
   rule as they are; the 16 walls and grounds are tiles and may. None is a slot size as drawn (the library draws at 64
   to 256 px and the backdrops at 720 by 1280). 53 of the 96 sprites, walls and grounds have more than 2 percent of their flat colour off
   their look's own 11 colours (their translucent overlays blend), but each look's sprites use 11 to 20 flat colours, so
-  a pack made from a look fits a 32-colour palette that lists the blends. Step 7 renders the library's SVGs at the slot
-  sizes with a margin, lists each look's palette with its blends, and leaves the translucent auras out (or keeps them
-  as an `fx` frame).
+  a pack made from a look fits a 32-colour palette that lists the blends. Step 7 (`@sap/packs`) renders the library's
+  SVGs at the slot sizes with a margin, lists each look's palette with its blends (17 to 25 colours a pack), drops the
+  translucent auras (hard alpha: every see-through pixel off the one-pixel rim goes) and snaps every opaque pixel to
+  the palette; the eight packs pass every rule here from the WebP that ships (`npm run packs:check`).
 - **Drawings:** Pixel Pup and drawings in the tool's terms pass every light rule. A drawing is 32 or 64 px, not a slot
   size: drawings keep the v1 path (a `photos/...` key, scaled crisp at play time) and are not slot uploads.
 - **Photos:** a photo fails `soft-shading` by its nature (light and texture). Photos keep the v1 path and are never

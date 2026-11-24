@@ -3,7 +3,7 @@ import type { InputKind } from '@sap/shared';
 import { Demo } from './demo';
 import { attachInput, type PointerInput } from './input';
 import type { LightPathChoice } from './lightpass';
-import { Renderer, toStage } from './render';
+import { Renderer, toStage, type PackArt } from './render';
 import { Recorder, type Replay } from './replay';
 import { Sim } from './sim';
 import { Sounds, type SoundsOptions } from './sounds';
@@ -44,7 +44,9 @@ export interface RuntimePlayerOptions {
   /** An art ref to a URL (the page resolves relative URLs and screened keys); absent: relative URLs as they are. */
   resolveArt?: (ref: string) => string | null;
   muted?: boolean;
-  audio?: Pick<SoundsOptions, 'createContext' | 'onPlay'>;
+  audio?: Pick<SoundsOptions, 'createContext' | 'onPlay' | 'fetchBytes'>;
+  /** Step 7: the deck's pack (its manifest and folder URL), loaded by the page; absent: stand-ins and synth blips. */
+  pack?: PackArt | null;
   /** The seed to play with (absent: the deck's, or the day's for a `daily` deck: `day` read once, `new Date()` by default). */
   seed?: number;
   day?: string;
@@ -133,8 +135,8 @@ export class RuntimePlayer {
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(this.canvas);
     }
-    this.renderer = new Renderer({ deck: options.deck, loadImage: options.loadImage ?? defaultLoadImage, resolveArt: options.resolveArt, lightPath: options.lightPath, createCanvas: options.createCanvas });
-    this.sounds = new Sounds({ muted: options.muted, ...options.audio });
+    this.renderer = new Renderer({ deck: options.deck, loadImage: options.loadImage ?? defaultLoadImage, resolveArt: options.resolveArt, lightPath: options.lightPath, createCanvas: options.createCanvas, pack: options.pack ?? null });
+    this.sounds = new Sounds({ muted: options.muted, ...options.audio, bank: options.pack ? { base: options.pack.base, sounds: options.pack.manifest.sounds ?? [] } : null });
     this.sim = new Sim(options.deck, { seed: this.seed });
     this.recorder = new Recorder(this.seed);
     this.detachInput = attachInput({ element: this.canvas, kinds: inputKindsOf(options.deck), onInput: (event) => this.onInput(event) });
@@ -170,8 +172,14 @@ export class RuntimePlayer {
 
   start(mode: Mode): void {
     this.stopLoop();
-    if (mode === 'play') this.sounds.unlock();
-    else this.sounds.suspend();
+    if (mode === 'play') {
+      this.sounds.unlock();
+      this.sounds.resume();
+      this.sounds.music(true);
+    } else {
+      this.sounds.music(false);
+      this.sounds.suspend();
+    }
     this._mode = mode;
     this._score = 0;
     this.acc = 0;
@@ -239,6 +247,11 @@ export class RuntimePlayer {
       lightMs: Math.round(lights.ms * 1000) / 1000,
       lightFrames: lights.drawn,
       shadows: lights.shadows,
+      // Step 7: the pack worn (its id, whether its atlases drew: none | loading | ready | failed), the sounds decoded and the loop.
+      pack: this.renderer.packId,
+      packArt: this.renderer.packState,
+      packSounds: this.sounds.decoded,
+      music: this.sounds.loopPlaying,
     };
   }
 
@@ -392,6 +405,7 @@ export class RuntimePlayer {
       return;
     }
     this.stopLoop();
+    this.sounds.music(false);
     this.sounds.play('over');
     this.setState('over');
     this.send({ type: 'sap:over', score, seconds: Math.round((this.sim.tick / TICK_HZ) * 10) / 10 });

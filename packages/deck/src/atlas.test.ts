@@ -155,6 +155,16 @@ describe('checkAtlasFiles', () => {
     expect(check.issues.some((i) => i.path === 'hero.idle' && i.message.startsWith('soft shading'))).toBe(true);
   });
 
+  it('a frame’s first row with art (v2.0 step 7, a layer’s `top`) is checked against the pixels and the frame’s height', () => {
+    // The flat sprite sits inside its frame with a clear margin: a `top` under the art's first row passes, one past it is refused.
+    const withTop = (top: number) => manifest({ slots: [{ ...m.slots[0]!, frames: [{ pose: 'idle', atlas: 'things-256.webp', x: 0, y: 0, top }, m.slots[0]!.frames[1]!] }, ...m.slots.slice(1)] });
+    expect(issues(withTop(8))).toEqual([]);
+    expect(checkAtlasFiles(withTop(8), good()).issues).toEqual([]);
+    expect(checkAtlasFiles(withTop(200), good()).issues).toEqual([{ path: 'hero.idle', message: 'art above its first row with art (200)' }]);
+    expect(issues(withTop(256)).map((i) => i.message)).toEqual(['the first row with art is inside the 256-row frame']);
+    expect(issues(withTop(-1)).length).toBeGreaterThan(0);
+  });
+
   it('finds art in a cell no frame claims (weight nobody sees)', () => {
     const files = good();
     const wide = manifest({ atlases: [{ file: 'things-256.webp', w: 1024, h: 256, bytes: 60_000 }, m.atlases[1]!] });

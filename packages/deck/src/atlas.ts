@@ -64,6 +64,8 @@ export const AtlasFrameSchema = z.strictObject({
   atlas: z.string().regex(ATLAS_FILE_PATTERN),
   x: z.number().int().min(0),
   y: z.number().int().min(0),
+  /** v2.0 step 7: the frame's first row with art (a parallax layer: the rows above are see-through and the runtime skips them; checked against the pixels). */
+  top: z.number().int().min(0).optional(),
 });
 
 export const AtlasSlotSchema = z.strictObject({
@@ -162,6 +164,7 @@ export function atlasIssues(manifest: AtlasManifest): Issue[] {
       used.add(frame.atlas);
       if (frame.x % spec.w !== 0 || frame.y % spec.h !== 0) add(fat, `a ${spec.label.toLowerCase()} frame sits on the atlas's ${spec.w} by ${spec.h} grid`);
       if (frame.x + spec.w > atlas.w || frame.y + spec.h > atlas.h) add(fat, `the frame runs past the ${atlas.w} by ${atlas.h} atlas`);
+      if (frame.top !== undefined && frame.top >= spec.h) add(`${fat}.top`, `the first row with art is inside the ${spec.h}-row frame`);
       // Frames may not overlap: every pixel of a cell belongs to one frame (checked at the grid of the smallest kind, 64).
       for (let y = frame.y; y < frame.y + spec.h; y += 64) {
         for (let x = frame.x; x < frame.x + spec.w; x += 64) {
@@ -254,6 +257,8 @@ export function checkAtlasFiles(manifest: AtlasManifest, files: Readonly<Record<
       const check = checkFrame(cutFrame(image, frame.x, frame.y, spec.w, spec.h), kind, { palette: manifest.palette });
       frames.push({ slot: slot.id, pose: frame.pose, issues: check.issues });
       for (const issue of check.issues) issues.push({ path: `${slot.id}.${frame.pose}`, message: issue.message });
+      // A declared first row with art: everything above it is see-through (the runtime skips those rows).
+      if (frame.top && frame.top < spec.h && !isClear(cutFrame(image, frame.x, frame.y, spec.w, frame.top))) issues.push({ path: `${slot.id}.${frame.pose}`, message: `art above its first row with art (${frame.top})` });
     }
   }
   // Art in a cell no frame claims is weight nobody sees.

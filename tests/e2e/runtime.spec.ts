@@ -168,6 +168,9 @@ for (const light of ['auto', 'webgl', '2d'] as const) {
     expect(String(r.litThings)).toContain('lamp');
     expect(r.lightPath).toBe(light === 'auto' ? '2d' : light);
     expect(r.shadows).toBe(false);
+    // v2.0 step 7: the night fixture wears the neon pack (its atlases drawn under the darkness).
+    expect(r.pack).toBe('neon');
+    await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
     // The hero stands at x 222 on the ground (its centre at y 568): 98 units above it is in its glow; the far
     // left at the same height is outside every light (the beam passes above it, the stone is dark).
     const near = await brightness(page, { x: 222, y: 470 });
@@ -214,4 +217,61 @@ test('a v1 game still boots the v1 player on the same page', async ({ page }) =>
   await expect(page.getByTestId('status')).toHaveText('ready');
   await expect(page).toHaveTitle(/Dev .* · Swipe And Play/);
   expect(await page.evaluate(() => typeof window.__sapRuntime)).toBe('undefined');
+});
+
+// v2.0 step 7 (`e2asset`): the asset packs. A deck's `pack` names a folder served beside its origin (`/packs/<id>/`:
+// the web app's public folder, which the game origin's dev server also answers for the fixtures); the runtime draws
+// `pack:<slot>` refs from the pack's atlases, plays its sounds and hums its loop. `__sapRuntime()` reports `pack`,
+// `packArt` (none | loading | ready | failed), `packSounds` (files decoded) and `music` (the loop playing).
+
+/** The colour of one CSS pixel of the stage at a STAGE point (world units without the camera). */
+async function pixel(page: Page, at: { x: number; y: number }): Promise<[number, number, number]> {
+  return page.evaluate(({ x, y }) => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#stage');
+    const g = canvas?.getContext('2d');
+    if (!canvas || !g) return [-1, -1, -1] as [number, number, number];
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const scale = Math.min(w / 360, h / 640);
+    const dpr = canvas.width / w;
+    const d = g.getImageData(Math.round(((w - 360 * scale) / 2 + x * scale) * dpr), Math.round(((h - 640 * scale) / 2 + y * scale) * dpr), 1, 1).data;
+    return [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0] as [number, number, number];
+  }, at);
+}
+
+test('the Run fixture wears the jungle pack: the manifest and atlases load from this origin, the hearts are the pack’s, the sounds decode and the loop plays', async ({ page }) => {
+  await page.goto(playUrl('run-hop'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  expect((await runtime(page)).pack).toBe('jungle');
+  await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
+  const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname));
+  expect(loaded).toContain('/packs/jungle/pack.json');
+  for (const file of ['things-256.webp', 'props-128.webp', 'ui-64.webp', 'layers-512.webp']) expect(loaded).toContain(`/packs/jungle/${file}`);
+  // Every one of the six sounds and the loop decoded (the context is made at the play start), and the loop hums.
+  await expect.poll(async () => Number((await runtime(page)).packSounds), { timeout: 10_000 }).toBe(7);
+  expect((await runtime(page)).music).toBe(true);
+  // The lives are hearts from the pack's ui atlas (the jungle pop red), not the stand-in pink dots.
+  await expect.poll(async () => (await runtime(page)).grounded).toBe(true);
+  const [r, g, b] = await pixel(page, { x: 22, y: 26 });
+  expect(r).toBeGreaterThan(200);
+  expect(g).toBeLessThan(90);
+  expect(b).toBeLessThan(90);
+  expect(Math.abs(b - 106)).toBeGreaterThan(20);
+});
+
+test('a pack that cannot be fetched leaves the stand-ins: the deck still plays', async ({ page }) => {
+  await page.route('**/packs/jungle/pack.json', (route) => route.fulfill({ status: 404, body: 'gone' }));
+  await page.goto(playUrl('run-hop'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect.poll(async () => Number((await runtime(page)).tick)).toBeGreaterThan(30);
+  const r = await runtime(page);
+  expect(r.pack).toBe('');
+  expect(r.packArt).toBe('none');
+  expect(Number(r.packSounds)).toBe(0);
+  expect(r.music).toBe(false);
+  // The stand-in dots for the lives: pink.
+  const [red, green, blue] = await pixel(page, { x: 22, y: 26 });
+  expect(red).toBeGreaterThan(180);
+  expect(green).toBeLessThan(60);
+  expect(blue).toBeGreaterThan(80);
 });

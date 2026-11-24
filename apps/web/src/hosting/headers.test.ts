@@ -100,9 +100,10 @@ describe('the feed origin headers (step 42)', () => {
     for (const path of REVALIDATE_PATHS) expect(rule(path)?.headers).toEqual({ 'Cache-Control': 'no-cache' });
     expect(rule('/catalog/*')?.headers).toEqual(catalogHeaders());
     expect(rule('/library/*')?.headers).toEqual(catalogHeaders());
+    expect(rule('/packs/*')?.headers).toEqual(catalogHeaders());
     expect(rule('/catalog/*')?.headers['Cache-Control']).toBe(CATALOG_CACHE_CONTROL);
     expect(rule('/assets/*')?.headers).toEqual({ 'Cache-Control': ASSETS_CACHE_CONTROL });
-    expect(rules.map((r) => r.path)).toEqual(['/*', ...REVALIDATE_PATHS, '/catalog/*', '/library/*', '/assets/*']);
+    expect(rules.map((r) => r.path)).toEqual(['/*', ...REVALIDATE_PATHS, '/catalog/*', '/library/*', '/packs/*', '/assets/*']);
   });
 
   it('never sets one header in two rules that can match the same path (Pages would join the values)', () => {
@@ -119,6 +120,7 @@ describe('the feed origin headers (step 42)', () => {
   it('knows the shared data paths', () => {
     expect(isSharedData('/catalog/index.json')).toBe(true);
     expect(isSharedData('/library/library.json')).toBe(true);
+    expect(isSharedData('/packs/neon/pack.json')).toBe(true);
     expect(isSharedData('/assets/index.js')).toBe(false);
     expect(isSharedData(undefined)).toBe(false);
   });

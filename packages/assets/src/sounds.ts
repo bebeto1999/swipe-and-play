@@ -86,7 +86,8 @@ export interface SoundStyle {
 }
 
 const frac = (x: number) => x - Math.floor(x);
-const STYLES: Readonly<Record<SoundLookId, SoundStyle>> = {
+/** The four sound looks' styles (v2.0 step 7 reads them for the packs' loops; nothing in the library changes). */
+export const SOUND_STYLES: Readonly<Record<SoundLookId, SoundStyle>> = {
   chip: { wave: (ph) => (frac(ph) < 0.5 ? 0.8 : -0.8), attack: 0.002, decay: 'linear', blip: 0, vibrato: { rate: 0, depth: 0 }, noise: 1 },
   soft: { wave: (ph) => Math.sin(2 * Math.PI * ph) + 0.2 * Math.sin(4 * Math.PI * ph), attack: 0.008, decay: 'exp', blip: 0, vibrato: { rate: 5, depth: 0.004 }, noise: 0.4 },
   bubble: { wave: (ph) => Math.sin(2 * Math.PI * ph), attack: 0.004, decay: 'exp', blip: 0.5, vibrato: { rate: 14, depth: 0.04 }, noise: 0.5 },
@@ -180,6 +181,6 @@ export function soundFor(template: string, slot: string, look: string): Sound | 
   if (!isSoundLook(look)) return null;
   const notes = gestureOf(template, slot);
   if (!notes) return null;
-  const samples = renderSound(notes, STYLES[look], TRANSPOSE[template] ?? 0, rng(seedOf(`${template}-${slot}-${look}`)));
+  const samples = renderSound(notes, SOUND_STYLES[look], TRANSPOSE[template] ?? 0, rng(seedOf(`${template}-${slot}-${look}`)));
   return { bytes: encodeWav(samples), seconds: Math.round((samples.length / SOUND_RATE) * 1000) / 1000 };
 }
