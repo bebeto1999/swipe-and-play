@@ -23,6 +23,9 @@
       "path": "packages/deck"
     },
     {
+      "path": "packages/runtime"
+    },
+    {
       "path": "packages/assets"
     },
     {

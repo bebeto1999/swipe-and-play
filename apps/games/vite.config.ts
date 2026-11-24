@@ -1,4 +1,4 @@
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
@@ -132,6 +132,35 @@ function dropDevFixtures(): Plugin {
 }
 
 const WEB_DIR = fileURLToPath(new URL('../web', import.meta.url));
+/** v2.0 step 4: the deck fixtures of `@sap/deck`, served in dev only (see `deckFixtures`). */
+const DECK_FIXTURES_DIR = fileURLToPath(new URL('../../packages/deck/fixtures', import.meta.url));
+export const DECK_FIXTURES_PATH = '/dev/decks/';
+
+/**
+ * v2.0 step 4 (`e2runtm`): the v2 player plays the deck fixtures (`packages/deck/fixtures/<name>.json`) at
+ * `/dev/decks/<name>.json` on the DEV server only (`apply: 'serve'`): the runtime's e2e and a hand test boot
+ * them there; nothing is copied, no catalog entry exists and no build or deploy carries them (the first real
+ * decks are step 10's).
+ */
+function deckFixtures(): Plugin {
+  return {
+    name: 'sap:deck-fixtures',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const match = /^\/dev\/decks\/([a-z][a-z0-9-]*)\.json(?:\?.*)?$/.exec(req.url ?? '');
+        const file = match ? resolve(DECK_FIXTURES_DIR, `${match[1]}.json`) : null;
+        if (!file || !existsSync(file)) {
+          next();
+          return;
+        }
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(readFileSync(file));
+      });
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
@@ -142,7 +171,7 @@ export default defineConfig(({ mode }) => {
   // define below gives it and the CSP lets that origin in (img-src, media-src, connect-src) and no other.
   const media = mediaConfig({ ...loadEnv(mode, WEB_DIR, 'VITE_MEDIA_'), ...env, MODE: mode });
   return {
-    plugins: [csp(feedOrigins, supabaseOriginFrom(supabaseEnv, mode), media?.origin ?? null), publicBuildPages(), dropDevFixtures()],
+    plugins: [csp(feedOrigins, supabaseOriginFrom(supabaseEnv, mode), media?.origin ?? null), publicBuildPages(), deckFixtures(), dropDevFixtures()],
     define: { 'import.meta.env.VITE_MEDIA_BASE': JSON.stringify(media?.base ?? '') },
     server: { port: 5174, strictPort: true, cors: DEV_CORS },
     preview: { port: 5174, strictPort: true, cors: DEV_CORS },

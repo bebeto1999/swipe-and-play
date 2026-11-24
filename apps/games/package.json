@@ -14,7 +14,9 @@
     "make:dev-games": "vite-node scripts/make-dev-games.ts"
   },
   "dependencies": {
+    "@sap/deck": "*",
     "@sap/engine": "*",
+    "@sap/runtime": "*",
     "@sap/shared": "*",
     "@sap/templates": "*"
   },

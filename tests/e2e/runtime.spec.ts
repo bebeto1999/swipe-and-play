@@ -1,0 +1,139 @@
+import { expect, test, type Page } from '@playwright/test';
+import { swipe, tap, type Point } from './helpers/gestures';
+import { GAMES_ORIGIN } from './playwright.config';
+
+// v2.0 step 4 (`e2runtm`): the v2 runtime on the game origin. The SAME player page (`/play/`) picks the runtime
+// by the JSON's `v: 2`; the deck fixtures are served in dev only at `/dev/decks/<name>.json`. With `debug=1`
+// the page exposes `window.__sapRuntime()` (the run's own fixed tick count, card, state, tallies and hash) and
+// `window.__sapInputs` (every input the layer produced). Proofs read states and tallies, never a clock: a tap
+// is a jump when `jumps` goes to 1, a sideways drag is a launch when `launches` does. Opened top-level, the page
+// is its own host, so its bridge messages arrive on the page itself and can be read back (as engine.spec does).
+
+type Seen = { type: string; [key: string]: unknown };
+type Snapshot = Record<string, number | boolean | string>;
+type ReplayLog = { seed: number; ticks: number; log: Array<{ tick: number; input: { kind: string } }> };
+declare global {
+  interface Window {
+    __sapV2: Seen[];
+    __sapRuntime?: () => Snapshot;
+    __sapReplay?: () => ReplayLog;
+  }
+}
+
+async function recordMessages(page: Page) {
+  await page.addInitScript(() => {
+    window.__sapV2 = [];
+    window.addEventListener('message', (event) => {
+      const data = event.data as { type?: unknown };
+      if (typeof data?.type === 'string' && data.type.startsWith('sap:')) window.__sapV2.push({ ...(event.data as Record<string, unknown>), type: data.type });
+    });
+  });
+}
+
+const messages = (page: Page) => page.evaluate(() => window.__sapV2);
+const runtime = (page: Page): Promise<Snapshot> => page.evaluate(() => window.__sapRuntime?.() ?? {});
+const inputs = (page: Page) => page.evaluate(() => window.__sapInputs ?? []);
+const playUrl = (name: string, extra = '&mode=play&debug=1') => `${GAMES_ORIGIN}/play/?game=${encodeURIComponent(`/dev/decks/${name}.json`)}${extra}`;
+
+async function stageCentre(page: Page): Promise<Point> {
+  const box = await page.getByTestId('stage').boundingBox();
+  if (!box) throw new Error('the stage has no box');
+  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+}
+
+test('the Run fixture boots on the v2 runtime behind the same bridge: ready, playing, fixed ticks, a tap is a jump', async ({ page }) => {
+  await recordMessages(page);
+  await page.goto(playUrl('run-hop'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveTitle('Frog Hop · Swipe And Play');
+  const seen = await messages(page);
+  const ready = seen.find((m) => m.type === 'sap:ready');
+  expect(ready).toBeDefined();
+  expect(ready?.needsVerticalInput).toBe(false);
+  await expect.poll(async () => (await messages(page)).some((m) => m.type === 'sap:event' && m.name === 'first-frame')).toBe(true);
+  // The runtime's own tick count grows: the fixed-step loop runs (the page's frame counter is v1's `__sapTicks`).
+  await expect.poll(async () => Number((await runtime(page)).tick)).toBeGreaterThan(30);
+  const first = await runtime(page);
+  expect(first.cardKind).toBe('run');
+  expect(first.card).toBe('run');
+  expect(String(first.hash)).toMatch(/^[0-9a-f]{8}$/);
+  await expect(page.getByTestId('stage')).toHaveCSS('touch-action', 'pan-y pinch-zoom');
+
+  // The frog stands on the meadow; a finger tap on the stage is a jump (the Control tray: tap → jump).
+  await expect.poll(async () => (await runtime(page)).grounded).toBe(true);
+  expect(Number((await runtime(page)).jumps)).toBe(0);
+  await tap(page, await stageCentre(page));
+  await expect.poll(async () => Number((await runtime(page)).jumps)).toBe(1);
+  const logged = await inputs(page);
+  expect(logged.map((i) => i.kind)).toEqual(['tap']);
+  // The replay log carries the same tap, on its tick.
+  const replay = await page.evaluate(() => window.__sapReplay?.());
+  expect(replay?.log.map((e) => e.input.kind)).toEqual(['tap']);
+  expect(replay?.seed).toBe(7);
+});
+
+test('a vertical swipe over a deck is the browser’s: nothing reaches the runtime', async ({ page }) => {
+  await page.goto(playUrl('run-hop'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  const from = await stageCentre(page);
+  await swipe(page, 'up', { from });
+  await swipe(page, 'down', { from, durationMs: 500 });
+  expect(await inputs(page)).toEqual([]);
+  expect(Number((await runtime(page)).verbs)).toBe(0);
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+});
+
+test('the Aim fixture: a sideways drag pulls the ball back and the release launches it', async ({ page }) => {
+  await recordMessages(page);
+  await page.goto(playUrl('aim-knock'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect.poll(async () => Number((await runtime(page)).tick)).toBeGreaterThan(30);
+  const before = await runtime(page);
+  expect(before.cardKind).toBe('aim');
+  expect(Number(before.shots)).toBe(3);
+  expect(Number(before.launches)).toBe(0);
+  // A finger pulls left across the stage (a horizontal drag: `hdrag → aim`) and lets go.
+  const from = await stageCentre(page);
+  await swipe(page, 'left', { from, distance: 120, durationMs: 320 });
+  await expect.poll(async () => Number((await runtime(page)).launches)).toBe(1);
+  const phases = (await inputs(page)).map((i) => `${i.kind}:${(i as { phase?: string }).phase ?? ''}`);
+  expect(phases[0]).toBe('hdrag:start');
+  expect(phases[phases.length - 1]).toBe('hdrag:end');
+  // The shot ends on its own: the ball reloads (shots 2) or the crates are cleared (the card won).
+  await expect.poll(async () => {
+    const s = await runtime(page);
+    return Number(s.shots) === 2 || s.state === 'over';
+  }, { timeout: 15_000 }).toBe(true);
+});
+
+test('the bridge drives a deck like a v1 game: mode, pause, resume, restart; a preview plays itself', async ({ page }) => {
+  await recordMessages(page);
+  await page.goto(playUrl('run-hop', '&debug=1'));
+  await expect(page.getByTestId('status')).toHaveText('ready');
+  expect(Number((await runtime(page)).tick)).toBe(0);
+  const post = (message: Record<string, unknown>) => page.evaluate((m) => window.postMessage(m, window.location.origin), message);
+  await post({ type: 'sap:mode', mode: 'play' });
+  await expect(page.getByTestId('status')).toHaveText('playing');
+  await post({ type: 'sap:pause' });
+  await expect(page.getByTestId('status')).toHaveText('paused');
+  const paused = Number((await runtime(page)).tick);
+  await page.waitForTimeout(200);
+  expect(Number((await runtime(page)).tick)).toBe(paused);
+  await post({ type: 'sap:resume' });
+  await expect(page.getByTestId('status')).toHaveText('playing');
+  await post({ type: 'sap:restart' });
+  await expect.poll(async () => Number((await runtime(page)).tick)).toBeLessThan(paused + 60);
+  await expect(page.getByTestId('status')).toHaveText('playing');
+
+  await page.goto(playUrl('aim-knock', '&mode=preview&debug=1'));
+  await expect(page.getByTestId('status')).toHaveText('playing');
+  await expect.poll(async () => Number((await runtime(page)).launches), { timeout: 10_000 }).toBeGreaterThan(0);
+  expect((await messages(page)).filter((m) => m.type === 'sap:over' || m.type === 'sap:score')).toHaveLength(0);
+});
+
+test('a v1 game still boots the v1 player on the same page', async ({ page }) => {
+  await page.goto(`${GAMES_ORIGIN}/play/?game=${encodeURIComponent('/dev/runner.json')}&debug=1`);
+  await expect(page.getByTestId('status')).toHaveText('ready');
+  await expect(page).toHaveTitle(/Dev .* · Swipe And Play/);
+  expect(await page.evaluate(() => typeof window.__sapRuntime)).toBe('undefined');
+});

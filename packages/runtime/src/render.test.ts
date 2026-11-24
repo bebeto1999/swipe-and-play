@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { Renderer, stageTransform, toStage } from './render';
+import { fixture, run, started } from './test/decks';
+
+describe('the stage', () => {
+  it('letterboxes the world into the canvas, centred, and converts pixels back to stage units', () => {
+    const phone = stageTransform(390, 844);
+    expect(phone.scale).toBeCloseTo(390 / 360);
+    expect(phone.ox).toBe(0);
+    expect(phone.oy).toBeCloseTo((844 - 640 * (390 / 360)) / 2);
+    const wide = stageTransform(1000, 640);
+    expect(wide.scale).toBe(1);
+    expect(wide.ox).toBe(320);
+    expect(toStage(wide, 320 + 180, 320)).toEqual({ x: 180, y: 320 });
+    expect(toStage(phone, 195, phone.oy + 320 * phone.scale)).toEqual({ x: 180, y: 320 });
+  });
+});
+
+describe('the renderer', () => {
+  const canvas = () => {
+    const c = document.createElement('canvas');
+    const g = c.getContext('2d');
+    if (!g) throw new Error('no context');
+    return g;
+  };
+  it('draws every fixture at every card kind without a throw and records the things it drew', () => {
+    for (const name of ['run-hop', 'aim-knock', 'arena-swarm', 'beat-tap', 'ask-jump', 'tell-fork', 'dress-frog', 'mixed-frog'] as const) {
+      const sim = started(fixture(name));
+      run(sim, 30);
+      const r = new Renderer({ deck: sim.deck, loadImage: () => Promise.resolve(null) });
+      r.draw(canvas(), sim.snapshot(), 0.5, 390, 844);
+      const parts = r.all();
+      expect(parts.length, name).toBeGreaterThan(0);
+      for (const p of parts) {
+        expect(p.box.w, name).toBeGreaterThanOrEqual(0);
+        expect(Number.isFinite(p.box.x), name).toBe(true);
+      }
+    }
+  });
+  it('the hit record answers in CSS pixels, topmost first, and the overlays are parts too', () => {
+    const sim = started(fixture('tell-fork'));
+    const r = new Renderer({ deck: sim.deck, loadImage: () => Promise.resolve(null) });
+    r.draw(canvas(), sim.snapshot(), 0, 360, 640);
+    const choice = r.all().find((p) => p.target.kind === 'scene');
+    expect(choice?.target).toEqual({ kind: 'scene', index: 0, choice: 0 });
+    if (!choice) throw new Error('no choice');
+    expect(r.hitAt(choice.box.x + 5, choice.box.y + 5)?.target).toEqual(choice.target);
+    expect(r.hitAt(-50, -50)).toBeNull();
+  });
+  it('asks for a picture once per art ref and only for a URL or a resolver’s answer', async () => {
+    const sim = started(fixture('run-hop'));
+    const asked: string[] = [];
+    const r = new Renderer({
+      deck: sim.deck,
+      loadImage: (url) => {
+        asked.push(url);
+        return Promise.resolve(null);
+      },
+      resolveArt: (ref) => (ref === 'pack:hero' ? 'https://example.test/hero.png' : null),
+    });
+    r.draw(canvas(), sim.snapshot(), 0, 360, 640);
+    r.draw(canvas(), sim.snapshot(), 0, 360, 640);
+    await Promise.resolve();
+    expect(asked).toEqual(['https://example.test/hero.png']);
+  });
+});

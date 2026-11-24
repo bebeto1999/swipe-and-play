@@ -1,4 +1,7 @@
-import { GameBridge, GameLoadError, HIT_EVENT, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, Player, getTemplate, loadGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
+import { isDeckJson, type Deck } from '@sap/deck';
+import { artKind } from '@sap/deck/vocabulary';
+import { GameBridge, GameLoadError, HIT_EVENT, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, Player, getTemplate, resolveGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
+import { DeckLoadError, RuntimePlayer, loadDeck, type Replay } from '@sap/runtime';
 import { PARTS_MAX } from '@sap/shared';
 import { DEV_ORIGINS, loadMediaResolver, mediaConfig, type MediaResolver } from '@sap/shared';
 import { describeIssues, type Game, type TemplateManifest } from '@sap/templates';
@@ -28,10 +31,22 @@ import { describeIssues, type Game, type TemplateManifest } from '@sap/templates
 // v1.2 step 5: `sap:hit {x, y, id}` (the editor's tap to edit) is answered with `sap:event hit {id, target, box?}`
 // (what the last frame drew there, in the manifest's words; nothing in the run changes), and `sap:pace {rate}` (the
 // editor's Edit mode) slows the run's clock, kept for every later player of the inline route.
+// v2.0 step 4 (`e2runtm`): the SAME page plays Game JSON v2. The JSON itself picks the runtime (the README's
+// migration path): `v: 2` (`isDeckJson`) is a deck for `@sap/runtime`'s `RuntimePlayer`, anything else is v1's
+// `{template, version}` for the engine `Player`; no new URL, no new bridge message, the same sandbox and CSP.
+// A deck is checked by `loadDeck` (`validateDeck`: the schema, the caps, every reference, the input rule) and
+// refused as a `load-error` like a v1 game; its art resolves against the deck's URL (a `pack:` slot is a stand-in
+// until step 7's packs). The runtime answers `sap:hit` and `sap:parts` from its own hit record. With `debug=1`
+// the page exposes `window.__sapRuntime()` (the run's tick, card, hash and tallies) and `window.__sapReplay()`
+// (the run's seed and input log). The inline route takes a deck too (Studio, step 14). The fixtures are served
+// in dev only (`/dev/decks/<name>.json`, vite.config.ts `deckFixtures`); no catalog entry, nothing deployed.
 
 declare global {
   interface Window {
     __sapInputs?: GameInput[];
+    /** v2.0 step 4, `debug=1`: the v2 runtime's snapshot (its own fixed tick count, card, state hash) and the run's replay. */
+    __sapRuntime?: () => Record<string, number | boolean | string>;
+    __sapReplay?: () => Replay;
     __sapTicks?: number;
     __sapSound?: SoundDebug;
     __sapInspect?: () => Record<string, number | boolean | string>;
@@ -105,8 +120,9 @@ const bridge = new GameBridge({ hostOrigins: [...envOrigins, DEV_ORIGINS.web, lo
 const finger = (event: TouchEvent) => bridge.send({ type: 'sap:event', name: 'finger', data: { down: event.type === 'touchstart' || event.touches.length > 0 } });
 for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) window.addEventListener(type, finger, { passive: true });
 
-/** The game running on the page (one at a time; the inline route replaces it with each new game). */
-let player: Player | null = null;
+/** The game running on the page (one at a time; the inline route replaces it with each new game): v1's engine player or v2's runtime player. */
+type PagePlayer = Player | RuntimePlayer;
+let player: PagePlayer | null = null;
 /** The host's sound setting as last said (`sap:sound`), kept for the next player of the inline route. */
 let soundOff = muted;
 /** v1.2 step 5: the host's pace as last said (`sap:pace`, the editor's Edit mode), kept for the next player too. */
@@ -146,8 +162,10 @@ function startPlayer(game: Game, manifest: TemplateManifest): Player | null {
   if (debug) window.__sapHit = (x, y) => next.hitTest(x, y);
   if (debug) window.__sapParts = () => next.parts();
   if (debug) {
-    window.__sapGame = () => player?.game ?? null;
+    window.__sapGame = () => (player instanceof Player ? player.game : null);
     window.__sapGames = (window.__sapGames ?? 0) + 1;
+    window.__sapRuntime = undefined;
+    window.__sapReplay = undefined;
   }
   next.onChange((state) => setState(state));
   setState(next.state);
@@ -155,9 +173,79 @@ function startPlayer(game: Game, manifest: TemplateManifest): Player | null {
   return next;
 }
 
+/**
+ * v2.0 step 4: a new runtime player for `deck` on the page's canvas, the old player gone; it says `sap:ready` at
+ * once. `base` is where the deck's relative art resolves (its JSON's URL, or the host's origin on the inline route);
+ * `photos` are the creator's own pictures that came with an inline deck (`photo:<id>` to a data URL).
+ */
+function startRuntime(deck: Deck, base: string, media: MediaResolver | null, photos?: Record<string, string>): RuntimePlayer {
+  if (!canvas) throw new Error('No canvas on the page');
+  player?.destroy();
+  player = null;
+  if (errorBox) errorBox.textContent = '';
+  const resolveArt = (ref: string): string | null => {
+    const kind = artKind(ref);
+    if (kind === 'local') return photos?.[ref] ?? null;
+    if (kind === 'pack') return null;
+    if (kind === null) return null;
+    try {
+      const absolute = new URL(kind === 'screened' ? `/${ref}` : ref, base).href;
+      return media ? media.resolve(absolute) : absolute;
+    } catch {
+      return null;
+    }
+  };
+  const next = new RuntimePlayer({
+    canvas,
+    deck,
+    send: (message) => bridge.send(message),
+    muted: soundOff,
+    resolveArt,
+    audio: debug ? { onPlay: (slot, played) => window.__sapSound?.log.push({ slot, played }) } : undefined,
+    onInput: debug ? (event) => window.__sapInputs?.push(event) : undefined,
+    onFrame: debug
+      ? () => {
+          window.__sapTicks = (window.__sapTicks ?? 0) + 1;
+        }
+      : undefined,
+  });
+  player = next;
+  if (pace !== 1) next.setPace(pace);
+  if (debug) {
+    window.__sapSound = { log: window.__sapSound?.log ?? [], state: () => next.sound.state, muted: () => next.sound.isMuted, context: () => null, ready: () => 0 };
+    window.__sapInspect = () => next.inspect();
+    window.__sapHit = (x, y) => next.hitTest(x, y);
+    window.__sapParts = () => next.parts();
+    window.__sapGame = () => null;
+    window.__sapGames = (window.__sapGames ?? 0) + 1;
+    window.__sapRuntime = () => next.inspect();
+    window.__sapReplay = () => next.replay();
+  }
+  next.onChange((state) => setState(state));
+  setState(next.state);
+  document.title = `${deck.title} · Swipe And Play`;
+  return next;
+}
+
+/** A game JSON by URL (the same fetch `loadGame` makes), so the page can tell a deck from a v1 game before either loader runs. */
+async function fetchGameJson(url: string): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(url, { credentials: 'omit' });
+  } catch (error) {
+    throw new GameLoadError(`Could not fetch ${url}`, [{ path: '', message: error instanceof Error ? error.message : 'network error' }], url);
+  }
+  if (!response.ok) throw new GameLoadError(`Could not fetch ${url}`, [{ path: '', message: `HTTP ${response.status}` }], url);
+  try {
+    return await response.json();
+  } catch {
+    throw new GameLoadError(`${url} is not JSON`, [{ path: '', message: 'not valid JSON' }], url);
+  }
+}
+
 /** The load failure as the page and the host see it (`sap:event load-error`). */
 function reportFailure(error: unknown): void {
-  if (error instanceof GameLoadError) {
+  if (error instanceof GameLoadError || error instanceof DeckLoadError) {
     showError(error.message, describeIssues(error.issues));
     bridge.send({ type: 'sap:event', name: 'load-error', data: { url: error.url, issues: error.issues } });
   } else {
@@ -193,6 +281,15 @@ async function loadInline(input: Record<string, unknown>, photos?: Record<string
   const turn = ++inlineTurn;
   const host = bridge.host ?? location.origin;
   try {
+    if (isDeckJson(input)) {
+      // v2.0 step 4: a deck over the bridge (Studio's live preview, step 14): checked by `loadDeck`, its art against the host.
+      const deck = loadDeck(input, { url: INLINE_GAME });
+      const media = await resolverFor(host);
+      if (turn !== inlineTurn) return;
+      const next = startRuntime(deck, new URL('/', host).href, media.active ? media : null, photos);
+      if (autoMode === 'play' || autoMode === 'preview') next.start(autoMode as Mode);
+      return;
+    }
     // Step 36: the creator's own pictures came with the game (`sap:game.photos`) and are checked again here.
     const loaded = resolveInlineGame(input, host, photos);
     const media = await resolverFor(host);
@@ -246,8 +343,9 @@ bridge.on((message) => {
       current.restart();
       break;
     case 'sap:seek':
-      // v1.2 step 4: the editor's scrubbing preview and "play from here".
-      current.seek(message.seconds, message.mode);
+      // v1.2 step 4: the editor's scrubbing preview and "play from here" (the v1 player's; the runtime starts the mode instead).
+      if (current instanceof Player) current.seek(message.seconds, message.mode);
+      else current.start(message.mode);
       break;
     case 'sap:sound':
       current.setMuted(!message.on);
@@ -257,8 +355,8 @@ bridge.on((message) => {
       current.setPace(message.rate);
       break;
     case 'sap:reward':
-      // Step 34: the player watched a rewarded ad at this game over (the runner's extra life).
-      current.reward(message.reward);
+      // Step 34: the player watched a rewarded ad at this game over (the runner's extra life); a deck declares no reward yet.
+      if (current instanceof Player) current.reward(message.reward);
       break;
   }
 });
@@ -277,7 +375,15 @@ async function boot(): Promise<void> {
   }
   // Step 28: with a media base the media manifest is read beside the game JSON (its origin's
   // /catalog/media.json, in parallel) and the game's library pictures and sounds load from the R2 bucket.
-  const [loaded, media] = await Promise.all([loadGame(gameUrl), resolverFor(originOf(gameUrl))]);
+  const [json, media] = await Promise.all([fetchGameJson(gameUrl), resolverFor(originOf(gameUrl))]);
+  if (isDeckJson(json)) {
+    // v2.0 step 4: `v: 2` is a deck for the v2 runtime (the README's migration path); its art resolves against its URL.
+    const deck = loadDeck(json, { url: gameUrl });
+    const started = startRuntime(deck, new URL(gameUrl, location.href).href, media.active ? media : null);
+    if (autoMode === 'play' || autoMode === 'preview') started.start(autoMode as Mode);
+    return;
+  }
+  const loaded = resolveGame(json, gameUrl);
   const game = media.active ? withResolvedMedia(loaded.game, media.resolve) : loaded.game;
   const started = startPlayer(game, loaded.manifest);
   if (started && (autoMode === 'play' || autoMode === 'preview')) started.start(autoMode as Mode);

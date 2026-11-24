@@ -1,0 +1,118 @@
+import { Random } from './random';
+import { BEAT_LEAD_SECONDS, type Sim } from './sim';
+import type { SimInput } from './types';
+import { WORLD } from './words';
+
+/**
+ * The preview's thumb (v2.0 step 4): a preview plays itself, as every v1 template did with its demo player,
+ * so a feed card shows the game without a finger. Deterministic: its decisions read the simulation's state
+ * and its own stream (seeded from the run's seed, apart from the run's), and every input it queues goes
+ * through the same log a finger's would, so a preview replays like a play. Simple on purpose: it taps when
+ * something is ahead, pulls and lets go, taps the beat, answers mostly right, picks the first choice.
+ */
+export class Demo {
+  private readonly rng: Random;
+  private drag: { t: number; from: number } | null = null;
+  private holdUntil = -1;
+
+  constructor(seed: number) {
+    this.rng = new Random((seed ^ 0x9e3779b9) >>> 0);
+  }
+
+  /** Queues this tick's inputs for `sim`. */
+  tick(sim: Sim, tick: number, queue: (input: SimInput) => void): void {
+    const s = sim.inspect();
+    const kind = String(s.cardKind);
+    const hero = sim.hero();
+    const x = hero ? hero.x - sim.snapshot().camera.x : WORLD.w / 2;
+    const y = hero ? hero.y : WORLD.h / 2;
+    switch (kind) {
+      case 'run': {
+        if (!hero) return;
+        const ahead = sim.bodies.some((b) => !b.removed && !b.hero && b.kind !== 'ghost' && b.thing !== hero.thing && b.x > hero.x && b.x - hero.x < 150 && Math.abs(b.y - hero.y) < 90 && b.h < 100);
+        if (hero.grounded && (ahead || tick % 90 === 30)) queue({ kind: 'tap', x, y });
+        if (!hero.grounded && hero.vy > 0 && tick % 40 === 0 && this.rng.next() < 0.5) {
+          queue({ kind: 'hold', phase: 'start', x, y, ms: 0 });
+          this.holdUntil = tick + 20;
+        }
+        if (this.holdUntil === tick) queue({ kind: 'hold', phase: 'end', x, y, ms: 350 });
+        return;
+      }
+      case 'aim': {
+        if (Boolean(s.inFlight) || !hero) return;
+        if (!this.drag && tick % 150 === 20) this.drag = { t: tick, from: x };
+        if (!this.drag) return;
+        const k = tick - this.drag.t;
+        // The finger goes back (left) and down, so the ball lobs forward and up.
+        const pullX = -70 - this.rng.int(0, 30);
+        const pullY = 40;
+        if (k === 0) queue({ kind: 'hdrag', phase: 'start', x, y, dx: 0, total: 0 });
+        else if (k < 20) queue({ kind: 'hdrag', phase: 'move', x: x + (pullX * k) / 20, y: y + (pullY * k) / 20, dx: pullX / 20, total: (pullX * k) / 20 });
+        else {
+          queue({ kind: 'hdrag', phase: 'end', x: x + pullX, y: y + pullY, dx: 0, total: pullX });
+          this.drag = null;
+        }
+        return;
+      }
+      case 'arena': {
+        if (!hero) return;
+        if (tick % 45 === 1) {
+          const target = this.rng.range(40, WORLD.w - 40);
+          const total = Math.max(-80, Math.min(80, target - x));
+          queue({ kind: 'hdrag', phase: 'start', x, y, dx: 0, total: 0 });
+          queue({ kind: 'hdrag', phase: 'move', x: x + total, y, dx: total, total });
+          if (hero.grounded) queue({ kind: 'tap', x, y });
+        }
+        if (tick % 45 === 30) queue({ kind: 'hdrag', phase: 'end', x, y, dx: 0, total: 0 });
+        return;
+      }
+      case 'beat': {
+        const snap = sim.snapshot();
+        const note = snap.beat?.notes.find((n) => n.state === 'coming' && Math.abs(n.t - snap.card.time) < 0.012);
+        if (note && this.rng.next() < 0.85) {
+          const lanes = snap.beat?.lanes ?? 1;
+          const lx = (note.lane + 0.5) * (WORLD.w / lanes);
+          queue(note.hold > 0 ? { kind: 'hold', phase: 'start', x: lx, y: 500, ms: 0 } : { kind: 'tap', x: lx, y: 500 });
+        }
+        void BEAT_LEAD_SECONDS;
+        return;
+      }
+      case 'ask': {
+        const snap = sim.snapshot();
+        const ask = snap.ask;
+        if (!ask || tick % 80 !== 40) return;
+        const right = ask.answers.findIndex((a) => a.state === 'right');
+        const card = sim.deck.cards[snap.card.index];
+        const answer = card?.kind === 'ask' ? card.questions[ask.index]?.right ?? 0 : 0;
+        const pickIndex = right >= 0 ? right : this.rng.next() < 0.75 ? answer : this.rng.int(0, ask.answers.length - 1);
+        const box = ask.answers[pickIndex]?.box;
+        if (!box) return;
+        if (card?.kind === 'ask' && (card.style ?? 'tap') === 'jump' && hero) {
+          // Steer under the platform and jump onto it.
+          const total = Math.max(-80, Math.min(80, box.x + box.w / 2 - hero.x));
+          queue({ kind: 'hdrag', phase: 'start', x, y, dx: 0, total: 0 });
+          queue({ kind: 'hdrag', phase: 'move', x: x + total, y, dx: total, total });
+          queue({ kind: 'tap', x, y });
+          this.holdUntil = tick + 25;
+          return;
+        }
+        queue({ kind: 'tap', x: box.x + box.w / 2, y: box.y + box.h / 2 });
+        return;
+      }
+      case 'tell': {
+        const snap = sim.snapshot();
+        const choice = snap.tell?.choices[0]?.box;
+        if (tick % 120 === 60) queue(choice ? { kind: 'tap', x: choice.x + choice.w / 2, y: choice.y + choice.h / 2 } : { kind: 'tap', x: WORLD.w / 2, y: WORLD.h / 2 });
+        return;
+      }
+      case 'dress': {
+        const snap = sim.snapshot();
+        const option = snap.dress?.options[1] ?? snap.dress?.options[0];
+        if (option && tick % 90 === 45) queue({ kind: 'tap', x: option.box.x + option.box.w / 2, y: option.box.y + option.box.h / 2 });
+        return;
+      }
+      default:
+        return;
+    }
+  }
+}

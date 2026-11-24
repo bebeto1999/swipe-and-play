@@ -246,3 +246,87 @@ the game cap.
   account's; only cards and things lift in Studio.
 - `@sap/deck` sits beside `@sap/templates` in the dependency graph (deck → shared only); zod stays out of the
   web app's main bundle (`@sap/deck/vocabulary` is the plain-TS door); nothing under `apps/*` imports it yet.
+
+## What step 4 built: the runtime (`@sap/runtime`, `packages/runtime`)
+
+Built on 2026-11-24 (box `e2runtm`; "Built despite a weak review, approved in the planning chat"). Runtime → deck
+→ shared, never templates or engine. Browser code like `@sap/engine`; the simulation itself is plain TS and runs
+under node (the harness). The game origin (`apps/games`) imports it beside the v1 engine.
+
+| Module | What it is |
+|---|---|
+| `sim.ts` `Sim` | one run: `start()`, `input(e)` (queued for the next tick, stage units), `step()` (one tick of `1 / TICK_HZ`), `hash()` (the state after the tick), `snapshot()` (what the display draws), `inspect()` (a flat record: tick, card, hero, tallies), `drain()` (the tick's stickers: sound, score, over, card, say, music, verb, touch, moment, count, light: the event bus) |
+| `physics.ts` | semi-implicit Euler, `CONTACT_PASSES` 4 and `JOINT_PASSES` 6 per tick (fixed), boxes and balls as axis-aligned boxes, balls against traced outlines (`body.outline`) as circles, ropes (a cap on the distance), pins (the distance), springs (`SPRING_K` 48, `SPRING_DAMP` 3) |
+| `stickers.ts` | every word as numbers: `BODY_RULES`, `WEIGHT_MASS` / `WEIGHT_VERB`, `MOVE_RULES` / `PACE`, `VERB_RULES` (the impulse table), `FATE_RULES`, `ROLE_RULES`, the dials (`GRAVITY`, `SPEED_PACE`, `BOUNCE_LIFT`, `CHAOS_JITTER`), `RHYTHM_SECONDS`, `JOINT_LENGTH`, `POWER`, `TIMER_SECONDS`, `WINDOW_SECONDS`, `REACH_UNITS`, the juice constants, `SOUND_SLOTS`, `EFFECT_STATUS` / `TRIGGER_STATUS` (what runs now and what a later step finishes); `stickers.test.ts` asserts the tables cover the vocabulary |
+| `random.ts` | `Random` (mulberry32 with readable state), `fnv`, `seedOf(deck, day?)`, `utcDay` |
+| `load.ts` | `loadDeck(json, {tier?, url?})` → the deck, or a `DeckLoadError {issues, url}` (`validateDeck`: the caps at load) |
+| `replay.ts` | `Replay {seed, ticks, log: [{tick, input}]}`, `replay(deck, run)` → the hash after every tick, `record(deck, seed, ticks, thumb)`, `Recorder` |
+| `demo.ts` `Demo` | the preview's thumb: deterministic from its own stream, its inputs logged like a finger's |
+| `input.ts` | the input layer, a COPY of `@sap/engine` `input.ts` (`PointerInput`; the rule and the numbers unchanged) |
+| `render.ts` `Renderer` | the 2D display: `stageTransform` (the letterbox), interpolation by `alpha`, a stand-in per thing (the hero in lime), pictures for URL and screened art, the HUD, the card kinds' overlays, the hit record (`hitAt`, `all`) |
+| `sounds.ts` `Sounds` | the sound slot per input and effect: a synth blip each until the packs (step 7) |
+| `player.ts` `RuntimePlayer` | the canvas player behind the bridge: `sap:ready {needsVerticalInput: false}`, `sap:event first-frame`, `sap:score`, `sap:over {score, seconds}`, `sap:event card` and `music`; `start(mode)`, `pause`, `resume`, `restart`, `setMuted`, `setPace`, `hitTest`, `parts`, `inspect`, `replay`; the accumulator loop (`MAX_FRAME_MS` 100) |
+
+### Decisions of step 4
+
+- The tick: semi-implicit Euler at `TICK_HZ` 60 with a fixed count of contact and joint passes; a frame runs the
+  ticks it covers (at most 100 ms of them) and the display interpolates by the accumulator's remainder; nothing
+  in the simulation reads a clock (a `daily` deck's day is read once by the player at load).
+- World units to pixels: `WORLD` 360 by 640 scaled by the smaller of `w / 360` and `h / 640`, centred (letterboxed
+  in the sky's colour); the input layer's CSS pixels are converted to stage units before they reach the simulation
+  or its log, so a replay is the same on every screen.
+- A placement's `x, y` is the thing's top-left; a `still` box of size `huge` is a ground strip two screens wide
+  and 40 high (the fixtures place one every 720); every other thing is its size word square (a `ball` a disc).
+- A verb's impulse per Body, in world units a second: `jump` 560 up when grounded (0.1 s of coyote time; a
+  `floats` body gets 45% of it, any time); `flap` 320 up, any time; `float` scales gravity by 0.25 while held and
+  caps the fall at 80; `dash` 420 sideways for 0.2 s with gravity off; `duck` halves the height for 0.35 s (a tap)
+  or while held; `steer` 240 times the drag's total over 80 units, or the tilt; `aim` holds the thing back along
+  the pull (capped at 120 units, kept on screen) and launches it at the pull times the power (gentle 3, normal
+  4.5, mighty 6) on release; `shoot` 520 forward (on an Aim card: fires the loaded shot); `grab` carries the
+  touching thing (a tap toggles, a hold holds); `flip` turns the thing's gravity. A weight word scales a verb
+  (feather 1.12, normal 1, heavy 0.88) and the push between two bodies (mass 0.5, 1, 2.5); a hero just hurt
+  passes through what it hit (and everything but the ground) for 1 s.
+- The Run card drives the hero along the scroll at the Speed pace (chill 120, normal 180, hectic 260; `speed`
+  effects stack by 1.25 and 0.8); the world LAPS (the placements repeat every `screens` length, so a survive goal
+  runs for ever and a collect goal stays reachable); a hero that falls off is hurt and dropped in again from the
+  top; a scroll of `up` or `down` drives the hero's vertical speed and ignores gravity for it (jump does nothing
+  there; steer and dash do).
+- The Aim card: the hero (the `aim` thing) is the shot; two things a joint ties never collide (the ball passes its
+  slingshot's fork) and the shot flies free of its joints; a shot ends at rest for 1.2 s, after 6 s, or off the
+  world, then reloads at its placement with the joints tied again; the last shot without the goal met loses the
+  card; a ball-shaped body that falls rolls (the wheel's friction) instead of stopping dead.
+- The Ask card: tap style draws pills, jump style places platforms (pseudo-things `#answer`) the hero lands on; a
+  right answer adds 1 to the count named `right` when the deck declares one, else to the score; a wrong one costs
+  a life and crumbles its platform; the clock (calm 12 s, quick 6 s) answers wrong; `pass` right answers win, the
+  questions running out loses. The Tell card turns pages by its choice pills; a `good` ending wins the card and
+  `other` ends the game, 2.5 s after the page shows (a tap sooner). The Dress card's pick replaces the thing's look
+  for the rest of the run and wins the card. The Beat card's notes approach a hit line over 2 s; the window is
+  forgiving 0.18 s, normal 0.12, strict 0.07; a stray tap is a miss; misses at the card's number (3 by default)
+  lose, every note resolved wins; a hold note takes a hold's start; lanes are equal slices of the width.
+- Moments fire once per run unless `every` (a `start` or `time` moment with `every`: once per visit of the card);
+  a `count` trigger fires when the value lands on or crosses `reaches`; `touch` fires when the pair starts
+  touching (either order); `light` fires from the light model (a `light` effect); `best` never fires until step
+  21 (`TRIGGER_STATUS`). Every effect kind runs in step 4 (`EFFECT_STATUS`): `solid while lit | dark` reads the
+  light model, step 5 draws it and step 19 proves it; `light` keeps the lit flags and counts eight (the dimmest
+  beyond are dropped: far before mid before near); `music` keeps the word and announces it (`sap:event music`),
+  the loops come with step 7's packs; `mode` swaps a thing's trays on every live copy; `spawn` comes from the top,
+  or at the touch when a touch fired it.
+- Juice is built in: a landing squash of 0.16 s, a hit-stop of 0.12 s on `ouch` (the tick still counts), eight
+  particles on a vanish (seeded from the spot and the tick, never the run's stream), a shake of 0.45 s on a loss,
+  a sound slot per verb and per effect (`SOUND_SLOTS`, 14; a synth blip each until the pack sounds).
+- Caps at run time: 60 live things per card (a spawner or a `spawn` that would exceed it waits; an Ask card's
+  platforms do not count), a spawner's own `cap`, the eight brightest lights, `returns` after `RETURN_SECONDS` 5.
+- A run is recorded as its seed and its input log (`Recorder`: stage units, one entry per input with its tick)
+  and replayed by `replay()`; the player page exposes it with `debug=1` (`window.__sapReplay()`), no new bridge
+  message: a challenge link or a ghost (later steps) carries the same object. The v2 golden replay is
+  `packages/runtime/src/golden.json` (the eight fixtures, two seeds each, 900 ticks, a checkpoint every 30 ticks;
+  `SAP_WRITE_GOLDEN_V2=1` rewrites it, never to make it pass).
+- The v2 player is the SAME page, `/play/`, picking the runtime by `v: 2` (`isDeckJson`) on the URL route and on
+  the inline route; the fixtures are served by the dev server alone at `/dev/decks/<name>.json`
+  (`apps/games/vite.config.ts` `deckFixtures`, `apply: 'serve'`): no catalog entry, nothing deployed.
+- The input layer is a copy of the v1 engine's (`packages/runtime/src/input.ts`), not a move to `@sap/shared`:
+  the dependency direction forbids runtime → engine, and the v1 engine stays byte for byte until step 13; the
+  two files are one rule and the same numbers (a hold after 350 ms, a drag after 12 px).
+- A preview plays itself with `Demo` (its own stream from the seed), loops 1.5 s after its end and sends nothing;
+  play mode is the thumb's and sends the score and the over. The seed is `deck.seed` (0 when absent) or, with
+  `daily`, the UTC day hashed with the deck's id.

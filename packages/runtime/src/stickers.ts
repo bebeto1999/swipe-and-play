@@ -1,0 +1,292 @@
+import {
+  BODY_KINDS,
+  BOUNCE_WORDS,
+  CHAOS_WORDS,
+  CONTROL_VERBS,
+  COUNT_ROLES,
+  EFFECT_KINDS,
+  GRAVITY_WORDS,
+  LENGTH_WORDS,
+  MOVE_KINDS,
+  OTHER_FATES,
+  PACE_WORDS,
+  POWER_WORDS,
+  REACH_WORDS,
+  RHYTHM_WORDS,
+  SIZE_UNITS,
+  SPEED_WORDS,
+  TIMER_WORDS,
+  TRIGGER_KINDS,
+  WEIGHT_WORDS,
+  WINDOW_WORDS,
+  WORLD,
+  type BodyKind,
+  type BounceWord,
+  type ChaosWord,
+  type ControlVerb,
+  type CountRole,
+  type EffectKind,
+  type GravityWord,
+  type LengthWord,
+  type MoveKind,
+  type OtherFate,
+  type PaceWord,
+  type PowerWord,
+  type ReachWord,
+  type RhythmWord,
+  type SizeWord,
+  type SpeedWord,
+  type TimerWord,
+  type TriggerKind,
+  type WeightWord,
+  type WindowWord,
+} from '@sap/deck/vocabulary';
+
+/**
+ * The sticker behaviours as numbers (v2.0 step 4, `e2runtm`): every word of `@sap/deck`'s vocabulary that
+ * the runtime reads has a row here, and `stickers.test.ts` asserts the tables cover the lists exactly. The
+ * README's behaviour table (`docs/engine-v2/README.md` "What the runtime of step 4 must implement") is the
+ * contract; these are the numbers that make it play. World units: `WORLD` 360 by 640 per screen, seconds.
+ */
+
+// ---------------------------------------------------------------------------------------------
+// Body: what physics does to a thing
+// ---------------------------------------------------------------------------------------------
+export interface BodyRule {
+  /** Moved by forces and collisions (a static body only moves by its own Moves sticker). */
+  dynamic: boolean;
+  /** The gravity vector pulls it. */
+  gravity: boolean;
+  /** Takes part in collisions (a ghost overlaps everything; touch rules still see the overlap). */
+  collides: boolean;
+  /** Velocity kept after a landing (0 stops dead, 1 springs back the whole way). */
+  restitution: number;
+  /** Horizontal velocity kept per second on the ground (1 slides for ever). */
+  friction: number;
+  /** Linear damping per second in the air (floats drift to a stop). */
+  drag: number;
+  /** A round body that rolls (its angle follows its travel) or a thing that turns in place. */
+  spin: 'none' | 'rolls' | 'turns';
+}
+export const BODY_RULES: Readonly<Record<BodyKind, BodyRule>> = {
+  still: { dynamic: false, gravity: false, collides: true, restitution: 0, friction: 0, drag: 0, spin: 'none' },
+  falls: { dynamic: true, gravity: true, collides: true, restitution: 0, friction: 0.02, drag: 1, spin: 'none' },
+  floats: { dynamic: true, gravity: false, collides: true, restitution: 0.5, friction: 0.6, drag: 0.18, spin: 'none' },
+  bounces: { dynamic: true, gravity: true, collides: true, restitution: 0.62, friction: 0.3, drag: 1, spin: 'none' },
+  slides: { dynamic: true, gravity: true, collides: true, restitution: 0, friction: 0.9, drag: 1, spin: 'none' },
+  spins: { dynamic: false, gravity: false, collides: true, restitution: 0, friction: 0, drag: 0, spin: 'turns' },
+  rolls: { dynamic: true, gravity: true, collides: true, restitution: 0.08, friction: 0.97, drag: 1, spin: 'rolls' },
+  ghost: { dynamic: false, gravity: false, collides: false, restitution: 0, friction: 0, drag: 0, spin: 'none' },
+};
+/** The mass a weight word gives (a touch between two dynamic bodies shares the push by inverse mass). */
+export const WEIGHT_MASS: Readonly<Record<WeightWord, number>> = { feather: 0.5, normal: 1, heavy: 2.5 };
+/** How much lighter a thing's verbs feel per weight (a heavy hero jumps a little lower). */
+export const WEIGHT_VERB: Readonly<Record<WeightWord, number>> = { feather: 1.12, normal: 1, heavy: 0.88 };
+/** How fast a `spins` thing turns, radians a second. */
+export const SPIN_RATE = 2.4;
+
+// ---------------------------------------------------------------------------------------------
+// Size and placement
+// ---------------------------------------------------------------------------------------------
+/** A ground tile: a `still` box of size `huge` is a strip two screens wide (the fixtures place one every 720) and this high. */
+export const GROUND_W = WORLD.w * 2;
+export const GROUND_H = 40;
+export function sizeOf(size: SizeWord | undefined, body: BodyKind, shape: 'box' | 'ball' | undefined): { w: number; h: number } {
+  const side = SIZE_UNITS[size ?? 'medium'];
+  if (body === 'still' && size === 'huge' && shape !== 'ball') return { w: GROUND_W, h: GROUND_H };
+  return { w: side, h: side };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Dials
+// ---------------------------------------------------------------------------------------------
+/** Gravity, units a second squared (downwards). */
+export const GRAVITY: Readonly<Record<GravityWord, number>> = { none: 0, floaty: 620, normal: 1400, heavy: 2200 };
+/** The Speed dial: a Run card's pace (units a second) and the clock of movers and spawners. */
+export const SPEED_PACE: Readonly<Record<SpeedWord, number>> = { chill: 120, normal: 180, hectic: 260 };
+/** The Bounce dial lifts every dynamic body's restitution by this much (a `bounces` body by half as much again). */
+export const BOUNCE_LIFT: Readonly<Record<BounceWord, number>> = { none: 0, some: 0.05, bouncy: 0.18, rubber: 0.34 };
+/** The Chaos dial: how far a spawner's rhythm and a wanderer's steps wobble (a fraction of the period). */
+export const CHAOS_JITTER: Readonly<Record<ChaosWord, number>> = { calm: 0, some: 0.25, wild: 0.6 };
+/** A `speed` effect: `faster` and `slower` scale the card's pace by these (stacking). */
+export const SPEED_CHANGE = { faster: 1.25, slower: 0.8 } as const;
+
+// ---------------------------------------------------------------------------------------------
+// Moves
+// ---------------------------------------------------------------------------------------------
+export interface MoveRule {
+  /** Driven by its path or the hero (kinematic): pushes dynamic bodies, is pushed by none. */
+  kinematic: boolean;
+  /** Needs the card's hero (nothing to follow: it idles). */
+  needsHero: boolean;
+  /** Needs a path. */
+  needsPath: boolean;
+}
+export const MOVE_RULES: Readonly<Record<MoveKind, MoveRule>> = {
+  none: { kinematic: false, needsHero: false, needsPath: false },
+  patrols: { kinematic: true, needsHero: false, needsPath: true },
+  follows: { kinematic: false, needsHero: true, needsPath: false },
+  flees: { kinematic: false, needsHero: true, needsPath: false },
+  wanders: { kinematic: false, needsHero: false, needsPath: false },
+  'with-you': { kinematic: true, needsHero: true, needsPath: false },
+};
+/** A mover's pace, units a second. */
+export const PACE: Readonly<Record<PaceWord, number>> = { slow: 60, normal: 110, fast: 170 };
+/** A wanderer picks a new heading this often (seconds), from the run's random stream. */
+export const WANDER_SECONDS = 0.5;
+/** `patrols` with `play: near` starts when the hero is within this many units. */
+export const NEAR_UNITS = WORLD.w;
+
+// ---------------------------------------------------------------------------------------------
+// Control: a verb's impulse, per gesture
+// ---------------------------------------------------------------------------------------------
+export interface VerbRule {
+  /** What the verb does to the thing (the table in HANDOFF.md "Decisions to keep"). */
+  kind: 'jump' | 'float' | 'dash' | 'duck' | 'flap' | 'steer' | 'aim' | 'shoot' | 'grab' | 'flip';
+  /** The impulse, units a second (a jump's and a flap's upward speed, a dash's and a steer's sideways speed, a shot's power). */
+  speed: number;
+  /** How long a timed verb lasts (a dash, a tapped duck), seconds; 0 for a moment or a held span. */
+  seconds: number;
+  /** Needs the ground under the thing (a jump); a floats body is never grounded and gets a lighter nudge instead. */
+  grounded: boolean;
+  /** The sound slot it plays. */
+  sound: SoundSlot;
+}
+export const VERB_RULES: Readonly<Record<ControlVerb, VerbRule>> = {
+  jump: { kind: 'jump', speed: 560, seconds: 0, grounded: true, sound: 'jump' },
+  float: { kind: 'float', speed: 80, seconds: 0, grounded: false, sound: 'whoosh' },
+  dash: { kind: 'dash', speed: 420, seconds: 0.2, grounded: false, sound: 'whoosh' },
+  duck: { kind: 'duck', speed: 0, seconds: 0.35, grounded: false, sound: 'whoosh' },
+  flap: { kind: 'flap', speed: 320, seconds: 0, grounded: false, sound: 'jump' },
+  steer: { kind: 'steer', speed: 240, seconds: 0, grounded: false, sound: 'whoosh' },
+  aim: { kind: 'aim', speed: 4.5, seconds: 0, grounded: false, sound: 'launch' },
+  shoot: { kind: 'shoot', speed: 520, seconds: 0, grounded: false, sound: 'launch' },
+  grab: { kind: 'grab', speed: 0, seconds: 0, grounded: false, sound: 'grab' },
+  flip: { kind: 'flip', speed: 0, seconds: 0, grounded: false, sound: 'flip' },
+};
+/** A jump off a floats body (no ground to push from): a nudge of this fraction of the jump. */
+export const FLOAT_JUMP = 0.45;
+/** `float` while held: gravity is scaled by this and the fall capped at `VERB_RULES.float.speed`. */
+export const FLOAT_GRAVITY = 0.25;
+/** A jump pressed this soon after leaving the ground still counts (coyote time, seconds). */
+export const COYOTE_SECONDS = 0.1;
+/** A duck halves the thing's height. */
+export const DUCK_SCALE = 0.5;
+/** `steer` by a horizontal drag: the drag's total this far is a full steer. */
+export const STEER_PX = 80;
+/** `aim`: the pull is capped at this many units; the launch speed is the pull times the power's factor. */
+export const AIM_PULL_MAX = 120;
+export const POWER: Readonly<Record<PowerWord, number>> = { gentle: 3, normal: 4.5, mighty: 6 };
+/** An Aim card's shot is over when its ball rests for this long, or after this many seconds in flight. */
+export const SHOT_REST_SECONDS = 1.2;
+export const SHOT_MAX_SECONDS = 6;
+
+// ---------------------------------------------------------------------------------------------
+// Touch, counts, spawners, joints, timers
+// ---------------------------------------------------------------------------------------------
+/** The other thing's fate after a touch; `returns` after `RETURN_SECONDS` (`@sap/deck`). */
+export const FATE_RULES: Readonly<Record<OtherFate, { removes: boolean; back: boolean; follows: boolean }>> = {
+  vanishes: { removes: true, back: false, follows: false },
+  stays: { removes: false, back: false, follows: false },
+  returns: { removes: true, back: true, follows: false },
+  follows: { removes: false, back: false, follows: true },
+};
+export const ROLE_RULES: Readonly<Record<CountRole, { score: boolean; losesAtZero: boolean; countsDown: boolean; shown: boolean }>> = {
+  score: { score: true, losesAtZero: false, countsDown: false, shown: true },
+  lives: { score: false, losesAtZero: true, countsDown: false, shown: true },
+  timer: { score: false, losesAtZero: true, countsDown: true, shown: true },
+  own: { score: false, losesAtZero: false, countsDown: false, shown: false },
+};
+/** A rhythm word's period, seconds between copies. */
+export const RHYTHM_SECONDS: Readonly<Record<RhythmWord, number>> = { rarely: 4, 'now-and-then': 2, often: 1, nonstop: 0.4 };
+/** A joint's length word, units; absent, the placed distance. */
+export const JOINT_LENGTH: Readonly<Record<LengthWord, number>> = { short: 80, normal: 140, long: 220 };
+/** A spring's pull per unit of stretch (an acceleration a second squared) and its damping: soft enough to see it bounce. */
+export const SPRING_K = 48;
+export const SPRING_DAMP = 3;
+/** An Ask card's clock per question, seconds (0: none). */
+export const TIMER_SECONDS: Readonly<Record<TimerWord, number>> = { none: 0, calm: 12, quick: 6 };
+/** A Beat card's window, seconds either side of a tap. */
+export const WINDOW_SECONDS: Readonly<Record<WindowWord, number>> = { forgiving: 0.18, normal: 0.12, strict: 0.07 };
+export const BEAT_MISSES_DEFAULT = 3;
+/** A light's reach, units (step 5 draws them; step 4 ranks them: the dimmest beyond eight are dropped). */
+export const REACH_UNITS: Readonly<Record<ReachWord, number>> = { near: 60, mid: 120, far: 220 };
+
+// ---------------------------------------------------------------------------------------------
+// Juice (built in, not data)
+// ---------------------------------------------------------------------------------------------
+export const SQUASH_SECONDS = 0.16;
+export const HIT_STOP_SECONDS = 0.12;
+export const OUCH_SAFE_SECONDS = 1;
+export const OUCH_KNOCK = 240;
+export const SHAKE_SECONDS = 0.45;
+export const SAY_SECONDS = 2.5;
+export const PARTICLES_PER_BURST = 8;
+export const PARTICLE_SECONDS = 0.5;
+export const SLOWMO_SCALE = 0.4;
+
+/** The sound slots the runtime fills (the pack's six sounds, step 7, will map onto them; until then a synth). */
+export const SOUND_SLOTS = ['jump', 'whoosh', 'launch', 'grab', 'flip', 'pickup', 'hurt', 'boing', 'pop', 'blip', 'win', 'lose', 'over', 'tick'] as const;
+export type SoundSlot = (typeof SOUND_SLOTS)[number];
+
+// ---------------------------------------------------------------------------------------------
+// What runs now and what a later step finishes
+// ---------------------------------------------------------------------------------------------
+export type Status = 'runs' | `deferred:${string}`;
+/** Every effect kind: how it runs in step 4, or the step that finishes it (the README lists the same). */
+export const EFFECT_STATUS: Readonly<Record<EffectKind, Status>> = {
+  count: 'runs',
+  ouch: 'runs',
+  bounce: 'runs',
+  carry: 'runs',
+  open: 'runs',
+  say: 'runs',
+  go: 'runs',
+  win: 'runs',
+  lose: 'runs',
+  // `solid` without `while` runs; `while lit | dark` reads the light model, which step 5 draws and step 19 (Glow Road) proves.
+  solid: 'runs',
+  // The light model (lit flags, the `light` event) runs; nothing is drawn until step 5.
+  light: 'runs',
+  speed: 'runs',
+  sky: 'runs',
+  // The music word is kept and announced (`sap:event music`); the pack's loops come with step 7.
+  music: 'runs',
+  slowmo: 'runs',
+  spawn: 'runs',
+  spawner: 'runs',
+  mode: 'runs',
+};
+export const TRIGGER_STATUS: Readonly<Record<TriggerKind, Status>> = {
+  start: 'runs',
+  time: 'runs',
+  count: 'runs',
+  touch: 'runs',
+  // Fires from the light model's `light` events (a `light` effect); step 5 adds the finger-driven beams.
+  light: 'runs',
+  // Progression (step 21): the runtime has no record of a player's best; the trigger never fires until then.
+  best: 'deferred:step 21 (progression, e2progr)',
+};
+
+/** The lists the tables must cover (the table test reads them). */
+export const COVERED = {
+  bodies: BODY_KINDS,
+  weights: WEIGHT_WORDS,
+  moves: MOVE_KINDS,
+  paces: PACE_WORDS,
+  verbs: CONTROL_VERBS,
+  fates: OTHER_FATES,
+  roles: COUNT_ROLES,
+  effects: EFFECT_KINDS,
+  triggers: TRIGGER_KINDS,
+  gravity: GRAVITY_WORDS,
+  speed: SPEED_WORDS,
+  bounce: BOUNCE_WORDS,
+  chaos: CHAOS_WORDS,
+  rhythms: RHYTHM_WORDS,
+  lengths: LENGTH_WORDS,
+  powers: POWER_WORDS,
+  timers: TIMER_WORDS,
+  windows: WINDOW_WORDS,
+  reaches: REACH_WORDS,
+} as const;

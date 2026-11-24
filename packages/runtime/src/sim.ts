@@ -1,0 +1,1935 @@
+import type { Card, Count, Deck, Effect, Look, Moment, Path, Thing } from '@sap/deck';
+import { dialsOf, nextCardOf } from '@sap/deck';
+import { collide, integrate, solveJoints, touches, type Gravity, type JointLink } from './physics';
+import { Random, fnv, hex, seedOf } from './random';
+import {
+  AIM_PULL_MAX,
+  BEAT_MISSES_DEFAULT,
+  BODY_RULES,
+  BOUNCE_LIFT,
+  CHAOS_JITTER,
+  COYOTE_SECONDS,
+  DUCK_SCALE,
+  FATE_RULES,
+  FLOAT_GRAVITY,
+  FLOAT_JUMP,
+  GRAVITY,
+  HIT_STOP_SECONDS,
+  JOINT_LENGTH,
+  MOVE_RULES,
+  NEAR_UNITS,
+  OUCH_KNOCK,
+  OUCH_SAFE_SECONDS,
+  PACE,
+  PARTICLES_PER_BURST,
+  PARTICLE_SECONDS,
+  POWER,
+  REACH_UNITS,
+  RHYTHM_SECONDS,
+  ROLE_RULES,
+  SAY_SECONDS,
+  SHAKE_SECONDS,
+  SHOT_MAX_SECONDS,
+  SHOT_REST_SECONDS,
+  SLOWMO_SCALE,
+  SPEED_CHANGE,
+  SPEED_PACE,
+  SPIN_RATE,
+  SQUASH_SECONDS,
+  STEER_PX,
+  TIMER_SECONDS,
+  VERB_RULES,
+  WANDER_SECONDS,
+  WEIGHT_MASS,
+  WEIGHT_VERB,
+  WINDOW_SECONDS,
+  sizeOf,
+  type SoundSlot,
+} from './stickers';
+import type { BeatNote, Body, HudCount, MoveState, OverlayBox, Particle, Segment, SimEvent, SimInput, Snapshot } from './types';
+import { CAPS, RETURN_SECONDS, TICK_HZ, WORLD, type CardKind, type HitBox, type Scroll, type TimeOfDayWord } from './words';
+
+/**
+ * The simulation (v2.0 step 4, `e2runtm`): a deck played at fixed ticks. One instance is one run: the card
+ * stack in order, one count store, one seeded random stream, the live bodies of the current card, its
+ * spawners, joints, lights (the model only: step 5 draws them) and moments. `step()` is one tick of
+ * `1 / TICK_HZ` seconds; inputs queue through `input()` and are applied at the start of the next tick, in
+ * WORLD units; nothing reads a clock. `hash()` is the state of the run after a tick, and the replay harness
+ * proves the same deck, seed and input log give the same hash every tick. The display reads `snapshot()`.
+ */
+export const TICK_S = 1 / TICK_HZ;
+/** The world's one-screen height a card's bodies fall out of. */
+const BELOW = WORLD.h;
+/** Pseudo-things the card kinds make (an Ask card's platforms): never a deck thing, never a touch rule's pair. */
+export const ANSWER_THING = '#answer';
+/** How long an Ask card shows the right answer before the next question, and a Tell ending before the card ends. */
+const REVEAL_SECONDS = 1.2;
+const ENDING_SECONDS = 2.5;
+const DRESS_SECONDS = 0.8;
+/** A Beat card's notes approach the hit line for this long (the display's lead). */
+export const BEAT_LEAD_SECONDS = 2;
+export const BEAT_LINE_Y = 520;
+/** A patrol's pace word scales its path's clock. */
+const PATH_PACE = { slow: 0.7, normal: 1, fast: 1.4 } as const;
+
+export interface SimOptions {
+  /** The seed to run with (absent: `seedOf(deck, day)`). */
+  seed?: number;
+  /** The UTC day for a `daily` deck (`utcDay(new Date())` read once by the player; absent: the deck's seed). */
+  day?: string;
+}
+
+export type SimState = 'ready' | 'playing' | 'over';
+
+interface SpawnerState {
+  id: string;
+  thing: string;
+  from: 'right' | 'left' | 'top' | 'bottom' | 'anywhere' | 'here';
+  at: { x: number; y: number } | null;
+  period: number;
+  beat: Array<{ t: number }> | null;
+  beatAt: number;
+  beatT: number;
+  cap: number;
+  on: boolean;
+  next: number;
+}
+
+interface LightState {
+  thing: string;
+  body: number;
+  kind: string;
+  reach: number;
+  lit: boolean;
+  /** Beyond the eighth brightest: kept in the model, never counted as lit. */
+  dropped: boolean;
+}
+
+interface Return {
+  thing: string;
+  x: number;
+  y: number;
+  put: number;
+  lap: number;
+  at: number;
+}
+
+interface AimState {
+  shots: number;
+  loaded: number | null;
+  pull: { x0: number; y0: number; x: number; y: number } | null;
+  flight: { since: number; rest: number } | null;
+  power: number;
+}
+interface AskState {
+  index: number;
+  rights: number;
+  timeLeft: number | null;
+  reveal: { answer: number; right: boolean; left: number } | null;
+  platforms: number[];
+  style: 'tap' | 'jump';
+  pass: number;
+  timer: number;
+}
+interface TellState {
+  page: string;
+  endingLeft: number | null;
+}
+interface DressState {
+  picked: number | null;
+  left: number;
+}
+interface BeatState {
+  notes: BeatNote[];
+  misses: number;
+  missesMax: number;
+  lanes: number;
+  window: number;
+}
+interface RunState {
+  axis: 'x' | 'y';
+  dir: 1 | -1;
+  lapLength: number;
+  lap: number;
+}
+
+export class Sim {
+  readonly deck: Deck;
+  readonly seed: number;
+  tick = 0;
+  state: SimState = 'ready';
+  won = false;
+  readonly rng: Random;
+  /** The run's one count store, in the deck's order. */
+  readonly counts = new Map<string, number>();
+  readonly countDefs: ReadonlyArray<Count>;
+  private readonly things = new Map<string, Thing>();
+  private readonly paths = new Map<string, Path>();
+  /** A Dress card's picks: the look a thing wears for the rest of the run. */
+  private readonly looks = new Map<string, Look>();
+  /** `mode` effects: the mode each thing wears now. */
+  private readonly modes = new Map<string, string>();
+  private readonly firedRun = new Set<string>();
+  private readonly firedVisit = new Set<string>();
+  private readonly countWatch = new Map<string, number>();
+  readonly outbox: SimEvent[] = [];
+  private readonly inputs: SimInput[] = [];
+
+  // The card.
+  cardIndex = 0;
+  card: Card;
+  cardTime = 0;
+  private visit = 0;
+  private gravity: Gravity = { x: 0, y: GRAVITY.normal };
+  private pace = 1;
+  private sky: TimeOfDayWord = 'day';
+  private music = 'calm';
+  private slowmoLeft = 0;
+  private hitStop = 0;
+  private shake = 0;
+  private say: { line: string; left: number } | null = null;
+  private timerFraction = 0;
+  readonly bodies: Body[] = [];
+  private nextId = 1;
+  private readonly particles: Particle[] = [];
+  private readonly touching = new Set<string>();
+  private joints: JointLink[] = [];
+  private jointDefs: Array<{ kind: 'rope' | 'pin' | 'spring'; a: string; b: string; length: number }> = [];
+  private outlines: Array<{ owner: Body; segments: Segment[] }> = [];
+  private spawners: SpawnerState[] = [];
+  private lights: LightState[] = [];
+  private returns: Return[] = [];
+  private camera = { x: 0, y: 0 };
+  private held = new Set<string>();
+  private aim: AimState | null = null;
+  private ask: AskState | null = null;
+  private tell: TellState | null = null;
+  private dress: DressState | null = null;
+  private beat: BeatState | null = null;
+  private run: RunState | null = null;
+  /** What the run did, for `inspect()` and the e2e: verbs, launches, landings, cards. */
+  private readonly tally = { jumps: 0, launches: 0, verbs: 0, touches: 0, spawned: 0, moments: 0, cards: 0, ouches: 0 };
+
+  constructor(deck: Deck, options: SimOptions = {}) {
+    this.deck = deck;
+    this.seed = options.seed ?? seedOf(deck, options.day);
+    this.rng = new Random(this.seed);
+    this.countDefs = deck.counts ?? [];
+    for (const t of deck.things) this.things.set(t.id, t);
+    for (const p of deck.paths ?? []) this.paths.set(p.id, p);
+    const first = deck.cards[0];
+    if (!first) throw new Error('a deck has at least one card');
+    this.card = first;
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // The run
+  // -----------------------------------------------------------------------------------------
+  /** Starts (or restarts) the run from the first card with the counts at their start. */
+  start(): void {
+    this.tick = 0;
+    this.state = 'playing';
+    this.won = false;
+    this.firedRun.clear();
+    this.looks.clear();
+    this.modes.clear();
+    this.outbox.length = 0;
+    this.inputs.length = 0;
+    for (const c of this.countDefs) this.counts.set(c.id, c.start);
+    this.visit = 0;
+    this.loadCard(0);
+  }
+
+  /** The score count's value (0 without one). */
+  get score(): number {
+    const def = this.countDefs.find((c) => c.role === 'score');
+    return def ? (this.counts.get(def.id) ?? 0) : 0;
+  }
+
+  /** The card's hero: the first live body of a thing with a Control tray. */
+  hero(): Body | null {
+    for (const b of this.bodies) if (b.hero && !b.removed) return b;
+    return null;
+  }
+
+  /** Queues an input for the next tick (world units). */
+  input(event: SimInput): void {
+    if (this.state !== 'playing') return;
+    this.inputs.push(event);
+  }
+
+  /** Drains the stickers of the ticks since the last drain (the player sends sounds and messages from them). */
+  drain(): SimEvent[] {
+    return this.outbox.splice(0);
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // Cards
+  // -----------------------------------------------------------------------------------------
+  private loadCard(index: number): void {
+    const card = this.deck.cards[index];
+    if (!card) return;
+    this.cardIndex = index;
+    this.card = card;
+    this.cardTime = 0;
+    this.visit += 1;
+    this.tally.cards += 1;
+    this.firedVisit.clear();
+    this.countWatch.clear();
+    const dials = dialsOf(this.deck, card);
+    this.gravity = { x: 0, y: GRAVITY[dials.gravity as keyof typeof GRAVITY] ?? GRAVITY.normal };
+    this.pace = 1;
+    this.sky = dials.timeOfDay as TimeOfDayWord;
+    this.slowmoLeft = 0;
+    this.hitStop = 0;
+    this.shake = 0;
+    this.say = null;
+    this.timerFraction = 0;
+    this.bodies.length = 0;
+    this.particles.length = 0;
+    this.touching.clear();
+    this.returns = [];
+    this.held.clear();
+    this.aim = null;
+    this.ask = null;
+    this.tell = null;
+    this.dress = null;
+    this.beat = null;
+    this.run = null;
+    for (const id of card.reset ?? []) {
+      const def = this.countDefs.find((c) => c.id === id);
+      if (def) this.counts.set(id, def.start);
+    }
+    // The run's lap axis first: placements need it.
+    if (card.kind === 'run') {
+      const scroll: Scroll = card.scroll ?? 'right';
+      const axis = scroll === 'up' || scroll === 'down' ? 'y' : 'x';
+      const dir = scroll === 'left' || scroll === 'up' ? -1 : 1;
+      this.run = { axis, dir, lapLength: (card.screens ?? 1) * (axis === 'x' ? WORLD.w : WORLD.h), lap: 0 };
+    }
+    let heroSet = false;
+    card.put.forEach((p, i) => {
+      const body = this.makeBody(p.of, p.x, p.y, i, 0, p.flip === true);
+      if (!body) return;
+      if (!heroSet && (this.things.get(p.of)?.control?.length ?? 0) > 0) {
+        body.hero = true;
+        heroSet = true;
+      }
+    });
+    // Joints between the first placed copies.
+    this.jointDefs = (card.joints ?? []).map((j) => {
+      const a = this.firstOf(j.a);
+      const b = this.firstOf(j.b);
+      const placed = a && b ? Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2) : JOINT_LENGTH.normal;
+      return { kind: j.kind, a: j.a, b: j.b, length: j.length ? JOINT_LENGTH[j.length] : Math.max(1, placed) };
+    });
+    this.tieJoints();
+    // Lights: every placed copy carries one; the dimmest beyond the cap are dropped.
+    this.lights = [];
+    for (const light of card.lights ?? []) {
+      for (const b of this.bodies) {
+        if (b.thing !== light.thing) continue;
+        const state: LightState = { thing: light.thing, body: b.id, kind: light.kind, reach: REACH_UNITS[light.reach ?? 'mid'], lit: light.lit !== false, dropped: false };
+        this.lights.push(state);
+        b.lit = state.lit;
+      }
+    }
+    this.rankLights();
+    // Spawners.
+    this.spawners = (card.spawners ?? []).map((s) => {
+      const beat = s.beat ? (this.deck.beats ?? []).find((b) => b.id === s.beat) : undefined;
+      const period = s.rhythm ? RHYTHM_SECONDS[s.rhythm] : 1;
+      return { id: s.id, thing: s.thing, from: s.from, at: s.at ?? null, period, beat: beat ? beat.taps.map((t) => ({ t: t.t / 1000 })) : null, beatAt: 0, beatT: 0, cap: s.cap, on: s.on !== false, next: period };
+    });
+    // The kind's own state.
+    switch (card.kind) {
+      case 'aim': {
+        const loaded = this.hero();
+        this.aim = { shots: card.shots, loaded: loaded?.id ?? null, pull: null, flight: null, power: POWER[card.power ?? 'normal'] };
+        break;
+      }
+      case 'ask':
+        this.ask = { index: 0, rights: 0, timeLeft: null, reveal: null, platforms: [], style: card.style ?? 'tap', pass: card.pass ?? card.questions.length, timer: TIMER_SECONDS[card.timer ?? 'none'] };
+        this.askQuestion(0);
+        break;
+      case 'tell':
+        this.tell = { page: card.pages[0]?.id ?? '', endingLeft: card.pages[0]?.ending ? ENDING_SECONDS : null };
+        break;
+      case 'dress':
+        this.dress = { picked: null, left: 0 };
+        break;
+      case 'beat': {
+        const beat = (this.deck.beats ?? []).find((b) => b.id === card.beat);
+        const lanes = card.lanes ?? 1;
+        this.beat = {
+          notes: (beat?.taps ?? []).map((t) => ({ t: t.t / 1000 + BEAT_LEAD_SECONDS, lane: Math.min(lanes - 1, t.lane ?? 0), hold: (t.hold ?? 0) / 1000, state: 'coming' })),
+          misses: 0,
+          missesMax: card.misses ?? BEAT_MISSES_DEFAULT,
+          lanes,
+          window: WINDOW_SECONDS[card.window ?? 'normal'],
+        };
+        break;
+      }
+      default:
+        break;
+    }
+    this.updateCamera();
+    this.outbox.push({ kind: 'card', id: card.id, index, cardKind: card.kind });
+    // `start` moments.
+    (card.moments ?? []).forEach((m, i) => {
+      if (m.when.on === 'start') this.fireMoment(m, i, {});
+    });
+  }
+
+  /** The card is won (the next card, or the game) or lost (the game is over). */
+  private finishCard(won: boolean, next?: Card | null): void {
+    if (this.state !== 'playing') return;
+    if (!won) {
+      this.gameOver(false);
+      return;
+    }
+    const following = next === undefined ? nextCardOf(this.deck, this.card) : next;
+    this.sound('win');
+    if (following === null) {
+      this.gameOver(true);
+      return;
+    }
+    this.loadCard(this.deck.cards.indexOf(following));
+  }
+
+  private gameOver(won: boolean): void {
+    this.state = 'over';
+    this.won = won;
+    if (!won) {
+      this.shake = SHAKE_SECONDS;
+      this.sound('lose');
+    }
+    this.outbox.push({ kind: 'over', score: this.score, won });
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // Bodies
+  // -----------------------------------------------------------------------------------------
+  /** The thing's trays as it wears them now: its mode's look, body and moves over its own; a Dress pick over the look. */
+  private traysOf(id: string): { look: Look; body: Thing['body']; moves: Thing['moves'] } | null {
+    const thing = this.things.get(id);
+    if (!thing) return null;
+    const mode = this.modes.get(id);
+    const m = mode ? thing.modes?.find((x) => x.id === mode) : undefined;
+    return { look: this.looks.get(id) ?? m?.look ?? thing.look, body: m?.body ?? thing.body, moves: m?.moves ?? thing.moves };
+  }
+
+  /** A live copy of a thing with its top-left at (x, y). Null when the thing is unknown or the on-screen cap is full. */
+  makeBody(thingId: string, x: number, y: number, put: number, lap: number, flip = false): Body | null {
+    const trays = this.traysOf(thingId);
+    if (!trays) return null;
+    const { look, body, moves } = trays;
+    const rule = BODY_RULES[body.is];
+    const size = sizeOf(look.size, body.is, body.shape);
+    const mass = WEIGHT_MASS[body.weight ?? 'normal'];
+    const dials = dialsOf(this.deck, this.card);
+    const lift = BOUNCE_LIFT[dials.bounce as keyof typeof BOUNCE_LIFT] ?? 0;
+    const move = moves && moves.does !== 'none' ? this.moveState(moves) : null;
+    const kinematic = move ? MOVE_RULES[move.does].kinematic : false;
+    // A ball-shaped body that falls keeps rolling on the ground (a cannonball skims the dock); a box slides to a stop.
+    const rolling = (body.shape ?? (body.is === 'rolls' ? 'ball' : 'box')) === 'ball' && rule.dynamic && rule.gravity;
+    const made: Body = {
+      id: this.nextId++,
+      thing: thingId,
+      put,
+      x: x + size.w / 2,
+      y: y + size.h / 2,
+      px: x + size.w / 2,
+      py: y + size.h / 2,
+      vx: 0,
+      vy: 0,
+      w: size.w,
+      h: size.h,
+      baseW: size.w,
+      baseH: size.h,
+      shape: body.shape ?? (body.is === 'rolls' ? 'ball' : 'box'),
+      kind: body.is,
+      mass,
+      invMass: rule.dynamic && !kinematic ? 1 / mass : 0,
+      restitution: rule.dynamic ? rule.restitution + lift * (body.is === 'bounces' ? 1.5 : 1) : 0,
+      friction: rolling ? Math.max(rule.friction, BODY_RULES.rolls.friction) : rule.friction,
+      drag: rule.drag,
+      gravity: rule.gravity && !kinematic,
+      collides: rule.collides,
+      gravitySign: 1,
+      angle: 0,
+      facing: (flip ? -1 : 1) * (look.flip ? -1 : 1) === -1 ? -1 : 1,
+      grounded: false,
+      driven: false,
+      sinceGround: 1,
+      spawner: null,
+      removed: false,
+      move,
+      ducking: 0,
+      dashing: 0,
+      floating: false,
+      steer: 0,
+      carriedBy: null,
+      safe: 0,
+      squash: 0,
+      solidWhile: null,
+      lit: false,
+      hero: false,
+      homeX: x + size.w / 2,
+      homeY: y + size.h / 2,
+      outline: null,
+      lap,
+      mode: this.modes.get(thingId) ?? null,
+    };
+    if (body.outline) {
+      const path = this.paths.get(body.outline);
+      if (path) {
+        made.outline = [];
+        for (let i = 1; i < path.points.length; i += 1) {
+          const a = path.points[i - 1];
+          const b = path.points[i];
+          if (a && b) made.outline.push({ x1: x + a.dx, y1: y + a.dy, x2: x + b.dx, y2: y + b.dy });
+        }
+        made.collides = false;
+        this.outlines.push({ owner: made, segments: made.outline });
+      }
+    }
+    this.bodies.push(made);
+    return made;
+  }
+
+  private moveState(moves: NonNullable<Thing['moves']>): MoveState {
+    return { does: moves.does, pathId: moves.path ?? null, play: moves.play ?? 'repeat', pace: PACE[moves.pace ?? 'normal'], t: 0, started: moves.play !== 'near', done: false, hx: 1, hy: 0, ox: 0, oy: 0 };
+  }
+
+  private firstOf(thing: string): Body | null {
+    for (const b of this.bodies) if (b.thing === thing && !b.removed) return b;
+    return null;
+  }
+
+  private live(thing: string): number {
+    let n = 0;
+    for (const b of this.bodies) if (b.thing === thing && !b.removed) n += 1;
+    return n;
+  }
+
+  private liveCount(): number {
+    let n = 0;
+    for (const b of this.bodies) if (!b.removed && b.thing !== ANSWER_THING) n += 1;
+    return n;
+  }
+
+  private remove(body: Body, burst = false): void {
+    if (body.removed) return;
+    body.removed = true;
+    if (burst) this.burst(body.x, body.y);
+    for (const b of this.bodies) if (b.carriedBy === body.id) this.release(b);
+    this.lights = this.lights.filter((l) => l.body !== body.id);
+    this.outlines = this.outlines.filter((o) => o.owner !== body);
+  }
+
+  /** Whether a joint of the card ties the two things (by thing, so the pair stays clear of each other once a shot cuts the rope). */
+  private readonly jointed = (a: Body, b: Body): boolean => this.jointDefs.some((j) => (j.a === a.thing && j.b === b.thing) || (j.a === b.thing && j.b === a.thing));
+
+  private tieJoints(): void {
+    this.joints = [];
+    for (const def of this.jointDefs) {
+      const a = this.firstOf(def.a);
+      const b = this.firstOf(def.b);
+      if (a && b && a !== b) this.joints.push({ kind: def.kind, a, b, length: def.length });
+    }
+  }
+
+  private rankLights(): void {
+    const lit = this.lights.filter((l) => l.lit);
+    lit.sort((p, q) => q.reach - p.reach);
+    lit.forEach((l, i) => {
+      l.dropped = i >= CAPS.free.lights;
+    });
+  }
+
+  /** The lights lit and counted now (the model step 5 draws). */
+  litLights(): Array<{ thing: string; body: number; kind: string; reach: number }> {
+    return this.lights.filter((l) => l.lit && !l.dropped).map(({ thing, body, kind, reach }) => ({ thing, body, kind, reach }));
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // The tick
+  // -----------------------------------------------------------------------------------------
+  /** One fixed tick. */
+  step(): void {
+    if (this.state !== 'playing') return;
+    this.tick += 1;
+    for (const b of this.bodies) {
+      b.px = b.x;
+      b.py = b.y;
+    }
+    const inputs = this.inputs.splice(0);
+    for (const e of inputs) this.applyInput(e);
+    if (this.state !== 'playing') return;
+    if (this.hitStop > 0) {
+      this.hitStop = Math.max(0, this.hitStop - TICK_S);
+      this.decay(TICK_S);
+      return;
+    }
+    const dt = this.slowmoLeft > 0 ? TICK_S * SLOWMO_SCALE : TICK_S;
+    this.slowmoLeft = Math.max(0, this.slowmoLeft - TICK_S);
+    this.cardTime += dt;
+    this.tickTimers(dt);
+    this.movers(dt);
+    this.verbs(dt);
+    integrate(this.bodies, this.gravity, dt);
+    for (const b of this.bodies) if (b.floating && b.gravity && b.vy * b.gravitySign > VERB_RULES.float.speed) b.vy = VERB_RULES.float.speed * b.gravitySign;
+    this.follow();
+    collide(this.bodies, this.outlines, dt, this.jointed);
+    solveJoints(this.joints, dt);
+    this.follow();
+    this.edges();
+    this.kindTick(dt);
+    if (this.state !== 'playing') return;
+    this.touchesTick();
+    if (this.state !== 'playing') return;
+    this.spawnersTick(dt);
+    this.returnsTick();
+    this.momentsTick();
+    if (this.state !== 'playing') return;
+    this.goalsTick();
+    this.decay(dt);
+    this.prune();
+    this.updateCamera();
+  }
+
+  private tickTimers(dt: number): void {
+    const timers = this.countDefs.filter((c) => ROLE_RULES[c.role].countsDown);
+    if (!timers.length) return;
+    this.timerFraction += dt;
+    while (this.timerFraction >= 1) {
+      this.timerFraction -= 1;
+      for (const def of timers) this.changeCount(def.id, -1);
+    }
+  }
+
+  private movers(dt: number): void {
+    const hero = this.hero();
+    for (const b of this.bodies) {
+      if (b.removed || !b.move || b.carriedBy !== null) continue;
+      const m = b.move;
+      switch (m.does) {
+        case 'patrols': {
+          const path = m.pathId ? this.paths.get(m.pathId) : undefined;
+          if (!path) break;
+          if (!m.started) {
+            if (hero && Math.abs(hero.x - b.x) + Math.abs(hero.y - b.y) <= NEAR_UNITS) m.started = true;
+            else break;
+          }
+          if (m.done) break;
+          const total = (path.points[path.points.length - 1]?.t ?? 0) / 1000;
+          m.t += dt * (PATH_PACE[(this.things.get(b.thing)?.moves?.pace ?? 'normal') as keyof typeof PATH_PACE] ?? 1) * this.pace;
+          let t = m.t;
+          if (m.play === 'repeat') t = total > 0 ? m.t % total : 0;
+          else if (m.t >= total) {
+            t = total;
+            m.done = true;
+          }
+          const o = pathOffset(path, t * 1000);
+          const tx = b.homeX + o.dx;
+          const ty = b.homeY + o.dy;
+          b.vx = (tx - b.x) / dt;
+          b.vy = (ty - b.y) / dt;
+          b.x = tx;
+          b.y = ty;
+          break;
+        }
+        case 'with-you':
+          if (!hero || hero === b) break;
+          if (!m.started) {
+            m.ox = b.x - hero.x;
+            m.oy = b.y - hero.y;
+            m.started = true;
+          }
+          break;
+        case 'follows':
+        case 'flees': {
+          if (!hero || hero === b) break;
+          const sign = m.does === 'follows' ? 1 : -1;
+          let dx = hero.x - b.x;
+          let dy = hero.y - b.y;
+          const d = Math.sqrt(dx * dx + dy * dy) || 1;
+          dx /= d;
+          dy /= d;
+          const speed = m.pace * this.pace;
+          b.vx = sign * dx * speed;
+          if (!b.gravity) b.vy = sign * dy * speed;
+          if (b.vx !== 0) b.facing = b.vx < 0 ? -1 : 1;
+          break;
+        }
+        case 'wanders': {
+          m.t += dt;
+          if (m.t >= WANDER_SECONDS) {
+            m.t = 0;
+            const chaos = CHAOS_JITTER[dialsOf(this.deck, this.card).chaos as keyof typeof CHAOS_JITTER] ?? 0;
+            let hx = this.rng.range(-1, 1);
+            let hy = this.rng.range(-1, 1);
+            const l = Math.sqrt(hx * hx + hy * hy);
+            if (l < 1e-6) {
+              hx = 1;
+              hy = 0;
+            } else {
+              hx /= l;
+              hy /= l;
+            }
+            m.hx = hx;
+            m.hy = hy;
+            m.pace = m.pace * (1 - chaos) + m.pace * chaos * (0.5 + this.rng.next());
+          }
+          b.vx = m.hx * m.pace * this.pace;
+          if (!b.gravity) b.vy = m.hy * m.pace * this.pace;
+          if (b.vx !== 0) b.facing = b.vx < 0 ? -1 : 1;
+          break;
+        }
+        default:
+          break;
+      }
+    }
+  }
+
+  /** Carried and with-you bodies sit on the hero after every move. */
+  private follow(): void {
+    const hero = this.hero();
+    for (const b of this.bodies) {
+      if (b.removed) continue;
+      if (b.carriedBy !== null) {
+        const by = this.bodies.find((x) => x.id === b.carriedBy && !x.removed);
+        if (!by) {
+          this.release(b);
+          continue;
+        }
+        b.x = by.x;
+        b.y = by.y - by.h / 2 - b.h / 2;
+        b.vx = by.vx;
+        b.vy = by.vy;
+      } else if (b.move?.does === 'with-you' && b.move.started && hero && hero !== b) {
+        b.x = hero.x + b.move.ox;
+        b.y = hero.y + b.move.oy;
+        b.vx = hero.vx;
+        b.vy = hero.vy;
+      }
+    }
+  }
+
+  private verbs(dt: number): void {
+    for (const b of this.bodies) {
+      if (b.removed) continue;
+      const verb = WEIGHT_VERB[(this.things.get(b.thing)?.body.weight ?? 'normal') as keyof typeof WEIGHT_VERB] ?? 1;
+      if (b.floating && b.gravity && b.vy * b.gravitySign > 0) {
+        b.vy -= this.gravity.y * b.gravitySign * (1 - FLOAT_GRAVITY) * dt;
+        if (b.vy * b.gravitySign > VERB_RULES.float.speed) b.vy = VERB_RULES.float.speed * b.gravitySign;
+      }
+      b.driven = false;
+      if (b.dashing > 0) {
+        b.vx = b.facing * VERB_RULES.dash.speed * verb;
+        b.vy = 0;
+        b.driven = true;
+        b.dashing = Math.max(0, b.dashing - dt);
+      } else if (b.steer !== 0) {
+        b.vx = b.steer * VERB_RULES.steer.speed * verb;
+        b.facing = b.steer < 0 ? -1 : 1;
+        b.driven = true;
+      }
+      if (b.ducking > 0) {
+        if (b.h === b.baseH) {
+          b.h = b.baseH * DUCK_SCALE;
+          b.y += (b.baseH - b.h) / 2;
+        }
+        if (b.ducking !== Number.POSITIVE_INFINITY) b.ducking = Math.max(0, b.ducking - dt);
+      } else if (b.h !== b.baseH) {
+        b.y -= (b.baseH - b.h) / 2;
+        b.h = b.baseH;
+      }
+      if (b.kind === 'spins') b.angle += SPIN_RATE * dt * this.pace;
+      // A Run card drives the hero along the scroll axis.
+      if (this.run && b.hero && b.dashing <= 0 && this.card.kind === 'run') {
+        const speed = SPEED_PACE[dialsOf(this.deck, this.card).speed as keyof typeof SPEED_PACE] * this.pace * this.run.dir;
+        b.driven = true;
+        if (this.run.axis === 'x') {
+          b.vx = speed;
+          b.facing = this.run.dir;
+        } else {
+          b.vy = speed;
+          b.gravity = false;
+        }
+      }
+    }
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // Input and verbs
+  // -----------------------------------------------------------------------------------------
+  private applyInput(e: SimInput): void {
+    if (this.overlayInput(e)) return;
+    for (const b of this.bodies) {
+      if (b.removed) continue;
+      const thing = this.things.get(b.thing);
+      const control = thing?.control?.find((c) => c.on === e.kind);
+      if (!control) continue;
+      this.verb(b, control.does, e);
+    }
+  }
+
+  private verb(b: Body, does: keyof typeof VERB_RULES, e: SimInput): void {
+    const rule = VERB_RULES[does];
+    const k = WEIGHT_VERB[(this.things.get(b.thing)?.body.weight ?? 'normal') as keyof typeof WEIGHT_VERB] ?? 1;
+    const announce = () => {
+      this.tally.verbs += 1;
+      this.outbox.push({ kind: 'verb', thing: b.thing, does });
+      this.sound(rule.sound);
+    };
+    switch (rule.kind) {
+      case 'jump': {
+        if (e.kind !== 'tap') return;
+        const canJump = b.grounded || b.sinceGround <= COYOTE_SECONDS;
+        if (b.gravity && !canJump) return;
+        b.vy = -rule.speed * k * (b.gravity ? 1 : FLOAT_JUMP) * b.gravitySign;
+        b.grounded = false;
+        b.sinceGround = 1;
+        b.squash = -1;
+        b.dashing = 0;
+        this.tally.jumps += 1;
+        announce();
+        return;
+      }
+      case 'flap':
+        if (e.kind !== 'tap') return;
+        b.vy = -rule.speed * k * b.gravitySign;
+        b.dashing = 0;
+        this.tally.jumps += 1;
+        announce();
+        return;
+      case 'float':
+        if (e.kind !== 'hold') return;
+        b.floating = e.phase === 'start';
+        if (e.phase === 'start') announce();
+        return;
+      case 'dash':
+        if (e.kind === 'tap') b.dashing = rule.seconds;
+        else if (e.kind === 'hold') b.dashing = e.phase === 'start' ? Number.POSITIVE_INFINITY : 0;
+        else return;
+        if (e.kind === 'tap' || e.phase === 'start') announce();
+        return;
+      case 'duck':
+        if (e.kind === 'tap') b.ducking = rule.seconds;
+        else if (e.kind === 'hold') b.ducking = e.phase === 'start' ? Number.POSITIVE_INFINITY : 0;
+        else return;
+        if (e.kind === 'tap' || e.phase === 'start') announce();
+        return;
+      case 'steer':
+        if (e.kind === 'hdrag') b.steer = e.phase === 'end' ? 0 : Math.max(-1, Math.min(1, e.total / STEER_PX));
+        else if (e.kind === 'tilt') b.steer = Math.max(-1, Math.min(1, e.x));
+        else return;
+        if ((e.kind === 'hdrag' && e.phase === 'start') || e.kind === 'tilt') announce();
+        return;
+      case 'aim':
+        if (e.kind !== 'hdrag') return;
+        this.aimInput(b, e);
+        if (e.phase === 'end') announce();
+        return;
+      case 'shoot': {
+        if (e.kind !== 'tap') return;
+        if (this.aim && this.aim.loaded === b.id && !this.aim.flight) {
+          this.launch(b, b.facing * rule.speed * 0.9, -rule.speed * 0.5);
+        } else {
+          b.vx = b.facing * rule.speed * k;
+          b.vy = -rule.speed * 0.35 * k;
+        }
+        announce();
+        return;
+      }
+      case 'grab': {
+        if (e.kind === 'hold' && e.phase === 'end') {
+          for (const o of this.bodies) if (o.carriedBy === b.id) this.release(o);
+          return;
+        }
+        if (e.kind !== 'tap' && e.kind !== 'hold') return;
+        const carried = this.bodies.find((o) => o.carriedBy === b.id && !o.removed);
+        if (carried) {
+          this.release(carried);
+          announce();
+          return;
+        }
+        const near = this.bodies.find((o) => o !== b && !o.removed && !o.hero && o.carriedBy === null && o.thing !== ANSWER_THING && o.kind !== 'still' && touches(b, o));
+        if (near) {
+          this.carry(near, b);
+          announce();
+        }
+        return;
+      }
+      case 'flip':
+        if (e.kind !== 'tap') return;
+        b.gravitySign = b.gravitySign === 1 ? -1 : 1;
+        b.vy = 0;
+        announce();
+        return;
+      default:
+        return;
+    }
+  }
+
+  private carry(what: Body, by: Body): void {
+    what.carriedBy = by.id;
+    what.invMass = 0;
+    what.vx = 0;
+    what.vy = 0;
+  }
+
+  private release(what: Body): void {
+    const by = this.bodies.find((x) => x.id === what.carriedBy);
+    what.carriedBy = null;
+    const rule = BODY_RULES[what.kind];
+    what.invMass = rule.dynamic ? 1 / what.mass : 0;
+    if (by) {
+      what.vx = by.vx;
+      what.vy = by.vy;
+    }
+  }
+
+  private aimInput(b: Body, e: Extract<SimInput, { kind: 'hdrag' }>): void {
+    const onAim = this.aim !== null && this.aim.loaded === b.id;
+    if (onAim && this.aim?.flight) return;
+    if (e.phase === 'start') {
+      if (this.aim && onAim) this.aim.pull = { x0: e.x, y0: e.y, x: e.x, y: e.y };
+      return;
+    }
+    if (e.phase === 'move') {
+      if (this.aim && onAim && this.aim.pull) {
+        this.aim.pull.x = e.x;
+        this.aim.pull.y = e.y;
+        const pull = this.pullOf(this.aim.pull);
+        // The ball is held back along the pull, kept on the screen (the launch still takes the whole pull).
+        b.x = Math.max(b.w / 2, Math.min(WORLD.w - b.w / 2, b.homeX - pull.x));
+        b.y = Math.max(b.h / 2, Math.min(WORLD.h - b.h / 2, b.homeY - pull.y));
+        b.vx = 0;
+        b.vy = 0;
+        b.invMass = 0;
+      }
+      return;
+    }
+    // Release: the pull becomes the launch.
+    const power = this.aim?.power ?? POWER.normal;
+    const pull = this.aim && onAim && this.aim.pull ? this.pullOf(this.aim.pull) : this.pullOf({ x0: e.x - e.total, y0: e.y, x: e.x, y: e.y });
+    if (this.aim && onAim) this.aim.pull = null;
+    if (pull.x === 0 && pull.y === 0) return;
+    this.launch(b, pull.x * power, pull.y * power);
+  }
+
+  /** The pull vector (where the ball is held back to, as a launch direction), capped at `AIM_PULL_MAX`. */
+  private pullOf(p: { x0: number; y0: number; x: number; y: number }): { x: number; y: number } {
+    let x = p.x0 - p.x;
+    let y = p.y0 - p.y;
+    const d = Math.sqrt(x * x + y * y);
+    if (d > AIM_PULL_MAX) {
+      x = (x / d) * AIM_PULL_MAX;
+      y = (y / d) * AIM_PULL_MAX;
+    }
+    return { x, y };
+  }
+
+  private launch(b: Body, vx: number, vy: number): void {
+    const rule = BODY_RULES[b.kind];
+    b.invMass = rule.dynamic ? 1 / b.mass : 1;
+    b.vx = vx;
+    b.vy = vy;
+    b.facing = vx < 0 ? -1 : 1;
+    this.tally.launches += 1;
+    if (this.aim && this.aim.loaded === b.id) {
+      this.aim.flight = { since: 0, rest: 0 };
+      // The shot flies free of its joints.
+      this.joints = this.joints.filter((j) => j.a !== b && j.b !== b);
+    }
+  }
+
+  /** Taps on an Ask card's pills, a Tell card's choices, a Dress card's options, a Beat card's notes. */
+  private overlayInput(e: SimInput): boolean {
+    if (this.beat) {
+      if (e.kind === 'tap' || (e.kind === 'hold' && e.phase === 'start')) this.beatTap(e.x, e.kind === 'hold');
+      return true;
+    }
+    if (e.kind !== 'tap') return false;
+    if (this.ask && this.ask.style === 'tap' && !this.ask.reveal) {
+      const hit = this.askBoxes().find((b) => inBox(b.box, e.x, e.y));
+      if (hit && hit.target.kind === 'question' && hit.target.answer !== undefined) this.answer(hit.target.answer);
+      return true;
+    }
+    if (this.tell) {
+      const page = this.tellPage();
+      const hit = this.tellBoxes().find((b) => inBox(b.box, e.x, e.y));
+      if (hit && hit.target.kind === 'scene' && hit.target.choice !== undefined) {
+        const to = page?.choices?.[hit.target.choice]?.to;
+        if (to) this.turnPage(to);
+      } else if (page?.ending && this.tell.endingLeft !== null) this.tell.endingLeft = 0;
+      else if (page && !page.choices?.length && !page.ending) this.finishCard(true);
+      return true;
+    }
+    if (this.dress && this.dress.picked === null) {
+      const hit = this.dressBoxes().find((b) => inBox(b.box, e.x, e.y));
+      if (hit && hit.target.kind === 'part') this.pick(Number(hit.target.id.split('-')[1]) - 1);
+      return true;
+    }
+    return false;
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // Edges and the card kinds
+  // -----------------------------------------------------------------------------------------
+  private edges(): void {
+    const card = this.card;
+    const hero = this.hero();
+    if (card.kind === 'run' && this.run) {
+      const r = this.run;
+      for (const b of this.bodies) {
+        if (b.removed) continue;
+        const fellOff = r.axis === 'x' ? b.y - b.h / 2 > BELOW : b.x + b.w / 2 < 0 || b.x - b.w / 2 > WORLD.w;
+        if (!fellOff) continue;
+        if (b.hero) {
+          this.ouch(b, true);
+          if (r.axis === 'x') {
+            b.y = -b.h;
+            b.vy = 0;
+          } else b.x = WORLD.w / 2;
+        } else this.remove(b);
+      }
+      if (hero) this.laps(hero);
+      return;
+    }
+    const mode = card.kind === 'arena' ? (card.edges ?? 'walls') : card.kind === 'aim' ? 'open' : 'walls';
+    for (const b of this.bodies) {
+      if (b.removed || b.invMass === 0) continue;
+      const half = b.w / 2;
+      if (mode === 'walls') {
+        if (b.x < half) {
+          b.x = half;
+          if (b.vx < 0) b.vx = -b.vx * b.restitution;
+        } else if (b.x > WORLD.w - half) {
+          b.x = WORLD.w - half;
+          if (b.vx > 0) b.vx = -b.vx * b.restitution;
+        }
+        if (b.y < b.h / 2 && !b.gravity) {
+          b.y = b.h / 2;
+          if (b.vy < 0) b.vy = -b.vy * b.restitution;
+        }
+        if (b.y - b.h / 2 > BELOW) {
+          if (b.hero) {
+            this.ouch(b, true);
+            b.x = b.homeX;
+            b.y = b.homeY;
+            b.vx = 0;
+            b.vy = 0;
+          } else this.remove(b);
+        } else if (b.y > BELOW - b.h / 2 && !b.gravity && card.kind === 'arena') {
+          b.y = BELOW - b.h / 2;
+          if (b.vy > 0) b.vy = -b.vy * b.restitution;
+        }
+      } else if (mode === 'wrap') {
+        if (b.x < -half) b.x += WORLD.w + b.w;
+        else if (b.x > WORLD.w + half) b.x -= WORLD.w + b.w;
+        if (b.y < -b.h / 2) b.y += WORLD.h + b.h;
+        else if (b.y > WORLD.h + b.h / 2) b.y -= WORLD.h + b.h;
+      } else {
+        const out = b.x + half < -WORLD.w / 2 || b.x - half > WORLD.w * 1.5 || b.y - b.h / 2 > BELOW || b.y + b.h / 2 < -WORLD.h;
+        if (!out) continue;
+        if (b.hero && card.kind !== 'aim') {
+          this.ouch(b, true);
+          b.x = b.homeX;
+          b.y = b.homeY;
+          b.vx = 0;
+          b.vy = 0;
+        } else if (this.aim && this.aim.loaded === b.id) this.shotOver();
+        else this.remove(b);
+      }
+    }
+  }
+
+  /** A Run card loops its placements every lap: the next lap is laid ahead, the lap behind is cleared. */
+  private laps(hero: Body): void {
+    const r = this.run as RunState;
+    const progress = r.dir * (r.axis === 'x' ? hero.x : hero.y);
+    const screen = r.axis === 'x' ? WORLD.w : WORLD.h;
+    if (progress >= (r.lap + 1) * r.lapLength - screen) {
+      r.lap += 1;
+      this.card.put.forEach((p, i) => {
+        if ((this.things.get(p.of)?.control?.length ?? 0) > 0) return;
+        const shift = r.dir * r.lap * r.lapLength;
+        this.makeBody(p.of, p.x + (r.axis === 'x' ? shift : 0), p.y + (r.axis === 'y' ? shift : 0), i, r.lap, p.flip === true);
+      });
+      this.tieJoints();
+    }
+    for (const b of this.bodies) {
+      if (b.removed || b.hero) continue;
+      const at = r.dir * (r.axis === 'x' ? b.x : b.y);
+      if (at < progress - screen * 1.5) this.remove(b);
+    }
+  }
+
+  private kindTick(dt: number): void {
+    if (this.aim) this.aimTick(dt);
+    if (this.ask) this.askTick(dt);
+    if (this.tell && this.tell.endingLeft !== null) {
+      this.tell.endingLeft -= dt;
+      if (this.tell.endingLeft <= 0) this.finishCard(this.tellPage()?.ending === 'good');
+    }
+    if (this.dress && this.dress.picked !== null) {
+      this.dress.left -= dt;
+      if (this.dress.left <= 0) this.finishCard(true);
+    }
+    if (this.beat) this.beatTick();
+  }
+
+  private aimTick(dt: number): void {
+    const a = this.aim as AimState;
+    const ball = this.bodies.find((b) => b.id === a.loaded);
+    if (!ball) return;
+    if (ball.removed) {
+      // A touch rule took the shot itself (`other: vanishes` on the crate's side): the shot is over.
+      if (a.flight) this.shotOver();
+      return;
+    }
+    if (a.flight) {
+      a.flight.since += dt;
+      const speed = Math.abs(ball.vx) + Math.abs(ball.vy);
+      a.flight.rest = speed < 20 ? a.flight.rest + dt : 0;
+      if (a.flight.since >= SHOT_MAX_SECONDS || a.flight.rest >= SHOT_REST_SECONDS) this.shotOver();
+    }
+  }
+
+  /** A shot ends: the next one is loaded, or the card is lost when the goal was not met. */
+  private shotOver(): void {
+    const a = this.aim as AimState;
+    if (!a.flight) return;
+    a.flight = null;
+    a.shots -= 1;
+    const ball = this.bodies.find((b) => b.id === a.loaded);
+    if (this.goalMet()) {
+      this.finishCard(true);
+      return;
+    }
+    if (a.shots <= 0) {
+      this.finishCard(false);
+      return;
+    }
+    if (ball) {
+      ball.removed = false;
+      ball.x = ball.homeX;
+      ball.y = ball.homeY;
+      ball.px = ball.x;
+      ball.py = ball.y;
+      ball.vx = 0;
+      ball.vy = 0;
+      ball.invMass = BODY_RULES[ball.kind].dynamic ? 1 / ball.mass : 0;
+      this.tieJoints();
+    }
+  }
+
+  private askCard() {
+    return this.card.kind === 'ask' ? this.card : null;
+  }
+
+  private askQuestion(index: number): void {
+    const card = this.askCard();
+    const a = this.ask;
+    if (!card || !a) return;
+    a.index = index;
+    a.reveal = null;
+    a.timeLeft = a.timer > 0 ? a.timer : null;
+    for (const id of a.platforms) {
+      const b = this.bodies.find((x) => x.id === id);
+      if (b) this.remove(b);
+    }
+    a.platforms = [];
+    const q = card.questions[index];
+    if (!q) return;
+    if (a.style === 'jump') {
+      const n = q.answers.length;
+      const w = Math.min(96, (WORLD.w - 24 * (n + 1)) / n);
+      for (let i = 0; i < n; i += 1) {
+        const x = 24 + i * (w + 24) + (WORLD.w - (n * w + (n + 1) * 24)) / 2;
+        const b: Body = {
+          ...this.blank(),
+          id: this.nextId++,
+          thing: ANSWER_THING,
+          put: -1,
+          x: x + w / 2,
+          y: 440 + 12,
+          px: x + w / 2,
+          py: 452,
+          w,
+          h: 24,
+          baseW: w,
+          baseH: 24,
+          homeX: x + w / 2,
+          homeY: 452,
+        };
+        this.bodies.push(b);
+        a.platforms.push(b.id);
+      }
+      const hero = this.hero();
+      if (hero) {
+        hero.x = hero.homeX;
+        hero.y = hero.homeY;
+        hero.vx = 0;
+        hero.vy = 0;
+      }
+    }
+  }
+
+  private blank(): Body {
+    return {
+      id: 0,
+      thing: '',
+      put: -1,
+      x: 0,
+      y: 0,
+      px: 0,
+      py: 0,
+      vx: 0,
+      vy: 0,
+      w: 1,
+      h: 1,
+      baseW: 1,
+      baseH: 1,
+      shape: 'box',
+      kind: 'still',
+      mass: 1,
+      invMass: 0,
+      restitution: 0,
+      friction: 0,
+      drag: 0,
+      gravity: false,
+      collides: true,
+      gravitySign: 1,
+      angle: 0,
+      facing: 1,
+      grounded: false,
+      driven: false,
+      sinceGround: 1,
+      spawner: null,
+      removed: false,
+      move: null,
+      ducking: 0,
+      dashing: 0,
+      floating: false,
+      steer: 0,
+      carriedBy: null,
+      safe: 0,
+      squash: 0,
+      solidWhile: null,
+      lit: false,
+      hero: false,
+      homeX: 0,
+      homeY: 0,
+      outline: null,
+      lap: 0,
+      mode: null,
+    };
+  }
+
+  private askTick(dt: number): void {
+    const a = this.ask as AskState;
+    const card = this.askCard();
+    if (!card) return;
+    if (a.reveal) {
+      a.reveal.left -= dt;
+      if (a.reveal.left > 0) return;
+      if (a.rights >= a.pass) {
+        this.finishCard(true);
+        return;
+      }
+      if (a.index + 1 >= card.questions.length) {
+        this.finishCard(a.rights >= a.pass);
+        return;
+      }
+      this.askQuestion(a.index + 1);
+      return;
+    }
+    if (a.timeLeft !== null) {
+      a.timeLeft -= dt;
+      if (a.timeLeft <= 0) {
+        this.answer(-1);
+        return;
+      }
+    }
+    if (a.style === 'jump') {
+      const hero = this.hero();
+      if (!hero || !hero.grounded) return;
+      for (let i = 0; i < a.platforms.length; i += 1) {
+        const p = this.bodies.find((b) => b.id === a.platforms[i]);
+        if (p && !p.removed && touches(hero, { ...p, h: p.h + 4 }) && hero.y < p.y) {
+          this.answer(i);
+          return;
+        }
+      }
+    }
+  }
+
+  private answer(index: number): void {
+    const a = this.ask as AskState;
+    const card = this.askCard();
+    const q = card?.questions[a.index];
+    if (!q) return;
+    const right = index === q.right;
+    a.reveal = { answer: index, right, left: REVEAL_SECONDS };
+    if (right) {
+      a.rights += 1;
+      const target = this.countDefs.find((c) => c.id === 'right') ?? this.countDefs.find((c) => c.role === 'score');
+      if (target) this.changeCount(target.id, 1);
+      this.sound('pickup');
+    } else {
+      const lives = this.countDefs.find((c) => c.role === 'lives');
+      if (lives) this.changeCount(lives.id, -1);
+      const p = index >= 0 ? this.bodies.find((b) => b.id === a.platforms[index]) : undefined;
+      if (p) this.remove(p, true);
+      this.sound('hurt');
+    }
+  }
+
+  private tellPage() {
+    return this.card.kind === 'tell' && this.tell ? (this.card.pages.find((p) => p.id === this.tell?.page) ?? null) : null;
+  }
+
+  private turnPage(to: string): void {
+    const t = this.tell as TellState;
+    t.page = to;
+    const page = this.tellPage();
+    t.endingLeft = page?.ending ? ENDING_SECONDS : null;
+    this.sound('blip');
+  }
+
+  private pick(index: number): void {
+    const d = this.dress as DressState;
+    const card = this.card.kind === 'dress' ? this.card : null;
+    const option = card?.options[index];
+    if (!card || !option) return;
+    d.picked = index;
+    d.left = DRESS_SECONDS;
+    this.looks.set(card.thing, option.look);
+    for (const b of this.bodies) if (b.thing === card.thing && !b.removed) this.reskin(b);
+    this.sound('pop');
+  }
+
+  private beatTap(x: number, hold: boolean): void {
+    const b = this.beat as BeatState;
+    const lane = Math.max(0, Math.min(b.lanes - 1, Math.floor(x / (WORLD.w / b.lanes))));
+    let best: BeatNote | null = null;
+    for (const n of b.notes) {
+      if (n.state !== 'coming' || n.lane !== lane) continue;
+      const off = Math.abs(n.t - this.cardTime);
+      if (off <= b.window && (!best || off < Math.abs(best.t - this.cardTime))) best = n;
+    }
+    if (best && (hold || best.hold === 0)) {
+      best.state = 'hit';
+      const score = this.countDefs.find((c) => c.role === 'score');
+      if (score) this.changeCount(score.id, 1);
+      this.sound('pickup');
+      return;
+    }
+    this.beatMiss();
+  }
+
+  private beatMiss(): void {
+    const b = this.beat as BeatState;
+    b.misses += 1;
+    this.sound('hurt');
+    if (b.misses >= b.missesMax) this.finishCard(false);
+  }
+
+  private beatTick(): void {
+    const b = this.beat as BeatState;
+    for (const n of b.notes) {
+      if (n.state === 'coming' && this.cardTime > n.t + b.window) {
+        n.state = 'missed';
+        this.beatMiss();
+        if (this.state !== 'playing') return;
+      }
+    }
+    if (b.notes.every((n) => n.state !== 'coming')) this.finishCard(true);
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // Touch rules, moments, effects
+  // -----------------------------------------------------------------------------------------
+  private touchesTick(): void {
+    const now = new Set<string>();
+    const live = this.bodies.filter((b) => !b.removed && b.thing !== ANSWER_THING);
+    for (let i = 0; i < live.length; i += 1) {
+      const a = live[i] as Body;
+      for (let j = i + 1; j < live.length; j += 1) {
+        const b = live[j] as Body;
+        if (!touches(a, b)) continue;
+        const key = `${a.id}:${b.id}`;
+        now.add(key);
+        if (this.touching.has(key)) continue;
+        this.onTouch(a, b);
+        if (this.state !== 'playing') return;
+      }
+    }
+    this.touching.clear();
+    for (const k of now) this.touching.add(k);
+  }
+
+  private onTouch(a: Body, b: Body): void {
+    this.tally.touches += 1;
+    this.outbox.push({ kind: 'touch', a: a.thing, b: b.thing });
+    for (const [self, other] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const rules = this.things.get(self.thing)?.touch ?? [];
+      for (const rule of rules) {
+        if (rule.with !== other.thing || self.removed || other.removed) continue;
+        this.runEffect(rule.then, { self, other });
+        if (this.state !== 'playing') return;
+        const fate = FATE_RULES[rule.other ?? 'stays'];
+        if (fate.removes) {
+          if (fate.back) this.returns.push({ thing: other.thing, x: other.homeX - other.baseW / 2, y: other.homeY - other.baseH / 2, put: other.put, lap: other.lap, at: this.cardTime + RETURN_SECONDS });
+          this.remove(other, true);
+          this.sound('pop');
+        } else if (fate.follows && !other.hero) {
+          other.move = { does: 'with-you', pathId: null, play: 'repeat', pace: 0, t: 0, started: false, done: false, hx: 0, hy: 0, ox: 0, oy: 0 };
+          other.invMass = 0;
+          other.gravity = false;
+        }
+      }
+    }
+    (this.card.moments ?? []).forEach((m, i) => {
+      if (m.when.on !== 'touch') return;
+      const w = m.when;
+      if ((w.a === a.thing && w.b === b.thing) || (w.a === b.thing && w.b === a.thing)) this.fireMoment(m, i, { self: w.a === a.thing ? a : b, other: w.a === a.thing ? b : a });
+    });
+  }
+
+  private fireMoment(m: Moment, index: number, ctx: { self?: Body; other?: Body }): void {
+    const key = `${this.card.id}#${index}`;
+    if (m.every) {
+      if (m.when.on === 'start' || m.when.on === 'time') {
+        if (this.firedVisit.has(key)) return;
+        this.firedVisit.add(key);
+      }
+    } else {
+      if (this.firedRun.has(key)) return;
+      this.firedRun.add(key);
+    }
+    this.tally.moments += 1;
+    this.outbox.push({ kind: 'moment', card: this.card.id, index });
+    this.runEffect(m.then, ctx);
+  }
+
+  private momentsTick(): void {
+    (this.card.moments ?? []).forEach((m, i) => {
+      if (m.when.on === 'time' && this.cardTime >= m.when.seconds) this.fireMoment(m, i, {});
+    });
+  }
+
+  private changeCount(id: string, by: number): void {
+    const def = this.countDefs.find((c) => c.id === id);
+    if (!def) return;
+    const before = this.counts.get(id) ?? def.start;
+    let value = before + by;
+    if (def.max !== undefined && value > def.max) value = def.max;
+    if (ROLE_RULES[def.role].losesAtZero && value < 0) value = 0;
+    if (value === before) return;
+    this.counts.set(id, value);
+    this.outbox.push({ kind: 'count', id, value });
+    if (def.role === 'score') this.outbox.push({ kind: 'score', score: value });
+    (this.card.moments ?? []).forEach((m, i) => {
+      if (m.when.on !== 'count' || m.when.count !== id) return;
+      const r = m.when.reaches;
+      const crossed = value === r || (before < r && value > r) || (before > r && value < r);
+      if (crossed) this.fireMoment(m, i, {});
+    });
+    if (this.state !== 'playing') return;
+    if (ROLE_RULES[def.role].losesAtZero && value <= 0) this.finishCard(false);
+  }
+
+  private goalMet(): boolean {
+    const goal = this.card.goal;
+    if (!goal) return false;
+    switch (goal.kind) {
+      case 'survive':
+        return this.cardTime >= goal.seconds;
+      case 'collect':
+        return (this.counts.get(goal.count) ?? 0) >= goal.to;
+      case 'reach': {
+        const hero = this.hero();
+        if (!hero) return false;
+        return this.bodies.some((b) => b.thing === goal.thing && !b.removed && b !== hero && touches(hero, b));
+      }
+      case 'clear':
+        return this.live(goal.thing) === 0 && !this.returns.some((r) => r.thing === goal.thing);
+      default:
+        return false;
+    }
+  }
+
+  private goalsTick(): void {
+    if (this.goalMet()) {
+      this.finishCard(true);
+      return;
+    }
+    if (this.card.limit !== undefined && this.cardTime >= this.card.limit) this.finishCard(false);
+  }
+
+  private runEffect(effect: Effect, ctx: { self?: Body; other?: Body }): void {
+    const hero = this.hero();
+    const target = ctx.self ?? hero;
+    switch (effect.do) {
+      case 'count':
+        this.changeCount(effect.count, effect.by);
+        if (effect.by > 0) this.sound('pickup');
+        return;
+      case 'ouch':
+        if (target) this.ouch(target, false, ctx.other);
+        return;
+      case 'bounce':
+        if (target) {
+          target.vy = -VERB_RULES.jump.speed * 0.8 * target.gravitySign;
+          target.grounded = false;
+          target.dashing = 0;
+          this.sound('boing');
+        }
+        return;
+      case 'carry':
+        if (ctx.other && ctx.self && !ctx.other.hero) this.carry(ctx.other, ctx.self);
+        return;
+      case 'open':
+        for (const b of this.bodies) if (b.thing === effect.thing && !b.removed) this.remove(b, true);
+        this.sound('pop');
+        return;
+      case 'say':
+        this.say = { line: effect.line, left: SAY_SECONDS };
+        this.outbox.push({ kind: 'say', line: effect.line });
+        this.sound('blip');
+        return;
+      case 'go': {
+        const card = this.deck.cards.find((c) => c.id === effect.card);
+        if (card) this.finishCard(true, card);
+        return;
+      }
+      case 'win':
+        this.finishCard(true);
+        return;
+      case 'lose':
+        this.finishCard(false);
+        return;
+      case 'solid': {
+        const who = ctx.other ?? ctx.self;
+        if (!who) return;
+        if (effect.while) who.solidWhile = effect.while;
+        else {
+          who.kind = 'still';
+          who.invMass = 0;
+          who.gravity = false;
+          who.collides = true;
+          who.vx = 0;
+          who.vy = 0;
+        }
+        return;
+      }
+      case 'light': {
+        const thing = effect.thing ?? ctx.self?.thing ?? hero?.thing;
+        if (!thing) return;
+        for (const l of this.lights) {
+          if (l.thing !== thing) continue;
+          const lit = effect.set === 'toggle' ? !l.lit : effect.set === 'on';
+          if (lit === l.lit) continue;
+          l.lit = lit;
+          const body = this.bodies.find((b) => b.id === l.body);
+          if (body) body.lit = lit;
+          this.outbox.push({ kind: 'light', thing, lit });
+          (this.card.moments ?? []).forEach((m, i) => {
+            if (m.when.on === 'light' && m.when.thing === thing && (m.when.is === 'lit') === lit) this.fireMoment(m, i, {});
+          });
+        }
+        this.rankLights();
+        return;
+      }
+      case 'speed':
+        this.pace *= SPEED_CHANGE[effect.to];
+        return;
+      case 'sky':
+        this.sky = effect.to;
+        return;
+      case 'music':
+        this.music = effect.to;
+        this.outbox.push({ kind: 'music', to: effect.to });
+        return;
+      case 'slowmo':
+        this.slowmoLeft = effect.seconds;
+        return;
+      case 'spawn':
+        for (let i = 0; i < (effect.count ?? 1); i += 1) {
+          const made = ctx.other ? this.spawnAt(effect.thing, 'here', { x: ctx.other.x - 32, y: ctx.other.y - 32 }) : this.spawnAt(effect.thing, 'top', null);
+          if (made) this.sound('pop');
+        }
+        return;
+      case 'spawner': {
+        const s = this.spawners.find((x) => x.id === effect.spawner);
+        if (s) s.on = effect.set === 'on';
+        return;
+      }
+      case 'mode':
+        this.modes.set(effect.thing, effect.mode);
+        for (const b of this.bodies) if (b.thing === effect.thing && !b.removed) this.reskin(b);
+        return;
+      default:
+        return;
+    }
+  }
+
+  /** A thing's live copies take its current trays (a mode, a Dress pick) where they stand. */
+  private reskin(b: Body): void {
+    const made = this.makeBody(b.thing, b.x - b.w / 2, b.y - b.h / 2, b.put, b.lap, b.facing === -1);
+    if (!made) return;
+    this.bodies.pop();
+    const keep = { id: b.id, vx: b.vx, vy: b.vy, hero: b.hero, lit: b.lit, carriedBy: b.carriedBy, safe: b.safe, lap: b.lap, homeX: b.homeX, homeY: b.homeY, px: b.px, py: b.py };
+    Object.assign(b, made, keep, { mode: this.modes.get(b.thing) ?? null });
+    b.y = made.y - (made.h - b.h) / 2;
+  }
+
+  private ouch(b: Body, fell: boolean, from?: Body): void {
+    if (b.safe > 0 && !fell) return;
+    this.tally.ouches += 1;
+    b.safe = OUCH_SAFE_SECONDS;
+    this.hitStop = HIT_STOP_SECONDS;
+    this.sound('hurt');
+    if (from && !fell) {
+      const away = b.x < from.x ? -1 : 1;
+      b.vx = away * OUCH_KNOCK * 0.5;
+      b.vy = -OUCH_KNOCK * 0.6 * b.gravitySign;
+    }
+    const lives = this.countDefs.find((c) => c.role === 'lives');
+    if (lives) this.changeCount(lives.id, -1);
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // Spawners, returns, caps
+  // -----------------------------------------------------------------------------------------
+  private spawnersTick(dt: number): void {
+    const chaos = CHAOS_JITTER[dialsOf(this.deck, this.card).chaos as keyof typeof CHAOS_JITTER] ?? 0;
+    for (const s of this.spawners) {
+      if (!s.on) continue;
+      if (s.beat) {
+        s.beatT += dt;
+        const tap = s.beat[s.beatAt];
+        if (!tap) {
+          s.beatAt = 0;
+          s.beatT = -1;
+          continue;
+        }
+        if (s.beatT < tap.t) continue;
+        if (this.spawnFrom(s)) s.beatAt += 1;
+        continue;
+      }
+      s.next -= dt * this.pace;
+      if (s.next > 0) continue;
+      if (this.spawnFrom(s)) s.next = s.period * (1 + (chaos > 0 ? chaos * (this.rng.next() * 2 - 1) : 0));
+    }
+  }
+
+  private spawnFrom(s: SpawnerState): boolean {
+    let mine = 0;
+    for (const b of this.bodies) if (b.spawner === s.id && !b.removed) mine += 1;
+    if (mine >= s.cap) return false;
+    const made = this.spawnAt(s.thing, s.from, s.at);
+    if (!made) return false;
+    made.spawner = s.id;
+    return true;
+  }
+
+  /** One more copy of a thing from a side of the screen, within the on-screen cap (null when it must wait). */
+  spawnAt(thing: string, from: SpawnerState['from'], at: { x: number; y: number } | null): Body | null {
+    if (this.liveCount() >= CAPS.free.onScreen) return null;
+    const trays = this.traysOf(thing);
+    if (!trays) return null;
+    const size = sizeOf(trays.look.size, trays.body.is, trays.body.shape);
+    const cam = this.camera;
+    let x = cam.x + WORLD.w / 2;
+    let y = -size.h;
+    switch (from) {
+      case 'right':
+        x = cam.x + WORLD.w;
+        y = cam.y + this.rng.range(40, WORLD.h - 120);
+        break;
+      case 'left':
+        x = cam.x - size.w;
+        y = cam.y + this.rng.range(40, WORLD.h - 120);
+        break;
+      case 'top':
+        x = cam.x + this.rng.range(20, WORLD.w - 20 - size.w);
+        y = cam.y - size.h;
+        break;
+      case 'bottom':
+        x = cam.x + this.rng.range(20, WORLD.w - 20 - size.w);
+        y = cam.y + WORLD.h;
+        break;
+      case 'anywhere':
+        x = cam.x + this.rng.range(20, WORLD.w - 20 - size.w);
+        y = cam.y + this.rng.range(40, WORLD.h - 120);
+        break;
+      case 'here':
+        x = at?.x ?? x;
+        y = at?.y ?? y;
+        break;
+      default:
+        break;
+    }
+    const made = this.makeBody(thing, x, y, -1, this.run?.lap ?? 0);
+    if (made) this.tally.spawned += 1;
+    return made;
+  }
+
+  private returnsTick(): void {
+    if (!this.returns.length) return;
+    const due = this.returns.filter((r) => r.at <= this.cardTime);
+    if (!due.length) return;
+    this.returns = this.returns.filter((r) => r.at > this.cardTime);
+    for (const r of due) {
+      const made = this.makeBody(r.thing, r.x, r.y, r.put, r.lap);
+      if (made) this.burst(made.x, made.y);
+    }
+  }
+
+  private prune(): void {
+    for (let i = this.bodies.length - 1; i >= 0; i -= 1) {
+      const b = this.bodies[i];
+      if (b?.removed && !(this.aim && this.aim.loaded === b.id)) this.bodies.splice(i, 1);
+    }
+  }
+
+  private updateCamera(): void {
+    const hero = this.hero();
+    if (this.card.kind === 'run' && this.run && hero) {
+      if (this.run.axis === 'x') {
+        const lead = this.run.dir === 1 ? 80 : WORLD.w - 80;
+        this.camera.x = hero.x - lead;
+        this.camera.y = 0;
+      } else {
+        this.camera.x = 0;
+        this.camera.y = hero.y - (this.run.dir === 1 ? 160 : WORLD.h - 160);
+      }
+      return;
+    }
+    this.camera.x = 0;
+    this.camera.y = 0;
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // Juice
+  // -----------------------------------------------------------------------------------------
+  private decay(dt: number): void {
+    for (const b of this.bodies) {
+      if (b.squash !== 0) {
+        const toward = b.squash > 0 ? -1 : 1;
+        const next = b.squash + (toward * dt) / SQUASH_SECONDS;
+        b.squash = (b.squash > 0 && next < 0) || (b.squash < 0 && next > 0) ? 0 : next;
+      }
+      if (b.safe > 0) b.safe = Math.max(0, b.safe - dt);
+    }
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
+    if (this.say) {
+      this.say.left -= dt;
+      if (this.say.left <= 0) this.say = null;
+    }
+    for (let i = this.particles.length - 1; i >= 0; i -= 1) {
+      const p = this.particles[i] as Particle;
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.vy += 600 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+  }
+
+  /** Particles on a vanish: deterministic from the spot and the tick, never from the run's stream. */
+  private burst(x: number, y: number): void {
+    const r = new Random(fnv(`${this.tick}:${Math.round(x)}:${Math.round(y)}`));
+    for (let i = 0; i < PARTICLES_PER_BURST; i += 1) {
+      this.particles.push({ x, y, vx: r.range(-180, 180), vy: r.range(-260, -40), life: PARTICLE_SECONDS, colour: i % 3 });
+    }
+  }
+
+  private sound(slot: SoundSlot): void {
+    this.outbox.push({ kind: 'sound', slot });
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // Reading the run
+  // -----------------------------------------------------------------------------------------
+  /** The state after the last tick, hashed: the replay harness compares it tick by tick. */
+  hash(): string {
+    const parts: string[] = [String(this.tick), String(this.cardIndex), String(this.cardTime), String(this.rng.state), String(this.state), String(this.pace), String(this.slowmoLeft), String(this.hitStop)];
+    for (const [id, v] of this.counts) parts.push(`${id}=${v}`);
+    for (const b of this.bodies) {
+      if (b.removed) continue;
+      parts.push(`${b.id}:${b.thing}:${b.x}:${b.y}:${b.vx}:${b.vy}:${b.angle}:${b.w}:${b.h}:${b.grounded ? 1 : 0}:${b.facing}:${b.lit ? 1 : 0}:${b.carriedBy ?? ''}`);
+    }
+    for (const s of this.spawners) parts.push(`s:${s.id}:${s.on ? 1 : 0}:${s.next}:${s.beatAt}:${s.beatT}`);
+    if (this.aim) parts.push(`aim:${this.aim.shots}:${this.aim.flight?.since ?? ''}:${this.aim.pull ? `${this.aim.pull.x},${this.aim.pull.y}` : ''}`);
+    if (this.ask) parts.push(`ask:${this.ask.index}:${this.ask.rights}:${this.ask.timeLeft ?? ''}:${this.ask.reveal?.answer ?? ''}`);
+    if (this.tell) parts.push(`tell:${this.tell.page}:${this.tell.endingLeft ?? ''}`);
+    if (this.dress) parts.push(`dress:${this.dress.picked ?? ''}`);
+    if (this.beat) parts.push(`beat:${this.beat.misses}:${this.beat.notes.map((n) => n.state[0]).join('')}`);
+    return hex(fnv(parts.join('|')));
+  }
+
+  /** A flat snapshot for tests and the player page's `?debug=1` hook. */
+  inspect(): Record<string, number | boolean | string> {
+    const hero = this.hero();
+    const out: Record<string, number | boolean | string> = {
+      tick: this.tick,
+      state: this.state,
+      won: this.won,
+      card: this.card.id,
+      cardKind: this.card.kind,
+      cardIndex: this.cardIndex,
+      cardTime: Math.round(this.cardTime * 1000) / 1000,
+      score: this.score,
+      bodies: this.bodies.filter((b) => !b.removed).length,
+      heroX: hero ? Math.round(hero.x * 100) / 100 : -1,
+      heroY: hero ? Math.round(hero.y * 100) / 100 : -1,
+      heroVX: hero ? Math.round(hero.vx * 100) / 100 : 0,
+      heroVY: hero ? Math.round(hero.vy * 100) / 100 : 0,
+      grounded: hero?.grounded ?? false,
+      jumps: this.tally.jumps,
+      launches: this.tally.launches,
+      verbs: this.tally.verbs,
+      touches: this.tally.touches,
+      spawned: this.tally.spawned,
+      moments: this.tally.moments,
+      ouches: this.tally.ouches,
+      cards: this.tally.cards,
+      shots: this.aim?.shots ?? -1,
+      inFlight: this.aim?.flight !== null && this.aim !== null,
+      sky: this.sky,
+      music: this.music,
+      pace: this.pace,
+      lights: this.litLights().length,
+      hash: this.hash(),
+    };
+    for (const [id, v] of this.counts) out[`count:${id}`] = v;
+    if (this.ask) out.question = this.ask.index;
+    if (this.tell) out.page = this.tell.page;
+    if (this.beat) out.misses = this.beat.misses;
+    if (this.dress) out.picked = this.dress.picked ?? -1;
+    return out;
+  }
+
+  private askBoxes(): OverlayBox[] {
+    const card = this.askCard();
+    const a = this.ask;
+    const q = card?.questions[a?.index ?? 0];
+    if (!card || !a || !q) return [];
+    const pillH = 48;
+    const gap = 12;
+    return q.answers.map((text, i) => {
+      const top = 300 + i * (pillH + gap);
+      let state: OverlayBox['state'] = 'plain';
+      if (a.reveal) state = i === q.right ? 'right' : i === a.reveal.answer ? 'wrong' : 'plain';
+      if (a.style === 'jump') {
+        const p = this.bodies.find((b) => b.id === a.platforms[i]);
+        const box: HitBox = p ? { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h } : { x: 0, y: 0, w: 0, h: 0 };
+        return { box, target: { kind: 'question', index: a.index, answer: i }, text, state };
+      }
+      return { box: { x: 40, y: top, w: WORLD.w - 80, h: pillH }, target: { kind: 'question', index: a.index, answer: i }, text, state };
+    });
+  }
+
+  private tellBoxes(): OverlayBox[] {
+    const page = this.tellPage();
+    if (!page || this.card.kind !== 'tell') return [];
+    const index = this.card.pages.indexOf(page);
+    const choices = page.choices ?? [];
+    const pillH = 48;
+    const gap = 12;
+    const total = choices.length * pillH + (choices.length - 1) * gap;
+    return choices.map((c, i) => ({ box: { x: 32, y: WORLD.h - 72 - total + i * (pillH + gap), w: WORLD.w - 64, h: pillH }, target: { kind: 'scene', index, choice: i }, text: c.text, state: 'plain' }));
+  }
+
+  private dressBoxes(): OverlayBox[] {
+    if (this.card.kind !== 'dress' || !this.dress) return [];
+    const pillH = 44;
+    const gap = 10;
+    const picked = this.dress.picked;
+    return this.card.options.map((o, i) => ({ box: { x: 40, y: 380 + i * (pillH + gap), w: WORLD.w - 80, h: pillH }, target: { kind: 'part', id: `dress-${i + 1}` }, text: o.label, state: picked === i ? 'picked' : 'plain' }));
+  }
+
+  /** The read-only state the renderer draws. */
+  snapshot(): Snapshot {
+    const counts: HudCount[] = this.countDefs
+      .filter((c) => (c.show ?? ROLE_RULES[c.role].shown) === true)
+      .map((c) => ({ id: c.id, label: c.label, value: this.counts.get(c.id) ?? c.start, role: c.role, max: c.max ?? null }));
+    const goal = this.card.goal;
+    const goalText = goal
+      ? goal.kind === 'survive'
+        ? `Survive ${goal.seconds} s`
+        : goal.kind === 'collect'
+          ? `${this.countDefs.find((c) => c.id === goal.count)?.label ?? goal.count} to ${goal.to}`
+          : goal.kind === 'reach'
+            ? `Reach the ${this.things.get(goal.thing)?.name ?? goal.thing}`
+            : `Clear every ${this.things.get(goal.thing)?.name ?? goal.thing}`
+      : null;
+    const loaded = this.aim ? this.bodies.find((b) => b.id === this.aim?.loaded) : undefined;
+    const pull = this.aim?.pull && loaded ? this.pullOf(this.aim.pull) : null;
+    const tellPage = this.tellPage();
+    return {
+      tick: this.tick,
+      card: { id: this.card.id, kind: this.card.kind, name: this.card.name ?? null, index: this.cardIndex, count: this.deck.cards.length, time: this.cardTime, limit: this.card.limit ?? null, goalText },
+      camera: { ...this.camera },
+      sky: this.sky,
+      bodies: this.bodies,
+      particles: this.particles,
+      counts,
+      say: this.say ? { ...this.say } : null,
+      shake: this.shake,
+      hitStop: this.hitStop,
+      aim: this.aim
+        ? {
+            shots: this.aim.shots,
+            pull: pull && loaded ? { x0: loaded.homeX, y0: loaded.homeY, x1: loaded.x, y1: loaded.y } : null,
+            launch: pull ? { vx: pull.x * this.aim.power, vy: pull.y * this.aim.power } : null,
+          }
+        : null,
+      ask:
+        this.ask && this.card.kind === 'ask'
+          ? { index: this.ask.index, count: this.card.questions.length, text: this.card.questions[this.ask.index]?.text ?? '', answers: this.askBoxes(), timeLeft: this.ask.timeLeft, asker: this.card.asker ?? null }
+          : null,
+      tell: tellPage && this.card.kind === 'tell' ? { index: this.card.pages.indexOf(tellPage), text: tellPage.text, who: tellPage.who ?? null, choices: this.tellBoxes(), ending: tellPage.ending ?? null } : null,
+      dress: this.dress ? { options: this.dressBoxes(), picked: this.dress.picked } : null,
+      beat: this.beat ? { notes: this.beat.notes, lanes: this.beat.lanes, misses: this.beat.misses, missesMax: this.beat.missesMax, hitLineY: BEAT_LINE_Y } : null,
+      over: this.state === 'over' ? { won: this.won, score: this.score } : null,
+      worldW: this.run ? this.run.lapLength : WORLD.w,
+    };
+  }
+}
+
+/** A path's offset at `ms`, interpolated between its points (held at the ends). */
+export function pathOffset(path: Path, ms: number): { dx: number; dy: number } {
+  const pts = path.points;
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+  if (!first || !last) return { dx: 0, dy: 0 };
+  if (ms <= first.t) return { dx: first.dx, dy: first.dy };
+  if (ms >= last.t) return { dx: last.dx, dy: last.dy };
+  for (let i = 1; i < pts.length; i += 1) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    if (!a || !b || ms > b.t) continue;
+    const k = (ms - a.t) / (b.t - a.t);
+    return { dx: a.dx + (b.dx - a.dx) * k, dy: a.dy + (b.dy - a.dy) * k };
+  }
+  return { dx: last.dx, dy: last.dy };
+}
+
+const inBox = (box: HitBox, x: number, y: number): boolean => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
+
+export type { CardKind };
