@@ -165,6 +165,42 @@ describe('the risky forms', () => {
     expect(named('Hill Climb Racer')).toEqual([]);
     expect(named('A steep hill climb', false)).toEqual([]);
   });
+
+  it('lets seven everyday words and first names pass as a bare title, refused only with a number or a game word after them (2026-11-25)', () => {
+    const seven = ['Destiny', 'Celeste', 'Persona', 'Limbo', 'Hades', 'Bastion', 'Halo'];
+    for (const name of seven) {
+      expect(BLOCKED_NAMES.find((e) => e.name === name), name).toMatchObject({ kind: 'game', only: 'context' });
+      expect(named(name), name).toEqual([]);
+      expect(named(name, false), name).toEqual([]);
+      expect(named(`${name} 2`), `${name} 2`).toEqual([name]);
+      expect(named(`${name} game`), `${name} game`).toEqual([name]);
+      expect(named(`${name} 2`, false), `${name} 2 as a thing's name`).toEqual([name]);
+    }
+    for (const text of ['Halo 3', 'Destiny 2', 'Destiny game', 'Hades the game', 'Celeste II', 'Limbo clone']) expect(asTitle(text), text).toHaveLength(1);
+    for (const text of ['Destiny', 'Halo', 'Celeste', 'My Destiny', 'Halo Ring', 'Limbo Dance']) expect(asTitle(text), text).toEqual([]);
+    // Every other title-only entry keeps its rule: the bare title is still the game's name.
+    for (const entry of BLOCKED_NAMES.filter((e) => e.only === 'title')) expect(named(entry.name), entry.name).toContain(entry.name);
+  });
+});
+
+describe('names, not sentences (2026-11-25, the owner delegated the call)', () => {
+  it('skips a line marked as a sentence: a fan quiz or a story may mention a game, a console or a character', () => {
+    const sentences = ['Who made Mario?', 'Mario', 'Nintendo', 'Xbox', 'Roblox', 'My cousin Mario got an Xbox and plays Roblox all day.', 'You meet Sonic the Hedgehog at the fork.', 'Flappy Bird was the game of 2014', 'Flappy', 'Halo 3'];
+    expect(nameProblems(sentences.map((text) => ({ text, sentence: true })))).toEqual([]);
+    // The same lines as names are refused.
+    expect(named('Mario', false)).toEqual(['Mario']);
+    expect(named('Xbox', false)).toEqual(['Xbox']);
+    expect(named('Roblox', false)).toEqual(['Roblox']);
+    expect(named('My cousin Mario got an Xbox and plays Roblox all day.', false)).toEqual(['Mario', 'Xbox', 'Roblox']);
+  });
+
+  it('keeps "Flappy" refused wherever names are checked: a title, a thing’s name, a label', () => {
+    expect(named('Flappy Fish')).toEqual(['Flappy Bird']);
+    expect(asTitle('Flappy Fish')[0]?.message).toBe('“Flappy” comes from Flappy Bird, a game by .GEARS: pick your own name.');
+    expect(named('Flappy', false)).toEqual(['Flappy Bird']);
+    expect(named('Flappy feathers', false)).toEqual(['Flappy Bird']);
+    expect(nameProblems([{ text: 'Flappy', sentence: true }])).toEqual([]);
+  });
 });
 
 describe('ordinary titles and words', () => {
@@ -243,5 +279,6 @@ describe('nameProblems', () => {
     expect(nameMessage({ name: 'X', kind: 'studio' })).toBe('X is the name of a game company: pick your own name.');
     expect(nameMessage({ name: 'X Y', kind: 'game', by: 'Z' }, 'X')).toBe('“X” comes from X Y, a game by Z: pick your own name.');
     expect(NAME_POLICY).toMatch(/free to borrow/);
+    expect(NAME_POLICY).toMatch(/lines may talk about other games; the names you give may not be theirs/);
   });
 });

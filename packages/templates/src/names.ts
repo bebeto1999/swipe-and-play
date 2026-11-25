@@ -4,11 +4,13 @@ import { contentTexts } from './content';
 /**
  * Other games' names in a v1 game (v2.0 step 9, `e2names`; `@sap/shared` `nameProblems`, `docs/safety.md` "Other
  * games' names"): the words the publish filter reads (the title, every text slot, a text template's content), each
- * marked with the field a refusal points to: `title` for the game's title, `words` for the rest. The game's title and
- * its `title` text slot (the start card's title) are checked as titles too (the risky forms: "Portal" alone, "Halo 3").
- * Run by Lite at Publish, before anything is sent, and by the publish function before the text filter; never by
- * `validateCreatorGame`, so a game already live keeps playing and its editor keeps previewing when the list grows.
- * Takes any value (raw JSON), never throws.
+ * marked with the field a refusal points to: `title` for the game's title, `words` for the rest. Names, not sentences
+ * (2026-11-25): only the game's title and its `title` text slot (the start card's title) are names, checked as titles
+ * (the risky forms: "Portal" alone, "Fallout 4"); every other text slot (the game-over, perfect, good-end lines) and a
+ * quiz's questions and answers or a story's scenes and choices are `sentence` lines the check skips (a fan quiz may
+ * ask "Who made Mario?"; the text filter still reads them). Run by Lite at Publish, before anything is sent, and by
+ * the publish function before the text filter; never by `validateCreatorGame`, so a game already live keeps playing
+ * and its editor keeps previewing when the list grows. Takes any value (raw JSON), never throws.
  */
 export type GameNameField = 'title' | 'words';
 
@@ -32,12 +34,14 @@ export function gameNameTexts(game: unknown): FieldText[] {
   };
   push(g.title, { title: true, field: 'title' });
   const slots = typeof g.texts === 'object' && g.texts !== null && !Array.isArray(g.texts) ? (g.texts as Record<string, unknown>) : {};
-  for (const key of Object.keys(slots).sort()) push(slots[key], { title: key === 'title', field: 'words' });
-  for (const line of contentTexts(g.content)) push(line, { field: 'words' });
+  // The start card's title before the sentences, so a sentence repeating it never hides it from the check.
+  push(slots.title, { title: true, field: 'words' });
+  for (const key of Object.keys(slots).sort()) if (key !== 'title') push(slots[key], { sentence: true, field: 'words' });
+  for (const line of contentTexts(g.content)) push(line, { sentence: true, field: 'words' });
   return out;
 }
 
-/** Every listed name the game's words carry, the title's first, each with its field. */
+/** Every listed name the game's names carry (its sentences skipped), the title's first, each with its field. */
 export function gameNameProblems(game: unknown): GameNameProblem[] {
   const out: GameNameProblem[] = [];
   for (const item of gameNameTexts(game)) {

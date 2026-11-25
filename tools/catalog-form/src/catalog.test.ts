@@ -157,14 +157,14 @@ describe('the catalog on disk', () => {
     expect(problems).toEqual([]);
   });
 
-  it('v2.0 step 9: carries no other game’s name (every title, text slot and quiz or story word); a renamed game would fail the check', () => {
+  it('v2.0 step 9: carries no other game’s name (every title and start card’s title; its sentences may mention one); a renamed game would fail the check', () => {
     const built = buildCatalog(CATALOG_DEFINITIONS);
     expect(catalogNameProblems(built)).toEqual([]);
     const first = built.games[0]!;
-    const named = { ...first, title: 'Geometry Dash', texts: { ...first.texts, gameover: 'Mario says hi' } } as typeof first;
+    const named = { ...first, title: 'Geometry Dash', texts: { ...first.texts, title: 'Mario Says Hi', gameover: 'Mario says hi' } } as typeof first;
     expect(catalogNameProblems({ games: [named], external: [] })).toEqual([
       `names: ${first.id} title "Geometry Dash": Geometry Dash is the name of a game by RobTop Games: pick your own name.`,
-      `names: ${first.id} words "Mario says hi": Mario is a character from Super Mario by Nintendo: pick your own name.`,
+      `names: ${first.id} words "Mario Says Hi": Mario is a character from Super Mario by Nintendo: pick your own name.`,
     ]);
     const build = built.external[0]!;
     expect(catalogNameProblems({ games: [], external: [{ ...build, title: 'Slither.io' }] })).toEqual([`names: ${build.id} title "Slither.io": Slither.io is the name of a game by Lowtech Studios: pick your own name.`]);

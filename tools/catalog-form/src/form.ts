@@ -439,7 +439,7 @@ export function checkCatalog(dir: string, built: BuiltCatalog): string[] {
 
 /**
  * v2.0 step 9 (`e2names`): other games' names in the first-party catalog, as a creator's game is held to them (`@sap/templates`
- * `gameNameProblems` over every engine game's title, text slots and content; `@sap/shared` `nameProblems` over every build's title).
+ * `gameNameProblems` over every engine game's title and start card's title, its sentences skipped; `@sap/shared` `nameProblems` over every build's title).
  * `catalog:check` (and so `games:sql` and `deploy`) fails on one; the fix is a new name in `definitions.ts`.
  */
 export function catalogNameProblems(built: Pick<BuiltCatalog, 'games' | 'external'>): string[] {

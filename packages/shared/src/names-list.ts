@@ -1,8 +1,8 @@
 /**
  * The trademark-name blocklist (v2.0 step 9, `e2names`; the rules in `docs/safety.md` "Other games' names"):
  * names of well-known video games, their famous characters and the studios and publishers behind them, which
- * a creator's title, words, brick names and pack names cannot carry. Mechanics stay free; names, characters,
- * art, sounds and level layouts of other games do not. PLAIN DATA the owner edits: one object literal a line (no
+ * a creator's titles, names, labels, brick titles and pack names cannot carry (its sentences may: `names.ts`).
+ * Mechanics stay free; names, characters, art, sounds and level layouts of other games do not. PLAIN DATA the owner edits: one object literal a line (no
  * function calls, so a bundle that never runs the check drops the list), grouped by company, then
  * `npm run test:unit -- --project shared` (the shape and the ordinary titles must still pass) and a deploy (the
  * device, the publish function and the checkers all read this file through `@sap/shared/names`).
@@ -14,9 +14,13 @@
  * - No `only`: anywhere in any text ("Mario", "Angry Birds").
  * - `only: 'title'`: a name that is also everyday words ("Portal", "Among Us", "Cut the Rope"): refused only as a
  *   whole title (a game's, a deck's, a brick's or a pack's name, numbers after it included: "Portal 2") or right
- *   before a game word ("Portal game", "Doom clone", "Halo 3", "Fallout the game"); never in a thing's name or a line.
- * - `only: 'context'`: a company named after an everyday word ("King", "Epic", "Riot", "Blizzard"): refused only
- *   right before a company word ("King Games", "Epic Games", "Blizzard Entertainment"), never alone.
+ *   before a game word or a number ("Portal game", "Doom clone", "Fallout 4", "Fallout the game"); never alone in a
+ *   thing's name or a label.
+ * - `only: 'context'`: refused only right before a context word, never alone, not even as a whole title: a company
+ *   named after an everyday word ("King", "Epic", "Riot", "Blizzard") before a company word ("King Games", "Epic
+ *   Games", "Blizzard Entertainment"); a game named after an everyday word or a first name teens title stories with
+ *   (Destiny, Celeste, Persona, Limbo, Hades, Bastion, Halo: the owner delegated the call, 2026-11-25) before a number
+ *   or a game word ("Halo 3", "Destiny 2", "Hades game"), so "Destiny" or "Halo" as a bare title passes.
  * - `context`: the words that count as "next to" for this entry, in place of the kind's default
  *   (`GAME_CONTEXT_WORDS`, `COMPANY_CONTEXT_WORDS`).
  * - `also`: other spellings matched like the name; `risky`: other spellings matched only in the title and game-word
@@ -331,7 +335,7 @@ export const BLOCKED_NAMES: readonly NameEntry[] = [
   { name: 'Kojima Productions', kind: 'studio' },
 
   // Microsoft and Xbox.
-  { name: 'Halo', kind: 'game', by: 'Microsoft', only: 'title' },
+  { name: 'Halo', kind: 'game', by: 'Microsoft', only: 'context' },
   { name: 'Master Chief', kind: 'character', from: 'Halo', by: 'Microsoft', only: 'title' },
   { name: 'Gears of War', kind: 'game', by: 'Microsoft' },
   { name: 'Marcus Fenix', kind: 'character', from: 'Gears of War', by: 'Microsoft' },
@@ -339,7 +343,7 @@ export const BLOCKED_NAMES: readonly NameEntry[] = [
   { name: 'Sea of Thieves', kind: 'game', by: 'Rare' },
   { name: 'Banjo-Kazooie', kind: 'game', by: 'Rare' },
   { name: 'Age of Empires', kind: 'game', by: 'Microsoft', only: 'title' },
-  { name: 'Destiny', kind: 'game', by: 'Bungie', only: 'title' },
+  { name: 'Destiny', kind: 'game', by: 'Bungie', only: 'context' },
   { name: 'Microsoft', kind: 'studio' },
   { name: 'Xbox', kind: 'studio' },
   { name: 'Bungie', kind: 'studio' },
@@ -422,7 +426,7 @@ export const BLOCKED_NAMES: readonly NameEntry[] = [
   { name: 'Shadow the Hedgehog', kind: 'character', from: 'Sonic the Hedgehog', by: 'Sega' },
   { name: 'Super Monkey Ball', kind: 'game', by: 'Sega' },
   { name: 'Puyo Puyo', kind: 'game', by: 'Sega' },
-  { name: 'Persona', kind: 'game', by: 'Atlus', only: 'title' },
+  { name: 'Persona', kind: 'game', by: 'Atlus', only: 'context' },
   { name: 'Sega', kind: 'studio' },
   { name: 'Sonic Team', kind: 'studio' },
   { name: 'Atlus', kind: 'studio' },
@@ -523,9 +527,9 @@ export const BLOCKED_NAMES: readonly NameEntry[] = [
   { name: 'Hollow Knight', kind: 'game', by: 'Team Cherry', only: 'title' },
   { name: 'Silksong', kind: 'game', by: 'Team Cherry' },
   { name: 'Team Cherry', kind: 'studio', only: 'title' },
-  { name: 'Celeste', kind: 'game', by: 'Maddy Makes Games', only: 'title' },
-  { name: 'Hades', kind: 'game', by: 'Supergiant Games', only: 'title' },
-  { name: 'Bastion', kind: 'game', by: 'Supergiant Games', only: 'title' },
+  { name: 'Celeste', kind: 'game', by: 'Maddy Makes Games', only: 'context' },
+  { name: 'Hades', kind: 'game', by: 'Supergiant Games', only: 'context' },
+  { name: 'Bastion', kind: 'game', by: 'Supergiant Games', only: 'context' },
   { name: 'Supergiant', kind: 'studio', only: 'context', context: ['games'] },
   { name: 'Dead Cells', kind: 'game', by: 'Motion Twin', only: 'title' },
   { name: 'Motion Twin', kind: 'studio' },
@@ -533,7 +537,7 @@ export const BLOCKED_NAMES: readonly NameEntry[] = [
   { name: 'Yacht Club', kind: 'studio', only: 'context', context: ['games'] },
   { name: 'Spelunky', kind: 'game', by: 'Mossmouth' },
   { name: 'Super Meat Boy', kind: 'game', by: 'Team Meat' },
-  { name: 'Limbo', kind: 'game', by: 'Playdead', only: 'title' },
+  { name: 'Limbo', kind: 'game', by: 'Playdead', only: 'context' },
   { name: 'Playdead', kind: 'studio' },
   { name: 'thatgamecompany', kind: 'studio' },
   { name: 'Ori and the Blind Forest', kind: 'game', by: 'Moon Studios' },

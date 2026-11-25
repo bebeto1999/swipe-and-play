@@ -7,7 +7,7 @@ export * from './names-allow';
 
 /**
  * The trademark-name check (v2.0 step 9, `e2names`; `docs/safety.md` "Other games' names"): a creator's titles,
- * words, brick names and pack names cannot carry the names of known games, characters or studios
+ * names, labels, brick titles and pack names cannot carry the names of known games, characters or studios
  * (`names-list.ts`), unless an allowed phrase covers them (`names-allow.ts`). Plain TS, its own door
  * `@sap/shared/names` (never the package's index, whose every module the main bundle's graph holds), so the device
  * (Lite's Publish and Submit in the lazy Create chunk, Studio later), the publish and submissions functions and the
@@ -22,13 +22,27 @@ export * from './names-allow';
  * ("flappybird", "flappy bird", "Fl4ppy Bird!") with at most as many words as the name has, a final plural s either
  * way for a name matched anywhere, and runs of three or more of a letter read as two or one ("Maaario"). A name of
  * three letters or fewer ("GTA") must be the very words. The risky forms (`only` in the list) are a whole title and
- * a name right before a game word (a company word for a company).
+ * a name right before a game word (`only: 'title'`), or only the name right before a game word or a number (a
+ * company word for a company: `only: 'context'`).
+ *
+ * Names, not sentences (2026-11-25, the owner delegated the call): the check reads what a game NAMES (its title, a
+ * deck's and a brick's title, things' names, counts' labels, card names, Dress labels, pack names and themes, an
+ * upload's title), never a SENTENCE (a quiz question or answer, a story page or choice, an Ask or Tell line, a `say`
+ * line, a v1 message slot such as the game-over line): a fan quiz asking "Who made Mario?" talks ABOUT a game, it does
+ * not pass a game off as one. The callers mark each line (`{text, sentence: true}`), so a caller that forgets the mark
+ * gets the stricter check; the safety text filter still reads every sentence.
  */
 
-/** A text to check, marked when it is a title (a game's, a deck's, a brick's or a pack's name): the risky forms' "whole title" applies only there. */
+/**
+ * A text to check. `title`: a game's, a deck's, a brick's or a pack's name (the risky forms' "whole title" applies only
+ * there). `sentence`: a line that talks about things (a question, an answer, a story page or choice, a `say` line, a
+ * message): never checked for names. Neither: a name (a thing's, a label, a card's), checked in every form but the
+ * whole title.
+ */
 export interface NameText {
   text: string;
   title?: boolean;
+  sentence?: boolean;
 }
 
 export interface NameProblem {
@@ -52,7 +66,7 @@ export interface NameCheckOptions {
 }
 
 /** The plain words of the policy, for the creator-facing rules and the docs. */
-export const NAME_POLICY = 'How a game plays is free to borrow. Its name, characters, art, sounds and level layouts are not: give your game your own.';
+export const NAME_POLICY = 'How a game plays is free to borrow. Its name, characters, art, sounds and level layouts are not: give your game your own. Your lines may talk about other games; the names you give may not be theirs.';
 
 /** The words of a text as the check reads them. */
 export function nameWords(text: string): string[] {
@@ -232,14 +246,15 @@ function hitsIn(text: string, title: boolean, index: Index): Hit[] {
 
 /**
  * Every listed name the texts carry: `[{text, name, kind, by, found, message}]`, in the texts' order, each name
- * once per text. A plain string is checked as words; `{text, title: true}` also as a whole title.
+ * once per text. A plain string is checked as a name; `{text, title: true}` also as a whole title; `{text, sentence:
+ * true}` is skipped (names, not sentences).
  */
 export function nameProblems(texts: ReadonlyArray<string | NameText>, options: NameCheckOptions = {}): NameProblem[] {
   const index = indexFor(options);
   const problems: NameProblem[] = [];
   for (const item of texts) {
-    const { text, title = false } = typeof item === 'string' ? { text: item } : item;
-    if (typeof text !== 'string' || !text.trim()) continue;
+    const { text, title = false, sentence = false } = typeof item === 'string' ? { text: item } : item;
+    if (sentence || typeof text !== 'string' || !text.trim()) continue;
     const words = nameWords(text);
     const named = new Set<string>();
     for (const hit of hitsIn(text, title, index)) {

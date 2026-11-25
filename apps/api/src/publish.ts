@@ -27,7 +27,8 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type RpcRefusal, type Su
  *    review (`removed`), not pulled by a report or held with its creator (`paused`), then the daily limit
  *    (`limit`), all BEFORE the model runs; it opens the attempt;
  * 4. v2.0 step 9: other games' names (`@sap/templates` `gameNameProblems` over `@sap/shared` `nameProblems`, the
- *    list in `names-list.ts`; no model): refused as `title` or `words` with `names: [{name, kind, field, message}]`
+ *    list in `names-list.ts`; no model; names, not sentences: the title and the start card's title, never a message
+ *    line or a quiz's or story's words): refused as `title` or `words` with `names: [{name, kind, field, message}]`
  *    (the message names the name: "Flappy Bird is the name of a game by .GEARS: pick your own name."), logged as
  *    the listed names only (never the creator's words); then the text filter on the title and the words
  *    (`gameText.ts`: comments' word list, patterns and Workers AI clef, fail closed: `title` or `words`; the model

@@ -266,8 +266,9 @@ describe('POST /api/games/publish (v1.2 step 1)', () => {
     expect(titled.bucket.objects.size).toBe(0);
     expect(titled.lines).toEqual([JSON.stringify({ publish: 'names', field: 'title', names: ['Flappy Bird'] })]);
 
+    // The start card's title is a name (field words).
     const words = setup();
-    const said = await read(await words.publish({ game: runnerGame({ texts: { title: 'Ice Dash', gameover: 'Mighty Eagle wins' } }) }));
+    const said = await read(await words.publish({ game: runnerGame({ texts: { title: 'Mighty Eagle Run', gameover: 'Ouch' } }) }));
     expect(said.body).toMatchObject({ verdict: 'refused', reason: 'words', names: [{ name: 'Mighty Eagle', kind: 'character', field: 'words' }] });
     expect(words.supabase.publishes[0]).toMatchObject({ verdict: 'refused', reason: 'words' });
     expect(words.ai.run).not.toHaveBeenCalled();
@@ -275,6 +276,10 @@ describe('POST /api/games/publish (v1.2 step 1)', () => {
     // An ordinary title that only looks close goes on to the filter and live.
     const fine = setup();
     expect((await read(await fine.publish({ game: runnerGame({ title: 'Hill Climb Racer', texts: { title: 'Hill Climb Racer' } }) }))).body).toMatchObject({ verdict: 'live' });
+    // Names, not sentences (2026-11-25): a game-over line may mention a game; the text filter still reads it.
+    const sentence = setup();
+    expect((await read(await sentence.publish({ game: runnerGame({ texts: { title: 'Ice Dash', gameover: 'Mario wins on the Xbox' } }) }))).body).toMatchObject({ verdict: 'live' });
+    expect(sentence.ai.run).toHaveBeenCalled();
   });
 
   it('fails closed: an uncertain answer refuses, a model out of reach answers unavailable (the attempt closed as an error)', async () => {

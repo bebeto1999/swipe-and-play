@@ -1,8 +1,14 @@
-/** One line of a deck's words with where it sits (`cards[2].pages[0].text`) and whether it is a title (the deck's, a brick's). */
+/**
+ * One line of a deck's words with where it sits (`cards[2].pages[0].text`), whether it is a title (the deck's, a
+ * brick's) and whether it is a sentence (2026-11-25: an Ask card's questions and answers, a Tell card's pages and
+ * choices, a `say` line: the names check skips it, the text filter reads it); the rest are names (things', counts'
+ * labels, cards', Dress labels).
+ */
 export interface DeckText {
   path: string;
   text: string;
   title: boolean;
+  sentence: boolean;
 }
 
 /**
@@ -16,13 +22,16 @@ export interface DeckText {
 export function deckTextPaths(deck: unknown): DeckText[] {
   const out: DeckText[] = [];
   const push = (path: string, value: unknown, title = false) => {
-    if (typeof value === 'string') out.push({ path, text: value, title });
+    if (typeof value === 'string') out.push({ path, text: value, title, sentence: false });
+  };
+  const sentence = (path: string, value: unknown) => {
+    if (typeof value === 'string') out.push({ path, text: value, title: false, sentence: true });
   };
   const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
   const record = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
   const effectLine = (path: string, effect: unknown) => {
     const e = record(effect);
-    if (e.do === 'say') push(`${path}.line`, e.line);
+    if (e.do === 'say') sentence(`${path}.line`, e.line);
   };
 
   const d = record(deck);
@@ -35,12 +44,12 @@ export function deckTextPaths(deck: unknown): DeckText[] {
     const at = `cards[${i}]`;
     push(`${at}.name`, c.name);
     list(c.questions).forEach((q, j) => {
-      push(`${at}.questions[${j}].text`, record(q).text);
-      list(record(q).answers).forEach((a, k) => push(`${at}.questions[${j}].answers[${k}]`, a));
+      sentence(`${at}.questions[${j}].text`, record(q).text);
+      list(record(q).answers).forEach((a, k) => sentence(`${at}.questions[${j}].answers[${k}]`, a));
     });
     list(c.pages).forEach((page, j) => {
-      push(`${at}.pages[${j}].text`, record(page).text);
-      list(record(page).choices).forEach((choice, k) => push(`${at}.pages[${j}].choices[${k}].text`, record(choice).text));
+      sentence(`${at}.pages[${j}].text`, record(page).text);
+      list(record(page).choices).forEach((choice, k) => sentence(`${at}.pages[${j}].choices[${k}].text`, record(choice).text));
     });
     list(c.options).forEach((option, j) => push(`${at}.options[${j}].label`, record(option).label));
     list(c.moments).forEach((moment, j) => effectLine(`${at}.moments[${j}].then`, record(moment).then));

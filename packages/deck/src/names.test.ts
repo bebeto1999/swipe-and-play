@@ -21,7 +21,7 @@ function renamed(name: string, title: string, hero: string, card?: string): Reco
 }
 
 describe('deckTextPaths', () => {
-  it('gives every line its path, the title and the bricks’ titles marked as titles', () => {
+  it('gives every line its path, the title and the bricks’ titles marked as titles, the Ask and Tell words and the say lines as sentences', () => {
     const lines = deckTextPaths({
       title: 'Frog',
       things: [{ id: 'frog', name: 'Frog', touch: [{ with: 'sign', then: { do: 'say', line: 'Ribbit' } }] }],
@@ -33,21 +33,22 @@ describe('deckTextPaths', () => {
       ],
       bricks: [{ id: 'b', title: 'Coins', creator: 'ada' }],
     });
-    expect(lines.map((l) => [l.path, l.text, l.title])).toEqual([
-      ['title', 'Frog', true],
-      ['things[0].name', 'Frog', false],
-      ['counts[0].label', 'Flies', false],
-      ['things[0].touch[0].then.line', 'Ribbit', false],
-      ['cards[0].name', 'Quiz', false],
-      ['cards[0].questions[0].text', 'One?', false],
-      ['cards[0].questions[0].answers[0]', 'Yes', false],
-      ['cards[0].questions[0].answers[1]', 'No', false],
-      ['cards[1].pages[0].text', 'Once', false],
-      ['cards[1].pages[0].choices[0].text', 'Go', false],
-      ['cards[2].options[0].label', 'Hat', false],
-      ['cards[2].moments[0].then.line', 'Hi', false],
-      ['bricks[0].title', 'Coins', true],
+    expect(lines.map((l) => [l.path, l.text, l.title ? 'title' : l.sentence ? 'sentence' : 'name'])).toEqual([
+      ['title', 'Frog', 'title'],
+      ['things[0].name', 'Frog', 'name'],
+      ['counts[0].label', 'Flies', 'name'],
+      ['things[0].touch[0].then.line', 'Ribbit', 'sentence'],
+      ['cards[0].name', 'Quiz', 'name'],
+      ['cards[0].questions[0].text', 'One?', 'sentence'],
+      ['cards[0].questions[0].answers[0]', 'Yes', 'sentence'],
+      ['cards[0].questions[0].answers[1]', 'No', 'sentence'],
+      ['cards[1].pages[0].text', 'Once', 'sentence'],
+      ['cards[1].pages[0].choices[0].text', 'Go', 'sentence'],
+      ['cards[2].options[0].label', 'Hat', 'name'],
+      ['cards[2].moments[0].then.line', 'Hi', 'sentence'],
+      ['bricks[0].title', 'Coins', 'title'],
     ]);
+    expect(lines.every((l) => !(l.title && l.sentence))).toBe(true);
   });
 });
 
@@ -60,22 +61,47 @@ describe('validateDeck refuses other games’ names (v2.0 step 9)', () => {
     expect(issuesOf({ ...deck, cards: [] }).some((i) => i.path === 'title')).toBe(false);
   });
 
-  it('reads the things’ names, the counts’ labels, the Ask and Tell words, the Dress labels and the say lines', () => {
+  it('reads the things’ names, the counts’ labels, the cards’ names and the Dress labels', () => {
     const run = fixture('run-hop');
     const things = run.things as Array<Record<string, unknown>>;
     expect(issuesOf({ ...run, things: things.map((t, i) => (i === 0 ? { ...t, name: 'Mario' } : t)) })).toEqual([{ path: 'things[0].name', message: 'Mario is a character from Super Mario by Nintendo: pick your own name.' }]);
-    const ask = fixture('ask-jump');
-    const askCard = (ask.cards as Array<Record<string, unknown>>)[0] as { questions: Array<{ answers: string[] }> };
-    const answers = [...(askCard.questions[0]?.answers ?? [])];
-    answers[0] = 'Pikachu';
-    const askIssues = issuesOf({ ...ask, cards: [{ ...askCard, questions: [{ ...askCard.questions[0], answers }, ...askCard.questions.slice(1)] }] });
-    expect(askIssues.map((i) => i.path)).toEqual(['cards[0].questions[0].answers[0]']);
-    const tell = fixture('tell-fork');
-    const tellCard = (tell.cards as Array<Record<string, unknown>>)[0] as { pages: Array<Record<string, unknown>> };
-    const pages = tellCard.pages.map((p, i) => (i === 0 ? { ...p, text: 'You meet Sonic the Hedgehog at the fork.' } : p));
-    expect(issuesOf({ ...tell, cards: [{ ...tellCard, pages }] }).map((i) => i.path)).toEqual(['cards[0].pages[0].text']);
-    // An everyday word that is also a listed title passes as a thing's name or a line: a portal is a portal.
+    // "Flappy" stays refused wherever names are checked, a thing's name included.
+    expect(issuesOf({ ...run, things: things.map((t, i) => (i === 0 ? { ...t, name: 'Flappy' } : t)) }).map((i) => [i.path, i.message])).toEqual([['things[0].name', '“Flappy” comes from Flappy Bird, a game by .GEARS: pick your own name.']]);
+    expect(issuesOf({ ...run, title: 'Flappy Fish' }).map((i) => i.path)).toEqual(['title']);
+    const counts = run.counts as Array<Record<string, unknown>>;
+    expect(issuesOf({ ...run, counts: counts.map((c, i) => (i === 0 ? { ...c, label: 'Roblox coins' } : c)) }).map((i) => i.path)).toEqual(['counts[0].label']);
+    const cards = run.cards as Array<Record<string, unknown>>;
+    expect(issuesOf({ ...run, cards: cards.map((c, i) => (i === 0 ? { ...c, name: 'Xbox level' } : c)) }).map((i) => i.path)).toEqual(['cards[0].name']);
+    const dress = fixture('dress-frog');
+    const dressCards = dress.cards as Array<Record<string, unknown>>;
+    const dressAt = dressCards.findIndex((c) => c.kind === 'dress');
+    const dressCard = dressCards[dressAt] as { options: Array<Record<string, unknown>> };
+    const options = dressCard.options.map((o, i) => (i === 0 ? { ...o, label: 'Pikachu hat' } : o));
+    expect(issuesOf({ ...dress, cards: dressCards.map((c, i) => (i === dressAt ? { ...dressCard, options } : c)) }).map((i) => i.path)).toEqual([`cards[${dressAt}].options[0].label`]);
+    // An everyday word that is also a listed title passes as a thing's name: a portal is a portal.
     expect(issuesOf({ ...run, things: things.map((t, i) => (i === 1 ? { ...t, name: 'Portal' } : t)) })).toEqual([]);
+    // Seven everyday words and first names pass as a bare title, not with a number or a game word (2026-11-25).
+    expect(issuesOf({ ...run, title: 'Destiny' })).toEqual([]);
+    expect(issuesOf({ ...run, title: 'Halo' })).toEqual([]);
+    for (const title of ['Halo 3', 'Destiny 2', 'Destiny game']) expect(issuesOf({ ...run, title }).map((i) => i.path), title).toEqual(['title']);
+  });
+
+  it('names, not sentences (2026-11-25): an Ask card, a Tell card and a say line may mention Mario, Xbox and Roblox', () => {
+    const ask = fixture('ask-jump');
+    const askCard = (ask.cards as Array<Record<string, unknown>>)[0] as { questions: Array<{ text: string; answers: string[] }> };
+    const first = askCard.questions[0]!;
+    const answers = first.answers.map((a, i) => ['Nintendo', 'Xbox', 'Roblox', 'Pikachu'][i] ?? a);
+    const fanQuiz = { ...ask, cards: [{ ...askCard, questions: [{ ...first, text: 'Who made Mario?', answers }, ...askCard.questions.slice(1)] }] };
+    expect(issuesOf(fanQuiz)).toEqual([]);
+    const tell = fixture('tell-fork');
+    const tellCard = (tell.cards as Array<Record<string, unknown>>)[0] as { pages: Array<{ text: string; choices?: Array<Record<string, unknown>> }> };
+    const pages = tellCard.pages.map((p, i) =>
+      i === 0 ? { ...p, text: 'My cousin Mario got an Xbox and plays Roblox.', choices: (p.choices ?? []).map((c, k) => (k === 0 ? { ...c, text: 'Play Roblox with Mario' } : c)) } : p,
+    );
+    expect(issuesOf({ ...tell, cards: [{ ...tellCard, pages }] })).toEqual([]);
+    expect(deckNameIssues({ things: [{ id: 'hero', name: 'Hero', touch: [{ with: 'sign', then: { do: 'say', line: 'Mario says hi from his Xbox' } }] }] })).toEqual([]);
+    // The text filter still reads every sentence: `deckTexts` keeps them.
+    expect(deckTextPaths({ ...tell, cards: [{ ...tellCard, pages }] }).some((l) => l.sentence && l.text.includes('Mario'))).toBe(true);
   });
 
   it('every fixture passes, and 200 random decks do', () => {

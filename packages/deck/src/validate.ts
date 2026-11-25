@@ -32,7 +32,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /**
  * Checks a deck: JSON text or a parsed value. On success the value is the parsed deck (nothing is filled in:
  * `DIAL_DEFAULTS` are the runtime's). v2.0 step 9: last, other games' names (`deckNameIssues`: a title, a thing's
- * name, a label, the words of a card cannot carry a listed game's, character's or studio's name) — the gates' rule:
+ * name, a label, a card's name cannot carry a listed game's, character's or studio's name; a sentence may) — the gates' rule:
  * Studio, publish, the catalog and the tests run this.
  */
 export function validateDeck(input: unknown, options: ValidateDeckOptions = {}): Validation<Deck> {
