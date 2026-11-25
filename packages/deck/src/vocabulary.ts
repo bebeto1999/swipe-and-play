@@ -70,6 +70,13 @@ export const TELL_PAGE_MAX_CHARS = 300;
 export const TELL_CHOICE_MAX_CHARS = 60;
 export const DRESS_OPTIONS = { min: 2, max: 6 } as const;
 
+/**
+ * v2.0 step 10 (`e2five0`): when a card's clock starts: at once, or on the player's first tap (a get-ready pause in
+ * which nothing moves: the one-tap flyer's hover before the first flap; that tap is also played).
+ */
+export const BEGIN_WORDS = ['now', 'tap'] as const;
+export type BeginWord = (typeof BEGIN_WORDS)[number];
+
 /** How a card is won: survive its seconds, bring a count to a number, reach a thing, or clear every copy of one. */
 export const GOAL_KINDS = ['survive', 'collect', 'reach', 'clear'] as const;
 export type GoalKind = (typeof GOAL_KINDS)[number];
@@ -130,6 +137,12 @@ export const WEIGHT_WORDS = ['feather', 'normal', 'heavy'] as const;
 export type WeightWord = (typeof WEIGHT_WORDS)[number];
 export const SHAPE_WORDS = ['box', 'ball'] as const;
 export type ShapeWord = (typeof SHAPE_WORDS)[number];
+/**
+ * v2.0 step 10: how a thing's PICTURE turns on the display (the simulation never turns it: its body stays a box).
+ * `air`: one full turn while it is in the air, upright again when it lands (the rhythm runner's cube).
+ */
+export const SPIN_WORDS = ['air'] as const;
+export type SpinWord = (typeof SPIN_WORDS)[number];
 
 /** Moves: what a thing wants to do (physics still applies). `with-you` sticks to the hero; `patrols` repeats a drawn path. */
 export const MOVE_KINDS = ['none', 'patrols', 'follows', 'flees', 'wanders', 'with-you'] as const;
@@ -147,7 +160,8 @@ export type ControlVerb = (typeof CONTROL_VERBS)[number];
 /** The verbs each gesture can drive: a tap is a moment, a hold a span, a sideways drag or a tilt a direction. */
 export const CONTROL_FITS: Readonly<Record<InputKind, readonly ControlVerb[]>> = {
   tap: ['jump', 'dash', 'duck', 'flap', 'shoot', 'grab', 'flip'],
-  hold: ['float', 'duck', 'dash', 'grab'],
+  // v2.0 step 10: a held jump jumps when the hold starts and again on every landing while the finger stays down.
+  hold: ['float', 'duck', 'dash', 'grab', 'jump'],
   hdrag: ['steer', 'aim'],
   tilt: ['steer'],
 };
@@ -170,11 +184,21 @@ export const CONTROLS_MAX = INPUT_KINDS.length;
 export const OTHER_FATES = ['vanishes', 'stays', 'returns', 'follows'] as const;
 export type OtherFate = (typeof OTHER_FATES)[number];
 export const TOUCH_RULES_MAX = 8;
+/**
+ * v2.0 step 10: the face of the OTHER thing a touch rule counts on (absent: any): landing on its top, running into
+ * its side, hitting it from below (the rhythm runner's blocks: a platform on top, a wall that kills from the side).
+ */
+export const FACE_WORDS = ['top', 'side', 'bottom'] as const;
+export type FaceWord = (typeof FACE_WORDS)[number];
 /** `returns`: seconds before the other thing is back. */
 export const RETURN_SECONDS = 5;
 
-/** Counts: what a count is for. `score` is what the feed shows; `lives` at 0 loses; `timer` counts down in seconds; `own` is the creator's. */
-export const COUNT_ROLES = ['score', 'lives', 'timer', 'own'] as const;
+/**
+ * Counts: what a count is for. `score` is what the feed shows; `lives` at 0 loses; `timer` counts down in seconds; `own` is the creator's.
+ * v2.0 step 10: `progress` is filled by the card's clock, the percent of its survive goal (or of its limit) done, drawn as
+ * the bar at the top; without a `score` count it is the score the feed gets (a runner's score is how far it got).
+ */
+export const COUNT_ROLES = ['score', 'lives', 'timer', 'own', 'progress'] as const;
 export type CountRole = (typeof COUNT_ROLES)[number];
 export const COUNTS_MAX = 16;
 export const COUNT_START = { min: -999, max: 9999 } as const;
@@ -189,7 +213,8 @@ export const MODES_MAX = 4;
  * `solid` (a platform the hero stands on, only `while` lit or dark for Glow Road), `light` (a light sticker on
  * or off), `spawn` (one more of a thing), `spawner` (a spawner on or off), `mode` (a thing's other state, step 14).
  */
-export const EFFECT_KINDS = ['count', 'ouch', 'bounce', 'carry', 'open', 'say', 'go', 'win', 'lose', 'solid', 'light', 'speed', 'sky', 'music', 'slowmo', 'spawn', 'spawner', 'mode'] as const;
+// v2.0 step 10: `darkness` sets the card's Darkness dial for the rest of the visit (the flyer's darkness rising with the score).
+export const EFFECT_KINDS = ['count', 'ouch', 'bounce', 'carry', 'open', 'say', 'go', 'win', 'lose', 'solid', 'light', 'speed', 'sky', 'music', 'slowmo', 'spawn', 'spawner', 'mode', 'darkness'] as const;
 export type EffectKind = (typeof EFFECT_KINDS)[number];
 export const COUNT_BY = { min: -99, max: 99 } as const;
 export const SAY_MAX_CHARS = 80;
@@ -248,6 +273,13 @@ export type SpawnFrom = (typeof SPAWN_FROM)[number];
 export const RHYTHM_WORDS = ['rarely', 'now-and-then', 'often', 'nonstop'] as const;
 export type RhythmWord = (typeof RHYTHM_WORDS)[number];
 export const SPAWNERS_PER_CARD_MAX = 8;
+/**
+ * v2.0 step 10: a PAIR spawner lays its thing as two columns, one from the top and one from the bottom, with one gap
+ * between them at a height from the run's random stream (the one-tap flyer's obstacle pairs); the gap in heroes'
+ * heights (`GAP_HEROES` in the runtime: tight 2.5, normal 3, wide 3.75), and a `gate` thing may stand in it.
+ */
+export const GAP_WORDS = ['tight', 'normal', 'wide'] as const;
+export type GapWord = (typeof GAP_WORDS)[number];
 
 /** Lights (step 5): a glow around a thing, a beam from it, or a thing that lights up (and reads `lit` to the rules). */
 export const LIGHT_KINDS = ['glow', 'beam', 'light-up'] as const;

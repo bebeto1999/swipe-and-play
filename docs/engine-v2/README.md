@@ -551,3 +551,59 @@ CC0 sounds decoded; every atlas of every pack in the index decodes in the browse
   the node checks decode with ffmpeg, which read the two atlases with a broken RIFF size that Chromium refused.
 - The sheets are stored as lossless WebP (every visible pixel the PNG's; the PNG's sha256 in `sources.json`): 19 MB for
   the twenty, against 47 MB as PNG. The packs rebuild byte for byte from them.
+
+## What step 10a built: the one-tap flyer and the neon rhythm runner (`fixtures/loops/`, the loops' seams)
+
+Built on 2026-11-25 (box `e2five0`, part 1 of 3; parts 10b and 10c follow). Two of the five proven loops as decks written by
+hand in JSON v2 (Studio, step 14, will open them as they are), beside the fixtures in `packages/deck/fixtures/loops/`,
+served in dev only at `/dev/decks/loops/<name>.json` (`apps/games/vite.config.ts` `deckFixtures`), never in the catalog
+until step 20. The v2 golden is unchanged: every seam is new data, and the eight fixtures replay as before.
+
+| Deck | Loop | Pack | Twist |
+|---|---|---|---|
+| `puff-flyer.json` "Puff Flyer" (`loop-puff-flyer`) | one-tap flyer: a songbird flaps between plank towers for golden feathers | `puff-sky` (Sky Islands with the songbird of `sheets/loops/heroes-a.webp` cells 1 to 4 as its hero) | the Darkness dial rises with the score (5 feathers: dusk, dim, the songbird's warm far glow on; 12: night, dark; 25: black); the feathers light up in its glow |
+| `neon-rhythm-run.json` "Neon Rhythm Run" (`loop-neon-rhythm-run`) | rhythm runner: a cube at one speed jumps spikes and lands on block rows, 32 s to the end | `neon-pulse` (Neon with the rhythm cube, cells 13 to 16, and a drawn spike) | the level is a recorded beat (`neon-rhythm-run.recording.json` through `beatFromTaps`); the music starts again with every attempt, in step with it |
+
+| Seam | Where | What |
+|---|---|---|
+| `begin: now \| tap` | card (`BEGIN_WORDS`) | `tap`: the card holds still until the first input, which starts its clock and is played (the flyer's get-ready hover; the display bobs the hero and says "Tap to start") |
+| `retry: true` | card | a loss crashes for `RETRY_SECONDS` 0.5 (the world holds, the hero bursts, `lose`, `sap:event retry`) and starts the card again: the counts as the card began, its once-per-run moments ready again, `attempt` + 1 ("Attempt N" in the card's paper) |
+| `darkness` effect | `EFFECT_KINDS` | the card's Darkness dial for the rest of the visit; `deckUsesLight` counts a deck with one |
+| `progress` count role | `COUNT_ROLES` | the card's clock as the percent of its survive goal (else its limit) done, the bar across the top; without a `score` count it is the score (`sap:score`, `sap:over`) |
+| `face: top \| side \| bottom` | touch rule (`FACE_WORDS`) | the rule counts only on that face of the other thing, read from where the two were at the tick's start (within `FACE_SLOP` 2: a thing resting on a row of blocks meets the next one's top, never a corner of its side) |
+| hold → `jump` | `CONTROL_FITS.hold` | a held jump jumps at the hold's start and again on every landing until it ends |
+| `look.spin: air` | look (`SPIN_WORDS`) | the picture makes one full turn over `AIR_TURN_SECONDS` 0.55 in the air, upright when it lands; the body stays a box (display only) |
+| spawner `gap`, `gate` | spawner (`GAP_WORDS`) | a PAIR spawner: its thing as two columns (from a screen above the top, and to the world's foot) with one gap `GAP_HEROES` (tight 2.5, normal 3, wide 3.75) hero heights high, its centre from the run's stream inside `GAP_BAND` (0.23 to 0.70 of the height); the gate stands in it as tall as it; a column is drawn as its tile repeated from the gap edge, the top one flipped, under the ground |
+| spawner `lane` | spawner | the beat's lane it takes (one recording lays two things) |
+| a beat spawner LAYS on a Run card | `sim.ts` `layTick` | from the side ahead of a sideways Run card, each tap's copy is laid on the hero's track out of view (`LAY_MARGIN` 40) where the hero's centre will be a jump's top after the tap (`jumpApex`; without a jump verb: on the tap), moved by `at.x`, at the height `at.y`; a held tap lays a row as long as the hold; the beat starts again after `beatCycle` (its last tap and one mean step) |
+| a side spawner's `at` | spawner | from right or left, `at.y` is the height in place of a random one |
+| `beatFromTaps(id, taps, {grid})` | `@sap/deck` `beats.ts` | the reaction recorder's shape (step 17): sorted whole milliseconds, a bounce under `TAP_GAP_MIN_MS` 60 dropped, a press under `HOLD_MIN_MS` 120 a tap, snapped to the loop's grid KEEPING the recording's median lag (`gridLag`) |
+| play again on a tap | `RuntimePlayer` `retryOnTap` | a page opened on its own (no host: the dev URL) plays a lost game again on a tap after `RETRY_GUARD_MS` 300, "Tap to play again" on the result; in the feed the host's end card does it |
+| the loop on the card's clock | `Sounds` `musicClock`, `restartMusic` | a loop that starts late (decoding) starts at the card clock's point of itself; a new card or attempt starts it again |
+| the flier's pose | `poseOf(b, tick, flier, waiting)` | a hero with `flap` wears `jump` going up, `move` coming down, and flaps while it waits; a crashed or lost hero wears `hurt` |
+| derived packs | `@sap/packs` `derive.ts`, `sheets/<id>/derive.json` | slots beside a base pack on disk: cells of saved sheets anywhere under `sheets/` and shapes drawn here (`DRAWN_SHAPES`: `spike`); the base's frames and sounds kept pixel for pixel and byte for byte; the palette the base's widened by the new art's colours, 32 at most |
+
+### Decisions of step 10a
+
+- The feel numbers. Flyer: Speed normal (180 a second), Gravity normal (1400), the songbird `small` (40) and `feather` (a
+  flap SETS the fall to 358 up: a kick, never a force; it rises 46 and the cycle is half a second; 0.8 s after a kick without
+  another it is three heroes lower), the gap normal (3 heroes, 120), the towers `medium` (64) wide, pairs on a spawn rhythm
+  of 1.4 to 1.8 s (a beat of 73 taps, mean 1.6), a feather a point, death on a tower and on the ground. Runner: Speed hectic
+  (260), Gravity heavy (2200), the cube `small` and `feather` (a jump of 627: 89 high, 0.57 s in the air, 148 along), spikes
+  `tiny` (24, ghosts: a jump on the beat clears one from 80 ms early to 120 ms late, the late side taking the tap's release
+  lag; a `small` spike's window is about ±58 ms), blocks `small` (40) on the ground in rows (a press of 500 ms lays four),
+  laid 24 units on (`at.x`), the level 32 s on the 120-a-minute loop.
+- The beat is the jump: a laid copy waits where a jump made on its tap is at its top, so the player taps ON the music; the
+  recording's taps carry the thumb's lag (a tap counts on release) and `beatFromTaps` keeps it when it snaps them to the grid.
+- A held press keeps jumping (the hold starts after the input rule's 350 ms, so a quick tap stays the main gesture).
+- Taps fire on release (the input rule: a tap counts when the finger lifts, so a swipe is never a flap or a jump); the
+  owner's feel check judges the lag a press-to-flap would remove, which would need the rule changed.
+- Death: the flyer's ends the game (the feed's end card; on its own page a tap plays again); the runner's card is `retry`
+  (the level again in half a second, the progress its score, `sap:over` only when the level is done).
+- Art without a credit: the songbird and the cube come from step 8's saved `heroes-a.webp` through derived packs (new ids;
+  the base packs untouched, as the owner keeps the generated ones); the towers are Sky Islands' plank tile, the feather its
+  golden feather, the floor its island block; the runner's blocks are Neon's grid tile, its floor Neon's wall, the spike drawn
+  here (a flat pink triangle, one darker shade, the ink outline). The sounds are the base packs'.
+- Measured (the proof script: the headless shell at 390 by 844, deviceScaleFactor 2, the in-page thumbs): 60 frames a second
+  for both on the shell's software GPU (the light pass on its 2D path 0.94 ms a frame for the flyer in black darkness, 0.25
+  for the runner); with the GPU flags the WebGL pass 0.08 ms, 0.45 at 4x CPU throttling, still 60 frames a second.

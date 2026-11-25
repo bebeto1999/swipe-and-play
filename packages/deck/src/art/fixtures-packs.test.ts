@@ -26,9 +26,12 @@ describe('the fixtures wear real packs', () => {
 
   it('the eight library packs and the generated ones (v2.0 step 8: a recipe folder each) are on disk, each with the fixed manifest, and the index names them', () => {
     const generated = readdirSync(SHEETS).filter((name) => existsSync(`${SHEETS}${name}/recipe.json`));
+    // v2.0 step 10: derived packs (a `derive.json`: slots beside a base pack) are packs on disk too.
+    const derived = readdirSync(SHEETS).filter((name) => existsSync(`${SHEETS}${name}/derive.json`));
     expect(generated.length).toBeGreaterThanOrEqual(10);
-    expect(packs.sort()).toEqual(['beach', 'candy', 'desert', 'ember', 'ice', 'jungle', 'neon', 'night-city', ...generated].sort());
-    for (const id of generated) expect(manifestOf(id).slots.find((s) => s.id === 'hero')?.license, id).toBe('generated');
+    expect(derived.sort()).toEqual(['neon-pulse', 'puff-sky']);
+    expect(packs.sort()).toEqual(['beach', 'candy', 'desert', 'ember', 'ice', 'jungle', 'neon', 'night-city', ...generated, ...derived].sort());
+    for (const id of [...generated, ...derived]) expect(manifestOf(id).slots.find((s) => s.id === 'hero')?.license, id).toBe('generated');
     for (const id of packs) {
       const m = manifestOf(id);
       expect(m.pack).toBe(id);

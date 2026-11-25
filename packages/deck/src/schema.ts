@@ -13,6 +13,7 @@ import {
   BEAT_MS_MAX,
   BEAT_TAPS,
   BEATS_MAX,
+  BEGIN_WORDS,
   BODY_KINDS,
   BOUNCE_WORDS,
   BRICKS_MAX,
@@ -34,6 +35,8 @@ import {
   DRESS_OPTIONS,
   EDGE_WORDS,
   ENDINGS,
+  FACE_WORDS,
+  GAP_WORDS,
   GRAVITY_WORDS,
   HOLD_MS_MAX,
   JOINT_KINDS,
@@ -73,6 +76,7 @@ import {
   SPAWNERS_PER_CARD_MAX,
   SPEED_CHANGES,
   SPEED_WORDS,
+  SPIN_WORDS,
   SWITCHES,
   TELL_CHOICE_MAX_CHARS,
   TELL_CHOICES,
@@ -125,6 +129,8 @@ export const LookSchema = z.strictObject({
   art: ArtRefSchema,
   size: oneOf(SIZE_WORDS, 'a size').optional(),
   flip: z.boolean().optional(),
+  /** v2.0 step 10: how the picture turns on the display (`air`: a full turn in the air); the body never turns. */
+  spin: oneOf(SPIN_WORDS, 'a spin').optional(),
 });
 
 export const BodySchema = z.strictObject({
@@ -167,6 +173,8 @@ const Effects = {
   spawn: z.strictObject({ do: z.literal('spawn'), thing: LocalIdSchema, count: Int.min(1).max(SPAWN_COUNT_MAX).optional() }),
   spawner: z.strictObject({ do: z.literal('spawner'), spawner: LocalIdSchema, set: oneOf(SWITCHES, 'on or off') }),
   mode: z.strictObject({ do: z.literal('mode'), thing: LocalIdSchema, mode: LocalIdSchema }),
+  /** v2.0 step 10: the card's Darkness dial from now on (for the rest of this visit of the card). */
+  darkness: z.strictObject({ do: z.literal('darkness'), to: oneOf(DARKNESS_WORDS, 'a darkness') }),
 };
 /** "Then that": one effect from the closed list (`EFFECT_KINDS`), with its one or two values. */
 export const EffectSchema = z.discriminatedUnion('do', [
@@ -188,6 +196,7 @@ export const EffectSchema = z.discriminatedUnion('do', [
   Effects.spawn,
   Effects.spawner,
   Effects.mode,
+  Effects.darkness,
 ]);
 
 export const TouchRuleSchema = z.strictObject({
@@ -196,6 +205,8 @@ export const TouchRuleSchema = z.strictObject({
   then: EffectSchema,
   /** What becomes of the other thing (absent: it stays). */
   other: oneOf(OTHER_FATES, 'a fate').optional(),
+  /** v2.0 step 10: the rule counts only when this thing meets that face of the other (absent: any face). */
+  face: oneOf(FACE_WORDS, 'a face (top, side or bottom)').optional(),
 });
 
 /** A thing's other state (step 14's Modes): the trays it swaps when a `mode` effect names it. */
@@ -308,10 +319,22 @@ export const SpawnerSchema = z
     cap: Int.min(1).max(CAPS_MAX.onScreen),
     /** Running from the card's start (absent: yes). */
     on: z.boolean().optional(),
+    /**
+     * v2.0 step 10: the beat's lane this spawner takes (absent: every tap), so one recording lays two things (a tap on
+     * the left for a spike, on the right for a block).
+     */
+    lane: Int.min(0).max(BEAT_LANES_MAX - 1).optional(),
+    /** v2.0 step 10: a PAIR spawner: its thing comes as two columns with a gap this many heroes high between them. */
+    gap: oneOf(GAP_WORDS, 'a gap').optional(),
+    /** v2.0 step 10: a thing that stands in a pair's gap (a gate the hero passes through for a point). */
+    gate: LocalIdSchema.optional(),
   })
   .superRefine((s, ctx) => {
     if ((s.rhythm === undefined) === (s.beat === undefined)) ctx.addIssue({ code: 'custom', message: 'a spawner has a rhythm word or a beat, one of the two', path: ['rhythm'] });
     if (s.from === 'here' && !s.at) ctx.addIssue({ code: 'custom', message: '`from: here` needs an `at`', path: ['at'] });
+    if (s.lane !== undefined && s.beat === undefined) ctx.addIssue({ code: 'custom', message: 'a lane is a lane of a beat: this spawner has no beat', path: ['lane'] });
+    if (s.gap !== undefined && s.from !== 'right' && s.from !== 'left') ctx.addIssue({ code: 'custom', message: 'a pair comes in from a side (right or left)', path: ['gap'] });
+    if (s.gate !== undefined && s.gap === undefined) ctx.addIssue({ code: 'custom', message: 'a gate stands in a pair’s gap: this spawner has no gap', path: ['gate'] });
   });
 
 export const JointSchema = z.strictObject({
@@ -371,6 +394,13 @@ const CardBase = {
   limit: Int.min(CARD_SECONDS.min).max(CARD_SECONDS.max).optional(),
   /** The card that follows when this one is won (absent: the next in the deck; after the last, the game is won). */
   next: LocalIdSchema.optional(),
+  /** v2.0 step 10: when the card's clock starts: at once (absent), or on the player's first tap (a get-ready pause). */
+  begin: oneOf(BEGIN_WORDS, 'now or tap').optional(),
+  /**
+   * v2.0 step 10: a loss starts this card again from its start after a short crash (an attempt: the rhythm runner's
+   * instant restart) instead of ending the game; the counts go back to what they were when the card began.
+   */
+  retry: z.boolean().optional(),
 };
 
 export const RunCardSchema = z.strictObject({

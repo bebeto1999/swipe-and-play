@@ -1,0 +1,67 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { packSlotIds, validateAtlasManifest } from './atlas';
+import { beatFromTaps } from './beats';
+import { deckTexts } from './texts';
+import { validateDeck } from './validate';
+import { describeIssues } from './validation';
+
+/**
+ * The five proven loops (v2.0 step 10, `e2five0`): decks written by hand as JSON v2 (Studio, step 14, will open them),
+ * beside the fixtures in `fixtures/loops/`, served in dev only at `/dev/decks/loops/<name>.json`, never in the catalog
+ * until step 20. Part 10a: the one-tap flyer and the neon rhythm runner. Each validates with the names, wears a pack on
+ * disk whose slots it names, and the runner's beat is its recording through `beatFromTaps`.
+ */
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const LOOPS = `${ROOT}packages/deck/fixtures/loops/`;
+const json = (file: string): unknown => JSON.parse(readFileSync(`${LOOPS}${file}`, 'utf8'));
+const slotsOf = (pack: string) => {
+  const v = validateAtlasManifest(readFileSync(`${ROOT}apps/web/public/packs/${pack}/pack.json`, 'utf8'));
+  if (!v.ok) throw new Error(pack);
+  return packSlotIds(v.deck);
+};
+
+describe('the five proven loops, part 10a', () => {
+  for (const [file, pack, title] of [
+    ['puff-flyer.json', 'puff-sky', 'Puff Flyer'],
+    ['neon-rhythm-run.json', 'neon-pulse', 'Neon Rhythm Run'],
+  ] as const) {
+    it(`${title} validates with the names and every pack slot it names is in ${pack}`, () => {
+      const v = validateDeck(json(file), { packSlots: slotsOf(pack) });
+      expect(v.ok, v.ok ? '' : describeIssues(v.issues)).toBe(true);
+      if (!v.ok) return;
+      expect(v.deck).toMatchObject({ title, pack, source: 'engine' });
+      expect(v.deck.id).toBe(`loop-${file.replace(/\.json$/, '')}`);
+      // Our names only: no word of the originals anywhere in the deck.
+      expect(deckTexts(v.deck).join(' ')).not.toMatch(/flappy|geometry|dash|gears|robtop/i);
+    });
+  }
+
+  it('the runner’s beat is its recording snapped to the loop’s eighths, keeping the thumb’s lag', () => {
+    const recording = json('neon-rhythm-run.recording.json') as { grid: number; taps: Array<{ t: number; lane?: number; hold?: number }> };
+    const deck = json('neon-rhythm-run.json') as { beats: Array<{ id: string; taps: unknown }> };
+    expect(deck.beats[0]).toEqual(beatFromTaps('track', recording.taps, { grid: recording.grid }));
+    // Every tap on the grid plus one lag; every hold whole eighths.
+    const taps = deck.beats[0]?.taps as Array<{ t: number; hold?: number }>;
+    const lag = (taps[0]?.t ?? 0) % recording.grid;
+    for (const t of taps) {
+      expect((t.t - lag) % recording.grid).toBe(0);
+      if (t.hold) expect(t.hold % recording.grid).toBe(0);
+    }
+  });
+
+  it('refuses the seams written wrong: a lane without a beat, a pair from the top, a gate without a gap or not a thing', () => {
+    const base = json('puff-flyer.json') as { cards: Array<{ spawners: Array<Record<string, unknown>> }> };
+    const withSpawner = (spawner: Record<string, unknown>) => ({ ...base, cards: [{ ...base.cards[0], spawners: [spawner] }] });
+    const messages = (input: unknown) => {
+      const v = validateDeck(input);
+      return v.ok ? [] : v.issues.map((i) => i.message);
+    };
+    expect(messages(withSpawner({ id: 'p', thing: 'tower', from: 'right', rhythm: 'often', lane: 1, cap: 4 }))).toContain('a lane is a lane of a beat: this spawner has no beat');
+    expect(messages(withSpawner({ id: 'p', thing: 'tower', from: 'top', rhythm: 'often', gap: 'normal', cap: 4 }))).toContain('a pair comes in from a side (right or left)');
+    expect(messages(withSpawner({ id: 'p', thing: 'tower', from: 'right', rhythm: 'often', gate: 'feather', cap: 4 }))).toContain('a gate stands in a pair’s gap: this spawner has no gap');
+    expect(messages(withSpawner({ id: 'p', thing: 'tower', from: 'right', rhythm: 'often', gap: 'normal', gate: 'kite', cap: 4 }))).toContain('no thing "kite" in this game');
+    expect(messages({ ...base, cards: [{ ...base.cards[0], begin: 'later' }] }).join(' ')).toMatch(/now or tap/);
+  });
+});

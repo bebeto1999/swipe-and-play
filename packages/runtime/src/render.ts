@@ -34,9 +34,24 @@ export const WALK_TICKS = 8;
 /** Units a tick of sideways speed that counts as moving (a pixel a frame, about). */
 const MOVING_SPEED = 20;
 
-/** The hero's pose from a body's state (display only: the simulation never reads it). */
-export function poseOf(b: Body, tick: number): HeroPose {
+/**
+ * v2.0 step 10: a picture with `spin: air` makes one full turn in this long while its thing is in the air (about the
+ * rhythm runner's jump), upright again from then on and when it lands. Display only.
+ */
+export const AIR_TURN_SECONDS = 0.55;
+/** v2.0 step 10: the get-ready hover of a `begin: tap` card, its height (units) and its period (ticks). */
+export const HOVER_UNITS = 6;
+const HOVER_TICKS = 50;
+
+/**
+ * The hero's pose from a body's state (display only: the simulation never reads it). v2.0 step 10: a flier (a hero
+ * with `flap`) wears `jump` going up and `move` coming down (wings up on the flap, swept back in the fall), and
+ * flaps while a card waits for its first tap.
+ */
+export function poseOf(b: Body, tick: number, flier = false, waiting = false): HeroPose {
   if (b.safe > 0) return 'hurt';
+  if (flier && waiting) return Math.floor(tick / WALK_TICKS) % 2 === 0 ? 'jump' : 'move';
+  if (flier && !b.grounded) return b.vy < 0 ? 'jump' : 'move';
   if (b.gravity && !b.grounded && b.kind !== 'floats') return 'jump';
   if (Math.abs(b.vx) >= MOVING_SPEED || b.driven) return Math.floor(tick / WALK_TICKS) % 2 === 0 ? 'move' : 'idle';
   return 'idle';
@@ -119,9 +134,15 @@ export class Renderer {
   private readonly pack: PackArt | null;
   private readonly atlases = new Map<string, HTMLImageElement | null>();
   private atlasesPending = 0;
+  /** v2.0 step 10: the things whose hero flaps (their pose follows the flap), and the tick each `spin: air` body left the ground. */
+  private readonly fliers: ReadonlySet<string>;
+  private readonly airborne = new Map<number, number>();
+  /** v2.0 step 10: the line under a lost game's result when the page restarts it on a tap (`RuntimePlayer` `retryOnTap`). */
+  overHint: string | null = null;
 
   constructor(options: RendererOptions) {
     this.deck = options.deck;
+    this.fliers = new Set(options.deck.things.filter((t) => t.control?.some((c) => c.does === 'flap')).map((t) => t.id));
     this.loadImage = options.loadImage ?? null;
     this.resolveArt = options.resolveArt ?? ((ref) => (artKind(ref) === 'url' ? ref : null));
     options.deck.things.forEach((t, i) => this.colours.set(t.id, STAND_INS[i % STAND_INS.length] ?? '#999'));
@@ -311,7 +332,9 @@ export class Renderer {
   private drawBody(g: CanvasRenderingContext2D, b: Body, alpha: number, snap: Snapshot, sky: (typeof SKIES)['day']): void {
     if (b.removed) return;
     const x = b.px + (b.x - b.px) * alpha;
-    const y = b.py + (b.y - b.py) * alpha;
+    // v2.0 step 10: the hero hovers while a card waits for its first tap (display only).
+    const hover = snap.waiting && b.hero ? Math.sin(((snap.tick + alpha) * Math.PI * 2) / HOVER_TICKS) * HOVER_UNITS : 0;
+    const y = b.py + (b.y - b.py) * alpha + hover;
     if (x + b.w < snap.camera.x - 40 || x - b.w > snap.camera.x + WORLD.w + 40) return;
     const stand = b.thing === '#answer';
     if (b.safe > 0 && snap.tick % 6 < 3 && b.hero) g.globalAlpha = 0.45;
@@ -320,10 +343,14 @@ export class Renderer {
     const sx = 1 + Math.max(0, b.squash) * 0.25 - Math.max(0, -b.squash) * 0.15;
     const sy = 1 - Math.max(0, b.squash) * 0.25 + Math.max(0, -b.squash) * 0.2;
     g.scale(sx * b.facing, sy);
+    // v2.0 step 10: a pair's top column hangs from above, its picture upside down.
+    if (b.pair === 'top') g.scale(1, -1);
     if (b.angle !== 0) g.rotate(b.angle);
+    const turn = this.airTurn(b, snap, alpha);
+    if (turn !== 0) g.rotate(turn);
     const colour = stand ? CARD : b.hero ? LIME : (this.colours.get(b.thing) ?? '#999');
     const ground = b.kind === 'still' && b.w >= WORLD.w;
-    const atlas = stand ? null : this.packFrameOf(b, snap.tick);
+    const atlas = stand ? null : this.packFrameOf(b, snap);
     const img = stand || atlas ? null : this.picture(b.thing);
     if (atlas) {
       if (atlas.kind === 'tile' && b.w > b.h * 1.5) {
@@ -335,6 +362,16 @@ export class Renderer {
           if (tx + b.h < snap.camera.x - 8 || tx > snap.camera.x + WORLD.w + 8) continue;
           const dw = Math.min(b.h, b.w - i * b.h);
           g.drawImage(atlas.img, atlas.sx, atlas.sy, (atlas.sw * dw) / b.h, atlas.sh, -b.w / 2 + i * b.h, -b.h / 2, dw, b.h);
+        }
+      } else if (atlas.kind === 'tile' && b.h > b.w * 1.5) {
+        // v2.0 step 10: a column (a pair's): the tile repeated down from its gap edge at the column's width; the rows in view only.
+        const n = Math.ceil(b.h / b.w);
+        const flipped = b.pair === 'top';
+        for (let i = 0; i < n; i += 1) {
+          const dh = Math.min(b.w, b.h - i * b.w);
+          const top = flipped ? y + b.h / 2 - i * b.w - dh : y - b.h / 2 + i * b.w;
+          if (top + dh < snap.camera.y - 8 || top > snap.camera.y + WORLD.h + 8) continue;
+          g.drawImage(atlas.img, atlas.sx, atlas.sy, atlas.sw, (atlas.sh * dh) / b.w, -b.w / 2, -b.h / 2 + i * b.w, b.w, dh);
         }
       } else {
         const k = Math.min(b.w / atlas.sw, b.h / atlas.sh);
@@ -382,17 +419,39 @@ export class Renderer {
   }
 
   /** Step 7: the atlas frame a body wears (its look's `pack:` slot in the pose its state picks), or null for the stand-in. */
-  private packFrameOf(b: Body, tick: number): (AtlasFrame & { kind: string }) | null {
+  private packFrameOf(b: Body, snap: Snapshot): (AtlasFrame & { kind: string }) | null {
     if (!this.pack) return null;
     const def = this.deck.things.find((t) => t.id === b.thing);
     const ref = (this.looks.get(b.thing) ?? def?.look)?.art;
     const slot = ref ? packSlotOf(ref) : null;
     if (!slot) return null;
-    // The pose is the hero's (a one-frame slot falls back to its frame anyway).
-    const found = packFrame(this.pack.manifest, slot, b.hero ? poseOf(b, tick) : undefined);
+    // The pose is the hero's (a one-frame slot falls back to its frame anyway); v2.0 step 10: hurt in a crash and on a loss.
+    const lost = (snap.crash ?? 0) > 0 || (snap.over !== null && !snap.over.won);
+    const pose = b.hero ? (lost ? 'hurt' : poseOf(b, snap.tick, this.fliers.has(b.thing), snap.waiting === true)) : undefined;
+    const found = packFrame(this.pack.manifest, slot, pose);
     const img = found ? this.atlases.get(found.atlas) : null;
     if (!found || !img) return null;
     return { img, sx: found.x, sy: found.y, sw: found.w, sh: found.h, top: 0, kind: found.kind };
+  }
+
+  /**
+   * v2.0 step 10: a `spin: air` picture's turn (radians): one full turn over `AIR_TURN_SECONDS` from the tick its body
+   * left the ground, upright after it and on the ground. The renderer keeps the take-off tick per body (display only).
+   */
+  private airTurn(b: Body, snap: Snapshot, alpha: number): number {
+    const def = this.deck.things.find((t) => t.id === b.thing);
+    if ((this.looks.get(b.thing) ?? def?.look)?.spin !== 'air') return 0;
+    if (b.grounded || (snap.crash ?? 0) > 0) {
+      this.airborne.delete(b.id);
+      return 0;
+    }
+    let since = this.airborne.get(b.id);
+    if (since === undefined) {
+      since = snap.tick;
+      this.airborne.set(b.id, since);
+    }
+    const k = (snap.tick - since + alpha) / (AIR_TURN_SECONDS * 60);
+    return k >= 1 ? 0 : Math.PI * 2 * Math.max(0, k);
   }
 
   private drawAim(g: CanvasRenderingContext2D, snap: Snapshot): void {
@@ -543,6 +602,23 @@ export class Renderer {
     const score = snap.counts.find((c) => c.role === 'score');
     const lives = snap.counts.find((c) => c.role === 'lives');
     const timer = snap.counts.find((c) => c.role === 'timer');
+    // v2.0 step 10: a progress count is the bar across the top (the rhythm runner's), its percent at its end.
+    const progress = snap.counts.find((c) => c.role === 'progress');
+    if (progress) {
+      const k = Math.max(0, Math.min(1, progress.value / 100));
+      g.fillStyle = INK;
+      roundRect(g, 20, 10, WORLD.w - 40, 12, 6);
+      g.fill();
+      g.fillStyle = 'rgba(255,253,248,0.35)';
+      roundRect(g, 22, 12, WORLD.w - 44, 8, 4);
+      g.fill();
+      if (k > 0) {
+        g.fillStyle = LIME;
+        roundRect(g, 22, 12, Math.max(8, (WORLD.w - 44) * k), 8, 4);
+        g.fill();
+      }
+      text(g, `${progress.value}%`, WORLD.w / 2, 34, 13, CARD, 'center', 800);
+    }
     if (score) {
       g.save();
       g.translate(WORLD.w / 2, 34);
@@ -578,7 +654,7 @@ export class Renderer {
     if (timer) text(g, `${timer.value}`, WORLD.w - 24, 28, 22, PINK, 'right', 900);
     let y = 60;
     for (const c of snap.counts) {
-      if (c === score || c === lives || c === timer) continue;
+      if (c === score || c === lives || c === timer || c === progress) continue;
       text(g, `${c.label}: ${c.value}`, 16, y, 13, INK, 'left', 700);
       y += 18;
     }
@@ -590,13 +666,16 @@ export class Renderer {
         g.fill();
       }
     }
-    if (snap.card.time < 2.2 && (snap.card.name || snap.card.goalText)) {
+    // v2.0 step 10: a waiting card says how to start, and a retried card says which attempt it is (where the name was).
+    const attempt = snap.attempt ?? 1;
+    if (snap.card.time < 2.2 && (snap.card.name || snap.card.goalText || snap.waiting || attempt > 1)) {
       // The card's name and goal, in the sky under the counts, for the first two seconds: never over the action.
       const top = 76;
-      g.globalAlpha = Math.max(0, Math.min(1, (2.2 - snap.card.time) / 0.5));
+      g.globalAlpha = snap.waiting ? 1 : Math.max(0, Math.min(1, (2.2 - snap.card.time) / 0.5));
       this.paper(g, 36, top, WORLD.w - 72, 54);
-      text(g, snap.card.name ?? `Card ${snap.card.index + 1}`, WORLD.w / 2, top + 20, 17, INK, 'center', 900);
-      if (snap.card.goalText) text(g, snap.card.goalText, WORLD.w / 2, top + 40, 12, '#5c5a55', 'center', 600);
+      text(g, attempt > 1 ? `Attempt ${attempt}` : (snap.card.name ?? `Card ${snap.card.index + 1}`), WORLD.w / 2, top + 20, 17, INK, 'center', 900);
+      const line = snap.waiting ? 'Tap to start' : snap.card.goalText;
+      if (line) text(g, line, WORLD.w / 2, top + 40, 12, snap.waiting ? PINK : '#5c5a55', 'center', snap.waiting ? 800 : 600);
       this.box({ kind: 'text', id: 'title' }, 36, top, WORLD.w - 72, 54);
       g.globalAlpha = 1;
     } else if (snap.card.limit !== null) {
@@ -610,13 +689,16 @@ export class Renderer {
     g.fillRect(0, 0, WORLD.w, WORLD.h);
     this.paper(g, 40, WORLD.h / 2 - 60, WORLD.w - 80, 120);
     text(g, snap.over.won ? 'You did it!' : 'Game over', WORLD.w / 2, WORLD.h / 2 - 20, 24, snap.over.won ? '#2a6a1a' : PINK, 'center', 900);
-    text(g, `Score ${snap.over.score}`, WORLD.w / 2, WORLD.h / 2 + 22, 16, INK, 'center', 700);
+    text(g, `Score ${snap.over.score}`, WORLD.w / 2, WORLD.h / 2 + (this.overHint ? 12 : 22), 16, INK, 'center', 700);
+    // v2.0 step 10: on a page that restarts on a tap (no host to offer Play again), it says so.
+    if (this.overHint) text(g, this.overHint, WORLD.w / 2, WORLD.h / 2 + 38, 13, PINK, 'center', 800);
   }
 }
 
-/** Draw order: ground and still things first, ghosts (coins, signs) next, the cast, the hero last. */
+/** Draw order: a pair's columns under the ground (v2.0 step 10: planted in it), the ground and still things, ghosts (coins, signs) next, the cast, the hero last. */
 function layer(b: Body): number {
   if (b.hero) return 4;
+  if (b.pair) return -1;
   if (b.kind === 'still' && b.w >= WORLD.w) return 0;
   if (b.kind === 'still' || b.kind === 'spins') return 1;
   if (b.kind === 'ghost') return 2;

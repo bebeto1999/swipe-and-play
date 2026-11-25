@@ -1,0 +1,33 @@
+{
+  "about": "The rhythm runner's beat as the reaction recorder (v2.0 step 17) will hand it in: taps on the preview while the Neon Pulse loop plays (120 beats a minute), in ms from the card's start, each landing a few tens of ms after the music as a thumb does (a tap counts when the finger lifts); lane 0 (the left half) lays a spike, lane 1 (the right half) a row of blocks as long as the press. Hand-made for step 10 in the recorder's shape. `beatFromTaps(id, taps, { grid: 250 })` (@sap/deck beats.ts) snaps them to the loop's eighths keeping their median lag: the deck's beat \"track\" is its output (proved by the deck's tests).",
+  "grid": 250,
+  "taps": [
+    { "t": 2047 },
+    { "t": 3061 },
+    { "t": 4052 },
+    { "t": 4793 },
+    { "t": 6058, "lane": 1, "hold": 486 },
+    { "t": 7544 },
+    { "t": 8561 },
+    { "t": 9302 },
+    { "t": 10049, "lane": 1, "hold": 742 },
+    { "t": 12066 },
+    { "t": 13051 },
+    { "t": 13788 },
+    { "t": 14560 },
+    { "t": 16055, "lane": 1, "hold": 512 },
+    { "t": 17549 },
+    { "t": 18553 },
+    { "t": 19306 },
+    { "t": 20058, "lane": 1, "hold": 993 },
+    { "t": 22547 },
+    { "t": 23562 },
+    { "t": 24301 },
+    { "t": 25057 },
+    { "t": 26049, "lane": 1, "hold": 478 },
+    { "t": 27556 },
+    { "t": 28543 },
+    { "t": 29310 },
+    { "t": 30054 }
+  ]
+}

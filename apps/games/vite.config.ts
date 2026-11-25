@@ -148,7 +148,8 @@ function deckFixtures(): Plugin {
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const match = /^\/dev\/decks\/([a-z][a-z0-9-]*)\.json(?:\?.*)?$/.exec(req.url ?? '');
+        // v2.0 step 10: the five proven loops live in `fixtures/loops/` (`/dev/decks/loops/<name>.json`).
+        const match = /^\/dev\/decks\/((?:loops\/)?[a-z][a-z0-9-]*)\.json(?:\?.*)?$/.exec(req.url ?? '');
         const file = match ? resolve(DECK_FIXTURES_DIR, `${match[1]}.json`) : null;
         if (!file || !existsSync(file)) {
           next();

@@ -99,6 +99,10 @@ export interface Body {
   lap: number;
   /** The mode it wears (step 14's seam), or null for the thing's own trays. */
   mode: string | null;
+  /** v2.0 step 10: a pair spawner's column (the top one hangs from above: the display flips its picture), absent otherwise. */
+  pair?: 'top' | 'bottom';
+  /** v2.0 step 10: a held jump: the thing jumps again on every landing while the finger stays down. */
+  jumpHeld?: boolean;
 }
 
 export interface Particle {
@@ -122,7 +126,9 @@ export type SimEvent =
   | { kind: 'touch'; a: string; b: string }
   | { kind: 'moment'; card: string; index: number }
   | { kind: 'count'; id: string; value: number }
-  | { kind: 'light'; thing: string; lit: boolean };
+  | { kind: 'light'; thing: string; lit: boolean }
+  /** v2.0 step 10: a `retry` card was lost: the crash, then attempt `attempt + 1` from the card's start. */
+  | { kind: 'retry'; attempt: number };
 
 /** One count on the card's top. */
 export interface HudCount {
@@ -175,4 +181,8 @@ export interface Snapshot {
   darkness: DarknessWord;
   lights: LightSource[];
   finger: { x: number; y: number; down: boolean } | null;
+  /** v2.0 step 10: the card waits for the first tap (`begin: tap`), the seconds left of a `retry` card's crash, and the attempt (1 first). */
+  waiting?: boolean;
+  crash?: number;
+  attempt?: number;
 }

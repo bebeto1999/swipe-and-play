@@ -125,7 +125,10 @@ export function softwareRenderer(gl: WebGLRenderingContext): boolean {
 /** Whether a deck can need the pass at all: a light on any card, or a Darkness dial above none. */
 export function deckUsesLight(deck: Deck): boolean {
   if ((deck.dials?.darkness ?? 'none') !== 'none') return true;
-  return deck.cards.some((c) => (c.lights?.length ?? 0) > 0 || (c.dials?.darkness ?? 'none') !== 'none');
+  // v2.0 step 10: a `darkness` effect (a rule card or a touch) can bring the dark later in the run.
+  const darkens = (e: { do: string; to?: string }) => e.do === 'darkness' && e.to !== 'none';
+  if (deck.things.some((t) => t.touch?.some((r) => darkens(r.then)))) return true;
+  return deck.cards.some((c) => (c.lights?.length ?? 0) > 0 || (c.dials?.darkness ?? 'none') !== 'none' || (c.moments ?? []).some((m) => darkens(m.then)));
 }
 
 export interface LightPassOptions {

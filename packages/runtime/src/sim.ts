@@ -14,6 +14,8 @@ import {
   FATE_RULES,
   FLOAT_GRAVITY,
   FLOAT_JUMP,
+  GAP_BAND,
+  GAP_HEROES,
   GRAVITY,
   HIT_STOP_SECONDS,
   JOINT_LENGTH,
@@ -26,6 +28,7 @@ import {
   PARTICLE_SECONDS,
   POWER,
   REACH_UNITS,
+  RETRY_SECONDS,
   RHYTHM_SECONDS,
   ROLE_RULES,
   SAY_SECONDS,
@@ -49,6 +52,7 @@ import {
 } from './stickers';
 import type { BeatNote, Body, HudCount, MoveState, OverlayBox, Particle, Segment, SimEvent, SimInput, Snapshot } from './types';
 import { CAPS, RETURN_SECONDS, TICK_HZ, WORLD, type CardKind, type DarknessWord, type HitBox, type LightKind, type Scroll, type TimeOfDayWord } from './words';
+import type { FaceWord, GapWord } from '@sap/deck/vocabulary';
 
 /**
  * The simulation (v2.0 step 4, `e2runtm`): a deck played at fixed ticks. One instance is one run: the card
@@ -61,6 +65,8 @@ import { CAPS, RETURN_SECONDS, TICK_HZ, WORLD, type CardKind, type DarknessWord,
 export const TICK_S = 1 / TICK_HZ;
 /** The world's one-screen height a card's bodies fall out of. */
 const BELOW = WORLD.h;
+/** v2.0 step 10: a laid copy comes in this far past the screen's edge (out of view: it never pops in). */
+const LAY_MARGIN = 40;
 /** Pseudo-things the card kinds make (an Ask card's platforms): never a deck thing, never a touch rule's pair. */
 export const ANSWER_THING = '#answer';
 /** How long an Ask card shows the right answer before the next question, and a Tell ending before the card ends. */
@@ -88,12 +94,24 @@ interface SpawnerState {
   from: 'right' | 'left' | 'top' | 'bottom' | 'anywhere' | 'here';
   at: { x: number; y: number } | null;
   period: number;
-  beat: Array<{ t: number }> | null;
+  beat: Array<{ t: number; hold: number }> | null;
   beatAt: number;
   beatT: number;
   cap: number;
   on: boolean;
   next: number;
+  /** v2.0 step 10: a pair spawner's gap word and the gate in it. */
+  gap: GapWord | null;
+  gate: string | null;
+  /**
+   * v2.0 step 10: a beat spawner from the side ahead of a sideways Run card LAYS its copies on the hero's track
+   * (`layTick`): the beat's start in card seconds, a row's copies laid so far, and the beat's cycle (its whole length,
+   * every lane's last tap, plus one mean step: the beat starts again as the card did, its lead-in kept).
+   */
+  lay: boolean;
+  beatBase: number;
+  rowAt: number;
+  cycle: number;
 }
 
 interface LightState extends LightSource {
@@ -214,6 +232,15 @@ export class Sim {
   private dress: DressState | null = null;
   private beat: BeatState | null = null;
   private run: RunState | null = null;
+  /**
+   * v2.0 step 10: the card waits for the first tap (`begin: tap`); a `retry` card's crash left (seconds); the attempt
+   * (1 first); the Darkness dial now (a `darkness` effect moves it); the counts as the card began (a retry restores them).
+   */
+  private waiting = false;
+  private retryLeft = 0;
+  attempt = 1;
+  private darknessNow: DarknessWord = 'none';
+  private cardStartCounts = new Map<string, number>();
   /** What the run did, for `inspect()` and the e2e: verbs, launches, landings, cards. */
   private readonly tally = { jumps: 0, launches: 0, verbs: 0, touches: 0, spawned: 0, moments: 0, cards: 0, ouches: 0 };
 
@@ -227,6 +254,8 @@ export class Sim {
     const first = deck.cards[0];
     if (!first) throw new Error('a deck has at least one card');
     this.card = first;
+    this.darknessNow = dialsOf(deck, first).darkness as DarknessWord;
+    this.waiting = first.begin === 'tap';
   }
 
   // -----------------------------------------------------------------------------------------
@@ -243,14 +272,16 @@ export class Sim {
     this.outbox.length = 0;
     this.inputs.length = 0;
     this.finger = null;
+    this.attempt = 1;
+    this.retryLeft = 0;
     for (const c of this.countDefs) this.counts.set(c.id, c.start);
     this.visit = 0;
     this.loadCard(0);
   }
 
-  /** The score count's value (0 without one). */
+  /** The score count's value (v2.0 step 10: without one, the progress count's; 0 without either). */
   get score(): number {
-    const def = this.countDefs.find((c) => c.role === 'score');
+    const def = this.countDefs.find((c) => c.role === 'score') ?? this.countDefs.find((c) => c.role === 'progress');
     return def ? (this.counts.get(def.id) ?? 0) : 0;
   }
 
@@ -288,6 +319,9 @@ export class Sim {
     this.gravity = { x: 0, y: GRAVITY[dials.gravity as keyof typeof GRAVITY] ?? GRAVITY.normal };
     this.pace = 1;
     this.sky = dials.timeOfDay as TimeOfDayWord;
+    this.darknessNow = dials.darkness as DarknessWord;
+    this.waiting = card.begin === 'tap';
+    this.retryLeft = 0;
     this.slowmoLeft = 0;
     this.hitStop = 0;
     this.shake = 0;
@@ -308,6 +342,7 @@ export class Sim {
       const def = this.countDefs.find((c) => c.id === id);
       if (def) this.counts.set(id, def.start);
     }
+    this.cardStartCounts = new Map(this.counts);
     // The run's lap axis first: placements need it.
     if (card.kind === 'run') {
       const scroll: Scroll = card.scroll ?? 'right';
@@ -350,7 +385,10 @@ export class Sim {
     this.spawners = (card.spawners ?? []).map((s) => {
       const beat = s.beat ? (this.deck.beats ?? []).find((b) => b.id === s.beat) : undefined;
       const period = s.rhythm ? RHYTHM_SECONDS[s.rhythm] : 1;
-      return { id: s.id, thing: s.thing, from: s.from, at: s.at ?? null, period, beat: beat ? beat.taps.map((t) => ({ t: t.t / 1000 })) : null, beatAt: 0, beatT: 0, cap: s.cap, on: s.on !== false, next: period };
+      // v2.0 step 10: a lane takes that lane's taps only; a beat spawner from the side ahead of a sideways Run card lays its copies on the track.
+      const taps = beat ? beat.taps.filter((t) => s.lane === undefined || (t.lane ?? 0) === s.lane).map((t) => ({ t: t.t / 1000, hold: (t.hold ?? 0) / 1000 })) : null;
+      const ahead = this.run && this.run.axis === 'x' ? (this.run.dir === 1 ? 'right' : 'left') : null;
+      return { id: s.id, thing: s.thing, from: s.from, at: s.at ?? null, period, beat: taps, beatAt: 0, beatT: 0, cap: s.cap, on: s.on !== false, next: period, gap: s.gap ?? null, gate: s.gate ?? null, lay: taps !== null && s.from === ahead, beatBase: 0, rowAt: 0, cycle: beat ? beatCycle(beat.taps) : 1 };
     });
     // The kind's own state.
     switch (card.kind) {
@@ -392,11 +430,12 @@ export class Sim {
     });
   }
 
-  /** The card is won (the next card, or the game) or lost (the game is over). */
+  /** The card is won (the next card, or the game) or lost (the game is over; v2.0 step 10: a `retry` card crashes and starts again). */
   private finishCard(won: boolean, next?: Card | null): void {
-    if (this.state !== 'playing') return;
+    if (this.state !== 'playing' || this.retryLeft > 0) return;
     if (!won) {
-      this.gameOver(false);
+      if (this.card.retry) this.crash();
+      else this.gameOver(false);
       return;
     }
     const following = next === undefined ? nextCardOf(this.deck, this.card) : next;
@@ -406,6 +445,30 @@ export class Sim {
       return;
     }
     this.loadCard(this.deck.cards.indexOf(following));
+  }
+
+  /** v2.0 step 10: a `retry` card is lost: a short crash (the world holds, the hero bursts, the shake), then `again`. */
+  private crash(): void {
+    this.retryLeft = RETRY_SECONDS;
+    this.shake = SHAKE_SECONDS;
+    const hero = this.hero();
+    if (hero) this.burst(hero.x, hero.y);
+    this.sound('lose');
+    this.outbox.push({ kind: 'retry', attempt: this.attempt });
+  }
+
+  /** The next attempt: the card from its start, its counts as they were when it began, its once-per-run moments ready again. */
+  private again(): void {
+    this.attempt += 1;
+    const prefix = `${this.card.id}#`;
+    for (const key of [...this.firedRun]) if (key.startsWith(prefix)) this.firedRun.delete(key);
+    for (const [id, value] of this.cardStartCounts) {
+      if (this.counts.get(id) === value) continue;
+      this.counts.set(id, value);
+      this.outbox.push({ kind: 'count', id, value });
+    }
+    this.outbox.push({ kind: 'score', score: this.score });
+    this.loadCard(this.cardIndex);
   }
 
   private gameOver(won: boolean): void {
@@ -646,7 +709,24 @@ export class Sim {
       b.px = b.x;
       b.py = b.y;
     }
+    // v2.0 step 10: a `retry` card's crash holds the world (inputs dropped), then the card starts again.
+    if (this.retryLeft > 0) {
+      this.inputs.length = 0;
+      // A hair of slack: 0.5 s is thirty ticks, not 30.0000001 of them.
+      this.retryLeft = this.retryLeft - TICK_S <= 1e-9 ? 0 : this.retryLeft - TICK_S;
+      this.decay(TICK_S);
+      if (this.retryLeft <= 0) this.again();
+      return;
+    }
     const inputs = this.inputs.splice(0);
+    // v2.0 step 10: `begin: tap` holds the card still until the first input, which starts its clock and is played.
+    if (this.waiting) {
+      if (!inputs.length) {
+        this.decay(TICK_S);
+        return;
+      }
+      this.waiting = false;
+    }
     for (const e of inputs) this.applyInput(e);
     if (this.state !== 'playing') return;
     if (this.hitStop > 0) {
@@ -658,6 +738,8 @@ export class Sim {
     this.slowmoLeft = Math.max(0, this.slowmoLeft - TICK_S);
     this.cardTime += dt;
     this.tickTimers(dt);
+    this.progressTick();
+    if (this.state !== 'playing') return;
     this.movers(dt);
     this.verbs(dt);
     integrate(this.bodies, this.gravity, dt);
@@ -690,6 +772,20 @@ export class Sim {
     while (this.timerFraction >= 1) {
       this.timerFraction -= 1;
       for (const def of timers) this.changeCount(def.id, -1);
+    }
+  }
+
+  /** v2.0 step 10: `progress` counts follow the card's clock: the percent of its survive goal (else its limit) done. */
+  private progressTick(): void {
+    const goal = this.card.goal;
+    const total = goal?.kind === 'survive' ? goal.seconds : (this.card.limit ?? 0);
+    if (!total) return;
+    const value = Math.min(100, Math.floor((100 * this.cardTime) / total + 1e-9));
+    for (const def of this.countDefs) {
+      if (def.role !== 'progress') continue;
+      const now = this.counts.get(def.id) ?? def.start;
+      if (now !== value) this.changeCount(def.id, value - now);
+      if (this.state !== 'playing') return;
     }
   }
 
@@ -831,6 +927,8 @@ export class Sim {
         b.h = b.baseH;
       }
       if (b.kind === 'spins') b.angle += SPIN_RATE * dt * this.pace;
+      // v2.0 step 10: a held jump jumps again on every landing.
+      if (b.jumpHeld && b.grounded) this.jump(b);
       // A Run card drives the hero along the scroll axis.
       if (this.run && b.hero && b.dashing <= 0 && this.card.kind === 'run') {
         const speed = SPEED_PACE[dialsOf(this.deck, this.card).speed as keyof typeof SPEED_PACE] * this.pace * this.run.dir;
@@ -871,16 +969,14 @@ export class Sim {
     };
     switch (rule.kind) {
       case 'jump': {
+        // v2.0 step 10: a held jump jumps at the hold's start and again on every landing until the hold ends (`verbs`).
+        if (e.kind === 'hold') {
+          b.jumpHeld = e.phase === 'start';
+          if (e.phase === 'start') this.jump(b);
+          return;
+        }
         if (e.kind !== 'tap') return;
-        const canJump = b.grounded || b.sinceGround <= COYOTE_SECONDS;
-        if (b.gravity && !canJump) return;
-        b.vy = -rule.speed * k * (b.gravity ? 1 : FLOAT_JUMP) * b.gravitySign;
-        b.grounded = false;
-        b.sinceGround = 1;
-        b.squash = -1;
-        b.dashing = 0;
-        this.tally.jumps += 1;
-        announce();
+        this.jump(b);
         return;
       }
       case 'flap':
@@ -957,6 +1053,35 @@ export class Sim {
       default:
         return;
     }
+  }
+
+  /** A jump when the thing can (grounded, or within the coyote time; a `floats` body any time, a nudge): the tap's and the held jump's. */
+  private jump(b: Body): boolean {
+    const rule = VERB_RULES.jump;
+    const k = WEIGHT_VERB[(this.things.get(b.thing)?.body.weight ?? 'normal') as keyof typeof WEIGHT_VERB] ?? 1;
+    const canJump = b.grounded || b.sinceGround <= COYOTE_SECONDS;
+    if (b.gravity && !canJump) return false;
+    b.vy = -rule.speed * k * (b.gravity ? 1 : FLOAT_JUMP) * b.gravitySign;
+    b.grounded = false;
+    b.sinceGround = 1;
+    b.squash = -1;
+    b.dashing = 0;
+    this.tally.jumps += 1;
+    this.tally.verbs += 1;
+    this.outbox.push({ kind: 'verb', thing: b.thing, does: 'jump' });
+    this.sound(rule.sound);
+    return true;
+  }
+
+  /** v2.0 step 10: how long the hero's jump takes to its top (seconds; 0 without a jump verb or gravity): a laid copy waits there. */
+  jumpApex(hero: Body | null = this.hero()): number {
+    if (!hero || !hero.gravity) return 0;
+    const thing = this.things.get(hero.thing);
+    if (!thing?.control?.some((c) => c.does === 'jump')) return 0;
+    const g = Math.abs(this.gravity.y);
+    if (g <= 0) return 0;
+    const k = WEIGHT_VERB[(thing.body.weight ?? 'normal') as keyof typeof WEIGHT_VERB] ?? 1;
+    return (VERB_RULES.jump.speed * k) / g;
   }
 
   private carry(what: Body, by: Body): void {
@@ -1471,6 +1596,8 @@ export class Sim {
       const rules = this.things.get(self.thing)?.touch ?? [];
       for (const rule of rules) {
         if (rule.with !== other.thing || self.removed || other.removed) continue;
+        // v2.0 step 10: a rule on one face of the other thing (the runner's block: its side kills, its top is a floor).
+        if (rule.face && faceOf(self, other) !== rule.face) continue;
         this.runEffect(rule.then, { self, other });
         if (this.state !== 'playing') return;
         const fate = FATE_RULES[rule.other ?? 'stays'];
@@ -1524,7 +1651,8 @@ export class Sim {
     if (value === before) return;
     this.counts.set(id, value);
     this.outbox.push({ kind: 'count', id, value });
-    if (def.role === 'score') this.outbox.push({ kind: 'score', score: value });
+    // v2.0 step 10: without a score count, the progress count is the score the feed gets.
+    if (def.role === 'score' || (def.role === 'progress' && !this.countDefs.some((c) => c.role === 'score'))) this.outbox.push({ kind: 'score', score: value });
     (this.card.moments ?? []).forEach((m, i) => {
       if (m.when.on !== 'count' || m.when.count !== id) return;
       const r = m.when.reaches;
@@ -1669,6 +1797,10 @@ export class Sim {
         this.modes.set(effect.thing, effect.mode);
         for (const b of this.bodies) if (b.thing === effect.thing && !b.removed) this.reskin(b);
         return;
+      case 'darkness':
+        // v2.0 step 10: the Darkness dial for the rest of the visit (the flyer's night falls with the score).
+        this.darknessNow = effect.to;
+        return;
       default:
         return;
     }
@@ -1706,6 +1838,11 @@ export class Sim {
     const chaos = CHAOS_JITTER[dialsOf(this.deck, this.card).chaos as keyof typeof CHAOS_JITTER] ?? 0;
     for (const s of this.spawners) {
       if (!s.on) continue;
+      if (s.beat && s.lay) {
+        this.layTick(s);
+        if (this.state !== 'playing') return;
+        continue;
+      }
       if (s.beat) {
         s.beatT += dt;
         const tap = s.beat[s.beatAt];
@@ -1724,10 +1861,133 @@ export class Sim {
     }
   }
 
+  /**
+   * v2.0 step 10, the rhythm runner's level: a beat spawner from the side ahead of a sideways Run card LAYS each tap's
+   * copy on the hero's track, out of view, where the hero's centre will be a jump's apex after the tap (`jumpApex`; 0
+   * without a jump verb: the hero meets it on the tap), moved along the track by `at.x` and at the height `at.y` (top
+   * edge, world units; absent: a random height). A held tap lays a row as long as the hold; a pair spawner lays a pair.
+   * Taps already passed are skipped; after the last tap the beat starts again one mean step later.
+   */
+  private layTick(s: SpawnerState): void {
+    const hero = this.hero();
+    const r = this.run;
+    const taps = s.beat;
+    if (!hero || !r || !taps?.length) return;
+    const speed = (SPEED_PACE[dialsOf(this.deck, this.card).speed as keyof typeof SPEED_PACE] ?? SPEED_PACE.normal) * this.pace;
+    const lead = this.jumpApex(hero);
+    const trays = this.traysOf(s.thing);
+    if (!trays || speed <= 0) return;
+    const size = sizeOf(trays.look.size, trays.body.is, trays.body.shape);
+    const edge = this.camera.x + (r.dir === 1 ? WORLD.w : 0);
+    for (let guard = 0; guard < 64; guard += 1) {
+      const tap = taps[s.beatAt];
+      if (!tap) {
+        s.beatBase += s.cycle;
+        s.beatAt = 0;
+        continue;
+      }
+      const ahead = (s.beatBase + tap.t + lead - this.cardTime) * speed + (s.at?.x ?? 0);
+      if (ahead < 0) {
+        s.beatAt += 1;
+        continue;
+      }
+      const cx = hero.x + r.dir * ahead;
+      if (r.dir * (cx - edge) - size.w / 2 > LAY_MARGIN) return;
+      const copies = Math.max(1, Math.round((tap.hold * speed) / size.w) + (tap.hold > 0 ? 1 : 0));
+      // A row the caps cut short goes on from where it stopped (`rowAt`), never laid twice.
+      for (; s.rowAt < copies; s.rowAt += 1) {
+        const x = cx + r.dir * s.rowAt * size.w - size.w / 2;
+        if (!(s.gap ? this.spawnPair(s, x) : this.layOne(s, x, size.h))) return;
+      }
+      s.rowAt = 0;
+      s.beatAt += 1;
+    }
+  }
+
+  /** One laid copy (`layTick`) with its left edge at `x`, within the caps (false: it waits). */
+  private layOne(s: SpawnerState, x: number, h: number): boolean {
+    if (this.mine(s) >= s.cap) return false;
+    const y = s.at ? this.camera.y + s.at.y : this.camera.y + this.rng.range(40, WORLD.h - 120 - h);
+    const made = this.spawnAt(s.thing, 'here', { x, y });
+    if (!made) return false;
+    made.spawner = s.id;
+    return true;
+  }
+
+  private mine(s: SpawnerState): number {
+    let n = 0;
+    for (const b of this.bodies) if (b.spawner === s.id && !b.removed) n += 1;
+    return n;
+  }
+
+  /**
+   * v2.0 step 10, the one-tap flyer's obstacles: a pair spawner's thing as two columns, one from a screen above the top
+   * and one to the world's foot, with one gap between them, `GAP_HEROES` of the hero's height, its centre drawn from the
+   * run's random stream inside `GAP_BAND`; the gate (when the spawner names one) stands in the gap, as tall as it. The
+   * two columns count against the spawner's cap; the three against the card's on-screen cap.
+   */
+  private spawnPair(s: SpawnerState, x: number): boolean {
+    if (!s.gap || this.mine(s) + 2 > s.cap || this.liveCount() + (s.gate ? 3 : 2) > CAPS.free.onScreen) return false;
+    const trays = this.traysOf(s.thing);
+    if (!trays) return false;
+    const w = sizeOf(trays.look.size, trays.body.is, trays.body.shape).w;
+    const heroH = this.hero()?.baseH ?? sizeOf('small', 'falls', 'box').h;
+    const gap = GAP_HEROES[s.gap] * heroH;
+    const cam = this.camera;
+    const centre = cam.y + this.rng.range(WORLD.h * GAP_BAND.top, WORLD.h * GAP_BAND.bottom);
+    const lap = this.run?.lap ?? 0;
+    const spans: Array<{ pair: 'top' | 'bottom'; top: number; bottom: number }> = [
+      { pair: 'top', top: cam.y - WORLD.h, bottom: centre - gap / 2 },
+      { pair: 'bottom', top: centre + gap / 2, bottom: cam.y + WORLD.h },
+    ];
+    for (const span of spans) {
+      const made = this.makeBody(s.thing, x, span.top, -1, lap);
+      if (!made) return false;
+      this.resize(made, x, span.top, w, span.bottom - span.top);
+      made.pair = span.pair;
+      made.spawner = s.id;
+      this.tally.spawned += 1;
+      this.lightUp(made);
+    }
+    if (s.gate) {
+      const gate = this.traysOf(s.gate);
+      if (gate) {
+        const gw = sizeOf(gate.look.size, gate.body.is, gate.body.shape).w;
+        const made = this.makeBody(s.gate, x + (w - gw) / 2, centre - gap / 2, -1, lap);
+        if (made) {
+          this.resize(made, x + (w - gw) / 2, centre - gap / 2, gw, gap);
+          this.tally.spawned += 1;
+          this.lightUp(made);
+        }
+      }
+    }
+    return true;
+  }
+
+  /** A body's box set to a top-left and a size (a pair's column, its gate), its home and last position with it. */
+  private resize(b: Body, x: number, y: number, w: number, h: number): void {
+    b.w = w;
+    b.h = h;
+    b.baseW = w;
+    b.baseH = h;
+    b.x = x + w / 2;
+    b.y = y + h / 2;
+    b.px = b.x;
+    b.py = b.y;
+    b.homeX = b.x;
+    b.homeY = b.y;
+  }
+
   private spawnFrom(s: SpawnerState): boolean {
     let mine = 0;
     for (const b of this.bodies) if (b.spawner === s.id && !b.removed) mine += 1;
     if (mine >= s.cap) return false;
+    // v2.0 step 10: a pair spawner on a timed rhythm brings its pair in from its side.
+    if (s.gap) {
+      const trays = this.traysOf(s.thing);
+      const w = trays ? sizeOf(trays.look.size, trays.body.is, trays.body.shape).w : 0;
+      return this.spawnPair(s, s.from === 'left' ? this.camera.x - w : this.camera.x + WORLD.w);
+    }
     const made = this.spawnAt(s.thing, s.from, s.at);
     if (!made) return false;
     made.spawner = s.id;
@@ -1744,13 +2004,14 @@ export class Sim {
     let x = cam.x + WORLD.w / 2;
     let y = -size.h;
     switch (from) {
+      // v2.0 step 10: from a side, an `at` gives the height (its `y`, the top edge) in place of a random one.
       case 'right':
         x = cam.x + WORLD.w;
-        y = cam.y + this.rng.range(40, WORLD.h - 120);
+        y = cam.y + (at ? at.y : this.rng.range(40, WORLD.h - 120));
         break;
       case 'left':
         x = cam.x - size.w;
-        y = cam.y + this.rng.range(40, WORLD.h - 120);
+        y = cam.y + (at ? at.y : this.rng.range(40, WORLD.h - 120));
         break;
       case 'top':
         x = cam.x + this.rng.range(20, WORLD.w - 20 - size.w);
@@ -1876,6 +2137,11 @@ export class Sim {
     if (this.tell) parts.push(`tell:${this.tell.page}:${this.tell.endingLeft ?? ''}`);
     if (this.dress) parts.push(`dress:${this.dress.picked ?? ''}`);
     if (this.beat) parts.push(`beat:${this.beat.misses}:${this.beat.notes.map((n) => n.state[0]).join('')}`);
+    // v2.0 step 10's state, only where it is in play (so a run without it hashes as before).
+    if (this.waiting) parts.push('waiting');
+    if (this.retryLeft > 0 || this.attempt > 1) parts.push(`retry:${this.retryLeft}:${this.attempt}`);
+    if (this.darknessNow !== dialsOf(this.deck, this.card).darkness) parts.push(`dark:${this.darknessNow}`);
+    for (const s of this.spawners) if (s.lay) parts.push(`lay:${s.id}:${s.beatBase}:${s.rowAt}`);
     return hex(fnv(parts.join('|')));
   }
 
@@ -1913,6 +2179,10 @@ export class Sim {
       lights: this.litLights().length,
       litThings: [...new Set(this.litLights().map((l) => l.thing))].join(','),
       darkness: this.darkness(),
+      // v2.0 step 10: the get-ready pause, the attempt and its crash, and the hero's laid things ahead (the e2e reads them).
+      waiting: this.waiting,
+      attempt: this.attempt,
+      crashing: this.retryLeft > 0,
       hash: this.hash(),
     };
     for (const [id, v] of this.counts) out[`count:${id}`] = v;
@@ -2010,13 +2280,38 @@ export class Sim {
       darkness: this.darkness(),
       lights: this.litLights(),
       finger: this.finger ? { ...this.finger } : null,
+      waiting: this.waiting,
+      crash: this.retryLeft,
+      attempt: this.attempt,
     };
   }
 
-  /** The card's Darkness dial (step 5): how much of it the lights must show. */
+  /** The card's Darkness dial (step 5): how much of it the lights must show (v2.0 step 10: as a `darkness` effect left it). */
   darkness(): DarknessWord {
-    return dialsOf(this.deck, this.card).darkness as DarknessWord;
+    return this.darknessNow;
   }
+}
+
+/** v2.0 step 10: a laid beat's cycle, seconds: its last tap plus its mean step (a single tap: a second more). */
+export function beatCycle(taps: ReadonlyArray<{ t: number }>): number {
+  const first = (taps[0]?.t ?? 0) / 1000;
+  const last = (taps[taps.length - 1]?.t ?? 0) / 1000;
+  const step = taps.length > 1 ? (last - first) / (taps.length - 1) : 1;
+  return last + Math.max(0.25, step);
+}
+
+/** v2.0 step 10: how far (units) a thing may sink into another and still be standing on it (the contacts leave a slop). */
+export const FACE_SLOP = 2;
+
+/**
+ * v2.0 step 10: the face of `other` that `self` meets, read from where the two were at the start of the tick (`px`, `py`):
+ * its top when `self` was above it (to within `FACE_SLOP`: a thing resting on a row of blocks meets the next block's top,
+ * never a corner of its side), its bottom when below, else its side.
+ */
+export function faceOf(self: Body, other: Body): FaceWord {
+  if (self.py + self.h / 2 <= other.py - other.h / 2 + FACE_SLOP) return 'top';
+  if (self.py - self.h / 2 >= other.py + other.h / 2 - FACE_SLOP) return 'bottom';
+  return 'side';
 }
 
 /** A light's model on one copy of its thing. */

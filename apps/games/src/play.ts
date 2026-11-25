@@ -49,6 +49,9 @@ import { describeIssues, type Game, type TemplateManifest } from '@sap/templates
 // (`loadPack`: the manifest fetched and checked for shape, no zod; the runtime loads the atlases and sounds from the
 // same folder). A pack that cannot be fetched leaves the stand-ins and the synth blips (a warning, never a load error:
 // art never decides whether a game plays). `__sapRuntime()` reports `pack`, `packArt`, `packSounds` and `music`.
+// v2.0 step 10 (`e2five0`): the five proven loops are decks under `packages/deck/fixtures/loops/`, served in dev only at
+// `/dev/decks/loops/<name>.json`; a page opened on its own (no parent: the owner's feel check) plays a lost game again
+// on a tap (`retryOnTap`), where the feed shows its own end card.
 
 declare global {
   interface Window {
@@ -214,6 +217,8 @@ function startRuntime(deck: Deck, base: string, media: MediaResolver | null, pho
     resolveArt,
     lightPath: lightChoice,
     pack,
+    // v2.0 step 10: a page opened on its own (a dev URL, no host to offer Play again) plays a lost game again on a tap.
+    retryOnTap: window.parent === window,
     audio: debug ? { onPlay: (slot, played) => window.__sapSound?.log.push({ slot, played }) } : undefined,
     onInput: debug ? (event) => window.__sapInputs?.push(event) : undefined,
     onFrame: debug

@@ -29,6 +29,13 @@ export class Demo {
     switch (kind) {
       case 'run': {
         if (!hero) return;
+        // v2.0 step 10: a flier flaps when it sinks below the next gap's middle (the gate ahead), else mid-screen.
+        if (sim.deck.things.find((t) => t.id === hero.thing)?.control?.some((c) => c.does === 'flap')) {
+          const gate = sim.bodies.filter((b) => !b.removed && b.kind === 'ghost' && b.x > hero.x - 20).sort((a, b) => a.x - b.x)[0];
+          const aim = (gate ? gate.y : WORLD.h * 0.45) + 14;
+          if (Boolean(s.waiting) || (hero.y > aim && hero.vy > -60)) queue({ kind: 'tap', x, y });
+          return;
+        }
         const ahead = sim.bodies.some((b) => !b.removed && !b.hero && b.kind !== 'ghost' && b.thing !== hero.thing && b.x > hero.x && b.x - hero.x < 150 && Math.abs(b.y - hero.y) < 90 && b.h < 100);
         if (hero.grounded && (ahead || tick % 90 === 30)) queue({ kind: 'tap', x, y });
         if (!hero.grounded && hero.vy > 0 && tick % 40 === 0 && this.rng.next() < 0.5) {

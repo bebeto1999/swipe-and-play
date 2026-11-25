@@ -26,6 +26,11 @@ export interface SoundsOptions {
   bank?: SoundBank | null;
   /** Fetches a sound file's bytes (the window's fetch by default); null when it cannot. */
   fetchBytes?: (url: string) => Promise<ArrayBuffer | null>;
+  /**
+   * v2.0 step 10: seconds into the current card (the simulation's clock): a loop that starts late (still decoding at the
+   * play start) starts at that point of itself, so the music stays in step with a level laid on its beat.
+   */
+  musicClock?: () => number;
 }
 
 export interface AudioContextLike {
@@ -84,9 +89,11 @@ export class Sounds {
   private loopSource: AudioBufferSourceNode | null = null;
   private loopWanted = false;
   private loading = false;
+  private readonly musicClock: (() => number) | null;
 
   constructor(options: SoundsOptions = {}) {
     this.muted = options.muted === true;
+    this.musicClock = options.musicClock ?? null;
     this.onPlay = options.onPlay ?? null;
     this.bank = options.bank ?? null;
     this.fetchBytes = options.fetchBytes ?? defaultFetchBytes;
@@ -172,6 +179,19 @@ export class Sounds {
     else this.stopLoop();
   }
 
+  /** v2.0 step 10: the loop from its start again (a new card, a retried attempt: the music in step with the card's clock). */
+  restartMusic(): void {
+    if (!this.loopWanted) return;
+    this.stopLoop();
+    this.startLoop();
+  }
+
+  /** Where in the loop the card's clock is (seconds), 0 without a clock. */
+  loopOffset(duration: number): number {
+    const at = this.musicClock?.() ?? 0;
+    return duration > 0 && Number.isFinite(at) && at > 0 ? at % duration : 0;
+  }
+
   private startLoop(): void {
     const ctx = this.ctx;
     if (!ctx || !this.loopBuffer || this.loopSource || this.muted || !ctx.createBufferSource) return;
@@ -183,7 +203,7 @@ export class Sounds {
       gain.gain.setValueAtTime(LOOP_GAIN, ctx.currentTime);
       source.connect(gain);
       gain.connect(ctx.destination);
-      source.start(ctx.currentTime);
+      source.start(ctx.currentTime, this.loopOffset(this.loopBuffer.duration));
       this.loopSource = source;
     } catch {
       this.loopSource = null;

@@ -9,6 +9,7 @@ import {
   COVERED,
   EFFECT_STATUS,
   FATE_RULES,
+  GAP_HEROES,
   GRAVITY,
   JOINT_LENGTH,
   MOVE_RULES,
@@ -59,6 +60,7 @@ describe('the sticker tables cover the vocabulary', () => {
     covers(BOUNCE_LIFT, COVERED.bounce, 'bounce');
     covers(CHAOS_JITTER, COVERED.chaos, 'chaos');
     covers(RHYTHM_SECONDS, COVERED.rhythms, 'rhythms');
+    covers(GAP_HEROES, COVERED.gaps, 'gaps');
     covers(JOINT_LENGTH, COVERED.lengths, 'lengths');
     covers(POWER, COVERED.powers, 'powers');
     covers(TIMER_SECONDS, COVERED.timers, 'timers');

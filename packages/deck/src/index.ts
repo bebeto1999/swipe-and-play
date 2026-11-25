@@ -13,6 +13,8 @@ export * from './texts';
 export * from './names';
 export * from './deck';
 export * from './random';
+// v2.0 step 10: a recorded beat (the reaction recorder's shape, step 17).
+export * from './beats';
 // v2.0 step 6: the art spec (zod-free, also `@sap/deck/art`). The atlas manifest of a pack is its own entry,
 // `@sap/deck/atlas`: its zod schemas are built when the module loads, so it stays out of what the player imports.
 export * from './art';

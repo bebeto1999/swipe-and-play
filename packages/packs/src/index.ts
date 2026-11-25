@@ -9,6 +9,7 @@
 export * from './atlas';
 export * from './build';
 export * from './cc0';
+export * from './derive';
 export * from './disk';
 export * from './draw';
 export * from './frames';

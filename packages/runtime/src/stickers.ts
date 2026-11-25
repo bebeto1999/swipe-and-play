@@ -5,6 +5,7 @@ import {
   CONTROL_VERBS,
   COUNT_ROLES,
   EFFECT_KINDS,
+  GAP_WORDS,
   GRAVITY_WORDS,
   LENGTH_WORDS,
   MOVE_KINDS,
@@ -26,6 +27,7 @@ import {
   type ControlVerb,
   type CountRole,
   type EffectKind,
+  type GapWord,
   type GravityWord,
   type LengthWord,
   type MoveKind,
@@ -196,9 +198,19 @@ export const ROLE_RULES: Readonly<Record<CountRole, { score: boolean; losesAtZer
   lives: { score: false, losesAtZero: true, countsDown: false, shown: true },
   timer: { score: false, losesAtZero: true, countsDown: true, shown: true },
   own: { score: false, losesAtZero: false, countsDown: false, shown: false },
+  // v2.0 step 10: filled by the card's clock (the percent of its survive goal or limit); the bar at the top.
+  progress: { score: false, losesAtZero: false, countsDown: false, shown: true },
 };
 /** A rhythm word's period, seconds between copies. */
 export const RHYTHM_SECONDS: Readonly<Record<RhythmWord, number>> = { rarely: 4, 'now-and-then': 2, often: 1, nonstop: 0.4 };
+/**
+ * v2.0 step 10: a pair spawner's gap in the hero's heights (the one-tap flyer: "a gap the width of about 3 heroes"),
+ * and the band its centre is drawn from (fractions of the world's height: the gap never hugs the top or the ground).
+ */
+export const GAP_HEROES: Readonly<Record<GapWord, number>> = { tight: 2.5, normal: 3, wide: 3.75 };
+export const GAP_BAND = { top: 0.23, bottom: 0.7 } as const;
+/** v2.0 step 10: a `retry` card's crash, seconds, before the card starts again (the rhythm runner's restart in under a second). */
+export const RETRY_SECONDS = 0.5;
 /** A joint's length word, units; absent, the placed distance. */
 export const JOINT_LENGTH: Readonly<Record<LengthWord, number>> = { short: 80, normal: 140, long: 220 };
 /** A spring's pull per unit of stretch (an acceleration a second squared) and its damping: soft enough to see it bounce. */
@@ -256,6 +268,8 @@ export const EFFECT_STATUS: Readonly<Record<EffectKind, Status>> = {
   spawn: 'runs',
   spawner: 'runs',
   mode: 'runs',
+  // v2.0 step 10: the card's Darkness dial for the rest of the visit (the light pass reads it every frame).
+  darkness: 'runs',
 };
 export const TRIGGER_STATUS: Readonly<Record<TriggerKind, Status>> = {
   start: 'runs',
@@ -284,6 +298,7 @@ export const COVERED = {
   bounce: BOUNCE_WORDS,
   chaos: CHAOS_WORDS,
   rhythms: RHYTHM_WORDS,
+  gaps: GAP_WORDS,
   lengths: LENGTH_WORDS,
   powers: POWER_WORDS,
   timers: TIMER_WORDS,

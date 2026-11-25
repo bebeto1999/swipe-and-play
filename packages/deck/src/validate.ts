@@ -265,6 +265,8 @@ function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) 
   (card.spawners ?? []).forEach((s, i) => {
     if (!world.things.has(s.thing)) add(`${at}.spawners[${i}].thing`, `no thing "${s.thing}" in this game`);
     if (s.beat !== undefined && !world.beats.has(s.beat)) add(`${at}.spawners[${i}].beat`, `no beat "${s.beat}" in this game`);
+    // v2.0 step 10: a pair's gate is a thing of the game.
+    if (s.gate !== undefined && !world.things.has(s.gate)) add(`${at}.spawners[${i}].gate`, `no thing "${s.gate}" in this game`);
   });
   moments.forEach((m, i) => momentIssues(m, `${at}.moments[${i}]`, world, spawners, add));
   (card.joints ?? []).forEach((j, i) => {
@@ -276,7 +278,7 @@ function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) 
   // Eight lights at once: a light is on every placed copy of its thing. Since v2.0 step 5 a light may also sit on a
   // thing the card spawns (a spawner's, or a rule card's `spawn`): its copies carry it, and the runtime counts them
   // when they come (the dimmest beyond eight are dropped), so only the placed copies count here.
-  const spawned = new Set<string>((card.spawners ?? []).map((s) => s.thing));
+  const spawned = new Set<string>((card.spawners ?? []).flatMap((s) => (s.gate ? [s.thing, s.gate] : [s.thing])));
   for (const m of moments) if (m.then.do === 'spawn') spawned.add(m.then.thing);
   let lit = 0;
   (card.lights ?? []).forEach((light, i) => {

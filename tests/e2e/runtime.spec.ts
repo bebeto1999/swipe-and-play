@@ -314,3 +314,76 @@ test('a pack that cannot be fetched leaves the stand-ins: the deck still plays',
   expect(green).toBeLessThan(60);
   expect(blue).toBeGreaterThan(80);
 });
+
+// v2.0 step 10a (`e2five0`): the five proven loops, part 1, at their dev URLs (`/dev/decks/loops/<name>.json`): the one-tap
+// flyer and the neon rhythm runner, each with real finger taps: ready, a run, a loss, the score or the progress moving.
+test('the one-tap flyer: it waits for the first tap, flaps through a gap for a feather, falls to a loss and plays again on a tap', async ({ page }) => {
+  await recordMessages(page);
+  await page.goto(playUrl('loops/puff-flyer'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveTitle('Puff Flyer · Swipe And Play');
+  expect((await runtime(page)).pack).toBe('puff-sky');
+  await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
+  // The get-ready hover: the run's clock waits for the first tap.
+  await expect.poll(async () => Number((await runtime(page)).tick)).toBeGreaterThan(30);
+  expect(await runtime(page)).toMatchObject({ waiting: true, cardTime: 0, jumps: 0 });
+  const centre = await stageCentre(page);
+  await tap(page, centre);
+  await expect.poll(async () => (await runtime(page)).waiting).toBe(false);
+  // Fly: a thumb in the page (pointer events on the stage, through the same input layer) flaps whenever the songbird
+  // sinks under the first gap's middle (seed 1 lays it at y 336) until a feather: a CDP finger is too slow to steer by.
+  await page.evaluate(() => {
+    const stage = document.querySelector<HTMLCanvasElement>('#stage');
+    if (!stage) return;
+    const box = stage.getBoundingClientRect();
+    const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, pointerId: 7, isPrimary: true, pointerType: 'touch' };
+    const fly = () => {
+      const r = window.__sapRuntime?.() ?? {};
+      if (Number(r.score) >= 1 || r.state !== 'playing') return;
+      if (Number(r.heroY) > 330 && Number(r.heroVY) > -60) {
+        stage.dispatchEvent(new PointerEvent('pointerdown', at));
+        stage.dispatchEvent(new PointerEvent('pointerup', at));
+      }
+      requestAnimationFrame(fly);
+    };
+    requestAnimationFrame(fly);
+  });
+  await expect.poll(async () => Number((await runtime(page)).score), { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+  await expect.poll(async () => (await messages(page)).some((m) => m.type === 'sap:score' && Number(m.score) >= 1)).toBe(true);
+  // No more taps: the songbird falls into a tower or the ground; the game is over with its score.
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'over', { timeout: 10_000 });
+  const over = (await messages(page)).find((m) => m.type === 'sap:over');
+  expect(Number(over?.score)).toBeGreaterThanOrEqual(1);
+  // On a page of its own a tap plays again, at once, waiting for the first flap.
+  await page.waitForTimeout(350);
+  await tap(page, centre);
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect.poll(async () => (await runtime(page)).retries).toBe(1);
+  expect(await runtime(page)).toMatchObject({ waiting: true, score: 0 });
+});
+
+test('the neon rhythm runner: a tap jumps, a spike crashes and the level starts again at once, the progress bar fills, the music plays', async ({ page }) => {
+  await recordMessages(page);
+  await page.goto(playUrl('loops/neon-rhythm-run'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveTitle('Neon Rhythm Run · Swipe And Play');
+  expect((await runtime(page)).pack).toBe('neon-pulse');
+  await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
+  await expect.poll(async () => Number((await runtime(page)).packSounds), { timeout: 10_000 }).toBe(7);
+  expect((await runtime(page)).music).toBe(true);
+  // The progress bar is the score, moving with the card's clock.
+  await expect.poll(async () => Number((await runtime(page))['count:progress'])).toBeGreaterThan(2);
+  await expect.poll(async () => (await messages(page)).some((m) => m.type === 'sap:score' && Number(m.score) > 0)).toBe(true);
+  // A tap is a jump.
+  await expect.poll(async () => (await runtime(page)).grounded).toBe(true);
+  await tap(page, await stageCentre(page));
+  await expect.poll(async () => Number((await runtime(page)).jumps)).toBeGreaterThanOrEqual(1);
+  // No taps on the beat: a spike crashes the cube and the level starts again from the start, attempt two, still playing.
+  await expect.poll(async () => Number((await runtime(page)).attempt), { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+  expect((await runtime(page)).state).toBe('playing');
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  expect((await messages(page)).some((m) => m.type === 'sap:event' && m.name === 'retry')).toBe(true);
+  expect((await messages(page)).some((m) => m.type === 'sap:over')).toBe(false);
+  expect(Number((await runtime(page))['count:progress'])).toBeLessThan(15);
+  expect((await runtime(page)).music).toBe(true);
+});

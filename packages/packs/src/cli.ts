@@ -9,6 +9,7 @@ import { PACKS_DIR, checkPacks, writeIndex, writePack } from './disk';
 import { contactSheetHtml } from './sheet';
 import { openShell } from './shell';
 import { SHEETS_DIR, readRecipe, recipeDirs, recipeNameProblems, recipePrompt } from './recipe';
+import { buildDerivedPack, deriveDirs, deriveNameProblems } from './derive';
 
 // The packs' command line (v2.0 step 7). `npm run packs` (root) builds every library look into a pack under
 // apps/web/public/packs and writes the index; `npm run packs:check` checks what is on disk and exits 1 on a problem.
@@ -28,7 +29,7 @@ const pathArg = (path: string): string => resolve(process.env.INIT_CWD ?? proces
 function report(): boolean {
   const { packs, problems: onDisk } = checkPacks(PACKS_DIR);
   // v2.0 step 9: the saved recipes' names, themes and cell subjects carry no other game's name either.
-  const problems = [...onDisk, ...recipeNameProblems(SHEETS_DIR)];
+  const problems = [...onDisk, ...recipeNameProblems(SHEETS_DIR), ...deriveNameProblems(SHEETS_DIR)];
   for (const pack of packs) {
     const atlases = pack.manifest.atlases.reduce((n, a) => n + a.bytes, 0);
     const sounds = (pack.manifest.sounds ?? []).reduce((n, s) => n + s.bytes, 0);
@@ -61,7 +62,9 @@ async function main(): Promise<void> {
   const fromSheets = flag('--from-sheets');
   const looks: ImageLookId[] = fromSheets ? [] : IMAGE_LOOK_IDS.filter((id) => !only || only.includes(id));
   const recipes = recipeDirs(fromSheets ? pathArg(fromSheets) : SHEETS_DIR).filter((dir) => !only || only.includes(basename(dir)));
-  if (looks.length + recipes.length === 0) throw new Error('no pack to build (check --only and --from-sheets)');
+  // v2.0 step 10: the derived packs (slots beside a base pack already on disk), built last so their bases are fresh.
+  const derived = deriveDirs(fromSheets ? pathArg(fromSheets) : SHEETS_DIR).filter((dir) => !only || only.includes(basename(dir)));
+  if (looks.length + recipes.length + derived.length === 0) throw new Error('no pack to build (check --only and --from-sheets)');
   const sheets = flag('--sheets');
   const sheetsDir = sheets ? pathArg(sheets) : null;
   if (sheetsDir) mkdirSync(sheetsDir, { recursive: true });
@@ -84,6 +87,12 @@ async function main(): Promise<void> {
       for (const cut of cuts) console.log(`  ${cut.file}: keyed by ${cut.key}${cut.alpha ? '' : ` (drift ${cut.drift})`}, ${cut.specks} specks and ${cut.lines} drawn lines dropped`);
       for (const cell of cells.filter((c) => c.fate !== 'ok' && c.fate !== 'scenery')) console.log(`  ${cell.fate.padEnd(8)} ${cell.slot}.${cell.pose} (${cell.sheet} cell ${cell.cell}) ${cell.issues.join('; ')}`);
       if (sheetsDir) writeFileSync(join(sheetsDir, `${built.manifest.pack}.png`), await shell.screenshot(await contactSheetHtml(built, cells), 1180));
+    }
+    for (const dir of derived) {
+      const started = Date.now();
+      const built = await buildDerivedPack(dir, PACKS_DIR, shell);
+      done(built.manifest.pack, built, started);
+      if (sheetsDir) writeFileSync(join(sheetsDir, `${built.manifest.pack}.png`), await shell.screenshot(await contactSheetHtml(built), 1180));
     }
   } finally {
     await shell.close();

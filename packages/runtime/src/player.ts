@@ -53,7 +53,16 @@ export interface RuntimePlayerOptions {
   /** Step 5: the light pass's path (`auto` by default: WebGL, else the 2D fallback; chosen once here) and its canvases' maker (tests). */
   lightPath?: LightPathChoice;
   createCanvas?: () => HTMLCanvasElement | null;
+  /**
+   * v2.0 step 10: a tap on a lost game's result plays it again (after `RETRY_GUARD_MS`, so a tap at the crash does not
+   * skip it): the page sets it when no host is there to offer Play again (a dev URL opened on its own; the feed has its
+   * end card).
+   */
+  retryOnTap?: boolean;
 }
+
+/** v2.0 step 10: a tap this soon after a game over is not yet a "play again". */
+export const RETRY_GUARD_MS = 300;
 
 /** A frame longer than this runs only this much simulation (a tab that was hidden does not fast-forward for ever). */
 export const MAX_FRAME_MS = 100;
@@ -73,6 +82,9 @@ function defaultRaf(callback: (t: number) => void): number {
   if (typeof requestAnimationFrame === 'function') return requestAnimationFrame(callback);
   return setTimeout(() => callback(performance.now()), 16) as unknown as number;
 }
+/** The player's own clock (never the simulation's): the play-again guard. */
+const nowMs = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
 function defaultCaf(handle: number): void {
   if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(handle);
   else clearTimeout(handle);
@@ -116,6 +128,11 @@ export class RuntimePlayer {
   private pace = 1;
   /** Ticks the player has run across restarts (the page's debug counter reads the run's own through `inspect`). */
   private ticks = 0;
+  /** v2.0 step 10: a tap on the result plays again (`retryOnTap`), from this time (`performance.now`, the player's own clock). */
+  private readonly retryOnTap: boolean;
+  private overAt = 0;
+  /** v2.0 step 10: how many times a tap on the result played again (the e2e reads it). */
+  private retries = 0;
 
   constructor(options: RuntimePlayerOptions) {
     this.canvas = options.canvas;
@@ -136,7 +153,10 @@ export class RuntimePlayer {
       this.resizeObserver.observe(this.canvas);
     }
     this.renderer = new Renderer({ deck: options.deck, loadImage: options.loadImage ?? defaultLoadImage, resolveArt: options.resolveArt, lightPath: options.lightPath, createCanvas: options.createCanvas, pack: options.pack ?? null });
-    this.sounds = new Sounds({ muted: options.muted, ...options.audio, bank: options.pack ? { base: options.pack.base, sounds: options.pack.manifest.sounds ?? [] } : null });
+    this.retryOnTap = options.retryOnTap === true;
+    this.renderer.overHint = this.retryOnTap ? 'Tap to play again' : null;
+    // v2.0 step 10: the loop follows the card's clock (a late start joins it in step; a new card or attempt starts it again).
+    this.sounds = new Sounds({ muted: options.muted, ...options.audio, bank: options.pack ? { base: options.pack.base, sounds: options.pack.manifest.sounds ?? [] } : null, musicClock: () => this.sim.cardTime });
     this.sim = new Sim(options.deck, { seed: this.seed });
     this.recorder = new Recorder(this.seed);
     this.detachInput = attachInput({ element: this.canvas, kinds: inputKindsOf(options.deck), onInput: (event) => this.onInput(event) });
@@ -252,6 +272,8 @@ export class RuntimePlayer {
       packArt: this.renderer.packState,
       packSounds: this.sounds.decoded,
       music: this.sounds.loopPlaying,
+      // v2.0 step 10: the plays a tap on the result started (`retryOnTap`).
+      retries: this.retries,
     };
   }
 
@@ -295,6 +317,11 @@ export class RuntimePlayer {
 
   private onInput(event: PointerInput): void {
     this.observe?.(event);
+    if (this._state === 'over' && this._mode === 'play' && this.retryOnTap && event.kind === 'tap' && nowMs() - this.overAt >= RETRY_GUARD_MS) {
+      this.retries += 1;
+      this.restart();
+      return;
+    }
     if (this._state !== 'playing' || this._mode !== 'play') return;
     this.queue(this.toSim(event));
   }
@@ -386,7 +413,14 @@ export class RuntimePlayer {
           this.onOver(e.score);
           break;
         case 'card':
-          if (this._mode === 'play') this.send({ type: 'sap:event', name: 'card', data: { id: e.id, index: e.index, kind: e.cardKind } });
+          if (this._mode === 'play') {
+            this.send({ type: 'sap:event', name: 'card', data: { id: e.id, index: e.index, kind: e.cardKind } });
+            // v2.0 step 10: a new card (a retried attempt too) starts the loop again, in step with its clock.
+            this.sounds.restartMusic();
+          }
+          break;
+        case 'retry':
+          if (this._mode === 'play') this.send({ type: 'sap:event', name: 'retry', data: { attempt: e.attempt } });
           break;
         case 'music':
           if (this._mode === 'play') this.send({ type: 'sap:event', name: 'music', data: { to: e.to } });
@@ -407,6 +441,7 @@ export class RuntimePlayer {
     this.stopLoop();
     this.sounds.music(false);
     this.sounds.play('over');
+    this.overAt = nowMs();
     this.setState('over');
     this.send({ type: 'sap:over', score, seconds: Math.round((this.sim.tick / TICK_HZ) * 10) / 10 });
   }

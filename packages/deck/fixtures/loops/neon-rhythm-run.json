@@ -1,0 +1,199 @@
+{
+  "v": 2,
+  "id": "loop-neon-rhythm-run",
+  "source": "engine",
+  "title": "Neon Rhythm Run",
+  "creator": "Swipe And Play",
+  "tags": [
+    "rhythm",
+    "quick-reflex"
+  ],
+  "length": "short",
+  "pack": "neon-pulse",
+  "seed": 3,
+  "dials": {
+    "gravity": "heavy",
+    "speed": "hectic",
+    "timeOfDay": "night"
+  },
+  "counts": [
+    {
+      "id": "progress",
+      "label": "Progress",
+      "start": 0,
+      "role": "progress"
+    }
+  ],
+  "things": [
+    {
+      "id": "cube",
+      "name": "Cube",
+      "look": {
+        "art": "pack:hero",
+        "size": "small",
+        "spin": "air"
+      },
+      "body": {
+        "is": "falls",
+        "weight": "feather"
+      },
+      "control": [
+        {
+          "on": "tap",
+          "does": "jump"
+        },
+        {
+          "on": "hold",
+          "does": "jump"
+        }
+      ],
+      "touch": [
+        {
+          "with": "spike",
+          "then": {
+            "do": "lose"
+          }
+        },
+        {
+          "with": "block",
+          "face": "side",
+          "then": {
+            "do": "lose"
+          }
+        }
+      ],
+      "counts": [
+        "progress"
+      ]
+    },
+    {
+      "id": "spike",
+      "name": "Spike",
+      "look": {
+        "art": "pack:prop-spike",
+        "size": "tiny"
+      },
+      "body": {
+        "is": "ghost"
+      }
+    },
+    {
+      "id": "block",
+      "name": "Grid Block",
+      "look": {
+        "art": "pack:tile",
+        "size": "small"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    },
+    {
+      "id": "ground",
+      "name": "Neon Floor",
+      "look": {
+        "art": "pack:tile-2",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    }
+  ],
+  "beats": [
+    {
+      "id": "track",
+      "taps": [
+        { "t": 2053 },
+        { "t": 3053 },
+        { "t": 4053 },
+        { "t": 4803 },
+        { "t": 6053, "lane": 1, "hold": 500 },
+        { "t": 7553 },
+        { "t": 8553 },
+        { "t": 9303 },
+        { "t": 10053, "lane": 1, "hold": 750 },
+        { "t": 12053 },
+        { "t": 13053 },
+        { "t": 13803 },
+        { "t": 14553 },
+        { "t": 16053, "lane": 1, "hold": 500 },
+        { "t": 17553 },
+        { "t": 18553 },
+        { "t": 19303 },
+        { "t": 20053, "lane": 1, "hold": 1000 },
+        { "t": 22553 },
+        { "t": 23553 },
+        { "t": 24303 },
+        { "t": 25053 },
+        { "t": 26053, "lane": 1, "hold": 500 },
+        { "t": 27553 },
+        { "t": 28553 },
+        { "t": 29303 },
+        { "t": 30053 }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "road",
+      "kind": "run",
+      "name": "The neon road",
+      "scroll": "right",
+      "screens": 2,
+      "retry": true,
+      "put": [
+        {
+          "of": "cube",
+          "x": 60,
+          "y": 560
+        },
+        {
+          "of": "ground",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "spawners": [
+        {
+          "id": "spikes",
+          "thing": "spike",
+          "from": "right",
+          "beat": "track",
+          "lane": 0,
+          "at": {
+            "x": 0,
+            "y": 576
+          },
+          "cap": 12
+        },
+        {
+          "id": "blocks",
+          "thing": "block",
+          "from": "right",
+          "beat": "track",
+          "lane": 1,
+          "at": {
+            "x": 24,
+            "y": 560
+          },
+          "cap": 24
+        }
+      ],
+      "lights": [
+        {
+          "thing": "cube",
+          "kind": "glow",
+          "colour": "lime",
+          "reach": "mid"
+        }
+      ],
+      "goal": {
+        "kind": "survive",
+        "seconds": 32
+      }
+    }
+  ]
+}

@@ -45,6 +45,30 @@ export function heartFrame(p: Palette): string {
   return svgFile({ w: UI, h: UI }, [path(d, p.pop, stroke(p.ink, 4)), path(d, p.pop)].join(''));
 }
 
+/**
+ * v2.0 step 10: a spike (a prop frame, 128): one flat triangle standing on its base, the ink outline even all round, its
+ * right half one hard shade darker (the cel tone), every colour a palette colour. The rhythm runner's hazard: drawn here,
+ * our own, since no saved sheet holds one.
+ */
+export function spikeFrame(p: Palette): string {
+  const P = ART_SLOTS.prop.w;
+  const left: Array<[number, number]> = [
+    [16, 114],
+    [64, 14],
+    [112, 114],
+  ];
+  const shade: Array<[number, number]> = [
+    [64, 14],
+    [112, 114],
+    [64, 114],
+  ];
+  return svgFile({ w: P, h: P }, [poly(left, p.pop, stroke(p.ink, 8)), poly(left, p.pop), poly(shade, p.body2), poly(left, 'none', stroke(p.ink, 8))].join(''));
+}
+
+/** The shapes a derived pack (`derive.ts`) may draw for itself, by name. */
+export const DRAWN_SHAPES = { spike: { kind: 'prop', svg: spikeFrame } } as const;
+export type DrawnShape = keyof typeof DRAWN_SHAPES;
+
 export function starFrame(p: Palette): string {
   const pts = starPoints(32, 34, 26, 5, 12);
   return svgFile({ w: UI, h: UI }, [poly(pts, p.accent, stroke(p.ink, 4)), poly(pts, p.accent)].join(''));

@@ -199,6 +199,7 @@ export function randomDeck(seed: number, options: RandomDeckOptions = {}): Deck 
       () => ({ do: 'music', to: pick(r, MUSIC_WORDS) }),
       () => ({ do: 'slowmo', seconds: int(r, 1, 5) }),
       () => tidy({ do: 'spawn' as const, thing: pick(r, thingIds), count: maybe(r, 0.5, () => int(r, 1, 5)) }),
+      () => ({ do: 'darkness', to: pick(r, DARKNESS_WORDS) }),
     ];
     if (cardIds.length > 1) options.push(() => ({ do: 'go', card: pick(r, cardIds) }));
     if (spawners.length) options.push(() => ({ do: 'spawner', spawner: pick(r, spawners), set: pick(r, ['on', 'off'] as const) }));
