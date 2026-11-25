@@ -22,3 +22,4 @@ export * from './paintEdit';
 export * from './feel';
 export * from './parts';
 export * from './levelEdit';
+export * from './names';

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { storedZip } from '@sap/shared';
-import { SUBMIT_COPY, createSubmissionsApi, fileIssue, formIssues, parseSubmissionRows, refusalWords, submissionLine, submitAccess, type SubmissionForm, type SubmissionItem } from './submissions';
+import { SUBMIT_COPY, SUBMIT_RULES, createSubmissionsApi, fileIssue, formIssues, parseSubmissionRows, refusalWords, submissionLine, submitAccess, type SubmissionForm, type SubmissionItem } from './submissions';
 
 // Step 41: the Submit a game page's client and checks, in jsdom with the function faked behind `fetch`.
 const ZIP = storedZip([['index.html', '<!doctype html>'], ['game.js', 'SAP.ready()']]);
@@ -89,6 +89,12 @@ describe('sending (step 41)', () => {
 describe('the form’s checks (step 41: before anything is sent)', () => {
   it('takes a filled form with a zip of a build', async () => {
     expect(await formIssues(form())).toEqual({});
+  });
+
+  it('v2.0 step 9: says which other game’s name the title carries; the rules list says mechanics are free, names are not', async () => {
+    expect((await formIssues(form({ title: 'Angry Birds Tower' }))).title).toBe('Angry Birds is the name of a game by Rovio: pick your own name.');
+    expect(await formIssues(form({ title: 'Lantern Leap', note: 'Plays a bit like Geometry Dash.' }))).toEqual({});
+    expect(SUBMIT_RULES.at(-1)).toMatch(/free to borrow/);
   });
 
   it('marks each missing field and the file, in plain words', async () => {

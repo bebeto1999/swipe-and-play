@@ -8,7 +8,7 @@ import { buildSheetPack } from './fromSheets';
 import { PACKS_DIR, checkPacks, writeIndex, writePack } from './disk';
 import { contactSheetHtml } from './sheet';
 import { openShell } from './shell';
-import { SHEETS_DIR, readRecipe, recipeDirs, recipePrompt } from './recipe';
+import { SHEETS_DIR, readRecipe, recipeDirs, recipeNameProblems, recipePrompt } from './recipe';
 
 // The packs' command line (v2.0 step 7). `npm run packs` (root) builds every library look into a pack under
 // apps/web/public/packs and writes the index; `npm run packs:check` checks what is on disk and exits 1 on a problem.
@@ -26,7 +26,9 @@ const check = args.includes('--check') || process.env.PACKS_CHECK === '1';
 const pathArg = (path: string): string => resolve(process.env.INIT_CWD ?? process.cwd(), path);
 
 function report(): boolean {
-  const { packs, problems } = checkPacks(PACKS_DIR);
+  const { packs, problems: onDisk } = checkPacks(PACKS_DIR);
+  // v2.0 step 9: the saved recipes' names, themes and cell subjects carry no other game's name either.
+  const problems = [...onDisk, ...recipeNameProblems(SHEETS_DIR)];
   for (const pack of packs) {
     const atlases = pack.manifest.atlases.reduce((n, a) => n + a.bytes, 0);
     const sounds = (pack.manifest.sounds ?? []).reduce((n, s) => n + s.bytes, 0);

@@ -10,6 +10,7 @@ export * from './schema';
 export * from './validation';
 export * from './validate';
 export * from './texts';
+export * from './names';
 export * from './deck';
 export * from './random';
 // v2.0 step 6: the art spec (zod-free, also `@sap/deck/art`). The atlas manifest of a pack is its own entry,

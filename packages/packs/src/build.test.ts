@@ -117,6 +117,12 @@ describe('buildPack(jungle)', () => {
       const bad = checkPacks(dir);
       expect(bad.problems.some((p) => /weighs \d+ bytes, the manifest says/.test(p))).toBe(true);
       expect(bad.problems.some((p) => p.includes('packs.json does not match'))).toBe(true);
+      // v2.0 step 9: a pack named after another game fails the disk check, in its manifest and in the index.
+      writePack(dir, { ...built, manifest: { ...built.manifest, name: 'Angry Birds Jungle' } });
+      writeIndex(dir);
+      const named = checkPacks(dir);
+      expect(named.problems).toContain('jungle: names: "Angry Birds Jungle": Angry Birds is the name of a game by Rovio: pick your own name.');
+      expect(named.problems).toContain('packs.json: jungle names: "Angry Birds Jungle": Angry Birds is the name of a game by Rovio: pick your own name.');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

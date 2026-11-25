@@ -1,4 +1,4 @@
-import type { CommentFlag } from '@sap/shared';
+import { foldText, type CommentFlag } from '@sap/shared';
 
 /**
  * The comment filter (v1.1 step 6, `soctap`): every comment passes it BEFORE it is stored. Two layers,
@@ -53,18 +53,8 @@ export const OTHER_APPS: readonly string[] = ['snapchat', 'instagram', 'discord'
 /** Asks to talk elsewhere, refused anywhere (words joined by one space). */
 export const CONTACT_ASKS: readonly string[] = ['add me', 'dm me', 'pm me', 'inbox me', 'text me', 'message me', 'msg me', 'hmu', 'hit me up', 'call me on', 'call me at', 'my number', 'my socials', 'my snap', 'my insta', 'my ig', 'follow me on', 'find me on', 'my username', 'my user is'];
 
-const LEET: Readonly<Record<string, string>> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', $: 's', '!': 'i', '|': 'i', '€': 'e', '£': 'l' };
-
-/** Lower case, accents off, leetspeak read as letters, everything else a space. */
-export function foldText(text: string): string {
-  return text
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[0134578@$!|€£]/g, (c) => LEET[c] ?? c)
-    .replace(/[^a-z]+/g, ' ')
-    .trim();
-}
+/** Lower case, accents off, leetspeak read as letters, everything else a space (v2.0 step 9: in `@sap/shared`, shared with the trademark-name check). */
+export { foldText };
 
 /** The folded words, single letters run together ("f u c k" is one word), each with runs of 3 or more letters cut to 2. */
 export function foldedWords(text: string): string[] {

@@ -10,6 +10,7 @@ import {
   type SubmissionStatus,
   type ZipProblem,
 } from '@sap/shared';
+import { NAME_POLICY, submissionTitleProblem } from '@sap/shared/names';
 import type { AccountView } from '../identity/account';
 import { appCloud } from '../supabase/cloud';
 import { timeoutSignal } from '../supabase/photosApi';
@@ -209,6 +210,8 @@ export const SUBMIT_RULES: readonly string[] = [
   'Players tap, hold, drag sideways or tilt. A vertical swipe always belongs to the feed.',
   'Everything loads from your build: no other sites, no ads, no tracking.',
   'Portrait, index.html at the top of the zip, 15 MB at most. WebAssembly is fine; workers aren’t.',
+  // v2.0 step 9: other games' names, characters, art, sounds and layouts (docs/safety.md "Other games' names").
+  NAME_POLICY,
 ];
 
 export const LENGTH_WORDS: Readonly<Record<string, string>> = { short: 'Short: a run up to a minute', medium: 'Medium: up to five minutes' };
@@ -255,6 +258,9 @@ export async function fileIssue(file: File | null): Promise<string | null> {
 /** Everything wrong with the form, field by field (`build` is the file's), in plain words. */
 export async function formIssues(form: SubmissionForm): Promise<SubmissionIssues> {
   const issues = submissionFieldIssues(form);
+  // v2.0 step 9: the title cannot carry another game's name (the line names it).
+  const named = issues.title ? null : submissionTitleProblem(form.title);
+  if (named) issues.title = named;
   const file = await fileIssue(form.file);
   return file ? { ...issues, build: file } : issues;
 }

@@ -91,6 +91,29 @@ describe('Publish asks the server’s checks (v1.2 step 1)', () => {
     expect(document.activeElement).toBe(document.querySelector('[data-field="title"] input'));
   });
 
+  it('v2.0 step 9: a title with another game’s name is refused on the device, naming it, before anything is sent or published; a new name publishes', async () => {
+    const held = heldSync();
+    const store = storeWith(held.sync);
+    const { onPublished } = open('?create=1&draft=c-test1', store);
+    const title = document.querySelector('[data-field="title"] input') as HTMLInputElement;
+    fireEvent.change(title, { target: { value: 'Angry Birds Run' } });
+    await act(async () => void fireEvent.click(screen.getByTestId('publish')));
+    const state = screen.getByTestId('publish-state');
+    expect(state.getAttribute('data-state')).toBe('refused');
+    expect(state.getAttribute('data-reason')).toBe('title');
+    expect(state.getAttribute('data-name')).toBe('Angry Birds');
+    expect(within(state).getByText('Angry Birds is the name of a game by Rovio: pick your own name.')).toBeTruthy();
+    expect(held.submit).not.toHaveBeenCalled();
+    expect(onPublished).not.toHaveBeenCalled();
+    expect(store.get('c-test1')?.published).toBeUndefined();
+    expect(store.get('c-test1')?.submission).toBeUndefined();
+    // Our own name goes on to the server's checks.
+    fireEvent.change(title, { target: { value: 'Grumpy Birds Run' } });
+    await act(async () => void fireEvent.click(screen.getByTestId('publish')));
+    await vi.waitFor(() => expect(held.submit).toHaveBeenCalledTimes(1));
+    expect((held.submit.mock.calls[0]?.[0] as { title?: string }).title).toBe('Grumpy Birds Run');
+  });
+
   it('a guest’s game goes to its own feed with the line to sign in; without a server it is simply in the feed', async () => {
     const guest = storeWith({ submit: async () => ({ ok: true, state: 'local', message: PUBLISH_REASON_LINES.account }) });
     const first = open('?create=1&draft=c-test1', guest);

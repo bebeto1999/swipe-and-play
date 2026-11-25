@@ -7,6 +7,7 @@ import {
   editorParts,
   feelParams,
   fieldIssues,
+  gameNameProblems,
   levelRules,
   levelStart,
   moveGameLevel,
@@ -556,7 +557,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   const [confirming, setConfirming] = useState(false);
   // v1.2 step 1: Publish asks the server (`checking`); a refusal stays on screen with its calm reason and a way to the field.
   const [checking, setChecking] = useState(false);
-  const [refusal, setRefusal] = useState<{ reason?: PublishReason; message: string } | null>(() =>
+  const [refusal, setRefusal] = useState<{ reason?: PublishReason; message: string; name?: string } | null>(() =>
     creation.submission?.state === 'refused' ? { ...(creation.submission.reason ? { reason: creation.submission.reason } : {}), message: creation.submission.message ?? PUBLISH_REASON_LINES.game } : null,
   );
   const mounted = useRef(true);
@@ -703,6 +704,14 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
   const publish = async () => {
     if (checking) return;
     if (!ok || !checked.ok) return showFirstIssue();
+    // v2.0 step 9: another game's name is refused here, before anything is sent or published on this device (the
+    // publish function checks again). The line names the name; Fix goes to the field it is in.
+    const named = gameNameProblems(checked.value)[0];
+    if (named) {
+      setRefusal({ reason: named.field, message: named.message, name: named.name });
+      requestAnimationFrame(() => fix(named.field));
+      return;
+    }
     let game: Game = { ...checked.value, creator: creatorName() };
     // The pictures the poster may draw (a drawing just checked under its new key too).
     let pictureData: Readonly<Record<string, string>> = photoData;
@@ -1036,7 +1045,7 @@ export function Editor({ creation, manifest, library, store, backLabel, onBack, 
               </p>
             ) : null}
             {!checking && refusal ? (
-              <div className="create__refusal" id={`${titleId}-publish-state`} role="alert" data-testid="publish-state" data-state="refused" data-reason={refusal.reason}>
+              <div className="create__refusal" id={`${titleId}-publish-state`} role="alert" data-testid="publish-state" data-state="refused" data-reason={refusal.reason} data-name={refusal.name}>
                 <p className="create__refusal-line">{refusal.message}</p>
                 {fixSelector(refusal.reason) ? (
                   <button type="button" className="btn btn--ghost create__fix" data-testid="publish-fix" onClick={() => fix(refusal.reason)}>

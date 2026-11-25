@@ -35,6 +35,14 @@ describe('publish for everyone through the web origin’s function (v1.2 step 1)
     expect(() => readPublishAnswer(200, null)).toThrow();
   });
 
+  it('v2.0 step 9: a refusal for another game’s name shows the name’s line in place of the calm reason; a malformed one keeps the reason', () => {
+    const line = 'Flappy Bird is the name of a game by .GEARS: pick your own name.';
+    expect(readPublishAnswer(200, { verdict: 'refused', reason: 'title', names: [{ name: 'Flappy Bird', kind: 'game', field: 'title', message: line }] })).toEqual({ ok: false, reason: 'title', message: line });
+    expect(readPublishAnswer(200, { verdict: 'refused', reason: 'words', names: [{ message: 7 }] })).toEqual({ ok: false, reason: 'words', message: PUBLISH_REASON_LINES.words });
+    expect(readPublishAnswer(200, { verdict: 'refused', reason: 'title', names: 'Flappy' })).toEqual({ ok: false, reason: 'title', message: PUBLISH_REASON_LINES.title });
+    expect(readPublishAnswer(200, { verdict: 'refused', reason: 'title', names: [{ message: 'x'.repeat(500) }] })).toEqual({ ok: false, reason: 'title', message: PUBLISH_REASON_LINES.title });
+  });
+
   it('rejects without a session, and when the function cannot be reached (the game then waits)', async () => {
     await expect(createPublishSync({ token: async () => null, account: async () => true }).submit(GAME)).rejects.toThrow();
     const offline = vi.fn(async () => {

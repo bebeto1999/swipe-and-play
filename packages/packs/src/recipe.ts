@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HEX_COLOUR_PATTERN, SHEET_GRID, slotKindOf, sheetPromptText, type ArtSlotKind, type SheetRequest } from '@sap/deck/art';
 import { DECK_ID_PATTERN } from '@sap/deck/vocabulary';
+import { nameProblems, type NameText } from '@sap/shared/names';
 
 /**
  * A generated pack's recipe (v2.0 step 8, `e2pipe0`): `packages/packs/sheets/<pack>/recipe.json` says what the pack's
@@ -97,9 +98,26 @@ export interface Sources {
   sheets: SheetSource[];
 }
 
+/**
+ * v2.0 step 9 (`e2names`): other games' names in a recipe: its pack name (as a title), its theme words, the prompt's
+ * theme and every cell's subject (our own art is never asked for in another game's name).
+ */
+export function recipeNameIssues(recipe: Pick<Recipe, 'name' | 'theme' | 'promptTheme' | 'sheets'>): string[] {
+  const texts: NameText[] = [{ text: recipe.name, title: true }, ...recipe.theme.map((text) => ({ text })), { text: recipe.promptTheme }, ...recipe.sheets.flatMap((s) => s.cells.map((c) => ({ text: c.subject })))];
+  return nameProblems(texts).map((p) => `names: "${p.text}": ${p.message}`);
+}
+
+/** Every recipe under a sheets folder whose words carry another game's name (`packs:check`). */
+export function recipeNameProblems(dir = SHEETS_DIR): string[] {
+  return recipeDirs(dir).flatMap((path) => {
+    const recipe = readRecipe(path);
+    return recipeNameIssues(recipe).map((issue) => `${recipe.pack} recipe: ${issue}`);
+  });
+}
+
 /** What is wrong with a recipe (empty when it can be built). */
 export function recipeIssues(recipe: Recipe): string[] {
-  const issues: string[] = [];
+  const issues: string[] = [...recipeNameIssues(recipe)];
   if (!DECK_ID_PATTERN.test(recipe.pack)) issues.push(`"${recipe.pack}" is not a pack id`);
   if (!recipe.palette.every((c) => HEX_COLOUR_PATTERN.test(c))) issues.push('a palette colour is #rrggbb in lower case');
   const seen = new Set<string>();

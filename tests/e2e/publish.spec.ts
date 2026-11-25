@@ -7,7 +7,8 @@ import { skipWelcome } from './helpers/welcome';
 // stand-in token `window.__sapPublishToken`, seeded by init script, sends Publish to the function as an
 // account), then the feed opens on the game, live for everyone, and Your games says Live. A refused title
 // says so calmly next to Publish, the game stays a draft, Fix puts the cursor in the title, and Your games
-// says Not published with a Fix.
+// says Not published with a Fix. v2.0 step 9: a title with another game's name is refused on the phone, naming
+// the name, before anything is sent.
 
 type PublishBody = { game?: { id?: string; title?: string; template?: string }; poster?: unknown };
 
@@ -85,6 +86,33 @@ test('an account publishes from the editor: Checking while the server checks, th
   await expect(row).toHaveAttribute('data-state', 'live');
   await expect(row.getByTestId('creation-state')).toHaveText('Live');
   await expect(row.getByTestId('creation-stats')).toBeVisible();
+});
+
+test('v2.0 step 9: a title with another game’s name is refused on the phone, naming it, before anything is sent; our own name then publishes', async ({ page }) => {
+  test.setTimeout(90_000);
+  const server = await holdPublish(page, (body) => ({ verdict: 'live', id: body.game?.id, creator: 'robin_r', publishedAt: '2026-11-23T12:00:00Z', poster: `creator/${body.game?.id}/poster.0123abcd.webp` }));
+  await newRunner(page, 'Fl4ppy Bird 2');
+  await page.getByTestId('publish').click();
+
+  const state = page.getByTestId('publish-state');
+  await expect(state).toHaveAttribute('data-state', 'refused');
+  await expect(state).toHaveAttribute('data-reason', 'title');
+  await expect(state).toHaveAttribute('data-name', 'Flappy Bird');
+  await expect(state).toContainText('Flappy Bird is the name of a game by .GEARS: pick your own name.');
+  // Nothing went to the server, and the editor stays the editor with Publish ready.
+  expect(server.sent.length).toBe(0);
+  await expect(page.getByTestId('create-editor')).toBeVisible();
+  await expect(page.getByTestId('publish')).toHaveText('Publish');
+  // One tap to the title, a name of our own, and Publish goes to the server's checks.
+  await page.getByTestId('publish-fix').click();
+  await expect(page.locator('[data-field="title"] input')).toBeFocused();
+  await page.locator('[data-field="title"] input').fill('Puff Flyer');
+  await page.getByTestId('publish').click();
+  await expect(page.getByTestId('publish-state')).toHaveAttribute('data-state', 'checking');
+  await expect.poll(() => server.sent.length).toBe(1);
+  expect(server.sent[0]?.game?.title).toBe('Puff Flyer');
+  server.release();
+  await expect(page.getByTestId('publish-note')).toHaveText('Puff Flyer is live. Everyone can play it now.');
 });
 
 test('a title the filter refuses: the calm reason next to Publish, still a draft, Fix to the title, Not published in Your games', async ({ page }) => {

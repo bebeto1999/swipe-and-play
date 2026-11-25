@@ -6,7 +6,7 @@ import { CLIP_MANIFEST_FILE, CLIP_STILL_BUDGET_BYTES, MANIFESTS, categoryOf, che
 import { describe, expect, it } from 'vitest';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { clipProblems, sha256 } from './clips/manifest';
-import { INDEX_FILE, buildCatalog, checkCatalog, type CatalogIndex } from './form';
+import { INDEX_FILE, buildCatalog, catalogNameProblems, checkCatalog, type CatalogIndex } from './form';
 
 // The catalog as committed under apps/web/public/catalog: what the feed and the player serve.
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'web', 'public', 'catalog');
@@ -155,5 +155,18 @@ describe('the catalog on disk', () => {
   it('is exactly what the definitions build (run `npm run catalog` after editing definitions.ts)', () => {
     const problems = checkCatalog(DIR, buildCatalog(CATALOG_DEFINITIONS));
     expect(problems).toEqual([]);
+  });
+
+  it('v2.0 step 9: carries no other game’s name (every title, text slot and quiz or story word); a renamed game would fail the check', () => {
+    const built = buildCatalog(CATALOG_DEFINITIONS);
+    expect(catalogNameProblems(built)).toEqual([]);
+    const first = built.games[0]!;
+    const named = { ...first, title: 'Geometry Dash', texts: { ...first.texts, gameover: 'Mario says hi' } } as typeof first;
+    expect(catalogNameProblems({ games: [named], external: [] })).toEqual([
+      `names: ${first.id} title "Geometry Dash": Geometry Dash is the name of a game by RobTop Games: pick your own name.`,
+      `names: ${first.id} words "Mario says hi": Mario is a character from Super Mario by Nintendo: pick your own name.`,
+    ]);
+    const build = built.external[0]!;
+    expect(catalogNameProblems({ games: [], external: [{ ...build, title: 'Slither.io' }] })).toEqual([`names: ${build.id} title "Slither.io": Slither.io is the name of a game by Lowtech Studios: pick your own name.`]);
   });
 });

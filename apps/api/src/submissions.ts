@@ -1,4 +1,5 @@
 import { SUBMISSION_FORM_OVERHEAD_BYTES, SUBMISSION_MAX_BYTES, SUBMISSION_PREFIX, inspectZip, submissionFieldIssues, submissionKey, type SubmissionFields } from '@sap/shared';
+import { submissionTitleProblem } from '@sap/shared/names';
 import type { Deps, Env } from './env';
 import { bearer, json, problem } from './http';
 import { sha256Hex } from './image';
@@ -89,6 +90,8 @@ async function upload(request: Request, env: Env, deps: Deps): Promise<Response>
       rules: yes(formText(form, 'rules')),
     };
     const issues = Object.keys(submissionFieldIssues(fields));
+    // v2.0 step 9: a title with another game's name (the page says which; here it is a field to fix).
+    if (!issues.includes('title') && submissionTitleProblem(fields.title)) issues.push('title');
     const file = form.get('build');
     if (!file || typeof file === 'string') issues.push('build');
     if (issues.length || !file || typeof file === 'string') return json(422, { error: 'fields', fields: issues });

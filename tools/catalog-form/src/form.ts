@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { dirname, join, posix } from 'node:path';
 import { builtLibrary, imageFor } from '@sap/assets';
 import { CLIP_FORMATS, MEDIA_MANIFEST_FILE, THIRD_PARTY_TEMPLATE, drawingProblem, encodeDrawing, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
-import { CLIP_MANIFEST_FILE, categoryOf, checkLength, describeIssues, findLibraryEntry, getManifest, previewClips, validateEntry, validateGame, variantOf, type Game, type GameEntry, type GamePreview, type Library, type ThirdPartyGame } from '@sap/templates';
+import { CLIP_MANIFEST_FILE, categoryOf, checkLength, describeIssues, findLibraryEntry, gameNameProblems, getManifest, previewClips, validateEntry, validateGame, variantOf, type Game, type GameEntry, type GamePreview, type Library, type ThirdPartyGame } from '@sap/templates';
+import { nameProblems } from '@sap/shared/names';
 import { buildPosterFor, posterFor } from './assets';
 import { clipProblems } from './clips/manifest';
 import { isExternalDefinition, type CatalogDefinition, type ExternalDefinition, type GameDefinition } from './definitions';
@@ -432,5 +433,18 @@ export function checkCatalog(dir: string, built: BuiltCatalog): string[] {
   for (const path of missingRecorded(dir, built)) problems.push(`missing: ${path} (recorded by npm run catalog:clips)`);
   problems.push(...clipProblems(dir, built.entries));
   for (const stray of strayFiles(dir, built)) problems.push(`stray: ${stray}`);
+  problems.push(...catalogNameProblems(built));
+  return problems;
+}
+
+/**
+ * v2.0 step 9 (`e2names`): other games' names in the first-party catalog, as a creator's game is held to them (`@sap/templates`
+ * `gameNameProblems` over every engine game's title, text slots and content; `@sap/shared` `nameProblems` over every build's title).
+ * `catalog:check` (and so `games:sql` and `deploy`) fails on one; the fix is a new name in `definitions.ts`.
+ */
+export function catalogNameProblems(built: Pick<BuiltCatalog, 'games' | 'external'>): string[] {
+  const problems: string[] = [];
+  for (const game of built.games) for (const p of gameNameProblems(game)) problems.push(`names: ${game.id} ${p.field} "${p.text}": ${p.message}`);
+  for (const entry of built.external) for (const p of nameProblems([{ text: entry.title, title: true }])) problems.push(`names: ${entry.id} title "${p.text}": ${p.message}`);
   return problems;
 }

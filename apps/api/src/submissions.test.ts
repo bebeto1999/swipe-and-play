@@ -111,6 +111,14 @@ describe('POST /api/submissions (step 41)', () => {
     expect(supabase.calls.some((c) => c.path.includes('open_submission'))).toBe(false);
   });
 
+  it('v2.0 step 9: refuses a title with another game’s name (422 fields: title) before anything is recorded', async () => {
+    const { call, supabase } = setup();
+    const response = await call(post(form({ title: 'Slither.io Night' })));
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ error: 'fields', fields: ['title'] });
+    expect(supabase.calls.some((c) => c.path.includes('open_submission'))).toBe(false);
+  });
+
   it('checks the zip before anything is recorded: not a zip, a path that climbs out, no index.html, a native app (422 zip)', async () => {
     const { call, supabase, bucket } = setup();
     const cases: Array<[Uint8Array, string]> = [

@@ -1,6 +1,7 @@
 import { INPUT_LABELS, isForbiddenInput } from '@sap/shared';
 import { BrickSchema, DeckSchema, type Brick, type Card, type Deck, type Effect, type Moment, type Thing, type Trigger } from './schema';
 import { checkDeckWeight, type DeckWeights } from './art/weight';
+import { deckNameIssues } from './names';
 import { fail, issuesOf, type Issue, type Validation } from './validation';
 import { CAPS, CONTROL_FITS, CONTROL_VERB_LABELS, GAME_MAX_BYTES, PACK_ART_PREFIX, TIER_LABELS, TIERS, artKind, capMessage, type Caps, type Tier } from './vocabulary';
 
@@ -28,8 +29,25 @@ export interface ValidateDeckOptions {
 const rank = (tier: Tier) => TIERS.indexOf(tier);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** Checks a deck: JSON text or a parsed value. On success the value is the parsed deck (nothing is filled in: `DIAL_DEFAULTS` are the runtime's). */
+/**
+ * Checks a deck: JSON text or a parsed value. On success the value is the parsed deck (nothing is filled in:
+ * `DIAL_DEFAULTS` are the runtime's). v2.0 step 9: last, other games' names (`deckNameIssues`: a title, a thing's
+ * name, a label, the words of a card cannot carry a listed game's, character's or studio's name) — the gates' rule:
+ * Studio, publish, the catalog and the tests run this.
+ */
 export function validateDeck(input: unknown, options: ValidateDeckOptions = {}): Validation<Deck> {
+  const checked = validateDeckForPlay(input, options);
+  if (!checked.ok) return checked;
+  const names = deckNameIssues(checked.deck);
+  return names.length ? fail(names) : checked;
+}
+
+/**
+ * Every rule of `validateDeck` but the names (v2.0 step 9): the player's check (`@sap/runtime` `loadDeck`). A name is a
+ * publishing rule, not a playing one: a game already out never stops playing when the list grows, and the list stays
+ * out of the player's bundle.
+ */
+export function validateDeckForPlay(input: unknown, options: ValidateDeckOptions = {}): Validation<Deck> {
   let value = input;
   let text: string | null = null;
   if (typeof input === 'string') {
@@ -68,6 +86,8 @@ export function validateBrick(input: unknown): Validation<Brick> {
   unique(brick.beats ?? [], 'beats', add);
   brick.things.forEach((thing, i) => thingIssues(thing, `things[${i}]`, world, undefined, undefined, add));
   (brick.moments ?? []).forEach((m, i) => momentIssues(m, `moments[${i}]`, world, new Set(), add));
+  // v2.0 step 9: a brick's title and words cannot carry another game's name either.
+  if (!issues.length) issues.push(...deckNameIssues(brick));
   return issues.length ? fail(issues) : { ok: true, deck: brick };
 }
 

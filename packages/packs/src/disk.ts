@@ -5,6 +5,7 @@ import { IMAGE_LOOKS, isImageLook } from '@sap/assets';
 import { packWeight, validateAtlasManifest, type AtlasManifest } from '@sap/deck/atlas';
 import { PACK_INDEX_FILE, PACK_MANIFEST_FILE, bytesWords, isPackIndex, packIndex, type PackIndex } from '@sap/deck/art';
 import { PACK_MAX_BYTES } from '@sap/deck/vocabulary';
+import { nameProblems } from '@sap/shared/names';
 import { checkBuiltPack, type BuiltPack } from './build';
 import { recipeTheme } from './recipe';
 
@@ -123,6 +124,8 @@ export function checkPacks(dir: string): { packs: PackOnDisk[]; problems: string
     if (valid.deck.pack !== id) own.push(`the manifest says pack "${valid.deck.pack}" in the folder "${id}"`);
     const declared = new Set([...valid.deck.atlases.map((a) => a.file), ...(valid.deck.sounds ?? []).map((s) => s.file)]);
     for (const name of files.keys()) if (!declared.has(name)) own.push(`stray file ${name}`);
+    // v2.0 step 9: a pack's name cannot carry another game's name.
+    for (const p of nameProblems([{ text: valid.deck.name, title: true }])) own.push(`names: "${valid.deck.name}": ${p.message}`);
     const weight = packWeight(valid.deck);
     if (weight > PACK_MAX_BYTES) own.push(`weighs ${bytesWords(weight)}, the cap is ${bytesWords(PACK_MAX_BYTES)}`);
     packs.push({ id, manifest: valid.deck, weight, problems: own });
@@ -131,5 +134,9 @@ export function checkPacks(dir: string): { packs: PackOnDisk[]; problems: string
   const index = readIndex(dir);
   if (!index) problems.push(`${PACK_INDEX_FILE} missing or not an index`);
   else if (JSON.stringify(index) !== JSON.stringify(indexOf(dir))) problems.push(`${PACK_INDEX_FILE} does not match the manifests (run: npm run packs)`);
+  // v2.0 step 9: the browse index's names and theme words carry no other game's name.
+  for (const entry of index?.packs ?? []) {
+    for (const p of nameProblems([{ text: entry.name, title: true }, ...entry.theme.map((text) => ({ text }))])) problems.push(`${PACK_INDEX_FILE}: ${entry.id} names: "${p.text}": ${p.message}`);
+  }
   return { packs, problems };
 }

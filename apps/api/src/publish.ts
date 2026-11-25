@@ -1,5 +1,5 @@
 import { MEDIA_CACHE_CONTROL, POSTER_MAX_BYTES, creatorMediaKey, photoExtension, photoPathsOf, screenedPhotoPathsOf, type PublishReason } from '@sap/shared';
-import { getManifest, validateCreatorGame } from '@sap/templates';
+import { gameNameProblems, getManifest, validateCreatorGame } from '@sap/templates';
 import type { Deps, Env } from './env';
 import { screenGameText, TextModelUnavailable } from './gameText';
 import { bearer, json, problem } from './http';
@@ -26,8 +26,12 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type RpcRefusal, type Su
  *    approved screening (step 37's verdict: `picture`), the id the sender's (`owner`), not removed by the
  *    review (`removed`), not pulled by a report or held with its creator (`paused`), then the daily limit
  *    (`limit`), all BEFORE the model runs; it opens the attempt;
- * 4. the text filter on the title and the words (`gameText.ts`: comments' word list, patterns and Workers AI
- *    clef, fail closed: `title` or `words`; the model out of reach: 503 `unavailable`);
+ * 4. v2.0 step 9: other games' names (`@sap/templates` `gameNameProblems` over `@sap/shared` `nameProblems`, the
+ *    list in `names-list.ts`; no model): refused as `title` or `words` with `names: [{name, kind, field, message}]`
+ *    (the message names the name: "Flappy Bird is the name of a game by .GEARS: pick your own name."), logged as
+ *    the listed names only (never the creator's words); then the text filter on the title and the words
+ *    (`gameText.ts`: comments' word list, patterns and Workers AI clef, fail closed: `title` or `words`; the model
+ *    out of reach: 503 `unavailable`);
  * 5. the poster: a PNG or WebP of at most `POSTER_MAX_BYTES`; a poster of a game with the creator's own
  *    picture is screened like a photo (it shows that picture) and left out unless it passes; stored in R2 at
  *    `creator/<game id>/poster.<sha256 first 8>.<ext>` (immutable);
@@ -35,7 +39,7 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type RpcRefusal, type Su
  *    the exploration slot; every app that loads adds it from `creator_games`), poster first, no clip yet (the
  *    owner's recorder adds it later: `npm run clips:watch`).
  *
- * Answers 200 `{verdict: 'live', id, creator, publishedAt, poster}` or `{verdict: 'refused', reason}`
+ * Answers 200 `{verdict: 'live', id, creator, publishedAt, poster}` or `{verdict: 'refused', reason, names?}`
  * (reason: title, words, picture, game, limit, paused, removed, owner, account); `{error}` 401 `session`,
  * 405 `method`, 413 `too-big`, 422 `fields`, 503 `unavailable` or `not-configured`. A refusal by a check is
  * 200 with its reason (the app shows it next to the game), never the filter's flags.
@@ -143,7 +147,17 @@ export async function handlePublish(request: Request, env: Env, deps: Deps = {})
     const close = (verdict: 'passed' | 'refused' | 'error', reason: PublishReason | null = null, posterKey: string | null = null) =>
       rpcAs(supabase, caller, 'close_publish', { p_secret: secret, p_id: attempt, p_verdict: verdict, p_reason: reason, p_poster: posterKey });
 
-    // 4. The text filter: the title, then the words. Fail closed.
+    // 4. v2.0 step 9: other games' names (`gameNameProblems`, no model): refused with the name named, recorded in SQL
+    //    under the field it was found in (the attempt's reasons stay title and words: no migration). Fail closed.
+    const names = gameNameProblems(game);
+    const first = names[0];
+    if (first) {
+      log(JSON.stringify({ publish: 'names', field: first.field, names: [...new Set(names.map((n) => n.name))] }));
+      await close('refused', first.field);
+      return json(200, { verdict: 'refused', reason: first.field, names: names.map(({ name, kind, field, message }) => ({ name, kind, field, message })) });
+    }
+
+    // 4b. The text filter: the title, then the words. Fail closed.
     let words;
     try {
       words = await screenGameText(AI, game, log);

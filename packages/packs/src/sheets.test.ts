@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CC0_DIR, readCc0Sources } from './cc0';
-import { SHEETS_DIR, readRecipe, readSources, recipeDirs, recipeIssues, recipePrompt } from './recipe';
+import { SHEETS_DIR, readRecipe, readSources, recipeDirs, recipeIssues, recipeNameIssues, recipeNameProblems, recipePrompt } from './recipe';
 
 // The saved sheets on disk (v2.0 step 8): every generated pack's folder holds its recipe, its sheets and their
 // provenance, so the pack rebuilds without spending a credit: each sheet's prompt in sources.json is the recipe's
@@ -15,6 +15,16 @@ describe('packages/packs/sheets', () => {
   it('holds ten generated packs, each recipe whole', () => {
     expect(dirs.length).toBeGreaterThanOrEqual(10);
     for (const dir of dirs) expect(recipeIssues(readRecipe(dir)), dir).toEqual([]);
+  });
+
+  it('v2.0 step 9: no recipe carries another game’s name (pack name, theme, prompt theme, cell subjects); a renamed one is refused', () => {
+    expect(recipeNameProblems(SHEETS_DIR)).toEqual([]);
+    const recipe = readRecipe(dirs[0]!);
+    expect(recipeNameIssues({ ...recipe, name: 'Geometry Dash Reef' })).toEqual(['names: "Geometry Dash Reef": Geometry Dash is the name of a game by RobTop Games: pick your own name.']);
+    const cells = recipe.sheets[0]!.cells.map((c, i) => (i === 0 ? { ...c, subject: 'the hero: a red bird like Angry Birds' } : c));
+    expect(recipeIssues({ ...recipe, sheets: [{ ...recipe.sheets[0]!, cells }, ...recipe.sheets.slice(1)] })).toContain('names: "the hero: a red bird like Angry Birds": Angry Birds is the name of a game by Rovio: pick your own name.');
+    // The step 10 heroes' theme words stay ours: "hills", "cars", "driving" pass.
+    expect(recipeNameIssues({ name: 'Hill Road', theme: ['cars', 'road', 'hills', 'driving'], promptTheme: 'a country road over green hills for a driving game on a phone', sheets: [] })).toEqual([]);
   });
 
   it('records every sheet: the prompt word for word, the model, the credits and the provider line', () => {

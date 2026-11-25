@@ -5,7 +5,9 @@ import { CATEGORIES, GAME_LENGTHS, GAME_MOODS_MAX, isCategory, isMood } from './
  * game page; the web origin's function (`apps/api`, `POST /api/submissions`) checks it, stores it in the
  * media bucket at `submissions/<user>/<sha256>.zip` and records it in review; the owner reviews it on the PC
  * (`npm run submissions:*`, the checker, the packager; docs/submissions.md). Plain TS, no imports beyond the
- * vocabulary: the page (lazy Create chunk), the function (Workers) and the owner's CLI (Node) share it.
+ * vocabulary: the page (lazy Create chunk), the function (Workers) and the owner's CLI (Node) share it. v2.0 step 9:
+ * the title's trademark-name check is `submissionTitleProblem` of `@sap/shared/names`, asked by the page and the
+ * function beside these issues (this module sits in the main bundle's graph; the list must not).
  */
 
 /** The largest zip a developer may upload: the checker's size budget (`BUDGET.transferBytes`, 15 MB). */

@@ -42,6 +42,17 @@ export interface PublishSyncOptions {
   timeoutMs?: number;
 }
 
+/**
+ * v2.0 step 9: a refusal for another game's name carries `names: [{name, kind, field, message}]`; the first one's
+ * line ("Flappy Bird is the name of a game by .GEARS: pick your own name.") replaces the calm reason, so the creator
+ * reads which word to change. Anything else (an older function, a malformed answer) keeps the calm reason.
+ */
+function nameLineOf(names: unknown): string | null {
+  const first: unknown = Array.isArray(names) ? names[0] : null;
+  const message = typeof first === 'object' && first !== null ? (first as { message?: unknown }).message : null;
+  return typeof message === 'string' && message.length > 0 && message.length <= 240 ? message : null;
+}
+
 /** The function's answer read into the store's terms; throws when it should go again later. */
 export function readPublishAnswer(status: number, body: Record<string, unknown> | null): SubmitAnswer {
   if (status === 200 && body?.verdict === 'live') {
@@ -50,7 +61,7 @@ export function readPublishAnswer(status: number, body: Record<string, unknown> 
   if (status === 200 && body?.verdict === 'refused') {
     const reason: PublishReason = isPublishReason(body.reason) ? body.reason : 'game';
     if (reason === 'account') return { ok: true, state: 'local', message: GUEST_PUBLISH_LINE };
-    return { ok: false, reason, message: PUBLISH_REASON_LINES[reason] };
+    return { ok: false, reason, message: nameLineOf(body.names) ?? PUBLISH_REASON_LINES[reason] };
   }
   if (status === 422) return { ok: false, reason: 'game', message: PUBLISH_REASON_LINES.game };
   throw new Error(`the publish function answered ${status}${typeof body?.error === 'string' ? ` ${body.error}` : ''}`);

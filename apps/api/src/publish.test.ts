@@ -252,6 +252,31 @@ describe('POST /api/games/publish (v1.2 step 1)', () => {
     expect(flagged.bucket.objects.size).toBe(0);
   });
 
+  it('v2.0 step 9: refuses another game’s name without a model call, naming it (title, then words); the attempt closes refused under its field; the log names the listed name, never the creator’s words', async () => {
+    const titled = setup();
+    const answer = await read(await titled.publish({ game: runnerGame({ title: 'Flappy Bird 2', texts: { title: 'Flappy Bird 2' } }) }));
+    expect(answer).toEqual({
+      status: 200,
+      body: { verdict: 'refused', reason: 'title', names: [{ name: 'Flappy Bird', kind: 'game', field: 'title', message: 'Flappy Bird is the name of a game by .GEARS: pick your own name.' }] },
+    });
+    expect(titled.ai.run).not.toHaveBeenCalled();
+    expect(rpcs(titled.supabase)).toEqual(['/rest/v1/rpc/open_publish', '/rest/v1/rpc/close_publish']);
+    expect(titled.supabase.publishes[0]).toMatchObject({ verdict: 'refused', reason: 'title' });
+    expect(titled.supabase.published['c-abcdefghij']).toBeUndefined();
+    expect(titled.bucket.objects.size).toBe(0);
+    expect(titled.lines).toEqual([JSON.stringify({ publish: 'names', field: 'title', names: ['Flappy Bird'] })]);
+
+    const words = setup();
+    const said = await read(await words.publish({ game: runnerGame({ texts: { title: 'Ice Dash', gameover: 'Mighty Eagle wins' } }) }));
+    expect(said.body).toMatchObject({ verdict: 'refused', reason: 'words', names: [{ name: 'Mighty Eagle', kind: 'character', field: 'words' }] });
+    expect(words.supabase.publishes[0]).toMatchObject({ verdict: 'refused', reason: 'words' });
+    expect(words.ai.run).not.toHaveBeenCalled();
+
+    // An ordinary title that only looks close goes on to the filter and live.
+    const fine = setup();
+    expect((await read(await fine.publish({ game: runnerGame({ title: 'Hill Climb Racer', texts: { title: 'Hill Climb Racer' } }) }))).body).toMatchObject({ verdict: 'live' });
+  });
+
   it('fails closed: an uncertain answer refuses, a model out of reach answers unavailable (the attempt closed as an error)', async () => {
     const uncertain = setup([ACCOUNT], {}, scriptedAi({ answers: {} }));
     expect((await read(await uncertain.publish({ game: runnerGame() }))).body).toEqual({ verdict: 'refused', reason: 'title' });
