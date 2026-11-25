@@ -1,0 +1,220 @@
+{
+  "pack": "sunny-farm",
+  "name": "Sunny Farm",
+  "theme": [
+    "farm",
+    "animals",
+    "countryside",
+    "sunny"
+  ],
+  "promptTheme": "a sunny countryside farm with cute animals, for a phone game",
+  "palette": [
+    "#141413",
+    "#fff6e0",
+    "#ffd23f",
+    "#f28c28",
+    "#d94436",
+    "#8a5a3b",
+    "#d8a66b",
+    "#6cc24a",
+    "#3f8f3a",
+    "#8fd3f4",
+    "#f4a6b8",
+    "#9b9b9b"
+  ],
+  "sheets": [
+    {
+      "file": "anchor.webp",
+      "role": "anchor",
+      "kind": "mixed",
+      "cells": [
+        {
+          "slot": "hero",
+          "pose": "idle",
+          "subject": "the hero: a small round yellow chick with an orange beak, standing still"
+        },
+        {
+          "slot": "hero",
+          "pose": "move",
+          "subject": "the same chick moving forward, leaning into the motion"
+        },
+        {
+          "slot": "hero",
+          "pose": "jump",
+          "subject": "the same chick jumping up, arms and feet spread"
+        },
+        {
+          "slot": "hero",
+          "pose": "hurt",
+          "subject": "the same chick hurt, eyes squeezed shut, tilted back"
+        },
+        {
+          "slot": "enemy-1",
+          "pose": "idle",
+          "subject": "a small dark grey crow with a sly look"
+        },
+        {
+          "slot": "enemy-2",
+          "pose": "idle",
+          "subject": "a brown mole popping out of a dirt mound"
+        },
+        {
+          "slot": "enemy-3",
+          "pose": "idle",
+          "subject": "a big brown bull, the boss, snorting, with cream horns"
+        },
+        {
+          "slot": "hero-2",
+          "pose": "idle",
+          "subject": "a small fluffy white lamb"
+        },
+        {
+          "slot": "prop-1",
+          "pose": "still",
+          "subject": "a yellow corn cob with green leaves"
+        },
+        {
+          "slot": "prop-2",
+          "pose": "still",
+          "subject": "a brown egg"
+        },
+        {
+          "slot": "prop-3",
+          "pose": "still",
+          "subject": "a wooden sign post with a blank board"
+        },
+        {
+          "slot": "tile",
+          "pose": "still",
+          "subject": "a square block of brown soil with green grass on top, filling its square"
+        },
+        {
+          "slot": "tile-2",
+          "pose": "still",
+          "subject": "a square golden hay bale, filling its square"
+        },
+        {
+          "scenery": "far",
+          "subject": "a red barn with a tall silo, standing on a flat base"
+        },
+        {
+          "scenery": "mid",
+          "subject": "a round green tree with a brown trunk, on a flat base"
+        },
+        {
+          "scenery": "near",
+          "subject": "a short wooden fence with two flowers, on a flat base"
+        }
+      ]
+    },
+    {
+      "file": "rest.webp",
+      "role": "rest",
+      "kind": "mixed",
+      "cells": [
+        {
+          "slot": "fx",
+          "pose": "puff-1",
+          "subject": "a tiny puff: three small round white dust clouds close together"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-2",
+          "subject": "a bigger puff: five round white dust clouds spreading"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-3",
+          "subject": "a larger puff: white dust clouds spreading wider apart"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-4",
+          "subject": "the puff breaking up: a few tiny white dust clouds far apart"
+        },
+        {
+          "slot": "ui-heart",
+          "pose": "full",
+          "subject": "a red heart icon, front view"
+        },
+        {
+          "slot": "ui-star",
+          "pose": "full",
+          "subject": "a yellow five-pointed star icon, front view"
+        },
+        {
+          "slot": "ui-coin",
+          "pose": "full",
+          "subject": "a golden coin icon with a wheat ear, front view"
+        },
+        {
+          "slot": "ui-key",
+          "pose": "full",
+          "subject": "a golden key icon, front view"
+        },
+        {
+          "slot": "prop-4",
+          "pose": "still",
+          "subject": "a red apple"
+        },
+        {
+          "slot": "prop-5",
+          "pose": "still",
+          "subject": "an orange carrot"
+        },
+        {
+          "slot": "prop-6",
+          "pose": "still",
+          "subject": "a tin watering can"
+        },
+        {
+          "slot": "tile-3",
+          "pose": "still",
+          "subject": "a square wooden crate, filling its square"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-1",
+          "subject": "a small flat yellow burst of four short rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-2",
+          "subject": "a bigger flat yellow burst of six rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-3",
+          "subject": "a wide flat yellow burst of eight thin rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-4",
+          "subject": "the burst fading into four small yellow dots"
+        }
+      ]
+    }
+  ],
+  "layers": {
+    "far": {
+      "height": 360,
+      "copies": 2,
+      "band": {
+        "top": 900,
+        "colour": "#6cc24a"
+      }
+    },
+    "mid": {
+      "height": 260,
+      "copies": 2
+    },
+    "near": {
+      "height": 130,
+      "copies": 3
+    }
+  },
+  "sounds": {
+    "synth": "soft",
+    "key": 0
+  }
+}

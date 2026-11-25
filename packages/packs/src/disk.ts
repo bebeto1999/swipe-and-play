@@ -6,6 +6,7 @@ import { packWeight, validateAtlasManifest, type AtlasManifest } from '@sap/deck
 import { PACK_INDEX_FILE, PACK_MANIFEST_FILE, bytesWords, isPackIndex, packIndex, type PackIndex } from '@sap/deck/art';
 import { PACK_MAX_BYTES } from '@sap/deck/vocabulary';
 import { checkBuiltPack, type BuiltPack } from './build';
+import { recipeTheme } from './recipe';
 
 /**
  * The packs on disk (v2.0 step 7): `apps/web/public/packs/<id>/pack.json` with its atlases and sounds beside it,
@@ -48,9 +49,9 @@ export function writePack(dir: string, built: BuiltPack): PackWriteReport {
   return report;
 }
 
-/** The theme words of a pack: its look's tags when it is a library pack, else what the index already says. */
+/** The theme words of a pack: its look's tags when it is a library pack, its recipe's (step 8) when generated, else what the index already says. */
 export function themeOf(id: string, fallback: ReadonlyArray<string> = []): string[] {
-  return isImageLook(id) ? [...IMAGE_LOOKS[id].tags] : [...fallback];
+  return isImageLook(id) ? [...IMAGE_LOOKS[id].tags] : (recipeTheme(id) ?? [...fallback]);
 }
 
 /** Writes the index from the packs on disk (every folder with a valid manifest). */

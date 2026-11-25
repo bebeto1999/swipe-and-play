@@ -494,3 +494,60 @@ fixtures wear `jungle`, `neon` and `beach`.
 - `packs:check` checks the artifacts on disk, not a byte compare with a rebuild: the shell's rasterization may drift
   by a pixel across Chromium versions while every check stays exact. ffmpeg's libwebp has no `exact` flag, so the
   colour UNDER a fully clear pixel may change in the file; nothing reads it (the tests compare visible pixels).
+
+## What step 8 built: the beta asset pipeline (`@sap/packs` sheets; `packages/packs/sheets/`)
+
+Built on 2026-11-25 (box `e2pipe0`). A sheet in, frames out, through step 7's own path: ten generated packs (`reef`,
+`moon-camp`, `sunny-farm`, `creaky-manor`, `fern-valley`, `sky-islands`, `hill-road`, `stone-keep`, `bug-garden`,
+`snack-kitchen`; 158 to 183 KB each, 1.75 MB in all) beside the eight library packs, which did not change by a byte.
+The Aim fixture wears `stone-keep`; the v2 golden is unchanged. The rules and what the sheets taught are
+`art-spec.md` "The sheets (step 8)".
+
+| Module | What it is |
+|---|---|
+| `@sap/deck/art` `prompt.ts` | `kind: 'mixed'` (`MIXED_VIEW`), `SHEET_GRID_WORDS`, `reference` (`SHEET_REFERENCE_WORDS`), `sheetPromptText` (the prompt then "Do not draw:" for a model without a negative field) |
+| `@sap/deck/atlas` | `LICENSED_SOURCE_PATTERN`: a CC0 or CC BY source starts with its https page; the license line the page gives may follow |
+| `packs/recipe.ts` | a generated pack's `recipe.json` (theme, the prompt's palette, every sheet's sixteen cells as slot and pose, scenery or skip, the layers, the sounds) and `sources.json` (per sheet: the prompt word for word, model, seed, reference, resolution, quality, credits, date, job, URL, the PNG's sha256, the provider's line); `recipePrompt`, `recipeIssues`, `recipeDirs`, `recipeTheme` |
+| `packs/sheetcut.ts` | `measureKey` (the ring's median, or alpha when the ring is see-through), `keyMask`, `pieces`, `cutSheet` (pieces to the cell their centre is in; specks and drawn grid lines dropped), `cutCell` (+ `cleanSpill`), `scaleArea` (premultiplied area averaging, down only), `fitFrame`, `stretchFrame`, `mirror`, `over`, `extractPalette` (median cut, near colours folded), `despeckle` |
+| `packs/fromSheets.ts` | `buildSheetPack(dir, shell)`: cut every sheet, one scale per slot, tiles stretched, the layers laid from the scenery (`layerFrom`, `LAYER_BASE`), the palette (`SHEET_PALETTE_MAX` 32, `SHEET_PALETTE_MERGE` 16), finish and `checkFrame` every frame, the fallbacks (hero poses: step 7's transforms of the idle frame; puff, heart, star: `draw.ts` in the pack's colours, `own`), sounds (synth by the recipe, CC0 where it names a file), then `assemblePack`; `CellReport` per cell |
+| `packs/cc0.ts` | `packages/packs/cc0/<library>/` files as downloaded and `cc0/sources.json` (page, license line, archive, date); `cc0Sound` converts to the packs' WAV (16 kHz mono 8-bit, 3 s a sound, 25 s the loop) |
+| `packs/build.ts` | `assemblePack` (shared by the looks and the sheets: atlases, manifest with each slot's license and source, `checkBuiltPack`); `BuiltPack.theme` |
+| `packs/webp.ts` | `decodeImage` (a provider's PNG or WebP of any size), `encodePngFile`, `soundToWav`; `fixRiff` and `riffIssue`: ffmpeg's webp muxer, writing to a pipe, left the RIFF size 0 and four stray bytes in any file over its 32 KB buffer (two generated atlases; Chromium refused them, ffmpeg read them), so `encodeWebp` mends the framing and `checkBuiltPack` (so `packs:check`) names a broken one |
+| `packs/cli.ts` | `npm run packs` builds the looks and every recipe folder; `--from-sheets <dir>` the sheets alone; `--prompt <dir> <file>` prints a sheet's prompt; `--sheets <dir>` contact sheets with every cell's fate |
+| `packages/packs/sheets/` | ten recipe folders (`anchor.webp` 2048, `rest.webp` 1024: the provider's PNGs stored as lossless WebP, every visible pixel identical), `loops/` (two hero sheets for step 10 and Glow Road's key art for step 19, not wired in), `tests/` (the SVG sticker) |
+
+Tests: `sheetcut.test.ts` (11: synthetic sheets on a key colour and on alpha, specks, a drawn grid line, a piece over a
+cell's line, the spill, area averaging, never up, the palette, the despeckle, the layers), `fromSheets.test.ts` (4: a
+synthetic pack end to end in the shell with a missing pose, the own fallbacks, a CC0 sound, the disk check, a
+mismatched prompt refused), `sheets.test.ts` (3: every saved recipe, sheet and CC0 file on disk), `prompt.test.ts` +1,
+`atlas.test.ts` (the source line), `fixtures-packs.test.ts` (the eighteen packs), `webp.test.ts` (2: the framing of a file
+over 32 KB, a broken one mended), e2e `runtime.spec` +2 (the Aim fixture on `stone-keep`: atlases from the origin, its
+CC0 sounds decoded; every atlas of every pack in the index decodes in the browser at its stated size).
+
+### Decisions of step 8
+
+- The model is Higgsfield's `gpt_image_2_6` at `medium` quality: an anchor sheet at 2k (2048: 512-pixel cells, enough
+  for a 256 hero at the margin without scaling up) for 1.75 credits, the rest sheet at 1k (256 cells, for the 128 and
+  64 slots) for 1, with the anchor's job as the reference image. It takes no seed: consistency comes from the
+  reference and the fixed style string (`sources.json` says "none"). No other model was tried: the first sheet passed.
+- A pack is two sheets: the anchor holds its identity (the hero's four poses as four cells, three enemies, `hero-2`,
+  three props, two tiles, three scenery pieces), judged on a contact sheet before its rest sheet (the puff's four
+  frames, heart, star, and extras: `ui-coin`, `ui-key`, `prop-4..6`, `tile-3`, `fx-hit` in four frames). 2.75 credits
+  a pack; a pack whose anchor failed twice would have been dropped (none was).
+- The palette is measured from the art (median cut, at most 32, near colours folded), not imposed: the prompt's
+  palette steers the model, the measured one keeps its colours exact enough that every flat patch snaps true.
+- Refused cells: an extra slot's refused frame is left out (marked `skip` in the recipe with the reason once looked
+  at); a required slot falls back (hero poses to step 7's transforms of the idle frame, the puff, heart and star to
+  `draw.ts` in the pack's colours under `own`); anything else stops the pack. No fallback was needed in the ten.
+- The layers are composed by the builder from scenery cells, not generated whole: a generated wide scene does not
+  repeat sideways; copies standing on base lines do, by construction.
+- CC0: OpenGameArt's "512 Sound Effects (8-bit style)" by Juhani Junkala (CC0, the page and the pack's own INFO.txt say
+  so), 22 files kept as downloaded in `packages/packs/cc0/junkala-512/`, give four packs (`moon-camp`, `hill-road`,
+  `stone-keep`, `snack-kitchen`) their six sounds; the other six keep the synth in a sound look each. Kenney's site
+  refused a plain download (403), so none of its packs. No CC0 images: the libraries' particles are soft glows the art
+  spec refuses and their tiles and icons carry another style; the 1-credit rest sheet draws them in the pack's style.
+  The loop stays the four-second synth: CC0 tracks are minutes long with unknown loop points.
+- A pack's atlases are proved in the browser too (e2e: every atlas of `packs.json` loads as an image of its size):
+  the node checks decode with ffmpeg, which read the two atlases with a broken RIFF size that Chromium refused.
+- The sheets are stored as lossless WebP (every visible pixel the PNG's; the PNG's sha256 in `sources.json`): 19 MB for
+  the twenty, against 47 MB as PNG. The packs rebuild byte for byte from them.

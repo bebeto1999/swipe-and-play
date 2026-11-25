@@ -1,0 +1,454 @@
+{
+  "v": 1,
+  "pack": "creaky-manor",
+  "name": "Creaky Manor",
+  "palette": [
+    "#0e0f0c",
+    "#23201e",
+    "#413253",
+    "#44346c",
+    "#4b573a",
+    "#5e5352",
+    "#6b4b83",
+    "#536077",
+    "#656f6c",
+    "#db5452",
+    "#b5672d",
+    "#947ca4",
+    "#84848a",
+    "#ec8424",
+    "#94949c",
+    "#87bd4c",
+    "#edc64f",
+    "#f4e1cd"
+  ],
+  "atlases": [
+    {
+      "file": "layers-512.webp",
+      "w": 1024,
+      "h": 2048,
+      "bytes": 23534
+    },
+    {
+      "file": "props-128.webp",
+      "w": 512,
+      "h": 512,
+      "bytes": 19342
+    },
+    {
+      "file": "things-256.webp",
+      "w": 1024,
+      "h": 512,
+      "bytes": 32982
+    },
+    {
+      "file": "ui-64.webp",
+      "w": 128,
+      "h": 128,
+      "bytes": 2814
+    }
+  ],
+  "slots": [
+    {
+      "id": "hero",
+      "frames": [
+        {
+          "pose": "idle",
+          "atlas": "things-256.webp",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "pose": "move",
+          "atlas": "things-256.webp",
+          "x": 256,
+          "y": 0
+        },
+        {
+          "pose": "jump",
+          "atlas": "things-256.webp",
+          "x": 512,
+          "y": 0
+        },
+        {
+          "pose": "hurt",
+          "atlas": "things-256.webp",
+          "x": 768,
+          "y": 0
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 1, job ef2c5bef (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "enemy-1",
+      "frames": [
+        {
+          "pose": "idle",
+          "atlas": "things-256.webp",
+          "x": 0,
+          "y": 256
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 5, job ef2c5bef (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "enemy-2",
+      "frames": [
+        {
+          "pose": "idle",
+          "atlas": "things-256.webp",
+          "x": 256,
+          "y": 256
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 6, job ef2c5bef (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "enemy-3",
+      "frames": [
+        {
+          "pose": "idle",
+          "atlas": "things-256.webp",
+          "x": 512,
+          "y": 256
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 7, job ef2c5bef (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "tile",
+      "frames": [
+        {
+          "pose": "still",
+          "atlas": "props-128.webp",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 12, job ef2c5bef (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "tile-2",
+      "frames": [
+        {
+          "pose": "still",
+          "atlas": "props-128.webp",
+          "x": 128,
+          "y": 0
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 13, job ef2c5bef (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "prop-1",
+      "frames": [
+        {
+          "pose": "still",
+          "atlas": "props-128.webp",
+          "x": 256,
+          "y": 0
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 9, job ef2c5bef (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "prop-2",
+      "frames": [
+        {
+          "pose": "still",
+          "atlas": "props-128.webp",
+          "x": 384,
+          "y": 0
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 10, job ef2c5bef (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "prop-3",
+      "frames": [
+        {
+          "pose": "still",
+          "atlas": "props-128.webp",
+          "x": 0,
+          "y": 128
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 11, job ef2c5bef (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "fx",
+      "frames": [
+        {
+          "pose": "puff-1",
+          "atlas": "props-128.webp",
+          "x": 128,
+          "y": 128
+        },
+        {
+          "pose": "puff-2",
+          "atlas": "props-128.webp",
+          "x": 256,
+          "y": 128
+        },
+        {
+          "pose": "puff-3",
+          "atlas": "props-128.webp",
+          "x": 384,
+          "y": 128
+        },
+        {
+          "pose": "puff-4",
+          "atlas": "props-128.webp",
+          "x": 0,
+          "y": 256
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/rest.webp cell 1, job b18964e7 (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "ui-heart",
+      "frames": [
+        {
+          "pose": "full",
+          "atlas": "ui-64.webp",
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/rest.webp cell 5, job b18964e7 (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "ui-star",
+      "frames": [
+        {
+          "pose": "full",
+          "atlas": "ui-64.webp",
+          "x": 64,
+          "y": 0
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/rest.webp cell 6, job b18964e7 (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "layer-far",
+      "frames": [
+        {
+          "pose": "still",
+          "atlas": "layers-512.webp",
+          "x": 0,
+          "y": 0,
+          "top": 648
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 14, job ef2c5bef (sheets/creaky-manor/sources.json), laid out by @sap/packs"
+    },
+    {
+      "id": "layer-mid",
+      "frames": [
+        {
+          "pose": "still",
+          "atlas": "layers-512.webp",
+          "x": 512,
+          "y": 0,
+          "top": 691
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 15, job ef2c5bef (sheets/creaky-manor/sources.json), laid out by @sap/packs"
+    },
+    {
+      "id": "layer-near",
+      "frames": [
+        {
+          "pose": "still",
+          "atlas": "layers-512.webp",
+          "x": 0,
+          "y": 1024,
+          "top": 875
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 16, job ef2c5bef (sheets/creaky-manor/sources.json), laid out by @sap/packs"
+    },
+    {
+      "id": "hero-2",
+      "frames": [
+        {
+          "pose": "idle",
+          "atlas": "things-256.webp",
+          "x": 768,
+          "y": 256
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/anchor.webp cell 8, job ef2c5bef (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "ui-coin",
+      "frames": [
+        {
+          "pose": "full",
+          "atlas": "ui-64.webp",
+          "x": 0,
+          "y": 64
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/rest.webp cell 7, job b18964e7 (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "ui-key",
+      "frames": [
+        {
+          "pose": "full",
+          "atlas": "ui-64.webp",
+          "x": 64,
+          "y": 64
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/rest.webp cell 8, job b18964e7 (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "prop-4",
+      "frames": [
+        {
+          "pose": "still",
+          "atlas": "props-128.webp",
+          "x": 128,
+          "y": 256
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/rest.webp cell 9, job b18964e7 (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "prop-5",
+      "frames": [
+        {
+          "pose": "still",
+          "atlas": "props-128.webp",
+          "x": 256,
+          "y": 256
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/rest.webp cell 10, job b18964e7 (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "prop-6",
+      "frames": [
+        {
+          "pose": "still",
+          "atlas": "props-128.webp",
+          "x": 384,
+          "y": 256
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/rest.webp cell 11, job b18964e7 (sheets/creaky-manor/sources.json)"
+    },
+    {
+      "id": "fx-hit",
+      "frames": [
+        {
+          "pose": "hit-1",
+          "atlas": "props-128.webp",
+          "x": 0,
+          "y": 384
+        },
+        {
+          "pose": "hit-2",
+          "atlas": "props-128.webp",
+          "x": 128,
+          "y": 384
+        },
+        {
+          "pose": "hit-3",
+          "atlas": "props-128.webp",
+          "x": 256,
+          "y": 384
+        },
+        {
+          "pose": "hit-4",
+          "atlas": "props-128.webp",
+          "x": 384,
+          "y": 384
+        }
+      ],
+      "license": "generated",
+      "source": "higgsfield gpt_image_2_6: creaky-manor/rest.webp cell 13, job b18964e7 (sheets/creaky-manor/sources.json)"
+    }
+  ],
+  "sounds": [
+    {
+      "id": "jump",
+      "kind": "sound",
+      "file": "jump.wav",
+      "bytes": 3244,
+      "license": "own",
+      "source": "synthesized by @sap/assets in the buzz sound look for the Creaky Manor pack"
+    },
+    {
+      "id": "pickup",
+      "kind": "sound",
+      "file": "pickup.wav",
+      "bytes": 3564,
+      "license": "own",
+      "source": "synthesized by @sap/assets in the buzz sound look for the Creaky Manor pack"
+    },
+    {
+      "id": "hurt",
+      "kind": "sound",
+      "file": "hurt.wav",
+      "bytes": 5805,
+      "license": "own",
+      "source": "synthesized by @sap/assets in the buzz sound look for the Creaky Manor pack"
+    },
+    {
+      "id": "pop",
+      "kind": "sound",
+      "file": "pop.wav",
+      "bytes": 1965,
+      "license": "own",
+      "source": "synthesized by @sap/assets in the buzz sound look for the Creaky Manor pack"
+    },
+    {
+      "id": "win",
+      "kind": "sound",
+      "file": "win.wav",
+      "bytes": 8844,
+      "license": "own",
+      "source": "synthesized by @sap/assets in the buzz sound look for the Creaky Manor pack"
+    },
+    {
+      "id": "lose",
+      "kind": "sound",
+      "file": "lose.wav",
+      "bytes": 12524,
+      "license": "own",
+      "source": "synthesized by @sap/assets in the buzz sound look for the Creaky Manor pack"
+    },
+    {
+      "id": "loop",
+      "kind": "loop",
+      "file": "loop.wav",
+      "bytes": 64044,
+      "license": "own",
+      "source": "synthesized by @sap/assets in the buzz sound look for the Creaky Manor pack"
+    }
+  ]
+}

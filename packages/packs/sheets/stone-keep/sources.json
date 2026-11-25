@@ -1,0 +1,34 @@
+{
+  "pack": "stone-keep",
+  "sheets": [
+    {
+      "file": "anchor.webp",
+      "prompt": "flat 2D game sprites, cel-shaded vector illustration, bold even dark outline of the same thickness all round, solid flat fills, at most one hard-edged shade tone per material, no gradients, no highlights, no shadows, evenly lit from the front with no light direction, crisp clean edges, each sprite centred in its cell with a clear margin, nothing touching or crossing the grid lines, a 4 by 4 grid of 16 separate sprites. Theme: a storybook stone castle kingdom with goblins, for a phone game about knocking towers down. characters and things in side view facing right, tiles as square blocks that join edge to edge, scenery pieces standing on a flat base. Use only these colours: #141413, #fff4dd, #a5a5a5, #6d6d6d, #9c6b3c, #6e4a2a, #6abf4b, #d9433b, #f2c14e, #4a7ec2, #8a5fbf, #f2a65a. Solid flat #ff00ff background everywhere around the sprites (no other use of that colour). The grid is invisible: no lines, borders or frames between the cells. Cells in reading order: 1. the hero: a small armadillo knight wearing a tiny helmet, standing still; 2. the same armadillo knight moving forward, leaning into the motion; 3. the same armadillo knight jumping up, arms and feet spread; 4. the same armadillo knight hurt, eyes squeezed shut, tilted back; 5. a small green goblin with a round helmet; 6. a short blue troll with a wooden club; 7. a big purple ogre king, the boss, with a gold crown; 8. the same armadillo knight curled up into a round ball; 9. a gold crown; 10. a red gem; 11. a wooden barrel; 12. a square grey stone castle block, filling its square; 13. a square wooden plank block, filling its square; 14. a stone castle with two round towers and flags, standing on a flat base; 15. a striped tent with a banner pole, on a flat base; 16. a pile of rocks with a shrub, on a flat base. Each cell is cut out on its own as one sprite. Do not draw: gradient, soft shading, airbrush, 3D render, realistic lighting, light direction, specular highlight, shine, glossy, reflection, rim light, glow, bloom, lens flare, drop shadow, cast shadow, contact shadow, ground shadow, ambient occlusion, vignette, texture, noise, grain, painterly, watercolor, background scenery, text, letters, watermark, logo, signature, border, frame.",
+      "model": "gpt_image_2_6",
+      "seed": "none: gpt_image_2_6 takes no seed; the rest sheet is made with the anchor as its reference image and the same style string",
+      "resolution": "2k (2048 by 2048)",
+      "quality": "medium",
+      "credits": 1.75,
+      "date": "2026-11-25",
+      "job": "629f1e7b-2487-4108-a553-71dd7d032e99",
+      "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LbZLuAoEf5RIjHvzckogIAQdmc/hf_20261125_001956_629f1e7b-2487-4108-a553-71dd7d032e99.png",
+      "downloaded": "PNG, sha256 9b99684ead0cfdf5b2c7e01c2c4c69741ab561ec891ae9ff588c680eb5172897, 3727133 bytes; stored as lossless WebP (every visible pixel identical)",
+      "license": "Higgsfield (gpt_image_2_6) under the owner’s Ultra plan; the tool returned no license line with the image, the provider’s terms govern; tagged generated"
+    },
+    {
+      "file": "rest.webp",
+      "prompt": "flat 2D game sprites, cel-shaded vector illustration, bold even dark outline of the same thickness all round, solid flat fills, at most one hard-edged shade tone per material, no gradients, no highlights, no shadows, evenly lit from the front with no light direction, crisp clean edges, each sprite centred in its cell with a clear margin, nothing touching or crossing the grid lines, a 4 by 4 grid of 16 separate sprites. Theme: a storybook stone castle kingdom with goblins, for a phone game about knocking towers down. characters and things in side view facing right, tiles as square blocks that join edge to edge, scenery pieces standing on a flat base. Draw in exactly the style of the reference sheet: the same outline weight, the same flat colours, the same proportions and faces. Use only these colours: #141413, #fff4dd, #a5a5a5, #6d6d6d, #9c6b3c, #6e4a2a, #6abf4b, #d9433b, #f2c14e, #4a7ec2, #8a5fbf, #f2a65a. Solid flat #ff00ff background everywhere around the sprites (no other use of that colour). The grid is invisible: no lines, borders or frames between the cells. Cells in reading order: 1. a tiny puff: three small round grey dust clouds close together; 2. a bigger puff: five round grey dust clouds spreading; 3. a larger puff: grey dust clouds spreading wider apart; 4. the puff breaking up: a few tiny grey dust clouds far apart; 5. a red heart icon, front view; 6. a yellow five-pointed star icon, front view; 7. a gold coin icon with a crown, front view; 8. a golden key icon, front view; 9. a round shield; 10. a small wooden cart; 11. a stone wheel; 12. a square pale blue ice block in flat colours, filling its square; 13. a small flat yellow burst of four short rays; 14. a bigger flat yellow burst of six rays; 15. a wide flat yellow burst of eight thin rays; 16. the burst fading into four small yellow dots. Each cell is cut out on its own as one sprite. Do not draw: gradient, soft shading, airbrush, 3D render, realistic lighting, light direction, specular highlight, shine, glossy, reflection, rim light, glow, bloom, lens flare, drop shadow, cast shadow, contact shadow, ground shadow, ambient occlusion, vignette, texture, noise, grain, painterly, watercolor, background scenery, text, letters, watermark, logo, signature, border, frame.",
+      "model": "gpt_image_2_6",
+      "seed": "none: gpt_image_2_6 takes no seed; the rest sheet is made with the anchor as its reference image and the same style string",
+      "reference": "629f1e7b-2487-4108-a553-71dd7d032e99",
+      "resolution": "1k (1024 by 1024)",
+      "quality": "medium",
+      "credits": 1,
+      "date": "2026-11-25",
+      "job": "b804b067-4683-48fd-8b96-f7d1dcbbb0b5",
+      "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LbZLuAoEf5RIjHvzckogIAQdmc/hf_20261125_003437_b804b067-4683-48fd-8b96-f7d1dcbbb0b5.png",
+      "downloaded": "PNG, sha256 2f6f5089e71ce12255113d5f5c31cd7d55325660659672e75a26317b75554bc3, 1143330 bytes; stored as lossless WebP (every visible pixel identical)",
+      "license": "Higgsfield (gpt_image_2_6) under the owner’s Ultra plan; the tool returned no license line with the image, the provider’s terms govern; tagged generated"
+    }
+  ]
+}

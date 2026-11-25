@@ -6,7 +6,7 @@
   "creator": "harness",
   "tags": ["aim"],
   "length": "short",
-  "pack": "beach",
+  "pack": "stone-keep",
   "seed": 11,
   "dials": { "gravity": "normal", "bounce": "some" },
   "counts": [{ "id": "score", "label": "Score", "start": 0, "role": "score" }],

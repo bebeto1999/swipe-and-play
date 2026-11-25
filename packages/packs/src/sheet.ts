@@ -1,13 +1,14 @@
 import { encodePng, bytesWords } from '@sap/deck/art';
 import { packWeight } from '@sap/deck/atlas';
 import type { BuiltPack } from './build';
+import type { CellReport } from './fromSheets';
 
 /**
  * A contact sheet of a pack (v2.0 step 7): every frame as laid, at its own size over a checkerboard, with its slot
  * and pose, the palette, the sounds and the weight, under the pack's name. For looking at, as step 8's rule says of
  * every sheet: a clipped, blurry, off-palette or wrongly lit frame is a bug.
  */
-export async function contactSheetHtml(built: BuiltPack): Promise<string> {
+export async function contactSheetHtml(built: BuiltPack, report: ReadonlyArray<CellReport> = []): Promise<string> {
   const cells: string[] = [];
   for (const frame of built.frames) {
     const png = await encodePng(frame.image);
@@ -31,9 +32,11 @@ export async function contactSheetHtml(built: BuiltPack): Promise<string> {
   figcaption { font-size: 12px; margin-top: 2px; }
   </style></head><body>
   <h1>${built.manifest.name} pack (${built.manifest.pack})</h1>
-  <p>${built.look.tags.join(', ')} · ${built.frames.length} frames · ${bytesWords(packWeight(built.manifest))} · ${atlases}</p>
+  <p>${built.theme.join(', ')} · ${built.frames.length} frames · ${bytesWords(packWeight(built.manifest))} · ${atlases}</p>
   <p>Palette (${built.manifest.palette.length}): ${swatches}</p>
   <p>Sounds: ${sounds}</p>
   <div class="grid">${cells.join('')}</div>
+  ${report.length ? `<h2>Cells</h2><ul>${report.map((r) => `<li>${r.fate} · ${r.slot}.${r.pose} · ${r.sheet} cell ${r.cell}${r.issues.length ? ` · ${r.issues.join('; ')}` : ''}</li>`).join('')}</ul>` : ''}
+  <p>Licenses: ${[...new Set(built.manifest.slots.map((s) => s.license))].join(', ')} (slots); ${[...new Set((built.manifest.sounds ?? []).map((s) => s.license))].join(', ')} (sounds)</p>
   </body></html>`;
 }

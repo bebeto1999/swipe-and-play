@@ -1,0 +1,220 @@
+{
+  "pack": "bug-garden",
+  "name": "Bug Garden",
+  "theme": [
+    "garden",
+    "bugs",
+    "flowers",
+    "tiny"
+  ],
+  "promptTheme": "a tiny world of friendly bugs in a flower garden, for a phone game",
+  "palette": [
+    "#141413",
+    "#fff7e6",
+    "#e63c3c",
+    "#b52b2b",
+    "#6fcf4a",
+    "#3f9a3a",
+    "#ffd23f",
+    "#8a5a3b",
+    "#d6a36a",
+    "#8e5cc7",
+    "#3f7fd1",
+    "#f49ac1"
+  ],
+  "sheets": [
+    {
+      "file": "anchor.webp",
+      "role": "anchor",
+      "kind": "mixed",
+      "cells": [
+        {
+          "slot": "hero",
+          "pose": "idle",
+          "subject": "the hero: a small red ladybug with round black spots, standing still"
+        },
+        {
+          "slot": "hero",
+          "pose": "move",
+          "subject": "the same ladybug moving forward, leaning into the motion"
+        },
+        {
+          "slot": "hero",
+          "pose": "jump",
+          "subject": "the same ladybug jumping up, wings open"
+        },
+        {
+          "slot": "hero",
+          "pose": "hurt",
+          "subject": "the same ladybug hurt, eyes squeezed shut, tilted back"
+        },
+        {
+          "slot": "enemy-1",
+          "pose": "idle",
+          "subject": "a small dark brown ant"
+        },
+        {
+          "slot": "enemy-2",
+          "pose": "idle",
+          "subject": "a purple spider with eight legs"
+        },
+        {
+          "slot": "enemy-3",
+          "pose": "idle",
+          "subject": "a big blue rhino beetle, the boss"
+        },
+        {
+          "slot": "hero-2",
+          "pose": "idle",
+          "subject": "a small striped bee"
+        },
+        {
+          "slot": "prop-1",
+          "pose": "still",
+          "subject": "a red berry"
+        },
+        {
+          "slot": "prop-2",
+          "pose": "still",
+          "subject": "a green leaf"
+        },
+        {
+          "slot": "prop-3",
+          "pose": "still",
+          "subject": "a brown mushroom with cream spots"
+        },
+        {
+          "slot": "tile",
+          "pose": "still",
+          "subject": "a square block of soil with grass on top, filling its square"
+        },
+        {
+          "slot": "tile-2",
+          "pose": "still",
+          "subject": "a square flat grey pebble block, filling its square"
+        },
+        {
+          "scenery": "far",
+          "subject": "a giant daisy flower on a tall stem, standing on a flat base"
+        },
+        {
+          "scenery": "mid",
+          "subject": "a big red mushroom with white spots, on a flat base"
+        },
+        {
+          "scenery": "near",
+          "subject": "tall grass blades with a pebble, on a flat base"
+        }
+      ]
+    },
+    {
+      "file": "rest.webp",
+      "role": "rest",
+      "kind": "mixed",
+      "cells": [
+        {
+          "slot": "fx",
+          "pose": "puff-1",
+          "subject": "a tiny puff: three small round yellow pollen puffs close together"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-2",
+          "subject": "a bigger puff: five round yellow pollen puffs spreading"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-3",
+          "subject": "a larger puff: yellow pollen puffs spreading wider apart"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-4",
+          "subject": "the puff breaking up: a few tiny yellow pollen puffs far apart"
+        },
+        {
+          "slot": "ui-heart",
+          "pose": "full",
+          "subject": "a red heart icon, front view"
+        },
+        {
+          "slot": "ui-star",
+          "pose": "full",
+          "subject": "a yellow five-pointed star icon, front view"
+        },
+        {
+          "slot": "ui-coin",
+          "pose": "full",
+          "subject": "a yellow pollen ball icon, front view"
+        },
+        {
+          "slot": "ui-key",
+          "pose": "full",
+          "subject": "a golden key icon, front view"
+        },
+        {
+          "slot": "prop-4",
+          "pose": "still",
+          "subject": "a sunflower seed"
+        },
+        {
+          "slot": "prop-5",
+          "pose": "still",
+          "subject": "a water drop, flat colours"
+        },
+        {
+          "slot": "prop-6",
+          "pose": "still",
+          "subject": "a small snail shell"
+        },
+        {
+          "slot": "tile-3",
+          "pose": "still",
+          "subject": "a square wooden twig block, filling its square"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-1",
+          "subject": "a small flat yellow burst of four short rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-2",
+          "subject": "a bigger flat yellow burst of six rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-3",
+          "subject": "a wide flat yellow burst of eight thin rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-4",
+          "subject": "the burst fading into four small yellow dots"
+        }
+      ]
+    }
+  ],
+  "layers": {
+    "far": {
+      "height": 360,
+      "copies": 2,
+      "band": {
+        "top": 900,
+        "colour": "#3f9a3a"
+      }
+    },
+    "mid": {
+      "height": 260,
+      "copies": 2
+    },
+    "near": {
+      "height": 130,
+      "copies": 3
+    }
+  },
+  "sounds": {
+    "synth": "bubble",
+    "key": 7
+  }
+}

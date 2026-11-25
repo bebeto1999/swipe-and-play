@@ -212,3 +212,35 @@ How a sheet becomes an atlas (node, step 8; ffmpeg-static, already a dev depende
 What the checker will refuse, so the prompt avoids it: a smooth or banded gradient on a body, a glow or a blurred,
 translucent or contact shadow around it, a dark offset copy of the silhouette on one diagonal side, art touching the
 cell's edge, a frame of another size, more than 2 percent of the flat colour off the palette, and a pack over 1.5 MB.
+
+## The sheets (step 8)
+
+Built 2026-11-25 (box `e2pipe0`; the code's record is `docs/engine-v2/README.md` "What step 8 built"). Ten generated
+packs (`reef`, `moon-camp`, `sunny-farm`, `creaky-manor`, `fern-valley`, `sky-islands`, `hill-road`, `stone-keep`,
+`bug-garden`, `snack-kitchen`) from twenty Higgsfield sheets (`gpt_image_2_6`, 27.5 credits), every one looked at on a
+contact sheet. What the prompt rules gained, and what the sheets taught:
+
+- **The prompt** (`sheetPrompt`, `sheetPromptText`): a pack's anchor sheet is `kind: 'mixed'` (the hero's four poses,
+  three enemies, a second character, three props, two tiles and three scenery pieces on one sheet, with `MIXED_VIEW`);
+  every sheet says the grid is invisible (`SHEET_GRID_WORDS`: a model asked for "a 4 by 4 grid" may draw it); a sheet
+  made with the anchor as its reference image says so (`SHEET_REFERENCE_WORDS`); the model takes no negative field, so
+  the negative terms follow the prompt as "Do not draw: ..." word for word.
+- **The background**: every sheet came back see-through (PNG with alpha) although the prompt names the key colour, so
+  the cutter keys by the sheet's own alpha when its outer ring is see-through (at or over 128 is art), else by the key
+  colour measured from the ring (refused when it drifts over 72 from the asked key). Both paths are tested.
+- **The lighting-ready prompt holds**: of the ten packs' 290 sprite cells (30 more are scenery), 288 passed
+  `checkFrame` with their palettes; the two refused are extra tiles (`tile-3` of Creaky Manor and Hill Road:
+  `drop-shadow`, a dark rim along one side of a block), left out.
+  What the eye saw that the checker passes: a faint dithered texture on a few metal and stone tiles (Moon Camp's panel,
+  the Creaky Manor bat), within the soft-shading margin; lit windows and a lantern drawn as flat yellow.
+- **The cut**: hard key at the sheet's resolution, the key's spill on a 2-pixel edge band replaced by the colour further
+  in, area averaging down (premultiplied) to the slot at the margin (`SPRITE_FILL` 0.88), never up (a 1k sheet's 256
+  cells are too small for a 256 hero: anchors are 2k, the rest 1k); one scale for a slot's poses; a tile stretched to
+  its edges; the palette by median cut over every frame (at most 32, colours within 16 folded: 18 to 25 a pack); hard
+  alpha; every opaque pixel snapped; lone pixels folded into their neighbours (`despeckle`); then `checkFrame`.
+- **The layers** are laid out by the builder from a scenery cell: two or three copies across 512 (every other one
+  mirrored, nothing crossing an edge) standing on the far, middle or near base line, the far one on a flat band of
+  the pack's colour: periodic by construction, which a generated wide scene is not.
+- **SVG** (one 0.75-credit test, `sheets/tests/`): `gpt_image_2_6` writes real SVG (paths, the prompt's fills exactly,
+  one even stroke, 1.8 KB); rasterized at 128 and 256 it passes `checkFrame`, and a fill swap recolours it. SVG takes no
+  reference image, so it suits single stickers (the Dress card), not a pack's consistent sheet.

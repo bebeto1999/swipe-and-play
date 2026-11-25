@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Asset packs for the v2 engine (v2.0 step 7): one theme, one palette and a fixed manifest per pack (a hero with four poses, three enemies, tiles, props, three parallax layers, FX, six sounds, a loop, UI bits), built from the library's looks into lossless WebP atlases with an atlas manifest and a browse index, written into apps/web/public/packs. Node only.",
+  "description": "Asset packs for the v2 engine (v2.0 step 7): one theme, one palette and a fixed manifest per pack (a hero with four poses, three enemies, tiles, props, three parallax layers, FX, six sounds, a loop, UI bits), built from the library's looks into lossless WebP atlases with an atlas manifest and a browse index, written into apps/web/public/packs. Since v2.0 step 8 also generated packs cut from saved Higgsfield sheets (sheets/<id>/: the sheets, recipe.json, sources.json) with CC0 sounds (cc0/). Node only.",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

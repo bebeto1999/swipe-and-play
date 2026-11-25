@@ -1,0 +1,159 @@
+{
+  "about": "CC0 files used by the generated packs (v2.0 step 8): each exactly as downloaded, with the page it came from and the license line that page gives. Nothing here is run; the sounds are converted by ffmpeg into the packs.",
+  "files": [
+    {
+      "file": "junkala-512/sfx_coin_single2.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_coin_single3.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_coin_single4.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_coin_single5.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_damage_hit1.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_damage_hit2.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_damage_hit3.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_damage_hit5.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_movement_jump10.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_movement_jump13.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_movement_jump4.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_movement_jump7.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_sounds_error3.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_sounds_fanfare1.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_sounds_fanfare2.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_sounds_fanfare3.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_sounds_interaction1.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_sounds_interaction14.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_sounds_interaction19.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_sounds_interaction22.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_sounds_negative1.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    },
+    {
+      "file": "junkala-512/sfx_sounds_negative2.wav",
+      "page": "https://opengameart.org/content/512-sound-effects-8-bit-style",
+      "license": "License: CC0 (OpenGameArt page); INFO.txt by Juhani Junkala: released under CC0, you can do anything you want with these sounds",
+      "from": "https://opengameart.org/sites/default/files/The%20Essential%20Retro%20Video%20Game%20Sound%20Effects%20Collection%20%5B512%20sounds%5D.zip",
+      "date": "2026-11-25"
+    }
+  ]
+}

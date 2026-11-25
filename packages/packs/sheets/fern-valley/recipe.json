@@ -1,0 +1,220 @@
+{
+  "pack": "fern-valley",
+  "name": "Fern Valley",
+  "theme": [
+    "dinosaurs",
+    "prehistoric",
+    "jungle",
+    "volcano"
+  ],
+  "promptTheme": "a prehistoric valley of ferns and friendly dinosaurs, for a phone game",
+  "palette": [
+    "#141413",
+    "#fff3dc",
+    "#7ac74f",
+    "#4a9a3c",
+    "#f2994a",
+    "#8b5e3c",
+    "#d9b27c",
+    "#9b6bd3",
+    "#e2574c",
+    "#f6d04d",
+    "#8e8e8e",
+    "#5aa9e6"
+  ],
+  "sheets": [
+    {
+      "file": "anchor.webp",
+      "role": "anchor",
+      "kind": "mixed",
+      "cells": [
+        {
+          "slot": "hero",
+          "pose": "idle",
+          "subject": "the hero: a small green baby dinosaur with a round belly, standing still"
+        },
+        {
+          "slot": "hero",
+          "pose": "move",
+          "subject": "the same baby dinosaur moving forward, leaning into the motion"
+        },
+        {
+          "slot": "hero",
+          "pose": "jump",
+          "subject": "the same baby dinosaur jumping up, arms and feet spread"
+        },
+        {
+          "slot": "hero",
+          "pose": "hurt",
+          "subject": "the same baby dinosaur hurt, eyes squeezed shut, tilted back"
+        },
+        {
+          "slot": "enemy-1",
+          "pose": "idle",
+          "subject": "a small orange running raptor"
+        },
+        {
+          "slot": "enemy-2",
+          "pose": "idle",
+          "subject": "a flying blue pterosaur"
+        },
+        {
+          "slot": "enemy-3",
+          "pose": "idle",
+          "subject": "a big purple horned dinosaur, the boss, stamping"
+        },
+        {
+          "slot": "hero-2",
+          "pose": "idle",
+          "subject": "a small orange baby three-horned dinosaur"
+        },
+        {
+          "slot": "prop-1",
+          "pose": "still",
+          "subject": "a spotted dinosaur egg"
+        },
+        {
+          "slot": "prop-2",
+          "pose": "still",
+          "subject": "a cream bone"
+        },
+        {
+          "slot": "prop-3",
+          "pose": "still",
+          "subject": "a spiky grey rock"
+        },
+        {
+          "slot": "tile",
+          "pose": "still",
+          "subject": "a square brown rock block with grass on top, filling its square"
+        },
+        {
+          "slot": "tile-2",
+          "pose": "still",
+          "subject": "a square cracked grey stone block, filling its square"
+        },
+        {
+          "scenery": "far",
+          "subject": "a volcano with a flat smoke cloud on top, standing on a flat base"
+        },
+        {
+          "scenery": "mid",
+          "subject": "a tall palm-like tree with big fronds, on a flat base"
+        },
+        {
+          "scenery": "near",
+          "subject": "a clump of big fern leaves, on a flat base"
+        }
+      ]
+    },
+    {
+      "file": "rest.webp",
+      "role": "rest",
+      "kind": "mixed",
+      "cells": [
+        {
+          "slot": "fx",
+          "pose": "puff-1",
+          "subject": "a tiny puff: three small round tan dust clouds close together"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-2",
+          "subject": "a bigger puff: five round tan dust clouds spreading"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-3",
+          "subject": "a larger puff: tan dust clouds spreading wider apart"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-4",
+          "subject": "the puff breaking up: a few tiny tan dust clouds far apart"
+        },
+        {
+          "slot": "ui-heart",
+          "pose": "full",
+          "subject": "a red heart icon, front view"
+        },
+        {
+          "slot": "ui-star",
+          "pose": "full",
+          "subject": "a yellow five-pointed star icon, front view"
+        },
+        {
+          "slot": "ui-coin",
+          "pose": "full",
+          "subject": "a golden amber stone icon, front view"
+        },
+        {
+          "slot": "ui-key",
+          "pose": "full",
+          "subject": "a golden key icon, front view"
+        },
+        {
+          "slot": "prop-4",
+          "pose": "still",
+          "subject": "a red berry bunch"
+        },
+        {
+          "slot": "prop-5",
+          "pose": "still",
+          "subject": "a green leaf"
+        },
+        {
+          "slot": "prop-6",
+          "pose": "still",
+          "subject": "a fossil shell"
+        },
+        {
+          "slot": "tile-3",
+          "pose": "still",
+          "subject": "a square mossy stone block, filling its square"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-1",
+          "subject": "a small flat yellow burst of four short rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-2",
+          "subject": "a bigger flat yellow burst of six rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-3",
+          "subject": "a wide flat yellow burst of eight thin rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-4",
+          "subject": "the burst fading into four small yellow dots"
+        }
+      ]
+    }
+  ],
+  "layers": {
+    "far": {
+      "height": 360,
+      "copies": 2,
+      "band": {
+        "top": 900,
+        "colour": "#4a9a3c"
+      }
+    },
+    "mid": {
+      "height": 260,
+      "copies": 2
+    },
+    "near": {
+      "height": 130,
+      "copies": 3
+    }
+  },
+  "sounds": {
+    "synth": "soft",
+    "key": -3
+  }
+}

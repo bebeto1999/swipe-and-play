@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEY_DISTANCE_MIN, SHEET_GRID, SHEET_NEGATIVE, SHEET_STYLE, keyColourFor, sheetPrompt } from './prompt';
+import { KEY_DISTANCE_MIN, MIXED_VIEW, SHEET_GRID, SHEET_GRID_WORDS, SHEET_NEGATIVE, SHEET_REFERENCE_WORDS, SHEET_STYLE, keyColourFor, sheetPrompt, sheetPromptText } from './prompt';
 
 // The prompt rules for step 8's sheets (v2.0 step 6): the fixed style string, the negative terms, the key colour.
 const MEADOW = ['#141413', '#c8f03a', '#96ba28', '#fffdf8', '#8ed3f5', '#f3efe6'];
@@ -29,6 +29,19 @@ describe('sheetPrompt', () => {
     expect(keyColourFor(['#ff10f0', '#10f010', '#10f0f0', '#808080'])).toBeNull();
     expect(() => sheetPrompt({ theme: 't', palette: ['#ff10f0', '#10f010', '#10f0f0', '#808080'], subjects: ['x'], kind: 'prop' })).toThrow(/too near the palette/);
     expect(KEY_DISTANCE_MIN).toBeGreaterThanOrEqual(64);
+  });
+
+  it('writes a mixed anchor sheet (v2.0 step 8) and one text for a model without a negative field', () => {
+    const { prompt } = sheetPrompt({ theme: 'a reef', palette: MEADOW, subjects: ['a fish, idle', 'a sand block'], kind: 'mixed' });
+    expect(prompt).toContain(MIXED_VIEW);
+    expect(prompt).toContain(SHEET_GRID_WORDS);
+    expect(prompt).toContain('cut out on its own as one sprite');
+    const { text, key } = sheetPromptText({ theme: 'a reef', palette: MEADOW, subjects: ['a fish'], kind: 'mixed' });
+    expect(key).toBe('#ff00ff');
+    expect(text.startsWith(SHEET_STYLE)).toBe(true);
+    expect(text.endsWith(`Do not draw: ${SHEET_NEGATIVE.join(', ')}.`)).toBe(true);
+    expect(text).not.toContain(SHEET_REFERENCE_WORDS);
+    expect(sheetPrompt({ theme: 'a reef', palette: MEADOW, subjects: ['a heart'], kind: 'mixed', reference: true }).prompt).toContain(SHEET_REFERENCE_WORDS);
   });
 
   it('holds a sheet to sixteen cells and sets the view by kind', () => {

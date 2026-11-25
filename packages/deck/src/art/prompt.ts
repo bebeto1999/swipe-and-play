@@ -81,20 +81,42 @@ export interface SheetRequest {
   palette: ReadonlyArray<string>;
   /** What the sixteen cells hold, in reading order (fewer leave the rest of the grid empty on the key colour). */
   subjects: ReadonlyArray<string>;
-  /** The kind of slot the sheet fills: it sets the view ("side view" for the things, "front view" for UI bits). */
-  kind: ArtSlotKind;
+  /**
+   * The kind of slot the sheet fills: it sets the view ("side view" for the things, "front view" for UI bits).
+   * `mixed` (v2.0 step 8): a pack's anchor sheet holds the hero's poses, the enemies, props, tiles and scenery at once.
+   */
+  kind: ArtSlotKind | 'mixed';
+  /** The pack's style-anchor sheet goes with the prompt as the reference image (step 8: every sheet after the anchor). */
+  reference?: boolean;
 }
+
+/** The view words of a mixed sheet (step 8's anchor: every kind of thing on one sheet). */
+export const MIXED_VIEW = 'characters and things in side view facing right, tiles as square blocks that join edge to edge, scenery pieces standing on a flat base';
+/** Said of a sheet made with the pack's anchor as its reference image (v2.0 step 8). */
+export const SHEET_REFERENCE_WORDS = 'Draw in exactly the style of the reference sheet: the same outline weight, the same flat colours, the same proportions and faces';
+/** Said of every sheet after the key colour (v2.0 step 8): a model asked for "a 4 by 4 grid" may draw the grid. */
+export const SHEET_GRID_WORDS = 'The grid is invisible: no lines, borders or frames between the cells';
 
 /** The whole prompt of one sheet, and its negative terms: the style string word for word, the palette, the key colour. */
 export function sheetPrompt(request: SheetRequest): { prompt: string; negative: string; key: string } {
   const key = keyColourFor(request.palette);
   if (!key) throw new Error('every key colour is too near the palette: choose a palette without magenta, green and cyan');
   if (request.subjects.length < 1 || request.subjects.length > SHEET_GRID * SHEET_GRID) throw new Error(`a sheet holds 1 to ${SHEET_GRID * SHEET_GRID} subjects`);
-  const view = request.kind === 'ui' ? 'front view, simple icon shapes' : request.kind === 'tile' ? 'side view, square blocks that join edge to edge' : 'side view, facing right';
+  const view = request.kind === 'mixed' ? MIXED_VIEW : request.kind === 'ui' ? 'front view, simple icon shapes' : request.kind === 'tile' ? 'side view, square blocks that join edge to edge' : 'side view, facing right';
   const cells = request.subjects.map((subject, i) => `${i + 1}. ${subject}`).join('; ');
+  const cut = request.kind === 'mixed' ? 'Each cell is cut out on its own as one sprite.' : `Each cell is cut out as one ${ART_SLOTS[request.kind].label.toLowerCase()} of ${ART_SLOTS[request.kind].w} by ${ART_SLOTS[request.kind].h} pixels.`;
   const prompt =
-    `${SHEET_STYLE}. Theme: ${request.theme}. ${view}. Use only these colours: ${request.palette.join(', ')}. ` +
-    `Solid flat ${key} background everywhere around the sprites (no other use of that colour). ` +
-    `Cells in reading order: ${cells}. Each cell is cut out as one ${ART_SLOTS[request.kind].label.toLowerCase()} of ${ART_SLOTS[request.kind].w} by ${ART_SLOTS[request.kind].h} pixels.`;
+    `${SHEET_STYLE}. Theme: ${request.theme}. ${view}. ${request.reference ? `${SHEET_REFERENCE_WORDS}. ` : ''}Use only these colours: ${request.palette.join(', ')}. ` +
+    `Solid flat ${key} background everywhere around the sprites (no other use of that colour). ${SHEET_GRID_WORDS}. ` +
+    `Cells in reading order: ${cells}. ${cut}`;
   return { prompt, negative: SHEET_NEGATIVE.join(', '), key };
+}
+
+/**
+ * One text for a model without a negative field (v2.0 step 8: Higgsfield's `gpt_image_2_6` takes a prompt only): the
+ * sheet's prompt, then "Do not draw:" and the negative terms, word for word.
+ */
+export function sheetPromptText(request: SheetRequest): { text: string; key: string } {
+  const { prompt, negative, key } = sheetPrompt(request);
+  return { text: `${prompt} Do not draw: ${negative}.`, key };
 }

@@ -382,6 +382,510 @@
       ]
     },
     {
+      "id": "bug-garden",
+      "name": "Bug Garden",
+      "theme": [
+        "garden",
+        "bugs",
+        "flowers",
+        "tiny"
+      ],
+      "palette": [
+        "#141414",
+        "#29231d",
+        "#b13431",
+        "#4b5528",
+        "#7f5033",
+        "#3d6192",
+        "#8e49a2",
+        "#e33c3c",
+        "#8b55b5",
+        "#99693b",
+        "#447dcb",
+        "#3c9c3c",
+        "#549e34",
+        "#a79a86",
+        "#77ba41",
+        "#cea385",
+        "#7ecc44",
+        "#efd159",
+        "#fcd444",
+        "#fcf2d4"
+      ],
+      "url": "/packs/bug-garden/pack.json",
+      "bytes": 185792,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/bug-garden/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/bug-garden/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/bug-garden/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/bug-garden/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/bug-garden/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/bug-garden/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/bug-garden/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 512,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 640,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 768,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 896,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/bug-garden/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/bug-garden/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/bug-garden/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-coin",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/bug-garden/ui-64.webp",
+              "x": 0,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-key",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/bug-garden/ui-64.webp",
+              "x": 64,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "prop-4",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-5",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-6",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-3",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 512,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx-hit",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "hit-1",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 640,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-2",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 768,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-3",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 896,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-4",
+              "url": "/packs/bug-garden/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/bug-garden/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/bug-garden/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/bug-garden/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/bug-garden/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/bug-garden/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/bug-garden/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/bug-garden/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
       "id": "candy",
       "name": "Candy",
       "theme": [
@@ -750,6 +1254,493 @@
           "id": "loop",
           "kind": "loop",
           "url": "/packs/candy/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "creaky-manor",
+      "name": "Creaky Manor",
+      "theme": [
+        "spooky",
+        "night",
+        "ghosts",
+        "manor"
+      ],
+      "palette": [
+        "#0e0f0c",
+        "#23201e",
+        "#413253",
+        "#44346c",
+        "#4b573a",
+        "#5e5352",
+        "#6b4b83",
+        "#536077",
+        "#656f6c",
+        "#db5452",
+        "#b5672d",
+        "#947ca4",
+        "#84848a",
+        "#ec8424",
+        "#94949c",
+        "#87bd4c",
+        "#edc64f",
+        "#f4e1cd"
+      ],
+      "url": "/packs/creaky-manor/pack.json",
+      "bytes": 185819,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/creaky-manor/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/creaky-manor/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/creaky-manor/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/creaky-manor/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/creaky-manor/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/creaky-manor/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/creaky-manor/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/creaky-manor/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/creaky-manor/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/creaky-manor/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/creaky-manor/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/creaky-manor/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/creaky-manor/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-coin",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/creaky-manor/ui-64.webp",
+              "x": 0,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-key",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/creaky-manor/ui-64.webp",
+              "x": 64,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "prop-4",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 128,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-5",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 256,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-6",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 384,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx-hit",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "hit-1",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 0,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-2",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 128,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-3",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 256,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-4",
+              "url": "/packs/creaky-manor/props-128.webp",
+              "x": 384,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/creaky-manor/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/creaky-manor/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/creaky-manor/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/creaky-manor/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/creaky-manor/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/creaky-manor/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/creaky-manor/loop.wav",
           "bytes": 64044,
           "license": "own"
         }
@@ -1505,6 +2496,1005 @@
       ]
     },
     {
+      "id": "fern-valley",
+      "name": "Fern Valley",
+      "theme": [
+        "dinosaurs",
+        "prehistoric",
+        "jungle",
+        "volcano"
+      ],
+      "palette": [
+        "#14140c",
+        "#232619",
+        "#433a24",
+        "#576d30",
+        "#916343",
+        "#d05445",
+        "#668540",
+        "#ab66c8",
+        "#af773d",
+        "#6388ac",
+        "#4c9c3c",
+        "#639c34",
+        "#8d8c8a",
+        "#e08565",
+        "#f49342",
+        "#c5a270",
+        "#8cc153",
+        "#dcb480",
+        "#cace71",
+        "#fad24b",
+        "#fcf4d4"
+      ],
+      "url": "/packs/fern-valley/pack.json",
+      "bytes": 184207,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/fern-valley/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/fern-valley/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/fern-valley/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/fern-valley/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/fern-valley/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/fern-valley/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/fern-valley/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 512,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 640,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 768,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 896,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/fern-valley/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/fern-valley/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/fern-valley/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-coin",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/fern-valley/ui-64.webp",
+              "x": 0,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-key",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/fern-valley/ui-64.webp",
+              "x": 64,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "prop-4",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-5",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-6",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-3",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 512,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx-hit",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "hit-1",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 640,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-2",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 768,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-3",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 896,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-4",
+              "url": "/packs/fern-valley/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/fern-valley/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/fern-valley/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/fern-valley/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/fern-valley/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/fern-valley/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/fern-valley/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/fern-valley/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "hill-road",
+      "name": "Hill Road",
+      "theme": [
+        "cars",
+        "road",
+        "hills",
+        "driving"
+      ],
+      "palette": [
+        "#0c0c0c",
+        "#1c1b1a",
+        "#2d2a26",
+        "#585b61",
+        "#df3948",
+        "#46693a",
+        "#8b5e48",
+        "#587285",
+        "#b96253",
+        "#7c756f",
+        "#4c7ea4",
+        "#5c8640",
+        "#7c7c80",
+        "#909091",
+        "#b59441",
+        "#6cb44c",
+        "#7cb353",
+        "#a1a3a9",
+        "#cc9c72",
+        "#dac054",
+        "#acd4e4",
+        "#fccc54",
+        "#bdd8e4",
+        "#e2e0cc",
+        "#fcf4e4"
+      ],
+      "url": "/packs/hill-road/pack.json",
+      "bytes": 162783,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/hill-road/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/hill-road/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/hill-road/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/hill-road/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/hill-road/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/hill-road/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/hill-road/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/hill-road/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/hill-road/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/hill-road/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/hill-road/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/hill-road/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/hill-road/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-coin",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/hill-road/ui-64.webp",
+              "x": 0,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-key",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/hill-road/ui-64.webp",
+              "x": 64,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "prop-4",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 128,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-5",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 256,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-6",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 384,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx-hit",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "hit-1",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 0,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-2",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 128,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-3",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 256,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-4",
+              "url": "/packs/hill-road/props-128.webp",
+              "x": 384,
+              "y": 384,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/hill-road/jump.wav",
+          "bytes": 4504,
+          "license": "cc0"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/hill-road/pickup.wav",
+          "bytes": 2181,
+          "license": "cc0"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/hill-road/hurt.wav",
+          "bytes": 1766,
+          "license": "cc0"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/hill-road/pop.wav",
+          "bytes": 2307,
+          "license": "cc0"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/hill-road/win.wav",
+          "bytes": 4650,
+          "license": "cc0"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/hill-road/lose.wav",
+          "bytes": 12313,
+          "license": "cc0"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/hill-road/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
       "id": "ice",
       "name": "Ice",
       "theme": [
@@ -2252,6 +4242,509 @@
       ]
     },
     {
+      "id": "moon-camp",
+      "name": "Moon Camp",
+      "theme": [
+        "space",
+        "moon",
+        "stars",
+        "night"
+      ],
+      "palette": [
+        "#040404",
+        "#131214",
+        "#23253c",
+        "#313717",
+        "#42453d",
+        "#5f5c71",
+        "#7855c0",
+        "#d95250",
+        "#84818e",
+        "#8c84a4",
+        "#6c89d9",
+        "#7c993f",
+        "#ec9348",
+        "#bca9ac",
+        "#b4b4bc",
+        "#b3db5b",
+        "#f8d039",
+        "#dad5d7",
+        "#f4f4ec"
+      ],
+      "url": "/packs/moon-camp/pack.json",
+      "bytes": 175789,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/moon-camp/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/moon-camp/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/moon-camp/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/moon-camp/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/moon-camp/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/moon-camp/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/moon-camp/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 512,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 640,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 768,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 896,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/moon-camp/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/moon-camp/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/moon-camp/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-coin",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/moon-camp/ui-64.webp",
+              "x": 0,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-key",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/moon-camp/ui-64.webp",
+              "x": 64,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "prop-4",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-5",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-6",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-3",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 512,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx-hit",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "hit-1",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 640,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-2",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 768,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-3",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 896,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-4",
+              "url": "/packs/moon-camp/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/moon-camp/jump.wav",
+          "bytes": 3050,
+          "license": "cc0"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/moon-camp/pickup.wav",
+          "bytes": 2812,
+          "license": "cc0"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/moon-camp/hurt.wav",
+          "bytes": 1898,
+          "license": "cc0"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/moon-camp/pop.wav",
+          "bytes": 1930,
+          "license": "cc0"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/moon-camp/win.wav",
+          "bytes": 4561,
+          "license": "cc0"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/moon-camp/lose.wav",
+          "bytes": 23229,
+          "license": "cc0"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/moon-camp/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
       "id": "neon",
       "name": "Neon",
       "theme": [
@@ -2990,6 +5483,2545 @@
           "id": "loop",
           "kind": "loop",
           "url": "/packs/night-city/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "reef",
+      "name": "Coral Reef",
+      "theme": [
+        "reef",
+        "sea",
+        "underwater",
+        "sunny"
+      ],
+      "palette": [
+        "#040404",
+        "#18130d",
+        "#1f292a",
+        "#513f37",
+        "#345b9c",
+        "#29687d",
+        "#6e56ad",
+        "#8f5936",
+        "#865cb8",
+        "#d95a3d",
+        "#fc7454",
+        "#34aa9d",
+        "#99994e",
+        "#e98c4f",
+        "#b195d2",
+        "#74bc5c",
+        "#bc9ce4",
+        "#fc9484",
+        "#f39a6f",
+        "#dcac5c",
+        "#fccc44",
+        "#f4cc7c",
+        "#f3d9b7",
+        "#fcf4e5"
+      ],
+      "url": "/packs/reef/pack.json",
+      "bytes": 187200,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/reef/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/reef/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/reef/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/reef/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/reef/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/reef/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/reef/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/props-128.webp",
+              "x": 512,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/reef/props-128.webp",
+              "x": 640,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/reef/props-128.webp",
+              "x": 768,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/reef/props-128.webp",
+              "x": 896,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/reef/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/reef/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/reef/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/reef/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-coin",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/reef/ui-64.webp",
+              "x": 0,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-key",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/reef/ui-64.webp",
+              "x": 64,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "prop-4",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-5",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-6",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-3",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/reef/props-128.webp",
+              "x": 512,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx-hit",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "hit-1",
+              "url": "/packs/reef/props-128.webp",
+              "x": 640,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-2",
+              "url": "/packs/reef/props-128.webp",
+              "x": 768,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-3",
+              "url": "/packs/reef/props-128.webp",
+              "x": 896,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-4",
+              "url": "/packs/reef/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/reef/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/reef/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/reef/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/reef/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/reef/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/reef/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/reef/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "sky-islands",
+      "name": "Sky Islands",
+      "theme": [
+        "sky",
+        "clouds",
+        "flying",
+        "islands"
+      ],
+      "palette": [
+        "#040404",
+        "#151612",
+        "#43391d",
+        "#2d4e6c",
+        "#5b5d61",
+        "#81664f",
+        "#62728e",
+        "#3c7cb4",
+        "#e6584c",
+        "#599738",
+        "#a28464",
+        "#b98064",
+        "#848ca2",
+        "#d38e2b",
+        "#959c58",
+        "#949eb4",
+        "#84be4f",
+        "#eeaa33",
+        "#beb69b",
+        "#fcd542",
+        "#c9dae6",
+        "#dcecf4",
+        "#ececec",
+        "#fcfcfc"
+      ],
+      "url": "/packs/sky-islands/pack.json",
+      "bytes": 180531,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/sky-islands/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/sky-islands/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/sky-islands/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/sky-islands/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/sky-islands/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/sky-islands/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/sky-islands/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 512,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 640,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 768,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 896,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/sky-islands/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/sky-islands/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/sky-islands/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-coin",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/sky-islands/ui-64.webp",
+              "x": 0,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-key",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/sky-islands/ui-64.webp",
+              "x": 64,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "prop-4",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-5",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-6",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-3",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 512,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx-hit",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "hit-1",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 640,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-2",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 768,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-3",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 896,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-4",
+              "url": "/packs/sky-islands/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/sky-islands/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/sky-islands/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/sky-islands/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/sky-islands/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/sky-islands/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/sky-islands/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/sky-islands/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "snack-kitchen",
+      "name": "Snack Kitchen",
+      "theme": [
+        "kitchen",
+        "food",
+        "cooking",
+        "snacks"
+      ],
+      "palette": [
+        "#040404",
+        "#1e170b",
+        "#353926",
+        "#584431",
+        "#345481",
+        "#875535",
+        "#ec523c",
+        "#447ccc",
+        "#a27141",
+        "#f06744",
+        "#ba7947",
+        "#c29551",
+        "#7ab133",
+        "#fa9b34",
+        "#aea89d",
+        "#dca464",
+        "#f4ac5b",
+        "#f8aca1",
+        "#e8d4c2",
+        "#fcde4a",
+        "#f6e8c2",
+        "#fcf4e4"
+      ],
+      "url": "/packs/snack-kitchen/pack.json",
+      "bytes": 173640,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/snack-kitchen/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/snack-kitchen/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/snack-kitchen/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/snack-kitchen/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/snack-kitchen/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/snack-kitchen/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/snack-kitchen/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 512,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 640,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 768,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 896,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/snack-kitchen/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/snack-kitchen/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/snack-kitchen/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-coin",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/snack-kitchen/ui-64.webp",
+              "x": 0,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-key",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/snack-kitchen/ui-64.webp",
+              "x": 64,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "prop-4",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-5",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-6",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-3",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 512,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx-hit",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "hit-1",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 640,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-2",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 768,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-3",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 896,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-4",
+              "url": "/packs/snack-kitchen/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/snack-kitchen/jump.wav",
+          "bytes": 2668,
+          "license": "cc0"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/snack-kitchen/pickup.wav",
+          "bytes": 2168,
+          "license": "cc0"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/snack-kitchen/hurt.wav",
+          "bytes": 888,
+          "license": "cc0"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/snack-kitchen/pop.wav",
+          "bytes": 2956,
+          "license": "cc0"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/snack-kitchen/win.wav",
+          "bytes": 4561,
+          "license": "cc0"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/snack-kitchen/lose.wav",
+          "bytes": 23229,
+          "license": "cc0"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/snack-kitchen/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "stone-keep",
+      "name": "Stone Keep",
+      "theme": [
+        "castle",
+        "knights",
+        "blocks",
+        "kingdom"
+      ],
+      "palette": [
+        "#050504",
+        "#1c1410",
+        "#332b23",
+        "#5b4c33",
+        "#ae4433",
+        "#845a37",
+        "#606366",
+        "#e3433b",
+        "#3472a7",
+        "#9b6c43",
+        "#837f37",
+        "#807a78",
+        "#c37252",
+        "#8983bd",
+        "#6094c2",
+        "#ba902e",
+        "#bb8e64",
+        "#6cbc4c",
+        "#a4a4a4",
+        "#86bf45",
+        "#b7b0a5",
+        "#f6bd31",
+        "#edc06b",
+        "#e7d4b7",
+        "#fce5bf"
+      ],
+      "url": "/packs/stone-keep/pack.json",
+      "bytes": 171971,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/stone-keep/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/stone-keep/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/stone-keep/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/stone-keep/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/stone-keep/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/stone-keep/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/stone-keep/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 512,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 640,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 768,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 896,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/stone-keep/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/stone-keep/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/stone-keep/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-coin",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/stone-keep/ui-64.webp",
+              "x": 0,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-key",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/stone-keep/ui-64.webp",
+              "x": 64,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "prop-4",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-5",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-6",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-3",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 512,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx-hit",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "hit-1",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 640,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-2",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 768,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-3",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 896,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-4",
+              "url": "/packs/stone-keep/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/stone-keep/jump.wav",
+          "bytes": 1842,
+          "license": "cc0"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/stone-keep/pickup.wav",
+          "bytes": 2307,
+          "license": "cc0"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/stone-keep/hurt.wav",
+          "bytes": 1027,
+          "license": "cc0"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/stone-keep/pop.wav",
+          "bytes": 2855,
+          "license": "cc0"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/stone-keep/win.wav",
+          "bytes": 8334,
+          "license": "cc0"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/stone-keep/lose.wav",
+          "bytes": 3453,
+          "license": "cc0"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/stone-keep/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
+      "id": "sunny-farm",
+      "name": "Sunny Farm",
+      "theme": [
+        "farm",
+        "animals",
+        "countryside",
+        "sunny"
+      ],
+      "palette": [
+        "#0c0c0c",
+        "#1e1913",
+        "#363323",
+        "#6e4326",
+        "#d24a39",
+        "#8c6444",
+        "#a8762c",
+        "#8b8580",
+        "#779560",
+        "#ed7f2c",
+        "#6ba745",
+        "#c29a6f",
+        "#a3a2a1",
+        "#7cbc43",
+        "#6cc44c",
+        "#d4a46c",
+        "#7cc454",
+        "#f898b2",
+        "#e6ad37",
+        "#fcb936",
+        "#e9bb70",
+        "#fcd444",
+        "#f0e3cb",
+        "#fcf4dc"
+      ],
+      "url": "/packs/sunny-farm/pack.json",
+      "bytes": 183234,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/sunny-farm/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/sunny-farm/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/sunny-farm/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/sunny-farm/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/sunny-farm/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/sunny-farm/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/sunny-farm/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 512,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 640,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 768,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 896,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/sunny-farm/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/sunny-farm/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/sunny-farm/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-coin",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/sunny-farm/ui-64.webp",
+              "x": 0,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-key",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/sunny-farm/ui-64.webp",
+              "x": 64,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "prop-4",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-5",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-6",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-3",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 512,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx-hit",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "hit-1",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 640,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-2",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 768,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-3",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 896,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-4",
+              "url": "/packs/sunny-farm/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/sunny-farm/jump.wav",
+          "bytes": 3244,
+          "license": "own"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/sunny-farm/pickup.wav",
+          "bytes": 3564,
+          "license": "own"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/sunny-farm/hurt.wav",
+          "bytes": 5805,
+          "license": "own"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/sunny-farm/pop.wav",
+          "bytes": 1965,
+          "license": "own"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/sunny-farm/win.wav",
+          "bytes": 8844,
+          "license": "own"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/sunny-farm/lose.wav",
+          "bytes": 12524,
+          "license": "own"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/sunny-farm/loop.wav",
           "bytes": 64044,
           "license": "own"
         }

@@ -1,0 +1,220 @@
+{
+  "pack": "sky-islands",
+  "name": "Sky Islands",
+  "theme": [
+    "sky",
+    "clouds",
+    "flying",
+    "islands"
+  ],
+  "promptTheme": "floating islands high in a bright sky full of clouds, for a phone game about flying",
+  "palette": [
+    "#141413",
+    "#ffffff",
+    "#dfe9f2",
+    "#3b82c4",
+    "#7ccf4f",
+    "#4f9c3c",
+    "#a68a6d",
+    "#7a6450",
+    "#ffd447",
+    "#e85a4f",
+    "#8d99ae",
+    "#f39c34"
+  ],
+  "sheets": [
+    {
+      "file": "anchor.webp",
+      "role": "anchor",
+      "kind": "mixed",
+      "cells": [
+        {
+          "slot": "hero",
+          "pose": "idle",
+          "subject": "the hero: a small round blue bird wearing a red scarf and aviator goggles, standing still"
+        },
+        {
+          "slot": "hero",
+          "pose": "move",
+          "subject": "the same blue bird flying forward, wings swept back"
+        },
+        {
+          "slot": "hero",
+          "pose": "jump",
+          "subject": "the same blue bird flapping upward, wings spread wide"
+        },
+        {
+          "slot": "hero",
+          "pose": "hurt",
+          "subject": "the same blue bird hurt, eyes squeezed shut, feathers ruffled, tilted back"
+        },
+        {
+          "slot": "enemy-1",
+          "pose": "idle",
+          "subject": "a small grumpy grey storm cloud"
+        },
+        {
+          "slot": "enemy-2",
+          "pose": "idle",
+          "subject": "a striped yellow wasp"
+        },
+        {
+          "slot": "enemy-3",
+          "pose": "idle",
+          "subject": "a big dark grey thundercloud, the boss, frowning, with a flat yellow zigzag bolt"
+        },
+        {
+          "slot": "hero-2",
+          "pose": "idle",
+          "subject": "a small orange paper airplane with a face"
+        },
+        {
+          "slot": "prop-1",
+          "pose": "still",
+          "subject": "a golden feather"
+        },
+        {
+          "slot": "prop-2",
+          "pose": "still",
+          "subject": "a red balloon on a string"
+        },
+        {
+          "slot": "prop-3",
+          "pose": "still",
+          "subject": "a tall stone pillar segment"
+        },
+        {
+          "slot": "tile",
+          "pose": "still",
+          "subject": "a square floating island block, grass on top and rock below, filling its square"
+        },
+        {
+          "slot": "tile-2",
+          "pose": "still",
+          "subject": "a square puffy white cloud block, filling its square"
+        },
+        {
+          "scenery": "far",
+          "subject": "a floating island with a small waterfall, standing on a flat cloud base"
+        },
+        {
+          "scenery": "mid",
+          "subject": "a big puffy white cloud on a flat base"
+        },
+        {
+          "scenery": "near",
+          "subject": "a small windmill on a grassy hill, on a flat base"
+        }
+      ]
+    },
+    {
+      "file": "rest.webp",
+      "role": "rest",
+      "kind": "mixed",
+      "cells": [
+        {
+          "slot": "fx",
+          "pose": "puff-1",
+          "subject": "a tiny puff: three small round white cloud puffs close together"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-2",
+          "subject": "a bigger puff: five round white cloud puffs spreading"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-3",
+          "subject": "a larger puff: white cloud puffs spreading wider apart"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-4",
+          "subject": "the puff breaking up: a few tiny white cloud puffs far apart"
+        },
+        {
+          "slot": "ui-heart",
+          "pose": "full",
+          "subject": "a red heart icon, front view"
+        },
+        {
+          "slot": "ui-star",
+          "pose": "full",
+          "subject": "a yellow five-pointed star icon, front view"
+        },
+        {
+          "slot": "ui-coin",
+          "pose": "full",
+          "subject": "a golden feather icon, front view"
+        },
+        {
+          "slot": "ui-key",
+          "pose": "full",
+          "subject": "a golden key icon, front view"
+        },
+        {
+          "slot": "prop-4",
+          "pose": "still",
+          "subject": "a small kite"
+        },
+        {
+          "slot": "prop-5",
+          "pose": "still",
+          "subject": "a ring made of cloud"
+        },
+        {
+          "slot": "prop-6",
+          "pose": "still",
+          "subject": "a blue gem"
+        },
+        {
+          "slot": "tile-3",
+          "pose": "still",
+          "subject": "a square wooden plank platform block, filling its square"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-1",
+          "subject": "a small flat yellow burst of four short rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-2",
+          "subject": "a bigger flat yellow burst of six rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-3",
+          "subject": "a wide flat yellow burst of eight thin rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-4",
+          "subject": "the burst fading into four small yellow dots"
+        }
+      ]
+    }
+  ],
+  "layers": {
+    "far": {
+      "height": 360,
+      "copies": 2,
+      "band": {
+        "top": 900,
+        "colour": "#dfe9f2"
+      }
+    },
+    "mid": {
+      "height": 260,
+      "copies": 2
+    },
+    "near": {
+      "height": 130,
+      "copies": 3
+    }
+  },
+  "sounds": {
+    "synth": "bubble",
+    "key": 4
+  }
+}

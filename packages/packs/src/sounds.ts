@@ -43,8 +43,8 @@ export interface PackSoundFile {
   seconds: number;
 }
 
-/** The loop's notes: sixteen eighths over two bars at 120, a bass note on each bar, a rest now and then. */
-export function loopNotes(look: ImageLookId): SoundNote[] {
+/** The loop's notes: sixteen eighths over two bars at 120, a bass note on each bar, a rest now and then (seeded by the pack's id). */
+export function loopNotes(look: string): SoundNote[] {
   const r = rng(seedOf(`${look}-loop`));
   const step = LOOP_SECONDS / 16;
   const notes: SoundNote[] = [];
@@ -59,14 +59,21 @@ export function loopNotes(look: ImageLookId): SoundNote[] {
 }
 
 export function packSounds(look: ImageLookId): PackSoundFile[] {
-  const soundLook = SOUND_LOOK_OF[look];
+  return synthSounds(look, SOUND_LOOK_OF[look], LOOP_SEMITONES[look]);
+}
+
+/**
+ * The six sounds and the loop of any pack (v2.0 step 8: a generated pack names its sound look and key in its recipe):
+ * the library's gestures in `soundLook`, the loop seeded by the pack's id `name` in `semitones` from C.
+ */
+export function synthSounds(name: string, soundLook: SoundLookId, semitones: number): PackSoundFile[] {
   const out: PackSoundFile[] = PACK_SOUNDS.map((id) => {
     const [template, slot] = GESTURE_OF[id];
     const sound = soundFor(template, slot, soundLook);
     if (!sound) throw new Error(`no ${template}/${slot} sound in the ${soundLook} look`);
     return { id, kind: 'sound', file: `${id}.wav`, bytes: sound.bytes, seconds: sound.seconds };
   });
-  const rendered = renderSound(loopNotes(look), SOUND_STYLES[soundLook], LOOP_SEMITONES[look], rng(seedOf(`${look}-loop-noise`)));
+  const rendered = renderSound(loopNotes(name), SOUND_STYLES[soundLook], semitones, rng(seedOf(`${name}-loop-noise`)));
   // Exactly the loop's length (a rest at the end is silence, not a shorter bar), so it loops in time.
   const samples = new Float32Array(LOOP_SECONDS * SOUND_RATE);
   samples.set(rendered.subarray(0, samples.length));

@@ -203,9 +203,13 @@ export function atlasIssues(manifest: AtlasManifest): Issue[] {
   return issues;
 }
 
-/** A license's own rules: CC0 and CC BY name their page (an https URL), CC BY its credit line. */
+/**
+ * A license's own rules: CC0 and CC BY name their page (the source starts with an https URL; since v2.0 step 8 the
+ * license line the page gives may follow it after a space), CC BY its credit line.
+ */
+export const LICENSED_SOURCE_PATTERN = /^https:\/\/\S+(\s.*)?$/;
 function licenseIssues(asset: { license: string; source: string; credit?: string | undefined }, at: string, add: (path: string, message: string) => void) {
-  if ((asset.license === 'cc0' || asset.license === 'cc-by-4.0') && !/^https:\/\/\S+$/.test(asset.source)) add(`${at}.source`, `a ${asset.license} asset names its page (an https address)`);
+  if ((asset.license === 'cc0' || asset.license === 'cc-by-4.0') && !LICENSED_SOURCE_PATTERN.test(asset.source)) add(`${at}.source`, `a ${asset.license} asset names its page (an https address first)`);
   if (asset.license === 'cc-by-4.0' && !asset.credit) add(`${at}.credit`, 'a CC BY asset carries its credit line');
 }
 

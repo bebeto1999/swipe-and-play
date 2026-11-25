@@ -1,0 +1,222 @@
+{
+  "pack": "reef",
+  "name": "Coral Reef",
+  "theme": [
+    "reef",
+    "sea",
+    "underwater",
+    "sunny"
+  ],
+  "promptTheme": "a sunny coral reef under the sea, cute and friendly, for a phone game",
+  "palette": [
+    "#141413",
+    "#fff8e7",
+    "#f2d08a",
+    "#d9a95b",
+    "#ff7a59",
+    "#d9533a",
+    "#2bb5a8",
+    "#1d877d",
+    "#2f5fa8",
+    "#ffd23f",
+    "#8a5cc2",
+    "#c3a6ee",
+    "#5cb85c",
+    "#8a5a3b"
+  ],
+  "sheets": [
+    {
+      "file": "anchor.webp",
+      "role": "anchor",
+      "kind": "mixed",
+      "cells": [
+        {
+          "slot": "hero",
+          "pose": "idle",
+          "subject": "the hero: a small round yellow fish with big friendly eyes and a teal tail fin, floating still"
+        },
+        {
+          "slot": "hero",
+          "pose": "move",
+          "subject": "the same yellow fish swimming forward, tail swished, body leaning forward"
+        },
+        {
+          "slot": "hero",
+          "pose": "jump",
+          "subject": "the same yellow fish darting upward, fins spread wide"
+        },
+        {
+          "slot": "hero",
+          "pose": "hurt",
+          "subject": "the same yellow fish hurt, eyes squeezed shut, tilted back"
+        },
+        {
+          "slot": "enemy-1",
+          "pose": "idle",
+          "subject": "a small red crab with raised claws"
+        },
+        {
+          "slot": "enemy-2",
+          "pose": "idle",
+          "subject": "a lilac jellyfish with a round bell and short wavy tentacles"
+        },
+        {
+          "slot": "enemy-3",
+          "pose": "idle",
+          "subject": "a big spiky purple pufferfish, the boss, puffed up and grumpy"
+        },
+        {
+          "slot": "hero-2",
+          "pose": "idle",
+          "subject": "a small green sea turtle with a sand-coloured shell"
+        },
+        {
+          "slot": "prop-1",
+          "pose": "still",
+          "subject": "a white pearl in an open pink shell"
+        },
+        {
+          "slot": "prop-2",
+          "pose": "still",
+          "subject": "a yellow starfish"
+        },
+        {
+          "slot": "prop-3",
+          "pose": "still",
+          "subject": "a small wooden treasure chest with gold trim"
+        },
+        {
+          "slot": "tile",
+          "pose": "still",
+          "subject": "a square block of sand with a flat top, filling its square"
+        },
+        {
+          "slot": "tile-2",
+          "pose": "still",
+          "subject": "a square block of coral rock, filling its square"
+        },
+        {
+          "scenery": "far",
+          "subject": "a tall rock arch with kelp, standing on a flat base"
+        },
+        {
+          "scenery": "mid",
+          "subject": "a branching orange coral tree on a flat base"
+        },
+        {
+          "scenery": "near",
+          "subject": "a clump of green sea grass and small rocks on a flat base"
+        }
+      ]
+    },
+    {
+      "file": "rest.webp",
+      "role": "rest",
+      "kind": "mixed",
+      "cells": [
+        {
+          "slot": "fx",
+          "pose": "puff-1",
+          "subject": "a tiny puff: three small round cream bubbles close together"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-2",
+          "subject": "a bigger puff: five round cream bubbles spreading"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-3",
+          "subject": "a larger puff: cream bubbles spreading wider apart"
+        },
+        {
+          "slot": "fx",
+          "pose": "puff-4",
+          "subject": "the puff breaking up: a few tiny cream bubbles far apart"
+        },
+        {
+          "slot": "ui-heart",
+          "pose": "full",
+          "subject": "a red heart icon, front view"
+        },
+        {
+          "slot": "ui-star",
+          "pose": "full",
+          "subject": "a yellow five-pointed star icon, front view"
+        },
+        {
+          "slot": "ui-coin",
+          "pose": "full",
+          "subject": "a white pearl icon, front view"
+        },
+        {
+          "slot": "ui-key",
+          "pose": "full",
+          "subject": "a golden key icon, front view"
+        },
+        {
+          "slot": "prop-4",
+          "pose": "still",
+          "subject": "a pink spiral sea shell"
+        },
+        {
+          "slot": "prop-5",
+          "pose": "still",
+          "subject": "a small blue gem"
+        },
+        {
+          "slot": "prop-6",
+          "pose": "still",
+          "subject": "a rusty ship anchor"
+        },
+        {
+          "slot": "tile-3",
+          "pose": "still",
+          "subject": "a square block of teal stone, filling its square"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-1",
+          "subject": "a small flat yellow burst of four short rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-2",
+          "subject": "a bigger flat yellow burst of six rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-3",
+          "subject": "a wide flat yellow burst of eight thin rays"
+        },
+        {
+          "slot": "fx-hit",
+          "pose": "hit-4",
+          "subject": "the burst fading into four small yellow dots"
+        }
+      ]
+    }
+  ],
+  "layers": {
+    "far": {
+      "height": 360,
+      "copies": 2,
+      "band": {
+        "top": 900,
+        "colour": "#d9a95b"
+      }
+    },
+    "mid": {
+      "height": 260,
+      "copies": 2
+    },
+    "near": {
+      "height": 130,
+      "copies": 3
+    }
+  },
+  "sounds": {
+    "synth": "bubble",
+    "key": 2
+  }
+}

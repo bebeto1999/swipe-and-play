@@ -7,11 +7,13 @@ import { PACK_SLOT_IDS, isPackIndex, packIssues } from './packs';
 
 // The fixtures against the packs on disk (v2.0 step 7): every fixture names a pack that exists under
 // apps/web/public/packs, every `pack:` slot it names is a slot of that pack, every pack holds the fixed manifest,
-// and the index lists them all. (The packs' pixels are checked by `npm run packs:check` and the builder's own test.)
+// and the index lists them all. Since v2.0 step 8 the generated packs (packages/packs/sheets/<id>/) are among them
+// and the Aim fixture wears one (`stone-keep`). (The packs' pixels are checked by `npm run packs:check` and the builder's own test.)
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const PACKS = `${ROOT}apps/web/public/packs/`;
 const FIXTURES = `${ROOT}packages/deck/fixtures/`;
+const SHEETS = `${ROOT}packages/packs/sheets/`;
 
 const manifestOf = (id: string) => {
   const v = validateAtlasManifest(readFileSync(`${PACKS}${id}/pack.json`, 'utf8'));
@@ -22,8 +24,11 @@ const manifestOf = (id: string) => {
 describe('the fixtures wear real packs', () => {
   const packs = readdirSync(PACKS).filter((name) => existsSync(`${PACKS}${name}/pack.json`));
 
-  it('eight packs are on disk, each with the fixed manifest, and the index names them', () => {
-    expect(packs.sort()).toEqual(['beach', 'candy', 'desert', 'ember', 'ice', 'jungle', 'neon', 'night-city']);
+  it('the eight library packs and the generated ones (v2.0 step 8: a recipe folder each) are on disk, each with the fixed manifest, and the index names them', () => {
+    const generated = readdirSync(SHEETS).filter((name) => existsSync(`${SHEETS}${name}/recipe.json`));
+    expect(generated.length).toBeGreaterThanOrEqual(10);
+    expect(packs.sort()).toEqual(['beach', 'candy', 'desert', 'ember', 'ice', 'jungle', 'neon', 'night-city', ...generated].sort());
+    for (const id of generated) expect(manifestOf(id).slots.find((s) => s.id === 'hero')?.license, id).toBe('generated');
     for (const id of packs) {
       const m = manifestOf(id);
       expect(m.pack).toBe(id);

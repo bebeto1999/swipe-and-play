@@ -259,6 +259,45 @@ test('the Run fixture wears the jungle pack: the manifest and atlases load from 
   expect(Math.abs(b - 106)).toBeGreaterThan(20);
 });
 
+test('the Aim fixture wears a generated pack (v2.0 step 8: stone-keep, cut from Higgsfield sheets): its atlases load and its CC0 sounds decode', async ({ page }) => {
+  await page.goto(playUrl('aim-knock'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  expect((await runtime(page)).pack).toBe('stone-keep');
+  await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
+  const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname));
+  expect(loaded).toContain('/packs/stone-keep/pack.json');
+  for (const file of ['things-256.webp', 'props-128.webp', 'ui-64.webp', 'layers-512.webp']) expect(loaded).toContain(`/packs/stone-keep/${file}`);
+  await expect.poll(async () => Number((await runtime(page)).packSounds), { timeout: 10_000 }).toBe(7);
+  const manifest = await page.evaluate(async () => (await fetch('/packs/stone-keep/pack.json')).json() as Promise<{ slots: Array<{ id: string; license: string }>; sounds: Array<{ id: string; license: string; source: string }> }>);
+  expect(manifest.slots.find((s) => s.id === 'hero')?.license).toBe('generated');
+  expect(manifest.sounds.find((s) => s.id === 'jump')?.license).toBe('cc0');
+  expect(manifest.sounds.find((s) => s.id === 'jump')?.source).toMatch(/^https:\/\/opengameart\.org\//);
+});
+
+test('every pack on disk decodes in the browser: each atlas of the index loads as an image of its stated size (v2.0 step 8)', async ({ page }) => {
+  await page.goto(playUrl('aim-knock'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  const bad = await page.evaluate(async () => {
+    const index = (await (await fetch('/packs/packs.json')).json()) as { packs: Array<{ id: string; url: string }> };
+    const out: string[] = [];
+    for (const pack of index.packs) {
+      const manifest = (await (await fetch(`/packs/${pack.id}/pack.json`)).json()) as { atlases: Array<{ file: string; w: number; h: number }> };
+      for (const atlas of manifest.atlases) {
+        const size = await new Promise<string>((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(`${img.width}x${img.height}`);
+          img.onerror = () => resolve('error');
+          img.src = `/packs/${pack.id}/${atlas.file}`;
+        });
+        if (size !== `${atlas.w}x${atlas.h}`) out.push(`${pack.id}/${atlas.file}: ${size}`);
+      }
+    }
+    return { bad: out, packs: index.packs.length };
+  });
+  expect(bad.packs).toBeGreaterThanOrEqual(18);
+  expect(bad.bad).toEqual([]);
+});
+
 test('a pack that cannot be fetched leaves the stand-ins: the deck still plays', async ({ page }) => {
   await page.route('**/packs/jungle/pack.json', (route) => route.fulfill({ status: 404, body: 'gone' }));
   await page.goto(playUrl('run-hop'));

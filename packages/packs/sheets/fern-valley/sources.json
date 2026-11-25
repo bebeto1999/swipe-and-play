@@ -1,0 +1,34 @@
+{
+  "pack": "fern-valley",
+  "sheets": [
+    {
+      "file": "anchor.webp",
+      "prompt": "flat 2D game sprites, cel-shaded vector illustration, bold even dark outline of the same thickness all round, solid flat fills, at most one hard-edged shade tone per material, no gradients, no highlights, no shadows, evenly lit from the front with no light direction, crisp clean edges, each sprite centred in its cell with a clear margin, nothing touching or crossing the grid lines, a 4 by 4 grid of 16 separate sprites. Theme: a prehistoric valley of ferns and friendly dinosaurs, for a phone game. characters and things in side view facing right, tiles as square blocks that join edge to edge, scenery pieces standing on a flat base. Use only these colours: #141413, #fff3dc, #7ac74f, #4a9a3c, #f2994a, #8b5e3c, #d9b27c, #9b6bd3, #e2574c, #f6d04d, #8e8e8e, #5aa9e6. Solid flat #ff00ff background everywhere around the sprites (no other use of that colour). The grid is invisible: no lines, borders or frames between the cells. Cells in reading order: 1. the hero: a small green baby dinosaur with a round belly, standing still; 2. the same baby dinosaur moving forward, leaning into the motion; 3. the same baby dinosaur jumping up, arms and feet spread; 4. the same baby dinosaur hurt, eyes squeezed shut, tilted back; 5. a small orange running raptor; 6. a flying blue pterosaur; 7. a big purple horned dinosaur, the boss, stamping; 8. a small orange baby three-horned dinosaur; 9. a spotted dinosaur egg; 10. a cream bone; 11. a spiky grey rock; 12. a square brown rock block with grass on top, filling its square; 13. a square cracked grey stone block, filling its square; 14. a volcano with a flat smoke cloud on top, standing on a flat base; 15. a tall palm-like tree with big fronds, on a flat base; 16. a clump of big fern leaves, on a flat base. Each cell is cut out on its own as one sprite. Do not draw: gradient, soft shading, airbrush, 3D render, realistic lighting, light direction, specular highlight, shine, glossy, reflection, rim light, glow, bloom, lens flare, drop shadow, cast shadow, contact shadow, ground shadow, ambient occlusion, vignette, texture, noise, grain, painterly, watercolor, background scenery, text, letters, watermark, logo, signature, border, frame.",
+      "model": "gpt_image_2_6",
+      "seed": "none: gpt_image_2_6 takes no seed; the rest sheet is made with the anchor as its reference image and the same style string",
+      "resolution": "2k (2048 by 2048)",
+      "quality": "medium",
+      "credits": 1.75,
+      "date": "2026-11-25",
+      "job": "5a8bfe1b-fe5a-422c-8064-6dfa626cbaf2",
+      "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LbZLuAoEf5RIjHvzckogIAQdmc/hf_20261125_001909_5a8bfe1b-fe5a-422c-8064-6dfa626cbaf2.png",
+      "downloaded": "PNG, sha256 857a5267b4f027a76749ed97ca133eb4afeb17ff6dd589d9baec7a89e9ea03c0, 3802675 bytes; stored as lossless WebP (every visible pixel identical)",
+      "license": "Higgsfield (gpt_image_2_6) under the owner’s Ultra plan; the tool returned no license line with the image, the provider’s terms govern; tagged generated"
+    },
+    {
+      "file": "rest.webp",
+      "prompt": "flat 2D game sprites, cel-shaded vector illustration, bold even dark outline of the same thickness all round, solid flat fills, at most one hard-edged shade tone per material, no gradients, no highlights, no shadows, evenly lit from the front with no light direction, crisp clean edges, each sprite centred in its cell with a clear margin, nothing touching or crossing the grid lines, a 4 by 4 grid of 16 separate sprites. Theme: a prehistoric valley of ferns and friendly dinosaurs, for a phone game. characters and things in side view facing right, tiles as square blocks that join edge to edge, scenery pieces standing on a flat base. Draw in exactly the style of the reference sheet: the same outline weight, the same flat colours, the same proportions and faces. Use only these colours: #141413, #fff3dc, #7ac74f, #4a9a3c, #f2994a, #8b5e3c, #d9b27c, #9b6bd3, #e2574c, #f6d04d, #8e8e8e, #5aa9e6. Solid flat #ff00ff background everywhere around the sprites (no other use of that colour). The grid is invisible: no lines, borders or frames between the cells. Cells in reading order: 1. a tiny puff: three small round tan dust clouds close together; 2. a bigger puff: five round tan dust clouds spreading; 3. a larger puff: tan dust clouds spreading wider apart; 4. the puff breaking up: a few tiny tan dust clouds far apart; 5. a red heart icon, front view; 6. a yellow five-pointed star icon, front view; 7. a golden amber stone icon, front view; 8. a golden key icon, front view; 9. a red berry bunch; 10. a green leaf; 11. a fossil shell; 12. a square mossy stone block, filling its square; 13. a small flat yellow burst of four short rays; 14. a bigger flat yellow burst of six rays; 15. a wide flat yellow burst of eight thin rays; 16. the burst fading into four small yellow dots. Each cell is cut out on its own as one sprite. Do not draw: gradient, soft shading, airbrush, 3D render, realistic lighting, light direction, specular highlight, shine, glossy, reflection, rim light, glow, bloom, lens flare, drop shadow, cast shadow, contact shadow, ground shadow, ambient occlusion, vignette, texture, noise, grain, painterly, watercolor, background scenery, text, letters, watermark, logo, signature, border, frame.",
+      "model": "gpt_image_2_6",
+      "seed": "none: gpt_image_2_6 takes no seed; the rest sheet is made with the anchor as its reference image and the same style string",
+      "reference": "5a8bfe1b-fe5a-422c-8064-6dfa626cbaf2",
+      "resolution": "1k (1024 by 1024)",
+      "quality": "medium",
+      "credits": 1,
+      "date": "2026-11-25",
+      "job": "1ec5b2c9-4431-47f0-a55d-c8900c533a70",
+      "url": "https://d8j0ntlcm91z4.cloudfront.net/user_3LbZLuAoEf5RIjHvzckogIAQdmc/hf_20261125_003351_1ec5b2c9-4431-47f0-a55d-c8900c533a70.png",
+      "downloaded": "PNG, sha256 d1f5af627e8cc2d430c44948292eda039b73d6bbfdf7c04d61b20a14c29fe3b0, 1122526 bytes; stored as lossless WebP (every visible pixel identical)",
+      "license": "Higgsfield (gpt_image_2_6) under the owner’s Ultra plan; the tool returned no license line with the image, the provider’s terms govern; tagged generated"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import type { RgbaImage } from '@sap/deck/art';
+import { readPngHeader, type RgbaImage } from '@sap/deck/art';
 
 /**
  * Lossless WebP through ffmpeg-static's libwebp (v2.0 step 7): the atlases are encoded from raw RGBA and decoded
@@ -26,10 +26,39 @@ function run(args: string[], input: Uint8Array): Uint8Array {
   return new Uint8Array(result.stdout);
 }
 
-/** RGBA to a lossless WebP file. */
+/**
+ * A WebP file's RIFF framing made whole (v2.0 step 8): ffmpeg's webp muxer, writing to a pipe it cannot seek back
+ * on, leaves the RIFF size at 0 and appends the four size bytes at the end once a file outgrows its 32 KB buffer
+ * (Chromium refuses such a file; ffmpeg itself reads it). The chunks are walked by their own sizes, anything after
+ * the last whole chunk dropped, and the RIFF size written; a whole file comes back unchanged.
+ */
+export function fixRiff(bytes: Uint8Array): Uint8Array {
+  if (bytes.length < 20 || String.fromCharCode(...bytes.subarray(0, 4)) !== 'RIFF' || String.fromCharCode(...bytes.subarray(8, 12)) !== 'WEBP') return bytes;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = 12;
+  while (end + 8 <= bytes.length) {
+    const size = view.getUint32(end + 4, true);
+    const next = end + 8 + size + (size & 1);
+    if (next > bytes.length) break;
+    end = next;
+  }
+  if (end === bytes.length && view.getUint32(4, true) === bytes.length - 8) return bytes;
+  const out = bytes.slice(0, end);
+  new DataView(out.buffer, out.byteOffset, out.byteLength).setUint32(4, end - 8, true);
+  return out;
+}
+
+/** What is wrong with a WebP file's RIFF framing for a browser (its size field against the file's length), or null. */
+export function riffIssue(bytes: Uint8Array): string | null {
+  if (bytes.length < 12) return 'not a WebP file';
+  const said = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(4, true) + 8;
+  return said === bytes.length ? null : `the RIFF header says ${said} bytes, the file has ${bytes.length}: a browser refuses it`;
+}
+
+/** RGBA to a lossless WebP file (its RIFF framing made whole: `fixRiff`). */
 export function encodeWebp(image: RgbaImage): Uint8Array {
   const { width, height } = image;
-  return run(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-i', 'pipe:0', '-frames:v', '1', '-c:v', 'libwebp', '-lossless', '1', '-quality', '100', '-f', 'webp', 'pipe:1'], new Uint8Array(image.rgba.buffer, image.rgba.byteOffset, image.rgba.byteLength));
+  return fixRiff(run(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-i', 'pipe:0', '-frames:v', '1', '-c:v', 'libwebp', '-lossless', '1', '-quality', '100', '-f', 'webp', 'pipe:1'], new Uint8Array(image.rgba.buffer, image.rgba.byteOffset, image.rgba.byteLength)));
 }
 
 /** A WebP file's size (from its header) without decoding it. */
@@ -56,4 +85,29 @@ export function decodeWebp(bytes: Uint8Array): RgbaImage {
   const raw = run(['-f', 'webp_pipe', '-i', 'pipe:0', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'], bytes);
   if (raw.length !== size.width * size.height * 4) throw new Error(`decoded ${raw.length} bytes for ${size.width} by ${size.height}`);
   return { width: size.width, height: size.height, rgba: new Uint8ClampedArray(raw.buffer, raw.byteOffset, raw.byteLength) };
+}
+
+/**
+ * A provider's sheet (PNG or WebP, any bit depth or interlace) to RGBA through ffmpeg (v2.0 step 8): the size from the
+ * file's header, the pixels from ffmpeg, so a 2048 sheet is read whole (the art spec's own PNG reader stops at 2048 by
+ * 2048 and 8 bits, as an upload must).
+ */
+export function decodeImage(bytes: Uint8Array): RgbaImage {
+  const png = readPngHeader(bytes);
+  const size = png ? { width: png.width, height: png.height } : webpSize(bytes);
+  if (!size) throw new Error('not a PNG or WebP file');
+  const raw = run(['-f', png ? 'png_pipe' : 'webp_pipe', '-i', 'pipe:0', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'], bytes);
+  if (raw.length !== size.width * size.height * 4) throw new Error(`decoded ${raw.length} bytes for ${size.width} by ${size.height}`);
+  return { width: size.width, height: size.height, rgba: new Uint8ClampedArray(raw.buffer, raw.byteOffset, raw.byteLength) };
+}
+
+/** Raw RGBA to a PNG file through ffmpeg (any size; the contact sheets and the saved cells). */
+export function encodePngFile(image: RgbaImage): Uint8Array {
+  return run(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${image.width}x${image.height}`, '-i', 'pipe:0', '-frames:v', '1', '-c:v', 'png', '-f', 'image2pipe', 'pipe:1'], new Uint8Array(image.rgba.buffer, image.rgba.byteOffset, image.rgba.byteLength));
+}
+
+/** Any sound file ffmpeg reads (OGG, MP3, WAV) to the packs' WAV: 16 kHz mono 8-bit, at most `seconds` long, the last 50 ms faded. */
+export function soundToWav(bytes: Uint8Array, seconds: number): Uint8Array {
+  const fade = Math.max(0, seconds - 0.05);
+  return run(['-i', 'pipe:0', '-t', String(seconds), '-af', `afade=t=out:st=${fade.toFixed(3)}:d=0.05`, '-ac', '1', '-ar', '16000', '-c:a', 'pcm_u8', '-f', 'wav', 'pipe:1'], bytes);
 }

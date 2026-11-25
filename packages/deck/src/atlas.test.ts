@@ -86,6 +86,9 @@ describe('validateAtlasManifest', () => {
   it('a license carries its source and credit: CC0 and CC BY name an https page, CC BY its credit line', () => {
     const [hero, prop, tile] = manifest().slots;
     expect(issues(manifest({ slots: [hero!, { ...prop!, source: 'a website' }, tile!] })).map((i) => i.path)).toEqual(['slots[1].source']);
+    // v2.0 step 8: the page first, then the license line the page gives.
+    expect(issues(manifest({ slots: [hero!, { ...prop!, source: 'https://example.org/coin License: CC0' }, tile!] }))).toEqual([]);
+    expect(issues(manifest({ slots: [hero!, { ...prop!, source: 'License: CC0 https://example.org/coin' }, tile!] })).map((i) => i.path)).toEqual(['slots[1].source']);
     const { credit: _credit, ...noCredit } = tile!;
     expect(issues(manifest({ slots: [hero!, prop!, noCredit] })).map((i) => i.message)).toEqual(['a CC BY asset carries its credit line']);
   });
