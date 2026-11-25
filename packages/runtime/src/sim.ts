@@ -8,6 +8,28 @@ import {
   BEAT_MISSES_DEFAULT,
   BODY_RULES,
   BOUNCE_LIFT,
+  BRAKE_ACCEL,
+  BREAK_SPEED,
+  CAR_BODY_HIT,
+  CAR_INERTIA_SHARE,
+  CAR_PASSES,
+  CUT_SPEED,
+  DRIVE_ACCEL,
+  DRIVE_ALONE,
+  FOLLOW_DOWN,
+  FOLLOW_EASE,
+  FOLLOW_LEAD,
+  GRIP_SECONDS,
+  REVERSE_SPEED,
+  ROLL_KEEP,
+  OVERSPEED_LOSS,
+  SUSPENSION_DAMP,
+  SUSPENSION_K,
+  SUSPENSION_TRAVEL,
+  TIP_ACCEL,
+  TIP_SPIN_MAX,
+  TYRE_SHARE,
+  AIR_SETTLE,
   CHAOS_JITTER,
   COYOTE_SECONDS,
   DUCK_SCALE,
@@ -15,6 +37,7 @@ import {
   FLOAT_GRAVITY,
   FLOAT_JUMP,
   GAP_BAND,
+  GROUND_H,
   GAP_HEROES,
   GRAVITY,
   HIT_STOP_SECONDS,
@@ -35,6 +58,7 @@ import {
   SHAKE_SECONDS,
   SHOT_MAX_SECONDS,
   SHOT_REST_SECONDS,
+  SLING_HOLD,
   SLOWMO_SCALE,
   SPEED_CHANGE,
   SPEED_PACE,
@@ -52,7 +76,7 @@ import {
 } from './stickers';
 import type { BeatNote, Body, HudCount, MoveState, OverlayBox, Particle, Segment, SimEvent, SimInput, Snapshot } from './types';
 import { CAPS, RETURN_SECONDS, TICK_HZ, WORLD, type CardKind, type DarknessWord, type HitBox, type LightKind, type Scroll, type TimeOfDayWord } from './words';
-import type { FaceWord, GapWord } from '@sap/deck/vocabulary';
+import { UNITS_PER_METRE, type FaceWord, type GapWord } from '@sap/deck/vocabulary';
 
 /**
  * The simulation (v2.0 step 4, `e2runtm`): a deck played at fixed ticks. One instance is one run: the card
@@ -73,6 +97,15 @@ export const ANSWER_THING = '#answer';
 const REVEAL_SECONDS = 1.2;
 const ENDING_SECONDS = 2.5;
 const DRESS_SECONDS = 0.8;
+/** v2.0 step 10b: a card with rows ends this soon after its confirm pill. */
+const DRESS_CONFIRM_SECONDS = 0.3;
+/** v2.0 step 10b: a card with rows: where the rows start, a row's heading, chip and whole height, the side margin and the gap between chips. */
+export const DRESS_TOP = 286;
+const DRESS_HEADING = 18;
+const DRESS_CHIP = 62;
+const DRESS_ROW = DRESS_HEADING + DRESS_CHIP + 12;
+const DRESS_SIDE = 16;
+const DRESS_GAP = 8;
 /** A Beat card's notes approach the hit line for this long (the display's lead). */
 export const BEAT_LEAD_SECONDS = 2;
 export const BEAT_LINE_Y = 520;
@@ -157,6 +190,31 @@ interface TellState {
 interface DressState {
   picked: number | null;
   left: number;
+  /** v2.0 step 10b: a card with rows: each row (its thing, heading and options), the pick in each, and the confirm tap. */
+  rows: Array<{ thing: string; label: string | null; options: ReadonlyArray<{ label: string; look: Look }> }> | null;
+  picks: number[];
+  confirmed: boolean;
+}
+/** v2.0 step 10b: a car's wheel: its body, its mount along the car body's own axis (`ax`), its spring's rest (`s0`, down that axis) and its radius. */
+interface CarWheel {
+  body: Body;
+  ax: number;
+  s0: number;
+  r: number;
+}
+/**
+ * v2.0 step 10b: a car: the hero that drives (its body turns: `angle` and `omega`, a turning weight of its own) and the
+ * `rolls` things its springs join to it, each on its own line through the body; the pedal held now (1 the gas, -1 the
+ * brake, 0 none) and a tapped burst's seconds and side.
+ */
+interface CarState {
+  chassis: Body;
+  wheels: CarWheel[];
+  omega: number;
+  inertia: number;
+  pedal: -1 | 0 | 1;
+  pulse: number;
+  pulseSide: -1 | 1;
 }
 interface BeatState {
   notes: BeatNote[];
@@ -213,7 +271,8 @@ export class Sim {
   private readonly particles: Particle[] = [];
   private readonly touching = new Set<string>();
   private joints: JointLink[] = [];
-  private jointDefs: Array<{ kind: 'rope' | 'pin' | 'spring'; a: string; b: string; length: number }> = [];
+  /** v2.0 step 10b: `car`: a car's spring (its solver's, not the joint passes'); `cut`: a rope of the level a hit cut (never tied again on this visit). */
+  private jointDefs: Array<{ kind: 'rope' | 'pin' | 'spring'; a: string; b: string; length: number; car?: boolean; cut?: boolean }> = [];
   private outlines: Array<{ owner: Body; segments: Segment[] }> = [];
   private spawners: SpawnerState[] = [];
   private lights: LightState[] = [];
@@ -241,8 +300,17 @@ export class Sim {
   attempt = 1;
   private darknessNow: DarknessWord = 'none';
   private cardStartCounts = new Map<string, number>();
+  /**
+   * v2.0 step 10b: the card's car; a `camera: follow` Run card (and whether the camera is to snap to the hero); the
+   * hero's start (a `distance` count's zero); an Aim card's sling (the thing a spring ties the shot to).
+   */
+  private car: CarState | null = null;
+  private follows = false;
+  private cameraSnap = false;
+  private distanceFrom = 0;
+  private sling: Body | null = null;
   /** What the run did, for `inspect()` and the e2e: verbs, launches, landings, cards. */
-  private readonly tally = { jumps: 0, launches: 0, verbs: 0, touches: 0, spawned: 0, moments: 0, cards: 0, ouches: 0 };
+  private readonly tally = { jumps: 0, launches: 0, verbs: 0, touches: 0, spawned: 0, moments: 0, cards: 0, ouches: 0, breaks: 0, cuts: 0 };
 
   constructor(deck: Deck, options: SimOptions = {}) {
     this.deck = deck;
@@ -279,9 +347,9 @@ export class Sim {
     this.loadCard(0);
   }
 
-  /** The score count's value (v2.0 step 10: without one, the progress count's; 0 without either). */
+  /** The score count's value (v2.0 step 10: without one, the progress count's; v2.0 step 10b: then the distance count's; 0 without any). */
   get score(): number {
-    const def = this.countDefs.find((c) => c.role === 'score') ?? this.countDefs.find((c) => c.role === 'progress');
+    const def = this.countDefs.find((c) => c.role === 'score') ?? this.countDefs.find((c) => c.role === 'progress') ?? this.countDefs.find((c) => c.role === 'distance');
     return def ? (this.counts.get(def.id) ?? 0) : 0;
   }
 
@@ -328,6 +396,12 @@ export class Sim {
     this.say = null;
     this.timerFraction = 0;
     this.bodies.length = 0;
+    // v2.0 step 10b: the traced grounds go with the card's bodies (a card's outline never outlives it).
+    this.outlines = [];
+    this.car = null;
+    this.sling = null;
+    this.follows = card.kind === 'run' && card.camera === 'follow';
+    this.cameraSnap = true;
     this.particles.length = 0;
     this.touching.clear();
     this.returns = [];
@@ -366,7 +440,10 @@ export class Sim {
       const placed = a && b ? Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2) : JOINT_LENGTH.normal;
       return { kind: j.kind, a: j.a, b: j.b, length: j.length ? JOINT_LENGTH[j.length] : Math.max(1, placed) };
     });
+    // v2.0 step 10b: a hero that drives and the `rolls` things its springs join it to are a car (before the joints are tied: its springs are its own).
+    this.buildCar();
     this.tieJoints();
+    this.distanceFrom = this.hero()?.x ?? 0;
     // Lights: every placed copy carries one; the dimmest beyond the cap are dropped.
     this.lights = [];
     this.switched.clear();
@@ -395,6 +472,9 @@ export class Sim {
       case 'aim': {
         const loaded = this.hero();
         this.aim = { shots: card.shots, loaded: loaded?.id ?? null, pull: null, flight: null, power: POWER[card.power ?? 'normal'] };
+        // v2.0 step 10b: a shot a SPRING ties to a thing sits in it as in a sling (held at its place until the pull); a rope is a tether, as before.
+        const band = loaded ? this.jointDefs.find((j) => j.kind === 'spring' && (j.a === loaded.thing || j.b === loaded.thing)) : undefined;
+        this.sling = band ? this.firstOf(band.a === loaded?.thing ? band.b : band.a) : null;
         break;
       }
       case 'ask':
@@ -404,9 +484,13 @@ export class Sim {
       case 'tell':
         this.tell = { page: card.pages[0]?.id ?? '', endingLeft: card.pages[0]?.ending ? ENDING_SECONDS : null };
         break;
-      case 'dress':
-        this.dress = { picked: null, left: 0 };
+      case 'dress': {
+        // v2.0 step 10b: a card with rows dresses each row's thing, starting on its first option; it ends on the confirm pill.
+        const rows = card.more?.length ? [{ thing: card.thing, label: card.label ?? null, options: card.options }, ...card.more.map((m) => ({ thing: m.thing, label: m.label ?? null, options: m.options }))] : null;
+        this.dress = { picked: null, left: 0, rows, picks: rows ? rows.map(() => 0) : [], confirmed: false };
+        rows?.forEach((_, i) => this.dressPick(i, 0, false));
         break;
+      }
       case 'beat': {
         const beat = (this.deck.beats ?? []).find((b) => b.id === card.beat);
         const lanes = card.lanes ?? 1;
@@ -573,7 +657,8 @@ export class Sim {
   }
 
   private moveState(moves: NonNullable<Thing['moves']>): MoveState {
-    return { does: moves.does, pathId: moves.path ?? null, play: moves.play ?? 'repeat', pace: PACE[moves.pace ?? 'normal'], t: 0, started: moves.play !== 'near', done: false, hx: 1, hy: 0, ox: 0, oy: 0 };
+    // (v2.0 step 10b: a `with-you` thing starts when its offset from the hero is taken, on its first move: it rides where it was put.)
+    return { does: moves.does, pathId: moves.path ?? null, play: moves.play ?? 'repeat', pace: PACE[moves.pace ?? 'normal'], t: 0, started: moves.play !== 'near' && moves.does !== 'with-you', done: false, hx: 1, hy: 0, ox: 0, oy: 0 };
   }
 
   private firstOf(thing: string): Body | null {
@@ -611,10 +696,41 @@ export class Sim {
   private tieJoints(): void {
     this.joints = [];
     for (const def of this.jointDefs) {
+      // v2.0 step 10b: a car's springs are its solver's; a rope a hit cut stays cut.
+      if (def.car || def.cut) continue;
       const a = this.firstOf(def.a);
       const b = this.firstOf(def.b);
       if (a && b && a !== b) this.joints.push({ kind: def.kind, a, b, length: def.length });
     }
+  }
+
+  /**
+   * v2.0 step 10b: the card's car, when its hero drives: each spring of the card between the hero's thing and a `rolls`
+   * thing mounts the next copy of that thing as a wheel, on a line down through the car body at the wheel's placed offset
+   * (`ax` along the body, `s0` down it: the spring's rest). The springs are the car's own (`carTick`), never the joint
+   * passes'; the two still pass through each other (`jointed`). The car body meets the ground with a smaller circle than
+   * its picture (`CAR_BODY_HIT`): the wheels carry it.
+   */
+  private buildCar(): void {
+    const hero = this.hero();
+    if (!hero || !this.things.get(hero.thing)?.control?.some((c) => c.does === 'drive')) return;
+    const wheels: CarWheel[] = [];
+    for (const def of this.jointDefs) {
+      if (def.kind !== 'spring') continue;
+      const other = def.a === hero.thing ? def.b : def.b === hero.thing ? def.a : null;
+      if (!other || other === hero.thing || this.traysOf(other)?.body.is !== 'rolls') continue;
+      const wheel = this.bodies.find((b) => b.thing === other && !b.removed && b.wheelOf === undefined);
+      if (!wheel) continue;
+      def.car = true;
+      wheel.wheelOf = hero.id;
+      wheel.hitR = Math.min(wheel.w, wheel.h) * TYRE_SHARE;
+      wheels.push({ body: wheel, ax: wheel.x - hero.x, s0: wheel.y - hero.y, r: wheel.hitR });
+    }
+    if (!wheels.length) return;
+    hero.hitR = Math.min(hero.w, hero.h) * CAR_BODY_HIT;
+    hero.boxless = true;
+    const k = Math.max(hero.w, hero.h) * CAR_INERTIA_SHARE;
+    this.car = { chassis: hero, wheels, omega: 0, inertia: hero.mass * k * k, pedal: 0, pulse: 0, pulseSide: 1 };
   }
 
   /**
@@ -742,13 +858,22 @@ export class Sim {
     if (this.state !== 'playing') return;
     this.movers(dt);
     this.verbs(dt);
+    this.carDrive(dt);
     integrate(this.bodies, this.gravity, dt);
     for (const b of this.bodies) if (b.floating && b.gravity && b.vy * b.gravitySign > VERB_RULES.float.speed) b.vy = VERB_RULES.float.speed * b.gravitySign;
     this.follow();
+    for (const b of this.bodies) b.impact = 0;
     collide(this.bodies, this.outlines, dt, this.jointed);
     solveJoints(this.joints, dt);
+    // v2.0 step 10b: the car's springs and wheel lines; a rope of the level a fast thing crosses is cut.
+    this.carTick(dt);
+    this.cutTick();
     this.follow();
     this.edges();
+    // v2.0 step 10b: a thing that breaks, hit harder than its weight takes, bursts; the distance moves on. (The card's
+    // kind still ticks after an edge ended the run, as it always has: the golden replays count on it.)
+    if (this.state === 'playing') this.breakTick();
+    if (this.state === 'playing') this.distanceTick();
     this.kindTick(dt);
     if (this.state !== 'playing') return;
     this.touchesTick();
@@ -889,8 +1014,17 @@ export class Sim {
         b.vx = by.vx;
         b.vy = by.vy;
       } else if (b.move?.does === 'with-you' && b.move.started && hero && hero !== b) {
-        b.x = hero.x + b.move.ox;
-        b.y = hero.y + b.move.oy;
+        if (this.car && this.car.chassis === hero) {
+          // v2.0 step 10b: a car's rider (the driver) sits where it was put in the car body's own frame and turns with it.
+          const cos = Math.cos(hero.angle);
+          const sin = Math.sin(hero.angle);
+          b.x = hero.x + b.move.ox * cos - b.move.oy * sin;
+          b.y = hero.y + b.move.ox * sin + b.move.oy * cos;
+          b.angle = hero.angle;
+        } else {
+          b.x = hero.x + b.move.ox;
+          b.y = hero.y + b.move.oy;
+        }
         b.vx = hero.vx;
         b.vy = hero.vy;
       }
@@ -930,7 +1064,8 @@ export class Sim {
       // v2.0 step 10: a held jump jumps again on every landing.
       if (b.jumpHeld && b.grounded) this.jump(b);
       // A Run card drives the hero along the scroll axis.
-      if (this.run && b.hero && b.dashing <= 0 && this.card.kind === 'run') {
+      // (v2.0 step 10b: not on a `camera: follow` card, where the hero moves by its own controls.)
+      if (this.run && b.hero && b.dashing <= 0 && this.card.kind === 'run' && !this.follows) {
         const speed = SPEED_PACE[dialsOf(this.deck, this.card).speed as keyof typeof SPEED_PACE] * this.pace * this.run.dir;
         b.driven = true;
         if (this.run.axis === 'x') {
@@ -1050,6 +1185,26 @@ export class Sim {
         b.vy = 0;
         announce();
         return;
+      case 'drive': {
+        // v2.0 step 10b: the side of the screen is the pedal: the right half the gas, the left half the brake (then reverse).
+        const side: -1 | 1 = e.kind !== 'tilt' && e.x < WORLD.w / 2 ? -1 : 1;
+        const car = this.car && this.car.chassis === b ? this.car : null;
+        if (e.kind === 'hold') {
+          if (car) car.pedal = e.phase === 'start' ? side : 0;
+          else b.steer = e.phase === 'start' ? side * DRIVE_ALONE : 0;
+          if (e.phase === 'start') announce();
+          return;
+        }
+        if (e.kind !== 'tap') return;
+        if (car) {
+          car.pulse = rule.seconds;
+          car.pulseSide = side;
+        } else {
+          b.vx = side * rule.speed * DRIVE_ALONE;
+        }
+        announce();
+        return;
+      }
       default:
         return;
     }
@@ -1102,6 +1257,210 @@ export class Sim {
     }
   }
 
+  // -----------------------------------------------------------------------------------------
+  // v2.0 step 10b: the car, ropes that cut, things that break, distance
+  // -----------------------------------------------------------------------------------------
+  /**
+   * The pedals, once a tick before the bodies move. A wheel on the ground (within `GRIP_SECONDS`) pulls the whole car
+   * along the ground under it: the gas up to the drive verb's speed at `DRIVE_ACCEL`, the brake down to a stop at
+   * `BRAKE_ACCEL` and then back up to `REVERSE_SPEED`; with no pedal it rolls on, losing `1 - ROLL_KEEP` a tick. The pull
+   * is put on the wheel, low on the car, so the car leans back as it pulls away. With no wheel down the pedals turn the
+   * car instead: the gas tips it forward (nose down), the brake back, up to `TIP_SPIN_MAX`.
+   */
+  private carDrive(dt: number): void {
+    const car = this.car;
+    if (!car || car.chassis.removed) return;
+    if (car.pulse > 0) car.pulse = car.pulse - dt <= 1e-9 ? 0 : car.pulse - dt;
+    const pedal = car.pedal !== 0 ? car.pedal : car.pulse > 0 ? car.pulseSide : 0;
+    const c = car.chassis;
+    const top = VERB_RULES.drive.speed;
+    const down = car.wheels.filter((w) => !w.body.removed && w.body.sinceGround <= GRIP_SECONDS && w.body.tx !== undefined && w.body.ty !== undefined);
+    let total = c.mass;
+    for (const w of car.wheels) total += w.body.mass;
+    for (const w of car.wheels) {
+      const b = w.body;
+      if (b.removed) continue;
+      const grounded = down.includes(w);
+      // The wheel turns with the ground under it (a picture's turn, from the run's own numbers).
+      if (grounded) b.angle += ((b.vx * (b.tx ?? 1) + b.vy * (b.ty ?? 0)) * dt) / Math.max(1, w.r);
+      else if (pedal !== 0) b.angle += (pedal * top * 0.5 * dt) / Math.max(1, w.r);
+    }
+    if (down.length) {
+      for (const w of down) {
+        const b = w.body;
+        const tx = b.tx ?? 1;
+        const ty = b.ty ?? 0;
+        const speed = c.vx * tx + c.vy * ty;
+        let a: number;
+        if (pedal === 1) a = speed < top ? Math.min(DRIVE_ACCEL, (top - speed) / dt) : 0;
+        else if (pedal === -1) a = speed > 0 ? -Math.min(BRAKE_ACCEL, speed / dt) : speed > -REVERSE_SPEED ? -Math.min(DRIVE_ACCEL * 0.6, (speed + REVERSE_SPEED) / dt) : 0;
+        else a = (-(1 - ROLL_KEEP) * speed) / dt;
+        // Past the top speed either way, the excess goes (a long hill down stays fast, never a blur).
+        if (Math.abs(speed) > top) a -= (Math.sign(speed) * (Math.abs(speed) - top) * OVERSPEED_LOSS) / dt;
+        const push = (a * dt * total) / down.length;
+        b.vx += tx * push * b.invMass;
+        b.vy += ty * push * b.invMass;
+      }
+      return;
+    }
+    if (pedal === 0) return;
+    // (The wheels turn with the body in the air: `carTick`.)
+    let spin = car.omega + pedal * TIP_ACCEL * dt;
+    if (Math.abs(spin) > TIP_SPIN_MAX && Math.abs(spin) >= Math.abs(car.omega)) spin = Math.abs(car.omega) < TIP_SPIN_MAX ? Math.sign(spin) * TIP_SPIN_MAX : car.omega;
+    car.omega = spin;
+  }
+
+  /**
+   * The car body and its wheels after the contacts: the body turns at its spin; each wheel is held on its line through
+   * the body (a stiff constraint across it, `CAR_PASSES` times, with the stops at `SUSPENSION_TRAVEL` either way of its
+   * rest) and sprung along it (`SUSPENSION_K` and `SUSPENSION_DAMP` per unit of the body's mass, once a tick). The pushes
+   * are shared between the wheel (a point) and the body (its mass and turning weight), so a wheel that lands first tips
+   * the car, and the pull of the pedals moves the whole car.
+   */
+  private carTick(dt: number): void {
+    const car = this.car;
+    if (!car) return;
+    const c = car.chassis;
+    if (c.removed) {
+      this.car = null;
+      return;
+    }
+    c.angle += car.omega * dt;
+    // In the air the car is one piece: each wheel on its line, its spring easing back to its rest, moving with the body
+    // and its turn (so the pedals' turn is the whole car's). The springs and the lines work again from the first touch.
+    if (car.wheels.every((w) => w.body.removed || w.body.sinceGround > GRIP_SECONDS)) {
+      const ux = Math.cos(c.angle);
+      const uy = Math.sin(c.angle);
+      for (const w of car.wheels) {
+        const b = w.body;
+        if (b.removed) continue;
+        const along = (b.x - (c.x + ux * w.ax)) * -uy + (b.y - (c.y + uy * w.ax)) * ux;
+        const s = along + (w.s0 - along) * AIR_SETTLE;
+        b.x = c.x + ux * w.ax - uy * s;
+        b.y = c.y + uy * w.ax + ux * s;
+        b.vx = c.vx - car.omega * (b.y - c.y);
+        b.vy = c.vy + car.omega * (b.x - c.x);
+      }
+      return;
+    }
+    const push = (b: Body, rx: number, ry: number, nx: number, ny: number, impulse: number) => {
+      b.vx += nx * impulse * b.invMass;
+      b.vy += ny * impulse * b.invMass;
+      c.vx -= nx * impulse * c.invMass;
+      c.vy -= ny * impulse * c.invMass;
+      car.omega -= ((rx * ny - ry * nx) * impulse) / car.inertia;
+    };
+    // The wheel's speed against the body's point under it, along (nx, ny); and how hard that is to change.
+    const closing = (b: Body, rx: number, ry: number, nx: number, ny: number) => (b.vx - (c.vx - car.omega * ry)) * nx + (b.vy - (c.vy + car.omega * rx)) * ny;
+    const weight = (b: Body, rx: number, ry: number, nx: number, ny: number) => b.invMass + c.invMass + (rx * ny - ry * nx) ** 2 / car.inertia;
+    const frame = () => ({ ux: Math.cos(c.angle), uy: Math.sin(c.angle), dx: -Math.sin(c.angle), dy: Math.cos(c.angle) });
+    // The springs, once.
+    {
+      const { ux, uy, dx, dy } = frame();
+      for (const w of car.wheels) {
+        const b = w.body;
+        if (b.removed) continue;
+        const rx = b.x - c.x;
+        const ry = b.y - c.y;
+        const along = (b.x - (c.x + ux * w.ax)) * dx + (b.y - (c.y + uy * w.ax)) * dy;
+        const force = -(SUSPENSION_K * (along - w.s0) + SUSPENSION_DAMP * closing(b, rx, ry, dx, dy)) * c.mass;
+        push(b, rx, ry, dx, dy, force * dt);
+      }
+    }
+    for (let pass = 0; pass < CAR_PASSES; pass += 1) {
+      const { ux, uy, dx, dy } = frame();
+      for (const w of car.wheels) {
+        const b = w.body;
+        if (b.removed) continue;
+        const rx = b.x - c.x;
+        const ry = b.y - c.y;
+        const ex = b.x - (c.x + ux * w.ax);
+        const ey = b.y - (c.y + uy * w.ax);
+        // Across the line: stiff.
+        const side = ex * ux + ey * uy;
+        push(b, rx, ry, ux, uy, -(closing(b, rx, ry, ux, uy) + (0.25 * side) / dt) / weight(b, rx, ry, ux, uy));
+        // Along it: only at the stops.
+        const along = ex * dx + ey * dy;
+        const lo = w.s0 - SUSPENSION_TRAVEL;
+        const hi = w.s0 + SUSPENSION_TRAVEL;
+        if (along < lo) push(b, rx, ry, dx, dy, Math.max(0, -(closing(b, rx, ry, dx, dy) + (0.25 * (along - lo)) / dt) / weight(b, rx, ry, dx, dy)));
+        else if (along > hi) push(b, rx, ry, dx, dy, Math.min(0, -(closing(b, rx, ry, dx, dy) + (0.25 * (along - hi)) / dt) / weight(b, rx, ry, dx, dy)));
+      }
+    }
+    // What is left across the lines, moved out by mass (the body's place, not its turn).
+    const { ux, uy } = frame();
+    for (const w of car.wheels) {
+      const b = w.body;
+      if (b.removed) continue;
+      const side = (b.x - (c.x + ux * w.ax)) * ux + (b.y - (c.y + uy * w.ax)) * uy;
+      const share = b.invMass + c.invMass;
+      if (share <= 0) continue;
+      b.x -= ux * side * (b.invMass / share);
+      b.y -= uy * side * (b.invMass / share);
+      c.x += ux * side * (c.invMass / share);
+      c.y += uy * side * (c.invMass / share);
+    }
+  }
+
+  /** A rope of the level (neither end a thing with controls) is cut by a solid thing that crosses it faster than `CUT_SPEED`. */
+  private cutTick(): void {
+    if (!this.joints.length) return;
+    const cut: JointLink[] = [];
+    for (const j of this.joints) {
+      if (j.kind !== 'rope' || j.a.removed || j.b.removed || this.controlled(j.a.thing) || this.controlled(j.b.thing)) continue;
+      for (const o of this.bodies) {
+        if (o.removed || o === j.a || o === j.b || o.invMass === 0 || !o.collides || o.vx * o.vx + o.vy * o.vy < CUT_SPEED * CUT_SPEED) continue;
+        if (segmentDistance(o.x, o.y, j.a.x, j.a.y, j.b.x, j.b.y) <= Math.min(o.w, o.h) / 2) {
+          cut.push(j);
+          break;
+        }
+      }
+    }
+    if (!cut.length) return;
+    this.joints = this.joints.filter((j) => !cut.includes(j));
+    for (const j of cut) {
+      for (const def of this.jointDefs) if (def.kind === 'rope' && ((def.a === j.a.thing && def.b === j.b.thing) || (def.a === j.b.thing && def.b === j.a.thing))) def.cut = true;
+      this.tally.cuts += 1;
+      this.outbox.push({ kind: 'cut', a: j.a.thing, b: j.b.thing });
+      this.sound('pop');
+    }
+  }
+
+  private controlled(thing: string): boolean {
+    return (this.things.get(thing)?.control?.length ?? 0) > 0;
+  }
+
+  /** A thing whose body `breaks`, hit harder this tick than `BREAK_SPEED` for its weight, bursts; the card's `break` moments fire. */
+  private breakTick(): void {
+    for (const b of this.bodies) {
+      if (b.removed || b.hero || !(b.impact && b.impact > 0)) continue;
+      const body = this.traysOf(b.thing)?.body;
+      if (!body?.breaks || b.impact <= BREAK_SPEED[body.weight ?? 'normal']) continue;
+      this.remove(b, true);
+      this.tally.breaks += 1;
+      this.outbox.push({ kind: 'break', thing: b.thing });
+      this.sound('pop');
+      (this.card.moments ?? []).forEach((m, i) => {
+        if (m.when.on === 'break' && m.when.thing === b.thing && this.state === 'playing') this.fireMoment(m, i, { self: b });
+      });
+      if (this.state !== 'playing') return;
+    }
+  }
+
+  /** `distance` counts: the hero's furthest point along the card from where it started, in metres (`UNITS_PER_METRE`). */
+  private distanceTick(): void {
+    const defs = this.countDefs.filter((c) => c.role === 'distance');
+    const hero = defs.length ? this.hero() : null;
+    if (!hero) return;
+    const dir = this.run?.dir ?? 1;
+    const metres = Math.floor(Math.max(0, dir * (hero.x - this.distanceFrom)) / UNITS_PER_METRE);
+    for (const def of defs) {
+      const now = this.counts.get(def.id) ?? def.start;
+      if (metres > now) this.changeCount(def.id, metres - now);
+      if (this.state !== 'playing') return;
+    }
+  }
+
   private aimInput(b: Body, e: Extract<SimInput, { kind: 'hdrag' }>): void {
     const onAim = this.aim !== null && this.aim.loaded === b.id;
     if (onAim && this.aim?.flight) return;
@@ -1113,10 +1472,13 @@ export class Sim {
       if (this.aim && onAim && this.aim.pull) {
         this.aim.pull.x = e.x;
         this.aim.pull.y = e.y;
-        const pull = this.pullOf(this.aim.pull);
+        const whole = this.pullOf(this.aim.pull);
+        // v2.0 step 10b: a shot in a sling is held back a share of the pull (it stays in view; the launch takes the whole pull).
+        const pull = this.sling ? { x: whole.x * SLING_HOLD, y: whole.y * SLING_HOLD } : whole;
         // The ball is held back along the pull, kept on the screen (the launch still takes the whole pull).
         b.x = Math.max(b.w / 2, Math.min(WORLD.w - b.w / 2, b.homeX - pull.x));
-        b.y = Math.max(b.h / 2, Math.min(WORLD.h - b.h / 2, b.homeY - pull.y));
+        // (v2.0 step 10b: never down into the ground strip at the world's foot: the shot leaves from above it.)
+        b.y = Math.max(b.h / 2, Math.min(WORLD.h - GROUND_H - b.h / 2, b.homeY - pull.y));
         b.vx = 0;
         b.vy = 0;
         b.invMass = 0;
@@ -1163,6 +1525,20 @@ export class Sim {
       if (e.kind === 'tap' || (e.kind === 'hold' && e.phase === 'start')) this.beatTap(e.x, e.kind === 'hold');
       return true;
     }
+    // v2.0 step 10b: a card with rows takes every input (nothing drives off while it is dressed); a tap picks or confirms.
+    if (this.dress && this.dress.rows) {
+      if (e.kind !== 'tap' || this.dress.confirmed) return true;
+      const hit = this.dressBoxes().find((b) => inBox(b.box, e.x, e.y));
+      if (hit?.target.kind === 'part' && hit.target.id === 'dress-go') {
+        this.dress.confirmed = true;
+        this.dress.left = DRESS_CONFIRM_SECONDS;
+        this.sound('pop');
+      } else if (hit?.target.kind === 'part' && hit.target.id.startsWith('dress-r')) {
+        const [row, index] = hit.target.id.slice('dress-r'.length).split('-').map(Number);
+        this.dressPick(row ?? 0, index ?? 0, true);
+      }
+      return true;
+    }
     if (e.kind !== 'tap') return false;
     if (this.ask && this.ask.style === 'tap' && !this.ask.reveal) {
       const hit = this.askBoxes().find((b) => inBox(b.box, e.x, e.y));
@@ -1197,7 +1573,9 @@ export class Sim {
       const r = this.run;
       for (const b of this.bodies) {
         if (b.removed) continue;
-        const fellOff = r.axis === 'x' ? b.y - b.h / 2 > BELOW : b.x + b.w / 2 < 0 || b.x - b.w / 2 > WORLD.w;
+        // v2.0 step 10b: on a `camera: follow` card the world goes up and down with the camera: a thing falls off two screens under it.
+        const below = this.follows ? this.camera.y + WORLD.h * 2 : BELOW;
+        const fellOff = r.axis === 'x' ? b.y - b.h / 2 > below : b.x + b.w / 2 < 0 || b.x - b.w / 2 > WORLD.w;
         if (!fellOff) continue;
         if (b.hero) {
           this.ouch(b, true);
@@ -1266,7 +1644,8 @@ export class Sim {
     if (progress >= (r.lap + 1) * r.lapLength - screen) {
       r.lap += 1;
       this.card.put.forEach((p, i) => {
-        if ((this.things.get(p.of)?.control?.length ?? 0) > 0) return;
+        // (v2.0 step 10b: nor the hero's own parts: a thing a joint ties to a controlled thing, a rider that goes with the hero.)
+        if (this.controlled(p.of) || this.ridesWithHero(p.of)) return;
         const shift = r.dir * r.lap * r.lapLength;
         const made = this.makeBody(p.of, p.x + (r.axis === 'x' ? shift : 0), p.y + (r.axis === 'y' ? shift : 0), i, r.lap, p.flip === true);
         if (made) this.lightUp(made);
@@ -1275,9 +1654,16 @@ export class Sim {
     }
     for (const b of this.bodies) {
       if (b.removed || b.hero) continue;
-      const at = r.dir * (r.axis === 'x' ? b.x : b.y);
+      // v2.0 step 10b: a traced ground stays while any of it is ahead (its far end, not its box).
+      const at = b.outline?.length && r.axis === 'x' ? outlineReach(b.outline, r.dir) * r.dir : r.dir * (r.axis === 'x' ? b.x : b.y);
       if (at < progress - screen * 1.5) this.remove(b);
     }
+  }
+
+  /** v2.0 step 10b: a thing that is the hero's part: tied by a joint of the card to a controlled thing, or riding with the hero. */
+  private ridesWithHero(thing: string): boolean {
+    if (this.things.get(thing)?.moves?.does === 'with-you') return true;
+    return this.jointDefs.some((j) => (j.a === thing && this.controlled(j.b)) || (j.b === thing && this.controlled(j.a)));
   }
 
   private kindTick(dt: number): void {
@@ -1287,7 +1673,7 @@ export class Sim {
       this.tell.endingLeft -= dt;
       if (this.tell.endingLeft <= 0) this.finishCard(this.tellPage()?.ending === 'good');
     }
-    if (this.dress && this.dress.picked !== null) {
+    if (this.dress && (this.dress.picked !== null || this.dress.confirmed)) {
       this.dress.left -= dt;
       if (this.dress.left <= 0) this.finishCard(true);
     }
@@ -1302,6 +1688,14 @@ export class Sim {
       // A touch rule took the shot itself (`other: vanishes` on the crate's side): the shot is over.
       if (a.flight) this.shotOver();
       return;
+    }
+    // v2.0 step 10b: a shot in a sling sits in it, still, until the pull (which holds it itself) or the launch.
+    if (!a.flight && !a.pull && this.sling && !this.sling.removed) {
+      ball.x = ball.homeX;
+      ball.y = ball.homeY;
+      ball.vx = 0;
+      ball.vy = 0;
+      ball.invMass = 0;
     }
     if (a.flight) {
       a.flight.since += dt;
@@ -1526,6 +1920,18 @@ export class Sim {
     this.sound('pop');
   }
 
+  /** v2.0 step 10b: a row's pick on a card with rows: the row's thing wears that look from now on (its live copies at once). */
+  private dressPick(row: number, index: number, heard: boolean): void {
+    const d = this.dress;
+    const option = d?.rows?.[row]?.options[index];
+    if (!d?.rows || !option) return;
+    const thing = d.rows[row]?.thing ?? '';
+    d.picks[row] = index;
+    this.looks.set(thing, option.look);
+    for (const b of this.bodies) if (b.thing === thing && !b.removed) this.reskin(b);
+    if (heard) this.sound('pop');
+  }
+
   private beatTap(x: number, hold: boolean): void {
     const b = this.beat as BeatState;
     const lane = Math.max(0, Math.min(b.lanes - 1, Math.floor(x / (WORLD.w / b.lanes))));
@@ -1574,7 +1980,7 @@ export class Sim {
       const a = live[i] as Body;
       for (let j = i + 1; j < live.length; j += 1) {
         const b = live[j] as Body;
-        if (!touches(a, b)) continue;
+        if (!this.meets(a, b)) continue;
         const key = `${a.id}:${b.id}`;
         now.add(key);
         if (this.touching.has(key)) continue;
@@ -1584,6 +1990,13 @@ export class Sim {
     }
     this.touching.clear();
     for (const k of now) this.touching.add(k);
+  }
+
+  /** Whether two things touch: their boxes overlap, or (v2.0 step 10b) one is a traced ground and the other's circle meets its line. */
+  private meets(a: Body, b: Body): boolean {
+    if (a.outline && !b.outline) return outlineMeets(b, a.outline);
+    if (b.outline && !a.outline) return outlineMeets(a, b.outline);
+    return touches(a, b);
   }
 
   private onTouch(a: Body, b: Body): void {
@@ -1652,7 +2065,9 @@ export class Sim {
     this.counts.set(id, value);
     this.outbox.push({ kind: 'count', id, value });
     // v2.0 step 10: without a score count, the progress count is the score the feed gets.
-    if (def.role === 'score' || (def.role === 'progress' && !this.countDefs.some((c) => c.role === 'score'))) this.outbox.push({ kind: 'score', score: value });
+    // (v2.0 step 10b: then the distance count, without a score or a progress count.)
+    const scored = def.role === 'score' || (def.role === 'progress' && !this.countDefs.some((c) => c.role === 'score')) || (def.role === 'distance' && !this.countDefs.some((c) => c.role === 'score' || c.role === 'progress'));
+    if (scored) this.outbox.push({ kind: 'score', score: value });
     (this.card.moments ?? []).forEach((m, i) => {
       if (m.when.on !== 'count' || m.when.count !== id) return;
       const r = m.when.reaches;
@@ -2064,6 +2479,14 @@ export class Sim {
   private updateCamera(): void {
     const hero = this.hero();
     if (this.card.kind === 'run' && this.run && hero) {
+      if (this.follows && this.run.axis === 'x') {
+        // v2.0 step 10b: the camera follows the hero both ways; sideways at once, up and down eased (a snap on the card's start).
+        this.camera.x = hero.x - (this.run.dir === 1 ? FOLLOW_LEAD : WORLD.w - FOLLOW_LEAD);
+        const y = hero.y - WORLD.h * FOLLOW_DOWN;
+        this.camera.y = this.cameraSnap ? y : this.camera.y + (y - this.camera.y) * FOLLOW_EASE;
+        this.cameraSnap = false;
+        return;
+      }
       if (this.run.axis === 'x') {
         const lead = this.run.dir === 1 ? 80 : WORLD.w - 80;
         this.camera.x = hero.x - lead;
@@ -2142,6 +2565,11 @@ export class Sim {
     if (this.retryLeft > 0 || this.attempt > 1) parts.push(`retry:${this.retryLeft}:${this.attempt}`);
     if (this.darknessNow !== dialsOf(this.deck, this.card).darkness) parts.push(`dark:${this.darknessNow}`);
     for (const s of this.spawners) if (s.lay) parts.push(`lay:${s.id}:${s.beatBase}:${s.rowAt}`);
+    // v2.0 step 10b's state, again only where it is in play.
+    if (this.car) parts.push(`car:${this.car.omega}:${this.car.pedal}:${this.car.pulse}`);
+    if (this.dress?.rows) parts.push(`rows:${this.dress.picks.join(',')}:${this.dress.confirmed ? 1 : 0}:${this.dress.left}`);
+    if (this.follows) parts.push(`cam:${this.camera.x}:${this.camera.y}`);
+    for (const j of this.jointDefs) if (j.cut) parts.push(`cut:${j.a}:${j.b}`);
     return hex(fnv(parts.join('|')));
   }
 
@@ -2183,6 +2611,12 @@ export class Sim {
       waiting: this.waiting,
       attempt: this.attempt,
       crashing: this.retryLeft > 0,
+      // v2.0 step 10b: the car (its turn, the pedal, the wheels on the ground), breaks and cut ropes.
+      carAngle: this.car ? Math.round(this.car.chassis.angle * 1000) / 1000 : 0,
+      pedal: this.car ? (this.car.pedal !== 0 ? this.car.pedal : this.car.pulse > 0 ? this.car.pulseSide : 0) : 0,
+      wheelsDown: this.car ? this.car.wheels.filter((w) => !w.body.removed && w.body.sinceGround <= GRIP_SECONDS).length : 0,
+      breaks: this.tally.breaks,
+      cuts: this.tally.cuts,
       hash: this.hash(),
     };
     for (const [id, v] of this.counts) out[`count:${id}`] = v;
@@ -2190,6 +2624,9 @@ export class Sim {
     if (this.tell) out.page = this.tell.page;
     if (this.beat) out.misses = this.beat.misses;
     if (this.dress) out.picked = this.dress.picked ?? -1;
+    if (this.dress?.rows) out.picks = this.dress.picks.join(',');
+    // v2.0 step 10b: the Dress cards' picks, thing=art (the style the run wears).
+    if (this.looks.size) out.looks = [...this.looks].map(([id, look]) => `${id}=${look.art}`).join(',');
     return out;
   }
 
@@ -2226,10 +2663,35 @@ export class Sim {
 
   private dressBoxes(): OverlayBox[] {
     if (this.card.kind !== 'dress' || !this.dress) return [];
+    if (this.dress.rows) return [...this.dressChips(), this.dressConfirm()];
     const pillH = 44;
     const gap = 10;
     const picked = this.dress.picked;
     return this.card.options.map((o, i) => ({ box: { x: 40, y: 380 + i * (pillH + gap), w: WORLD.w - 80, h: pillH }, target: { kind: 'part', id: `dress-${i + 1}` }, text: o.label, state: picked === i ? 'picked' : 'plain' }));
+  }
+
+  /**
+   * v2.0 step 10b: a card with rows: each row's options as chips across the screen under the dressed things (their
+   * pictures drawn by the renderer), the row's pick lit; the confirm pill under them.
+   */
+  private dressChips(): OverlayBox[] {
+    const d = this.dress;
+    if (!d?.rows) return [];
+    const out: OverlayBox[] = [];
+    d.rows.forEach((row, r) => {
+      const n = row.options.length;
+      const w = (WORLD.w - 2 * DRESS_SIDE - (n - 1) * DRESS_GAP) / n;
+      const y = DRESS_TOP + r * DRESS_ROW + DRESS_HEADING;
+      row.options.forEach((o, i) => out.push({ box: { x: DRESS_SIDE + i * (w + DRESS_GAP), y, w, h: DRESS_CHIP }, target: { kind: 'part', id: `dress-r${r}-${i}` }, text: o.label, state: d.picks[r] === i ? 'picked' : 'plain' }));
+    });
+    return out;
+  }
+
+  private dressConfirm(): OverlayBox {
+    const d = this.dress;
+    const card = this.card.kind === 'dress' ? this.card : null;
+    const y = DRESS_TOP + (d?.rows?.length ?? 0) * DRESS_ROW + 4;
+    return { box: { x: 70, y, w: WORLD.w - 140, h: 44 }, target: { kind: 'part', id: 'dress-go' }, text: card?.confirm ?? 'Ready', state: d?.confirmed ? 'picked' : 'plain' };
   }
 
   /** The read-only state the renderer draws. */
@@ -2273,7 +2735,11 @@ export class Sim {
           ? { index: this.ask.index, count: this.card.questions.length, text: this.card.questions[this.ask.index]?.text ?? '', answers: this.askBoxes(), timeLeft: this.ask.timeLeft, asker: this.card.asker ?? null }
           : null,
       tell: tellPage && this.card.kind === 'tell' ? { index: this.card.pages.indexOf(tellPage), text: tellPage.text, who: tellPage.who ?? null, choices: this.tellBoxes(), ending: tellPage.ending ?? null } : null,
-      dress: this.dress ? { options: this.dressBoxes(), picked: this.dress.picked } : null,
+      dress: this.dress
+        ? this.dress.rows
+          ? { options: this.dressChips(), picked: this.dress.picked, rows: this.dress.rows.map((row, i) => ({ label: row.label, thing: row.thing, picked: this.dress?.picks[i] ?? 0 })), confirm: this.dressConfirm() }
+          : { options: this.dressBoxes(), picked: this.dress.picked }
+        : null,
       beat: this.beat ? { notes: this.beat.notes, lanes: this.beat.lanes, misses: this.beat.misses, missesMax: this.beat.missesMax, hitLineY: BEAT_LINE_Y } : null,
       over: this.state === 'over' ? { won: this.won, score: this.score } : null,
       worldW: this.run ? this.run.lapLength : WORLD.w,
@@ -2283,6 +2749,14 @@ export class Sim {
       waiting: this.waiting,
       crash: this.retryLeft,
       attempt: this.attempt,
+      // v2.0 step 10b.
+      looks: this.looks.size ? Object.fromEntries(this.looks) : undefined,
+      joints: this.joints.filter((j) => !j.a.removed && !j.b.removed && j.b !== loaded && j.a !== loaded).map((j) => ({ kind: j.kind, x1: j.a.x, y1: j.a.y, x2: j.b.x, y2: j.b.y })),
+      sling: this.sling && !this.sling.removed ? { x: this.sling.x, y: this.sling.y, w: this.sling.w, h: this.sling.h, shot: loaded && !loaded.removed && !this.aim?.flight ? { x: loaded.x, y: loaded.y, r: Math.min(loaded.w, loaded.h) / 2 } : null } : null,
+      loaded: this.aim?.loaded ?? null,
+      inFlight: this.aim?.flight != null,
+      gravity: this.gravity.y,
+      follow: this.follows,
     };
   }
 
@@ -2335,6 +2809,33 @@ export function pathOffset(path: Path, ms: number): { dx: number; dy: number } {
     return { dx: a.dx + (b.dx - a.dx) * k, dy: a.dy + (b.dy - a.dy) * k };
   }
   return { dx: last.dx, dy: last.dy };
+}
+
+/** v2.0 step 10b: how far a point is from a segment. */
+export function segmentDistance(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const ex = x2 - x1;
+  const ey = y2 - y1;
+  const len2 = ex * ex + ey * ey;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - x1) * ex + (py - y1) * ey) / len2));
+  return Math.hypot(px - (x1 + ex * t), py - (y1 + ey * t));
+}
+
+/** v2.0 step 10b: whether a thing's circle (its `hitR`, else its shorter half-side) meets a traced ground's line. */
+export function outlineMeets(b: Body, segments: ReadonlyArray<Segment>): boolean {
+  const r = b.hitR ?? Math.min(b.w, b.h) / 2;
+  for (const s of segments) {
+    if (Math.max(s.x1, s.x2) < b.x - r || Math.min(s.x1, s.x2) > b.x + r) continue;
+    // (Within half a unit: the contacts leave a thing resting exactly at its radius from the line.)
+    if (segmentDistance(b.x, b.y, s.x1, s.y1, s.x2, s.y2) < r + 0.5) return true;
+  }
+  return false;
+}
+
+/** v2.0 step 10b: a traced ground's far end along a Run card going `dir` (its rightmost x going right, its leftmost going left). */
+export function outlineReach(segments: ReadonlyArray<Segment>, dir: 1 | -1): number {
+  let far = dir === 1 ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
+  for (const s of segments) far = dir === 1 ? Math.max(far, s.x1, s.x2) : Math.min(far, s.x1, s.x2);
+  return far;
 }
 
 const inBox = (box: HitBox, x: number, y: number): boolean => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;

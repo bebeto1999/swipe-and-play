@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { press, swipe, tap, type Point } from './helpers/gestures';
+import { fingerPath, press, swipe, tap, type Point } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
 
 // v2.0 step 4 (`e2runtm`): the v2 runtime on the game origin. The SAME player page (`/play/`) picks the runtime
@@ -386,4 +386,95 @@ test('the neon rhythm runner: a tap jumps, a spike crashes and the level starts 
   expect((await messages(page)).some((m) => m.type === 'sap:over')).toBe(false);
   expect(Number((await runtime(page))['count:progress'])).toBeLessThan(15);
   expect((await runtime(page)).music).toBe(true);
+});
+
+// v2.0 step 10b (`e2five0`): the five proven loops, part 2: the hill driver and the slingshot wrecker, with real fingers
+// (CDP touches through `helpers/gestures.ts`): holds on the two halves of the screen, a sideways pull.
+type PartBox = { target: { kind: string; id?: string }; box: { x: number; y: number; w: number; h: number } };
+async function partAt(page: Page, id: string): Promise<{ point: Point; box: PartBox['box'] } | null> {
+  const stage = await page.getByTestId('stage').boundingBox();
+  const parts = (await page.evaluate(() => (window as unknown as { __sapParts?: () => unknown[] }).__sapParts?.() ?? [])) as PartBox[];
+  const found = parts.find((p) => p.target.kind === 'part' && p.target.id === id);
+  if (!stage || !found) return null;
+  return { point: { x: Math.round(stage.x + found.box.x + found.box.w / 2), y: Math.round(stage.y + found.box.y + found.box.h / 2) }, box: found.box };
+}
+
+test('the hill driver: the garage styles the buggy, the right half is the gas, the metres are the score, a flip or the tank ends the run', async ({ page }) => {
+  test.setTimeout(90_000);
+  await recordMessages(page);
+  await page.goto(playUrl('loops/hilltop-buggy'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveTitle('Hilltop Buggy · Swipe And Play');
+  expect((await runtime(page)).pack).toBe('buggy-hills');
+  await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
+  // The garage: a finger on the Berry paint and the Crown, then Drive!
+  expect(await runtime(page)).toMatchObject({ card: 'garage', picks: '0,0,0' });
+  for (const id of ['dress-r0-1', 'dress-r2-1']) {
+    const chip = await partAt(page, id);
+    expect(chip, id).not.toBeNull();
+    await tap(page, chip!.point);
+  }
+  await expect.poll(async () => (await runtime(page)).picks).toBe('1,0,1');
+  // A hold on the garage drives nothing.
+  const stage = await page.getByTestId('stage').boundingBox();
+  if (!stage) throw new Error('no stage');
+  const right: Point = { x: Math.round(stage.x + stage.width * 0.8), y: Math.round(stage.y + stage.height * 0.7) };
+  const left: Point = { x: Math.round(stage.x + stage.width * 0.2), y: Math.round(stage.y + stage.height * 0.7) };
+  await press(page, 600, right);
+  expect(Number((await runtime(page)).verbs)).toBe(0);
+  const go = await partAt(page, 'dress-go');
+  await tap(page, go!.point);
+  await expect.poll(async () => (await runtime(page)).card).toBe('drive');
+  expect(await runtime(page)).toMatchObject({ waiting: true, cardTime: 0 });
+  expect(String((await runtime(page)).looks)).toContain('buggy=pack:hero-cherry');
+  expect(String((await runtime(page)).looks)).toContain('driver=pack:prop-crown');
+  // The right half held: the gas (the hold starts after the input rule's 350 ms), the buggy away, the metres the score.
+  await press(page, 1800, right);
+  await expect.poll(async () => Number((await runtime(page))['count:distance'])).toBeGreaterThan(5);
+  const moving = await runtime(page);
+  expect(moving.waiting).toBe(false);
+  expect(Number(moving.score)).toBe(Number(moving['count:distance']));
+  await expect.poll(async () => (await messages(page)).some((m) => m.type === 'sap:score' && Number(m.score) > 0)).toBe(true);
+  // The left half held: the brake, then reverse.
+  await press(page, 2500, left);
+  await expect.poll(async () => Number((await runtime(page)).heroVX)).toBeLessThan(0);
+  // Then the gas and nothing else: the buggy flips on a jump or runs dry; the run is over with its metres.
+  await press(page, 30_000, right).catch(() => undefined);
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'over', { timeout: 40_000 });
+  const over = (await messages(page)).find((m) => m.type === 'sap:over');
+  expect(Number(over?.score)).toBeGreaterThan(5);
+  expect(Number(over?.score)).toBe(Number((await runtime(page))['count:distance']));
+});
+
+test('the slingshot wrecker: a vertical swipe leaves the game; a sideways pull from the owlet launches it; the shot breaks blocks and the owlet comes back', async ({ page }) => {
+  await recordMessages(page);
+  await page.goto(playUrl('loops/owlet-sling'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveTitle('Owlet Sling · Swipe And Play');
+  expect((await runtime(page)).pack).toBe('owlet-keep');
+  await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
+  await expect(page.getByTestId('stage')).toHaveCSS('touch-action', 'pan-y pinch-zoom');
+  expect(await runtime(page)).toMatchObject({ card: 'gate', shots: 3, inFlight: false, launches: 0 });
+  const owlet = await partAt(page, 'owlet');
+  expect(owlet).not.toBeNull();
+  // A vertical swipe from the owlet, down then up: the feed's, never a pull.
+  await swipe(page, 'down', { from: owlet!.point, distance: 140, durationMs: 300 });
+  await swipe(page, 'up', { from: owlet!.point, distance: 140, durationMs: 300 });
+  expect(await inputs(page)).toEqual([]);
+  expect(await runtime(page)).toMatchObject({ launches: 0, shots: 3, inFlight: false });
+  // A pull: sideways first (the claim), then back and a little down, held a moment, let go.
+  const scale = owlet!.box.w / 40;
+  const from = owlet!.point;
+  await fingerPath(page, [from, { x: from.x - 24, y: from.y }, { x: Math.round(from.x - 100 * scale), y: Math.round(from.y + 20 * scale) }, { x: Math.round(from.x - 100 * scale), y: Math.round(from.y + 20 * scale) }], { steps: 6, stepMs: 20 });
+  await expect.poll(async () => Number((await runtime(page)).launches)).toBe(1);
+  const phases = (await inputs(page)).map((i) => `${i.kind}:${(i as { phase?: string }).phase ?? ''}`);
+  expect(phases[0]).toBe('hdrag:start');
+  expect(phases.at(-1)).toBe('hdrag:end');
+  // The owlet breaks what it meets; the score counts it; the next owlet waits in the sling (or the gate is cleared).
+  await expect.poll(async () => Number((await runtime(page)).breaks), { timeout: 8000 }).toBeGreaterThan(0);
+  await expect.poll(async () => (await messages(page)).some((m) => m.type === 'sap:score' && Number(m.score) > 0)).toBe(true);
+  await expect.poll(async () => {
+    const s = await runtime(page);
+    return (s.card === 'gate' && Number(s.shots) === 2 && s.inFlight === false) || s.card === 'swing';
+  }, { timeout: 15_000 }).toBe(true);
 });

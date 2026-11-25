@@ -17,6 +17,7 @@ import {
   BODY_KINDS,
   BOUNCE_WORDS,
   BRICKS_MAX,
+  CAMERA_WORDS,
   CAPS_MAX,
   CARD_SECONDS,
   CHAOS_WORDS,
@@ -33,6 +34,7 @@ import {
   DECK_ID_RULE,
   DECK_VERSION,
   DRESS_OPTIONS,
+  DRESS_ROWS_MAX,
   EDGE_WORDS,
   ENDINGS,
   FACE_WORDS,
@@ -139,6 +141,11 @@ export const BodySchema = z.strictObject({
   shape: oneOf(SHAPE_WORDS, 'a shape').optional(),
   /** A traced ground (the canvas's "Trace the ground"): the path that is this thing's outline. */
   outline: LocalIdSchema.optional(),
+  /**
+   * v2.0 step 10b: the thing breaks when it is hit harder than its weight can take (feather the least, heavy the most):
+   * it bursts and is gone, and the card's `break` moments fire (the slingshot's planks and critters).
+   */
+  breaks: z.boolean().optional(),
 });
 
 export const MovesSchema = z.strictObject({
@@ -293,9 +300,11 @@ const Triggers = {
   touch: z.strictObject({ on: z.literal('touch'), a: LocalIdSchema, b: LocalIdSchema }),
   light: z.strictObject({ on: z.literal('light'), thing: LocalIdSchema, is: oneOf(LIT_STATES, 'lit or dark') }),
   best: z.strictObject({ on: z.literal('best'), count: LocalIdSchema }),
+  /** v2.0 step 10b: a copy of the thing breaks (its body `breaks`, hit too hard). */
+  break: z.strictObject({ on: z.literal('break'), thing: LocalIdSchema }),
 };
 /** "When this": one trigger from the closed list (`TRIGGER_KINDS`). */
-export const TriggerSchema = z.discriminatedUnion('on', [Triggers.start, Triggers.time, Triggers.count, Triggers.touch, Triggers.light, Triggers.best]);
+export const TriggerSchema = z.discriminatedUnion('on', [Triggers.start, Triggers.time, Triggers.count, Triggers.touch, Triggers.light, Triggers.best, Triggers.break]);
 
 /** A rule card on the card's timeline: when this, then that; once per run unless `every`. */
 export const MomentSchema = z.strictObject({
@@ -409,6 +418,8 @@ export const RunCardSchema = z.strictObject({
   scroll: oneOf(SCROLLS, 'a scroll direction').optional(),
   /** How many screens long the world is. */
   screens: Int.min(1).max(RUN_SCREENS_MAX).optional(),
+  /** v2.0 step 10b: `follow`: no pace, the camera follows the hero both ways (absent: `scroll`, the world goes past at the Speed dial). */
+  camera: oneOf(CAMERA_WORDS, 'scroll or follow').optional(),
 });
 export const ArenaCardSchema = z.strictObject({ ...CardBase, kind: z.literal('arena'), edges: oneOf(EDGE_WORDS, 'what edges do').optional() });
 export const AimCardSchema = z.strictObject({
@@ -455,12 +466,20 @@ export const TellPageSchema = z.strictObject({
 });
 export const TellCardSchema = z.strictObject({ ...CardBase, kind: z.literal('tell'), pages: z.array(TellPageSchema).min(1).max(TELL_PAGES_MAX) });
 export const DressOptionSchema = z.strictObject({ label: Name, look: LookSchema });
+/** v2.0 step 10b: one more row of a Dress card: another thing and its looks. */
+export const DressRowSchema = z.strictObject({ thing: LocalIdSchema, label: Name.optional(), options: z.array(DressOptionSchema).min(DRESS_OPTIONS.min).max(DRESS_OPTIONS.max) });
 export const DressCardSchema = z.strictObject({
   ...CardBase,
   kind: z.literal('dress'),
   /** The thing the player dresses; the pick is its look for the rest of the deck. */
   thing: LocalIdSchema,
   options: z.array(DressOptionSchema).min(DRESS_OPTIONS.min).max(DRESS_OPTIONS.max),
+  /** v2.0 step 10b: the first row's heading (a card with rows: "Body"). */
+  label: Name.optional(),
+  /** v2.0 step 10b: more things dressed on this card, a row each; the card starts on every row's first option and ends on its confirm pill. */
+  more: z.array(DressRowSchema).max(DRESS_ROWS_MAX - 1).optional(),
+  /** v2.0 step 10b: the words of a card with rows' confirm pill (absent: "Ready"). */
+  confirm: Name.optional(),
 });
 
 export const CardSchema = z.discriminatedUnion('kind', [RunCardSchema, ArenaCardSchema, AimCardSchema, BeatCardSchema, AskCardSchema, TellCardSchema, DressCardSchema]);
@@ -568,6 +587,7 @@ export type AskQuestion = z.infer<typeof AskQuestionSchema>;
 export type TellCard = z.infer<typeof TellCardSchema>;
 export type TellPage = z.infer<typeof TellPageSchema>;
 export type DressCard = z.infer<typeof DressCardSchema>;
+export type DressRow = z.infer<typeof DressRowSchema>;
 export type Deck = z.infer<typeof DeckSchema>;
 export type DeckPreview = z.infer<typeof DeckPreviewSchema>;
 export type Brick = z.infer<typeof BrickSchema>;

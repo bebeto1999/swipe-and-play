@@ -5,7 +5,7 @@ import { validateAtlasManifest, type AtlasManifest } from '@sap/deck/atlas';
 import { DECK_ID_PATTERN } from '@sap/deck/vocabulary';
 import { nameProblems, type NameText } from '@sap/shared/names';
 import { assemblePack, renderSources, type BuiltPack, type PackFrameIn, type PackSoundIn } from './build';
-import { DRAWN_SHAPES, type DrawnShape } from './draw';
+import { DRAWN_SHAPES, nearestOf, type DrawnShape } from './draw';
 import { drawPaletteOf, SHEET_PALETTE_MERGE } from './fromSheets';
 import { hardenAlpha, parseHex, quantize } from './pixels';
 import { SHEETS_DIR } from './recipe';
@@ -33,6 +33,12 @@ export interface DeriveCell {
   cell: number;
   slot: string;
   pose?: string;
+  /**
+   * v2.0 step 10b: the cell in another colour: every pixel of the `from` colour's hue (within `RECOLOUR_HUE` degrees, and
+   * coloured enough) takes the `to` colour's hue, saturation and lightness by the same steps (its shade tone with it);
+   * the rest (the outline, the cream, a stripe of another hue) is kept. The hill driver's buggy in two more paints.
+   */
+  recolour?: { from: string; to: string };
 }
 
 export interface DeriveSheet {
@@ -111,6 +117,7 @@ export function deriveIssues(recipe: DeriveRecipe): string[] {
   for (const sheet of recipe.sheets) {
     for (const c of sheet.cells) {
       if (!Number.isInteger(c.cell) || c.cell < 1 || c.cell > 16) issues.push(`${sheet.file}: cell ${c.cell} is not 1 to 16`);
+      if (c.recolour && !(HEX.test(c.recolour.from) && HEX.test(c.recolour.to))) issues.push(`${sheet.file} cell ${c.cell}: a recolour is two #rrggbb colours`);
       slotOf(c.slot, c.pose ?? 'still', `${sheet.file} cell ${c.cell}`);
     }
   }
@@ -119,6 +126,52 @@ export function deriveIssues(recipe: DeriveRecipe): string[] {
     slotOf(d.slot, 'still', `drawn ${d.slot}`);
   }
   return issues;
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+/** v2.0 step 10b: how near a pixel's hue must be to a recolour's `from` (degrees), and how coloured (HSL saturation). */
+export const RECOLOUR_HUE = 28;
+export const RECOLOUR_SATURATION = 0.18;
+
+function hsl(r: number, g: number, b: number): [number, number, number] {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === rn ? (gn - bn) / d + (gn < bn ? 6 : 0) : max === gn ? (bn - rn) / d + 2 : (rn - gn) / d + 4;
+  return [h * 60, s, l];
+}
+function rgbOfHsl(h: number, s: number, l: number): [number, number, number] {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
+
+/** v2.0 step 10b: an image with the `from` colour's hue family moved to the `to` colour (`DeriveCell.recolour`). */
+export function recolourImage(image: RgbaImage, from: string, to: string): RgbaImage {
+  const [fr, fg, fb] = channels(from);
+  const [tr, tg, tb] = channels(to);
+  const [fh, fs, fl] = hsl(fr, fg, fb);
+  const [th, ts, tl] = hsl(tr, tg, tb);
+  const out = new Uint8ClampedArray(image.rgba);
+  for (let i = 0; i < out.length; i += 4) {
+    if ((out[i + 3] ?? 0) === 0) continue;
+    const [h, s, l] = hsl(out[i] ?? 0, out[i + 1] ?? 0, out[i + 2] ?? 0);
+    const off = Math.abs(((h - fh + 540) % 360) - 180);
+    if (off > RECOLOUR_HUE || s < RECOLOUR_SATURATION) continue;
+    const [r, g, b] = rgbOfHsl((th + (h - fh) + 360) % 360, Math.max(0, Math.min(1, fs > 0 ? (s * ts) / fs : ts)), Math.max(0, Math.min(1, l + (tl - fl))));
+    out[i] = r;
+    out[i + 1] = g;
+    out[i + 2] = b;
+  }
+  return { width: image.width, height: image.height, rgba: out };
 }
 
 /** One sheet's provenance from a `sources.json` (a generated pack's `sheets` or `loops/`'s `files`). */
@@ -222,8 +275,9 @@ export async function buildDerivedPack(dir: string, packsDir: string, shell: She
     const bySlot = new Map<string, Array<{ cell: DeriveCell; art: RgbaImage }>>();
     for (const c of sheet.cells) {
       const found = cut.cells[c.cell - 1];
-      const art = found ? cutCell(image, cut, found) : null;
-      if (!art) throw new DerivePackError(`${recipe.pack}: ${where} cell ${c.cell} is empty`);
+      const cutArt = found ? cutCell(image, cut, found) : null;
+      if (!cutArt) throw new DerivePackError(`${recipe.pack}: ${where} cell ${c.cell} is empty`);
+      const art = c.recolour ? recolourImage(cutArt, c.recolour.from, c.recolour.to) : cutArt;
       bySlot.set(c.slot, [...(bySlot.get(c.slot) ?? []), { cell: c, art }]);
     }
     for (const [slot, list] of bySlot) {
@@ -244,7 +298,7 @@ export async function buildDerivedPack(dir: string, packsDir: string, shell: She
   // The drawn shapes' one shade tone: the base colour nearest the pop colour a third darker.
   own.body2 = shadeOf(own.pop, base.manifest.palette);
   const drawn = await renderSources(
-    (recipe.drawn ?? []).map((d) => ({ slot: d.slot, pose: 'still', kind: DRAWN_SHAPES[d.draw].kind, svg: DRAWN_SHAPES[d.draw].svg(own), source: '' })),
+    (recipe.drawn ?? []).map((d) => ({ slot: d.slot, pose: 'still', kind: DRAWN_SHAPES[d.draw].kind, svg: DRAWN_SHAPES[d.draw].svg(own, nearestOf(base.manifest.palette)), source: '' })),
     shell,
   );
   for (const d of drawn) raw.push({ slot: d.slot, pose: 'still', kind: d.kind, image: hardenAlpha(d.image), license: 'own', source: `drawn by @sap/packs in the ${recipe.name} palette (a ${(recipe.drawn ?? []).find((x) => x.slot === d.slot)?.draw ?? 'shape'})` });

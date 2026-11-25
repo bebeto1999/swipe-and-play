@@ -1,6 +1,7 @@
 import {
   BODY_KINDS,
   BOUNCE_WORDS,
+  CAMERA_WORDS,
   CHAOS_WORDS,
   CONTROL_VERBS,
   COUNT_ROLES,
@@ -144,7 +145,7 @@ export const NEAR_UNITS = WORLD.w;
 // ---------------------------------------------------------------------------------------------
 export interface VerbRule {
   /** What the verb does to the thing (the table in HANDOFF.md "Decisions to keep"). */
-  kind: 'jump' | 'float' | 'dash' | 'duck' | 'flap' | 'steer' | 'aim' | 'shoot' | 'grab' | 'flip';
+  kind: 'jump' | 'float' | 'dash' | 'duck' | 'flap' | 'steer' | 'aim' | 'shoot' | 'grab' | 'flip' | 'drive';
   /** The impulse, units a second (a jump's and a flap's upward speed, a dash's and a steer's sideways speed, a shot's power). */
   speed: number;
   /** How long a timed verb lasts (a dash, a tapped duck), seconds; 0 for a moment or a held span. */
@@ -161,10 +162,13 @@ export const VERB_RULES: Readonly<Record<ControlVerb, VerbRule>> = {
   duck: { kind: 'duck', speed: 0, seconds: 0.35, grounded: false, sound: 'whoosh' },
   flap: { kind: 'flap', speed: 320, seconds: 0, grounded: false, sound: 'jump' },
   steer: { kind: 'steer', speed: 240, seconds: 0, grounded: false, sound: 'whoosh' },
-  aim: { kind: 'aim', speed: 4.5, seconds: 0, grounded: false, sound: 'launch' },
+  // v2.0 step 10b: the launch plays the pack's own sound (its jump), as the throttle does.
+  aim: { kind: 'aim', speed: 4.5, seconds: 0, grounded: false, sound: 'jump' },
   shoot: { kind: 'shoot', speed: 520, seconds: 0, grounded: false, sound: 'launch' },
   grab: { kind: 'grab', speed: 0, seconds: 0, grounded: false, sound: 'grab' },
   flip: { kind: 'flip', speed: 0, seconds: 0, grounded: false, sound: 'flip' },
+  // v2.0 step 10b: the car's top speed along the ground; a tap is a burst of the pedal this long.
+  drive: { kind: 'drive', speed: 340, seconds: 0.3, grounded: false, sound: 'jump' },
 };
 /** A jump off a floats body (no ground to push from): a nudge of this fraction of the jump. */
 export const FLOAT_JUMP = 0.45;
@@ -184,6 +188,54 @@ export const SHOT_REST_SECONDS = 1.2;
 export const SHOT_MAX_SECONDS = 6;
 
 // ---------------------------------------------------------------------------------------------
+// v2.0 step 10b: the car (a hero that drives, on `rolls` things joined to it by springs) and the slingshot
+// ---------------------------------------------------------------------------------------------
+/**
+ * The car's pedals, units a second (squared): the gas pulls the car along the ground at `DRIVE_ACCEL` up to the drive
+ * verb's speed (340, about 17 m/s); the brake slows it at `BRAKE_ACCEL`, then reverses up to `REVERSE_SPEED`. The pull is
+ * the whole car's (it is shared by the wheels on the ground), so a hill as steep as asin(DRIVE_ACCEL / gravity) is the
+ * steepest it climbs from a stop (about 46 degrees at normal gravity).
+ */
+export const DRIVE_ACCEL = 1000;
+/** A thing that drives with no wheels: a hold steers it at this share of a steer, a tap shoves it at this share of the top speed. */
+export const DRIVE_ALONE = 0.75;
+/** The car's springs and wheel lines are solved this many times a tick (like the joint passes). */
+export const CAR_PASSES = 4;
+export const BRAKE_ACCEL = 1500;
+export const REVERSE_SPEED = 130;
+/** A wheel off the ground for less than this (seconds) still grips (the contact flickers on a bumpy line). */
+export const GRIP_SECONDS = 0.05;
+/** A free wheel's speed along the ground kept per tick (its rolling resistance): a car coasts a long way on the flat. */
+export const ROLL_KEEP = 0.998;
+/** Past the top speed (a long hill down) the car loses this share of the excess a tick on the ground: fast, never a blur. */
+export const OVERSPEED_LOSS = 0.025;
+/** In the air the pedals turn the car: the gas tips it forward (nose down), the brake back; radians a second squared, and the spin they stop adding at. */
+export const TIP_ACCEL = 20;
+export const TIP_SPIN_MAX = 6;
+/** The car's body against its wheels: a spring along its own up axis (per unit of travel, a second squared) with its damping, and the travel either way before the stop. */
+export const SUSPENSION_K = 520;
+export const SUSPENSION_DAMP = 26;
+export const SUSPENSION_TRAVEL = 10;
+/** In the air a wheel's spring eases back to its rest by this share a tick (the car flies as one piece). */
+export const AIR_SETTLE = 0.2;
+/** The car body's turning weight: its mass times (this share of its size) squared; the wheels add theirs through the joints. */
+export const CAR_INERTIA_SHARE = 0.32;
+/** The car body meets the ground (its floor and roof) as a circle of this share of its size (radius): the wheels carry it. */
+export const CAR_BODY_HIT = 0.2;
+/** A car's wheel meets the ground at its tyre: a circle of this share of its size (radius; a pack's frame keeps a margin round the art). */
+export const TYRE_SHARE = 0.44;
+/** A followed hero's place on the screen (a `camera: follow` card): this far from the left, this far down; the camera's ease per tick. */
+export const FOLLOW_LEAD = 110;
+export const FOLLOW_DOWN = 0.52;
+export const FOLLOW_EASE = 0.12;
+/** A thing that `breaks` breaks when a contact closes faster than this (units a second) for its weight. */
+export const BREAK_SPEED: Readonly<Record<WeightWord, number>> = { feather: 170, normal: 320, heavy: 560 };
+/** A rope of the level (neither end a thing with controls) is cut by a thing crossing it faster than this. */
+export const CUT_SPEED = 200;
+/** A shot in a sling is held back this share of the pull (the band stretches, the shot stays in view; the launch takes the whole pull). */
+export const SLING_HOLD = 0.55;
+
+// ---------------------------------------------------------------------------------------------
 // Touch, counts, spawners, joints, timers
 // ---------------------------------------------------------------------------------------------
 /** The other thing's fate after a touch; `returns` after `RETURN_SECONDS` (`@sap/deck`). */
@@ -200,6 +252,8 @@ export const ROLE_RULES: Readonly<Record<CountRole, { score: boolean; losesAtZer
   own: { score: false, losesAtZero: false, countsDown: false, shown: false },
   // v2.0 step 10: filled by the card's clock (the percent of its survive goal or limit); the bar at the top.
   progress: { score: false, losesAtZero: false, countsDown: false, shown: true },
+  // v2.0 step 10b: how far the hero got (metres); the score when there is no score count.
+  distance: { score: false, losesAtZero: false, countsDown: false, shown: true },
 };
 /** A rhythm word's period, seconds between copies. */
 export const RHYTHM_SECONDS: Readonly<Record<RhythmWord, number>> = { rarely: 4, 'now-and-then': 2, often: 1, nonstop: 0.4 };
@@ -280,6 +334,8 @@ export const TRIGGER_STATUS: Readonly<Record<TriggerKind, Status>> = {
   light: 'runs',
   // Progression (step 21): the runtime has no record of a player's best; the trigger never fires until then.
   best: 'deferred:step 21 (progression, e2progr)',
+  // v2.0 step 10b: a copy of a thing that `breaks` was hit harder than its weight takes.
+  break: 'runs',
 };
 
 /** The lists the tables must cover (the table test reads them). */
@@ -304,4 +360,6 @@ export const COVERED = {
   timers: TIMER_WORDS,
   windows: WINDOW_WORDS,
   reaches: REACH_WORDS,
+  cameras: CAMERA_WORDS,
+  breaks: WEIGHT_WORDS,
 } as const;

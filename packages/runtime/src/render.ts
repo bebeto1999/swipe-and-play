@@ -2,7 +2,8 @@ import type { Deck, Look } from '@sap/deck';
 import { packFrame, packSlotOf, type HeroPose, type PackManifestData } from '@sap/deck/art';
 import { artKind } from '@sap/deck/vocabulary';
 import { LightPass, type LightPathChoice } from './lightpass';
-import { PARTICLE_SECONDS } from './stickers';
+import { FOLLOW_DOWN, PARTICLE_SECONDS } from './stickers';
+import { DRESS_TOP } from './sim';
 import type { Body, OverlayBox, Snapshot } from './types';
 import { WORLD, type HitBox, type HitTarget, type TimeOfDayWord } from './words';
 
@@ -78,6 +79,20 @@ const CARD = '#FFFDF8';
 const INK = '#141413';
 const LIME = '#C8F03A';
 const PINK = '#D4106A';
+/** v2.0 step 10b: a rope's and a sling band's colours, and where the drawn fork's prong tips are in its box (from its centre: up, and either side). */
+const ROPE = '#B07A45';
+/** v2.0 step 10b: the traced ground's seam and pebbles, a shade under the soil. */
+const SOIL_DARK = 'rgba(20,20,19,0.18)';
+const BAND = '#7A4A2A';
+export const SLING_PRONG_UP = 0.36;
+export const SLING_PRONG_SIDE = 0.26;
+/**
+ * v2.0 step 10b: on a `camera: follow` card the layers stand on the line the followed hero's ground is at on the screen and
+ * rise a tenth as much as the camera; the mid and near layers (scenery on a flat ground line) are left out there, and the
+ * letterbox under the world is the soil's colour.
+ */
+export const FOLLOW_LAYER_RISE = 0.1;
+const FOLLOW_GROUND_Y = WORLD.h * FOLLOW_DOWN + 50;
 const SKIES: Readonly<Record<TimeOfDayWord, { top: string; bottom: string; far: string; ground: string; soil: string }>> = {
   dawn: { top: '#F6C9A0', bottom: '#FBE7C6', far: '#E7A98C', ground: '#8FCB7A', soil: '#8B5E3C' },
   day: { top: '#8ED3F5', bottom: '#DDF3FF', far: '#A9DDF5', ground: '#7BC96F', soil: '#8B5E3C' },
@@ -136,6 +151,8 @@ export class Renderer {
   private atlasesPending = 0;
   /** v2.0 step 10: the things whose hero flaps (their pose follows the flap), and the tick each `spin: air` body left the ground. */
   private readonly fliers: ReadonlySet<string>;
+  /** v2.0 step 10b: the things that drive (a waiting card says "Hold to drive"). */
+  private readonly drivers: ReadonlySet<string>;
   private readonly airborne = new Map<number, number>();
   /** v2.0 step 10: the line under a lost game's result when the page restarts it on a tap (`RuntimePlayer` `retryOnTap`). */
   overHint: string | null = null;
@@ -143,6 +160,7 @@ export class Renderer {
   constructor(options: RendererOptions) {
     this.deck = options.deck;
     this.fliers = new Set(options.deck.things.filter((t) => t.control?.some((c) => c.does === 'flap')).map((t) => t.id));
+    this.drivers = new Set(options.deck.things.filter((t) => t.control?.some((c) => c.does === 'drive')).map((t) => t.id));
     this.loadImage = options.loadImage ?? null;
     this.resolveArt = options.resolveArt ?? ((ref) => (artKind(ref) === 'url' ? ref : null));
     options.deck.things.forEach((t, i) => this.colours.set(t.id, STAND_INS[i % STAND_INS.length] ?? '#999'));
@@ -235,6 +253,9 @@ export class Renderer {
     const t = stageTransform(w, h);
     this.transform = t;
     this.parts = [];
+    // v2.0 step 10b: the Dress cards' picks, as the simulation keeps them (the pictures follow them on every card after).
+    this.looks.clear();
+    for (const [id, look] of Object.entries(snap.looks ?? {})) this.looks.set(id, look);
     const sky = SKIES[snap.sky] ?? SKIES.day;
     // The shake: a decaying offset from the tick, never from a clock (the world, the lights and the overlays share it).
     const k = snap.shake > 0 ? snap.shake * 14 : 0;
@@ -251,6 +272,10 @@ export class Renderer {
     g.save();
     g.fillStyle = sky.top;
     g.fillRect(0, 0, w, h);
+    if (snap.follow) {
+      g.fillStyle = sky.soil;
+      g.fillRect(0, t.oy + WORLD.h * t.scale - 1, w, h);
+    }
     stage();
     this.drawSky(g, sky, snap);
     this.drawLayers(g, snap);
@@ -262,8 +287,12 @@ export class Renderer {
     g.rect(0, 0, WORLD.w, WORLD.h);
     g.clip();
     g.translate(-snap.camera.x, -snap.camera.y);
+    // v2.0 step 10b: the traced grounds, then the ropes (behind what they tie), then the things, the sling's band over them.
+    this.drawOutlines(g, snap, sky);
+    this.drawJoints(g, snap);
     const sorted = [...snap.bodies].sort((a, b) => layer(a) - layer(b));
     for (const b of sorted) this.drawBody(g, b, alpha, snap, sky);
+    this.drawSling(g, snap);
     this.drawAim(g, snap);
     this.drawParticles(g, snap);
     g.restore();
@@ -318,19 +347,23 @@ export class Renderer {
   private drawLayers(g: CanvasRenderingContext2D, snap: Snapshot): void {
     if (this.packState !== 'ready') return;
     for (const [slot, factor] of Object.entries(LAYER_PARALLAX)) {
+      // (v2.0 step 10b: a followed card keeps the far layer alone: the mid and near scenery stands on a flat ground line.)
+      if (snap.follow && slot !== 'layer-far') continue;
       const f = this.frame(slot);
       if (!f) continue;
       const k = WORLD.h / f.sh;
+      const rise = snap.follow ? FOLLOW_GROUND_Y - (WORLD.h - 40) - snap.camera.y * FOLLOW_LAYER_RISE : 0;
       const lw = f.sw * k;
       const sh = f.sh - f.top;
       let shift = -((snap.camera.x * factor) % lw);
       if (shift > 0) shift -= lw;
-      for (let x = shift; x < WORLD.w; x += lw) g.drawImage(f.img, f.sx, f.sy + f.top, f.sw, sh, x, f.top * k, lw, sh * k);
+      for (let x = shift; x < WORLD.w; x += lw) g.drawImage(f.img, f.sx, f.sy + f.top, f.sw, sh, x, f.top * k + rise, lw, sh * k);
     }
   }
 
   private drawBody(g: CanvasRenderingContext2D, b: Body, alpha: number, snap: Snapshot, sky: (typeof SKIES)['day']): void {
-    if (b.removed) return;
+    // (v2.0 step 10b: a traced ground is drawn as its line, `drawOutlines`, never as its box.)
+    if (b.removed || b.outline?.length) return;
     const x = b.px + (b.x - b.px) * alpha;
     // v2.0 step 10: the hero hovers while a card waits for its first tap (display only).
     const hover = snap.waiting && b.hero ? Math.sin(((snap.tick + alpha) * Math.PI * 2) / HOVER_TICKS) * HOVER_UNITS : 0;
@@ -345,7 +378,9 @@ export class Renderer {
     g.scale(sx * b.facing, sy);
     // v2.0 step 10: a pair's top column hangs from above, its picture upside down.
     if (b.pair === 'top') g.scale(1, -1);
-    if (b.angle !== 0) g.rotate(b.angle);
+    // (v2.0 step 10b: a shot waiting in its sling stands upright, however it rolled before.)
+    const waitingShot = snap.loaded === b.id && snap.inFlight === false;
+    if (b.angle !== 0 && !waitingShot) g.rotate(b.angle);
     const turn = this.airTurn(b, snap, alpha);
     if (turn !== 0) g.rotate(turn);
     const colour = stand ? CARD : b.hero ? LIME : (this.colours.get(b.thing) ?? '#999');
@@ -427,7 +462,9 @@ export class Renderer {
     if (!slot) return null;
     // The pose is the hero's (a one-frame slot falls back to its frame anyway); v2.0 step 10: hurt in a crash and on a loss.
     const lost = (snap.crash ?? 0) > 0 || (snap.over !== null && !snap.over.won);
-    const pose = b.hero ? (lost ? 'hurt' : poseOf(b, snap.tick, this.fliers.has(b.thing), snap.waiting === true)) : undefined;
+    // (v2.0 step 10b: an Aim card's shot waits in its idle pose and flies, lands and rolls in its jump pose.)
+    const shot = snap.loaded === b.id ? (snap.inFlight ? 'jump' : 'idle') : null;
+    const pose = b.hero ? (lost ? 'hurt' : (shot ?? poseOf(b, snap.tick, this.fliers.has(b.thing), snap.waiting === true))) : undefined;
     const found = packFrame(this.pack.manifest, slot, pose);
     const img = found ? this.atlases.get(found.atlas) : null;
     if (!found || !img) return null;
@@ -457,7 +494,8 @@ export class Renderer {
   private drawAim(g: CanvasRenderingContext2D, snap: Snapshot): void {
     if (!snap.aim) return;
     const { pull, launch } = snap.aim;
-    if (pull) {
+    // (v2.0 step 10b: a sling draws its band instead of the pull's line.)
+    if (pull && !snap.sling) {
       g.strokeStyle = INK;
       g.lineWidth = 3;
       g.beginPath();
@@ -466,19 +504,155 @@ export class Renderer {
       g.stroke();
     }
     if (launch && pull) {
-      g.fillStyle = 'rgba(20,20,19,0.55)';
+      // v2.0 step 10b: the dotted path steps as the simulation does (sixty ticks a second, the card's gravity), a dot every
+      // fourth tick for a second, smaller as it goes, until it meets the ground line.
+      const gravity = snap.gravity ?? 1400;
+      const dt = 1 / 60;
       let x = pull.x1;
       let y = pull.y1;
       let vx = launch.vx;
       let vy = launch.vy;
-      for (let i = 0; i < 12; i += 1) {
-        x += vx * 0.08;
-        y += vy * 0.08;
-        vy += 1400 * 0.08;
+      for (let i = 1; i <= 60; i += 1) {
+        vy += gravity * dt;
+        x += vx * dt;
+        y += vy * dt;
+        if (y > WORLD.h - 30) break;
+        if (i % 4 !== 0) continue;
+        const r = 3.6 - (i / 60) * 1.8;
+        g.fillStyle = INK;
         g.beginPath();
-        g.arc(x, y, 3, 0, Math.PI * 2);
+        g.arc(x, y, r + 1.2, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = CARD;
+        g.beginPath();
+        g.arc(x, y, r, 0, Math.PI * 2);
         g.fill();
       }
+    }
+  }
+
+  /**
+   * v2.0 step 10b: the traced grounds (`body.outline`), the part in view: the soil filled down past the screen's foot, a
+   * grass band along the top inside it, an ink line on the edge (the stand-in ground's colours of the time of day).
+   */
+  private drawOutlines(g: CanvasRenderingContext2D, snap: Snapshot, sky: (typeof SKIES)['day']): void {
+    const left = snap.camera.x - 30;
+    const right = snap.camera.x + WORLD.w + 30;
+    const bottom = snap.camera.y + WORLD.h + 40;
+    for (const b of snap.bodies) {
+      if (b.removed || !b.outline?.length) continue;
+      const pts: Array<[number, number]> = [];
+      for (const s of b.outline) {
+        if (Math.max(s.x1, s.x2) < left || Math.min(s.x1, s.x2) > right) continue;
+        if (!pts.length) pts.push([s.x1, s.y1]);
+        pts.push([s.x2, s.y2]);
+      }
+      const first = pts[0];
+      const last = pts[pts.length - 1];
+      if (!first || !last || pts.length < 2) continue;
+      const line = () => {
+        g.beginPath();
+        g.moveTo(first[0], first[1]);
+        for (const [x, y] of pts) g.lineTo(x, y);
+      };
+      g.save();
+      g.beginPath();
+      g.moveTo(first[0], bottom);
+      for (const [x, y] of pts) g.lineTo(x, y);
+      g.lineTo(last[0], bottom);
+      g.closePath();
+      g.fillStyle = sky.soil;
+      g.fill();
+      g.clip();
+      // A darker seam under the surface and a few pebbles (placed by x alone: they stay put as the camera moves).
+      g.save();
+      g.translate(0, 58);
+      line();
+      g.strokeStyle = SOIL_DARK;
+      g.lineWidth = 14;
+      g.lineJoin = 'round';
+      g.stroke();
+      g.restore();
+      g.fillStyle = SOIL_DARK;
+      for (let i = 1; i < pts.length; i += 1) {
+        const a = pts[i - 1] as [number, number];
+        const c = pts[i] as [number, number];
+        const seed = Math.abs(Math.round(a[0])) % 97;
+        g.beginPath();
+        g.ellipse((a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + 92 + (seed % 5) * 22, 5 + (seed % 3), 3.5, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      line();
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      g.strokeStyle = sky.ground;
+      g.lineWidth = 26;
+      g.stroke();
+      g.restore();
+      line();
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      g.strokeStyle = INK;
+      g.lineWidth = 3;
+      g.stroke();
+    }
+  }
+
+  /** v2.0 step 10b: the ropes and pins between things (a car's springs and a sling's band are drawn by their own). */
+  private drawJoints(g: CanvasRenderingContext2D, snap: Snapshot): void {
+    for (const j of snap.joints ?? []) {
+      if (j.kind === 'spring') continue;
+      g.lineCap = 'round';
+      g.strokeStyle = INK;
+      g.lineWidth = j.kind === 'rope' ? 6 : 4;
+      g.beginPath();
+      g.moveTo(j.x1, j.y1);
+      g.lineTo(j.x2, j.y2);
+      g.stroke();
+      g.strokeStyle = j.kind === 'rope' ? ROPE : '#9AA0A6';
+      g.lineWidth = j.kind === 'rope' ? 3 : 2;
+      g.stroke();
+    }
+  }
+
+  /**
+   * v2.0 step 10b: an Aim card's sling: its band from the fork's two prong tips to a pouch behind the loaded shot (away
+   * from where it will fly), stretched as the finger pulls; with the shot away, straight between the prongs.
+   */
+  private drawSling(g: CanvasRenderingContext2D, snap: Snapshot): void {
+    const s = snap.sling;
+    if (!s) return;
+    const top = s.y - s.h * SLING_PRONG_UP;
+    const lx = s.x - s.w * SLING_PRONG_SIDE;
+    const rx = s.x + s.w * SLING_PRONG_SIDE;
+    let px = (lx + rx) / 2;
+    let py = top + 3;
+    if (s.shot) {
+      const pull = snap.aim?.pull;
+      const dx = pull ? pull.x1 - pull.x0 : 0;
+      const dy = pull ? pull.y1 - pull.y0 : 0;
+      const d = Math.hypot(dx, dy);
+      px = d > 2 ? s.shot.x + (dx / d) * s.shot.r * 0.8 : s.shot.x - s.shot.r * 0.75;
+      py = d > 2 ? s.shot.y + (dy / d) * s.shot.r * 0.8 : s.shot.y + s.shot.r * 0.2;
+    }
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (const [width, colour] of [
+      [7, INK],
+      [4, BAND],
+    ] as const) {
+      g.strokeStyle = colour;
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(lx, top);
+      g.lineTo(px, py);
+      g.lineTo(rx, top);
+      g.stroke();
+    }
+    if (s.shot) {
+      g.fillStyle = INK;
+      roundRect(g, px - 6, py - 7, 12, 14, 4);
+      g.fill();
     }
   }
 
@@ -557,7 +731,8 @@ export class Renderer {
       for (const c of choices) this.pill(g, c, 14);
       if (snap.tell.ending) text(g, snap.tell.ending === 'good' ? 'The end. Well done!' : 'The end.', WORLD.w / 2, WORLD.h - 90, 16, snap.tell.ending === 'good' ? '#2a6a1a' : PINK, 'center', 800);
     }
-    if (snap.dress) {
+    if (snap.dress?.rows) this.drawDressRows(g, snap);
+    else if (snap.dress) {
       text(g, 'Pick a look', WORLD.w / 2, 340, 18, INK, 'center', 800);
       for (const o of snap.dress.options) this.pill(g, o, 14);
     }
@@ -598,8 +773,50 @@ export class Renderer {
     }
   }
 
+  /**
+   * v2.0 step 10b: a Dress card with rows (the garage): a paper under the rows, each row's heading, its options as chips
+   * with the option's picture and label (the pick lit), and the confirm pill. The dressed things stand above, in the world.
+   */
+  private drawDressRows(g: CanvasRenderingContext2D, snap: Snapshot): void {
+    const dress = snap.dress;
+    const card = this.deck.cards[snap.card.index];
+    if (!dress?.rows || card?.kind !== 'dress') return;
+    const rows = [card.options, ...(card.more ?? []).map((m) => m.options)];
+    const bottom = dress.confirm ? dress.confirm.box.y + dress.confirm.box.h : DRESS_TOP + dress.rows.length * 92;
+    this.paper(g, 8, DRESS_TOP - 12, WORLD.w - 16, bottom - DRESS_TOP + 22);
+    dress.rows.forEach((row, r) => {
+      const heading = row.label ?? this.deck.things.find((t) => t.id === row.thing)?.name ?? row.thing;
+      text(g, heading, 22, DRESS_TOP + r * 92 + 6, 13, INK, 'left', 800);
+    });
+    for (const o of dress.options) {
+      const [r, i] = (o.target.kind === 'part' ? o.target.id.slice('dress-r'.length) : '0-0').split('-').map(Number);
+      const look = rows[r ?? 0]?.[i ?? 0]?.look;
+      const picked = o.state === 'picked';
+      g.fillStyle = INK;
+      roundRect(g, o.box.x + 2, o.box.y + 2, o.box.w, o.box.h, 12);
+      g.fill();
+      g.fillStyle = picked ? LIME : CARD;
+      roundRect(g, o.box.x, o.box.y, o.box.w, o.box.h, 12);
+      g.fill();
+      g.lineWidth = picked ? 3 : 2;
+      g.strokeStyle = INK;
+      g.stroke();
+      const slot = look ? packSlotOf(look.art) : null;
+      const f = slot ? this.frame(slot) : null;
+      if (f) {
+        const k = Math.min((o.box.w - 14) / f.sw, (o.box.h - 22) / f.sh);
+        g.drawImage(f.img, f.sx, f.sy, f.sw, f.sh, o.box.x + o.box.w / 2 - (f.sw * k) / 2, o.box.y + 3 + (o.box.h - 22 - f.sh * k) / 2, f.sw * k, f.sh * k);
+      }
+      text(g, o.text, o.box.x + o.box.w / 2, o.box.y + o.box.h - 10, 11, INK, 'center', 800, o.box.w - 6);
+      this.box(o.target, o.box.x, o.box.y, o.box.w, o.box.h);
+    }
+    if (dress.confirm) this.pill(g, dress.confirm, 16);
+  }
+
   private drawHud(g: CanvasRenderingContext2D, snap: Snapshot): void {
-    const score = snap.counts.find((c) => c.role === 'score');
+    // v2.0 step 10b: without a score count, a distance count is the sticker ("123 m").
+    const distance = snap.counts.find((c) => c.role === 'distance');
+    const score = snap.counts.find((c) => c.role === 'score') ?? distance;
     const lives = snap.counts.find((c) => c.role === 'lives');
     const timer = snap.counts.find((c) => c.role === 'timer');
     // v2.0 step 10: a progress count is the bar across the top (the rhythm runner's), its percent at its end.
@@ -623,7 +840,7 @@ export class Renderer {
       g.save();
       g.translate(WORLD.w / 2, 34);
       g.rotate(-0.05);
-      const label = String(score.value);
+      const label = score.role === 'distance' ? `${score.value} m` : String(score.value);
       const bw = Math.max(64, label.length * 16 + 28);
       g.fillStyle = INK;
       roundRect(g, -bw / 2 + 3, -18 + 3, bw, 36, 10);
@@ -651,7 +868,23 @@ export class Renderer {
         g.fill();
       }
     }
-    if (timer) text(g, `${timer.value}`, WORLD.w - 24, 28, 22, PINK, 'right', 900);
+    if (timer && timer.max !== null && timer.max > 0) {
+      // v2.0 step 10b: a timer with a ceiling is a gauge (the hill driver's fuel): its label, a bar, pink when low.
+      const k = Math.max(0, Math.min(1, timer.value / timer.max));
+      const x = WORLD.w - 112;
+      text(g, timer.label, x, 16, 11, INK, 'left', 800);
+      g.fillStyle = INK;
+      roundRect(g, x, 24, 96, 14, 7);
+      g.fill();
+      g.fillStyle = CARD;
+      roundRect(g, x + 2, 26, 92, 10, 5);
+      g.fill();
+      if (k > 0) {
+        g.fillStyle = k < 0.25 ? PINK : LIME;
+        roundRect(g, x + 2, 26, Math.max(10, 92 * k), 10, 5);
+        g.fill();
+      }
+    } else if (timer) text(g, `${timer.value}`, WORLD.w - 24, 28, 22, PINK, 'right', 900);
     let y = 60;
     for (const c of snap.counts) {
       if (c === score || c === lives || c === timer || c === progress) continue;
@@ -674,7 +907,9 @@ export class Renderer {
       g.globalAlpha = snap.waiting ? 1 : Math.max(0, Math.min(1, (2.2 - snap.card.time) / 0.5));
       this.paper(g, 36, top, WORLD.w - 72, 54);
       text(g, attempt > 1 ? `Attempt ${attempt}` : (snap.card.name ?? `Card ${snap.card.index + 1}`), WORLD.w / 2, top + 20, 17, INK, 'center', 900);
-      const line = snap.waiting ? 'Tap to start' : snap.card.goalText;
+      // (v2.0 step 10b: a hero that drives waits for the pedal.)
+      const drives = snap.bodies.some((b) => b.hero && !b.removed && this.drivers.has(b.thing));
+      const line = snap.waiting ? (drives ? 'Hold to drive' : 'Tap to start') : snap.card.goalText;
       if (line) text(g, line, WORLD.w / 2, top + 40, 12, snap.waiting ? PINK : '#5c5a55', 'center', snap.waiting ? 800 : 600);
       this.box({ kind: 'text', id: 'title' }, 36, top, WORLD.w - 72, 54);
       g.globalAlpha = 1;
@@ -689,7 +924,9 @@ export class Renderer {
     g.fillRect(0, 0, WORLD.w, WORLD.h);
     this.paper(g, 40, WORLD.h / 2 - 60, WORLD.w - 80, 120);
     text(g, snap.over.won ? 'You did it!' : 'Game over', WORLD.w / 2, WORLD.h / 2 - 20, 24, snap.over.won ? '#2a6a1a' : PINK, 'center', 900);
-    text(g, `Score ${snap.over.score}`, WORLD.w / 2, WORLD.h / 2 + (this.overHint ? 12 : 22), 16, INK, 'center', 700);
+    // (v2.0 step 10b: a distance score reads in metres.)
+    const metres = !snap.counts.some((c) => c.role === 'score') && snap.counts.some((c) => c.role === 'distance');
+    text(g, metres ? `${snap.over.score} m` : `Score ${snap.over.score}`, WORLD.w / 2, WORLD.h / 2 + (this.overHint ? 12 : 22), 16, INK, 'center', 700);
     // v2.0 step 10: on a page that restarts on a tap (no host to offer Play again), it says so.
     if (this.overHint) text(g, this.overHint, WORLD.w / 2, WORLD.h / 2 + 38, 13, PINK, 'center', 800);
   }
@@ -697,6 +934,10 @@ export class Renderer {
 
 /** Draw order: a pair's columns under the ground (v2.0 step 10: planted in it), the ground and still things, ghosts (coins, signs) next, the cast, the hero last. */
 function layer(b: Body): number {
+  // v2.0 step 10b: a car's wheels over its body (its picture's own wheels stay under them).
+  if (b.wheelOf !== undefined) return 5;
+  // A thing that rides with the hero (a car's driver) in front of it.
+  if (b.move?.does === 'with-you') return 4.5;
   if (b.hero) return 4;
   if (b.pair) return -1;
   if (b.kind === 'still' && b.w >= WORLD.w) return 0;

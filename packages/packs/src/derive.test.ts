@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { PACKS_DIR } from './disk';
-import { deriveDirs, deriveIssues, deriveNameIssues, readBasePack, readDerive, shadeOf, widenPalette } from './derive';
+import { deriveDirs, deriveIssues, deriveNameIssues, readBasePack, readDerive, recolourImage, shadeOf, widenPalette } from './derive';
+import { DRAWN_SHAPES, nearestOf } from './draw';
 import { blank } from './pixels';
+import type { Palette } from '@sap/assets';
+
+const drawn = { sky: '#ffffff', sky2: '#ffffff', body: '#ff0000', body2: '#aa0000', trim: '#ffff00', accent: '#ffff00', pop: '#ff0000', ink: '#000000', light: '#ffffff', ground: '#000000', ground2: '#000000' } as Palette;
 import { SHEETS_DIR } from './recipe';
 
 /**
@@ -13,7 +17,7 @@ describe('derived packs', () => {
   const dirs = deriveDirs(SHEETS_DIR);
 
   it('the saved derive recipes are whole and carry no other game’s name; a renamed one is refused', () => {
-    expect(dirs.map((d) => readDerive(d).pack).sort()).toEqual(['neon-pulse', 'puff-sky']);
+    expect(dirs.map((d) => readDerive(d).pack).sort()).toEqual(['buggy-hills', 'neon-pulse', 'owlet-keep', 'puff-sky']);
     for (const dir of dirs) expect(deriveIssues(readDerive(dir)), dir).toEqual([]);
     expect(deriveNameIssues({ name: 'Geometry Dash Pulse', theme: ['neon'] })).toEqual(['names: "Geometry Dash Pulse": Geometry Dash is the name of a game by RobTop Games: pick your own name.']);
     const recipe = readDerive(dirs[0]!);
@@ -52,5 +56,19 @@ describe('derived packs', () => {
       expect(hero?.source).toMatch(/^higgsfield gpt_image_2_6: loops\/heroes-a\.webp cell \d+, job 6057e66e/);
       for (const d of recipe.drawn ?? []) expect(made.manifest.slots.find((s) => s.id === d.slot)?.license).toBe('own');
     }
+  });
+
+  it('v2.0 step 10b: a recolour moves one hue family to another colour and keeps the rest; drawn shapes take the base palette’s nearest colours', () => {
+    const art = blank(3, 1);
+    // A teal, its darker shade, and an ink pixel.
+    art.rgba.set([0x2b, 0xb5, 0xa8, 255, 0x1d, 0x7a, 0x71, 255, 0x14, 0x14, 0x13, 255]);
+    const red = recolourImage(art, '#2bb5a8', '#df3948');
+    expect([...red.rgba.slice(0, 3)]).toEqual([0xdf, 0x39, 0x48]);
+    expect(red.rgba[4]! > red.rgba[5]! && red.rgba[4]! > red.rgba[6]!).toBe(true);
+    expect([...red.rgba.slice(8, 12)]).toEqual([0x14, 0x14, 0x13, 255]);
+    expect(deriveIssues({ ...readDerive(dirs[0]!), sheets: [{ file: 'x.webp', key: '#ff00ff', sources: 's.json', cells: [{ cell: 1, slot: 'hero', recolour: { from: 'teal', to: '#000000' } }] }] })).toContain('x.webp cell 1: a recolour is two #rrggbb colours');
+    const near = nearestOf(['#000000', '#ff0000', '#0000ff']);
+    expect(near('#e01020')).toBe('#ff0000');
+    for (const [name, shape] of Object.entries(DRAWN_SHAPES)) expect(shape.svg(drawn, near), name).toMatch(/^<svg /);
   });
 });

@@ -26,6 +26,9 @@ describe('the five proven loops, part 10a', () => {
   for (const [file, pack, title] of [
     ['puff-flyer.json', 'puff-sky', 'Puff Flyer'],
     ['neon-rhythm-run.json', 'neon-pulse', 'Neon Rhythm Run'],
+    // v2.0 step 10b: the hill driver and the slingshot wrecker.
+    ['hilltop-buggy.json', 'buggy-hills', 'Hilltop Buggy'],
+    ['owlet-sling.json', 'owlet-keep', 'Owlet Sling'],
   ] as const) {
     it(`${title} validates with the names and every pack slot it names is in ${pack}`, () => {
       const v = validateDeck(json(file), { packSlots: slotsOf(pack) });
@@ -34,7 +37,7 @@ describe('the five proven loops, part 10a', () => {
       expect(v.deck).toMatchObject({ title, pack, source: 'engine' });
       expect(v.deck.id).toBe(`loop-${file.replace(/\.json$/, '')}`);
       // Our names only: no word of the originals anywhere in the deck.
-      expect(deckTexts(v.deck).join(' ')).not.toMatch(/flappy|geometry|dash|gears|robtop/i);
+      expect(deckTexts(v.deck).join(' ')).not.toMatch(/flappy|geometry|dash|gears|robtop|hill climb|fingersoft|angry|rovio|pig/i);
     });
   }
 
@@ -63,5 +66,21 @@ describe('the five proven loops, part 10a', () => {
     expect(messages(withSpawner({ id: 'p', thing: 'tower', from: 'right', rhythm: 'often', gate: 'feather', cap: 4 }))).toContain('a gate stands in a pair’s gap: this spawner has no gap');
     expect(messages(withSpawner({ id: 'p', thing: 'tower', from: 'right', rhythm: 'often', gap: 'normal', gate: 'kite', cap: 4 }))).toContain('no thing "kite" in this game');
     expect(messages({ ...base, cards: [{ ...base.cards[0], begin: 'later' }] }).join(' ')).toMatch(/now or tap/);
+  });
+
+  it('v2.0 step 10b: refuses the new seams written wrong: a break of no thing, a row for a thing twice, a camera word not on the list', () => {
+    const buggy = json('hilltop-buggy.json') as { cards: Array<Record<string, unknown>> };
+    const sling = json('owlet-sling.json') as { cards: Array<{ moments: unknown[] } & Record<string, unknown>> };
+    const messages = (input: unknown) => {
+      const v = validateDeck(input);
+      return v.ok ? [] : v.issues.map((i) => i.message);
+    };
+    const garage = buggy.cards[0] as { more: Array<{ thing: string }> };
+    expect(messages({ ...buggy, cards: [{ ...garage, more: [garage.more[0], { ...garage.more[1], thing: 'wheel' }] }, buggy.cards[1]] })).toContain('"wheel" has a row already: one row a thing');
+    expect(messages({ ...buggy, cards: [garage, { ...buggy.cards[1], camera: 'chase' }] }).join(' ')).toMatch(/scroll or follow/);
+    const gate = sling.cards[0]!;
+    expect(messages({ ...sling, cards: [{ ...gate, moments: [{ when: { on: 'break', thing: 'troll' }, then: { do: 'win' } }] }] })).toContain('no thing "troll" in this game');
+    // The rows' words and the confirm pill are the deck's names (the filter and the names check read them).
+    expect(deckTexts(buggy)).toEqual(expect.arrayContaining(['Paint', 'Wheels', 'Hat', 'Drive!', 'Berry', 'Spokes', 'Crown']));
   });
 });

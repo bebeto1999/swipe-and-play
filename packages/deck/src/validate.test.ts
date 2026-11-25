@@ -78,7 +78,7 @@ describe('validateDeck: the input rule is law', () => {
   it('a verb must fit its gesture, and a gesture is worn once per thing', () => {
     const deck = mixed();
     frog(deck).control = [{ on: 'tap', does: 'steer' }];
-    expect(issuesOf(deck)).toEqual([{ path: 'things[0].control[0].does', message: 'a tap cannot steer; it does jump, dash, duck, flap, shoot, grab, flip' }]);
+    expect(issuesOf(deck)).toEqual([{ path: 'things[0].control[0].does', message: 'a tap cannot steer; it does jump, dash, duck, flap, shoot, grab, flip, drive' }]);
     const twice = mixed();
     frog(twice).control = [{ on: 'tap', does: 'jump' }, { on: 'tap', does: 'dash' }];
     expect(issuesOf(twice)).toEqual([{ path: 'things[0].control[1].on', message: 'a second tap control: one per gesture' }]);

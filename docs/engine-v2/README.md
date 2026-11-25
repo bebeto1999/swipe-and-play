@@ -607,3 +607,69 @@ until step 20. The v2 golden is unchanged: every seam is new data, and the eight
 - Measured (the proof script: the headless shell at 390 by 844, deviceScaleFactor 2, the in-page thumbs): 60 frames a second
   for both on the shell's software GPU (the light pass on its 2D path 0.94 ms a frame for the flyer in black darkness, 0.25
   for the runner); with the GPU flags the WebGL pass 0.08 ms, 0.45 at 4x CPU throttling, still 60 frames a second.
+
+## What step 10b built: the hill driver and the slingshot wrecker (`fixtures/loops/`, the car, ropes, breaks)
+
+Built on 2026-11-25 (box `e2five0`, part 2 of 3; 10c, the snake arena and the acceptance write-up, ticks step 10). Two
+more of the five proven loops as decks in `packages/deck/fixtures/loops/`, served in dev at `/dev/decks/loops/<name>.json`,
+never in the catalog until step 20. The v2 golden is unchanged (every seam is new data or a branch only the new data takes;
+the three runtime fixes below touch nothing the eight fixtures use).
+
+| Deck | Loop | Pack | Twist |
+|---|---|---|---|
+| `hilltop-buggy.json` "Hilltop Buggy" (`loop-hilltop-buggy`) | hill driver: a buggy on two sprung wheels over 48 screens of traced hills, the camera following; coins, fuel cans, a 12-second tank; a flip (the driver's head on the hills) or an empty tank ends the run; the metres are the score | `buggy-hills` (Hill Road with the buggy of `sheets/loops/heroes-a.webp` cells 5 and 8 as its hero, two repaints of cell 5, two drawn wheels, three drawn driver heads with hats) | the Garage: a Dress card with rows (Paint: Teal, Berry, Sunset; Wheels: Chunky, Star, Spokes; Hat: Cap, Crown, Helmet) and a "Drive!" pill; the style is the buggy's on the hill |
+| `owlet-sling.json` "Owlet Sling" (`loop-owlet-sling`) | slingshot wrecker: three keeps (3, 4 and 5 shots) of stacked plank, ice and stone blocks with goblins on them; a pull from the sling with a dotted path; blocks and goblins break above an impact speed; clear every goblin | `owlet-keep` (Stone Keep with the owlet of cells 9, 10 and 12 as its hero and a drawn fork) | ropes in the level: a barrel hangs from a hook over a goblin on keeps two and three; a shot through the rope cuts it and the barrel drops; the owlet rolls on after it lands |
+
+| Seam | Where | What |
+|---|---|---|
+| `drive` | `CONTROL_VERBS`, `CONTROL_FITS` tap and hold | the side of the screen is the pedal: the right half the gas, the left half the brake then reverse; a hold lasts while the finger is down, a tap is a 0.3 s burst; on a thing without wheels it pushes the thing |
+| the car | `sim.ts` `buildCar`, `carDrive`, `carTick` | a hero that drives and each `rolls` thing a spring of the card joins it to (the next copy per spring): the body turns (`angle`, `omega`, a turning weight), each wheel on its line through the body, sprung along it with stops; the gas is a pull along the ground under a wheel that is down; in the air the pedals turn the whole car (the gas nose down, the brake back) and the wheels fly with it; the body meets the ground by a small circle (`hitR`) and takes no box contacts (`boxless`) |
+| `camera: follow` | Run card (`CAMERA_WORDS`) | no pace: the hero moves by its controls; the camera follows it sideways at once and up and down eased; things fall off two screens under the camera; the display keeps the far layer alone, on the followed ground's line, and paints the letterbox under the world in soil |
+| `distance` | `COUNT_ROLES` | the hero's furthest point from its start in metres (`UNITS_PER_METRE` 20); without a score or a progress count it is the score (the sticker reads "123 m") |
+| traced grounds | `physics.ts` `lineSolid`, `sim.ts` `meets`, `outlineMeets`, `outlineReach` | a `body.outline` collides by its line (its box never does), a touch rule with it counts on the line, a Run card keeps it while any of it is ahead and lays the hero's parts (joined or riding) once; drawn as soil, a grass band and an ink edge |
+| `breaks` | Body; `break` trigger (`TRIGGER_KINDS`) | a thing that breaks bursts when a contact closes faster than `BREAK_SPEED` for its weight (feather 170, normal 320, heavy 560 a second); the card's `break` moments fire per copy |
+| ropes that cut | `sim.ts` `cutTick` | a rope of the level (neither end a controlled thing) is cut by a solid thing crossing it faster than `CUT_SPEED` 200; it stays cut for the visit; ropes and pins are drawn |
+| the sling | Aim card | a shot a SPRING ties to a thing sits in it as in a sling until the pull (a rope still tethers, as `aim-knock`'s), held back `SLING_HOLD` 0.55 of the pull and never into the ground strip; the launch takes the whole pull; the band is drawn from the fork's prongs to a pouch; the dotted path steps as the simulation does |
+| Dress rows | Dress card `label`, `more`, `confirm` | more things dressed on one card, a row each, every row starting on its first look; a chip picks; every input is the card's; the confirm pill ends it; the picks are the snapshot's `looks`, which the renderer now draws |
+| riders | `with-you` | the offset is taken on the first move (it never was: a rider sat on the hero's centre); a car's rider turns with the car |
+| recolour, drawn shapes | `@sap/packs` `derive.ts` (`recolour`), `draw.ts` (`DRAWN_SHAPES` with the palette's nearest colours) | a cell in another paint by hue; drawn wheels, driver heads and a fork |
+
+### Decisions of step 10b
+
+- Two pedals, not one hold: the right half of the screen is the gas and the left half the brake (then reverse), two hold
+  zones of one `drive` verb, because the air needs both ways (the gas tips the car forward, the brake back) and the downhills
+  need a brake; a tap is a 0.3 s burst of its side. A hold starts after the input rule's 350 ms (taps fire on release: the
+  owner closed the question on 2026-11-25), so a press is the pedal a third of a second late; the burst covers short touches.
+- The gas tips the car forward (nose down) in the air and the brake back, as the brief says (the original turns the other
+  way). The car is one piece in the air; on the ground it is a body on two sprung wheels.
+- The feel numbers. Top speed 340 a second (17 m/s, a screen a second); the gas 1000 a second squared (a 46-degree hill from
+  a stop), the brake 1500, reverse to 130, a free roll losing 0.2% a tick and, past the top speed downhill, 2.5% of the
+  excess; in the air 20 radians a second squared up to 6; the springs 520 and 26 per unit of the body's mass, 10 units of
+  travel either way; the camera 110 from the left and 52% down; the tank 12 seconds, a can fills it; the lap 864 m with six
+  cans at growing gaps (95 to 145 m) and none for 239 m round the lap's end. A thumb holding the gas with no hand in the air
+  flips at 189 m (the first tall kicker); a steady hand drives the lap and runs dry at about 920 m.
+- A flip is the driver's head on the hills: a touch rule of the rider (`with: hills, then: lose`) on the traced ground's
+  line, no new word; the run ends (no `retry`), its metres the score.
+- The hills are traced: two outlines of 24 screens and 241 points each, from two sines that grow, a slow climb and valley,
+  nine kickers (smaller before 200 m) and three big jumps with a dip after them, generated once and kept as the deck's
+  numbers (Studio edits points).
+- The garage is a Dress card with rows and a confirm pill, so a play again is one tap ("Drive!"); the card shows the car
+  itself on a floor, every row on its first look.
+- Aim with a horizontal pull: a pull starts as a horizontal drag (the input rule's claim: the first 12 px more sideways than
+  up or down, else the touch is the feed's), then the finger's whole offset from where the claim started is the pull, as step
+  4 built the aim; a vertical swipe never reaches the game (`runtime.spec`). The sling stands on a two-block plinth so a pull
+  back and down still leaves from above the ground; `mighty` power (720 a second at a full pull) reaches the far keep.
+- The stacks are plain `falls` boxes: under the four contact passes they stand still until hit (asserted: 300 ticks, no block
+  moves), so no sleep state was added.
+- Breaking is by the contact's closing speed and the thing's weight (no hit points); the score is the `break` moments' (a
+  goblin 10, a stone 2, a plank or an ice block 1). A rope is cut by speed and a crossing, never by a touch on its ends.
+- Three runtime fixes the new decks needed, none in a fixture's path: a traced ground's line never collided (its owner's
+  `collides` is false); a `with-you` thing never took its offset; the renderer never drew a Dress pick. Also: a card's outlines
+  go with its bodies.
+- Sounds: the throttle and the launch play the pack's jump, a break and a cut its pop, a crash its hurt and lose, a cleared keep
+  its win (the aim verb's slot moved from the blip `launch` to `jump`: sounds are not in the replay's hash).
+- Art without a credit: the buggy and the owlet from step 8's `heroes-a.webp`; the Berry and Sunset paints are cell 5
+  recoloured by hue (the 32-colour cap gives a raspberry and an orange); the Chunky wheel is Hill Road's tyre; the Star and
+  Spokes wheels, the three driver heads and the fork are drawn by `@sap/packs` in the base palette's nearest colours.
+- Measured (the proof script, the headless shell at 390 by 844, 2x): 60 frames a second for the buggy, 59.8 for the sling
+  (the flyer 60 and the runner 60.1 in the same run); neither new deck has lights or darkness, so its light pass is `none`.

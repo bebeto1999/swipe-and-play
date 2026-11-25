@@ -1,4 +1,4 @@
-import { IMAGE_LOOKS, circle, ellipse, group, path, poly, rect, rotate, starPoints, stroke, svgFile, type ImageLookId, type Palette } from '@sap/assets';
+import { IMAGE_LOOKS, circle, ellipse, group, line, path, poly, rect, rotate, starPoints, stroke, svgFile, type ImageLookId, type Palette } from '@sap/assets';
 import { ART_SLOTS } from '@sap/deck/art';
 import { rng } from '@sap/deck';
 
@@ -65,8 +65,123 @@ export function spikeFrame(p: Palette): string {
   return svgFile({ w: P, h: P }, [poly(left, p.pop, stroke(p.ink, 8)), poly(left, p.pop), poly(shade, p.body2), poly(left, 'none', stroke(p.ink, 8))].join(''));
 }
 
-/** The shapes a derived pack (`derive.ts`) may draw for itself, by name. */
-export const DRAWN_SHAPES = { spike: { kind: 'prop', svg: spikeFrame } } as const;
+/**
+ * v2.0 step 10b: the nearest colour of the pack's palette to a wanted one (a drawn shape asks for "a red", "a yellow" and
+ * gets the base pack's own, so every pixel stays on the palette).
+ */
+export type Nearest = (hex: string) => string;
+export function nearestOf(palette: ReadonlyArray<string>): Nearest {
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+  return (hex) => {
+    const [r, g, b] = rgb(hex);
+    let best = palette[0] ?? hex;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (const c of palette) {
+      const [r2, g2, b2] = rgb(c);
+      const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+    return best;
+  };
+}
+
+const PROP = ART_SLOTS.prop.w;
+/** v2.0 step 10b: a tyre (prop, 128): a dark tread ring with notches, the ink outline; the hub is the caller's. */
+function tyre(p: Palette, near: Nearest, hub: string): string {
+  const c = PROP / 2;
+  const notches = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * 30 * Math.PI) / 180;
+    return circle(c + Math.cos(a) * 52, c + Math.sin(a) * 52, 5, p.ink);
+  }).join('');
+  return svgFile({ w: PROP, h: PROP }, [circle(c, c, 56, near('#2d2a26'), stroke(p.ink, 8)), notches, circle(c, c, 38, near('#7c7c80'), stroke(p.ink, 6)), hub].join(''));
+}
+/** v2.0 step 10b: the Star wheel: a yellow hub with a red star. */
+export function starWheelFrame(p: Palette, near: Nearest): string {
+  const c = PROP / 2;
+  const star = starPoints(c, c + 1, 22, 5, 10);
+  return tyre(p, near, [circle(c, c, 30, near('#fccc54'), stroke(p.ink, 5)), poly(star, near('#df3948'), stroke(p.ink, 4)), poly(star, near('#df3948'))].join(''));
+}
+/** v2.0 step 10b: the Spokes wheel: a red rim, five cream spokes, an ink hub. */
+export function spokeWheelFrame(p: Palette, near: Nearest): string {
+  const c = PROP / 2;
+  const spokes = Array.from({ length: 5 }, (_, i) => {
+    const a = ((i * 72 - 90) * Math.PI) / 180;
+    return line(c, c, c + Math.cos(a) * 28, c + Math.sin(a) * 28, p.light, 8);
+  }).join('');
+  return tyre(p, near, [circle(c, c, 32, near('#df3948'), stroke(p.ink, 5)), circle(c, c, 24, near('#4c7ea4')), spokes, circle(c, c, 9, p.ink)].join(''));
+}
+
+/** v2.0 step 10b: the driver's head (prop, 128): round, cream, one eye and a smile, facing right; the hat is the caller's. */
+function driver(p: Palette, near: Nearest, hat: string): string {
+  const skin = near('#fcf4e4');
+  return svgFile(
+    { w: PROP, h: PROP },
+    [
+      circle(60, 78, 32, skin, stroke(p.ink, 7)),
+      circle(60, 78, 32, skin),
+      circle(76, 74, 5, p.ink),
+      path('M 66 92 Q 76 100 86 90', 'none', stroke(p.ink, 5)),
+      hat,
+    ].join(''),
+  );
+}
+/** v2.0 step 10b: a red cap, its brim to the front. */
+export function capDriverFrame(p: Palette, near: Nearest): string {
+  const red = near('#df3948');
+  const dome = 'M 26 70 C 26 34 94 34 94 70 Z';
+  const brim = 'M 86 62 L 116 64 Q 118 72 110 72 L 86 72 Z';
+  return driver(p, near, [path(dome, red, stroke(p.ink, 7)), path(brim, red, stroke(p.ink, 7)), path(dome, red), path(brim, red), circle(60, 40, 5, p.light, stroke(p.ink, 3))].join(''));
+}
+/** v2.0 step 10b: a yellow crown with three red gems. */
+export function crownDriverFrame(p: Palette, near: Nearest): string {
+  const gold = near('#fccc54');
+  const red = near('#df3948');
+  const crown: Array<[number, number]> = [
+    [32, 54],
+    [30, 20],
+    [46, 38],
+    [60, 14],
+    [74, 38],
+    [90, 20],
+    [88, 54],
+  ];
+  return driver(p, near, [poly(crown, gold, stroke(p.ink, 7)), poly(crown, gold), circle(46, 46, 4, red), circle(60, 44, 4, red), circle(74, 46, 4, red)].join(''));
+}
+/** v2.0 step 10b: a blue racing helmet with a cream stripe and a visor. */
+export function helmetDriverFrame(p: Palette, near: Nearest): string {
+  const blue = near('#4c7ea4');
+  const dome = 'M 24 82 C 18 30 102 26 98 74 L 98 82 Z';
+  return driver(
+    p,
+    near,
+    [path(dome, blue, stroke(p.ink, 7)), path(dome, blue), path('M 56 34 C 58 50 58 66 56 82', 'none', stroke(p.light, 9)), path('M 70 62 L 98 62 L 98 76 L 74 76 Z', near('#acd4e4'), stroke(p.ink, 5))].join(''),
+  );
+}
+
+/** v2.0 step 10b: a slingshot's fork (prop, 128): a wooden Y, its prong tips at (31, 18) and (97, 18) (the runtime ties its band there). */
+export function forkFrame(p: Palette, near: Nearest): string {
+  const wood = near('#9b6c43');
+  const dark = near('#5b4c33');
+  const y = 'M 64 108 L 64 78 M 64 80 L 31 18 M 64 80 L 97 18';
+  return svgFile(
+    { w: PROP, h: PROP },
+    [path(y, 'none', stroke(p.ink, 26)), path(y, 'none', stroke(wood, 15)), path('M 58 92 L 70 92 M 58 100 L 70 100', 'none', stroke(dark, 5))].join(''),
+  );
+}
+
+/** The shapes a derived pack (`derive.ts`) may draw for itself, by name (v2.0 step 10b: with the palette's nearest colours). */
+export const DRAWN_SHAPES: Readonly<Record<'spike' | 'wheel-star' | 'wheel-spokes' | 'driver-cap' | 'driver-crown' | 'driver-helmet' | 'fork', { kind: 'prop'; svg: (p: Palette, near: Nearest) => string }>> = {
+  spike: { kind: 'prop', svg: spikeFrame },
+  'wheel-star': { kind: 'prop', svg: starWheelFrame },
+  'wheel-spokes': { kind: 'prop', svg: spokeWheelFrame },
+  'driver-cap': { kind: 'prop', svg: capDriverFrame },
+  'driver-crown': { kind: 'prop', svg: crownDriverFrame },
+  'driver-helmet': { kind: 'prop', svg: helmetDriverFrame },
+  fork: { kind: 'prop', svg: forkFrame },
+};
 export type DrawnShape = keyof typeof DRAWN_SHAPES;
 
 export function starFrame(p: Palette): string {

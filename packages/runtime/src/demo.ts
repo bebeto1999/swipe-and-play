@@ -14,6 +14,8 @@ export class Demo {
   private readonly rng: Random;
   private drag: { t: number; from: number } | null = null;
   private holdUntil = -1;
+  /** v2.0 step 10b: the pedal its thumb holds on a car (1 the gas, -1 the brake, 0 none). */
+  private pedal: -1 | 0 | 1 = 0;
 
   constructor(seed: number) {
     this.rng = new Random((seed ^ 0x9e3779b9) >>> 0);
@@ -29,6 +31,22 @@ export class Demo {
     switch (kind) {
       case 'run': {
         if (!hero) return;
+        // v2.0 step 10b: a car holds the gas (the right half), lets go in the air when it noses down, brakes when it tips too far.
+        if (sim.deck.things.find((t) => t.id === hero.thing)?.control?.some((c) => c.does === 'drive')) {
+          if (Boolean(s.waiting)) {
+            queue({ kind: 'hold', phase: 'start', x: WORLD.w * 0.75, y: WORLD.h * 0.7, ms: 0 });
+            this.pedal = 1;
+            return;
+          }
+          const angle = Number(s.carAngle);
+          const want: -1 | 0 | 1 = angle > 0.6 ? -1 : angle < -0.7 ? 1 : Number(s.wheelsDown) > 0 || angle < 0.15 ? 1 : 0;
+          if (want !== this.pedal) {
+            if (this.pedal !== 0) queue({ kind: 'hold', phase: 'end', x: WORLD.w * (this.pedal === 1 ? 0.75 : 0.25), y: WORLD.h * 0.7, ms: 400 });
+            if (want !== 0) queue({ kind: 'hold', phase: 'start', x: WORLD.w * (want === 1 ? 0.75 : 0.25), y: WORLD.h * 0.7, ms: 0 });
+            this.pedal = want;
+          }
+          return;
+        }
         // v2.0 step 10: a flier flaps when it sinks below the next gap's middle (the gate ahead), else mid-screen.
         if (sim.deck.things.find((t) => t.id === hero.thing)?.control?.some((c) => c.does === 'flap')) {
           const gate = sim.bodies.filter((b) => !b.removed && b.kind === 'ghost' && b.x > hero.x - 20).sort((a, b) => a.x - b.x)[0];
@@ -114,6 +132,13 @@ export class Demo {
       }
       case 'dress': {
         const snap = sim.snapshot();
+        // v2.0 step 10b: a card with rows: the second look of the first row, then the confirm pill.
+        if (snap.dress?.rows && snap.dress.confirm) {
+          const chip = snap.dress.options[1];
+          const box = snap.dress.rows[0]?.picked === 0 && chip ? chip.box : snap.dress.confirm.box;
+          if (tick % 90 === 45) queue({ kind: 'tap', x: box.x + box.w / 2, y: box.y + box.h / 2 });
+          return;
+        }
         const option = snap.dress?.options[1] ?? snap.dress?.options[0];
         if (option && tick % 90 === 45) queue({ kind: 'tap', x: option.box.x + option.box.w / 2, y: option.box.y + option.box.h / 2 });
         return;

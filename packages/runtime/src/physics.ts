@@ -40,6 +40,14 @@ export function solidNow(body: Body): boolean {
   return true;
 }
 
+/** v2.0 step 10b: whether a traced ground's line takes part in contacts: its owner is there and, with `solid while`, in the right state. */
+export function lineSolid(owner: Body): boolean {
+  if (owner.removed) return false;
+  if (owner.solidWhile === 'lit') return owner.lit;
+  if (owner.solidWhile === 'dark') return !owner.lit;
+  return true;
+}
+
 /** Positions and velocities forward by `dt` (dynamic bodies only; kinematic movers are placed by their rule). */
 export function integrate(bodies: ReadonlyArray<Body>, gravity: Gravity, dt: number): void {
   for (const b of bodies) {
@@ -92,6 +100,9 @@ function resolve(c: Contact, dt: number): void {
   const rvy = b.vy - a.vy;
   const along = rvx * nx + rvy * ny;
   if (along > -SEPARATING) return;
+  // v2.0 step 10b: the hardest hit of the tick, for a thing that `breaks` (read by the simulation, never hashed).
+  if (-along > (a.impact ?? 0)) a.impact = -along;
+  if (-along > (b.impact ?? 0)) b.impact = -along;
   const e = Math.abs(along) < REST_SPEED ? 0 : Math.max(a.restitution, b.restitution);
   const j = (-(1 + e) * along) / total;
   a.vx -= j * nx * a.invMass;
@@ -129,6 +140,8 @@ export function collide(bodies: ReadonlyArray<Body>, outlines: ReadonlyArray<{ o
       for (let j = i + 1; j < solid.length; j += 1) {
         const b = solid[j] as Body;
         if (a.invMass === 0 && b.invMass === 0) continue;
+        // v2.0 step 10b: a car body meets the ground by its circle alone (its square box is its picture's, not its shape).
+        if (a.boxless || b.boxless) continue;
         if (a.carriedBy === b.id || b.carriedBy === a.id) continue;
         // Two things a joint ties (a ball and its slingshot's fork) pass through each other, before and after the rope is cut.
         if (skip && skip(a, b)) continue;
@@ -139,7 +152,8 @@ export function collide(bodies: ReadonlyArray<Body>, outlines: ReadonlyArray<{ o
       }
     }
     for (const { owner, segments } of outlines) {
-      if (!solidNow(owner)) continue;
+      // v2.0 step 10b: a traced ground's own box never collides (`collides` false); its line does, while it is there and solid.
+      if (!lineSolid(owner)) continue;
       for (const b of solid) {
         if (b.invMass === 0 || b === owner) continue;
         for (const s of segments) segmentContact(b, s, dt);
@@ -148,9 +162,13 @@ export function collide(bodies: ReadonlyArray<Body>, outlines: ReadonlyArray<{ o
   }
 }
 
-/** A dynamic body against a segment, as a circle of its shorter half-side. */
+/**
+ * A dynamic body against a segment, as a circle of its shorter half-side (v2.0 step 10b: or its own `hitR`, a car body's).
+ * A car's wheel on the ground is grounded and keeps the ground's direction (`tx`, `ty`) with no friction: the car's solver
+ * drives, brakes and rolls it along that line (`sim.ts` `carTick`).
+ */
 export function segmentContact(b: Body, s: Segment, dt: number): boolean {
-  const r = Math.min(b.w, b.h) / 2;
+  const r = b.hitR ?? Math.min(b.w, b.h) / 2;
   const ex = s.x2 - s.x1;
   const ey = s.y2 - s.y1;
   const len2 = ex * ex + ey * ey;
@@ -176,11 +194,19 @@ export function segmentContact(b: Body, s: Segment, dt: number): boolean {
   b.y += dy * depth;
   const along = b.vx * dx + b.vy * dy;
   if (along < 0) {
+    if (-along > (b.impact ?? 0)) b.impact = -along;
     const e = Math.abs(along) < REST_SPEED ? 0 : b.restitution;
     b.vx -= (1 + e) * along * dx;
     b.vy -= (1 + e) * along * dy;
   }
-  if (dy < -0.5) {
+  if (dy < -0.5 && b.wheelOf !== undefined) {
+    if (!b.grounded && b.sinceGround > 0.08) b.squash = 1;
+    b.grounded = true;
+    b.sinceGround = 0;
+    // Forward along the ground: the normal turned a quarter (flat ground: +x).
+    b.tx = -dy;
+    b.ty = dx;
+  } else if (dy < -0.5) {
     const ground: Body = { ...b, vx: 0, vy: 0, invMass: 0 };
     land(b, ground, dt);
     // A wheel on a slope keeps rolling along the tangent; the friction above applied to x only.

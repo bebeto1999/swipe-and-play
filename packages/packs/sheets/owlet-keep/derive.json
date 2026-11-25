@@ -1,0 +1,20 @@
+{
+  "pack": "owlet-keep",
+  "name": "Owlet Keep",
+  "theme": ["castle", "slingshot", "owls", "stone"],
+  "base": "stone-keep",
+  "sheets": [
+    {
+      "file": "../loops/heroes-a.webp",
+      "key": "#ff00ff",
+      "sources": "../loops/sources.json",
+      "cells": [
+        { "cell": 9, "slot": "hero", "pose": "idle" },
+        { "cell": 10, "slot": "hero", "pose": "move" },
+        { "cell": 10, "slot": "hero", "pose": "jump" },
+        { "cell": 12, "slot": "hero", "pose": "hurt" }
+      ]
+    }
+  ],
+  "drawn": [{ "slot": "prop-fork", "draw": "fork" }]
+}

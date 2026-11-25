@@ -3,7 +3,7 @@
 // stage through the same input layer: a CDP finger is too slow to steer by): a screenshot mid-run (the flyer late, in the
 // dark; the runner mid-jump), a strip of six frames (ffmpeg hstack), frames a second and the light pass's cost
 // (`__sapRuntime().lightMs`), written to `--out <dir>` (default `test-results/loops-proof`, git-ignored) with a JSON report.
-// Usage: start the game origin (`npm run dev -w @sap/games`, port 5174), then `node scripts/loops-proof.mjs [--out <dir>] [gpu]`
+// Usage: start the game origin (`npm run dev -w @sap/games`, port 5174), then `node scripts/loops-proof.mjs [--out <dir>] [--only <names>] [gpu]`
 // (`gpu`: the GPU flags of HANDOFF.md's Known issues, the WebGL path, and the flyer again at 4x CPU throttling).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -14,6 +14,10 @@ import FFMPEG from 'ffmpeg-static';
 const at = process.argv.indexOf('--out');
 const OUT = resolve(at > 0 && process.argv[at + 1] ? process.argv[at + 1] : 'test-results/loops-proof');
 const gpu = process.argv.includes('gpu');
+// v2.0 step 10b: `--only flyer,runner,buggy,sling` plays some of them (all by default).
+const onlyAt = process.argv.indexOf('--only');
+const only = onlyAt > 0 && process.argv[onlyAt + 1] ? process.argv[onlyAt + 1].split(',') : null;
+const wants = (name) => !only || only.includes(name);
 const ORIGIN = 'http://localhost:5174';
 const url = (name) => `${ORIGIN}/play/?game=${encodeURIComponent(`/dev/decks/loops/${name}.json`)}&mode=play&debug=1`;
 mkdirSync(OUT, { recursive: true });
@@ -43,7 +47,7 @@ async function strip(page, name, gapMs) {
 }
 
 // --- The flyer: a thumb in the page flaps under the next gap's middle (the towers' boxes from `__sapParts`). ---
-{
+if (wants('flyer')) {
   const page = await context.newPage();
   await page.goto(url('puff-flyer'));
   await page.waitForFunction(() => document.body.dataset.state === 'playing' && window.__sapRuntime?.().packArt === 'ready');
@@ -100,7 +104,7 @@ async function strip(page, name, gapMs) {
 }
 
 // --- The runner: a thumb in the page taps on every beat of the deck's track (its card clock). ---
-{
+if (wants('runner')) {
   const page = await context.newPage();
   await page.goto(url('neon-rhythm-run'));
   await page.waitForFunction(() => document.body.dataset.state === 'playing' && window.__sapRuntime?.().packArt === 'ready');
@@ -143,6 +147,148 @@ async function strip(page, name, gapMs) {
   const r = await page.evaluate(() => window.__sapRuntime?.() ?? {});
   report.runnerEnd = { ended: end, state: r.state, won: r.won, score: r.score, attempt: r.attempt };
   if (end) await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'runner-complete.png') });
+  await page.close();
+}
+
+// --- v2.0 step 10b. The hill driver: the garage's Drive! pill, then a thumb holding the gas (the right half) that lets go
+// and taps the brake (the left half) when the buggy noses down in the air. Shots: the garage, the buggy on a slope. ---
+if (wants('buggy')) {
+  const page = await context.newPage();
+  await page.goto(url('hilltop-buggy'));
+  await page.waitForFunction(() => document.body.dataset.state === 'playing' && window.__sapRuntime?.().packArt === 'ready');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'buggy-garage.png') });
+  // A different paint, the star wheels and the crown, then Drive! (the parts the renderer drew, in CSS pixels).
+  await page.evaluate(async () => {
+    const stage = document.querySelector('#stage');
+    const tapAt = (box) => {
+      const at = { clientX: box.x + box.w / 2, clientY: box.y + box.h / 2, pointerId: 9, isPrimary: true, pointerType: 'touch' };
+      stage.dispatchEvent(new PointerEvent('pointerdown', at));
+      stage.dispatchEvent(new PointerEvent('pointerup', at));
+    };
+    const part = (id) => (window.__sapParts?.() ?? []).find((p) => p.target.kind === 'part' && p.target.id === id)?.box;
+    for (const id of ['dress-r0-1', 'dress-r1-1', 'dress-r2-1']) {
+      const box = part(id);
+      if (box) tapAt(box);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+  });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'buggy-garage-dressed.png') });
+  await page.evaluate(() => {
+    const stage = document.querySelector('#stage');
+    const box = stage.getBoundingClientRect();
+    const go = (window.__sapParts?.() ?? []).find((p) => p.target.kind === 'part' && p.target.id === 'dress-go')?.box;
+    const at = (x, y) => ({ clientX: x, clientY: y, pointerId: 9, isPrimary: true, pointerType: 'touch' });
+    if (go) {
+      stage.dispatchEvent(new PointerEvent('pointerdown', at(go.x + go.w / 2, go.y + go.h / 2)));
+      stage.dispatchEvent(new PointerEvent('pointerup', at(go.x + go.w / 2, go.y + go.h / 2)));
+    }
+    const right = at(box.left + box.width * 0.8, box.top + box.height * 0.75);
+    const left = at(box.left + box.width * 0.2, box.top + box.height * 0.75);
+    let down = false;
+    let lastTap = 0;
+    const drive = () => {
+      const r = window.__sapRuntime?.() ?? {};
+      if (r.state !== 'playing') return;
+      if (r.card === 'drive') {
+        const angle = Number(r.carAngle);
+        const air = Number(r.wheelsDown) === 0;
+        if (air && angle > 0.45) {
+          if (down) stage.dispatchEvent(new PointerEvent('pointerup', right));
+          down = false;
+          if (performance.now() - lastTap > 320) {
+            stage.dispatchEvent(new PointerEvent('pointerdown', left));
+            stage.dispatchEvent(new PointerEvent('pointerup', left));
+            lastTap = performance.now();
+          }
+        } else if (!down) {
+          stage.dispatchEvent(new PointerEvent('pointerdown', right));
+          down = true;
+        }
+      }
+      requestAnimationFrame(drive);
+    };
+    setTimeout(() => requestAnimationFrame(drive), 500);
+  });
+  await page.waitForFunction(() => window.__sapRuntime?.().card === 'drive' && window.__sapRuntime?.().waiting === false, null, { timeout: 10_000 });
+  report.buggy = await measure(page);
+  // On a slope: both wheels down, tilted a quarter radian or more.
+  const slope = await page
+    .waitForFunction(() => {
+      const r = window.__sapRuntime?.() ?? {};
+      return r.state !== 'playing' || (Number(r.wheelsDown) === 2 && Math.abs(Number(r.carAngle)) > 0.25);
+    }, null, { timeout: 30_000 })
+    .then(() => true, () => false);
+  let r = await page.evaluate(() => window.__sapRuntime?.() ?? {});
+  report.buggySlope = { found: slope, state: r.state, carAngle: r.carAngle, distance: r['count:distance'], fuel: r['count:fuel'], coins: r['count:coins'] };
+  await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'buggy-slope.png') });
+  if (r.state === 'playing') await strip(page, 'buggy', 140);
+  const end = await page.waitForFunction(() => window.__sapRuntime?.().state !== 'playing', null, { timeout: 60_000 }).then(() => true, () => false);
+  r = await page.evaluate(() => window.__sapRuntime?.() ?? {});
+  report.buggyEnd = { ended: end, state: r.state, score: r.score, distance: r['count:distance'], coins: r['count:coins'], fuel: r['count:fuel'] };
+  if (end) await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'buggy-over.png') });
+  await page.close();
+}
+
+// --- The slingshot: a thumb in the page presses on the owlet, pulls sideways first (the input rule's claim), then back
+// and down, holds (the shot mid-pull with its dotted path), lets go; the shot after the hit; a strip of the next shot. ---
+if (wants('sling')) {
+  const page = await context.newPage();
+  await page.goto(url('owlet-sling'));
+  await page.waitForFunction(() => document.body.dataset.state === 'playing' && window.__sapRuntime?.().packArt === 'ready');
+  await page.waitForTimeout(2500);
+  const pull = async (dx, dy, holdMs) =>
+    page.evaluate(
+      async ({ dx, dy, holdMs }) => {
+        const stage = document.querySelector('#stage');
+        const owlet = (window.__sapParts?.() ?? []).find((p) => p.target.kind === 'part' && p.target.id === 'owlet')?.box;
+        if (!owlet) return false;
+        const x0 = owlet.x + owlet.w / 2;
+        const y0 = owlet.y + owlet.h / 2;
+        const at = (x, y) => ({ clientX: x, clientY: y, pointerId: 9, isPrimary: true, pointerType: 'touch' });
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        stage.dispatchEvent(new PointerEvent('pointerdown', at(x0, y0)));
+        await wait(30);
+        // Sideways first (16 px left), then on to the pull, a step a frame.
+        stage.dispatchEvent(new PointerEvent('pointermove', at(x0 - 16, y0)));
+        for (let i = 1; i <= 12; i += 1) {
+          stage.dispatchEvent(new PointerEvent('pointermove', at(x0 - 16 + ((dx + 16) * i) / 12, y0 + (dy * i) / 12)));
+          await wait(16);
+        }
+        window.__sapPulled = true;
+        await wait(holdMs);
+        stage.dispatchEvent(new PointerEvent('pointerup', at(x0 + dx, y0 + dy)));
+        return true;
+      },
+      { dx, dy, holdMs },
+    );
+  report.sling = await measure(page);
+  const pulling = pull(-104, 70, 900);
+  await page.waitForFunction(() => window.__sapPulled === true);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'sling-pull.png') });
+  await pulling;
+  const hit = await page.waitForFunction(() => Number(window.__sapRuntime?.().breaks) > 0, null, { timeout: 6000 }).then(() => true, () => false);
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'sling-hit.png') });
+  let r = await page.evaluate(() => window.__sapRuntime?.() ?? {});
+  report.slingHit = { hit, breaks: r.breaks, score: r.score, shots: r.shots, card: r.card };
+  await page.waitForFunction(() => window.__sapRuntime?.().inFlight === false || window.__sapRuntime?.().state !== 'playing', null, { timeout: 10_000 });
+  await page.waitForTimeout(600);
+  if ((await page.evaluate(() => window.__sapRuntime?.().state)) === 'playing') {
+    await page.evaluate(() => {
+      window.__sapPulled = false;
+    });
+    const second = pull(-96, 84, 300);
+    await page.waitForFunction(() => window.__sapPulled === true);
+    await strip(page, 'sling', 120);
+    await second;
+  }
+  await page.waitForTimeout(2500);
+  r = await page.evaluate(() => window.__sapRuntime?.() ?? {});
+  report.slingAfter = { breaks: r.breaks, cuts: r.cuts, score: r.score, shots: r.shots, card: r.card, state: r.state };
+  await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'sling-after.png') });
   await page.close();
 }
 

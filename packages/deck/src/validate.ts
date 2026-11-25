@@ -148,6 +148,12 @@ export function deckIssues(deck: Deck, options: ValidateDeckOptions = {}): Issue
   const packSlots = options.packSlots ? new Set(options.packSlots) : null;
   deck.things.forEach((thing, i) => thingIssues(thing, `things[${i}]`, world, deck.pack ?? null, packSlots, add));
   deck.cards.forEach((card, i) => cardIssues(card, `cards[${i}]`, world, caps, add));
+  // v2.0 step 10b: a Dress card's looks are pack art too (every row's).
+  deck.cards.forEach((card, i) => {
+    if (card.kind !== 'dress') return;
+    card.options.forEach((o, j) => artIssue(o.look.art, `cards[${i}].options[${j}].look.art`, deck.pack ?? null, packSlots, add));
+    card.more?.forEach((row, r) => row.options.forEach((o, j) => artIssue(o.look.art, `cards[${i}].more[${r}].options[${j}].look.art`, deck.pack ?? null, packSlots, add)));
+  });
   if (options.weights) issues.push(...checkDeckWeight(deck, options.weights).issues);
   return issues;
 }
@@ -238,6 +244,8 @@ function triggerIssues(when: Trigger, at: string, world: World, add: Add) {
       if (!world.things.has(when.b)) add(`${at}.b`, `no thing "${when.b}" in this game`);
       return;
     case 'light':
+    // v2.0 step 10b: a break names the thing whose copies break.
+    case 'break':
       if (!world.things.has(when.thing)) add(`${at}.thing`, `no thing "${when.thing}" in this game`);
       return;
     default:
@@ -319,9 +327,17 @@ function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) 
     case 'tell':
       tellIssues(card.pages, `${at}.pages`, world, add);
       return;
-    case 'dress':
+    case 'dress': {
       if (!world.things.has(card.thing)) add(`${at}.thing`, `no thing "${card.thing}" in this game`);
+      // v2.0 step 10b: each row dresses a thing of the game, a different one each.
+      const dressed = new Set([card.thing]);
+      card.more?.forEach((row, r) => {
+        if (!world.things.has(row.thing)) add(`${at}.more[${r}].thing`, `no thing "${row.thing}" in this game`);
+        else if (dressed.has(row.thing)) add(`${at}.more[${r}].thing`, `"${row.thing}" has a row already: one row a thing`);
+        dressed.add(row.thing);
+      });
       return;
+    }
     default:
       return;
   }

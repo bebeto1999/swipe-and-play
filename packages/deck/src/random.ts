@@ -3,6 +3,7 @@ import type { AskQuestion, Card, Control, Deck, Effect, Light, Look, Moment, Spa
 import {
   ASK_STYLES,
   BOUNCE_WORDS,
+  CAMERA_WORDS,
   CAPS,
   CARD_KINDS,
   CHAOS_WORDS,
@@ -96,7 +97,7 @@ const ROLES: ReadonlyArray<Role> = [
   { id: 'platform', name: 'Platform', body: { is: 'still', shape: 'box' } },
   { id: 'boss', name: 'Boss', body: { is: 'falls', weight: 'heavy' }, moves: { does: 'follows' } },
   { id: 'firefly', name: 'Firefly', body: { is: 'floats', weight: 'feather' }, moves: { does: 'wanders' } },
-  { id: 'target', name: 'Target', body: { is: 'falls', shape: 'box' } },
+  { id: 'target', name: 'Target', body: { is: 'falls', shape: 'box', breaks: true } },
   { id: 'ball', name: 'Ball', body: { is: 'bounces', shape: 'ball' } },
   { id: 'wheel', name: 'Wheel', body: { is: 'rolls', shape: 'ball' } },
   { id: 'sign', name: 'Sign', body: { is: 'ghost' } },
@@ -220,6 +221,8 @@ export function randomDeck(seed: number, options: RandomDeckOptions = {}): Deck 
       () => ({ on: 'touch', a: 'hero', b: pick(r, thingIds.slice(1)) }),
       () => ({ on: 'light', thing: pick(r, thingIds), is: pick(r, ['lit', 'dark'] as const) }),
       () => ({ on: 'best', count: 'score' }),
+      // v2.0 step 10b: a thing breaking (the target role breaks).
+      () => ({ on: 'break', thing: pick(r, thingIds.slice(1)) }),
     ];
     return pick(r, options)();
   };
@@ -290,7 +293,7 @@ export function randomDeck(seed: number, options: RandomDeckOptions = {}): Deck 
     });
     switch (kind) {
       case 'run':
-        return tidy({ ...base, kind, scroll: maybe(r, 0.6, () => pick(r, SCROLLS)), screens: maybe(r, 0.8, () => screens) });
+        return tidy({ ...base, kind, scroll: maybe(r, 0.6, () => pick(r, SCROLLS)), screens: maybe(r, 0.8, () => screens), camera: maybe(r, 0.2, () => pick(r, CAMERA_WORDS)) });
       case 'arena':
         return tidy({ ...base, kind, edges: maybe(r, 0.5, () => pick(r, EDGE_WORDS)) });
       case 'aim':
@@ -307,7 +310,13 @@ export function randomDeck(seed: number, options: RandomDeckOptions = {}): Deck 
       case 'tell':
         return { ...base, kind, pages: randomPages(r, thingIds) };
       case 'dress':
-        return { ...base, kind, thing: 'hero', options: Array.from({ length: int(r, 2, 4) }, (_, k) => ({ label: `${words(r, 16)} ${k + 1}`, look: look(`hero-${k + 1}`) })) };
+      {
+        const options = Array.from({ length: int(r, 2, 4) }, (_, k) => ({ label: `${words(r, 16)} ${k + 1}`, look: look(`hero-${k + 1}`) }));
+        // v2.0 step 10b: now and then a second row (another thing of the cast) and a confirm pill.
+        const other = things[1]?.id;
+        const more = other && chance(r, 0.25) ? [{ thing: other, label: 'Hat', options: [{ label: 'Plain', look: look('prop-1') }, { label: 'Fancy', look: look('prop-2') }] }] : undefined;
+        return tidy({ ...base, kind, thing: 'hero', options, label: more ? 'Look' : undefined, more, confirm: more ? maybe(r, 0.5, () => 'Go') : undefined });
+      }
       default:
         return kind satisfies never;
     }

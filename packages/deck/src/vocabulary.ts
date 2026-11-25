@@ -39,6 +39,15 @@ export const SCROLLS = ['right', 'left', 'up', 'down'] as const;
 export type Scroll = (typeof SCROLLS)[number];
 /** The most screens long a Run card's world may be (`screens`). */
 export const RUN_SCREENS_MAX = 64;
+/**
+ * v2.0 step 10b: how a Run card's camera moves. `scroll` (absent): the world goes past the hero at the Speed dial's pace.
+ * `follow`: the hero moves by its own controls (no pace) and the camera follows it, sideways and up and down (the hill
+ * driver over its traced hills).
+ */
+export const CAMERA_WORDS = ['scroll', 'follow'] as const;
+export type CameraWord = (typeof CAMERA_WORDS)[number];
+/** v2.0 step 10b: world units to a metre (a `distance` count): a car is about three metres long. */
+export const UNITS_PER_METRE = 20;
 /** What an Arena card's edges do. */
 export const EDGE_WORDS = ['walls', 'wrap', 'open'] as const;
 export type EdgeWord = (typeof EDGE_WORDS)[number];
@@ -69,6 +78,12 @@ export const TELL_CHOICES = { min: 1, max: 3 } as const;
 export const TELL_PAGE_MAX_CHARS = 300;
 export const TELL_CHOICE_MAX_CHARS = 60;
 export const DRESS_OPTIONS = { min: 2, max: 6 } as const;
+/**
+ * v2.0 step 10b: a Dress card may dress more than one thing, a row each (the hill driver's garage: the body, the wheels,
+ * the driver's hat): its own thing first, then `more`. A card with rows starts on each row's first option and ends on its
+ * confirm pill.
+ */
+export const DRESS_ROWS_MAX = 4;
 
 /**
  * v2.0 step 10 (`e2five0`): when a card's clock starts: at once, or on the player's first tap (a get-ready pause in
@@ -155,13 +170,16 @@ export type PaceWord = (typeof PACE_WORDS)[number];
 
 /** Control: the input rule's four gestures (`@sap/shared` `INPUT_KINDS`: never a vertical swipe or drag) and what each may drive. */
 export { INPUT_KINDS };
-export const CONTROL_VERBS = ['jump', 'float', 'dash', 'duck', 'flap', 'steer', 'aim', 'shoot', 'grab', 'flip'] as const;
+// v2.0 step 10b: `drive` turns the wheels of the thing (its `rolls` things joined to it by springs: a car); the hold's side of the
+// screen picks the way (the right half forward, the left half back: a brake, then reverse), and in the air it tips the car.
+export const CONTROL_VERBS = ['jump', 'float', 'dash', 'duck', 'flap', 'steer', 'aim', 'shoot', 'grab', 'flip', 'drive'] as const;
 export type ControlVerb = (typeof CONTROL_VERBS)[number];
 /** The verbs each gesture can drive: a tap is a moment, a hold a span, a sideways drag or a tilt a direction. */
 export const CONTROL_FITS: Readonly<Record<InputKind, readonly ControlVerb[]>> = {
-  tap: ['jump', 'dash', 'duck', 'flap', 'shoot', 'grab', 'flip'],
+  // v2.0 step 10b: a tapped drive is a short burst of the pedal on that side (a held one lasts while the finger stays down).
+  tap: ['jump', 'dash', 'duck', 'flap', 'shoot', 'grab', 'flip', 'drive'],
   // v2.0 step 10: a held jump jumps when the hold starts and again on every landing while the finger stays down.
-  hold: ['float', 'duck', 'dash', 'grab', 'jump'],
+  hold: ['float', 'duck', 'dash', 'grab', 'jump', 'drive'],
   hdrag: ['steer', 'aim'],
   tilt: ['steer'],
 };
@@ -176,6 +194,7 @@ export const CONTROL_VERB_LABELS: Readonly<Record<ControlVerb, string>> = {
   shoot: 'Shoot',
   grab: 'Grab',
   flip: 'Flip gravity',
+  drive: 'Drive',
 };
 /** The most controls a thing wears: one per gesture. */
 export const CONTROLS_MAX = INPUT_KINDS.length;
@@ -198,7 +217,9 @@ export const RETURN_SECONDS = 5;
  * v2.0 step 10: `progress` is filled by the card's clock, the percent of its survive goal (or of its limit) done, drawn as
  * the bar at the top; without a `score` count it is the score the feed gets (a runner's score is how far it got).
  */
-export const COUNT_ROLES = ['score', 'lives', 'timer', 'own', 'progress'] as const;
+// v2.0 step 10b: `distance` is how far the card's hero has got from where it started (its furthest point, in metres:
+// `UNITS_PER_METRE` world units each); without a `score` count it is the score (the hill driver's).
+export const COUNT_ROLES = ['score', 'lives', 'timer', 'own', 'progress', 'distance'] as const;
 export type CountRole = (typeof COUNT_ROLES)[number];
 export const COUNTS_MAX = 16;
 export const COUNT_START = { min: -999, max: 9999 } as const;
@@ -232,7 +253,8 @@ export const MUSIC_WORDS = ['silent', 'calm', 'driving', 'spooky', 'party'] as c
 export type MusicWord = (typeof MUSIC_WORDS)[number];
 
 /** "When this": the start of the card, its clock, a count, a touch, a light's state, or a count beating its best (step 21). */
-export const TRIGGER_KINDS = ['start', 'time', 'count', 'touch', 'light', 'best'] as const;
+// v2.0 step 10b: `break`, when a copy of a thing that `breaks` is hit harder than it can take (the slingshot's critters and planks).
+export const TRIGGER_KINDS = ['start', 'time', 'count', 'touch', 'light', 'best', 'break'] as const;
 export type TriggerKind = (typeof TRIGGER_KINDS)[number];
 export const TRIGGER_SECONDS = { min: 0, max: CARD_SECONDS.max } as const;
 export const REACHES = { min: -999, max: 9999 } as const;

@@ -52,6 +52,13 @@ export function deckTextPaths(deck: unknown): DeckText[] {
       list(record(page).choices).forEach((choice, k) => sentence(`${at}.pages[${j}].choices[${k}].text`, record(choice).text));
     });
     list(c.options).forEach((option, j) => push(`${at}.options[${j}].label`, record(option).label));
+    // v2.0 step 10b: a Dress card with rows: its first row's heading, each row's heading and options, its confirm pill.
+    push(`${at}.label`, c.label);
+    list(c.more).forEach((row, r) => {
+      push(`${at}.more[${r}].label`, record(row).label);
+      list(record(row).options).forEach((option, j) => push(`${at}.more[${r}].options[${j}].label`, record(option).label));
+    });
+    push(`${at}.confirm`, c.confirm);
     list(c.moments).forEach((moment, j) => effectLine(`${at}.moments[${j}].then`, record(moment).then));
   });
   list(d.moments).forEach((moment, j) => effectLine(`moments[${j}].then`, record(moment).then));

@@ -1,3 +1,4 @@
+import type { Look } from '@sap/deck';
 import type { LightSource } from './light';
 import type { BodyKind, CardKind, DarknessWord, HitBox, HitTarget, MoveKind, PathPlay, TimeOfDayWord } from './words';
 
@@ -103,6 +104,19 @@ export interface Body {
   pair?: 'top' | 'bottom';
   /** v2.0 step 10: a held jump: the thing jumps again on every landing while the finger stays down. */
   jumpHeld?: boolean;
+  /** v2.0 step 10b: a car's wheel: the id of the car body it is mounted on (the car's solver springs, drives and spins it). */
+  wheelOf?: number;
+  /** v2.0 step 10b: the radius it meets a traced ground with (a car body: smaller than its picture), else its shorter half-side. */
+  hitR?: number;
+  /** v2.0 step 10b: the ground's direction under a wheel at its last contact (a unit vector along the ground, forward). */
+  tx?: number;
+  ty?: number;
+  /** v2.0 step 10b: takes no box contacts (a car body: it meets a traced ground by its circle, `hitR`, alone). */
+  boxless?: boolean;
+  /** v2.0 step 10b: the hardest closing speed of its contacts this tick (a thing that `breaks` reads it). */
+  impact?: number;
+  /** v2.0 step 10b: a traced ground's far end (x), so a Run card keeps it while any of it is ahead. */
+  outlineEnd?: number;
 }
 
 export interface Particle {
@@ -128,7 +142,10 @@ export type SimEvent =
   | { kind: 'count'; id: string; value: number }
   | { kind: 'light'; thing: string; lit: boolean }
   /** v2.0 step 10: a `retry` card was lost: the crash, then attempt `attempt + 1` from the card's start. */
-  | { kind: 'retry'; attempt: number };
+  | { kind: 'retry'; attempt: number }
+  /** v2.0 step 10b: a copy of a thing broke; a rope of the level was cut. */
+  | { kind: 'break'; thing: string }
+  | { kind: 'cut'; a: string; b: string };
 
 /** One count on the card's top. */
 export interface HudCount {
@@ -172,7 +189,8 @@ export interface Snapshot {
   /** An Ask card's question, its answers (pills or platforms) and the clock. */
   ask: { index: number; count: number; text: string; answers: OverlayBox[]; timeLeft: number | null; asker: string | null } | null;
   tell: { index: number; text: string; who: string | null; choices: OverlayBox[]; ending: string | null } | null;
-  dress: { options: OverlayBox[]; picked: number | null } | null;
+  /** v2.0 step 10b: a card with rows: each row's heading and pick, and the confirm pill (null on a one-row card). */
+  dress: { options: OverlayBox[]; picked: number | null; rows?: Array<{ label: string | null; thing: string; picked: number }>; confirm?: OverlayBox | null } | null;
   beat: { notes: BeatNote[]; lanes: number; misses: number; missesMax: number; hitLineY: number } | null;
   over: { won: boolean; score: number } | null;
   /** The world's width in units (a Run card's lap length; the arena's one screen). */
@@ -185,4 +203,16 @@ export interface Snapshot {
   waiting?: boolean;
   crash?: number;
   attempt?: number;
+  /**
+   * v2.0 step 10b: the looks the Dress cards picked (a thing's id to its look: the renderer draws them), the joints to draw
+   * (a rope or a sling's band: both ends), the sling (its fork's box and the shot while loaded), the loaded shot and
+   * whether it flies, the gravity (the trajectory's dots), and the card's camera (follow: the layers move with it).
+   */
+  looks?: Readonly<Record<string, Look>>;
+  joints?: Array<{ kind: 'rope' | 'pin' | 'spring'; x1: number; y1: number; x2: number; y2: number }>;
+  sling?: { x: number; y: number; w: number; h: number; shot: { x: number; y: number; r: number } | null } | null;
+  loaded?: number | null;
+  inFlight?: boolean;
+  gravity?: number;
+  follow?: boolean;
 }
