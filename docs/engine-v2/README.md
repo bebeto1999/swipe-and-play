@@ -5,7 +5,8 @@ The architecture record of v2.0 "Engine: Lite + Studio" (board box `e2onert`, wr
 how Lite's templates and the converter map onto it, and the migration path. The design intent is the owner's
 canvas (`design-canvas.md`); the boxes say what each feature does. When this file and a later step disagree,
 the later step records the difference in HANDOFF.md "Decisions to keep" and here. The five proven loops of step 10 (the
-runtime's acceptance test) and the owner's ten-second feel check of them: [`loops.md`](loops.md).
+runtime's acceptance test), Glow Road beside them (step 19, the original) and the owner's ten-second feel check of them:
+[`loops.md`](loops.md).
 
 ## The decision
 
@@ -746,3 +747,84 @@ only the new data takes; the eight fixtures replay as before).
   move inside the 130 ms is the feed's (unit and e2e proofs).
 - Two display fixes found on the way: a `say` line sits under the card's title while the title shows (it was hidden behind
   it); the waiting line of a snake hero reads "Drag sideways to steer".
+
+## What step 19 built: Glow Road, the lighting showcase (`fixtures/loops/glow-road.json`, the light's seams)
+
+Built on 2026-11-25 (box `e2orig1`, PLAN.md step 19, moved up to run after step 10+ as the roadmap box says: "Glow Road is
+built during group 2 as the lighting showcase"; "Built despite a weak review, approved in the planning chat"). The original
+beside the five proven loops, built from engine primitives only (a Run card, light stickers, a `solid while lit` touch rule,
+a firefly spawner, counts), so step 20 can make it a Lite template. Served in dev at `/dev/decks/loops/glow-road.json`, never
+in the catalog until step 20. The v2 golden is unchanged (every seam is new data or a branch only the new data takes; the
+standing `solid while` rule and the hero-first ranking touch none of the eight fixtures). The feel check's section:
+[`loops.md`](loops.md) "Glow Road".
+
+| Deck | Loop | Pack | Twist |
+|---|---|---|---|
+| `glow-road.json` "Glow Road" (`loop-glow-road`) | a moth hops on its own along a road of stone blocks over the dark; only the stones its beam lights are solid, and a lit stone fades 0.7 s after the beam leaves it; the light is a battery fireflies refill; falling below the screen ends the run; the metres are the score | `night-road` (Moon Camp with the moth of `sheets/loops/heroes-b.webp` cells 9 to 12, the firefly 13, the slate and the gold stone 14 and 15, the battery 16) | the daily seed: the road and the fireflies are the UTC day's, the same for everyone (the start says "The road of 25 Nov 2026"); the Darkness rises with the metres; the beam's trail |
+
+| Seam | Where | What |
+|---|---|---|
+| `shine` | `CONTROL_VERBS`, `CONTROL_FITS` tap, hold, hdrag | the thing's beams are lit while a hold or a sideways drag lasts (the finger is tracked from every input, so a slide re-aims them) and for `VERB_RULES.shine.seconds` 0.3 after a tap; a held shine starts at 130 ms (`HOLD_START_MS`, as the pedal) |
+| `battery` | `COUNT_ROLES` | drains `BATTERY_DRAIN` 12.5 a second while anything shines (whole units); at 0 the beams go out (a finger still down lights them again after a refill), never a loss; a count effect refills it up to its `max`; drawn as a gauge at the top right with the pack's `ui-battery` (a drawn battery without one) |
+| `fade: quick \| slow` | a light-up (`FADE_WORDS`) | it stays lit, and a `solid while lit` thing solid, `FADE_SECONDS` 0.7 / 1.5 after its light leaves, its share of light falling (`LightSource.strength`, which the pass draws; `Body.litShare`) |
+| `look.lit` | Look | the picture while the light-up is lit, cross-faded by `litShare` (display only): the slate stone turns gold and back |
+| a standing `solid while` rule | `sim.ts` `solidBy` | a touch rule's `solid while lit \| dark` holds for the thing it names from the moment it exists (step 5 set it on the first touch, so a dark platform caught a falling hero for a tick before letting it through) |
+| `hops` | `MOVE_KINDS` | jumps again every time it lands: the jump verb's speed times its weight's share times `HOP_SHARE` by pace (slow 0.85, normal 1, fast 1.12) |
+| `drift: gentle \| steep` | spawner (`DRIFT_WORDS`) | a spawner from a side with an `at`: the first copy at that height, each next at the last one's plus a step from the run's stream (`DRIFT_STEP` 22 / 40), within `DRIFT_BAND` 80 / 130 of `at`: a road that rises and falls |
+| `backdrop: none` | every card (`BACKDROP_WORDS`) | the sky alone: one colour with stars all the way down, no parallax layers, no stand-in hills |
+| the hero's lights first | `rankLights` | the hero's own lights rank before the rest in the eight |
+| the beam's trail | `Sim` `beamTrail`, `snapshot().beamTrail`, `render.ts` `drawBeamTrail` | where a lit beam aims (the finger, at most the beam's length from its thing), a point every `BEAM_TRAIL_EVERY` 2 ticks kept `BEAM_TRAIL_TICKS` 150 (2.5 s); drawn over the darkness in six bands of age: a thin stroke of the beam's colour in a soft glow, its head brightest, sparks drifting down; display only, never hashed |
+| the day on the start | `RuntimePlayer.day`, `Renderer` `day`, `dayWords`; the play page's `day=` | a `daily` deck's start says "The road of 25 Nov 2026"; `inspect().day`; with `debug=1`, `day=YYYY-MM-DD` plays that day's road (a proof's fixed level) |
+| poses and words | `render.ts` | a thing that hops wears a flier's poses (wings up rising, swept back falling); a hero that shines waits with "Hold to light the way" |
+| `inspect()` | `sim.ts` | `shining`, `battery`, `hops`, `landedOn` (what the hero last hopped off), `litSolid`, `refills`, `trail` |
+
+### Decisions of step 19
+
+- The control under the input rule: the beam points from the moth at the finger. A press anywhere aims it and, held 130 ms,
+  shines (a hold); sliding sideways re-aims it (a hold that slides is also a horizontal drag, 10c's change; a drag from the
+  start shines too); lifting puts it out and rests the battery; a tap is a 0.3 s flash toward the tapped spot. A touch that
+  moves vertically inside the 130 ms is the feed's (the e2e: a vertical swipe from the middle and from the road reaches
+  nothing). Why not "a horizontal drag sweeps the beam's angle": a sideways distance cannot point at a stone, a press can;
+  "the light goes where I touch" reads in one frame, and the vertical aim comes from where the finger went down.
+- One verb: the moth hops on its own (Moves `hops`) and the player only lights. So the level must be fair to a moth it
+  cannot steer: ONE road of `medium` stones (64) every 0.4 s (`nonstop`: 72 units apart at the normal pace, 8-unit gaps no
+  moth falls through), drifting gently from 450 (370 to 530); wherever the moth lands there is a stone, and a fall is always a
+  stone left dark or faded. Tried in the feel runs: `big` stones (chunky, the road a thick band). Weighed and left: three
+  rows at three heights (by estimate a landing between stones on every row about once in seventy hops: an unfair death
+  about a minute in).
+- The feel numbers: the normal pace (180 a second, 9 m a second), normal gravity (1400), the moth `small` and `feather` (a
+  hop of 627 a second up: 135 units high on the fixed tick, 0.9 s in the air, 161 along); the beam `mid` (380 long, 40
+  degrees), warm; a lit stone fades in 0.7 s; the battery 100, 12.5 a second (8 s of beam), a firefly 15; fireflies one every
+  2 s drifting gently around 300 (230 to 390), bobbing 14 up and down, about half of them in the hops' path. Measured with
+  scripted thumbs (`glowThumb` and the feel runs, five seeds): no light, over at 3 s (26 m, the porch); a finger held all the
+  time, 15 to 26 s (136 to 233 m: the battery is the run's clock); light only as the moth comes down, 35 to 85 s (313 to 937 m).
+- Darkness is the difficulty, rising over the run: dim at the start (the slate road shows), dark at 50 m (about 6 s), black at
+  200 m (about 22 s: the road shows only where the light is), with a line ("Darker now: light the way ahead."); the pace
+  faster at 350 m and 600 m. Not by the day's seed: the day sets the road; every day starts as dim as the last.
+- The daily seed: `daily: true` and no `seed`: the run's stream is the UTC day hashed with the id (step 4's `seedOf`), read
+  once by the player. The road and the fireflies come from timed spawners whose caps are never reached, and nothing else
+  draws from the stream (the fireflies bob on a path, never `wanders`), so the level is the same for every player that day
+  whatever they light (asserted on two thumbs). The proofs pin the day (`day=` with `debug=1`).
+- Death: a hidden `lives` count of 1, so falling below the screen (the Run card's fall, an ouch) ends the run, the flyer's
+  model: the feed's end card, or on its own page a tap plays again after 300 ms; in the feed the end takes a tap after 600 ms
+  and the 280 ms double-tap wait: a retry in under a second. The moth starts on a porch of six always-solid stones (the gold
+  picture, no light) that comes back once a lap (64 screens, about two minutes).
+- Lights within the eight: the beam, the moth's own small glow (a light-up switched on: a glow would light the stones under
+  it and the battery would mean nothing), fireflies (`mid`, so they rank before the stones and stay seen), lit stones
+  (`near`); the hero's lights rank first; beyond eight the dimmest stones are dropped from the drawing (still solid, and their
+  gold picture shows where the beam's own light falls).
+- The fade is opt-in per light (`fade`), so step 5's default (dark at once) stands; `look.lit` cross-fades the lit picture
+  over the fade, so a stone visibly goes from gold to slate as it opens.
+- `backdrop: none`: Moon Camp's scenery (domes and rocks on a ground band) read as ground under the road; the night sky alone
+  reads as the void the moth falls into.
+- The trail: the beam's aim over 2.5 s, over the darkness, a thin stroke in a soft glow with a bright head and sparks. Tried
+  and dropped: a wide ribbon (read as a plank) and round-capped segments (beads where they met).
+- Art without a credit: the moth, the firefly, the stones and the battery are step 8's `heroes-b.webp` cells 9 to 16, through
+  a derived pack on Moon Camp (19 colours plus 12, its CC0 sounds); the firefly is a `hero-firefly` slot (256, in the
+  characters' atlas): as a 128 prop beside the stretched stone tiles it took a hairline of a tile's outline when scaled
+  (bilinear sampling across the atlas). The key art `glow-road-key-art.webp` waits for step 20's poster. Names: "Glow Road",
+  "Night Moth", "Road Stone", "Porch Stone", "Firefly", "The Glow Road", "Night Road" pass the names check.
+- Measured (`node scripts/loops-proof.mjs --only glow`, the headless shell at 390 by 844, 2x, with another program loading
+  the PC: the flyer measured 46 frames a second in the black where 10a measured 60): on the GPU flags the WebGL pass 0.22 ms a
+  frame and 59.4 frames a second, at 4x CPU throttling 0.95 ms and 59.5 (the 2 ms budget); on the shell's software GPU the 2D
+  path 1.0 to 2.5 ms and 50 to 60 frames a second.

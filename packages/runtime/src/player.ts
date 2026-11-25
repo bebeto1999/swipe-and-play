@@ -147,6 +147,8 @@ export class RuntimePlayer {
   private retries = 0;
   /** v2.0 step 10c: the deck's hold start on its play cards (`holdMsOf`: 130 for a pedal, else the rule's 350). */
   private holdMs = HOLD_MS;
+  /** v2.0 step 19: a `daily` deck's UTC day (read once here: its seed, and the date on its start), else an empty string. */
+  readonly day: string;
 
   constructor(options: RuntimePlayerOptions) {
     this.canvas = options.canvas;
@@ -157,7 +159,9 @@ export class RuntimePlayer {
     this.raf = options.raf ?? defaultRaf;
     this.caf = options.caf ?? defaultCaf;
     this.dpr = options.devicePixelRatio ?? (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
-    this.seed = options.seed ?? seedOf(options.deck, options.day ?? utcDay(new Date()));
+    const day = options.day ?? utcDay(new Date());
+    this.day = options.deck.daily ? day : '';
+    this.seed = options.seed ?? seedOf(options.deck, day);
     const g = this.canvas.getContext('2d');
     if (!g) throw new Error('The canvas has no 2D context');
     this.g = g;
@@ -166,7 +170,7 @@ export class RuntimePlayer {
       this.resizeObserver = new ResizeObserver(() => this.resize());
       this.resizeObserver.observe(this.canvas);
     }
-    this.renderer = new Renderer({ deck: options.deck, loadImage: options.loadImage ?? defaultLoadImage, resolveArt: options.resolveArt, lightPath: options.lightPath, createCanvas: options.createCanvas, pack: options.pack ?? null });
+    this.renderer = new Renderer({ deck: options.deck, loadImage: options.loadImage ?? defaultLoadImage, resolveArt: options.resolveArt, lightPath: options.lightPath, createCanvas: options.createCanvas, pack: options.pack ?? null, day: this.day });
     this.retryOnTap = options.retryOnTap === true;
     this.renderer.overHint = this.retryOnTap ? 'Tap to play again' : null;
     // v2.0 step 10: the loop follows the card's clock (a late start joins it in step; a new card or attempt starts it again).
@@ -289,6 +293,8 @@ export class RuntimePlayer {
       music: this.sounds.loopPlaying,
       // v2.0 step 10: the plays a tap on the result started (`retryOnTap`).
       retries: this.retries,
+      // v2.0 step 19: a daily deck's day (its start shows the date).
+      day: this.day,
     };
   }
 

@@ -5,7 +5,9 @@ import {
   CHAOS_WORDS,
   CONTROL_VERBS,
   COUNT_ROLES,
+  DRIFT_WORDS,
   EFFECT_KINDS,
+  FADE_WORDS,
   GAP_WORDS,
   GRAVITY_WORDS,
   LENGTH_WORDS,
@@ -27,7 +29,9 @@ import {
   type ChaosWord,
   type ControlVerb,
   type CountRole,
+  type DriftWord,
   type EffectKind,
+  type FadeWord,
   type GapWord,
   type GravityWord,
   type LengthWord,
@@ -137,7 +141,14 @@ export const MOVE_RULES: Readonly<Record<MoveKind, MoveRule>> = {
   'with-you': { kinematic: true, needsHero: true, needsPath: false },
   // v2.0 step 10c: roams toward food and away from snakes and walls (a snake turns to the heading; anything else walks it).
   forages: { kinematic: false, needsHero: false, needsPath: false },
+  // v2.0 step 19: jumps again every time it lands (the moth hopping along the road of light).
+  hops: { kinematic: false, needsHero: false, needsPath: false },
 };
+/**
+ * v2.0 step 19: a `hops` thing's hop is this share of the jump verb's (its weight's share too) by its pace word: slow lower,
+ * fast higher (the moth, feather and normal: 627 a second up, 140 units high and 0.9 s in the air at normal gravity).
+ */
+export const HOP_SHARE: Readonly<Record<PaceWord, number>> = { slow: 0.85, normal: 1, fast: 1.12 };
 /** A mover's pace, units a second. */
 export const PACE: Readonly<Record<PaceWord, number>> = { slow: 60, normal: 110, fast: 170 };
 /** A wanderer picks a new heading this often (seconds), from the run's random stream. */
@@ -150,7 +161,7 @@ export const NEAR_UNITS = WORLD.w;
 // ---------------------------------------------------------------------------------------------
 export interface VerbRule {
   /** What the verb does to the thing (the table in HANDOFF.md "Decisions to keep"). */
-  kind: 'jump' | 'float' | 'dash' | 'duck' | 'flap' | 'steer' | 'aim' | 'shoot' | 'grab' | 'flip' | 'drive';
+  kind: 'jump' | 'float' | 'dash' | 'duck' | 'flap' | 'steer' | 'aim' | 'shoot' | 'grab' | 'flip' | 'drive' | 'shine';
   /** The impulse, units a second (a jump's and a flap's upward speed, a dash's and a steer's sideways speed, a shot's power). */
   speed: number;
   /** How long a timed verb lasts (a dash, a tapped duck), seconds; 0 for a moment or a held span. */
@@ -174,6 +185,8 @@ export const VERB_RULES: Readonly<Record<ControlVerb, VerbRule>> = {
   flip: { kind: 'flip', speed: 0, seconds: 0, grounded: false, sound: 'flip' },
   // v2.0 step 10b: the car's top speed along the ground; a tap is a burst of the pedal this long.
   drive: { kind: 'drive', speed: 340, seconds: 0.3, grounded: false, sound: 'jump' },
+  // v2.0 step 19: the thing's beams on while the finger is down; a tap is a flash this long.
+  shine: { kind: 'shine', speed: 0, seconds: 0.3, grounded: false, sound: 'blip' },
 };
 /** A jump off a floats body (no ground to push from): a nudge of this fraction of the jump. */
 export const FLOAT_JUMP = 0.45;
@@ -244,7 +257,22 @@ export const SLING_HOLD = 0.55;
  * once. Nothing fires on the press itself (a tap still counts on release) and a touch that moves vertically within the
  * window is still the feed's. The player passes the shortest hold start of the deck's hold controls to the input layer.
  */
-export const HOLD_START_MS: Readonly<Partial<Record<ControlVerb, number>>> = { drive: 130 };
+// (v2.0 step 19: a held `shine` too: the beam answers a press as the pedal does.)
+export const HOLD_START_MS: Readonly<Partial<Record<ControlVerb, number>>> = { drive: 130, shine: 130 };
+
+// ---------------------------------------------------------------------------------------------
+// v2.0 step 19: Glow Road (the beam that shines, the battery, light-ups that fade, a spawner's drift, the beam's trail)
+// ---------------------------------------------------------------------------------------------
+/** A `battery` count drains this much a second while something shines (100 is eight seconds of beam). */
+export const BATTERY_DRAIN = 12.5;
+/** A light-up with a `fade` stays lit this long after the light leaves it, its light dimming to nothing. */
+export const FADE_SECONDS: Readonly<Record<FadeWord, number>> = { quick: 0.7, slow: 1.5 };
+/** A drifting spawner's step (at most, either way, from the run's stream) and the band round its `at` it stays in, units. */
+export const DRIFT_STEP: Readonly<Record<DriftWord, number>> = { gentle: 22, steep: 40 };
+export const DRIFT_BAND: Readonly<Record<DriftWord, number>> = { gentle: 80, steep: 130 };
+/** The beam's trail: where its aim was, a point every `BEAM_TRAIL_EVERY` ticks while it shines, kept `BEAM_TRAIL_TICKS` (display only, never hashed). */
+export const BEAM_TRAIL_EVERY = 2;
+export const BEAM_TRAIL_TICKS = 150;
 
 // ---------------------------------------------------------------------------------------------
 // v2.0 step 10c: the snake arena (a `slithers` body, the `forages` move, an Arena card that follows the hero)
@@ -300,6 +328,8 @@ export const ROLE_RULES: Readonly<Record<CountRole, { score: boolean; losesAtZer
   progress: { score: false, losesAtZero: false, countsDown: false, shown: true },
   // v2.0 step 10b: how far the hero got (metres); the score when there is no score count.
   distance: { score: false, losesAtZero: false, countsDown: false, shown: true },
+  // v2.0 step 19: drains while something shines (`BATTERY_DRAIN`); at 0 the beam goes out (not a loss); the gauge at the top.
+  battery: { score: false, losesAtZero: false, countsDown: false, shown: true },
 };
 /** A rhythm word's period, seconds between copies. */
 export const RHYTHM_SECONDS: Readonly<Record<RhythmWord, number>> = { rarely: 4, 'now-and-then': 2, often: 1, nonstop: 0.4 };
@@ -408,4 +438,6 @@ export const COVERED = {
   reaches: REACH_WORDS,
   cameras: CAMERA_WORDS,
   breaks: WEIGHT_WORDS,
+  fades: FADE_WORDS,
+  drifts: DRIFT_WORDS,
 } as const;

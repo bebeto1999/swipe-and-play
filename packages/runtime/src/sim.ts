@@ -1,7 +1,7 @@
 import type { Card, Count, Deck, Effect, Light, Look, Moment, Path, Thing } from '@sap/deck';
 import { dialsOf, nextCardOf } from '@sap/deck';
 import { aimPoint, shapeOf, shinesOn, type LightShape, type LightSource } from './light';
-import { collide, integrate, solveJoints, touches, type Gravity, type JointLink } from './physics';
+import { collide, integrate, solidNow, solveJoints, touches, type Gravity, type JointLink } from './physics';
 import { Random, fnv, hex, seedOf } from './random';
 import {
   AIM_PULL_MAX,
@@ -92,12 +92,19 @@ import {
   TRAIL_GLOWS,
   TRAIL_POINTS,
   WALL_ROOM,
+  BATTERY_DRAIN,
+  BEAM_TRAIL_EVERY,
+  BEAM_TRAIL_TICKS,
+  DRIFT_BAND,
+  DRIFT_STEP,
+  FADE_SECONDS,
+  HOP_SHARE,
   sizeOf,
   type SoundSlot,
 } from './stickers';
 import type { BeatNote, Body, HudCount, MoveState, OverlayBox, Particle, Segment, SimEvent, SimInput, Snapshot } from './types';
 import { CAPS, RETURN_SECONDS, TICK_HZ, WORLD, type CardKind, type DarknessWord, type HitBox, type LightKind, type Scroll, type TimeOfDayWord } from './words';
-import { UNITS_PER_METRE, type FaceWord, type GapWord } from '@sap/deck/vocabulary';
+import { UNITS_PER_METRE, type DriftWord, type FaceWord, type GapWord } from '@sap/deck/vocabulary';
 
 /**
  * The simulation (v2.0 step 4, `e2runtm`): a deck played at fixed ticks. One instance is one run: the card
@@ -166,6 +173,9 @@ interface SpawnerState {
   beatBase: number;
   rowAt: number;
   cycle: number;
+  /** v2.0 step 19: a drifting spawner's word and the height its last copy came at (null before the first). */
+  drift: DriftWord | null;
+  driftY: number | null;
 }
 
 interface LightState extends LightSource {
@@ -178,6 +188,9 @@ interface LightState extends LightSource {
   dropped: boolean;
   /** v2.0 step 10c: a glow on a snake: drawn as its light trail (`trailLights`), ranked apart from the others. */
   trail: boolean;
+  /** v2.0 step 19: a light-up's fade (seconds it stays lit after its light goes; 0: none) and the seconds of it left. */
+  fade: number;
+  fadeLeft: number;
 }
 
 interface Return {
@@ -341,8 +354,19 @@ export class Sim {
   private snakes = false;
   private readonly food = new Map<string, Set<string>>();
   private readonly heads = new Map<number, number[]>();
+  /**
+   * v2.0 step 19 (Glow Road): the things a `solid while` touch rule names (solid only while lit, or dark, from the moment
+   * they exist: the rule is a standing one), the things that shine (a `shine` control), the battery's drain short of a
+   * whole unit, the beam's trail (where its aim was, a point every `BEAM_TRAIL_EVERY` ticks: display only, never hashed)
+   * and the thing the hero last hopped off.
+   */
+  private readonly solidBy = new Map<string, 'lit' | 'dark'>();
+  private readonly shiners = new Set<string>();
+  private batteryFraction = 0;
+  private beamTrail: Array<{ x: number; y: number; tick: number }> = [];
+  private landedOn = '';
   /** What the run did, for `inspect()` and the e2e: verbs, launches, landings, cards. */
-  private readonly tally = { jumps: 0, launches: 0, verbs: 0, touches: 0, spawned: 0, moments: 0, cards: 0, ouches: 0, breaks: 0, cuts: 0 };
+  private readonly tally = { jumps: 0, launches: 0, verbs: 0, touches: 0, spawned: 0, moments: 0, cards: 0, ouches: 0, breaks: 0, cuts: 0, hops: 0, refills: 0 };
 
   constructor(deck: Deck, options: SimOptions = {}) {
     this.deck = deck;
@@ -355,6 +379,11 @@ export class Sim {
     for (const t of deck.things) {
       const eats = new Set((t.touch ?? []).filter((r) => r.then.do === 'count' && r.then.by > 0).map((r) => r.with));
       if (eats.size) this.food.set(t.id, eats);
+    }
+    // v2.0 step 19: a `solid while lit | dark` touch rule is a standing rule on the other thing; the things that shine.
+    for (const t of deck.things) {
+      for (const r of t.touch ?? []) if (r.then.do === 'solid' && r.then.while) this.solidBy.set(r.with, r.then.while);
+      if (t.control?.some((c) => c.does === 'shine')) this.shiners.add(t.id);
     }
     const first = deck.cards[0];
     if (!first) throw new Error('a deck has at least one card');
@@ -379,6 +408,7 @@ export class Sim {
     this.finger = null;
     this.attempt = 1;
     this.retryLeft = 0;
+    this.batteryFraction = 0;
     for (const c of this.countDefs) this.counts.set(c.id, c.start);
     this.visit = 0;
     this.loadCard(0);
@@ -432,6 +462,8 @@ export class Sim {
     this.shake = 0;
     this.say = null;
     this.timerFraction = 0;
+    this.beamTrail = [];
+    this.landedOn = '';
     this.bodies.length = 0;
     // v2.0 step 10b: the traced grounds go with the card's bodies (a card's outline never outlives it).
     this.outlines = [];
@@ -506,7 +538,7 @@ export class Sim {
       // v2.0 step 10: a lane takes that lane's taps only; a beat spawner from the side ahead of a sideways Run card lays its copies on the track.
       const taps = beat ? beat.taps.filter((t) => s.lane === undefined || (t.lane ?? 0) === s.lane).map((t) => ({ t: t.t / 1000, hold: (t.hold ?? 0) / 1000 })) : null;
       const ahead = this.run && this.run.axis === 'x' ? (this.run.dir === 1 ? 'right' : 'left') : null;
-      return { id: s.id, thing: s.thing, from: s.from, at: s.at ?? null, period, beat: taps, beatAt: 0, beatT: 0, cap: s.cap, on: s.on !== false, next: period, gap: s.gap ?? null, gate: s.gate ?? null, lay: taps !== null && s.from === ahead, beatBase: 0, rowAt: 0, cycle: beat ? beatCycle(beat.taps) : 1 };
+      return { id: s.id, thing: s.thing, from: s.from, at: s.at ?? null, period, beat: taps, beatAt: 0, beatT: 0, cap: s.cap, on: s.on !== false, next: period, gap: s.gap ?? null, gate: s.gate ?? null, lay: taps !== null && s.from === ahead, beatBase: 0, rowAt: 0, cycle: beat ? beatCycle(beat.taps) : 1, drift: s.drift ?? null, driftY: null };
     });
     // The kind's own state.
     switch (card.kind) {
@@ -671,7 +703,8 @@ export class Sim {
       carriedBy: null,
       safe: 0,
       squash: 0,
-      solidWhile: null,
+      // (v2.0 step 19: a `solid while` touch rule names this thing: so from the moment it exists.)
+      solidWhile: this.solidBy.get(thingId) ?? null,
       lit: false,
       hero: false,
       homeX: x + size.w / 2,
@@ -789,7 +822,9 @@ export class Sim {
   private rankLights(): void {
     // (v2.0 step 10c: a snake's glows are its light trail, ranked by `trailLights` in what room the others leave.)
     const lit = this.lights.filter((l) => (l.lit || l.shone) && !l.trail);
-    lit.sort((p, q) => Number(p.kind === 'light-up') - Number(q.kind === 'light-up') || q.reach - p.reach);
+    // (v2.0 step 19: the hero's own lights first: its small glow never goes out for the road it lights.)
+    const hero = this.hero()?.id;
+    lit.sort((p, q) => Number(p.body !== hero) - Number(q.body !== hero) || Number(p.kind === 'light-up') - Number(q.kind === 'light-up') || q.reach - p.reach);
     for (const l of this.lights) l.dropped = false;
     lit.forEach((l, i) => {
       l.dropped = i >= CAPS.free.lights;
@@ -798,7 +833,10 @@ export class Sim {
 
   /** The lights lit and counted now (the model the light pass draws, at most eight). */
   litLights(): LightSource[] {
-    const plain = this.lights.filter((l) => (l.lit || l.shone) && !l.dropped && !l.trail).map(({ thing, body, kind, colour, reach, aim }) => ({ thing, body, kind, colour, reach, aim }));
+    // (v2.0 step 19: a light-up that fades carries its share of light left.)
+    const plain = this.lights
+      .filter((l) => (l.lit || l.shone) && !l.dropped && !l.trail)
+      .map(({ thing, body, kind, colour, reach, aim, lit, fade, fadeLeft }): LightSource => (fade > 0 && !lit && fadeLeft < fade ? { thing, body, kind, colour, reach, aim, strength: fadeLeft / fade } : { thing, body, kind, colour, reach, aim }));
     if (!this.snakes) return plain;
     return [...plain, ...this.trailLights(CAPS.free.lights - plain.length)];
   }
@@ -865,7 +903,7 @@ export class Sim {
    * same geometry the light pass draws), whatever its switch; the `light` trigger fires and `solid while lit | dark`
    * reads it. Runs only on a card with a light-up and a glow or beam; the finger is the input log's.
    */
-  private shineTick(): void {
+  private shineTick(dt: number): void {
     if (!this.shines) return;
     const card = this.card;
     const hero = this.hero();
@@ -880,7 +918,14 @@ export class Sim {
       if (l.kind !== 'light-up') continue;
       const b = this.bodies.find((x) => x.id === l.body && !x.removed);
       if (!b) continue;
-      const shone = shapes.some((s) => shinesOn(s, b));
+      const direct = shapes.some((s) => shinesOn(s, b));
+      // v2.0 step 19: a light-up that fades stays lit `fade` seconds after its light goes, its share of light falling.
+      if (l.fade > 0) {
+        if (direct) l.fadeLeft = l.fade;
+        else if (l.fadeLeft > 0) l.fadeLeft = l.fadeLeft - dt <= 1e-9 ? 0 : l.fadeLeft - dt;
+        b.litShare = l.lit ? 1 : l.fadeLeft / l.fade;
+      }
+      const shone = direct || l.fadeLeft > 0;
       if (shone === l.shone) continue;
       const before = l.lit || l.shone;
       l.shone = shone;
@@ -899,6 +944,88 @@ export class Sim {
     if (e.kind === 'tilt') return;
     const down = e.kind === 'tap' ? false : e.phase !== 'end';
     this.finger = { x: e.x, y: e.y, down };
+  }
+
+  /**
+   * v2.0 step 19 (Glow Road): a thing that shines has its beams lit while its finger is down (a hold, a sideways drag) or a
+   * tap's flash lasts, and while the deck's `battery` count has charge; anything shining drains the battery
+   * (`BATTERY_DRAIN` a second, whole units) and at 0 the beams go out until a refill; a lit beam's aim leaves the trail.
+   */
+  private shineVerbs(dt: number): void {
+    // The trail keeps its last `BEAM_TRAIL_TICKS` whether or not a beam shines now.
+    while (this.beamTrail.length && (this.beamTrail[0]?.tick ?? 0) < this.tick - BEAM_TRAIL_TICKS) this.beamTrail.shift();
+    const battery = this.countDefs.find((c) => c.role === 'battery');
+    const charge = () => (battery ? (this.counts.get(battery.id) ?? battery.start) : 1);
+    const shining: Body[] = [];
+    for (const b of this.bodies) {
+      if (b.removed || !this.shiners.has(b.thing)) continue;
+      const wants = b.shineHold === true || b.shineDrag === true || (b.shining ?? 0) > 0;
+      if ((b.shining ?? 0) > 0) b.shining = (b.shining ?? 0) - dt <= 1e-9 ? 0 : (b.shining ?? 0) - dt;
+      const on = wants && charge() > 0;
+      this.switchBeams(b, on);
+      if (on) shining.push(b);
+    }
+    if (!shining.length) return;
+    if (battery) {
+      this.batteryFraction += BATTERY_DRAIN * dt;
+      const whole = Math.floor(this.batteryFraction + 1e-9);
+      if (whole > 0) {
+        this.batteryFraction -= whole;
+        const now = charge();
+        if (now > 0) this.changeCount(battery.id, -Math.min(whole, now));
+        if (this.state !== 'playing') return;
+        // Empty: the beams go out now (a held finger lights them again after a refill).
+        if (charge() <= 0) {
+          for (const b of shining) {
+            b.shining = 0;
+            this.switchBeams(b, false);
+          }
+          return;
+        }
+      }
+    }
+    // The trail: where each lit beam's aim is (the finger, else ahead), at most the beam's length from its thing.
+    if (this.tick % BEAM_TRAIL_EVERY === 0) {
+      const hero = this.hero();
+      for (const b of shining) {
+        for (const l of this.lights) {
+          if (l.body !== b.id || l.kind !== 'beam' || !l.lit) continue;
+          const target = aimPoint(l, b, hero, this.finger, this.camera);
+          const shape = shapeOf(l, b, target, this.tick);
+          const reach = target ? Math.min(shape.radius, Math.hypot(target.x - b.x, target.y - b.y)) : shape.radius * 0.5;
+          this.beamTrail.push({ x: b.x + shape.dx * reach, y: b.y + shape.dy * reach, tick: this.tick });
+        }
+      }
+    }
+  }
+
+  /** v2.0 step 19: a shining thing's beams switched (the `light` sticker and the card's `light` moments when one changes). */
+  private switchBeams(b: Body, on: boolean): void {
+    let changed = false;
+    for (const l of this.lights) {
+      if (l.body !== b.id || l.kind !== 'beam' || l.lit === on) continue;
+      const before = l.lit || l.shone;
+      l.lit = on;
+      changed = true;
+      const now = l.lit || l.shone;
+      if (before === now) continue;
+      b.lit = now;
+      this.lightChanged(l.thing, now);
+    }
+    if (changed) this.rankLights();
+  }
+
+  /** v2.0 step 19: the solid thing a body stands on now (its top at the body's foot, the two overlapping across), or null. */
+  private groundUnder(b: Body): Body | null {
+    const foot = b.y + b.h / 2;
+    let best: Body | null = null;
+    for (const o of this.bodies) {
+      if (o === b || o.removed || !solidNow(o)) continue;
+      const top = o.y - o.h / 2;
+      if (Math.abs(top - foot) > 2 || o.x + o.w / 2 <= b.x - b.w / 2 || o.x - o.w / 2 >= b.x + b.w / 2) continue;
+      if (!best || Math.abs(o.x - b.x) < Math.abs(best.x - b.x)) best = o;
+    }
+    return best;
   }
 
   // -----------------------------------------------------------------------------------------
@@ -945,6 +1072,11 @@ export class Sim {
     if (this.state !== 'playing') return;
     this.movers(dt);
     this.verbs(dt);
+    // v2.0 step 19: the beams a finger (or a tap's flash) lights, the battery they drain, the trail they leave.
+    if (this.shiners.size) {
+      this.shineVerbs(dt);
+      if (this.state !== 'playing') return;
+    }
     this.carDrive(dt);
     // v2.0 step 10c: the snakes move on their own (turn, boost, their bodies laid along their heads' paths).
     if (this.snakes) this.snakeTick(dt);
@@ -971,7 +1103,7 @@ export class Sim {
     if (this.state !== 'playing') return;
     this.spawnersTick(dt);
     this.returnsTick();
-    this.shineTick();
+    this.shineTick(dt);
     if (this.state !== 'playing') return;
     this.momentsTick();
     if (this.state !== 'playing') return;
@@ -1034,6 +1166,21 @@ export class Sim {
           b.vy = (ty - b.y) / dt;
           b.x = tx;
           b.y = ty;
+          break;
+        }
+        case 'hops': {
+          // v2.0 step 19: it jumps again every time it lands, its pace's share of the jump verb (the moth along the road).
+          if (!b.grounded || !b.gravity) break;
+          const trays = this.traysOf(b.thing);
+          const k = WEIGHT_VERB[(trays?.body.weight ?? 'normal') as keyof typeof WEIGHT_VERB] ?? 1;
+          const under = this.groundUnder(b);
+          b.vy = -VERB_RULES.jump.speed * k * HOP_SHARE[trays?.moves?.pace ?? 'normal'] * b.gravitySign;
+          b.grounded = false;
+          b.sinceGround = 1;
+          b.squash = -1;
+          this.tally.hops += 1;
+          if (b.hero) this.landedOn = under?.thing ?? '';
+          this.sound('tick');
           break;
         }
         case 'with-you':
@@ -1300,6 +1447,15 @@ export class Sim {
         b.gravitySign = b.gravitySign === 1 ? -1 : 1;
         b.vy = 0;
         announce();
+        return;
+      case 'shine':
+        // v2.0 step 19: the thing's beams shine while a hold or a sideways drag lasts (the drag re-aims them: the finger
+        // is tracked from every input); a tap flashes them for the verb's seconds (`shineVerbs` lights them).
+        if (e.kind === 'tap') b.shining = Math.max(b.shining ?? 0, rule.seconds);
+        else if (e.kind === 'hold') b.shineHold = e.phase === 'start';
+        else if (e.kind === 'hdrag') b.shineDrag = e.phase !== 'end';
+        else return;
+        if (e.kind === 'tap' || e.phase === 'start') announce();
         return;
       case 'drive': {
         // v2.0 step 10b: the side of the screen is the pedal: the right half the gas, the left half the brake (then reverse).
@@ -2533,6 +2689,8 @@ export class Sim {
     if (value === before) return;
     this.counts.set(id, value);
     this.outbox.push({ kind: 'count', id, value });
+    // (v2.0 step 19: a battery topped up: a refill, for the e2e.)
+    if (def.role === 'battery' && value > before) this.tally.refills += 1;
     // v2.0 step 10: without a score count, the progress count is the score the feed gets.
     // (v2.0 step 10b: then the distance count, without a score or a progress count.)
     const scored = def.role === 'score' || (def.role === 'progress' && !this.countDefs.some((c) => c.role === 'score')) || (def.role === 'distance' && !this.countDefs.some((c) => c.role === 'score' || c.role === 'progress'));
@@ -2799,9 +2957,13 @@ export class Sim {
   /** One laid copy (`layTick`) with its left edge at `x`, within the caps (false: it waits). */
   private layOne(s: SpawnerState, x: number, h: number): boolean {
     if (this.mine(s) >= s.cap) return false;
-    const y = s.at ? this.camera.y + s.at.y : this.camera.y + this.rng.range(40, WORLD.h - 120 - h);
+    // (v2.0 step 19: a drifting beat lays its copies at drifting heights.)
+    if (s.drift && this.liveCount() >= CAPS.free.onScreen) return false;
+    const drifted = s.drift ? this.driftHeight(s) : null;
+    const y = drifted !== null ? this.camera.y + drifted : s.at ? this.camera.y + s.at.y : this.camera.y + this.rng.range(40, WORLD.h - 120 - h);
     const made = this.spawnAt(s.thing, 'here', { x, y });
     if (!made) return false;
+    if (drifted !== null) s.driftY = drifted;
     made.spawner = s.id;
     return true;
   }
@@ -2880,10 +3042,32 @@ export class Sim {
       const w = trays ? sizeOf(trays.look.size, trays.body.is, trays.body.shape).w : 0;
       return this.spawnPair(s, s.from === 'left' ? this.camera.x - w : this.camera.x + WORLD.w);
     }
+    // v2.0 step 19: a drifting spawner's copy comes at the last one's height plus a step from the run's stream.
+    if (s.drift && s.at) {
+      if (this.liveCount() >= CAPS.free.onScreen) return false;
+      const y = this.driftHeight(s);
+      const made = this.spawnAt(s.thing, s.from, { x: s.at.x, y });
+      if (!made) return false;
+      s.driftY = y;
+      made.spawner = s.id;
+      return true;
+    }
     const made = this.spawnAt(s.thing, s.from, s.at);
     if (!made) return false;
     made.spawner = s.id;
     return true;
+  }
+
+  /**
+   * v2.0 step 19: a drifting spawner's next height (the top edge, world units): its `at` for the first copy, then the last
+   * one's plus a step of up to `DRIFT_STEP` either way from the run's stream, kept within `DRIFT_BAND` of its `at`.
+   */
+  private driftHeight(s: SpawnerState): number {
+    const at = s.at?.y ?? 0;
+    if (!s.drift || s.driftY === null) return at;
+    const band = DRIFT_BAND[s.drift];
+    const step = DRIFT_STEP[s.drift];
+    return Math.max(at - band, Math.min(at + band, s.driftY + this.rng.range(-step, step)));
   }
 
   /** One more copy of a thing from a side of the screen, within the on-screen cap (null when it must wait). */
@@ -3078,6 +3262,13 @@ export class Sim {
       }
     }
     if (this.arena) parts.push(`arena:${this.camera.x}:${this.camera.y}`);
+    // v2.0 step 19's state, again only where it is in play: the shining things, the battery's drain, the fades, the drifts.
+    if (this.shiners.size) {
+      for (const b of this.bodies) if (!b.removed && this.shiners.has(b.thing)) parts.push(`sh:${b.id}:${b.shining ?? 0}:${b.shineHold ? 1 : 0}:${b.shineDrag ? 1 : 0}`);
+      parts.push(`bat:${this.batteryFraction}`);
+    }
+    for (const l of this.lights) if (l.fade > 0 && l.fadeLeft > 0) parts.push(`fade:${l.body}:${l.fadeLeft}`);
+    for (const s of this.spawners) if (s.drift) parts.push(`drift:${s.id}:${s.driftY}`);
     return hex(fnv(parts.join('|')));
   }
 
@@ -3127,6 +3318,18 @@ export class Sim {
       cuts: this.tally.cuts,
       hash: this.hash(),
     };
+    // v2.0 step 19 (Glow Road): the beam (shining now), the battery, the hops and what the hero last hopped off, the things
+    // solid while lit that are solid now, the refills, the trail's points (the e2e and the proof read them).
+    if (this.shiners.size) {
+      const battery = this.countDefs.find((c) => c.role === 'battery');
+      out.shining = this.lights.some((l) => l.kind === 'beam' && l.lit && this.shiners.has(l.thing));
+      out.battery = battery ? (this.counts.get(battery.id) ?? battery.start) : -1;
+      out.hops = this.tally.hops;
+      out.landedOn = this.landedOn;
+      out.litSolid = this.bodies.filter((b) => !b.removed && b.solidWhile === 'lit' && solidNow(b)).length;
+      out.refills = this.tally.refills;
+      out.trail = this.beamTrail.length;
+    }
     for (const [id, v] of this.counts) out[`count:${id}`] = v;
     if (this.ask) out.question = this.ask.index;
     if (this.tell) out.page = this.tell.page;
@@ -3266,6 +3469,8 @@ export class Sim {
       waiting: this.waiting,
       crash: this.retryLeft,
       attempt: this.attempt,
+      // v2.0 step 19: the beam's trail (display only).
+      beamTrail: this.beamTrail.length ? this.beamTrail.map((p) => ({ ...p })) : undefined,
       // v2.0 step 10b.
       looks: this.looks.size ? Object.fromEntries(this.looks) : undefined,
       joints: this.joints.filter((j) => !j.a.removed && !j.b.removed && j.b !== loaded && j.a !== loaded).map((j) => ({ kind: j.kind, x1: j.a.x, y1: j.a.y, x2: j.b.x, y2: j.b.y })),
@@ -3321,6 +3526,9 @@ function lightState(light: Light, body: Body, lit: boolean): LightState {
     shone: false,
     dropped: false,
     trail: light.kind === 'glow' && body.kind === 'slithers',
+    // v2.0 step 19: a light-up's fade.
+    fade: light.kind === 'light-up' && light.fade ? FADE_SECONDS[light.fade] : 0,
+    fadeLeft: 0,
   };
 }
 

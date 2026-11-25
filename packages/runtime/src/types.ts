@@ -129,6 +129,14 @@ export interface Body {
   chain?: number[];
   pchain?: number[];
   shed?: number;
+  /**
+   * v2.0 step 19 (Glow Road): a thing that shines: its finger held (a hold, a sideways drag) and a tap's flash left (seconds);
+   * a light-up that fades: its share of light left (1 lit, falling to 0 as it fades; the display cross-fades its `look.lit`).
+   */
+  shineHold?: boolean;
+  shineDrag?: boolean;
+  shining?: number;
+  litShare?: number;
 }
 
 export interface Particle {
@@ -229,5 +237,7 @@ export interface Snapshot {
   follow?: boolean;
   /** v2.0 step 10c: a followed arena's size (world units: the floor and its edge are drawn), and the card's backdrop word. */
   arena?: { w: number; h: number } | null;
-  backdrop?: 'clear' | 'hazy';
+  backdrop?: 'clear' | 'hazy' | 'none';
+  /** v2.0 step 19: the beam's trail: where its aim was (world units) and the tick, oldest first (display only). */
+  beamTrail?: ReadonlyArray<{ x: number; y: number; tick: number }>;
 }

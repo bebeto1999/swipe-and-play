@@ -7,7 +7,11 @@ import {
   BOUNCE_LIFT,
   CHAOS_JITTER,
   COVERED,
+  DRIFT_BAND,
+  DRIFT_STEP,
   EFFECT_STATUS,
+  FADE_SECONDS,
+  HOP_SHARE,
   FATE_RULES,
   GAP_HEROES,
   GRAVITY,
@@ -66,6 +70,11 @@ describe('the sticker tables cover the vocabulary', () => {
     covers(TIMER_SECONDS, COVERED.timers, 'timers');
     covers(WINDOW_SECONDS, COVERED.windows, 'windows');
     covers(REACH_UNITS, COVERED.reaches, 'reaches');
+    // v2.0 step 19: a light-up's fade, a spawner's drift (its step and its band), a hop's share by pace.
+    covers(FADE_SECONDS, COVERED.fades, 'fades');
+    covers(DRIFT_STEP, COVERED.drifts, 'drifts');
+    covers(DRIFT_BAND, COVERED.drifts, 'drift bands');
+    covers(HOP_SHARE, COVERED.paces, 'hops');
   });
   it('the lists the tables name are the vocabulary itself', () => {
     expect(COVERED.bodies).toBe(BODY_KINDS);

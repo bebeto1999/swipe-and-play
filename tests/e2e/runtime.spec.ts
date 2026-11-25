@@ -565,3 +565,86 @@ test('the snake arena: a vertical swipe leaves the game, a sideways drag steers,
   expect(Number(over?.score)).toBeGreaterThanOrEqual(1);
   expect((await messages(page)).some((m) => m.type === 'sap:score')).toBe(true);
 });
+
+// v2.0 step 19 (`e2orig1`, moved up after step 10+: group 2's lighting showcase): Glow Road. Real fingers prove the gestures
+// (a vertical swipe is the feed's; a held finger shines the beam, the hold starting at 130 ms); a thumb IN the page keeps
+// the moth on the road long enough for a firefly (a CDP finger lags too much to time hops by), then lets go.
+test('Glow Road: a vertical swipe leaves the game; its dated start waits; a held finger shines the beam and a lit stone holds the moth; a firefly refills the light; dark, it falls and the run ends', async ({ page }) => {
+  test.setTimeout(90_000);
+  await recordMessages(page);
+  await page.goto(playUrl('loops/glow-road', '&mode=play&debug=1&day=2026-11-25'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveTitle('Glow Road · Swipe And Play');
+  expect((await runtime(page)).pack).toBe('night-road');
+  await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
+  await expect.poll(async () => Number((await runtime(page)).tick)).toBeGreaterThan(30);
+  // The day's road (the date on its start), waiting for the finger, the light full, the night dim.
+  expect(await runtime(page)).toMatchObject({ card: 'road', cardKind: 'run', waiting: true, cardTime: 0, day: '2026-11-25', battery: 100, shining: false, darkness: 'dim' });
+  // A vertical swipe, down then up, from the middle and from the road: the feed's; nothing reaches the game.
+  const stage = await page.getByTestId('stage').boundingBox();
+  if (!stage) throw new Error('no stage');
+  const scale = Math.min(stage.width / 360, stage.height / 640);
+  const at = (x: number, y: number): Point => ({ x: Math.round(stage.x + (stage.width - 360 * scale) / 2 + x * scale), y: Math.round(stage.y + (stage.height - 640 * scale) / 2 + y * scale) });
+  const roadAhead = at(230, 480);
+  await swipe(page, 'down', { from: await stageCentre(page), distance: 160, durationMs: 300 });
+  await swipe(page, 'up', { from: roadAhead, distance: 160, durationMs: 300 });
+  expect(await inputs(page)).toEqual([]);
+  expect(await runtime(page)).toMatchObject({ waiting: true, cardTime: 0, shining: false });
+  // A finger held on the road ahead: the beam shines at it, the stones it reaches light up and hold, the moth hops on
+  // them past its porch; the light drains while it shines.
+  const holding = press(page, 3200, roadAhead);
+  await expect.poll(async () => (await runtime(page)).shining).toBe(true);
+  await expect.poll(async () => Number((await runtime(page)).litSolid)).toBeGreaterThan(0);
+  expect(String((await runtime(page)).litThings)).toContain('stone');
+  await holding;
+  expect((await inputs(page)).map((i) => `${i.kind}:${(i as { phase?: string }).phase ?? ''}`)).toEqual(['hold:start', 'hold:end']);
+  const after = await runtime(page);
+  expect(after.landedOn).toBe('stone');
+  expect(Number(after.battery)).toBeLessThan(100);
+  expect(Number(after.trail)).toBeGreaterThan(0);
+  // A thumb in the page: the beam pressed ahead of and below the moth as it comes down, lifted once it hops off; until a
+  // firefly refills the light.
+  await page.evaluate(() => {
+    const el = document.querySelector<HTMLCanvasElement>('#stage');
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    const k = Math.min(box.width / 360, box.height / 640);
+    const spot = (y: number) => ({ clientX: box.left + (box.width - 360 * k) / 2 + 150 * k, clientY: box.top + (box.height - 640 * k) / 2 + Math.min(620, y) * k, pointerId: 13, isPrimary: true, pointerType: 'touch' });
+    const w = window as unknown as { __sapGlowStop?: boolean };
+    let holding: ReturnType<typeof spot> | null = null;
+    const tick = () => {
+      const r = window.__sapRuntime?.() ?? {};
+      if (r.state !== 'playing') return;
+      if (w.__sapGlowStop) {
+        if (holding) el.dispatchEvent(new PointerEvent('pointerup', holding));
+        return;
+      }
+      if (!holding && Number(r.heroVY) > -230) {
+        holding = spot(Number(r.heroY) + 130);
+        el.dispatchEvent(new PointerEvent('pointerdown', holding));
+      } else if (holding && Number(r.heroVY) < -320) {
+        el.dispatchEvent(new PointerEvent('pointerup', holding));
+        holding = null;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await expect.poll(async () => Number((await runtime(page)).refills) > 0 || (await runtime(page)).state !== 'playing', { timeout: 30_000 }).toBe(true);
+  expect(Number((await runtime(page)).refills)).toBeGreaterThan(0);
+  await expect.poll(async () => (await messages(page)).some((m) => m.type === 'sap:score' && Number(m.score) > 20)).toBe(true);
+  // The thumb lets go: the stones fade, the moth falls through the dark; the run is over with its metres.
+  await page.evaluate(() => {
+    (window as unknown as { __sapGlowStop?: boolean }).__sapGlowStop = true;
+  });
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'over', { timeout: 15_000 });
+  const over = (await messages(page)).find((m) => m.type === 'sap:over');
+  expect(Number(over?.score)).toBeGreaterThan(20);
+  expect(Number(over?.score)).toBe(Number((await runtime(page))['count:metres']));
+  // On its own page a tap plays the day's road again, waiting on its start.
+  await page.waitForTimeout(350);
+  await tap(page, await stageCentre(page));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect.poll(async () => (await runtime(page)).retries).toBe(1);
+  expect(await runtime(page)).toMatchObject({ waiting: true, battery: 100, score: 0, day: '2026-11-25' });
+});

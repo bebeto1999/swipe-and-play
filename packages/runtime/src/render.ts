@@ -3,7 +3,7 @@ import { packFrame, packSlotOf, type HeroPose, type PackManifestData } from '@sa
 import { FRAME_ZOOM_MAX, artKind } from '@sap/deck/vocabulary';
 import { LIGHT_RGB } from './light';
 import { LightPass, type LightPathChoice } from './lightpass';
-import { AIM_PULL_MAX, FOLLOW_DOWN, PARTICLE_SECONDS, SEGMENT_SHARE, SLING_HOLD, TRAIL_POINTS, sizeOf } from './stickers';
+import { AIM_PULL_MAX, BEAM_TRAIL_EVERY, BEAM_TRAIL_TICKS, FOLLOW_DOWN, PARTICLE_SECONDS, SEGMENT_SHARE, SLING_HOLD, TRAIL_POINTS, sizeOf } from './stickers';
 import { DRESS_TOP } from './sim';
 import type { Body, OverlayBox, Snapshot } from './types';
 import { WORLD, type HitBox, type HitTarget, type TimeOfDayWord } from './words';
@@ -129,6 +129,18 @@ export interface RendererOptions {
   now?: () => number;
   /** Step 7: the deck's pack, loaded by the page; absent or null: `pack:` refs are stand-ins. */
   pack?: PackArt | null;
+  /** v2.0 step 19: a `daily` deck's UTC day (`YYYY-MM-DD`): its start says which day's road it is. */
+  day?: string;
+}
+
+/** v2.0 step 19: the beam's trail is drawn in this many bands of age (a path each). */
+const TRAIL_BANDS = 6;
+/** v2.0 step 19: a day (`YYYY-MM-DD`) as the start's words ("25 Nov 2026"); the month's short English name, never a locale's. */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function dayWords(day: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return day;
+  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1] ?? m[2]} ${m[1]}`;
 }
 
 /** A frame as drawn: its atlas and source rectangle, and a layer's first row with art. */
@@ -179,10 +191,18 @@ export class Renderer {
   private view = { z: 1, x: 0, y: 0 };
   private readonly views = new Map<number, { z: number; x: number; y: number }>();
   private readonly glows = new Map<string, readonly [number, number, number]>();
+  /** v2.0 step 19: the things that shine (a waiting card says "Hold to light the way"), each beam's colour (its trail's), a daily deck's day. */
+  private readonly shiners: ReadonlySet<string>;
+  private readonly beams = new Map<string, readonly [number, number, number]>();
+  private readonly day: string;
 
   constructor(options: RendererOptions) {
     this.deck = options.deck;
-    this.fliers = new Set(options.deck.things.filter((t) => t.control?.some((c) => c.does === 'flap')).map((t) => t.id));
+    this.shiners = new Set(options.deck.things.filter((t) => t.control?.some((c) => c.does === 'shine')).map((t) => t.id));
+    this.day = options.deck.daily && options.day ? options.day : '';
+    for (const card of options.deck.cards) for (const l of card.lights ?? []) if (l.kind === 'beam' && !this.beams.has(l.thing)) this.beams.set(l.thing, LIGHT_RGB[l.colour ?? 'white'] ?? LIGHT_RGB.white);
+    // (v2.0 step 19: a thing that hops wears a flier's poses too: wings up as it rises, swept back as it comes down.)
+    this.fliers = new Set(options.deck.things.filter((t) => t.control?.some((c) => c.does === 'flap') || t.moves?.does === 'hops').map((t) => t.id));
     this.drivers = new Set(options.deck.things.filter((t) => t.control?.some((c) => c.does === 'drive')).map((t) => t.id));
     this.loadImage = options.loadImage ?? null;
     this.resolveArt = options.resolveArt ?? ((ref) => (artKind(ref) === 'url' ? ref : null));
@@ -386,6 +406,13 @@ export class Renderer {
     this.drawParticles(g, snap);
     g.restore();
     this.lights.darkness(g);
+    // v2.0 step 19: the beam's trail is light itself: drawn over the darkness.
+    if (snap.beamTrail?.length) {
+      g.save();
+      world();
+      this.drawBeamTrail(g, snap);
+      g.restore();
+    }
     // v2.0 step 10c: the snakes' light trails and the arena's edge are light themselves: drawn over the darkness.
     if (snap.arena || snap.bodies.some((b) => b.kind === 'slithers' && !b.removed)) {
       g.save();
@@ -412,16 +439,21 @@ export class Renderer {
   }
 
   private drawSky(g: CanvasRenderingContext2D, sky: (typeof SKIES)['day'], snap: Snapshot): void {
+    // (v2.0 step 19: a card with no backdrop has no horizon either: one sky, its stars all the way down.)
+    const open = snap.backdrop === 'none';
     g.fillStyle = sky.top;
-    g.fillRect(0, 0, WORLD.w, WORLD.h * 0.55);
-    g.fillStyle = sky.bottom;
-    g.fillRect(0, WORLD.h * 0.55, WORLD.w, WORLD.h * 0.45);
+    g.fillRect(0, 0, WORLD.w, open ? WORLD.h : WORLD.h * 0.55);
+    if (!open) {
+      g.fillStyle = sky.bottom;
+      g.fillRect(0, WORLD.h * 0.55, WORLD.w, WORLD.h * 0.45);
+    }
     if (snap.sky === 'night') {
       g.fillStyle = '#FFF6D5';
-      for (let i = 0; i < 14; i += 1) g.fillRect(((i * 97) % WORLD.w) + 4, (i * 53) % 260, 2, 2);
+      for (let i = 0; i < (open ? 28 : 14); i += 1) g.fillRect(((i * 97) % WORLD.w) + 4, (i * 53) % (open ? 620 : 260), 2, 2);
     }
     // Step 7: a pack's layers replace the stand-in hills (drawn by `drawLayers` when the pack is there).
-    if (this.packState === 'ready') return;
+    // (v2.0 step 19: a card with no backdrop has no hills either.)
+    if (this.packState === 'ready' || snap.backdrop === 'none') return;
     // Far hills, parallax at a third of the camera.
     g.fillStyle = sky.far;
     const shift = -(snap.camera.x * 0.3) % 240;
@@ -442,7 +474,8 @@ export class Renderer {
    * canvas of the headless shell near 60 frames a second where the full frames cost half of them.
    */
   private drawLayers(g: CanvasRenderingContext2D, snap: Snapshot): void {
-    if (this.packState !== 'ready') return;
+    // (v2.0 step 19: a card with no backdrop shows the sky alone.)
+    if (this.packState !== 'ready' || snap.backdrop === 'none') return;
     for (const [slot, factor] of Object.entries(LAYER_PARALLAX)) {
       // (v2.0 step 10b: a followed card keeps the far layer alone: the mid and near scenery stands on a flat ground line.)
       if (snap.follow && slot !== 'layer-far') continue;
@@ -517,6 +550,17 @@ export class Renderer {
       } else {
         const k = Math.min(b.w / atlas.sw, b.h / atlas.sh);
         g.drawImage(atlas.img, atlas.sx, atlas.sy, atlas.sw, atlas.sh, (-atlas.sw * k) / 2, (-atlas.sh * k) / 2, atlas.sw * k, atlas.sh * k);
+        // v2.0 step 19: a thing with a lit picture wears it while its light-up is lit, cross-faded as it fades.
+        const lit = this.litFrameOf(b);
+        if (lit) {
+          const share = b.litShare ?? (b.lit ? 1 : 0);
+          if (share > 0) {
+            const lk = Math.min(b.w / lit.sw, b.h / lit.sh);
+            g.globalAlpha = share;
+            g.drawImage(lit.img, lit.sx, lit.sy, lit.sw, lit.sh, (-lit.sw * lk) / 2, (-lit.sh * lk) / 2, lit.sw * lk, lit.sh * lk);
+            g.globalAlpha = 1;
+          }
+        }
       }
     } else if (img && img.width > 0 && img.height > 0) {
       const k = Math.min(b.w / img.width, b.h / img.height);
@@ -734,6 +778,74 @@ export class Renderer {
     const img = found ? this.atlases.get(found.atlas) : null;
     if (!found || !img) return null;
     return { img, sx: found.x, sy: found.y, sw: found.w, sh: found.h, top: 0, kind: found.kind };
+  }
+
+  /** v2.0 step 19: the frame of a thing's lit picture (`look.lit`, a pack slot), or null. */
+  private litFrameOf(b: Body): AtlasFrame | null {
+    const def = this.deck.things.find((t) => t.id === b.thing);
+    const ref = (this.looks.get(b.thing) ?? def?.look)?.lit;
+    const slot = ref ? packSlotOf(ref) : null;
+    return slot ? this.frame(slot) : null;
+  }
+
+  /**
+   * v2.0 step 19: the beam's trail: where its aim was these last `BEAM_TRAIL_TICKS` ticks, a streak of the beam's colour added
+   * (`lighter`) over the darkness: a wide faint glow and a bright core, fading and thinning with age, broken where the beam
+   * was off. The run paints it: the clip's light trail.
+   */
+  private drawBeamTrail(g: CanvasRenderingContext2D, snap: Snapshot): void {
+    const pts = snap.beamTrail ?? [];
+    if (pts.length < 2) return;
+    const shiner = snap.bodies.find((b) => !b.removed && this.shiners.has(b.thing));
+    const rgb = (shiner ? this.beams.get(shiner.thing) : undefined) ?? LIGHT_RGB.warm;
+    const colour = (a: number) => `rgba(${Math.round(rgb[0] * 255)},${Math.round(rgb[1] * 255)},${Math.round(rgb[2] * 255)},${a.toFixed(3)})`;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    // A thin stroke of light in a soft glow, both fading with age, brightest at its head where the beam is now (a comet,
+    // never a plank), and sparks along the tail that drift down as they fade. The points go in `TRAIL_BANDS` bands of age,
+    // one path each (a handful of strokes a frame, not one a segment); round joins, butt ends (no beads where they meet).
+    g.lineCap = 'butt';
+    g.lineJoin = 'round';
+    const bandOf = (tick: number) => Math.min(TRAIL_BANDS - 1, Math.floor(((snap.tick - tick) / BEAM_TRAIL_TICKS) * TRAIL_BANDS));
+    for (let band = TRAIL_BANDS - 1; band >= 0; band -= 1) {
+      const k = 1 - (band + 0.5) / TRAIL_BANDS;
+      const head = band === 0 ? 1 : 0;
+      g.beginPath();
+      let open = false;
+      for (let i = 1; i < pts.length; i += 1) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        if (!a || !b || b.tick - a.tick > BEAM_TRAIL_EVERY || bandOf(b.tick) !== band || snap.tick - b.tick > BEAM_TRAIL_TICKS) {
+          open = false;
+          continue;
+        }
+        if (!open) g.moveTo(a.x, a.y);
+        g.lineTo(b.x, b.y);
+        open = true;
+      }
+      g.strokeStyle = colour(0.16 * k);
+      g.lineWidth = 5 + 7 * k;
+      g.stroke();
+      g.strokeStyle = colour(Math.min(1, 0.5 * k + 0.45 * head));
+      g.lineWidth = 1.5 + 1.5 * k + 1.5 * head;
+      g.stroke();
+    }
+    g.beginPath();
+    for (const p of pts) {
+      if (p.tick % (BEAM_TRAIL_EVERY * 3) !== 0) continue;
+      const age = snap.tick - p.tick;
+      const k = Math.max(0, 1 - age / BEAM_TRAIL_TICKS);
+      if (k <= 0) continue;
+      // A spark's offset from the tick it was left at (never a random draw: the display is a function of the snapshot).
+      const jx = Math.sin(p.tick * 12.9898) * 7;
+      const jy = Math.cos(p.tick * 78.233) * 6 + age * 0.35;
+      const r = 1.2 + 1.8 * k;
+      g.moveTo(p.x + jx + r, p.y + jy);
+      g.arc(p.x + jx, p.y + jy, r, 0, Math.PI * 2);
+    }
+    g.fillStyle = colour(0.7);
+    g.fill();
+    g.restore();
   }
 
   /**
@@ -971,7 +1083,8 @@ export class Renderer {
     if (snap.say) {
       // (v2.0 step 10c: under the card's title while the title shows, never behind it.)
       const titled = snap.card.time < 2.2 && Boolean(snap.card.name || snap.card.goalText || snap.waiting || (snap.attempt ?? 1) > 1);
-      const top = titled ? 142 : 96;
+      // (v2.0 step 19: under a dated start's taller paper.)
+      const top = titled ? (this.day !== '' && (snap.attempt ?? 1) === 1 ? 160 : 142) : 96;
       g.globalAlpha = Math.min(1, snap.say.left * 2);
       this.paper(g, 24, top, WORLD.w - 48, 56);
       text(g, snap.say.line, WORLD.w / 2, top + 28, 15, INK, 'center', 700, WORLD.w - 72);
@@ -1087,6 +1200,9 @@ export class Renderer {
     const score = snap.counts.find((c) => c.role === 'score') ?? distance;
     const lives = snap.counts.find((c) => c.role === 'lives');
     const timer = snap.counts.find((c) => c.role === 'timer');
+    // v2.0 step 19: a battery is a gauge at the top right: the pack's battery picture (`ui-battery`) or a drawn one, and its charge.
+    const battery = snap.counts.find((c) => c.role === 'battery');
+    if (battery) this.drawBattery(g, battery);
     // v2.0 step 10: a progress count is the bar across the top (the rhythm runner's), its percent at its end.
     const progress = snap.counts.find((c) => c.role === 'progress');
     if (progress) {
@@ -1155,7 +1271,7 @@ export class Renderer {
     } else if (timer) text(g, `${timer.value}`, WORLD.w - 24, 28, 22, PINK, 'right', 900);
     let y = 60;
     for (const c of snap.counts) {
-      if (c === score || c === lives || c === timer || c === progress) continue;
+      if (c === score || c === lives || c === timer || c === progress || c === battery) continue;
       text(g, `${c.label}: ${c.value}`, 16, y, 13, INK, 'left', 700);
       y += 18;
     }
@@ -1173,18 +1289,51 @@ export class Renderer {
       // The card's name and goal, in the sky under the counts, for the first two seconds: never over the action.
       const top = 76;
       g.globalAlpha = snap.waiting ? 1 : Math.max(0, Math.min(1, (2.2 - snap.card.time) / 0.5));
-      this.paper(g, 36, top, WORLD.w - 72, 54);
+      // (v2.0 step 19: a daily deck's start says whose road it is: the day's, the same for everyone.)
+      const dated = this.day !== '' && attempt === 1;
+      this.paper(g, 36, top, WORLD.w - 72, dated ? 72 : 54);
       text(g, attempt > 1 ? `Attempt ${attempt}` : (snap.card.name ?? `Card ${snap.card.index + 1}`), WORLD.w / 2, top + 20, 17, INK, 'center', 900);
+      if (dated) text(g, `The road of ${dayWords(this.day)}`, WORLD.w / 2, top + 40, 12, '#5c5a55', 'center', 700);
       // (v2.0 step 10b: a hero that drives waits for the pedal.)
       const drives = snap.bodies.some((b) => b.hero && !b.removed && this.drivers.has(b.thing));
       // (v2.0 step 10c: a snake waits for the finger that steers it.)
       const slithers = snap.bodies.some((b) => b.hero && !b.removed && b.kind === 'slithers');
-      const line = snap.waiting ? (drives ? 'Hold to drive' : slithers ? 'Drag sideways to steer' : 'Tap to start') : snap.card.goalText;
-      if (line) text(g, line, WORLD.w / 2, top + 40, 12, snap.waiting ? PINK : '#5c5a55', 'center', snap.waiting ? 800 : 600);
-      this.box({ kind: 'text', id: 'title' }, 36, top, WORLD.w - 72, 54);
+      // (v2.0 step 19: a hero that shines waits for the finger that lights its way.)
+      const shines = snap.bodies.some((b) => b.hero && !b.removed && this.shiners.has(b.thing));
+      const line = snap.waiting ? (drives ? 'Hold to drive' : slithers ? 'Drag sideways to steer' : shines ? 'Hold to light the way' : 'Tap to start') : snap.card.goalText;
+      if (line) text(g, line, WORLD.w / 2, top + (dated ? 58 : 40), 12, snap.waiting ? PINK : '#5c5a55', 'center', snap.waiting ? 800 : 600);
+      this.box({ kind: 'text', id: 'title' }, 36, top, WORLD.w - 72, dated ? 72 : 54);
       g.globalAlpha = 1;
     } else if (snap.card.limit !== null) {
       text(g, `${Math.max(0, Math.ceil(snap.card.limit - snap.card.time))} s`, WORLD.w / 2, 70, 13, INK, 'center', 700);
+    }
+  }
+
+  /** v2.0 step 19: the battery gauge: its icon, a bar of its charge over its ceiling (lime, pink when low), at the top right. */
+  private drawBattery(g: CanvasRenderingContext2D, c: { label: string; value: number; max: number | null }): void {
+    const max = Math.max(1, c.max ?? 100);
+    const k = Math.max(0, Math.min(1, c.value / max));
+    const x = WORLD.w - 122;
+    const icon = this.packState === 'ready' ? this.frame('ui-battery') : null;
+    if (icon) g.drawImage(icon.img, icon.sx, icon.sy, icon.sw, icon.sh, x - 2, 14, 26, 26);
+    else {
+      g.fillStyle = INK;
+      roundRect(g, x + 4, 17, 14, 22, 3);
+      g.fill();
+      g.fillRect(x + 8, 14, 6, 4);
+      g.fillStyle = k < 0.25 ? PINK : LIME;
+      g.fillRect(x + 7, 20 + 16 * (1 - k), 8, 16 * k);
+    }
+    g.fillStyle = INK;
+    roundRect(g, x + 28, 20, 84, 16, 8);
+    g.fill();
+    g.fillStyle = 'rgba(255,253,248,0.25)';
+    roundRect(g, x + 30, 22, 80, 12, 6);
+    g.fill();
+    if (k > 0) {
+      g.fillStyle = k < 0.25 ? PINK : LIME;
+      roundRect(g, x + 30, 22, Math.max(10, 80 * k), 12, 6);
+      g.fill();
     }
   }
 

@@ -3,6 +3,7 @@
 // stage through the same input layer: a CDP finger is too slow to steer by): a screenshot mid-run (the flyer late, in the
 // dark; the runner mid-jump), a strip of six frames (ffmpeg hstack), frames a second and the light pass's cost
 // (`__sapRuntime().lightMs`), written to `--out <dir>` (default `test-results/loops-proof`, git-ignored) with a JSON report.
+// (v2.0 step 19: Glow Road, `glow`, the sixth: the lighting showcase.)
 // Usage: start the game origin (`npm run dev -w @sap/games`, port 5174), then `node scripts/loops-proof.mjs [--out <dir>] [--only <names>] [gpu]`
 // (`gpu`: the GPU flags of HANDOFF.md's Known issues, the WebGL path, and the flyer again at 4x CPU throttling).
 import { execFileSync } from 'node:child_process';
@@ -416,6 +417,87 @@ if (wants('snake')) {
   if (end) {
     await page.waitForTimeout(300);
     await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'snake-over.png') });
+  }
+  await page.close();
+}
+
+// --- v2.0 step 19: Glow Road. A thumb in the page presses ahead of and below the moth as it comes down (the beam lights the
+// road where it will land: a hold starts 130 ms later) and lifts once it has hopped off; the day is fixed (`day=`). ---
+if (wants('glow')) {
+  const page = await context.newPage();
+  await page.goto(`${url('glow-road')}&day=2026-11-25`);
+  await page.waitForFunction(() => document.body.dataset.state === 'playing' && window.__sapRuntime?.().packArt === 'ready');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'glow-ready.png') });
+  await page.evaluate(() => {
+    const stage = document.querySelector('#stage');
+    const box = stage.getBoundingClientRect();
+    const scale = Math.min(box.width / 360, box.height / 640);
+    const ox = box.left + (box.width - 360 * scale) / 2;
+    const oy = box.top + (box.height - 640 * scale) / 2;
+    const at = (sx, sy) => ({ clientX: ox + sx * scale, clientY: oy + sy * scale, pointerId: 11, isPrimary: true, pointerType: 'touch' });
+    const thumb = { holding: false, stopped: false, spot: at(140, 560) };
+    window.__sapGlowThumb = thumb;
+    const tick = () => {
+      const r = window.__sapRuntime?.() ?? {};
+      if (r.state !== 'playing') return;
+      if (thumb.stopped) {
+        if (thumb.holding) stage.dispatchEvent(new PointerEvent('pointerup', thumb.spot));
+        thumb.holding = false;
+        return;
+      }
+      // The moth stands at x 80 on the screen (the Run card's camera); aim ahead of and below it.
+      const spot = at(150, Math.min(620, Number(r.heroY) + 130));
+      if (r.waiting) {
+        stage.dispatchEvent(new PointerEvent('pointerdown', spot));
+        stage.dispatchEvent(new PointerEvent('pointerup', spot));
+      } else if (!thumb.holding && Number(r.heroVY) > -230) {
+        thumb.spot = spot;
+        stage.dispatchEvent(new PointerEvent('pointerdown', spot));
+        thumb.holding = true;
+      } else if (thumb.holding && Number(r.heroVY) < -320) {
+        stage.dispatchEvent(new PointerEvent('pointerup', thumb.spot));
+        thumb.holding = false;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  report.glow = await measure(page);
+  if (gpu) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    report.glowThrottled4x = await measure(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  }
+  // Mid-run: the beam on, a firefly in view, a stone lit under the beam.
+  await page
+    .waitForFunction(() => {
+      const r = window.__sapRuntime?.() ?? {};
+      const parts = window.__sapParts?.() ?? [];
+      const fly = parts.some((p) => p.target.kind === 'part' && p.target.id === 'firefly' && p.box.x > 60 && p.box.x < 330);
+      return r.state !== 'playing' || (r.shining === true && fly && Number(r.litSolid) >= 2 && Number(r.trail) > 20);
+    }, null, { timeout: 30_000 })
+    .catch(() => null);
+  let r = await page.evaluate(() => window.__sapRuntime?.() ?? {});
+  report.glowMid = { state: r.state, metres: r['count:metres'], battery: r.battery, shining: r.shining, litSolid: r.litSolid, lights: r.lights, litThings: r.litThings, darkness: r.darkness, refills: r.refills, hops: r.hops, lightPath: r.lightPath, lightMs: r.lightMs, day: r.day };
+  await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'glow-mid.png') });
+  if (r.state === 'playing') await strip(page, 'glow', 150);
+  // Late, in the black: past 200 m.
+  await page.waitForFunction(() => Number(window.__sapRuntime?.()['count:metres']) > 215 || window.__sapRuntime?.().state !== 'playing', null, { timeout: 40_000 }).catch(() => null);
+  r = await page.evaluate(() => window.__sapRuntime?.() ?? {});
+  report.glowLate = { state: r.state, metres: r['count:metres'], battery: r.battery, darkness: r.darkness, lights: r.lights };
+  if (r.state === 'playing') await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'glow-late.png') });
+  // The thumb lifts: the stones fade, the moth falls through the dark; the run is over with its metres.
+  await page.evaluate(() => {
+    window.__sapGlowThumb.stopped = true;
+  });
+  const end = await page.waitForFunction(() => window.__sapRuntime?.().state !== 'playing', null, { timeout: 20_000 }).then(() => true, () => false);
+  r = await page.evaluate(() => window.__sapRuntime?.() ?? {});
+  report.glowEnd = { ended: end, state: r.state, score: r.score, metres: r['count:metres'] };
+  if (end) {
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'glow-over.png') });
   }
   await page.close();
 }

@@ -39,6 +39,9 @@ export function deckArtRefs(deck: Deck): string[] {
   };
   for (const thing of deck.things) {
     add(thing.look.art);
+    // (v2.0 step 19: a snake's segment and a light-up's lit picture are pictures too.)
+    add(thing.look.segment);
+    add(thing.look.lit);
     for (const mode of thing.modes ?? []) add(mode.look?.art);
   }
   for (const card of deck.cards) if (card.kind === 'dress') for (const option of card.options) add(option.look.art);

@@ -173,6 +173,8 @@ function thingIssues(thing: Thing, at: string, world: World, pack: string | null
     artIssue(thing.look.segment, `${at}.look.segment`, pack, packSlots, add);
     if (thing.body.is !== 'slithers') add(`${at}.look.segment`, 'only a snake (a body that slithers) has segments to draw');
   }
+  // v2.0 step 19: the lit picture (a stone gold in the beam) is pack art like any other.
+  if (thing.look.lit !== undefined) artIssue(thing.look.lit, `${at}.look.lit`, pack, packSlots, add);
   if (thing.body.outline !== undefined && !world.paths.has(thing.body.outline)) add(`${at}.body.outline`, `no path "${thing.body.outline}" to trace`);
   // v2.0 step 10c: what a broken thing leaves is a thing of the game (another than itself), and only a thing that breaks leaves one.
   if (thing.body.drops !== undefined) {

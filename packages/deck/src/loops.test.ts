@@ -31,6 +31,8 @@ describe('the five proven loops, part 10a', () => {
     ['owlet-sling.json', 'owlet-keep', 'Owlet Sling'],
     // v2.0 step 10c: the snake arena.
     ['glow-snake-arena.json', 'glow-coils', 'Glow Snake Arena'],
+    // v2.0 step 19 (moved up after 10+): Glow Road, the lighting showcase.
+    ['glow-road.json', 'night-road', 'Glow Road'],
   ] as const) {
     it(`${title} validates with the names and every pack slot it names is in ${pack}`, () => {
       const v = validateDeck(json(file), { packSlots: slotsOf(pack) });
@@ -105,6 +107,30 @@ describe('the five proven loops, part 10a', () => {
     expect(messages({ ...snake, cards: [{ ...pit, camera: 'frame' }] })).toContain('only an Aim card frames its play (`frame`)');
     expect(messages({ ...sling, cards: [{ ...sling.cards[0], camera: 'follow' }] })).toContain('an Aim card stays still or frames its play (`scroll` or `frame`)');
     expect(messages({ ...snake, cards: [{ ...pit, screens: 5 }] }).join(' ')).toMatch(/4/);
-    expect(messages({ ...sling, cards: [{ ...sling.cards[0], backdrop: 'foggy' }] }).join(' ')).toMatch(/clear or hazy/);
+    // (v2.0 step 19 added `none`: the sky alone.)
+    expect(messages({ ...sling, cards: [{ ...sling.cards[0], backdrop: 'foggy' }] }).join(' ')).toMatch(/clear, hazy or none/);
+  });
+
+  it('v2.0 step 19: Glow Road is daily and built from the primitives; refuses its seams written wrong: a drift without a height or from the top, a fade on a beam, a lit picture not in the pack', () => {
+    const road = json('glow-road.json') as { daily: boolean; things: Array<Record<string, unknown> & { look: Record<string, unknown> }>; cards: Array<Record<string, unknown> & { spawners: Array<Record<string, unknown>>; lights: Array<Record<string, unknown>> }> };
+    expect(road.daily).toBe(true);
+    const messages = (input: unknown, packSlots?: readonly string[]) => {
+      const v = validateDeck(input, packSlots ? { packSlots } : {});
+      return v.ok ? [] : v.issues.map((i) => i.message);
+    };
+    const card = road.cards[0]!;
+    const withSpawner = (spawner: Record<string, unknown>) => ({ ...road, cards: [{ ...card, spawners: [spawner] }] });
+    expect(messages(withSpawner({ id: 'r', thing: 'stone', from: 'right', rhythm: 'nonstop', drift: 'gentle', cap: 9 }))).toContain('a drift starts at the spawner’s `at` height: this spawner has no `at`');
+    expect(messages(withSpawner({ id: 'r', thing: 'stone', from: 'top', at: { x: 0, y: 100 }, rhythm: 'nonstop', drift: 'gentle', cap: 9 }))).toContain('a drift comes in from a side (right or left)');
+    expect(messages(withSpawner({ id: 'r', thing: 'stone', from: 'right', at: { x: 0, y: 100 }, rhythm: 'nonstop', drift: 'wobbly', cap: 9 })).join(' ')).toMatch(/gentle or steep/);
+    const lights = card.lights.map((l) => (l.kind === 'beam' ? { ...l, fade: 'quick' } : l));
+    expect(messages({ ...road, cards: [{ ...card, lights }] })).toContain('only a light-up fades (a glow or a beam is on or off)');
+    const stone = road.things.find((t) => t.id === 'stone')!;
+    const things = road.things.map((t) => (t === stone ? { ...t, look: { ...t.look, lit: 'pack:tile-gold' } } : t));
+    expect(messages({ ...road, things }, slotsOf('night-road'))).toContain('"tile-gold" is not a slot of the pack "night-road"');
+    // The Control tray's new verb is the input rule's: a tap, a hold or a sideways drag shines; a tilt cannot.
+    const moth = road.things.find((t) => t.id === 'moth')!;
+    const tilted = road.things.map((t) => (t === moth ? { ...t, control: [{ on: 'tilt', does: 'shine' }] } : t));
+    expect(messages({ ...road, things: tilted }).join(' ')).toMatch(/cannot shine/);
   });
 });

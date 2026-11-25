@@ -40,6 +40,8 @@ import {
   EDGE_WORDS,
   ENDINGS,
   FACE_WORDS,
+  DRIFT_WORDS,
+  FADE_WORDS,
   GAP_WORDS,
   GRAVITY_WORDS,
   HOLD_MS_MAX,
@@ -137,6 +139,8 @@ export const LookSchema = z.strictObject({
   spin: oneOf(SPIN_WORDS, 'a spin').optional(),
   /** v2.0 step 10c: a snake's body: the picture of each segment (absent: discs in the thing's colour). */
   segment: ArtRefSchema.optional(),
+  /** v2.0 step 19: the picture while the thing's light-up is lit (a stone gold in the beam), back to `art` as it fades (display only). */
+  lit: ArtRefSchema.optional(),
 });
 
 export const BodySchema = z.strictObject({
@@ -346,6 +350,8 @@ export const SpawnerSchema = z
     gap: oneOf(GAP_WORDS, 'a gap').optional(),
     /** v2.0 step 10: a thing that stands in a pair's gap (a gate the hero passes through for a point). */
     gate: LocalIdSchema.optional(),
+    /** v2.0 step 19: copies from a side drift: each at the last one's height plus a step from the run's stream, near `at` (a road). */
+    drift: oneOf(DRIFT_WORDS, 'a drift (gentle or steep)').optional(),
   })
   .superRefine((s, ctx) => {
     if ((s.rhythm === undefined) === (s.beat === undefined)) ctx.addIssue({ code: 'custom', message: 'a spawner has a rhythm word or a beat, one of the two', path: ['rhythm'] });
@@ -353,6 +359,9 @@ export const SpawnerSchema = z
     if (s.lane !== undefined && s.beat === undefined) ctx.addIssue({ code: 'custom', message: 'a lane is a lane of a beat: this spawner has no beat', path: ['lane'] });
     if (s.gap !== undefined && s.from !== 'right' && s.from !== 'left') ctx.addIssue({ code: 'custom', message: 'a pair comes in from a side (right or left)', path: ['gap'] });
     if (s.gate !== undefined && s.gap === undefined) ctx.addIssue({ code: 'custom', message: 'a gate stands in a pair’s gap: this spawner has no gap', path: ['gate'] });
+    if (s.drift !== undefined && (s.from !== 'right' && s.from !== 'left')) ctx.addIssue({ code: 'custom', message: 'a drift comes in from a side (right or left)', path: ['drift'] });
+    if (s.drift !== undefined && !s.at) ctx.addIssue({ code: 'custom', message: 'a drift starts at the spawner’s `at` height: this spawner has no `at`', path: ['drift'] });
+    if (s.drift !== undefined && s.gap !== undefined) ctx.addIssue({ code: 'custom', message: 'a pair has its own gap: a drift is for single copies', path: ['drift'] });
   });
 
 export const JointSchema = z.strictObject({
@@ -372,6 +381,10 @@ export const LightSchema = z.strictObject({
   aim: oneOf(LIGHT_AIMS, 'an aim').optional(),
   /** Lit from the start (absent: yes). */
   lit: z.boolean().optional(),
+  /** v2.0 step 19: a light-up stays lit this long after the light that lit it goes, dimming (absent: dark at once). */
+  fade: oneOf(FADE_WORDS, 'a fade (quick or slow)').optional(),
+}).superRefine((l, ctx) => {
+  if (l.fade !== undefined && l.kind !== 'light-up') ctx.addIssue({ code: 'custom', message: 'only a light-up fades (a glow or a beam is on or off)', path: ['fade'] });
 });
 
 /** The dials, every one optional (`DIAL_DEFAULTS` when absent); a card's dials override the deck's. */
@@ -420,7 +433,7 @@ const CardBase = {
    */
   retry: z.boolean().optional(),
   /** v2.0 step 10c: the pack's parallax layers as painted (absent: `clear`) or pushed back behind the play (`hazy`). */
-  backdrop: oneOf(BACKDROP_WORDS, 'clear or hazy').optional(),
+  backdrop: oneOf(BACKDROP_WORDS, 'clear, hazy or none').optional(),
 };
 
 export const RunCardSchema = z.strictObject({

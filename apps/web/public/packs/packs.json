@@ -7070,6 +7070,581 @@
       ]
     },
     {
+      "id": "night-road",
+      "name": "Night Road",
+      "theme": [
+        "night",
+        "light",
+        "stones",
+        "moths"
+      ],
+      "palette": [
+        "#040404",
+        "#131214",
+        "#23253c",
+        "#313717",
+        "#42453d",
+        "#5f5c71",
+        "#7855c0",
+        "#d95250",
+        "#84818e",
+        "#8c84a4",
+        "#6c89d9",
+        "#7c993f",
+        "#ec9348",
+        "#bca9ac",
+        "#b4b4bc",
+        "#b3db5b",
+        "#f8d039",
+        "#dad5d7",
+        "#f4f4ec",
+        "#f4cc84",
+        "#9056c5",
+        "#3c84bc",
+        "#2e304c",
+        "#d9ba6e",
+        "#f4cc73",
+        "#7a7256",
+        "#484f68",
+        "#bb7b56",
+        "#f2dca4",
+        "#3e70ac",
+        "#e8d841"
+      ],
+      "url": "/packs/night-road/pack.json",
+      "bytes": 189411,
+      "slots": [
+        {
+          "id": "hero",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/night-road/things-256.webp",
+              "x": 0,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "move",
+              "url": "/packs/night-road/things-256.webp",
+              "x": 256,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "jump",
+              "url": "/packs/night-road/things-256.webp",
+              "x": 512,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            },
+            {
+              "pose": "hurt",
+              "url": "/packs/night-road/things-256.webp",
+              "x": 768,
+              "y": 0,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-1",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/night-road/things-256.webp",
+              "x": 0,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-2",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/night-road/things-256.webp",
+              "x": 256,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "enemy-3",
+          "kind": "enemy",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/night-road/things-256.webp",
+              "x": 512,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "tile",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 0,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-2",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 128,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-1",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 256,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-2",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 384,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-3",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 512,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "puff-1",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 640,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-2",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 768,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-3",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 896,
+              "y": 0,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "puff-4",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 0,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "ui-heart",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/night-road/ui-64.webp",
+              "x": 0,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-star",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/night-road/ui-64.webp",
+              "x": 64,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "layer-far",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/layers-512.webp",
+              "x": 0,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-mid",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/layers-512.webp",
+              "x": 512,
+              "y": 0,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "layer-near",
+          "kind": "layer",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/layers-512.webp",
+              "x": 0,
+              "y": 1024,
+              "w": 512,
+              "h": 1024
+            }
+          ]
+        },
+        {
+          "id": "hero-2",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "idle",
+              "url": "/packs/night-road/things-256.webp",
+              "x": 768,
+              "y": 256,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-coin",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/night-road/ui-64.webp",
+              "x": 128,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "ui-key",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "full",
+              "url": "/packs/night-road/ui-64.webp",
+              "x": 192,
+              "y": 0,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        },
+        {
+          "id": "prop-4",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 128,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-5",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 256,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "prop-6",
+          "kind": "prop",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 384,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-3",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 512,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "fx-hit",
+          "kind": "fx",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "hit-1",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 640,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-2",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 768,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-3",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 896,
+              "y": 128,
+              "w": 128,
+              "h": 128
+            },
+            {
+              "pose": "hit-4",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 0,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-stone",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 128,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "tile-lit",
+          "kind": "tile",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/props-128.webp",
+              "x": 256,
+              "y": 256,
+              "w": 128,
+              "h": 128
+            }
+          ]
+        },
+        {
+          "id": "hero-firefly",
+          "kind": "hero",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/things-256.webp",
+              "x": 0,
+              "y": 512,
+              "w": 256,
+              "h": 256
+            }
+          ]
+        },
+        {
+          "id": "ui-battery",
+          "kind": "ui",
+          "license": "generated",
+          "frames": [
+            {
+              "pose": "still",
+              "url": "/packs/night-road/ui-64.webp",
+              "x": 0,
+              "y": 64,
+              "w": 64,
+              "h": 64
+            }
+          ]
+        }
+      ],
+      "sounds": [
+        {
+          "id": "jump",
+          "kind": "sound",
+          "url": "/packs/night-road/jump.wav",
+          "bytes": 3050,
+          "license": "cc0"
+        },
+        {
+          "id": "pickup",
+          "kind": "sound",
+          "url": "/packs/night-road/pickup.wav",
+          "bytes": 2812,
+          "license": "cc0"
+        },
+        {
+          "id": "hurt",
+          "kind": "sound",
+          "url": "/packs/night-road/hurt.wav",
+          "bytes": 1898,
+          "license": "cc0"
+        },
+        {
+          "id": "pop",
+          "kind": "sound",
+          "url": "/packs/night-road/pop.wav",
+          "bytes": 1930,
+          "license": "cc0"
+        },
+        {
+          "id": "win",
+          "kind": "sound",
+          "url": "/packs/night-road/win.wav",
+          "bytes": 4561,
+          "license": "cc0"
+        },
+        {
+          "id": "lose",
+          "kind": "sound",
+          "url": "/packs/night-road/lose.wav",
+          "bytes": 23229,
+          "license": "cc0"
+        },
+        {
+          "id": "loop",
+          "kind": "loop",
+          "url": "/packs/night-road/loop.wav",
+          "bytes": 64044,
+          "license": "own"
+        }
+      ]
+    },
+    {
       "id": "owlet-keep",
       "name": "Owlet Keep",
       "theme": [

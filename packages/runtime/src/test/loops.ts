@@ -11,7 +11,7 @@ import { checked } from './decks';
  * runner's (a tap on every beat of its recorded track, moved by a few milliseconds to prove the timing window).
  */
 const LOOPS = `${join(__dirname, '..', '..', '..', 'deck', 'fixtures', 'loops')}/`;
-export const LOOP_NAMES = ['puff-flyer', 'neon-rhythm-run', 'hilltop-buggy', 'owlet-sling', 'glow-snake-arena'] as const;
+export const LOOP_NAMES = ['puff-flyer', 'neon-rhythm-run', 'hilltop-buggy', 'owlet-sling', 'glow-snake-arena', 'glow-road'] as const;
 export type LoopName = (typeof LOOP_NAMES)[number];
 
 export function loopJson(name: LoopName | string): unknown {
@@ -127,6 +127,36 @@ export function snakeThumb(boostAt = -1, boostTicks = 30): (sim: Sim, tick: numb
     if (tick % 4 === 0) {
       const total = sim.forageSteer(hero) * 80;
       queue({ kind: 'hdrag', phase: 'move', x: 180 + total, y: 500, dx: 0, total });
+    }
+  };
+}
+
+/**
+ * v2.0 step 19: Glow Road's thumb: the first tap starts the card; then a hold pressed `lead` ahead of the moth and `down`
+ * below it once it comes down (its upward speed under 230), lifted once it has hopped off again (rising faster than 320),
+ * so the beam lights the road where it lands and rests the battery in between; after `until` ticks it lets go for good.
+ */
+export function glowThumb(until = Number.POSITIVE_INFINITY, lead = 70, down = 130): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
+  let holding = false;
+  return (sim, tick, queue) => {
+    const hero = sim.hero();
+    if (!hero) return;
+    const spot = { x: hero.x - sim.snapshot().camera.x + lead, y: Math.min(620, hero.y + down) };
+    if (sim.inspect().waiting) {
+      queue({ kind: 'tap', ...spot });
+      return;
+    }
+    if (tick > until) {
+      if (holding) queue({ kind: 'hold', phase: 'end', ...spot, ms: 300 });
+      holding = false;
+      return;
+    }
+    if (!holding && hero.vy > -230) {
+      queue({ kind: 'hold', phase: 'start', ...spot, ms: 0 });
+      holding = true;
+    } else if (holding && hero.vy < -320) {
+      queue({ kind: 'hold', phase: 'end', ...spot, ms: 300 });
+      holding = false;
     }
   };
 }

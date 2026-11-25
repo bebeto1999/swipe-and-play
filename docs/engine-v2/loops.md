@@ -5,11 +5,14 @@ loops rebuilt as our own JSON v2 decks: the same loop and feel, our art, names a
 runtime's acceptance test, and the gate in `e2scope` asks that they pass the owner's ten-second feel check before group 3
 is called done. They live in `packages/deck/fixtures/loops/` and play only on the dev servers until the catalog step
 (step 20). Every seam they needed, every number and every reason is in `README.md` ("What step 10a built", "What step
-10b built", "What step 10c built" and their decisions); this page is the short form the feel check reads.
+10b built", "What step 10c built" and their decisions); this page is the short form the feel check reads. Since step 19 (built
+right after step 10+, as the roadmap asks: group 2's lighting showcase) Glow Road, our original, sits beside them and is
+checked the same way ("What step 19 built"; its own section at the end).
 
 Taps count when the finger lifts in every game, during play too (the input rule: a vertical swipe is the feed's, so a
 press is never a tap until it is clearly not a swipe; the owner closed the question on 2026-11-25). A hold starts after
-350 ms, except the buggy's pedal (130 ms, step 10c). On its own page a lost game plays again on a tap.
+350 ms, except the buggy's pedal (130 ms, step 10c) and Glow Road's beam (130 ms, step 19). On its own page a lost game
+plays again on a tap.
 
 ## How to run the feel check
 
@@ -31,11 +34,13 @@ press is never a tap until it is clearly not a swipe; the owner closed the quest
 | Hilltop Buggy | `hilltop-buggy.json` | http://localhost:5174/play/?game=/dev/decks/loops/hilltop-buggy.json&mode=play |
 | Owlet Sling | `owlet-sling.json` | http://localhost:5174/play/?game=/dev/decks/loops/owlet-sling.json&mode=play |
 | Glow Snake Arena | `glow-snake-arena.json` | http://localhost:5174/play/?game=/dev/decks/loops/glow-snake-arena.json&mode=play |
+| Glow Road (step 19) | `glow-road.json` | http://localhost:5174/play/?game=/dev/decks/loops/glow-road.json&mode=play |
 
 Add `&debug=1` to see the run's numbers (`__sapRuntime()` in the console). The proof script plays all five in the
 headless shell at 390 by 844 and writes screenshots, six-frame strips and the frame rate: start the game origin
-(`npm.cmd run dev -w @sap/games`), then `node scripts/loops-proof.mjs --out <folder> [--only flyer,runner,buggy,sling,snake] [gpu]`.
-All five run at 60 frames a second there.
+(`npm.cmd run dev -w @sap/games`), then `node scripts/loops-proof.mjs --out <folder> [--only flyer,runner,buggy,sling,snake,glow] [gpu]`.
+All five run at 60 frames a second there. Glow Road is a daily road: add `&debug=1&day=2026-11-25` to play one day's road
+again (without it, today's, UTC).
 
 ## Puff Flyer (the one-tap flyer)
 
@@ -131,3 +136,31 @@ All five run at 60 frames a second there.
 - **Open feel questions:** the steering is relative (the original points the snake where the finger is; the input rule
   allows no vertical drag, so a direction cannot be pointed); the boost waits for a hold (350 ms) and goes straight while
   it starts; the arena is two screens each way (the original's is huge) and the bots die about every five seconds.
+
+## Glow Road (the original: the lighting showcase, step 19)
+
+- **Deck:** `glow-road.json` (`loop-glow-road`), pack `night-road` (Moon Camp with the moth, the firefly, the slate and gold
+  stones and the battery of the second saved hero sheet). Not one of the five proven loops: the original the box `e2orig1`
+  asks for, built from the same stickers (a Run card, light stickers, a `solid while lit` touch rule, a firefly spawner,
+  counts), so step 20 can make it a Lite template ("your drawing becomes the lit world").
+- **The loop:** the world is dark; a moth hops on its own along a road of stone blocks; only the stones its beam lights are
+  solid (gold), and a lit stone fades back to slate 0.7 s after the beam leaves it; an unlit stone lets the moth fall through
+  and falling below the screen ends the run; the metres are the score. The light is a battery (the gauge at the top right)
+  that drains while the beam shines; fireflies refill it when the moth flies into them.
+- **The twist:** a daily road: the road and the fireflies are the UTC day's, the same for everyone that day ("The road of 25
+  Nov 2026" on the start), so "beat my run" means the same road; the Darkness rises with the metres (dim, dark at 50 m, black
+  at 200 m) and the pace at 350 and 600 m; the beam leaves a fading light trail, the clip's light painting.
+- **Feel numbers:** 180 a second (9 m a second); gravity 1400; the moth's hop 627 a second up (135 units high, 0.9 s in the
+  air, 161 along); stones 64 wide every 72, drifting at most 22 a stone within 80 of their line; the beam 380 long, 40 degrees;
+  a lit stone fades in 0.7 s; the battery 100, 12.5 a second while shining (8 s of beam), a firefly 15, one every 2 s, about
+  half in the moth's path. With scripted thumbs: no light, over at 26 m; a finger held all the time, 136 to 233 m; light only
+  as the moth comes down, 313 to 937 m.
+- **Controls:** press anywhere and hold: the beam shines from the moth to your finger (after 130 ms); slide sideways to swing
+  it; lift to put it out and save the light; a tap is a short flash. The finger never needs to move up or down (a vertical
+  swipe is the feed's: it leaves the game). The moth hops by itself.
+- **What to look for in ten seconds:** does "light makes ground" read without words; is a press-and-hold where the moth will
+  land natural, or does the 130 ms before the beam feel late; does a stone's fade give enough time; is the battery's pressure
+  fair (does it run out before the darkness bites).
+- **Open feel questions:** the moth cannot be steered, only lit: is that enough agency, or should the light also pull the
+  moth; the beam's length (a long cone lights many stones, which forgives; a shorter one makes the aim matter); whether the
+  Darkness should rise by the day too (every day starts dim now); the trail's look in a clip; the beam's 130 ms start.

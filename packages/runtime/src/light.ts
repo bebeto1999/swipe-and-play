@@ -60,6 +60,8 @@ export interface LightSource {
   aim: LightAim;
   /** v2.0 step 10c: a snake's light trail: the glow sits on this segment of the body's path (absent: on the thing itself). */
   seg?: number;
+  /** v2.0 step 19: a fading light-up's share of its light left (1 down to 0 as it fades; absent: 1). */
+  strength?: number;
 }
 
 /** Where a light's thing is: its centre, size and facing (a body, interpolated or not). */
@@ -131,9 +133,11 @@ export function flicker(colour: LightColour, tick: number, body: number): number
 /** The shape of one light on its thing at `at`, pointing at `target` (a beam; null: ahead). */
 export function shapeOf(light: LightSource, at: Spot, target: { x: number; y: number } | null, tick: number): LightShape {
   const rgb = LIGHT_RGB[light.colour] ?? LIGHT_RGB.white;
-  const intensity = INTENSITY[light.kind] * flicker(light.colour, tick, light.body);
+  // (v2.0 step 19: a fading light-up dims, its light map and its halo alike.)
+  const strength = light.strength ?? 1;
+  const intensity = INTENSITY[light.kind] * flicker(light.colour, tick, light.body) * strength;
   const half = Math.max(at.w, at.h) / 2;
-  const base = { kind: light.kind, body: light.body, thing: light.thing, x: at.x, y: at.y, rgb, intensity, halo: HALO[light.kind], dx: 1, dy: 0, spread: 0, source: 0 };
+  const base = { kind: light.kind, body: light.body, thing: light.thing, x: at.x, y: at.y, rgb, intensity, halo: HALO[light.kind] * strength, dx: 1, dy: 0, spread: 0, source: 0 };
   if (light.kind === 'glow') return { ...base, radius: light.reach + half };
   if (light.kind === 'light-up') return { ...base, radius: Math.hypot(at.w, at.h) / 2 + light.reach * LIGHT_UP_REACH };
   let dx = at.facing;

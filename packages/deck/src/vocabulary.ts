@@ -63,7 +63,8 @@ export const ARENA_SCREENS_MAX = 4;
  * v2.0 step 10c: how a card's backdrop (the pack's parallax layers) is drawn: `clear` (absent: as painted) or `hazy`
  * (pushed back, paler and lower in contrast, so the things in play read in front of it: the slingshot's keeps).
  */
-export const BACKDROP_WORDS = ['clear', 'hazy'] as const;
+// v2.0 step 19: `none` leaves the pack's scenery out: the sky alone (a world of floating things over nothing: Glow Road).
+export const BACKDROP_WORDS = ['clear', 'hazy', 'none'] as const;
 export type BackdropWord = (typeof BACKDROP_WORDS)[number];
 /** What an Arena card's edges do. */
 export const EDGE_WORDS = ['walls', 'wrap', 'open'] as const;
@@ -182,7 +183,9 @@ export type SpinWord = (typeof SPIN_WORDS)[number];
 /** Moves: what a thing wants to do (physics still applies). `with-you` sticks to the hero; `patrols` repeats a drawn path. */
 // v2.0 step 10c: `forages` roams, turns toward the nearest thing it eats (a thing its touch rules count up from) and away
 // from other snakes and the arena's edge (the snake arena's bots).
-export const MOVE_KINDS = ['none', 'patrols', 'follows', 'flees', 'wanders', 'with-you', 'forages'] as const;
+// v2.0 step 19 (Glow Road): `hops` jumps again every time it lands, on its own (the moth hopping along the road of light;
+// its pace scales the hop: slow lower, fast higher).
+export const MOVE_KINDS = ['none', 'patrols', 'follows', 'flees', 'wanders', 'with-you', 'forages', 'hops'] as const;
 export type MoveKind = (typeof MOVE_KINDS)[number];
 /** When a patrol plays its path (the canvas's "THE BIRD WILL: repeat it · do it once, when you arrive · do it when you get close"). */
 export const PATH_PLAYS = ['repeat', 'once', 'near'] as const;
@@ -194,15 +197,17 @@ export type PaceWord = (typeof PACE_WORDS)[number];
 export { INPUT_KINDS };
 // v2.0 step 10b: `drive` turns the wheels of the thing (its `rolls` things joined to it by springs: a car); the hold's side of the
 // screen picks the way (the right half forward, the left half back: a brake, then reverse), and in the air it tips the car.
-export const CONTROL_VERBS = ['jump', 'float', 'dash', 'duck', 'flap', 'steer', 'aim', 'shoot', 'grab', 'flip', 'drive'] as const;
+// v2.0 step 19 (Glow Road): `shine` lights the thing's beams, aimed at the finger: while a hold or a sideways drag lasts
+// (the drag re-aims it), a short flash for a tap; a `battery` count drains while it shines and puts it out at 0.
+export const CONTROL_VERBS = ['jump', 'float', 'dash', 'duck', 'flap', 'steer', 'aim', 'shoot', 'grab', 'flip', 'drive', 'shine'] as const;
 export type ControlVerb = (typeof CONTROL_VERBS)[number];
 /** The verbs each gesture can drive: a tap is a moment, a hold a span, a sideways drag or a tilt a direction. */
 export const CONTROL_FITS: Readonly<Record<InputKind, readonly ControlVerb[]>> = {
   // v2.0 step 10b: a tapped drive is a short burst of the pedal on that side (a held one lasts while the finger stays down).
-  tap: ['jump', 'dash', 'duck', 'flap', 'shoot', 'grab', 'flip', 'drive'],
+  tap: ['jump', 'dash', 'duck', 'flap', 'shoot', 'grab', 'flip', 'drive', 'shine'],
   // v2.0 step 10: a held jump jumps when the hold starts and again on every landing while the finger stays down.
-  hold: ['float', 'duck', 'dash', 'grab', 'jump', 'drive'],
-  hdrag: ['steer', 'aim'],
+  hold: ['float', 'duck', 'dash', 'grab', 'jump', 'drive', 'shine'],
+  hdrag: ['steer', 'aim', 'shine'],
   tilt: ['steer'],
 };
 export const CONTROL_VERB_LABELS: Readonly<Record<ControlVerb, string>> = {
@@ -217,6 +222,7 @@ export const CONTROL_VERB_LABELS: Readonly<Record<ControlVerb, string>> = {
   grab: 'Grab',
   flip: 'Flip gravity',
   drive: 'Drive',
+  shine: 'Shine',
 };
 /** The most controls a thing wears: one per gesture. */
 export const CONTROLS_MAX = INPUT_KINDS.length;
@@ -241,7 +247,9 @@ export const RETURN_SECONDS = 5;
  */
 // v2.0 step 10b: `distance` is how far the card's hero has got from where it started (its furthest point, in metres:
 // `UNITS_PER_METRE` world units each); without a `score` count it is the score (the hill driver's).
-export const COUNT_ROLES = ['score', 'lives', 'timer', 'own', 'progress', 'distance'] as const;
+// v2.0 step 19: `battery` drains while something shines (Glow Road's light: `BATTERY_DRAIN` a second in the runtime), the
+// beam goes out at 0 (not a loss) and a count effect refills it up to its `max` (the fireflies).
+export const COUNT_ROLES = ['score', 'lives', 'timer', 'own', 'progress', 'distance', 'battery'] as const;
 export type CountRole = (typeof COUNT_ROLES)[number];
 export const COUNTS_MAX = 16;
 export const COUNT_START = { min: -999, max: 9999 } as const;
@@ -324,6 +332,13 @@ export const SPAWNERS_PER_CARD_MAX = 8;
  */
 export const GAP_WORDS = ['tight', 'normal', 'wide'] as const;
 export type GapWord = (typeof GAP_WORDS)[number];
+/**
+ * v2.0 step 19 (Glow Road): a spawner from a side whose copies DRIFT: the first comes at its `at` height, each next at the
+ * last one's height plus a step drawn from the run's stream, never further than a band from `at` (the runtime's
+ * `DRIFT_STEP` and `DRIFT_BAND`: gentle 22 and 80, steep 40 and 130): a road that rises and falls, a swarm that wanders.
+ */
+export const DRIFT_WORDS = ['gentle', 'steep'] as const;
+export type DriftWord = (typeof DRIFT_WORDS)[number];
 
 /** Lights (step 5): a glow around a thing, a beam from it, or a thing that lights up (and reads `lit` to the rules). */
 export const LIGHT_KINDS = ['glow', 'beam', 'light-up'] as const;
@@ -335,6 +350,13 @@ export type ReachWord = (typeof REACH_WORDS)[number];
 /** Where a beam points: the finger (Glow Road), the hero, or the way the thing faces. */
 export const LIGHT_AIMS = ['finger', 'hero', 'ahead'] as const;
 export type LightAim = (typeof LIGHT_AIMS)[number];
+/**
+ * v2.0 step 19 (Glow Road): a light-up that FADES stays lit a moment after the light that lit it has gone (quick 0.7 s,
+ * slow 1.5 s in the runtime's `FADE_SECONDS`), dimming as it goes, then goes dark (a platform that holds while lit fades
+ * when you look away); absent, it goes dark at once (step 5).
+ */
+export const FADE_WORDS = ['quick', 'slow'] as const;
+export type FadeWord = (typeof FADE_WORDS)[number];
 
 /** Joints between two placed things (step 4's ropes and joints). */
 export const JOINT_KINDS = ['rope', 'pin', 'spring'] as const;

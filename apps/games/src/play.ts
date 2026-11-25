@@ -90,6 +90,8 @@ const debug = query.get('debug') === '1';
 const muted = query.get('sound') === 'off';
 // v2.0 step 5: with debug=1, `light=2d` or `light=webgl` picks the light pass's path for a proof (absent: WebGL, else the 2D fallback).
 const lightChoice = debug && (query.get('light') === '2d' || query.get('light') === 'webgl') ? (query.get('light') as '2d' | 'webgl') : 'auto';
+// v2.0 step 19: with debug=1, `day=YYYY-MM-DD` plays a daily deck's road of that day (a proof's fixed level; absent: today, UTC).
+const dayChoice = debug && /^\d{4}-\d{2}-\d{2}$/.test(query.get('day') ?? '') ? (query.get('day') ?? undefined) : undefined;
 if (debug) {
   window.__sapInputs = [];
   window.__sapTicks = 0;
@@ -216,6 +218,7 @@ function startRuntime(deck: Deck, base: string, media: MediaResolver | null, pho
     muted: soundOff,
     resolveArt,
     lightPath: lightChoice,
+    day: dayChoice,
     pack,
     // v2.0 step 10: a page opened on its own (a dev URL, no host to offer Play again) plays a lost game again on a tap.
     retryOnTap: window.parent === window,

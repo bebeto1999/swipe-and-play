@@ -19,6 +19,8 @@ export class Demo {
   private pedal: -1 | 0 | 1 = 0;
   /** v2.0 step 10c: its finger is down steering a snake. */
   private steering = false;
+  /** v2.0 step 19: its finger is down shining the beam. */
+  private shining = false;
 
   constructor(seed: number) {
     this.rng = new Random((seed ^ 0x9e3779b9) >>> 0);
@@ -47,6 +49,23 @@ export class Demo {
             if (this.pedal !== 0) queue({ kind: 'hold', phase: 'end', x: WORLD.w * (this.pedal === 1 ? 0.75 : 0.25), y: WORLD.h * 0.7, ms: 400 });
             if (want !== 0) queue({ kind: 'hold', phase: 'start', x: WORLD.w * (want === 1 ? 0.75 : 0.25), y: WORLD.h * 0.7, ms: 0 });
             this.pedal = want;
+          }
+          return;
+        }
+        // v2.0 step 19: a hero that shines: the beam held ahead of and below it while it comes down (where it lands), lifted
+        // once it has hopped off again (the battery lasts).
+        if (sim.deck.things.find((t) => t.id === hero.thing)?.control?.some((c) => c.does === 'shine')) {
+          const spot = { x: x + 70, y: Math.min(WORLD.h - 20, y + 130) };
+          if (Boolean(s.waiting)) {
+            queue({ kind: 'tap', ...spot });
+            return;
+          }
+          if (!this.shining && hero.vy > -230) {
+            queue({ kind: 'hold', phase: 'start', ...spot, ms: 0 });
+            this.shining = true;
+          } else if (this.shining && hero.vy < -320) {
+            queue({ kind: 'hold', phase: 'end', ...spot, ms: 300 });
+            this.shining = false;
           }
           return;
         }

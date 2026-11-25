@@ -17,7 +17,7 @@ describe('derived packs', () => {
   const dirs = deriveDirs(SHEETS_DIR);
 
   it('the saved derive recipes are whole and carry no other game’s name; a renamed one is refused', () => {
-    expect(dirs.map((d) => readDerive(d).pack).sort()).toEqual(['buggy-hills', 'glow-coils', 'neon-pulse', 'owlet-keep', 'puff-sky']);
+    expect(dirs.map((d) => readDerive(d).pack).sort()).toEqual(['buggy-hills', 'glow-coils', 'neon-pulse', 'night-road', 'owlet-keep', 'puff-sky']);
     for (const dir of dirs) expect(deriveIssues(readDerive(dir)), dir).toEqual([]);
     expect(deriveNameIssues({ name: 'Geometry Dash Pulse', theme: ['neon'] })).toEqual(['names: "Geometry Dash Pulse": Geometry Dash is the name of a game by RobTop Games: pick your own name.']);
     const recipe = readDerive(dirs[0]!);
