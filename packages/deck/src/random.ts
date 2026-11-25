@@ -3,7 +3,7 @@ import type { AskQuestion, Card, Control, Deck, Effect, Light, Look, Moment, Spa
 import {
   ASK_STYLES,
   BOUNCE_WORDS,
-  CAMERA_WORDS,
+  RUN_CAMERAS,
   CAPS,
   CARD_KINDS,
   CHAOS_WORDS,
@@ -293,7 +293,7 @@ export function randomDeck(seed: number, options: RandomDeckOptions = {}): Deck 
     });
     switch (kind) {
       case 'run':
-        return tidy({ ...base, kind, scroll: maybe(r, 0.6, () => pick(r, SCROLLS)), screens: maybe(r, 0.8, () => screens), camera: maybe(r, 0.2, () => pick(r, CAMERA_WORDS)) });
+        return tidy({ ...base, kind, scroll: maybe(r, 0.6, () => pick(r, SCROLLS)), screens: maybe(r, 0.8, () => screens), camera: maybe(r, 0.2, () => pick(r, RUN_CAMERAS)) });
       case 'arena':
         return tidy({ ...base, kind, edges: maybe(r, 0.5, () => pick(r, EDGE_WORDS)) });
       case 'aim':

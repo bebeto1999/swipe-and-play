@@ -357,7 +357,8 @@ describe('the numbers and the display (v2.0 step 10b)', () => {
     expect(VERB_RULES.aim.sound).toBe('jump');
     expect(ROLE_RULES.distance.shown).toBe(true);
     expect(TRIGGER_STATUS.break).toBe('runs');
-    expect(COVERED.cameras).toEqual(['scroll', 'follow']);
+    // (v2.0 step 10c appended `frame`: an Aim card's view fitted to its play.)
+    expect(COVERED.cameras).toEqual(['scroll', 'follow', 'frame']);
   });
 
   it('draws the wheels over the car, the fuel gauge, the metres and "Hold to drive"', () => {

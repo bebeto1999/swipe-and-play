@@ -1,12 +1,13 @@
 import type { Deck } from '@sap/deck';
 import type { InputKind } from '@sap/shared';
 import { Demo } from './demo';
-import { attachInput, type PointerInput } from './input';
+import { HOLD_MS, attachInput, type PointerInput } from './input';
 import type { LightPathChoice } from './lightpass';
 import { Renderer, toStage, type PackArt } from './render';
 import { Recorder, type Replay } from './replay';
 import { Sim } from './sim';
 import { Sounds, type SoundsOptions } from './sounds';
+import { HOLD_START_MS } from './stickers';
 import type { SimInput } from './types';
 import { TICK_HZ, TICK_MS, type HitBox, type HitTarget } from './words';
 import { seedOf, utcDay } from './random';
@@ -98,6 +99,17 @@ export function inputKindsOf(deck: Deck): InputKind[] {
   return [...kinds];
 }
 
+/**
+ * v2.0 step 10c: how long a press waits before it is a hold: the input rule's `HOLD_MS` (350), or the shortest hold start of
+ * the deck's held verbs (`HOLD_START_MS`: a held `drive` is the pedal at 130). Taps still count on release, and a touch
+ * that moves vertically before the hold starts is still the feed's.
+ */
+export function holdMsOf(deck: Deck): number {
+  let ms = HOLD_MS;
+  for (const t of deck.things) for (const c of t.control ?? []) if (c.on === 'hold') ms = Math.min(ms, HOLD_START_MS[c.does] ?? HOLD_MS);
+  return ms;
+}
+
 export class RuntimePlayer {
   readonly deck: Deck;
   readonly seed: number;
@@ -133,6 +145,8 @@ export class RuntimePlayer {
   private overAt = 0;
   /** v2.0 step 10: how many times a tap on the result played again (the e2e reads it). */
   private retries = 0;
+  /** v2.0 step 10c: the deck's hold start on its play cards (`holdMsOf`: 130 for a pedal, else the rule's 350). */
+  private holdMs = HOLD_MS;
 
   constructor(options: RuntimePlayerOptions) {
     this.canvas = options.canvas;
@@ -159,7 +173,8 @@ export class RuntimePlayer {
     this.sounds = new Sounds({ muted: options.muted, ...options.audio, bank: options.pack ? { base: options.pack.base, sounds: options.pack.manifest.sounds ?? [] } : null, musicClock: () => this.sim.cardTime });
     this.sim = new Sim(options.deck, { seed: this.seed });
     this.recorder = new Recorder(this.seed);
-    this.detachInput = attachInput({ element: this.canvas, kinds: inputKindsOf(options.deck), onInput: (event) => this.onInput(event) });
+    this.holdMs = holdMsOf(options.deck);
+    this.detachInput = attachInput({ element: this.canvas, kinds: inputKindsOf(options.deck), holdMs: () => this.holdMsNow(), onInput: (event) => this.onInput(event) });
     // A deck cannot name a vertical gesture (the Control tray is the input rule's list), so never handle mode.
     this.send({ type: 'sap:ready', needsVerticalInput: false });
     this.drawFrame(0);
@@ -326,9 +341,20 @@ export class RuntimePlayer {
     this.queue(this.toSim(event));
   }
 
-  /** CSS pixels to stage units through the letterbox. */
+  /**
+   * v2.0 step 10c: the hold time of the press going down now: the deck's own start (`holdMs`) while a card of play runs (a
+   * Run, Arena or Aim card); the input rule's 350 on a card whose overlay reads taps (Dress, Ask, Tell, Beat: the garage's
+   * chips) and on the result, so a slow tap there is still a tap.
+   */
+  private holdMsNow(): number {
+    if (this._state !== 'playing') return HOLD_MS;
+    const kind = this.sim.card.kind;
+    return kind === 'run' || kind === 'arena' || kind === 'aim' ? this.holdMs : HOLD_MS;
+  }
+
+  /** CSS pixels to stage units through the letterbox (v2.0 step 10c: and an Aim card's frame, the view it is drawn at). */
   private toSim(event: PointerInput): SimInput {
-    const t = this.renderer.stage;
+    const t = this.renderer.input;
     const p = toStage(t, event.x, event.y);
     switch (event.kind) {
       case 'tap':

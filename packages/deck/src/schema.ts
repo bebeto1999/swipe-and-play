@@ -2,6 +2,7 @@ import { FORBIDDEN_INPUTS, GAME_LENGTHS, GAME_MOODS_MAX, INPUT_KINDS, INPUT_LABE
 import { z } from 'zod';
 import {
   AIM_SHOTS_MAX,
+  ARENA_SCREENS_MAX,
   ASK_ANSWERS,
   ASK_ANSWER_MAX_CHARS,
   ASK_QUESTIONS_MAX,
@@ -13,6 +14,7 @@ import {
   BEAT_MS_MAX,
   BEAT_TAPS,
   BEATS_MAX,
+  BACKDROP_WORDS,
   BEGIN_WORDS,
   BODY_KINDS,
   BOUNCE_WORDS,
@@ -133,6 +135,8 @@ export const LookSchema = z.strictObject({
   flip: z.boolean().optional(),
   /** v2.0 step 10: how the picture turns on the display (`air`: a full turn in the air); the body never turns. */
   spin: oneOf(SPIN_WORDS, 'a spin').optional(),
+  /** v2.0 step 10c: a snake's body: the picture of each segment (absent: discs in the thing's colour). */
+  segment: ArtRefSchema.optional(),
 });
 
 export const BodySchema = z.strictObject({
@@ -146,6 +150,11 @@ export const BodySchema = z.strictObject({
    * it bursts and is gone, and the card's `break` moments fire (the slingshot's planks and critters).
    */
   breaks: z.boolean().optional(),
+  /**
+   * v2.0 step 10c: what a broken thing leaves behind: a copy of this thing where it broke (a snake: one along every second
+   * segment of its body, its length back as pellets).
+   */
+  drops: LocalIdSchema.optional(),
 });
 
 export const MovesSchema = z.strictObject({
@@ -410,6 +419,8 @@ const CardBase = {
    * instant restart) instead of ending the game; the counts go back to what they were when the card began.
    */
   retry: z.boolean().optional(),
+  /** v2.0 step 10c: the pack's parallax layers as painted (absent: `clear`) or pushed back behind the play (`hazy`). */
+  backdrop: oneOf(BACKDROP_WORDS, 'clear or hazy').optional(),
 };
 
 export const RunCardSchema = z.strictObject({
@@ -421,12 +432,21 @@ export const RunCardSchema = z.strictObject({
   /** v2.0 step 10b: `follow`: no pace, the camera follows the hero both ways (absent: `scroll`, the world goes past at the Speed dial). */
   camera: oneOf(CAMERA_WORDS, 'scroll or follow').optional(),
 });
-export const ArenaCardSchema = z.strictObject({ ...CardBase, kind: z.literal('arena'), edges: oneOf(EDGE_WORDS, 'what edges do').optional() });
+export const ArenaCardSchema = z.strictObject({
+  ...CardBase,
+  kind: z.literal('arena'),
+  edges: oneOf(EDGE_WORDS, 'what edges do').optional(),
+  /** v2.0 step 10c: `follow`: the arena is `screens` screens across and down, the camera keeps the hero in the middle (absent: one screen, still). */
+  camera: oneOf(CAMERA_WORDS, 'scroll or follow').optional(),
+  screens: Int.min(1).max(ARENA_SCREENS_MAX).optional(),
+});
 export const AimCardSchema = z.strictObject({
   ...CardBase,
   kind: z.literal('aim'),
   shots: Int.min(1).max(AIM_SHOTS_MAX),
   power: oneOf(POWER_WORDS, 'a pull').optional(),
+  /** v2.0 step 10c: `frame`: the view fits the card's placed things, zoomed in with the ground at the foot (absent: the whole screen). */
+  camera: oneOf(CAMERA_WORDS, 'scroll or frame').optional(),
 });
 export const BeatCardSchema = z.strictObject({
   ...CardBase,

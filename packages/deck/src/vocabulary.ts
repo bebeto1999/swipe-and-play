@@ -44,10 +44,27 @@ export const RUN_SCREENS_MAX = 64;
  * `follow`: the hero moves by its own controls (no pace) and the camera follows it, sideways and up and down (the hill
  * driver over its traced hills).
  */
-export const CAMERA_WORDS = ['scroll', 'follow'] as const;
+// v2.0 step 10c: `follow` on an Arena card too (an arena `screens` screens across, the hero kept in the middle); `frame` on
+// an Aim card: the view fits the card's placed things (zoomed in, the ground kept at the foot: the slingshot's keeps).
+export const CAMERA_WORDS = ['scroll', 'follow', 'frame'] as const;
 export type CameraWord = (typeof CAMERA_WORDS)[number];
+/** v2.0 step 10c: the camera words a Run card takes (`frame` is an Aim card's). */
+export const RUN_CAMERAS = ['scroll', 'follow'] as const satisfies ReadonlyArray<CameraWord>;
+/** v2.0 step 10c: an Aim card's frame zooms in at most this much (the play's width and height fit, with a margin). */
+export const FRAME_ZOOM_MAX = 1.4;
 /** v2.0 step 10b: world units to a metre (a `distance` count): a car is about three metres long. */
 export const UNITS_PER_METRE = 20;
+/**
+ * v2.0 step 10c: an Arena card with `camera: follow` is `screens` screens across and as many down (the snake arena: the
+ * camera keeps the hero in the middle, the arena's edge shows when it comes near); at most this many.
+ */
+export const ARENA_SCREENS_MAX = 4;
+/**
+ * v2.0 step 10c: how a card's backdrop (the pack's parallax layers) is drawn: `clear` (absent: as painted) or `hazy`
+ * (pushed back, paler and lower in contrast, so the things in play read in front of it: the slingshot's keeps).
+ */
+export const BACKDROP_WORDS = ['clear', 'hazy'] as const;
+export type BackdropWord = (typeof BACKDROP_WORDS)[number];
 /** What an Arena card's edges do. */
 export const EDGE_WORDS = ['walls', 'wrap', 'open'] as const;
 export type EdgeWord = (typeof EDGE_WORDS)[number];
@@ -136,7 +153,9 @@ export const isArtRef = (ref: unknown): ref is string => typeof ref === 'string'
 export const ART_REF_RULE = 'a picture: pack:<slot>, a checked photos/... key, a photo:<id> on the device, or a relative URL without a scheme';
 
 /** Body: what physics does to a thing. `rolls` is a wheel; `ghost` touches nothing (a backdrop, a sign); `still` never moves. */
-export const BODY_KINDS = ['still', 'falls', 'floats', 'bounces', 'slides', 'spins', 'rolls', 'ghost'] as const;
+// v2.0 step 10c: `slithers` is a snake: a head that never stops, turns, and trails a chain of segments as long as the
+// first count it carries (the snake arena; its own copy of that count when it is not the hero).
+export const BODY_KINDS = ['still', 'falls', 'floats', 'bounces', 'slides', 'spins', 'rolls', 'ghost', 'slithers'] as const;
 export type BodyKind = (typeof BODY_KINDS)[number];
 export const BODY_HINTS: Readonly<Record<BodyKind, string>> = {
   still: 'stays where it is; things land on it',
@@ -147,6 +166,7 @@ export const BODY_HINTS: Readonly<Record<BodyKind, string>> = {
   spins: 'turns in place',
   rolls: 'a wheel: it rolls along the ground',
   ghost: 'nothing touches it',
+  slithers: 'a snake: always moving, it turns; its body trails behind it, as long as its count',
 };
 export const WEIGHT_WORDS = ['feather', 'normal', 'heavy'] as const;
 export type WeightWord = (typeof WEIGHT_WORDS)[number];
@@ -160,7 +180,9 @@ export const SPIN_WORDS = ['air'] as const;
 export type SpinWord = (typeof SPIN_WORDS)[number];
 
 /** Moves: what a thing wants to do (physics still applies). `with-you` sticks to the hero; `patrols` repeats a drawn path. */
-export const MOVE_KINDS = ['none', 'patrols', 'follows', 'flees', 'wanders', 'with-you'] as const;
+// v2.0 step 10c: `forages` roams, turns toward the nearest thing it eats (a thing its touch rules count up from) and away
+// from other snakes and the arena's edge (the snake arena's bots).
+export const MOVE_KINDS = ['none', 'patrols', 'follows', 'flees', 'wanders', 'with-you', 'forages'] as const;
 export type MoveKind = (typeof MOVE_KINDS)[number];
 /** When a patrol plays its path (the canvas's "THE BIRD WILL: repeat it · do it once, when you arrive · do it when you get close"). */
 export const PATH_PLAYS = ['repeat', 'once', 'near'] as const;

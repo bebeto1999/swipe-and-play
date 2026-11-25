@@ -11,7 +11,7 @@ import { checked } from './decks';
  * runner's (a tap on every beat of its recorded track, moved by a few milliseconds to prove the timing window).
  */
 const LOOPS = `${join(__dirname, '..', '..', '..', 'deck', 'fixtures', 'loops')}/`;
-export const LOOP_NAMES = ['puff-flyer', 'neon-rhythm-run', 'hilltop-buggy', 'owlet-sling'] as const;
+export const LOOP_NAMES = ['puff-flyer', 'neon-rhythm-run', 'hilltop-buggy', 'owlet-sling', 'glow-snake-arena'] as const;
 export type LoopName = (typeof LOOP_NAMES)[number];
 
 export function loopJson(name: LoopName | string): unknown {
@@ -103,6 +103,30 @@ export function slingThumb(pulls: ReadonlyArray<{ x: number; y: number }>): (sim
       queue({ kind: 'hdrag', phase: 'end', x: x0 + want.x, y: y0 + want.y, dx: 0, total: want.x });
       from = null;
       shot += 1;
+    }
+  };
+}
+
+/**
+ * v2.0 step 10c: the snake arena's thumb: one drag held from the start, moved every few ticks to the steer a forager would
+ * take for the hero (toward berries, away from bodies and the walls: `Sim.forageSteer`, which never draws from the run's
+ * stream for it), and from `boostAt` a hold (the dash: a boost) for `boostTicks` ticks.
+ */
+export function snakeThumb(boostAt = -1, boostTicks = 30): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
+  let down = false;
+  return (sim, tick, queue) => {
+    const hero = sim.hero();
+    if (!hero) return;
+    if (!down) {
+      queue({ kind: 'hdrag', phase: 'start', x: 180, y: 500, dx: 0, total: 0 });
+      down = true;
+      return;
+    }
+    if (tick === boostAt) queue({ kind: 'hold', phase: 'start', x: 180, y: 500, ms: 0 });
+    if (tick === boostAt + boostTicks) queue({ kind: 'hold', phase: 'end', x: 180, y: 500, ms: 500 });
+    if (tick % 4 === 0) {
+      const total = sim.forageSteer(hero) * 80;
+      queue({ kind: 'hdrag', phase: 'move', x: 180 + total, y: 500, dx: 0, total });
     }
   };
 }

@@ -71,6 +71,27 @@ import {
   WEIGHT_MASS,
   WEIGHT_VERB,
   WINDOW_SECONDS,
+  BOOST,
+  DODGE_SECONDS,
+  DROP_EVERY,
+  FORAGE_LOOK,
+  FORAGE_PACE,
+  FORAGE_ROOM,
+  FORAGE_SIGHT,
+  FORAGE_TURN,
+  HEAD_HIT,
+  SEGMENT_SHARE,
+  SEGMENT_SPACING,
+  SHED_SECONDS,
+  SLITHER_SPEED_SHARE,
+  SLITHER_TURN,
+  SNAKE_LENGTH_DEFAULT,
+  SNAKE_LENGTH_MAX,
+  SPAWN_CLEAR,
+  TRAIL_FADE,
+  TRAIL_GLOWS,
+  TRAIL_POINTS,
+  WALL_ROOM,
   sizeOf,
   type SoundSlot,
 } from './stickers';
@@ -155,6 +176,8 @@ interface LightState extends LightSource {
   shone: boolean;
   /** Beyond the eighth brightest: kept in the model, never counted as lit. */
   dropped: boolean;
+  /** v2.0 step 10c: a glow on a snake: drawn as its light trail (`trailLights`), ranked apart from the others. */
+  trail: boolean;
 }
 
 interface Return {
@@ -309,6 +332,15 @@ export class Sim {
   private cameraSnap = false;
   private distanceFrom = 0;
   private sling: Body | null = null;
+  /**
+   * v2.0 step 10c: a followed Arena card's size (null on any other card); whether the card has a snake (the snake ticks
+   * run only then); each thing's food (the things its touch rules count up from: a forager turns toward them); each
+   * snake's head path (x, y pairs, oldest first: its body is laid along it).
+   */
+  private arena: { w: number; h: number } | null = null;
+  private snakes = false;
+  private readonly food = new Map<string, Set<string>>();
+  private readonly heads = new Map<number, number[]>();
   /** What the run did, for `inspect()` and the e2e: verbs, launches, landings, cards. */
   private readonly tally = { jumps: 0, launches: 0, verbs: 0, touches: 0, spawned: 0, moments: 0, cards: 0, ouches: 0, breaks: 0, cuts: 0 };
 
@@ -319,6 +351,11 @@ export class Sim {
     this.countDefs = deck.counts ?? [];
     for (const t of deck.things) this.things.set(t.id, t);
     for (const p of deck.paths ?? []) this.paths.set(p.id, p);
+    // v2.0 step 10c: a thing's food: the things a touch rule of its own counts up from (a forager turns toward them).
+    for (const t of deck.things) {
+      const eats = new Set((t.touch ?? []).filter((r) => r.then.do === 'count' && r.then.by > 0).map((r) => r.with));
+      if (eats.size) this.food.set(t.id, eats);
+    }
     const first = deck.cards[0];
     if (!first) throw new Error('a deck has at least one card');
     this.card = first;
@@ -401,6 +438,10 @@ export class Sim {
     this.car = null;
     this.sling = null;
     this.follows = card.kind === 'run' && card.camera === 'follow';
+    // v2.0 step 10c: an Arena card that follows its hero is `screens` screens across and down.
+    this.arena = card.kind === 'arena' && card.camera === 'follow' ? { w: WORLD.w * (card.screens ?? 1), h: WORLD.h * (card.screens ?? 1) } : null;
+    this.snakes = false;
+    this.heads.clear();
     this.cameraSnap = true;
     this.particles.length = 0;
     this.touching.clear();
@@ -450,7 +491,7 @@ export class Sim {
     for (const light of card.lights ?? []) {
       for (const b of this.bodies) {
         if (b.thing !== light.thing) continue;
-        const state = lightState(light, b.id, light.lit !== false);
+        const state = lightState(light, b, light.lit !== false);
         this.lights.push(state);
         b.lit = state.lit;
       }
@@ -652,6 +693,14 @@ export class Sim {
         this.outlines.push({ owner: made, segments: made.outline });
       }
     }
+    // v2.0 step 10c: a snake starts as long as its count's start, heading the way it faces, its body laid straight behind it.
+    if (body.is === 'slithers') {
+      this.snakes = true;
+      made.segs = this.lengthStart(thingId);
+      made.angle = made.facing === -1 ? Math.PI : 0;
+      made.shed = 0;
+      this.layPath(made);
+    }
     this.bodies.push(made);
     return made;
   }
@@ -738,7 +787,8 @@ export class Sim {
    * source is never dropped for what it lights), then far before mid before near, then in the order they came.
    */
   private rankLights(): void {
-    const lit = this.lights.filter((l) => l.lit || l.shone);
+    // (v2.0 step 10c: a snake's glows are its light trail, ranked by `trailLights` in what room the others leave.)
+    const lit = this.lights.filter((l) => (l.lit || l.shone) && !l.trail);
     lit.sort((p, q) => Number(p.kind === 'light-up') - Number(q.kind === 'light-up') || q.reach - p.reach);
     for (const l of this.lights) l.dropped = false;
     lit.forEach((l, i) => {
@@ -748,7 +798,44 @@ export class Sim {
 
   /** The lights lit and counted now (the model the light pass draws, at most eight). */
   litLights(): LightSource[] {
-    return this.lights.filter((l) => (l.lit || l.shone) && !l.dropped).map(({ thing, body, kind, colour, reach, aim }) => ({ thing, body, kind, colour, reach, aim }));
+    const plain = this.lights.filter((l) => (l.lit || l.shone) && !l.dropped && !l.trail).map(({ thing, body, kind, colour, reach, aim }) => ({ thing, body, kind, colour, reach, aim }));
+    if (!this.snakes) return plain;
+    return [...plain, ...this.trailLights(CAPS.free.lights - plain.length)];
+  }
+
+  /**
+   * v2.0 step 10c: the snakes' light trails in the room the eight leave: a lit glow on a snake is drawn as `TRAIL_GLOWS`
+   * glows, at its head, the middle of its body and the light trail behind its tail, each `TRAIL_FADE` of the one before;
+   * the hero's first, then the snakes nearest the middle of the screen (one further than a screen's height away lights
+   * nothing the player sees), until the room is full.
+   */
+  private trailLights(room: number): LightSource[] {
+    if (room <= 0) return [];
+    const cx = this.camera.x + WORLD.w / 2;
+    const cy = this.camera.y + WORLD.h / 2;
+    const lit: Array<{ l: LightState; b: Body; d: number }> = [];
+    for (const l of this.lights) {
+      if (!l.trail || !(l.lit || l.shone)) continue;
+      const b = this.bodies.find((x) => x.id === l.body && !x.removed);
+      if (!b) continue;
+      const d = b.hero ? -1 : Math.hypot(b.x - cx, b.y - cy);
+      if (d > WORLD.h) continue;
+      lit.push({ l, b, d });
+    }
+    lit.sort((p, q) => p.d - q.d || p.b.id - q.b.id);
+    const out: LightSource[] = [];
+    for (const { l, b } of lit) {
+      const segs = b.segs ?? 0;
+      const spots = [undefined, Math.floor(segs / 2), segs + Math.floor(TRAIL_POINTS / 2)];
+      for (let k = 0; k < Math.min(TRAIL_GLOWS, spots.length) && out.length < room; k += 1) {
+        const source: LightSource = { thing: l.thing, body: l.body, kind: l.kind, colour: l.colour, reach: l.reach * TRAIL_FADE ** k, aim: l.aim };
+        const seg = spots[k];
+        if (seg !== undefined) source.seg = seg;
+        out.push(source);
+      }
+      if (out.length >= room) break;
+    }
+    return out;
   }
 
   /** A copy made after the card began (spawned, returned, the next lap, a reloaded shot) carries its thing's lights, switched as the rules left them. */
@@ -757,7 +844,7 @@ export class Sim {
     for (const light of this.card.lights ?? []) {
       if (light.thing !== b.thing) continue;
       if (this.lights.some((l) => l.body === b.id && l.kind === light.kind)) continue;
-      const state = lightState(light, b.id, this.switched.get(light.thing) ?? light.lit !== false);
+      const state = lightState(light, b, this.switched.get(light.thing) ?? light.lit !== false);
       this.lights.push(state);
       b.lit = state.lit;
       added = true;
@@ -859,6 +946,8 @@ export class Sim {
     this.movers(dt);
     this.verbs(dt);
     this.carDrive(dt);
+    // v2.0 step 10c: the snakes move on their own (turn, boost, their bodies laid along their heads' paths).
+    if (this.snakes) this.snakeTick(dt);
     integrate(this.bodies, this.gravity, dt);
     for (const b of this.bodies) if (b.floating && b.gravity && b.vy * b.gravitySign > VERB_RULES.float.speed) b.vy = VERB_RULES.float.speed * b.gravitySign;
     this.follow();
@@ -870,6 +959,8 @@ export class Sim {
     this.cutTick();
     this.follow();
     this.edges();
+    // v2.0 step 10c: a snake's head on another snake's body (or the arena's wall) breaks it.
+    if (this.snakes && this.state === 'playing') this.snakeHits();
     // v2.0 step 10b: a thing that breaks, hit harder than its weight takes, bursts; the distance moves on. (The card's
     // kind still ticks after an edge ended the run, as it always has: the golden replays count on it.)
     if (this.state === 'playing') this.breakTick();
@@ -992,6 +1083,26 @@ export class Sim {
           if (b.vx !== 0) b.facing = b.vx < 0 ? -1 : 1;
           break;
         }
+        case 'forages': {
+          // v2.0 step 10c: a snake forages by turning (`snakeTick`); anything else walks toward the nearest food it sees, else wanders.
+          if (b.kind === 'slithers') break;
+          const food = this.nearestFood(b);
+          m.t += dt;
+          if (food) {
+            const d = Math.hypot(food.x - b.x, food.y - b.y) || 1;
+            m.hx = (food.x - b.x) / d;
+            m.hy = (food.y - b.y) / d;
+          } else if (m.t >= WANDER_SECONDS) {
+            m.t = 0;
+            const a = this.rng.range(-Math.PI, Math.PI);
+            m.hx = Math.cos(a);
+            m.hy = Math.sin(a);
+          }
+          b.vx = m.hx * m.pace * this.pace;
+          if (!b.gravity) b.vy = m.hy * m.pace * this.pace;
+          if (b.vx !== 0) b.facing = b.vx < 0 ? -1 : 1;
+          break;
+        }
         default:
           break;
       }
@@ -1034,6 +1145,11 @@ export class Sim {
   private verbs(dt: number): void {
     for (const b of this.bodies) {
       if (b.removed) continue;
+      // v2.0 step 10c: a snake reads its steer and its boost in its own tick; a tapped boost runs down here.
+      if (b.kind === 'slithers') {
+        if (b.dashing > 0 && b.dashing !== Number.POSITIVE_INFINITY) b.dashing = Math.max(0, b.dashing - dt);
+        continue;
+      }
       const verb = WEIGHT_VERB[(this.things.get(b.thing)?.body.weight ?? 'normal') as keyof typeof WEIGHT_VERB] ?? 1;
       if (b.floating && b.gravity && b.vy * b.gravitySign > 0) {
         b.vy -= this.gravity.y * b.gravitySign * (1 - FLOAT_GRAVITY) * dt;
@@ -1440,6 +1556,8 @@ export class Sim {
       this.tally.breaks += 1;
       this.outbox.push({ kind: 'break', thing: b.thing });
       this.sound('pop');
+      // v2.0 step 10c: what it leaves behind, where it broke.
+      if (body.drops) this.dropAt(body.drops, b.x, b.y);
       (this.card.moments ?? []).forEach((m, i) => {
         if (m.when.on === 'break' && m.when.thing === b.thing && this.state === 'playing') this.fireMoment(m, i, { self: b });
       });
@@ -1459,6 +1577,354 @@ export class Sim {
       if (metres > now) this.changeCount(def.id, metres - now);
       if (this.state !== 'playing') return;
     }
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // v2.0 step 10c: the snakes (a `slithers` body: a head, a body laid along its path, a light trail behind it)
+  // -----------------------------------------------------------------------------------------
+  /** The count a snake's length is: the first its thing carries (null: none, a fixed length). */
+  private lengthCount(thing: string): string | null {
+    return this.things.get(thing)?.counts?.[0] ?? null;
+  }
+
+  /** A snake's length when it comes, and the least a boost leaves it: its count's start (`SNAKE_LENGTH_DEFAULT` without one). */
+  private lengthStart(thing: string): number {
+    const id = this.lengthCount(thing);
+    const def = id ? this.countDefs.find((c) => c.id === id) : undefined;
+    return Math.max(1, Math.min(SNAKE_LENGTH_MAX, def ? def.start : SNAKE_LENGTH_DEFAULT));
+  }
+
+  /** The room between a snake's segments along its path. */
+  private spacing(b: Body): number {
+    return b.w * SEGMENT_SPACING;
+  }
+
+  /** A snake's head path laid straight behind it (oldest first, its head last), its body and trail on it. */
+  private layPath(b: Body): void {
+    const s = this.spacing(b);
+    const n = (b.segs ?? 0) + TRAIL_POINTS + 1;
+    const cos = Math.cos(b.angle);
+    const sin = Math.sin(b.angle);
+    const path: number[] = [];
+    for (let i = n; i >= 0; i -= 1) path.push(b.x - cos * s * i, b.y - sin * s * i);
+    this.heads.set(b.id, path);
+    b.chain = this.chainOf(b, path);
+    b.pchain = b.chain;
+  }
+
+  /**
+   * The body and trail along the head's path: a point every `spacing` back from the head, the length and then
+   * `TRAIL_POINTS` more; a path too short for them (a snake that just grew) leaves the rest at its oldest point, so the body
+   * grows from the tail as the head moves on. The path behind what is needed is dropped.
+   */
+  private chainOf(b: Body, path: number[]): number[] {
+    const s = this.spacing(b);
+    const want = (b.segs ?? 0) + TRAIL_POINTS;
+    const out: number[] = [];
+    let i = path.length / 2 - 1;
+    let px = path[i * 2] ?? b.x;
+    let py = path[i * 2 + 1] ?? b.y;
+    let need = s;
+    while (out.length < want * 2 && i > 0) {
+      const qx = path[(i - 1) * 2] ?? px;
+      const qy = path[(i - 1) * 2 + 1] ?? py;
+      const d = Math.hypot(qx - px, qy - py);
+      if (d >= need && d > 0) {
+        px += ((qx - px) * need) / d;
+        py += ((qy - py) * need) / d;
+        out.push(px, py);
+        need = s;
+      } else {
+        need -= d;
+        px = qx;
+        py = qy;
+        i -= 1;
+      }
+    }
+    while (out.length < want * 2) out.push(px, py);
+    if (i > 2) path.splice(0, (i - 2) * 2);
+    return out;
+  }
+
+  /**
+   * Once a tick before the bodies move: every snake turns (the hero by its steer, a forager by `forageSteer`), boosts while
+   * its dash is held (shedding a length a `SHED_SECONDS` while it is longer than its start), moves at its speed along its
+   * heading, and lays its body along its head's path. The hero's length is its count's; any other copy keeps its own.
+   */
+  private snakeTick(dt: number): void {
+    const dial = SPEED_PACE[dialsOf(this.deck, this.card).speed as keyof typeof SPEED_PACE] ?? SPEED_PACE.normal;
+    const base = dial * SLITHER_SPEED_SHARE * this.pace;
+    for (const b of this.bodies) {
+      if (b.removed || b.kind !== 'slithers') continue;
+      const path = this.heads.get(b.id);
+      if (!path) continue;
+      if (b.hero) {
+        const id = this.lengthCount(b.thing);
+        if (id) b.segs = Math.max(1, Math.min(SNAKE_LENGTH_MAX, this.counts.get(id) ?? b.segs ?? 1));
+      }
+      const forager = !b.hero && b.move?.does === 'forages';
+      const steer = forager ? this.forageSteer(b, true) : b.steer;
+      b.angle = wrapAngle(b.angle + steer * (forager ? FORAGE_TURN : SLITHER_TURN) * dt);
+      const pace = forager ? (FORAGE_PACE[(this.things.get(b.thing)?.moves?.pace ?? 'normal') as keyof typeof FORAGE_PACE] ?? 1) : 1;
+      let speed = base * pace;
+      if (b.dashing > 0 && (b.segs ?? 0) > this.lengthStart(b.thing)) {
+        speed *= BOOST;
+        b.shed = (b.shed ?? 0) + dt;
+        if (b.shed >= SHED_SECONDS - 1e-9) {
+          b.shed -= SHED_SECONDS;
+          this.shed(b);
+        }
+      } else b.shed = 0;
+      b.vx = Math.cos(b.angle) * speed;
+      b.vy = Math.sin(b.angle) * speed;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.facing = b.vx < 0 ? -1 : 1;
+      b.driven = true;
+      if (!this.traysOf(b.thing)?.body.breaks) this.keepInside(b);
+      path.push(b.x, b.y);
+      b.pchain = b.chain ?? [];
+      b.chain = this.chainOf(b, path);
+    }
+  }
+
+  /** A snake that does not break turns back from the arena's edge (the head kept inside, its heading mirrored). */
+  private keepInside(b: Body): void {
+    const W = this.arena?.w ?? WORLD.w;
+    const H = this.arena?.h ?? WORLD.h;
+    const r = b.w / 2;
+    if (b.x < r || b.x > W - r) {
+      b.x = Math.max(r, Math.min(W - r, b.x));
+      b.angle = wrapAngle(Math.PI - b.angle);
+    }
+    if (b.y < r || b.y > H - r) {
+      b.y = Math.max(r, Math.min(H - r, b.y));
+      b.angle = wrapAngle(-b.angle);
+    }
+  }
+
+  /** A boost's shed: one length less (the hero's count, another copy's own) and a copy of its `drops` thing at the tail. */
+  private shed(b: Body): void {
+    const n = b.segs ?? 0;
+    const chain = b.chain ?? [];
+    const id = b.hero ? this.lengthCount(b.thing) : null;
+    if (id) this.changeCount(id, -1);
+    b.segs = Math.max(1, n - 1);
+    const drops = this.traysOf(b.thing)?.body.drops;
+    if (drops) this.dropAt(drops, chain[(n - 1) * 2] ?? b.x, chain[(n - 1) * 2 + 1] ?? b.y, true);
+  }
+
+  /**
+   * Where a snake wants to turn (-1 left to 1 right, a full steer): away from danger a look ahead (another snake's head or
+   * body, the arena's edge: the side with less of it), else toward the nearest thing it eats within `FORAGE_SIGHT`, else
+   * (`wander`, a forager's own tick) toward a heading it picks every few seconds from the run's stream. The preview's thumb
+   * asks it for the hero without `wander`, so it never draws from the stream.
+   */
+  forageSteer(b: Body, wander = false): number {
+    const look = FORAGE_LOOK + b.w / 2;
+    const at = (a: number) => this.danger(b, b.x + Math.cos(a) * look, b.y + Math.sin(a) * look) + this.danger(b, b.x + Math.cos(a) * look * 0.5, b.y + Math.sin(a) * look * 0.5);
+    // A dodge is kept for `DODGE_SECONDS` once begun (a forager's), so it never swings back into what it saw.
+    const m = wander ? b.move : null;
+    if (m && (m.dodge ?? 0) > 0) {
+      m.dodge = Math.max(0, (m.dodge ?? 0) - TICK_S);
+      return m.dodgeDir ?? 1;
+    }
+    if (at(b.angle) > 0) {
+      const left = at(b.angle - 0.9) + at(b.angle - 1.7) / 2;
+      const right = at(b.angle + 0.9) + at(b.angle + 1.7) / 2;
+      const dir: -1 | 1 = left < right ? -1 : left > right ? 1 : b.id % 2 === 0 ? -1 : 1;
+      if (m) {
+        m.dodge = DODGE_SECONDS;
+        m.dodgeDir = dir;
+      }
+      return dir;
+    }
+    let target: number | null = null;
+    const food = this.nearestFood(b, FORAGE_SIGHT, true);
+    if (food) target = Math.atan2(food.y - b.y, food.x - b.x);
+    else if (wander && b.move) {
+      const m = b.move;
+      m.t += TICK_S;
+      if (m.t >= WANDER_SECONDS * 4 || (m.hx === 1 && m.hy === 0)) {
+        m.t = 0;
+        const a = b.angle + this.rng.range(-1.2, 1.2);
+        m.hx = Math.cos(a);
+        m.hy = Math.sin(a);
+      }
+      target = Math.atan2(m.hy, m.hx);
+    }
+    if (target === null) return 0;
+    return Math.max(-1, Math.min(1, wrapAngle(target - b.angle) * 2));
+  }
+
+  /** How dangerous a spot is for a snake: the arena's edge near it, another snake's head or body within `FORAGE_ROOM`. */
+  private danger(self: Body, px: number, py: number): number {
+    let d = 0;
+    const W = this.arena?.w ?? WORLD.w;
+    const H = this.arena?.h ?? WORLD.h;
+    if (px < WALL_ROOM || py < WALL_ROOM || px > W - WALL_ROOM || py > H - WALL_ROOM) d += 10;
+    for (const o of this.bodies) {
+      if (o === self || o.removed || o.kind !== 'slithers' || !o.chain) continue;
+      const room = FORAGE_ROOM + o.w / 2;
+      const reach = (o.segs ?? 0) * this.spacing(o) + room;
+      if (Math.abs(o.x - px) > reach || Math.abs(o.y - py) > reach) continue;
+      if ((o.x - px) ** 2 + (o.y - py) ** 2 < room * room) {
+        d += 3;
+        continue;
+      }
+      const n = o.segs ?? 0;
+      for (let i = 0; i < n; i += 2) {
+        const dx = (o.chain[i * 2] ?? 0) - px;
+        const dy = (o.chain[i * 2 + 1] ?? 0) - py;
+        if (dx * dx + dy * dy < room * room) {
+          d += 1;
+          break;
+        }
+      }
+    }
+    return d;
+  }
+
+  /**
+   * The nearest live thing `b` eats (its touch rules count up from it) within `sight`, or null; `safe`: the nearest whose
+   * spot is clear of other snakes (of the three nearest), so a snake never dives at a berry beside another's body.
+   */
+  private nearestFood(b: Body, sight = FORAGE_SIGHT, safe = false): Body | null {
+    const eats = this.food.get(b.thing);
+    if (!eats) return null;
+    const near: Array<{ o: Body; d: number }> = [];
+    const max = sight * sight;
+    for (const o of this.bodies) {
+      if (o.removed || o === b || !eats.has(o.thing)) continue;
+      const d = (o.x - b.x) ** 2 + (o.y - b.y) ** 2;
+      if (d < max) near.push({ o, d });
+    }
+    near.sort((p, q) => p.d - q.d || p.o.id - q.o.id);
+    if (!safe) return near[0]?.o ?? null;
+    for (const { o } of near.slice(0, 3)) if (this.danger(b, o.x, o.y) === 0) return o;
+    return null;
+  }
+
+  /**
+   * After the moves: a snake that `breaks` breaks when its head meets another snake's body (never its own, never a head:
+   * two heads meet each other's bodies a tick later) or the arena's wall. Every snake is read before any breaks, so two
+   * that run into each other both go.
+   */
+  private snakeHits(): void {
+    const W = this.arena?.w ?? WORLD.w;
+    const H = this.arena?.h ?? WORLD.h;
+    const broken: Body[] = [];
+    for (const a of this.bodies) {
+      if (a.removed || a.kind !== 'slithers' || !this.traysOf(a.thing)?.body.breaks) continue;
+      const ra = a.w * HEAD_HIT;
+      if (a.x < ra || a.y < ra || a.x > W - ra || a.y > H - ra) {
+        broken.push(a);
+        continue;
+      }
+      for (const o of this.bodies) {
+        if (o === a || o.removed || o.kind !== 'slithers' || !o.chain) continue;
+        const rs = o.w * SEGMENT_SHARE * 0.45;
+        const n = o.segs ?? 0;
+        const reach = n * this.spacing(o) + ra + rs;
+        if (Math.abs(o.x - a.x) > reach || Math.abs(o.y - a.y) > reach) continue;
+        const r2 = (ra + rs) * (ra + rs);
+        let hit = false;
+        for (let i = 0; i < n; i += 1) {
+          const dx = (o.chain[i * 2] ?? 0) - a.x;
+          const dy = (o.chain[i * 2 + 1] ?? 0) - a.y;
+          if (dx * dx + dy * dy < r2) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) {
+          broken.push(a);
+          break;
+        }
+      }
+    }
+    for (const b of broken) {
+      this.snakeBreak(b);
+      if (this.state !== 'playing') return;
+    }
+  }
+
+  /** A snake breaks: it bursts and is gone, its `drops` thing left along its body (its length back as pellets), the card's `break` moments fire. */
+  private snakeBreak(b: Body): void {
+    const drops = this.traysOf(b.thing)?.body.drops;
+    const chain = b.chain ?? [];
+    const n = b.segs ?? 0;
+    this.remove(b, true);
+    this.heads.delete(b.id);
+    this.tally.breaks += 1;
+    this.outbox.push({ kind: 'break', thing: b.thing });
+    this.sound(b.hero ? 'hurt' : 'pop');
+    if (drops) for (let i = DROP_EVERY - 1; i < n; i += DROP_EVERY) this.dropAt(drops, chain[i * 2] ?? b.x, chain[i * 2 + 1] ?? b.y, true);
+    (this.card.moments ?? []).forEach((m, i) => {
+      if (m.when.on === 'break' && m.when.thing === b.thing && this.state === 'playing') this.fireMoment(m, i, { self: b });
+    });
+  }
+
+  /**
+   * A copy of `thing` left at (x, y) (its centre): a new copy within the card's on-screen cap; on a full card the copy of
+   * it farthest from here and out of view moves here instead, so a drop is never lost to the cap. A snake's drops
+   * (`recycle`) move a far copy first and make a new one only when none is out of view: the arena keeps the same pellets,
+   * gathered where a snake broke, so the cap always has room for the snakes to come back.
+   */
+  private dropAt(thing: string, x: number, y: number, recycle = false): void {
+    const trays = this.traysOf(thing);
+    if (!trays) return;
+    const size = sizeOf(trays.look.size, trays.body.is, trays.body.shape);
+    if (recycle && this.recycle(thing, x, y)) return;
+    if (this.liveCount() < CAPS.free.onScreen) {
+      this.spawnAt(thing, 'here', { x: x - size.w / 2, y: y - size.h / 2 });
+      return;
+    }
+    if (!recycle) this.recycle(thing, x, y);
+  }
+
+  /** The copy of `thing` farthest from (x, y) and out of view moves there (its home kept: it comes back there when eaten); false when none is out of view. */
+  private recycle(thing: string, x: number, y: number): boolean {
+    const cam = this.camera;
+    let far: Body | null = null;
+    let fd = -1;
+    for (const o of this.bodies) {
+      if (o.removed || o.thing !== thing || o.hero) continue;
+      if (o.x > cam.x - 40 && o.x < cam.x + WORLD.w + 40 && o.y > cam.y - 40 && o.y < cam.y + WORLD.h + 40) continue;
+      const d = (o.x - x) ** 2 + (o.y - y) ** 2;
+      if (d > fd) {
+        fd = d;
+        far = o;
+      }
+    }
+    if (!far) return false;
+    far.x = x;
+    far.y = y;
+    far.px = x;
+    far.py = y;
+    return true;
+  }
+
+  /**
+   * A spot (top-left) for a copy of `size` anywhere in a followed arena: out of the camera's view and, for a snake, at least
+   * `SPAWN_CLEAR` from every snake's head; up to eight draws from the run's stream, else the last.
+   */
+  private arenaSpot(size: { w: number; h: number }, snake: boolean): { x: number; y: number } {
+    const a = this.arena ?? { w: WORLD.w, h: WORLD.h };
+    const cam = this.camera;
+    let x = 0;
+    let y = 0;
+    for (let tries = 0; tries < 8; tries += 1) {
+      x = this.rng.range(WALL_ROOM, a.w - WALL_ROOM - size.w);
+      y = this.rng.range(WALL_ROOM, a.h - WALL_ROOM - size.h);
+      const cx = x + size.w / 2;
+      const cy = y + size.h / 2;
+      const inView = cx > cam.x - 30 && cx < cam.x + WORLD.w + 30 && cy > cam.y - 30 && cy < cam.y + WORLD.h + 30;
+      if (inView) continue;
+      if (snake && this.bodies.some((o) => !o.removed && o.kind === 'slithers' && (o.x - cx) ** 2 + (o.y - cy) ** 2 < SPAWN_CLEAR * SPAWN_CLEAR)) continue;
+      break;
+    }
+    return { x, y };
   }
 
   private aimInput(b: Body, e: Extract<SimInput, { kind: 'hdrag' }>): void {
@@ -1589,6 +2055,9 @@ export class Sim {
       return;
     }
     const mode = card.kind === 'arena' ? (card.edges ?? 'walls') : card.kind === 'aim' ? 'open' : 'walls';
+    // v2.0 step 10c: a followed arena's walls are its own size's.
+    const W = this.arena?.w ?? WORLD.w;
+    const H = this.arena?.h ?? BELOW;
     for (const b of this.bodies) {
       if (b.removed || b.invMass === 0) continue;
       const half = b.w / 2;
@@ -1596,15 +2065,15 @@ export class Sim {
         if (b.x < half) {
           b.x = half;
           if (b.vx < 0) b.vx = -b.vx * b.restitution;
-        } else if (b.x > WORLD.w - half) {
-          b.x = WORLD.w - half;
+        } else if (b.x > W - half) {
+          b.x = W - half;
           if (b.vx > 0) b.vx = -b.vx * b.restitution;
         }
         if (b.y < b.h / 2 && !b.gravity) {
           b.y = b.h / 2;
           if (b.vy < 0) b.vy = -b.vy * b.restitution;
         }
-        if (b.y - b.h / 2 > BELOW) {
+        if (b.y - b.h / 2 > H) {
           if (b.hero) {
             this.ouch(b, true);
             b.x = b.homeX;
@@ -1612,8 +2081,8 @@ export class Sim {
             b.vx = 0;
             b.vy = 0;
           } else this.remove(b);
-        } else if (b.y > BELOW - b.h / 2 && !b.gravity && card.kind === 'arena') {
-          b.y = BELOW - b.h / 2;
+        } else if (b.y > H - b.h / 2 && !b.gravity && card.kind === 'arena') {
+          b.y = H - b.h / 2;
           if (b.vy > 0) b.vy = -b.vy * b.restitution;
         }
       } else if (mode === 'wrap') {
@@ -2111,6 +2580,11 @@ export class Sim {
     const target = ctx.self ?? hero;
     switch (effect.do) {
       case 'count':
+        // v2.0 step 10c: a snake that is not the hero keeps its own length: a count it carries changes its own copy.
+        if (ctx.self && !ctx.self.hero && ctx.self.kind === 'slithers' && this.lengthCount(ctx.self.thing) === effect.count) {
+          ctx.self.segs = Math.max(1, Math.min(SNAKE_LENGTH_MAX, (ctx.self.segs ?? 0) + effect.by));
+          return;
+        }
         this.changeCount(effect.count, effect.by);
         if (effect.by > 0) this.sound('pickup');
         return;
@@ -2227,7 +2701,10 @@ export class Sim {
     if (!made) return;
     this.bodies.pop();
     const keep = { id: b.id, vx: b.vx, vy: b.vy, hero: b.hero, lit: b.lit, carriedBy: b.carriedBy, safe: b.safe, lap: b.lap, homeX: b.homeX, homeY: b.homeY, px: b.px, py: b.py };
-    Object.assign(b, made, keep, { mode: this.modes.get(b.thing) ?? null });
+    // (v2.0 step 10c: a snake keeps its length, heading and path; the copy's own path goes.)
+    const snake = b.kind === 'slithers' && made.kind === 'slithers' ? { segs: b.segs, angle: b.angle, chain: b.chain, pchain: b.pchain } : {};
+    this.heads.delete(made.id);
+    Object.assign(b, made, keep, snake, { mode: this.modes.get(b.thing) ?? null });
     b.y = made.y - (made.h - b.h) / 2;
   }
 
@@ -2436,10 +2913,18 @@ export class Sim {
         x = cam.x + this.rng.range(20, WORLD.w - 20 - size.w);
         y = cam.y + WORLD.h;
         break;
-      case 'anywhere':
+      case 'anywhere': {
+        // v2.0 step 10c: on a followed arena, anywhere in it, out of view and clear of the snakes' heads.
+        if (this.arena) {
+          const spot = this.arenaSpot(size, trays.body.is === 'slithers');
+          x = spot.x;
+          y = spot.y;
+          break;
+        }
         x = cam.x + this.rng.range(20, WORLD.w - 20 - size.w);
         y = cam.y + this.rng.range(40, WORLD.h - 120);
         break;
+      }
       case 'here':
         x = at?.x ?? x;
         y = at?.y ?? y;
@@ -2450,6 +2935,12 @@ export class Sim {
     const made = this.makeBody(thing, x, y, -1, this.run?.lap ?? 0);
     if (made) {
       this.tally.spawned += 1;
+      // v2.0 step 10c: a snake that comes into a followed arena heads for its middle, its body laid behind it.
+      if (made.kind === 'slithers' && this.arena) {
+        made.angle = Math.atan2(this.arena.h / 2 - made.y, this.arena.w / 2 - made.x);
+        made.facing = Math.cos(made.angle) < 0 ? -1 : 1;
+        this.layPath(made);
+      }
       this.lightUp(made);
     }
     return made;
@@ -2478,6 +2969,14 @@ export class Sim {
 
   private updateCamera(): void {
     const hero = this.hero();
+    // v2.0 step 10c: a followed arena keeps its hero in the middle of the screen (and stays where it was when the hero is gone).
+    if (this.arena) {
+      if (hero) {
+        this.camera.x = hero.x - WORLD.w / 2;
+        this.camera.y = hero.y - WORLD.h / 2;
+      }
+      return;
+    }
     if (this.card.kind === 'run' && this.run && hero) {
       if (this.follows && this.run.axis === 'x') {
         // v2.0 step 10b: the camera follows the hero both ways; sideways at once, up and down eased (a snap on the card's start).
@@ -2570,6 +3069,15 @@ export class Sim {
     if (this.dress?.rows) parts.push(`rows:${this.dress.picks.join(',')}:${this.dress.confirmed ? 1 : 0}:${this.dress.left}`);
     if (this.follows) parts.push(`cam:${this.camera.x}:${this.camera.y}`);
     for (const j of this.jointDefs) if (j.cut) parts.push(`cut:${j.a}:${j.b}`);
+    // v2.0 step 10c's state, again only where it is in play: the snakes' lengths, boosts and tails, the arena's camera.
+    if (this.snakes) {
+      for (const b of this.bodies) {
+        if (b.removed || b.kind !== 'slithers') continue;
+        const c = b.chain ?? [];
+        parts.push(`sn:${b.id}:${b.segs}:${b.shed}:${b.dashing}:${b.steer}:${c[c.length - 2]}:${c[c.length - 1]}`);
+      }
+    }
+    if (this.arena) parts.push(`arena:${this.camera.x}:${this.camera.y}`);
     return hex(fnv(parts.join('|')));
   }
 
@@ -2627,6 +3135,15 @@ export class Sim {
     if (this.dress?.rows) out.picks = this.dress.picks.join(',');
     // v2.0 step 10b: the Dress cards' picks, thing=art (the style the run wears).
     if (this.looks.size) out.looks = [...this.looks].map(([id, look]) => `${id}=${look.art}`).join(',');
+    // v2.0 step 10c: the snakes alive, the hero's length, heading and boost (the e2e and the proof read them).
+    if (this.snakes) {
+      out.snakes = this.bodies.filter((b) => !b.removed && b.kind === 'slithers').length;
+      out.length = hero?.kind === 'slithers' ? (hero.segs ?? 0) : -1;
+      out.heading = hero?.kind === 'slithers' ? Math.round(hero.angle * 1000) / 1000 : 0;
+      out.boosting = hero?.kind === 'slithers' && hero.dashing > 0 && (hero.segs ?? 0) > this.lengthStart(hero.thing);
+      // The steer a forager would take for the hero now (the preview's thumb's; the e2e's in-page thumb reads it): never draws from the stream.
+      out.forage = hero?.kind === 'slithers' ? this.forageSteer(hero) : 0;
+    }
     return out;
   }
 
@@ -2757,6 +3274,9 @@ export class Sim {
       inFlight: this.aim?.flight != null,
       gravity: this.gravity.y,
       follow: this.follows,
+      // v2.0 step 10c.
+      arena: this.arena ? { ...this.arena } : null,
+      backdrop: this.card.backdrop ?? 'clear',
     };
   }
 
@@ -2789,8 +3309,19 @@ export function faceOf(self: Body, other: Body): FaceWord {
 }
 
 /** A light's model on one copy of its thing. */
-function lightState(light: Light, body: number, lit: boolean): LightState {
-  return { thing: light.thing, body, kind: light.kind, colour: light.colour ?? 'white', reach: REACH_UNITS[light.reach ?? 'mid'], aim: light.aim ?? 'ahead', lit, shone: false, dropped: false };
+function lightState(light: Light, body: Body, lit: boolean): LightState {
+  return {
+    thing: light.thing,
+    body: body.id,
+    kind: light.kind,
+    colour: light.colour ?? 'white',
+    reach: REACH_UNITS[light.reach ?? 'mid'],
+    aim: light.aim ?? 'ahead',
+    lit,
+    shone: false,
+    dropped: false,
+    trail: light.kind === 'glow' && body.kind === 'slithers',
+  };
 }
 
 /** A path's offset at `ms`, interpolated between its points (held at the ends). */
@@ -2839,5 +3370,13 @@ export function outlineReach(segments: ReadonlyArray<Segment>, dir: 1 | -1): num
 }
 
 const inBox = (box: HitBox, x: number, y: number): boolean => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
+
+/** v2.0 step 10c: an angle brought into -π..π (a snake's heading). */
+export function wrapAngle(a: number): number {
+  let v = a;
+  while (v > Math.PI) v -= 2 * Math.PI;
+  while (v < -Math.PI) v += 2 * Math.PI;
+  return v;
+}
 
 export type { CardKind };

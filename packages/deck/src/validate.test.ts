@@ -39,7 +39,7 @@ describe('validateDeck: the shape', () => {
   it('refuses a word outside a closed list and names the list', () => {
     const deck = mixed();
     (frog(deck).body as { is: string }).is = 'wobbles';
-    expect(issuesOf(deck)).toEqual([{ path: 'things[0].body.is', message: '"wobbles" is not a body (still, falls, floats, bounces, slides, spins, rolls, ghost)' }]);
+    expect(issuesOf(deck)).toEqual([{ path: 'things[0].body.is', message: '"wobbles" is not a body (still, falls, floats, bounces, slides, spins, rolls, ghost, slithers)' }]);
     const other = mixed();
     (other.dials as { speed: string }).speed = 'ludicrous';
     expect(issuesOf(other)[0]?.message).toBe('"ludicrous" is not a speed (chill, normal, hectic)');

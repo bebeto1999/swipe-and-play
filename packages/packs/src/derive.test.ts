@@ -17,7 +17,7 @@ describe('derived packs', () => {
   const dirs = deriveDirs(SHEETS_DIR);
 
   it('the saved derive recipes are whole and carry no other game’s name; a renamed one is refused', () => {
-    expect(dirs.map((d) => readDerive(d).pack).sort()).toEqual(['buggy-hills', 'neon-pulse', 'owlet-keep', 'puff-sky']);
+    expect(dirs.map((d) => readDerive(d).pack).sort()).toEqual(['buggy-hills', 'glow-coils', 'neon-pulse', 'owlet-keep', 'puff-sky']);
     for (const dir of dirs) expect(deriveIssues(readDerive(dir)), dir).toEqual([]);
     expect(deriveNameIssues({ name: 'Geometry Dash Pulse', theme: ['neon'] })).toEqual(['names: "Geometry Dash Pulse": Geometry Dash is the name of a game by RobTop Games: pick your own name.']);
     const recipe = readDerive(dirs[0]!);
@@ -53,7 +53,8 @@ describe('derived packs', () => {
       const hero = made.manifest.slots.find((s) => s.id === 'hero');
       expect(hero?.frames.map((f) => f.pose)).toEqual(['idle', 'move', 'jump', 'hurt']);
       expect(hero?.license).toBe('generated');
-      expect(hero?.source).toMatch(/^higgsfield gpt_image_2_6: loops\/heroes-a\.webp cell \d+, job 6057e66e/);
+      // (v2.0 step 10c: the snake arena's pack takes its heroes from the second saved sheet, heroes-b.)
+      expect(hero?.source).toMatch(/^higgsfield gpt_image_2_6: loops\/heroes-(a\.webp cell \d+, job 6057e66e|b\.webp cell \d+, job aca44118)/);
       for (const d of recipe.drawn ?? []) expect(made.manifest.slots.find((s) => s.id === d.slot)?.license).toBe('own');
     }
   });

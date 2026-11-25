@@ -21,8 +21,8 @@ export interface InputLayerOptions {
   /** The kinds the deck's Control trays name; anything else is not even listened for. */
   kinds: ReadonlyArray<InputKind>;
   onInput: (event: PointerInput) => void;
-  /** A press this long becomes a hold instead of a tap. */
-  holdMs?: number;
+  /** A press this long becomes a hold instead of a tap (v2.0 step 10c: or asked on each press). */
+  holdMs?: number | (() => number);
   /** Movement this far decides between a horizontal drag and a vertical gesture. */
   dragPx?: number;
   /** Where `deviceorientation` arrives; `window` by default. */
@@ -42,6 +42,8 @@ interface Press {
   /** The browser owns this gesture (a vertical movement): emit nothing more for it. */
   released: boolean;
   timer: ReturnType<typeof setTimeout> | null;
+  /** v2.0 step 10c: this press's hold time (asked when it went down). */
+  holdMs: number;
 }
 
 const clamp = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
@@ -74,7 +76,8 @@ export const DRAG_PX = 12;
 export function attachInput(options: InputLayerOptions): () => void {
   const { element, onInput } = options;
   const kinds = new Set(options.kinds);
-  const holdMs = options.holdMs ?? HOLD_MS;
+  // v2.0 step 10c: the hold time may be asked per press (a pedal card of the deck starts its hold sooner than an overlay card).
+  const holdMsNow = (): number => (typeof options.holdMs === 'function' ? options.holdMs() : (options.holdMs ?? HOLD_MS));
   const dragPx = options.dragPx ?? DRAG_PX;
   const wantsPointer = kinds.has('tap') || kinds.has('hold') || kinds.has('hdrag');
   const detach: Array<() => void> = [];
@@ -96,7 +99,7 @@ export function attachInput(options: InputLayerOptions): () => void {
     const down = (event: PointerEvent) => {
       if (!event.isPrimary || press) return;
       const { x, y } = local(event);
-      const p: Press = { pointerId: event.pointerId, x0: x, y0: y, t0: event.timeStamp, lastX: x, drag: false, hold: false, released: false, timer: null };
+      const p: Press = { pointerId: event.pointerId, x0: x, y0: y, t0: event.timeStamp, lastX: x, drag: false, hold: false, released: false, timer: null, holdMs: holdMsNow() };
       press = p;
       if (kinds.has('hold')) {
         p.timer = setTimeout(() => {
@@ -104,7 +107,7 @@ export function attachInput(options: InputLayerOptions): () => void {
           if (p.drag || p.released) return;
           p.hold = true;
           onInput({ kind: 'hold', phase: 'start', x, y, ms: 0 });
-        }, holdMs);
+        }, p.holdMs);
       }
     };
 
@@ -117,9 +120,18 @@ export function attachInput(options: InputLayerOptions): () => void {
         p.lastX = x;
         return;
       }
-      if (p.hold) return;
       const dx = x - p.x0;
       const dy = y - p.y0;
+      if (p.hold) {
+        // v2.0 step 10c: a hold that then slides sideways is also a horizontal drag (the hold goes on): the snake boosts
+        // and steers with one finger. A vertical slide is still never claimed (the browser keeps it).
+        if (kinds.has('hdrag') && Math.abs(dx) >= dragPx && Math.abs(dx) > Math.abs(dy)) {
+          p.drag = true;
+          p.lastX = x;
+          onInput({ kind: 'hdrag', phase: 'start', x, y, dx: 0, total: dx });
+        }
+        return;
+      }
       if (Math.abs(dy) >= dragPx && Math.abs(dy) >= Math.abs(dx)) {
         // Vertical: the browser's, and through it the feed's. Hands off.
         p.released = true;
@@ -143,8 +155,9 @@ export function attachInput(options: InputLayerOptions): () => void {
       const { x, y } = local(event);
       const ms = event.timeStamp - p.t0;
       if (p.drag) onInput({ kind: 'hdrag', phase: 'end', x, y, dx: x - p.lastX, total: x - p.x0 });
-      else if (p.hold) onInput({ kind: 'hold', phase: 'end', x, y, ms });
-      else if (event.type === 'pointerup' && kinds.has('tap') && ms < holdMs) onInput({ kind: 'tap', x, y });
+      // (v2.0 step 10c: a hold that became a drag ends both.)
+      if (p.hold) onInput({ kind: 'hold', phase: 'end', x, y, ms });
+      if (!p.drag && !p.hold && event.type === 'pointerup' && kinds.has('tap') && ms < p.holdMs) onInput({ kind: 'tap', x, y });
     };
 
     const cancel = (event: PointerEvent) => {
@@ -156,7 +169,7 @@ export function attachInput(options: InputLayerOptions): () => void {
       if (p.released) return;
       const { x, y } = local(event);
       if (p.drag) onInput({ kind: 'hdrag', phase: 'end', x, y, dx: 0, total: x - p.x0 });
-      else if (p.hold) onInput({ kind: 'hold', phase: 'end', x, y, ms: event.timeStamp - p.t0 });
+      if (p.hold) onInput({ kind: 'hold', phase: 'end', x, y, ms: event.timeStamp - p.t0 });
     };
 
     const passive = { passive: true } as const;

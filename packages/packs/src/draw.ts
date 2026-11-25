@@ -172,8 +172,30 @@ export function forkFrame(p: Palette, near: Nearest): string {
   );
 }
 
+/**
+ * v2.0 step 10c: a pellet (a prop frame, 128): a round glow berry, flat yellow with one hard orange shade along its lower
+ * right and the ink outline, the snake arena's food (no saved sheet holds one). Drawn small in play, so it stays bold.
+ */
+export function pelletFrame(p: Palette, near: Nearest): string {
+  const fill = near('#f8d039');
+  const shade = near('#ec9348');
+  const leaf = near('#7c993f');
+  const shadePath = 'M 100 58 A 38 38 0 0 1 46 98 A 44 44 0 0 0 100 58 Z';
+  return svgFile(
+    { w: PROP, h: PROP },
+    [
+      circle(64, 66, 40, fill, stroke(p.ink, 9)),
+      circle(64, 66, 40, fill),
+      path(shadePath, shade),
+      path('M 64 30 C 70 14 86 12 92 18 C 86 26 74 30 64 30 Z', leaf, stroke(p.ink, 5)),
+      circle(64, 66, 40, 'none', stroke(p.ink, 9)),
+    ].join(''),
+  );
+}
+
 /** The shapes a derived pack (`derive.ts`) may draw for itself, by name (v2.0 step 10b: with the palette's nearest colours). */
-export const DRAWN_SHAPES: Readonly<Record<'spike' | 'wheel-star' | 'wheel-spokes' | 'driver-cap' | 'driver-crown' | 'driver-helmet' | 'fork', { kind: 'prop'; svg: (p: Palette, near: Nearest) => string }>> = {
+export const DRAWN_SHAPES: Readonly<Record<'spike' | 'wheel-star' | 'wheel-spokes' | 'driver-cap' | 'driver-crown' | 'driver-helmet' | 'fork' | 'pellet', { kind: 'prop'; svg: (p: Palette, near: Nearest) => string }>> = {
+  pellet: { kind: 'prop', svg: pelletFrame },
   spike: { kind: 'prop', svg: spikeFrame },
   'wheel-star': { kind: 'prop', svg: starWheelFrame },
   'wheel-spokes': { kind: 'prop', svg: spokeWheelFrame },

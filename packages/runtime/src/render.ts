@@ -1,8 +1,9 @@
 import type { Deck, Look } from '@sap/deck';
 import { packFrame, packSlotOf, type HeroPose, type PackManifestData } from '@sap/deck/art';
-import { artKind } from '@sap/deck/vocabulary';
+import { FRAME_ZOOM_MAX, artKind } from '@sap/deck/vocabulary';
+import { LIGHT_RGB } from './light';
 import { LightPass, type LightPathChoice } from './lightpass';
-import { FOLLOW_DOWN, PARTICLE_SECONDS } from './stickers';
+import { AIM_PULL_MAX, FOLLOW_DOWN, PARTICLE_SECONDS, SEGMENT_SHARE, SLING_HOLD, TRAIL_POINTS, sizeOf } from './stickers';
 import { DRESS_TOP } from './sim';
 import type { Body, OverlayBox, Snapshot } from './types';
 import { WORLD, type HitBox, type HitTarget, type TimeOfDayWord } from './words';
@@ -93,6 +94,21 @@ export const SLING_PRONG_SIDE = 0.26;
  */
 export const FOLLOW_LAYER_RISE = 0.1;
 const FOLLOW_GROUND_Y = WORLD.h * FOLLOW_DOWN + 50;
+/**
+ * v2.0 step 10c: a `hazy` backdrop draws each parallax layer at this opacity over the sky (far the palest): lower contrast,
+ * pushed toward the sky's colour, so the things in play read in front of it. Display only.
+ */
+export const HAZE: Readonly<Record<'layer-far' | 'layer-mid' | 'layer-near', number>> = { 'layer-far': 0.3, 'layer-mid': 0.38, 'layer-near': 0.46 };
+/** v2.0 step 10c: an Aim card's `frame`: the margin (units) round its placed things inside the view. */
+export const FRAME_MARGIN = 10;
+/** v2.0 step 10c: a followed arena: the floor, its grid every `ARENA_GRID` units, the void beyond its edge and the edge's line. */
+const ARENA_FLOOR = '#2B2E4A';
+const ARENA_GRID_INK = 'rgba(255,253,248,0.07)';
+export const ARENA_GRID = 60;
+const ARENA_VOID = '#101119';
+const ARENA_EDGE = '#D4106A';
+/** v2.0 step 10c: a snake's tail tapers over its last few segments, each this share of the one before. */
+const TAIL_TAPER = [0.86, 0.72, 0.58];
 const SKIES: Readonly<Record<TimeOfDayWord, { top: string; bottom: string; far: string; ground: string; soil: string }>> = {
   dawn: { top: '#F6C9A0', bottom: '#FBE7C6', far: '#E7A98C', ground: '#8FCB7A', soil: '#8B5E3C' },
   day: { top: '#8ED3F5', bottom: '#DDF3FF', far: '#A9DDF5', ground: '#7BC96F', soil: '#8B5E3C' },
@@ -156,6 +172,13 @@ export class Renderer {
   private readonly airborne = new Map<number, number>();
   /** v2.0 step 10: the line under a lost game's result when the page restarts it on a tap (`RuntimePlayer` `retryOnTap`). */
   overHint: string | null = null;
+  /**
+   * v2.0 step 10c: the world's view inside the stage: zoomed `z` from (x, y) (an Aim card's `frame`; 1, 0, 0 otherwise), each
+   * framed card's view kept once worked out, and the light colour of each thing with a glow (its light trail's colour).
+   */
+  private view = { z: 1, x: 0, y: 0 };
+  private readonly views = new Map<number, { z: number; x: number; y: number }>();
+  private readonly glows = new Map<string, readonly [number, number, number]>();
 
   constructor(options: RendererOptions) {
     this.deck = options.deck;
@@ -164,6 +187,7 @@ export class Renderer {
     this.loadImage = options.loadImage ?? null;
     this.resolveArt = options.resolveArt ?? ((ref) => (artKind(ref) === 'url' ? ref : null));
     options.deck.things.forEach((t, i) => this.colours.set(t.id, STAND_INS[i % STAND_INS.length] ?? '#999'));
+    for (const card of options.deck.cards) for (const l of card.lights ?? []) if (l.kind === 'glow' && !this.glows.has(l.thing)) this.glows.set(l.thing, LIGHT_RGB[l.colour ?? 'white'] ?? LIGHT_RGB.white);
     this.lights = new LightPass({ deck: options.deck, path: options.lightPath, createCanvas: options.createCanvas, now: options.now });
     this.pack = options.pack ?? null;
     if (this.pack && this.loadImage) {
@@ -212,6 +236,53 @@ export class Renderer {
 
   get stage(): StageTransform {
     return this.transform;
+  }
+
+  /**
+   * v2.0 step 10c: the transform a finger goes through to the simulation: the stage's, or on a framed Aim card the world's
+   * view in it (so a pull follows the finger at the zoom it is drawn at).
+   */
+  get input(): StageTransform {
+    const t = this.transform;
+    const v = this.view;
+    if (v.z === 1 && v.x === 0 && v.y === 0) return t;
+    return { scale: t.scale * v.z, ox: t.ox - v.x * v.z * t.scale, oy: t.oy - v.y * v.z * t.scale };
+  }
+
+  /**
+   * v2.0 step 10c: the world's view on a card: an Aim card with `camera: frame` fits its placed things (a ground strip
+   * wider than the world left out) with `FRAME_MARGIN` round them, zoomed in up to `FRAME_ZOOM_MAX`, centred on them across
+   * and with the world's foot (the ground) at the screen's foot; any other card the whole stage.
+   */
+  private viewOf(snap: Snapshot): { z: number; x: number; y: number } {
+    const index = snap.card.index;
+    const card = this.deck.cards[index];
+    if (!card || card.kind !== 'aim' || card.camera !== 'frame') return { z: 1, x: 0, y: 0 };
+    const known = this.views.get(index);
+    if (known) return known;
+    let x0 = Number.POSITIVE_INFINITY;
+    let x1 = Number.NEGATIVE_INFINITY;
+    let y0 = Number.POSITIVE_INFINITY;
+    let shot = false;
+    for (const p of card.put) {
+      const thing = this.deck.things.find((t) => t.id === p.of);
+      if (!thing) continue;
+      const size = sizeOf(thing.look.size, thing.body.is, thing.body.shape);
+      if (size.w >= WORLD.w) continue;
+      // The shot (the first placed thing with controls) keeps the room a pull holds it back into, either side, in view.
+      const room = !shot && thing.control?.length ? SLING_HOLD * AIM_PULL_MAX : 0;
+      if (room) shot = true;
+      x0 = Math.min(x0, Math.max(0, p.x - room));
+      x1 = Math.max(x1, Math.min(WORLD.w, p.x + size.w + room));
+      y0 = Math.min(y0, p.y);
+    }
+    if (!Number.isFinite(x0)) return { z: 1, x: 0, y: 0 };
+    const z = Math.max(1, Math.min(FRAME_ZOOM_MAX, WORLD.w / (x1 - x0 + FRAME_MARGIN * 2), WORLD.h / (WORLD.h - y0 + FRAME_MARGIN)));
+    const vw = WORLD.w / z;
+    const vh = WORLD.h / z;
+    const view = { z, x: Math.max(0, Math.min(WORLD.w - vw, (x0 + x1) / 2 - vw / 2)), y: WORLD.h - vh };
+    this.views.set(index, view);
+    return view;
   }
 
   destroy(): void {
@@ -268,25 +339,43 @@ export class Renderer {
     // Step 5: the light pass readies its map, adds its halo to the sky (light in the air, behind the things, so a
     // lit thing keeps its colours), and lays the darkness over the world and the letterbox bars, under the
     // overlays and the HUD (which stay fully lit).
-    this.lights.begin(snap, alpha, w, h, t, shake);
+    // v2.0 step 10c: the world's view (an Aim card's frame zooms it); the lights are laid in the same view.
+    const view = this.viewOf(snap);
+    this.view = view;
+    const framed = view.z !== 1 || view.x !== 0 || view.y !== 0;
+    const wt = framed ? { scale: t.scale * view.z, ox: t.ox - view.x * view.z * t.scale, oy: t.oy - view.y * view.z * t.scale } : t;
+    this.lights.begin(snap, alpha, w, h, wt, framed ? { x: shake.x / view.z, y: shake.y / view.z } : shake);
+    const world = () => {
+      stage();
+      g.beginPath();
+      g.rect(0, 0, WORLD.w, WORLD.h);
+      g.clip();
+      if (framed) {
+        g.scale(view.z, view.z);
+        g.translate(-view.x, -view.y);
+      }
+      g.translate(-snap.camera.x, -snap.camera.y);
+    };
     g.save();
-    g.fillStyle = sky.top;
+    // (v2.0 step 10c: a followed arena has no sky: the void, then its floor, under the halo like a sky.)
+    g.fillStyle = snap.arena ? ARENA_VOID : sky.top;
     g.fillRect(0, 0, w, h);
     if (snap.follow) {
       g.fillStyle = sky.soil;
       g.fillRect(0, t.oy + WORLD.h * t.scale - 1, w, h);
     }
-    stage();
-    this.drawSky(g, sky, snap);
-    this.drawLayers(g, snap);
+    if (snap.arena) {
+      world();
+      this.drawArenaFloor(g, snap);
+    } else {
+      stage();
+      this.drawSky(g, sky, snap);
+      this.drawLayers(g, snap);
+    }
     g.restore();
     this.lights.halo(g);
     g.save();
-    stage();
-    g.beginPath();
-    g.rect(0, 0, WORLD.w, WORLD.h);
-    g.clip();
-    g.translate(-snap.camera.x, -snap.camera.y);
+    world();
     // v2.0 step 10b: the traced grounds, then the ropes (behind what they tie), then the things, the sling's band over them.
     this.drawOutlines(g, snap, sky);
     this.drawJoints(g, snap);
@@ -297,6 +386,14 @@ export class Renderer {
     this.drawParticles(g, snap);
     g.restore();
     this.lights.darkness(g);
+    // v2.0 step 10c: the snakes' light trails and the arena's edge are light themselves: drawn over the darkness.
+    if (snap.arena || snap.bodies.some((b) => b.kind === 'slithers' && !b.removed)) {
+      g.save();
+      world();
+      this.drawTrails(g, snap, alpha);
+      if (snap.arena) this.drawArenaEdge(g, snap);
+      g.restore();
+    }
     g.save();
     stage();
     this.drawOverlays(g, snap);
@@ -357,7 +454,10 @@ export class Renderer {
       const sh = f.sh - f.top;
       let shift = -((snap.camera.x * factor) % lw);
       if (shift > 0) shift -= lw;
+      // (v2.0 step 10c: a hazy backdrop is drawn see-through over the sky, the far layer the palest.)
+      if (snap.backdrop === 'hazy') g.globalAlpha = HAZE[slot as keyof typeof HAZE] ?? 1;
       for (let x = shift; x < WORLD.w; x += lw) g.drawImage(f.img, f.sx, f.sy + f.top, f.sw, sh, x, f.top * k + rise, lw, sh * k);
+      g.globalAlpha = 1;
     }
   }
 
@@ -368,6 +468,12 @@ export class Renderer {
     // v2.0 step 10: the hero hovers while a card waits for its first tap (display only).
     const hover = snap.waiting && b.hero ? Math.sin(((snap.tick + alpha) * Math.PI * 2) / HOVER_TICKS) * HOVER_UNITS : 0;
     const y = b.py + (b.y - b.py) * alpha + hover;
+    // v2.0 step 10c: a snake is its body along its path and its head; on a followed arena what is out of view is not drawn.
+    if (b.kind === 'slithers') {
+      this.drawSnake(g, b, alpha, snap);
+      return;
+    }
+    if (snap.arena && (y + b.h < snap.camera.y - 40 || y - b.h > snap.camera.y + WORLD.h + 40)) return;
     if (x + b.w < snap.camera.x - 40 || x - b.w > snap.camera.x + WORLD.w + 40) return;
     const stand = b.thing === '#answer';
     if (b.safe > 0 && snap.tick % 6 < 3 && b.hero) g.globalAlpha = 0.45;
@@ -450,7 +556,166 @@ export class Renderer {
     }
     g.restore();
     g.globalAlpha = 1;
-    if (!stand) this.box({ kind: 'part', id: b.thing }, x - b.w / 2 - snap.camera.x, y - b.h / 2 - snap.camera.y, b.w, b.h);
+    if (!stand) this.worldBox({ kind: 'part', id: b.thing }, x - b.w / 2 - snap.camera.x, y - b.h / 2 - snap.camera.y, b.w, b.h);
+  }
+
+  /** v2.0 step 10c: a world part's box (stage units, the camera taken off) through the view (an Aim card's frame). */
+  private worldBox(target: HitTarget, x: number, y: number, bw: number, bh: number): void {
+    const v = this.view;
+    this.box(target, (x - v.x) * v.z, (y - v.y) * v.z, bw * v.z, bh * v.z);
+  }
+
+  /**
+   * v2.0 step 10c: a snake: its segments from the tail to the head along its path (interpolated between the last two
+   * ticks), each the look's `segment` picture turned along the path (else a disc in its colour), the tail's last few
+   * smaller; the head over them, turned to its heading and never upside down, its mouth open (the `jump` pose) when a
+   * ghost thing (food) is just ahead. A snake wholly out of view is not drawn.
+   */
+  private drawSnake(g: CanvasRenderingContext2D, b: Body, alpha: number, snap: Snapshot): void {
+    const c = b.chain ?? [];
+    const p = b.pchain && b.pchain.length === c.length ? b.pchain : c;
+    const n = Math.min(b.segs ?? 0, c.length / 2);
+    const hx = b.px + (b.x - b.px) * alpha;
+    const hy = b.py + (b.y - b.py) * alpha;
+    const cam = snap.camera;
+    const reach = n * b.w * 0.4 + b.w;
+    if (hx + reach < cam.x || hx - reach > cam.x + WORLD.w || hy + reach < cam.y || hy - reach > cam.y + WORLD.h) return;
+    const def = this.deck.things.find((t) => t.id === b.thing);
+    const look = this.looks.get(b.thing) ?? def?.look;
+    const segSlot = look?.segment ? packSlotOf(look.segment) : null;
+    const seg = segSlot ? this.frame(segSlot) : null;
+    const size = b.w * SEGMENT_SHARE;
+    const at = (i: number): [number, number] => {
+      const x0 = p[i * 2] ?? hx;
+      const y0 = p[i * 2 + 1] ?? hy;
+      return [x0 + ((c[i * 2] ?? x0) - x0) * alpha, y0 + ((c[i * 2 + 1] ?? y0) - y0) * alpha];
+    };
+    for (let i = n - 1; i >= 0; i -= 1) {
+      const [sx, sy] = at(i);
+      if (sx < cam.x - size || sx > cam.x + WORLD.w + size || sy < cam.y - size || sy > cam.y + WORLD.h + size) continue;
+      const [fx, fy] = i === 0 ? [hx, hy] : at(i - 1);
+      const angle = Math.atan2(fy - sy, fx - sx);
+      const k = TAIL_TAPER[n - 1 - i] ?? 1;
+      const s = size * k;
+      g.translate(sx, sy);
+      g.rotate(angle);
+      if (seg) g.drawImage(seg.img, seg.sx, seg.sy, seg.sw, seg.sh, -s / 2, -s / 2, s, s);
+      else {
+        g.fillStyle = b.hero ? LIME : (this.colours.get(b.thing) ?? '#999');
+        g.beginPath();
+        g.arc(0, 0, s / 2, 0, Math.PI * 2);
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeStyle = INK;
+        g.stroke();
+      }
+      g.rotate(-angle);
+      g.translate(-sx, -sy);
+    }
+    // The head: its pose (mouth open on food just ahead), turned to its heading, mirrored when it heads left.
+    const ahead = { x: hx + Math.cos(b.angle) * b.w * 0.7, y: hy + Math.sin(b.angle) * b.w * 0.7 };
+    const eating = snap.bodies.some((o) => !o.removed && o.kind === 'ghost' && Math.abs(o.x - ahead.x) < b.w * 0.6 && Math.abs(o.y - ahead.y) < b.w * 0.6);
+    const lost = b.hero && ((snap.crash ?? 0) > 0 || (snap.over !== null && !snap.over.won));
+    const slot = look ? packSlotOf(look.art) : null;
+    const head = slot && this.pack ? packFrame(this.pack.manifest, slot, lost ? 'hurt' : eating ? 'jump' : 'move') : null;
+    const img = head ? this.atlases.get(head.atlas) : null;
+    g.save();
+    g.translate(hx, hy);
+    g.rotate(b.angle);
+    if (Math.cos(b.angle) < 0) g.scale(1, -1);
+    if (head && img) {
+      const k = Math.min(b.w / head.w, b.h / head.h) * 1.15;
+      g.drawImage(img, head.x, head.y, head.w, head.h, (-head.w * k) / 2, (-head.h * k) / 2, head.w * k, head.h * k);
+    } else {
+      g.fillStyle = b.hero ? LIME : (this.colours.get(b.thing) ?? '#999');
+      roundRect(g, -b.w / 2, -b.h / 2, b.w, b.h, b.w / 3);
+      g.fill();
+      g.lineWidth = 2;
+      g.strokeStyle = INK;
+      g.stroke();
+      g.fillStyle = INK;
+      g.beginPath();
+      g.arc(b.w * 0.18, -b.h * 0.15, Math.max(2, b.w * 0.07), 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+    this.worldBox({ kind: 'part', id: b.thing }, hx - b.w / 2 - cam.x, hy - b.h / 2 - cam.y, b.w, b.h);
+  }
+
+  /**
+   * v2.0 step 10c: the light trails: behind each snake in view, the `TRAIL_POINTS` of its path past its tail as a streak of
+   * its glow's colour, added (`lighter`) over the darkness, thinning and fading away from the tail. A snake whose thing has
+   * no glow on any card leaves none.
+   */
+  private drawTrails(g: CanvasRenderingContext2D, snap: Snapshot, alpha: number): void {
+    const cam = snap.camera;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.lineCap = 'butt';
+    for (const b of snap.bodies) {
+      if (b.removed || b.kind !== 'slithers') continue;
+      const rgb = this.glows.get(b.thing);
+      const c = b.chain;
+      if (!rgb || !c) continue;
+      const p = b.pchain && b.pchain.length === c.length ? b.pchain : c;
+      const n = b.segs ?? 0;
+      const last = Math.min(c.length / 2, n + TRAIL_POINTS) - 1;
+      const tx = c[(n - 1) * 2] ?? b.x;
+      const ty = c[(n - 1) * 2 + 1] ?? b.y;
+      if (tx < cam.x - 200 || tx > cam.x + WORLD.w + 200 || ty < cam.y - 200 || ty > cam.y + WORLD.h + 200) continue;
+      const pt = (i: number): [number, number] => {
+        const x0 = p[i * 2] ?? tx;
+        const y0 = p[i * 2 + 1] ?? ty;
+        return [x0 + ((c[i * 2] ?? x0) - x0) * alpha, y0 + ((c[i * 2 + 1] ?? y0) - y0) * alpha];
+      };
+      for (let i = Math.max(0, n - 2); i < last; i += 1) {
+        const k = 1 - (i - (n - 2)) / Math.max(1, last - (n - 2));
+        const [x1, y1] = pt(i);
+        const [x2, y2] = pt(i + 1);
+        g.strokeStyle = `rgba(${Math.round(rgb[0] * 255)},${Math.round(rgb[1] * 255)},${Math.round(rgb[2] * 255)},${(0.6 * k).toFixed(3)})`;
+        g.lineWidth = Math.max(1.5, b.w * 0.3 * k);
+        g.beginPath();
+        g.moveTo(x1, y1);
+        g.lineTo(x2, y2);
+        g.stroke();
+      }
+    }
+    g.restore();
+  }
+
+  /** v2.0 step 10c: a followed arena's floor: one fill and a faint grid, the lines in view only (under the darkness). */
+  private drawArenaFloor(g: CanvasRenderingContext2D, snap: Snapshot): void {
+    const a = snap.arena;
+    if (!a) return;
+    const cam = snap.camera;
+    g.fillStyle = ARENA_FLOOR;
+    g.fillRect(0, 0, a.w, a.h);
+    g.strokeStyle = ARENA_GRID_INK;
+    g.lineWidth = 2;
+    g.beginPath();
+    const left = Math.max(0, Math.floor(cam.x / ARENA_GRID) * ARENA_GRID);
+    const top = Math.max(0, Math.floor(cam.y / ARENA_GRID) * ARENA_GRID);
+    for (let x = left; x <= Math.min(a.w, cam.x + WORLD.w); x += ARENA_GRID) {
+      g.moveTo(x, Math.max(0, cam.y));
+      g.lineTo(x, Math.min(a.h, cam.y + WORLD.h));
+    }
+    for (let y = top; y <= Math.min(a.h, cam.y + WORLD.h); y += ARENA_GRID) {
+      g.moveTo(Math.max(0, cam.x), y);
+      g.lineTo(Math.min(a.w, cam.x + WORLD.w), y);
+    }
+    g.stroke();
+  }
+
+  /** v2.0 step 10c: a followed arena's edge: a pink wall line, drawn over the darkness so it always shows. */
+  private drawArenaEdge(g: CanvasRenderingContext2D, snap: Snapshot): void {
+    const a = snap.arena;
+    if (!a) return;
+    g.strokeStyle = ARENA_EDGE;
+    g.lineWidth = 6;
+    g.strokeRect(-3, -3, a.w + 6, a.h + 6);
+    g.strokeStyle = 'rgba(212,16,106,0.35)';
+    g.lineWidth = 16;
+    g.strokeRect(-11, -11, a.w + 22, a.h + 22);
   }
 
   /** Step 7: the atlas frame a body wears (its look's `pack:` slot in the pose its state picks), or null for the stand-in. */
@@ -704,9 +969,12 @@ export class Renderer {
 
   private drawOverlays(g: CanvasRenderingContext2D, snap: Snapshot): void {
     if (snap.say) {
+      // (v2.0 step 10c: under the card's title while the title shows, never behind it.)
+      const titled = snap.card.time < 2.2 && Boolean(snap.card.name || snap.card.goalText || snap.waiting || (snap.attempt ?? 1) > 1);
+      const top = titled ? 142 : 96;
       g.globalAlpha = Math.min(1, snap.say.left * 2);
-      this.paper(g, 24, 96, WORLD.w - 48, 56);
-      text(g, snap.say.line, WORLD.w / 2, 124, 15, INK, 'center', 700, WORLD.w - 72);
+      this.paper(g, 24, top, WORLD.w - 48, 56);
+      text(g, snap.say.line, WORLD.w / 2, top + 28, 15, INK, 'center', 700, WORLD.w - 72);
       g.globalAlpha = 1;
     }
     if (snap.ask) {
@@ -909,7 +1177,9 @@ export class Renderer {
       text(g, attempt > 1 ? `Attempt ${attempt}` : (snap.card.name ?? `Card ${snap.card.index + 1}`), WORLD.w / 2, top + 20, 17, INK, 'center', 900);
       // (v2.0 step 10b: a hero that drives waits for the pedal.)
       const drives = snap.bodies.some((b) => b.hero && !b.removed && this.drivers.has(b.thing));
-      const line = snap.waiting ? (drives ? 'Hold to drive' : 'Tap to start') : snap.card.goalText;
+      // (v2.0 step 10c: a snake waits for the finger that steers it.)
+      const slithers = snap.bodies.some((b) => b.hero && !b.removed && b.kind === 'slithers');
+      const line = snap.waiting ? (drives ? 'Hold to drive' : slithers ? 'Drag sideways to steer' : 'Tap to start') : snap.card.goalText;
       if (line) text(g, line, WORLD.w / 2, top + 40, 12, snap.waiting ? PINK : '#5c5a55', 'center', snap.waiting ? 800 : 600);
       this.box({ kind: 'text', id: 'title' }, 36, top, WORLD.w - 72, 54);
       g.globalAlpha = 1;

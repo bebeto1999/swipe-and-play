@@ -80,6 +80,9 @@ export const BODY_RULES: Readonly<Record<BodyKind, BodyRule>> = {
   spins: { dynamic: false, gravity: false, collides: true, restitution: 0, friction: 0, drag: 0, spin: 'turns' },
   rolls: { dynamic: true, gravity: true, collides: true, restitution: 0.08, friction: 0.97, drag: 1, spin: 'rolls' },
   ghost: { dynamic: false, gravity: false, collides: false, restitution: 0, friction: 0, drag: 0, spin: 'none' },
+  // v2.0 step 10c: a snake is moved by its own tick (`sim.ts` `snakeTick`): no forces, no box contacts (its head and
+  // body meet other snakes by circles; its touch rules still see its head's box).
+  slithers: { dynamic: false, gravity: false, collides: false, restitution: 0, friction: 0, drag: 0, spin: 'none' },
 };
 /** The mass a weight word gives (a touch between two dynamic bodies shares the push by inverse mass). */
 export const WEIGHT_MASS: Readonly<Record<WeightWord, number>> = { feather: 0.5, normal: 1, heavy: 2.5 };
@@ -132,6 +135,8 @@ export const MOVE_RULES: Readonly<Record<MoveKind, MoveRule>> = {
   flees: { kinematic: false, needsHero: true, needsPath: false },
   wanders: { kinematic: false, needsHero: false, needsPath: false },
   'with-you': { kinematic: true, needsHero: true, needsPath: false },
+  // v2.0 step 10c: roams toward food and away from snakes and walls (a snake turns to the heading; anything else walks it).
+  forages: { kinematic: false, needsHero: false, needsPath: false },
 };
 /** A mover's pace, units a second. */
 export const PACE: Readonly<Record<PaceWord, number>> = { slow: 60, normal: 110, fast: 170 };
@@ -234,6 +239,47 @@ export const BREAK_SPEED: Readonly<Record<WeightWord, number>> = { feather: 170,
 export const CUT_SPEED = 200;
 /** A shot in a sling is held back this share of the pull (the band stretches, the shot stays in view; the launch takes the whole pull). */
 export const SLING_HOLD = 0.55;
+/**
+ * v2.0 step 10b → 10c: a press becomes a held `drive` this soon (ms), not after the input rule's 350: a pedal answers at
+ * once. Nothing fires on the press itself (a tap still counts on release) and a touch that moves vertically within the
+ * window is still the feed's. The player passes the shortest hold start of the deck's hold controls to the input layer.
+ */
+export const HOLD_START_MS: Readonly<Partial<Record<ControlVerb, number>>> = { drive: 130 };
+
+// ---------------------------------------------------------------------------------------------
+// v2.0 step 10c: the snake arena (a `slithers` body, the `forages` move, an Arena card that follows the hero)
+// ---------------------------------------------------------------------------------------------
+/** A snake moves at this share of the Speed dial's pace (normal: 135 a second), a forager at `FORAGE_PACE` of that. */
+export const SLITHER_SPEED_SHARE = 0.75;
+export const FORAGE_PACE: Readonly<Record<PaceWord, number>> = { slow: 0.8, normal: 0.92, fast: 1.05 };
+/** A held boost (the `dash` verb on a snake): this many times the speed; it sheds one length a `SHED_SECONDS` (a pellet at the tail), never below the count's start. */
+export const BOOST = 1.8;
+export const SHED_SECONDS = 0.25;
+/** Turning, radians a second: the hero's at a full steer (a drag of `STEER_PX` sideways), a forager's at most. */
+export const SLITHER_TURN = 4.2;
+export const FORAGE_TURN = 3.2;
+/** The body: a segment every this share of the head's size along the path, drawn and met at `SEGMENT_SHARE` of the head; the head meets them by a circle of `HEAD_HIT` of its size. */
+export const SEGMENT_SPACING = 0.3;
+export const SEGMENT_SHARE = 0.72;
+export const HEAD_HIT = 0.36;
+/** A snake with no count carries this many segments; none carries more than `SNAKE_LENGTH_MAX`. */
+export const SNAKE_LENGTH_DEFAULT = 8;
+export const SNAKE_LENGTH_MAX = 160;
+/** The light trail: this many more points of the path behind the tail (a fading streak); a lit snake's glows: at its head, the middle of its body and the trail, `TRAIL_GLOWS` in all, each `TRAIL_FADE` of the one before. */
+export const TRAIL_POINTS = 12;
+export const TRAIL_GLOWS = 3;
+export const TRAIL_FADE = 0.75;
+/** A broken snake leaves a copy of its `drops` thing along every this many of its segments. */
+export const DROP_EVERY = 2;
+/** A forager: what it sees (food within this), how far ahead it looks for danger, the room it keeps from bodies, and from the arena's edge. */
+export const FORAGE_SIGHT = 240;
+export const FORAGE_LOOK = 64;
+export const FORAGE_ROOM = 40;
+export const WALL_ROOM = 70;
+/** A forager that turns away from danger keeps turning that way this long (seconds): it never swings back into it. */
+export const DODGE_SECONDS = 0.3;
+/** A spawned copy on a followed arena comes in out of view and at least this far from every snake's head. */
+export const SPAWN_CLEAR = 140;
 
 // ---------------------------------------------------------------------------------------------
 // Touch, counts, spawners, joints, timers

@@ -123,7 +123,7 @@ describe('the slingshot wrecker (Owlet Sling)', () => {
   });
 
   it('one good pull clears the gate: blocks break, both goblins pop, the score counts them, the next keep comes', () => {
-    const { result } = record(sling(), 5, 60 * 6, slingThumb([{ x: -100, y: 20 }]));
+    const { result } = record(sling(), 5, 60 * 6, slingThumb([{ x: -100, y: 10 }]));
     const next = result.events.findIndex((e) => e.kind === 'card' && e.id === 'swing');
     expect(next).toBeGreaterThan(0);
     const breaks = result.events.slice(0, next).filter((e): e is Extract<SimEvent, { kind: 'break' }> => e.kind === 'break');
@@ -136,7 +136,7 @@ describe('the slingshot wrecker (Owlet Sling)', () => {
   });
 
   it('the twist: on the swing a shot through the rope cuts it, and the barrel falls on the goblin', () => {
-    const { result } = record(one('owlet-sling', 'swing'), 5, 60 * 5, slingThumb([{ x: -70, y: 120 }]));
+    const { result } = record(one('owlet-sling', 'swing'), 5, 60 * 5, slingThumb([{ x: -50, y: 120 }]));
     const cut = result.events.findIndex((e) => e.kind === 'cut');
     expect(result.events[cut]).toEqual({ kind: 'cut', a: 'hook', b: 'barrel' });
     expect(result.events.slice(cut).some((e) => e.kind === 'break' && e.thing === 'goblin')).toBe(true);
@@ -145,7 +145,7 @@ describe('the slingshot wrecker (Owlet Sling)', () => {
   it('the owlet rolls on after it lands (the owner’s 2026-11-24 word), and every shot missed loses the keep and the game', () => {
     const sim = new Sim(one('owlet-sling', 'gate'), { seed: 5 });
     sim.start();
-    const thumb = slingThumb([{ x: -40, y: 0 }]);
+    const thumb = slingThumb([{ x: -30, y: 0 }]);
     let landed = -1;
     let rolling = 0;
     for (let t = 1; t <= 60 * 30 && sim.state === 'playing'; t += 1) {

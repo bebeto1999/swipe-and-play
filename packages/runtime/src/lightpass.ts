@@ -153,6 +153,17 @@ export function spotOf(b: Body, alpha: number): Spot & { kind: string; collides:
   return { id: b.id, x: b.px + (b.x - b.px) * alpha, y: b.py + (b.y - b.py) * alpha, w: b.w, h: b.h, facing: b.facing, gravitySign: b.gravitySign, kind: b.kind, collides: b.collides, removed: b.removed, thing: b.thing };
 }
 
+/** v2.0 step 10c: a snake's segment where the display draws it (its path between the last two ticks), the size of a segment. */
+export function segSpot(b: Body, seg: number, alpha: number): Spot & { kind: string; collides: boolean; removed: boolean; thing: string } {
+  const spot = spotOf(b, alpha);
+  const c = b.chain;
+  if (!c || seg * 2 + 1 >= c.length) return spot;
+  const p = b.pchain && b.pchain.length === c.length ? b.pchain : c;
+  const x = (p[seg * 2] ?? 0) + ((c[seg * 2] ?? 0) - (p[seg * 2] ?? 0)) * alpha;
+  const y = (p[seg * 2 + 1] ?? 0) + ((c[seg * 2 + 1] ?? 0) - (p[seg * 2 + 1] ?? 0)) * alpha;
+  return { ...spot, x, y, w: b.w * 0.5, h: b.h * 0.5 };
+}
+
 /** The snapshot's lit lights as shapes, world units, at `alpha` (the same geometry the simulation's shine test reads). */
 export function shapesOf(snap: Snapshot, alpha: number): LightShape[] {
   const byId = new Map<number, Body>();
@@ -164,7 +175,7 @@ export function shapesOf(snap: Snapshot, alpha: number): LightShape[] {
     if (out.length >= LIGHTS_DRAWN) break;
     const b = byId.get(l.body);
     if (!b) continue;
-    const at = spotOf(b, alpha);
+    const at = l.seg !== undefined ? segSpot(b, l.seg, alpha) : spotOf(b, alpha);
     out.push(shapeOf(l, at, aimPoint(l, at, hero, snap.finger, snap.camera), snap.tick));
   }
   return out;

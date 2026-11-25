@@ -428,7 +428,18 @@ test('the hill driver: the garage styles the buggy, the right half is the gas, t
   expect(await runtime(page)).toMatchObject({ waiting: true, cardTime: 0 });
   expect(String((await runtime(page)).looks)).toContain('buggy=pack:hero-cherry');
   expect(String((await runtime(page)).looks)).toContain('driver=pack:prop-crown');
-  // The right half held: the gas (the hold starts after the input rule's 350 ms), the buggy away, the metres the score.
+  // v2.0 step 10c: the pedal's own hold start (130 ms, not the rule's 350): a press of a quarter second on the right half
+  // is the gas held (a hold, never a tap); a finger that moves down inside that window is the feed's: nothing at all.
+  await page.evaluate(() => {
+    (window as unknown as { __sapInputs: unknown[] }).__sapInputs.length = 0;
+  });
+  await swipe(page, 'down', { from: right, distance: 120, durationMs: 90 });
+  expect(await inputs(page)).toEqual([]);
+  expect(await runtime(page)).toMatchObject({ waiting: true, cardTime: 0 });
+  await press(page, 250, right);
+  await expect.poll(async () => (await inputs(page)).map((i) => `${i.kind}:${(i as { phase?: string }).phase ?? ''}`)).toEqual(['hold:start', 'hold:end']);
+  expect((await runtime(page)).waiting).toBe(false);
+  // The right half held: the gas, the buggy away, the metres the score.
   await press(page, 1800, right);
   await expect.poll(async () => Number((await runtime(page))['count:distance'])).toBeGreaterThan(5);
   const moving = await runtime(page);
@@ -477,4 +488,80 @@ test('the slingshot wrecker: a vertical swipe leaves the game; a sideways pull f
     const s = await runtime(page);
     return (s.card === 'gate' && Number(s.shots) === 2 && s.inFlight === false) || s.card === 'swing';
   }, { timeout: 15_000 }).toBe(true);
+});
+
+// v2.0 step 10c (`e2five0`): the five proven loops, part 3: the snake arena. A real finger proves the gestures (a vertical
+// swipe is the feed's, a sideways drag steers); a thumb IN the page steers it to berries (a CDP finger lags 8 or 9 ticks,
+// too slow to steer by), then lets it run straight into a wall or a body.
+test('the snake arena: a vertical swipe leaves the game, a sideways drag steers, it eats and grows, a hold boosts, and its head on a body or the wall ends it', async ({ page }) => {
+  test.setTimeout(90_000);
+  await recordMessages(page);
+  await page.goto(playUrl('loops/glow-snake-arena'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveTitle('Glow Snake Arena · Swipe And Play');
+  expect((await runtime(page)).pack).toBe('glow-coils');
+  await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
+  expect(await runtime(page)).toMatchObject({ card: 'pit', cardKind: 'arena', length: 10, score: 10, darkness: 'dark' });
+  // It waits for the finger that steers it. A vertical swipe, down then up: the feed's; it still waits.
+  const centre = await stageCentre(page);
+  await expect.poll(async () => Number((await runtime(page)).tick)).toBeGreaterThan(30);
+  expect(await runtime(page)).toMatchObject({ waiting: true, cardTime: 0, heading: 0 });
+  await swipe(page, 'down', { from: centre, distance: 160, durationMs: 300 });
+  await swipe(page, 'up', { from: centre, distance: 160, durationMs: 300 });
+  expect(await inputs(page)).toEqual([]);
+  expect(await runtime(page)).toMatchObject({ waiting: true, cardTime: 0, heading: 0 });
+  // A sideways drag held to the right: the snake sets off and turns clockwise while the finger stays there.
+  await fingerPath(page, [centre, { x: centre.x + 24, y: centre.y }, { x: centre.x + 90, y: centre.y }, { x: centre.x + 90, y: centre.y }, { x: centre.x + 90, y: centre.y }, { x: centre.x + 90, y: centre.y }], { steps: 3, stepMs: 30 });
+  // (A finger slow to leave its spot under load is a hold first, then the drag: a hold that slides also steers.)
+  const phases = (await inputs(page)).map((i) => `${i.kind}:${(i as { phase?: string }).phase ?? ''}`).filter((p) => p.startsWith('hdrag'));
+  expect(phases[0]).toBe('hdrag:start');
+  expect(phases.at(-1)).toBe('hdrag:end');
+  expect((await inputs(page)).some((i) => i.kind === 'tap')).toBe(false);
+  expect((await runtime(page)).waiting).toBe(false);
+  // (Turned clockwise: by how much depends on how long the CDP finger took; the heading reads -π..π.)
+  expect(Math.abs(Number((await runtime(page)).heading))).toBeGreaterThan(0.3);
+  // A thumb in the page keeps it alive: it steers to the nearest berry the renderer drew, away from the walls.
+  await page.evaluate(() => {
+    const stage = document.querySelector<HTMLCanvasElement>('#stage');
+    if (!stage) return;
+    const box = stage.getBoundingClientRect();
+    const scale = Math.min(box.width / 360, box.height / 640);
+    const x0 = box.left + box.width / 2;
+    const y0 = box.top + box.height * 0.8;
+    const at = (x: number, y: number) => ({ clientX: x, clientY: y, pointerId: 7, isPrimary: true, pointerType: 'touch' });
+    const w = window as unknown as { __sapThumbStop?: boolean; __sapParts?: () => Array<{ target: { kind: string; id?: string }; box: { x: number; y: number; w: number; h: number } }> };
+    stage.dispatchEvent(new PointerEvent('pointerdown', at(x0, y0)));
+    stage.dispatchEvent(new PointerEvent('pointermove', at(x0 + 16, y0)));
+    const steer = () => {
+      const r = window.__sapRuntime?.() ?? {};
+      if (r.state !== 'playing') return;
+      if (w.__sapThumbStop) {
+        stage.dispatchEvent(new PointerEvent('pointerup', at(x0, y0)));
+        return;
+      }
+      // The steer a forager would take for the hero (`forage`, the preview's thumb's): toward berries, away from bodies and walls.
+      stage.dispatchEvent(new PointerEvent('pointermove', at(x0 + Number(r.forage) * 80 * scale, y0)));
+      requestAnimationFrame(steer);
+    };
+    requestAnimationFrame(steer);
+  });
+  // It eats and grows (the score is its length); the bots come in out of view (eight in all: the unit tests count them).
+  await expect.poll(async () => Number((await runtime(page)).length), { timeout: 25_000 }).toBeGreaterThanOrEqual(12);
+  await expect.poll(async () => Number((await runtime(page)).spawned) > 0 || (await runtime(page)).state !== 'playing', { timeout: 10_000 }).toBe(true);
+  await expect.poll(async () => (await messages(page)).some((m) => m.type === 'sap:score' && Number(m.score) >= 12)).toBe(true);
+  // The thumb lifts; a real finger held still: the boost (1.8 times the speed, a length shed while it lasts).
+  await page.evaluate(() => {
+    (window as unknown as { __sapThumbStop?: boolean }).__sapThumbStop = true;
+  });
+  await page.waitForTimeout(120);
+  if ((await runtime(page)).state === 'playing') {
+    const holding = press(page, 900, centre);
+    await expect.poll(async () => (await runtime(page)).boosting === true || (await runtime(page)).state !== 'playing', { timeout: 3000 }).toBe(true);
+    await holding;
+  }
+  // No finger: it goes straight until its head meets a body or the wall; the game is over with its length as the score.
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'over', { timeout: 20_000 });
+  const over = (await messages(page)).find((m) => m.type === 'sap:over');
+  expect(Number(over?.score)).toBeGreaterThanOrEqual(1);
+  expect((await messages(page)).some((m) => m.type === 'sap:score')).toBe(true);
 });

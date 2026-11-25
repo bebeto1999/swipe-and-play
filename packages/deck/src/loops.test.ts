@@ -29,6 +29,8 @@ describe('the five proven loops, part 10a', () => {
     // v2.0 step 10b: the hill driver and the slingshot wrecker.
     ['hilltop-buggy.json', 'buggy-hills', 'Hilltop Buggy'],
     ['owlet-sling.json', 'owlet-keep', 'Owlet Sling'],
+    // v2.0 step 10c: the snake arena.
+    ['glow-snake-arena.json', 'glow-coils', 'Glow Snake Arena'],
   ] as const) {
     it(`${title} validates with the names and every pack slot it names is in ${pack}`, () => {
       const v = validateDeck(json(file), { packSlots: slotsOf(pack) });
@@ -37,7 +39,7 @@ describe('the five proven loops, part 10a', () => {
       expect(v.deck).toMatchObject({ title, pack, source: 'engine' });
       expect(v.deck.id).toBe(`loop-${file.replace(/\.json$/, '')}`);
       // Our names only: no word of the originals anywhere in the deck.
-      expect(deckTexts(v.deck).join(' ')).not.toMatch(/flappy|geometry|dash|gears|robtop|hill climb|fingersoft|angry|rovio|pig/i);
+      expect(deckTexts(v.deck).join(' ')).not.toMatch(/flappy|geometry|dash|gears|robtop|hill climb|fingersoft|angry|rovio|pig|slither|\.io|kooapps|lowtech/i);
     });
   }
 
@@ -82,5 +84,27 @@ describe('the five proven loops, part 10a', () => {
     expect(messages({ ...sling, cards: [{ ...gate, moments: [{ when: { on: 'break', thing: 'troll' }, then: { do: 'win' } }] }] })).toContain('no thing "troll" in this game');
     // The rows' words and the confirm pill are the deck's names (the filter and the names check read them).
     expect(deckTexts(buggy)).toEqual(expect.arrayContaining(['Paint', 'Wheels', 'Hat', 'Drive!', 'Berry', 'Spokes', 'Crown']));
+  });
+
+  it('v2.0 step 10c: refuses the new seams written wrong: a drop of no thing or by a thing that never breaks, a segment on a non-snake, an arena bigger than a screen that does not follow, a frame off an Aim card', () => {
+    const snake = json('glow-snake-arena.json') as { things: Array<Record<string, unknown> & { body: Record<string, unknown>; look: Record<string, unknown> }>; cards: Array<Record<string, unknown>> };
+    const sling = json('owlet-sling.json') as { cards: Array<Record<string, unknown>> };
+    const messages = (input: unknown) => {
+      const v = validateDeck(input);
+      return v.ok ? [] : v.issues.map((i) => i.message);
+    };
+    const [hero, ...rest] = snake.things;
+    if (!hero) throw new Error('no hero');
+    const withHero = (h: Record<string, unknown>) => ({ ...snake, things: [h, ...rest] });
+    expect(messages(withHero({ ...hero, body: { ...hero.body, drops: 'apple' } }))).toContain('no thing "apple" in this game');
+    expect(messages(withHero({ ...hero, body: { is: 'slithers', drops: 'berry' } }))).toContain('only a thing that breaks leaves something behind');
+    expect(messages(withHero({ ...hero, body: { ...hero.body, drops: 'snake' } }))).toContain('a thing cannot leave a copy of itself');
+    expect(messages(withHero({ ...hero, body: { is: 'falls' } }))).toContain('only a snake (a body that slithers) has segments to draw');
+    const pit = snake.cards[0]!;
+    expect(messages({ ...snake, cards: [{ ...pit, camera: 'scroll' }] })).toContain('an arena bigger than one screen needs `camera: follow`');
+    expect(messages({ ...snake, cards: [{ ...pit, camera: 'frame' }] })).toContain('only an Aim card frames its play (`frame`)');
+    expect(messages({ ...sling, cards: [{ ...sling.cards[0], camera: 'follow' }] })).toContain('an Aim card stays still or frames its play (`scroll` or `frame`)');
+    expect(messages({ ...snake, cards: [{ ...pit, screens: 5 }] }).join(' ')).toMatch(/4/);
+    expect(messages({ ...sling, cards: [{ ...sling.cards[0], backdrop: 'foggy' }] }).join(' ')).toMatch(/clear or hazy/);
   });
 });

@@ -37,6 +37,9 @@ export interface MoveState {
   /** `with-you`: the offset from the hero. */
   ox: number;
   oy: number;
+  /** v2.0 step 10c: a forager's dodge: the seconds it keeps turning away from what it saw ahead, and which way. */
+  dodge?: number;
+  dodgeDir?: -1 | 1;
 }
 
 /** One live thing on the card. Positions are the centre, in world units; y grows downwards. */
@@ -117,6 +120,15 @@ export interface Body {
   impact?: number;
   /** v2.0 step 10b: a traced ground's far end (x), so a Run card keeps it while any of it is ahead. */
   outlineEnd?: number;
+  /**
+   * v2.0 step 10c: a snake (`slithers`): its length in segments (the hero's is its count, any other copy keeps its own),
+   * the path its body lies on (x, y pairs, the first segment first, then `TRAIL_POINTS` more: the light trail), that path
+   * a tick ago (the display interpolates), the boost's time toward the next length shed, and its heading in `angle`.
+   */
+  segs?: number;
+  chain?: number[];
+  pchain?: number[];
+  shed?: number;
 }
 
 export interface Particle {
@@ -215,4 +227,7 @@ export interface Snapshot {
   inFlight?: boolean;
   gravity?: number;
   follow?: boolean;
+  /** v2.0 step 10c: a followed arena's size (world units: the floor and its edge are drawn), and the card's backdrop word. */
+  arena?: { w: number; h: number } | null;
+  backdrop?: 'clear' | 'hazy';
 }

@@ -4,7 +4,8 @@ The architecture record of v2.0 "Engine: Lite + Studio" (board box `e2onert`, wr
 2026-11-24). It fixes the data model (Game JSON v2, `@sap/deck`), what the runtime of step 4 must implement,
 how Lite's templates and the converter map onto it, and the migration path. The design intent is the owner's
 canvas (`design-canvas.md`); the boxes say what each feature does. When this file and a later step disagree,
-the later step records the difference in HANDOFF.md "Decisions to keep" and here.
+the later step records the difference in HANDOFF.md "Decisions to keep" and here. The five proven loops of step 10 (the
+runtime's acceptance test) and the owner's ten-second feel check of them: [`loops.md`](loops.md).
 
 ## The decision
 
@@ -673,3 +674,75 @@ the three runtime fixes below touch nothing the eight fixtures use).
   Spokes wheels, the three driver heads and the fork are drawn by `@sap/packs` in the base palette's nearest colours.
 - Measured (the proof script, the headless shell at 390 by 844, 2x): 60 frames a second for the buggy, 59.8 for the sling
   (the flyer 60 and the runner 60.1 in the same run); neither new deck has lights or darkness, so its light pass is `none`.
+
+## What step 10c built: the snake arena, two fixes to 10b's games, the acceptance write-up (`fixtures/loops/`, snakes, frames)
+
+Built on 2026-11-25 (box `e2five0`, part 3 of 3; it ticks step 10). The fifth proven loop as a deck in
+`packages/deck/fixtures/loops/`, served in dev at `/dev/decks/loops/glow-snake-arena.json`, never in the catalog until
+step 20; two fixes the driving chat asked for after 10b's screenshots; and the acceptance write-up over all five games,
+**[`loops.md`](loops.md)** (each game's loop, twist, feel numbers, controls, what the owner's ten-second feel check looks
+for, the open feel questions, and how to run the check). The v2 golden is unchanged (every seam is new data or a branch
+only the new data takes; the eight fixtures replay as before).
+
+| Deck | Loop | Pack | Twist |
+|---|---|---|---|
+| `glow-snake-arena.json` "Glow Snake Arena" (`loop-glow-snake-arena`) | snake arena against bots: a snake on a dark followed arena two screens each way, 44 glow berries laid by hand (each back 5 s after it is eaten), eight bot snakes (four Blue Coils, four Ember Coils) from two `anywhere` spawners; a head on another snake's body ends that snake and leaves its length as berries; the score is the length; it waits for the first touch | `glow-coils` (Moon Camp with the hero snake's head, open-mouthed head and segment, the blue and orange rivals' heads and segments from `sheets/loops/heroes-b.webp` cells 1, 2, 3, 5 to 8, and a drawn berry) | light trails: each snake's glow is three glows (its head, its body's middle, its trail) within the eight, the hero's first and then the nearest; a fading streak of its light's colour behind its tail, drawn over the darkness |
+
+| Seam | Where | What |
+|---|---|---|
+| `slithers` | Body (`BODY_KINDS`) | a snake: its own tick moves it (no forces, no box contacts) at `SLITHER_SPEED_SHARE` 0.75 of the Speed dial's pace along its heading (`angle`), turning at `SLITHER_TURN` 4.2 rad/s at a full steer; its body is laid along its head's path (a point every `SEGMENT_SPACING` 0.3 of its size), as many segments as the first count it carries (the hero's: the count; any other copy keeps its own, started at the count's start), then `TRAIL_POINTS` 12 more for the light trail; a snake that does not break turns back from the arena's edge |
+| a snake's steer and boost | `steer` (hdrag), `dash` (hold) on a snake | the drag's sideways distance over `STEER_PX` 80 is the share of a full turn, kept while the finger stays (lifted: straight); a held dash is a boost, `BOOST` 1.8 times as fast, shedding a length every `SHED_SECONDS` 0.25 (a copy of its `drops` at the tail) while it is longer than its count's start |
+| a snake's own length | `count` effect | a count effect whose `self` is a snake that is not the hero, on the count it carries, changes its own copy (never the store: the bots grow, the score is the hero's) |
+| snakes meet | `sim.ts` `snakeHits`, `snakeBreak` | a snake that `breaks` breaks when its head (a circle of `HEAD_HIT` 0.36 of its size) meets another snake's body (never its own; two heads meet each other's first segments a tick later, so both go) or the arena's wall; it bursts, its `break` moments fire, its `drops` are left one every `DROP_EVERY` 2 segments along it |
+| `drops` | Body | what a broken thing leaves: a copy of that thing where it broke (a snake: along its body); a snake's drops first move the copy farthest from the spot and out of view (the arena keeps its berries, gathered where a snake broke; the cap keeps room for the bots), anything else's make a new copy, moving one only on a full card |
+| `forages` | Moves (`MOVE_KINDS`) | roams toward the nearest thing its touch rules count up from (within `FORAGE_SIGHT` 240; of the three nearest, the first clear of other snakes), away from danger a look ahead (`FORAGE_LOOK` 64 plus half its size: another snake's head or body within `FORAGE_ROOM` 40, the wall within `WALL_ROOM` 70), a dodge kept `DODGE_SECONDS` 0.3; with nothing to eat it heads where it picked every 2 s (the run's stream); a snake turns at most `FORAGE_TURN` 3.2 rad/s at `FORAGE_PACE` of the speed (slow 0.8, normal 0.92, fast 1.05); anything else walks |
+| `camera: follow` and `screens` on an Arena card | Arena card (`ARENA_SCREENS_MAX` 4) | the arena is `screens` screens across and down; the camera keeps the hero in the middle (and stays when it is gone); the walls are the arena's; `anywhere` is anywhere in it, out of view and, for a snake, `SPAWN_CLEAR` 140 from every head (eight draws), a snake coming in heading for the middle; the display draws a floor with a faint grid, the void beyond and a pink wall line over the darkness |
+| light trails | `Sim.litLights` (`trailLights`), `LightSource.seg`, `lightpass.ts` `segSpot`, `render.ts` `drawTrails` | a glow on a snake is ranked apart: in the room the other lights leave, `TRAIL_GLOWS` 3 glows at its head, the middle of its body and the middle of its trail, each `TRAIL_FADE` 0.75 of the one before; the hero's first, then the snakes nearest the screen's middle (one further than a screen's height lights nothing); the streak behind the tail is display only |
+| `look.segment` | Look | a snake's segment picture (the tail's last three drawn smaller); the head turned to its heading, mirrored when it heads left, its mouth open (`jump` pose) on food just ahead |
+| `camera: frame` on an Aim card | Aim card (`CAMERA_WORDS` + `frame`, `FRAME_ZOOM_MAX` 1.4) | display only: the world's view fits the card's placed things (a ground strip wider than the world left out) and the room a pull holds the shot back into (`SLING_HOLD` × `AIM_PULL_MAX`), `FRAME_MARGIN` 10 round them, the world's foot at the screen's foot; a finger goes to the simulation through the same view (`Renderer.input`), so a pull follows it |
+| `backdrop: hazy` | every card (`BACKDROP_WORDS`) | display only: the pack's parallax layers drawn see-through over the sky (`HAZE`: far 0.3, mid 0.38, near 0.46), pale and low in contrast |
+| a pedal's own hold start | `HOLD_START_MS` (`drive` 130), `holdMsOf`, `RuntimePlayer.holdMsNow`, `attachInput({ holdMs: () => ms })` | the input layer asks each press for its hold time: the deck's shortest held verb's start on a Run, Arena or Aim card, the rule's 350 on a card whose overlay reads taps (Dress, Ask, Tell, Beat) and on the result; nothing fires on the press, a quick press is a tap on release, a vertical move inside the window is the feed's |
+| a hold that slides | `input.ts` | a hold that then moves sideways past `DRAG_PX` is also a horizontal drag (the hold goes on; both end on the lift): one finger boosts and steers; a vertical slide claims nothing |
+
+### Decisions of step 10c
+
+- Steering by a horizontal drag: the drag's sideways distance from where the finger touched sets the turn rate (a full
+  turn, 4.2 rad/s, at 80 units, about 87 px on a phone), kept while the finger stays; lifting goes straight. The input rule
+  allows tap, hold, a horizontal drag and tilt only, so a direction cannot be pointed (the original's joystick); a turn
+  rate needs no vertical movement, and a finger held to one side circles. The e2e proves a vertical swipe still reaches
+  the feed (nothing arrives, the snake keeps waiting).
+- The boost is a hold (the `dash` verb on a snake): a still finger for 350 ms, then 1.8 times as fast, a length every
+  quarter second; a hold that slides sideways also steers (the input layer's change), so boost and turn take one finger.
+- The body is laid along the head's PATH (the head's history, sampled every 12 units), not dragged as a rope: it retraces
+  the curve exactly, so a coil encircles; growth appears at the tail as the head moves on.
+- Collision: only a head on another snake's body breaks; a snake never breaks on itself; head on head is nothing until
+  each meets the other's first segment a tick later (both break). The wall breaks a snake that breaks (the deck's snakes
+  all do); the hero's break is a `break` moment that says `lose` (data, not a rule of the runtime).
+- Bots are spawned, not placed: two `anywhere` spawners of four (`often`), so a broken bot comes back out of view about a
+  second later and the validator's light count (placed copies) stays at the hero's one. Measured over eight seeds with a
+  forager steering the hero: a bot breaks about every five seconds of play; the hero, steered the same way, lives 8 to 50 s.
+- Berries are placed (44, an even jittered layout kept as the deck's numbers, our own) and `return` 5 s after they are
+  eaten; a broken snake's berries move the farthest berries out of view rather than add new ones, so the card's sixty
+  always has room for the nine snakes and a drop is never lost to the cap.
+- Light trails within the eight: a glow on a snake is drawn as three glows on its path (head, mid-body, trail), the hero's
+  first, the nearest snakes next; the streak behind each tail is drawn over the darkness as light (display only), so every
+  snake's trail shows even beyond the eight. Darkness `dark` (0.28). Measured: the light pass 1.4 ms a frame on the
+  shell's software 2D path, 0.08 ms on WebGL and 0.37 at 4x CPU throttling (the 2 ms budget); 60 frames a second.
+- The arena is two screens each way (720 by 1280) so berries and bots are dense on a phone (the cap is sixty things on a
+  card); the card waits for the first touch ("Drag sideways to steer"), and a moment at 1.5 s says "Hold still to speed
+  up.".
+- Art without a credit: `glow-coils` derives from Moon Camp with cells 1, 2, 3 and 5 to 8 of the saved `heroes-b.webp`
+  (cell 4, the tail tip, is not used: the tail tapers); the berry is drawn (`DRAWN_SHAPES` `pellet`, the palette's yellow,
+  orange and green). Names: "Glow Snake Arena", "Glow Snake", "Blue Coil", "Ember Coil", "Glow Berry", "The Glow Pit" pass
+  the names check; no word of the originals.
+- Owlet Sling's readability (a fix the driving chat asked for): the backdrop is pushed back PER CARD (`backdrop: hazy` on
+  its three Aim cards), and the play is framed by SCALE (`camera: frame`: the view zoomed to fit the sling, the pull's room
+  and the keep: 1.32, 1.32 and 1.17), with the keeps laid closer to the sling (the gate's and the swing's columns at 154
+  and 219, the keep's at 154, 204 and 254) so the zoom has room; the 10b tests' pulls were re-tuned to the new layout
+  (−100, 10 clears the gate; −50, 120 cuts the rope; −30, 0 misses). The ground height and the camera were left as they
+  were.
+- Hilltop Buggy's pedal (a fix the driving chat asked for): a held `drive` starts at 130 ms (`HOLD_START_MS`), asked per
+  press, so the garage's chips and the result's tap keep the rule's 350; still nothing fires on the press, and a vertical
+  move inside the 130 ms is the feed's (unit and e2e proofs).
+- Two display fixes found on the way: a `say` line sits under the card's title while the title shows (it was hidden behind
+  it); the waiting line of a snake hero reads "Drag sideways to steer".

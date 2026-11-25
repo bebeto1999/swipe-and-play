@@ -292,6 +292,134 @@ if (wants('sling')) {
   await page.close();
 }
 
+// --- v2.0 step 10c. The snake arena: a thumb in the page keeps one finger down, claims a horizontal drag (16 px sideways)
+// and steers by how far it sits sideways (the steer: `total` over 80 units is a full turn): toward the nearest berry the
+// renderer drew, away from the arena's walls. Then a boost: the finger lifts, presses and holds still (a hold), and slides
+// sideways while it holds (the hold goes on: boost and steer with one finger). Shots: ready, mid-game in the dark with the
+// light trails and the bots, the boost, the end; a six-frame strip. ---
+if (wants('snake')) {
+  const page = await context.newPage();
+  await page.goto(url('glow-snake-arena'));
+  await page.waitForFunction(() => document.body.dataset.state === 'playing' && window.__sapRuntime?.().packArt === 'ready');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'snake-ready.png') });
+  await page.evaluate(() => {
+    const stage = document.querySelector('#stage');
+    const box = stage.getBoundingClientRect();
+    const scale = Math.min(box.width / 360, box.height / 640);
+    const x0 = box.left + box.width / 2;
+    const y0 = box.top + box.height * 0.78;
+    const at = (x, y) => ({ clientX: x, clientY: y, pointerId: 9, isPrimary: true, pointerType: 'touch' });
+    const thumb = { down: false, x: x0, boost: false };
+    window.__sapThumb = thumb;
+    const press = () => {
+      stage.dispatchEvent(new PointerEvent('pointerdown', at(x0, y0)));
+      thumb.down = true;
+      thumb.x = x0;
+    };
+    thumb.lift = () => {
+      stage.dispatchEvent(new PointerEvent('pointerup', at(thumb.x, y0)));
+      thumb.down = false;
+    };
+    thumb.claim = () => {
+      thumb.x = x0 + 16;
+      stage.dispatchEvent(new PointerEvent('pointermove', at(thumb.x, y0)));
+    };
+    thumb.press = press;
+    press();
+    thumb.claim();
+    const steer = () => {
+      const r = window.__sapRuntime?.() ?? {};
+      if (r.state !== 'playing') return;
+      if (thumb.down && !thumb.paused) {
+        const parts = window.__sapParts?.() ?? [];
+        const head = parts.find((p) => p.target.kind === 'part' && p.target.id === 'snake')?.box;
+        let want = Number(r.heading);
+        if (head) {
+          const hx = head.x + head.w / 2;
+          const hy = head.y + head.h / 2;
+          const berries = parts.filter((p) => p.target.kind === 'part' && p.target.id === 'berry').map((p) => p.box);
+          berries.sort((a, b) => Math.hypot(a.x - hx, a.y - hy) - Math.hypot(b.x - hx, b.y - hy));
+          const b = berries[0];
+          if (b) want = Math.atan2(b.y + b.h / 2 - hy, b.x + b.w / 2 - hx);
+        }
+        // The walls (the arena is 720 by 1280): head for the middle when near one.
+        const wx = Number(r.heroX);
+        const wy = Number(r.heroY);
+        if (wx < 110 || wx > 610 || wy < 110 || wy > 1170) want = Math.atan2(640 - wy, 360 - wx);
+        let diff = want - Number(r.heading);
+        while (diff > Math.PI) diff -= 2 * Math.PI;
+        while (diff < -Math.PI) diff += 2 * Math.PI;
+        const s = Math.max(-1, Math.min(1, diff * 2));
+        thumb.x = x0 + s * 80 * scale;
+        stage.dispatchEvent(new PointerEvent('pointermove', at(thumb.x, y0)));
+      }
+      requestAnimationFrame(steer);
+    };
+    requestAnimationFrame(steer);
+  });
+  report.snake = await measure(page);
+  if (gpu) {
+    // The step 5 budget's own condition: 4x CPU throttling, eight lights (the trails) in the dark.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    report.snakeThrottled4x = await measure(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  }
+  await page.waitForFunction(() => Number(window.__sapRuntime?.().score) >= 14 || window.__sapRuntime?.().state !== 'playing', null, { timeout: 20_000 }).catch(() => null);
+  let r = await page.evaluate(() => window.__sapRuntime?.() ?? {});
+  report.snakeMid = { state: r.state, score: r.score, length: r.length, snakes: r.snakes, lights: r.lights, litThings: r.litThings, darkness: r.darkness, lightPath: r.lightPath };
+  await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'snake-mid.png') });
+  if (r.state === 'playing') await strip(page, 'snake', 160);
+  // The boost: lift, press and hold still past the hold's start, then slide sideways while holding (in the arena's
+  // middle, heading away from the walls: a still finger goes straight while the hold starts).
+  await page
+    .waitForFunction(() => {
+      const r = window.__sapRuntime?.() ?? {};
+      const x = Number(r.heroX);
+      const y = Number(r.heroY);
+      return r.state !== 'playing' || (x > 240 && x < 480 && y > 380 && y < 900 && Number(r.length) > 11);
+    }, null, { timeout: 15_000 })
+    .catch(() => null);
+  if ((await page.evaluate(() => window.__sapRuntime?.().state)) === 'playing') {
+    const boost = await page.evaluate(async () => {
+      const thumb = window.__sapThumb;
+      const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+      thumb.paused = true;
+      thumb.lift();
+      await wait(60);
+      const before = Number(window.__sapRuntime?.().length);
+      thumb.press();
+      await wait(450);
+      const held = window.__sapRuntime?.().boosting === true;
+      thumb.claim();
+      thumb.paused = false;
+      await wait(700);
+      const after = window.__sapRuntime?.() ?? {};
+      return { before, held, boosting: after.boosting === true, after: Number(after.length) };
+    });
+    report.snakeBoost = boost;
+    await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'snake-boost.png') });
+    await page.evaluate(async () => {
+      const thumb = window.__sapThumb;
+      thumb.paused = true;
+      thumb.lift();
+      await new Promise((res) => setTimeout(res, 60));
+      thumb.press();
+      thumb.claim();
+      thumb.paused = false;
+    });
+  }
+  const end = await page.waitForFunction(() => window.__sapRuntime?.().state !== 'playing', null, { timeout: 60_000 }).then(() => true, () => false);
+  r = await page.evaluate(() => window.__sapRuntime?.() ?? {});
+  report.snakeEnd = { ended: end, state: r.state, score: r.score, breaks: r.breaks };
+  if (end) {
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: join(OUT, (gpu ? 'gpu-' : '') + 'snake-over.png') });
+  }
+  await page.close();
+}
+
 await browser.close();
 writeFileSync(join(OUT, gpu ? 'proof-gpu.json' : 'proof.json'), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));

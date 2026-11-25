@@ -1,6 +1,7 @@
 import { Random } from './random';
 import { BEAT_LEAD_SECONDS, type Sim } from './sim';
 import type { SimInput } from './types';
+import { STEER_PX } from './stickers';
 import { WORLD } from './words';
 
 /**
@@ -16,6 +17,8 @@ export class Demo {
   private holdUntil = -1;
   /** v2.0 step 10b: the pedal its thumb holds on a car (1 the gas, -1 the brake, 0 none). */
   private pedal: -1 | 0 | 1 = 0;
+  /** v2.0 step 10c: its finger is down steering a snake. */
+  private steering = false;
 
   constructor(seed: number) {
     this.rng = new Random((seed ^ 0x9e3779b9) >>> 0);
@@ -81,6 +84,18 @@ export class Demo {
       }
       case 'arena': {
         if (!hero) return;
+        // v2.0 step 10c: a snake is steered as a forager steers (toward berries, away from bodies and the edge), one drag held.
+        if (hero.kind === 'slithers') {
+          const y0 = hero.y - sim.snapshot().camera.y;
+          if (!this.steering) {
+            queue({ kind: 'hdrag', phase: 'start', x, y: y0, dx: 0, total: 0 });
+            this.steering = true;
+          } else if (tick % 6 === 0) {
+            const total = sim.forageSteer(hero) * STEER_PX;
+            queue({ kind: 'hdrag', phase: 'move', x: x + total, y: y0, dx: 0, total });
+          }
+          return;
+        }
         if (tick % 45 === 1) {
           const target = this.rng.range(40, WORLD.w - 40);
           const total = Math.max(-80, Math.min(80, target - x));

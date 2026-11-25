@@ -168,7 +168,18 @@ function artIssue(art: string, path: string, pack: string | null | undefined, pa
 
 function thingIssues(thing: Thing, at: string, world: World, pack: string | null | undefined, packSlots: ReadonlySet<string> | null | undefined, add: Add) {
   artIssue(thing.look.art, `${at}.look.art`, pack, packSlots, add);
+  // v2.0 step 10c: a snake's segment picture is pack art like any other, and only a snake has segments.
+  if (thing.look.segment !== undefined) {
+    artIssue(thing.look.segment, `${at}.look.segment`, pack, packSlots, add);
+    if (thing.body.is !== 'slithers') add(`${at}.look.segment`, 'only a snake (a body that slithers) has segments to draw');
+  }
   if (thing.body.outline !== undefined && !world.paths.has(thing.body.outline)) add(`${at}.body.outline`, `no path "${thing.body.outline}" to trace`);
+  // v2.0 step 10c: what a broken thing leaves is a thing of the game (another than itself), and only a thing that breaks leaves one.
+  if (thing.body.drops !== undefined) {
+    if (!world.things.has(thing.body.drops)) add(`${at}.body.drops`, `no thing "${thing.body.drops}" in this game`);
+    else if (thing.body.drops === thing.id) add(`${at}.body.drops`, 'a thing cannot leave a copy of itself');
+    else if (!thing.body.breaks) add(`${at}.body.drops`, 'only a thing that breaks leaves something behind');
+  }
   movesIssues(thing.moves, `${at}.moves`, world, add);
   thing.control?.forEach((c, i) => {
     // The schema refuses a vertical gesture already; said again in the rule's words, so no reader of the issues misses it.
@@ -307,7 +318,14 @@ function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) 
     if (!world.cards.has(card.next)) add(`${at}.next`, `no card "${card.next}" in this game`);
     else if (card.next === card.id) add(`${at}.next`, 'a card cannot follow itself');
   }
+  // v2.0 step 10c: each camera word on the cards it fits: `follow` on a Run or Arena card, `frame` on an Aim card.
+  if ('camera' in card && card.camera === 'frame' && card.kind !== 'aim') add(`${at}.camera`, 'only an Aim card frames its play (`frame`)');
+  if ('camera' in card && card.camera === 'follow' && card.kind === 'aim') add(`${at}.camera`, 'an Aim card stays still or frames its play (`scroll` or `frame`)');
   switch (card.kind) {
+    case 'arena':
+      // v2.0 step 10c: an arena bigger than the screen needs the camera that follows the hero across it.
+      if ((card.screens ?? 1) > 1 && card.camera !== 'follow') add(`${at}.screens`, 'an arena bigger than one screen needs `camera: follow`');
+      return;
     case 'beat':
       if (!world.beats.has(card.beat)) add(`${at}.beat`, `no beat "${card.beat}" in this game`);
       return;

@@ -58,6 +58,8 @@ export interface LightSource {
   /** World units (`REACH_UNITS`). */
   reach: number;
   aim: LightAim;
+  /** v2.0 step 10c: a snake's light trail: the glow sits on this segment of the body's path (absent: on the thing itself). */
+  seg?: number;
 }
 
 /** Where a light's thing is: its centre, size and facing (a body, interpolated or not). */

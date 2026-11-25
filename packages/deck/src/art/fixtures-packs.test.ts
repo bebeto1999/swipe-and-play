@@ -29,7 +29,7 @@ describe('the fixtures wear real packs', () => {
     // v2.0 step 10: derived packs (a `derive.json`: slots beside a base pack) are packs on disk too.
     const derived = readdirSync(SHEETS).filter((name) => existsSync(`${SHEETS}${name}/derive.json`));
     expect(generated.length).toBeGreaterThanOrEqual(10);
-    expect(derived.sort()).toEqual(['buggy-hills', 'neon-pulse', 'owlet-keep', 'puff-sky']);
+    expect(derived.sort()).toEqual(['buggy-hills', 'glow-coils', 'neon-pulse', 'owlet-keep', 'puff-sky']);
     expect(packs.sort()).toEqual(['beach', 'candy', 'desert', 'ember', 'ice', 'jungle', 'neon', 'night-city', ...generated, ...derived].sort());
     for (const id of [...generated, ...derived]) expect(manifestOf(id).slots.find((s) => s.id === 'hero')?.license, id).toBe('generated');
     for (const id of packs) {
