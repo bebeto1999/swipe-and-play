@@ -146,6 +146,18 @@ export function PauseIcon(props: IconProps) {
   );
 }
 
+/** v2.0 step 10+, the first-games tips: a tap (a hand, its finger up, two short marks where the tip meets the glass). */
+export function TapIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M10 13V6.5a1.5 1.5 0 0 1 3 0V12" />
+      <path d="M13 11.5a1.5 1.5 0 0 1 3 0V13" />
+      <path d="M16 12.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2l-3-4a1.5 1.5 0 0 1 2.3-1.9L10 16" />
+      <path d="M8 3.5l1.2 1.2M16 3.5l-1.2 1.2M12 1.8v1.4" />
+    </Icon>
+  );
+}
+
 /** A note's way to dismiss it (v1.1 step 1: the one-time offline note): a cross. */
 export function CloseIcon(props: IconProps) {
   return (

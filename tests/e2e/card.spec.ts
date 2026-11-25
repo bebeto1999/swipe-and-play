@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
-import { swipe, tap } from './helpers/gestures';
+import { swipe } from './helpers/gestures';
+import { cardTap, tapToPlay, tapToReplay } from './helpers/card';
 import { GAMES_ORIGIN } from './playwright.config';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
@@ -9,11 +10,12 @@ import { livePreviews } from './helpers/clips';
 
 // The full-screen game card on `/`, on a phone: the active card of the feed (feed.spec has the
 // paging) fills the viewport under the top bar with no page scroll either way, the game runs behind
-// it in preview, the single Play pill is in the thumb zone and 48px or taller, a finger tap on it
-// switches the embedded game to play mode in place (the chrome fades and goes inert), the result
-// comes back when the game ends on its own (tap-timing loses its lives without input: nothing here
-// asserts "still playing" in play mode), Enter on the focused Play plays and focus is visible, and a
-// vertical swipe over the card is left to the browser (the input rule).
+// it in preview, no Play pill (v2.0 step 10+: one tap on the screen plays, the preview has the room), a
+// finger tap on the screen switches the embedded game to play mode in place (the chrome fades and goes
+// inert), the result comes back when the game ends on its own (tap-timing loses its lives without input:
+// nothing here asserts "still playing" in play mode) with no Play again or Next on screen, a tap on it
+// plays again, Enter on the focused (quiet) Play plays and focus shows it, and a vertical swipe over the
+// card is left to the browser (the input rule).
 
 type CardSeen = { type: string; [key: string]: unknown };
 type CardTouch = { type: string; defaultPrevented: boolean };
@@ -65,12 +67,6 @@ const gameFrame = (page: Page) => page.frames().find((f) => f.url().startsWith(`
 const activeCard = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
 const activeHost = (page: Page) => page.locator('[data-active="true"] [data-testid="game-host"]');
 
-async function centreOf(page: Page, selector: string) {
-  const box = await page.locator(selector).boundingBox();
-  if (!box) throw new Error(`${selector} has no box`);
-  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
-}
-
 async function previewing(page: Page) {
   const host = activeHost(page);
   await expect(host).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
@@ -90,7 +86,7 @@ test.beforeEach(async ({ page }) => {
   await livePreviews(page);
 });
 
-test('one card fills the phone screen from its top edge (v1.1 step 1: no top bar on the feed): the first game behind it, Play in the thumb zone', async ({ page }) => {
+test('one card fills the phone screen from its top edge (v1.1 step 1: no top bar on the feed): the first game behind it, no Play pill (v2.0 step 10+)', async ({ page }) => {
   await page.goto('/');
   const card = activeCard(page);
   await expect(card).toBeVisible();
@@ -123,24 +119,22 @@ test('one card fills the phone screen from its top edge (v1.1 step 1: no top bar
   await expect(card.getByTestId('card-mood')).toHaveAttribute('data-tag', first.tags[0] ?? '');
   await expect(card.getByTestId('creator-line').getByTestId('card-length')).toHaveText(first.length === 'short' ? 'Short game' : 'Medium game');
 
-  // One primary action, 48px or taller, inside the bottom 40% of the screen, nothing to scroll to.
+  // v2.0 step 10+: no Play pill. The card's Play is the keyboard's and a screen reader's (announced, in the
+  // Tab order), out of sight; the screen itself is the way in for a finger (its tap layer covers the card).
   const play = card.getByRole('button', { name: 'Play', exact: true });
-  await expect(play).toBeVisible();
+  await expect(play).toHaveCount(1);
   const pbox = await play.boundingBox();
-  if (!pbox) throw new Error('Play has no box');
-  expect(pbox.height).toBeGreaterThanOrEqual(48);
-  expect(pbox.width).toBeGreaterThanOrEqual(48);
-  expect(pbox.y).toBeGreaterThanOrEqual(viewport.height * 0.6);
-  expect(pbox.y + pbox.height).toBeLessThanOrEqual(viewport.height);
-  await expect(card.locator('.btn--primary')).toHaveCount(1);
-  // The one pink fill on screen: the other cards' pills sit off-screen in inert snap stops.
+  expect(pbox === null || (pbox.width < 2 && pbox.height < 2), 'the quiet Play takes no room').toBe(true);
+  const layer = await cardTap(card).boundingBox();
+  expect(layer && Math.round(layer.width) === Math.round(box.width) && Math.round(layer.height) === Math.round(box.height), 'the whole screen takes the tap').toBe(true);
+  // No pink fill on screen in preview (the tab bar's small + is its own sticker).
   const pinkOnScreen = await page.evaluate(() =>
     [...document.querySelectorAll('.btn--primary')].filter((el) => {
       const r = el.getBoundingClientRect();
-      return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+      return r.width > 1 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
     }).length,
   );
-  expect(pinkOnScreen).toBe(1);
+  expect(pinkOnScreen).toBe(0);
 
   // The rail: four labelled stickers, present and focusable; Like and Save are toggles and Share acts
   // (step 29, social.spec), Report opens the report sheet (step 32, safety.spec).
@@ -159,14 +153,14 @@ test('one card fills the phone screen from its top edge (v1.1 step 1: no top bar
   await expect(card.locator('iframe')).toHaveAttribute('loading', 'eager');
 });
 
-test('a finger tap on Play plays the game in place; the chrome fades; the result comes back when the game ends', async ({ page }) => {
+test('a finger tap on the screen plays the game in place; the chrome fades; the result comes back when the game ends, with no Play again or Next on screen; a tap on it plays again', async ({ page }) => {
   await record(page);
   await page.goto('/?debug=1');
   const card = activeCard(page);
   const frame = await previewing(page);
   expect((await messagesOf(page)).filter((m) => m.type === 'sap:score' || m.type === 'sap:over')).toHaveLength(0);
 
-  await tap(page, await centreOf(page, '[data-active="true"] .card__play'));
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', 'playing');
   await expect.poll(() => messagesOf(frame)).toContainEqual(expect.objectContaining({ type: 'sap:mode', mode: 'play' }));
   await expect.poll(() => frame.evaluate(() => window.__cardStates)).toContain('playing');
@@ -183,16 +177,21 @@ test('a finger tap on Play plays the game in place; the chrome fades; the result
   expect(reported).toMatchObject({ score: expect.any(Number), seconds: expect.any(Number) });
   await expect(over).toContainText(`${String(reported?.score)} points in ${String(reported?.seconds)} s`);
   await expect(chrome).not.toHaveAttribute('inert', '');
+  // v2.0 step 10+: no Play again and no Next on screen (the keyboard's quiet pair takes no room).
   await expect(over.getByRole('button', { name: 'Next' })).not.toHaveAttribute('aria-disabled', 'true'); // live since the feed (feed.spec pages with it)
+  for (const name of ['Play again', 'Next']) {
+    const quiet = await over.getByRole('button', { name, exact: true }).boundingBox();
+    expect(quiet === null || quiet.width < 2, `${name} is out of sight`).toBe(true);
+  }
   await expect(card.getByRole('button', { name: 'Play', exact: true })).toHaveCount(0);
 
-  // Play again restarts through the bridge.
-  await over.getByRole('button', { name: 'Play again' }).click();
+  // A tap on the end state plays again through the bridge.
+  await tapToReplay(page, card);
   await expect.poll(() => messagesOf(frame)).toContainEqual(expect.objectContaining({ type: 'sap:restart' }));
   await expect(card).toHaveAttribute('data-phase', 'playing');
 });
 
-test('Enter on the focused Play plays; Play and the rail show their focus', async ({ page }) => {
+test('Enter on the focused Play plays; Play (seen once the keyboard focuses it) and the rail show their focus', async ({ page }) => {
   await record(page);
   await page.goto('/?debug=1');
   const frame = await previewing(page);
@@ -212,6 +211,9 @@ test('Enter on the focused Play plays; Play and the rail show their focus', asyn
   expect(play?.visible).toBe(true);
   expect(play?.outline).not.toBe('none');
   expect(play?.width ?? 0).toBeGreaterThan(0);
+  // v2.0 step 10+: the quiet Play is the pill again while the keyboard focuses it.
+  const shown = await activeCard(page).getByRole('button', { name: 'Play', exact: true }).boundingBox();
+  expect(shown?.height ?? 0).toBeGreaterThanOrEqual(48);
 
   await page.keyboard.press('Tab');
   const like = await focused();

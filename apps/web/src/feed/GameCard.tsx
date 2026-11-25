@@ -30,24 +30,34 @@ import { SettingsContext, useSettings } from '../settings/useSettings';
 import { ChevronIcon, PauseIcon } from './icons';
 import { PlayingContext } from './playing';
 import { useTapIntent, type TapPoint } from './tapIntent';
+import { appTutorial, useTutorial, type TipId, type TipPlace, type TutorialStore } from './tutorial';
+import { TutorialTip } from './TutorialTip';
 
 /** The rail's actions (moved to `social/ActionRail.tsx` in step 29; still exported here). */
 export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
 
 /**
  * GameCard: one game, one screen (the feed's unit, TikTok's one-item-per-screen). The game runs
- * full-bleed behind the card's chrome through GameHost: in preview on entry, in play after the one
- * Play action. The chrome is a tilted paper panel, one pink Play pill at the bottom (thumb-reachable)
- * and a rail of side-action stickers (step 29: Like and Save toggles, Share; step 32: Report, which
- * opens the app's report sheet; `social/ActionRail.tsx`). v1.1 step 4 (`soclite`) made the panel about
- * half its height, so the preview sells the game: the title on one line (ellipsis; the whole title stays
- * the card's accessible name), the game's first mood as a lime tag stuck on the panel's top edge, and
- * the creator line (avatar, handle, Follow) ending in the length as a small outlined tag. Tapping the
- * preview itself plays too (`tapIntent.ts`: a transparent layer over the screen while the card shows
- * its preview, never in play); the Play pill stays the hint and the keyboard's control. The
- * standalone card (the grid's and the Saved screen's player) has the same rail, so every way to a
- * game offers the same actions. While playing the chrome fades out of the way and
- * is `inert`; when the game ends the result comes back as a paper sticker with Play again and Next.
+ * full-bleed behind the card's chrome through GameHost: in preview on entry, in play after one tap on
+ * the screen. The chrome is a tilted paper panel and a rail of side-action stickers (step 29: Like and
+ * Save toggles, Share; step 32: Report, which opens the app's report sheet; `social/ActionRail.tsx`).
+ * v1.1 step 4 (`soclite`) made the panel about half its height, so the preview sells the game: the title
+ * on one line (ellipsis; the whole title stays the card's accessible name), the game's first mood as a
+ * lime tag stuck on the panel's top edge, and the creator line (avatar, handle, Follow) ending in the
+ * length as a small outlined tag. The standalone card (the grid's and the Saved screen's player) has the
+ * same rail, so every way to a game offers the same actions. While playing the chrome fades out of the
+ * way and is `inert`; when the game ends the result comes back as a paper sticker.
+ *
+ * Tap to play (v2.0 step 10+, the owner's note): the Play pill is gone, so the preview has its room. A
+ * transparent layer over the screen (`tapIntent.ts`) takes the taps while the card shows its preview and
+ * again on its end state: one tap plays (in preview) or plays again (after a run, win or loss), a double
+ * tap likes (the heart burst where it landed), a swipe is the feed's as ever, so the end state has no
+ * Play again and no Next. A single tap waits `DOUBLE_TAP_MS` for a second one before it acts, and the end
+ * state takes taps only `REPLAY_GUARD_MS` after the run ended (the taps a player was still making in the
+ * game never replay it). The keyboard and a screen reader keep real controls: the quiet Play (and Play
+ * again and Next on the result), in the Tab order and announced, out of sight until the keyboard focuses
+ * one (then the pill it always was). A new player's first three games carry three tips (`tutorial.ts`,
+ * `TutorialTip.tsx`), only outside play.
  *
  * The preview (step 12) is the card's background before the game runs. The poster (`preview.poster`)
  * is the picture from the first paint, under everything. When the game has a clip (`preview.clip`),
@@ -56,7 +66,7 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * a clip the live engine preview runs as before, revealed over the poster when its first frame
  * arrives (`sap:event first-frame`), so a loading or held frame never flashes its plain ink.
  * `prefers-reduced-motion` and the data-saver hint (`navigator.connection.saveData`) keep a clip
- * game still: the poster and the Play pill, no moving video. How much of the preview was watched goes
+ * game still: the poster alone, no moving video (a tap on it plays as on any preview). How much of the preview was watched goes
  * to the perf ring as `preview-watch` (step 16 lifts it to events).
  *
  * Step 22: every catalog game has a clip recorded from real play, in two encodings. The video offers
@@ -86,8 +96,9 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * feed key) during play lands on the next card: that is the skip. Escape and the edge handle stop
  * the run IN PLACE (phase `paused`: the dimmed game under the Paused sticker with Resume, Play again
  * and Next): the player chose to stop, not to skip; Next or a second Escape pages on, and the card
- * forgets its run at once (no grace: the choice was explicit). Next on the result after game over
- * pages on the same way. The play session's signals go to the perf ring (`play-start`, `replay`,
+ * forgets its run at once (no grace: the choice was explicit). After game over the result is a stop
+ * of its own (since step 10+ a tap plays again there and a swipe pages on; the keyboard's quiet Next
+ * pages on as Next did). The play session's signals go to the perf ring (`play-start`, `replay`,
  * `play-exit` with its reason and flags; see perf.ts): the exit is written exactly once per
  * session, when the run is final: at game over; for a swipe when the grace runs out (a swipe back
  * cancels it); for Escape or the handle when the paused run is dropped (`pendingExit` holds the
@@ -160,6 +171,11 @@ export function rankLine({ players, beaten }: ScoreRank): string {
 }
 /** Step 34: the result sticker's rewarded offer. */
 export const WATCH_TO_CONTINUE = 'Watch an ad to continue';
+/**
+ * v2.0 step 10+: the end state takes taps (one plays again, two like) only this long after the run ended,
+ * so the taps a player was still making in the game when it ended never replay it by accident.
+ */
+export const REPLAY_GUARD_MS = 600;
 
 /** The two page hints that keep a clip from moving. */
 export interface PreviewEnv {
@@ -329,6 +345,8 @@ export interface GameCardProps {
   seedOver?: GameOverResult;
   /** v1.1 step 3: where "how many players beat your score" is asked; the app's by default (`null`: never; tests pass theirs). */
   social?: SocialSource | null;
+  /** v2.0 step 10+: the first-games tips; the app's by default (`null`: none; tests pass theirs). */
+  tutorial?: TutorialStore | null;
   className?: string;
 }
 
@@ -380,8 +398,11 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, social: socialProp, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, social: socialProp, tutorial: tutorialProp, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
+  // v2.0 step 10+: the first-games tips (the card re-renders when a tip is done anywhere).
+  const tutorial = tutorialProp === undefined ? appTutorial() : tutorialProp;
+  useTutorial(tutorial);
   // Step 34: the app's ads (none without them: no offer, nothing counted).
   const ads = useAds(adsProp);
   const history = historyProp ?? appHistory();
@@ -467,8 +488,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   // a swipe away in its grace). Written to the ring when the run is final; cleared by a resume.
   const pendingExit = useRef<ExitReason | null>(null);
   // The latest props and run state, for the cleanups that outlive a render.
-  const latest = useRef({ perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, ads });
-  latest.current = { perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, ads };
+  const latest = useRef({ perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, ads, tutorial });
+  latest.current = { perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, ads, tutorial };
   // Standalone (the grid's player, step 18): Back instead of Next, and an open run closes as `back`.
   const standalone = onBack !== undefined;
   // The run's last reported score (step 16: every exit carries it), and its debounced `score` events.
@@ -594,6 +615,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
       const { mode: lastMode, hostState: lastState, onBack: back } = latest.current;
       const reason = pendingExit.current ?? (midRun(lastMode, lastState) ? (back ? 'back' : 'swipe') : null);
       if (reason) finish(reason);
+      // v2.0 step 10+: an end state's tip that was up when the card went (an opened game closed) was seen.
+      passOverTip();
     },
     // Once per card.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -780,10 +803,15 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const play = () => {
     // The design lint's seeded result is a picture: acting on it starts the card over, as a fresh one.
     if (seeded) {
+      passOverTip();
       reset();
       return;
     }
     const replay = mode === 'play';
+    // v2.0 step 10+: a game started from its preview is one more of the player's first games (the play tip
+    // is done); a replay is the end state's tip seen and acted on.
+    if (replay) passOverTip();
+    else tutorial?.played();
     if (pendingExit.current) finish(pendingExit.current, { replayed: true });
     setResult(null);
     setBeaten(null);
@@ -812,28 +840,77 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setExited(false);
   };
 
-  // v1.1 step 4: the preview itself is a way to Play. The layer is up while the card on screen shows its
-  // preview and no run has started (loading counts: a tap then is the same wish the pill keeps); never in
-  // play, a grace, a stop, a result or an error, where a tap is the game's or the stickers'. One tap plays
-  // at once; step 6's double tap to like plugs into the same recogniser (`tapIntent.ts`).
-  const previewTap = active && !hidden && !rewarding && !seeded && mode === 'preview' && (phase === 'preview' || phase === 'loading');
-  // v1.1 step 6 (`soctap`): a double tap on the preview likes the game (never unlikes it, as on TikTok), with
-  // the heart burst where the second tap landed and a short buzz; it does not start play. A single tap
-  // now waits `DOUBLE_TAP_MS` for a second one, then plays. In play the layer is gone: a double tap there
-  // is the game's.
+  // v1.1 step 4: the preview itself is a way to play; v2.0 step 10+: the only one on screen (no Play pill),
+  // and the end state's way to play again. The layer is up while the card on screen shows its preview and
+  // no run has started (loading counts: a tap then is a wish GameHost keeps until ready), and on the result
+  // after a run (win or loss); never in play, a grace, a stop, the rewarded break or an error, where a tap
+  // is the game's or the stickers'. Step 6's double tap to like rides the same recogniser (`tapIntent.ts`).
+  const onPreview = !seeded && mode === 'preview' && (phase === 'preview' || phase === 'loading');
+  const onEnd = phase === 'over' && result !== null;
+  const tapUp = active && !hidden && !rewarding && (onPreview || onEnd);
+  // The end state takes taps once `REPLAY_GUARD_MS` passed (the layer is up at once: a late tap meant for the
+  // game lands on it and is dropped, never on the ended game).
+  const [overArmed, setOverArmed] = useState(false);
+  const endShown = active && onEnd;
+  useEffect(() => {
+    if (!endShown) {
+      setOverArmed(false);
+      return;
+    }
+    const timer = setTimeout(() => setOverArmed(true), REPLAY_GUARD_MS);
+    return () => clearTimeout(timer);
+  }, [endShown]);
+  const tapLive = tapUp && (onPreview || overArmed);
+  // v1.1 step 6 (`soctap`): a double tap likes the game (never unlikes it, as on TikTok), with the heart
+  // burst where the second tap landed and a short buzz; it does not start play. A single tap waits
+  // `DOUBLE_TAP_MS` for a second one, then plays (v2.0 step 10+: the same on the end state, where it plays
+  // again). In play the layer is gone: a double tap there is the game's.
   const tapLayer = useRef<HTMLDivElement>(null);
   const [hearts, setHearts] = useState<Array<{ key: number; x: number; y: number }>>([]);
   const heartKey = useRef(0);
   const likeFromTap = (at: TapPoint) => {
     const change = reactions.set('like', entry.id, true);
     if (change) events.track('like', { undo: flag(false) }, { game: entry.id, template: entry.template });
+    // v2.0 step 10+: the double tap is known: its tip never shows.
+    tutorial?.done('like');
     likeBuzz(env.reducedMotion);
     if (env.reducedMotion) return;
     const box = tapLayer.current?.getBoundingClientRect();
     const key = (heartKey.current += 1);
     setHearts((now) => [...now.slice(-2), { key, x: at.x - (box?.left ?? 0), y: at.y - (box?.top ?? 0) }]);
   };
-  const onPreviewTap = useTapIntent(previewTap, { onSingle: () => play(), onDouble: likeFromTap });
+  const onScreenTap = useTapIntent(tapLive, { onSingle: () => play(), onDouble: likeFromTap });
+
+  // v2.0 step 10+: the first-games tip due on this card (`tutorial.ts`): the preview's after the card has
+  // been on screen `delayMs`, the end state's once it takes taps. Never in play, so never on play time.
+  const tipPlace: TipPlace | null = !tutorial || !tapUp ? null : onPreview ? 'preview' : overArmed ? 'over' : null;
+  const dueTip = tipPlace ? tutorial!.due(tipPlace) : null;
+  const previewTipWanted = dueTip !== null && tipPlace === 'preview';
+  const [tipWaited, setTipWaited] = useState(false);
+  useEffect(() => {
+    if (!previewTipWanted) {
+      setTipWaited(false);
+      return;
+    }
+    const timer = setTimeout(() => setTipWaited(true), tutorial?.delayMs ?? 0);
+    return () => clearTimeout(timer);
+  }, [previewTipWanted, tutorial]);
+  const tip: TipId | null = dueTip && (tipPlace === 'over' || tipWaited) ? dueTip : null;
+  // An end state's tip that was shown is done once the player moves on from it (plays again or leaves).
+  const overTip = useRef<TipId | null>(null);
+  useEffect(() => {
+    if (tip === 'again' || tip === 'like') overTip.current = tip;
+  }, [tip]);
+  function passOverTip() {
+    const shown = overTip.current;
+    overTip.current = null;
+    if (shown) latest.current.tutorial?.done(shown);
+  }
+  useEffect(() => {
+    if (!active) passOverTip();
+    // passOverTip reads refs only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
   /**
    * Challenge a friend (or back, step 31): a new challenge to beat this run's score, handed on through
@@ -1044,11 +1121,13 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             {inGrace ? <p className="card__note card__paused">{PAUSED_CUE}</p> : null}
           </div>
         ) : null}
-        {previewTap ? (
-          // v1.1 step 4: a tap on the preview (outside the stickers, the rail and the pill, which sit above it) plays.
-          // Not a second Play for assistive tech or the keyboard: hidden from both; the pill is the control.
-          <div ref={tapLayer} className="card__tap" aria-hidden="true" data-testid="preview-tap" onClick={onPreviewTap} />
+        {tapUp ? (
+          // v1.1 step 4: a tap on the preview (outside the sticker and the rail, which sit above it) plays; v2.0 step
+          // 10+: on the end state it plays again (once armed). Not a control for assistive tech or the keyboard:
+          // hidden from both; the card's quiet Play (and Play again, Next) are theirs.
+          <div ref={tapLayer} className="card__tap" aria-hidden="true" data-testid="card-tap" data-on={onEnd ? 'over' : 'preview'} data-armed={tapLive ? 'true' : 'false'} onClick={onScreenTap} />
         ) : null}
+        {tip && tutorial ? <TutorialTip tip={tip} standalone={standalone} onSkip={() => tutorial.skip()} /> : null}
         {hearts.map((heart) => (
           // v1.1 step 6: the double tap's heart, where the second tap landed (drawn for the eye only).
           <HeartBurst key={heart.key} size="big" at={heart} onDone={() => setHearts((now) => now.filter((h) => h.key !== heart.key))} />
@@ -1116,7 +1195,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           />
         </div>
 
-        <div className="card__actions">
+        {/* v2.0 step 10+: nothing to show but the keyboard's quiet controls: the row costs the chrome no room. */}
+        <div className={stopped || (phase === 'over' && result) ? 'card__actions' : 'card__actions card__actions--quiet'}>
           {stopped ? (
             // Stopped in place by Escape or the handle: the same run waits. Resume keeps the landing size; the
             // score so far is the screen's one figure (the result is not up).
@@ -1165,12 +1245,14 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                   {outcomeLine(challengeResult, goal.target)}
                 </p>
               ) : null}
-              <div className="card__result-actions">
-                <button type="button" className={offerChallenge && standalone ? 'btn btn--primary card__span' : 'btn btn--primary'} onClick={play}>
+              <div className={offerContinue || offerChallenge ? 'card__result-actions' : 'card__result-actions card__result-actions--quiet'}>
+                {/* v2.0 step 10+: no Play again or Next on screen (a tap plays again, a swipe pages on); the keyboard's
+                    and a screen reader's quiet pair, seen only when the keyboard focuses one. */}
+                <button type="button" className="btn btn--primary card__play card__quiet" onClick={play}>
                   Play again
                 </button>
                 {standalone ? null : (
-                  <button type="button" className="btn btn--ghost" onClick={onNext} aria-disabled={onNext ? undefined : true} aria-describedby={onNext ? undefined : soonId}>
+                  <button type="button" className="btn btn--ghost card__quiet" onClick={onNext} aria-disabled={onNext ? undefined : true} aria-describedby={onNext ? undefined : soonId}>
                     Next
                   </button>
                 )}
@@ -1189,8 +1271,9 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               </div>
             </div>
           ) : (
-            // The one pill: Play (in the grace the chrome is hidden; the pill is what a return will show first).
-            <button type="button" className="btn btn--primary card__play" onClick={play} disabled={phase === 'error'}>
+            // v2.0 step 10+: no Play pill (a tap on the screen plays): the keyboard's and a screen reader's quiet Play,
+            // the pill again only while the keyboard focuses it.
+            <button type="button" className="btn btn--primary card__play card__quiet" onClick={play} disabled={phase === 'error'}>
               Play
             </button>
           )}

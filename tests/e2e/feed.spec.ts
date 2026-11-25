@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { swipe, tap } from './helpers/gestures';
+import { swipe } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { GAMES_ORIGIN } from './playwright.config';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
@@ -247,7 +248,7 @@ test('a swipe is never prevented, over the game or over the chrome, and nothing 
   // preview is the card's tap layer (a tap there plays), in the feed's own document: the touch reaches
   // it unprevented, the game is told nothing, and a swipe is not a tap (the card stays in preview).
   // During play there is no layer: exit.spec and input-rule.spec prove the frame's side.
-  await expect(page.locator('[data-active="true"] [data-testid="preview-tap"]')).toHaveCount(1);
+  await expect(page.locator('[data-active="true"] [data-testid="card-tap"]')).toHaveCount(1);
   const before = (await page.evaluate(() => window.__feedTouches)).length;
   await swipe(page, 'down', { from: { x: Math.round(feed.x + feed.width / 2), y: Math.round(feed.y + feed.height * 0.4) } });
   const overPreview = (await page.evaluate(() => window.__feedTouches)).slice(before);
@@ -283,21 +284,20 @@ test('a swipe is never prevented, over the game or over the chrome, and nothing 
   for (const right of widths.rights) expect(right).toBeLessThanOrEqual(375 + 1);
 });
 
-test('Next on the result sticker pages to the next card', async ({ page }) => {
+test('the result’s quiet Next (v2.0 step 10+: the keyboard’s, out of sight) pages to the next card on Enter', async ({ page }) => {
   await page.goto('/');
   await expect(activeTitle(page)).toHaveText(game(0).title);
   await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
-  const play = await page.locator('[data-active="true"] .card__play').boundingBox();
-  if (!play) throw new Error('Play has no box');
-  await tap(page, { x: Math.round(play.x + play.width / 2), y: Math.round(play.y + play.height / 2) });
+  await tapToPlay(page, active(page));
   await expect(active(page)).toHaveAttribute('data-phase', 'playing');
 
-  // The first game (tap-timing) loses its lives on its own: the result sticker, Next now live.
+  // The first game (tap-timing) loses its lives on its own: the result sticker, its quiet Next live.
   const over = active(page).getByTestId('over');
   await expect(over).toBeVisible({ timeout: 20_000 });
   const next = over.getByRole('button', { name: 'Next' });
   await expect(next).not.toHaveAttribute('aria-disabled', 'true');
-  await next.click();
+  await next.focus();
+  await page.keyboard.press('Enter');
   await expect(activeTitle(page)).toHaveText(game(1).title);
   await expect.poll(() => gameParam(page)).toBe(game(1).id);
   await expect.poll(() => position(page)).toBe(1);

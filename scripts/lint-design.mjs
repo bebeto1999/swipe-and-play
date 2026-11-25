@@ -15,7 +15,8 @@
 // (the report sheet open over the first card), and since step 34 `/?g=<first catalog game>&ads=placeholder&ad=seed&order=hand&variant=swipe`
 // (the feed opening on a placeholder ad break before its first card; the lint build has no ads unless
 // `ads=placeholder` asks) and `/?g=<first catalog game>&ads=placeholder&continue=seed&order=hand&variant=swipe`
-// (the first card on its result sticker with the rewarded Continue offer), and since step 24 `/?profile=1&seed=<first catalog game>&signin=1&variant=swipe`
+// (the first card on its result sticker with the rewarded Continue offer), since v2.0 step 10+ `&tip=play` (the card with no Play
+// pill under the first tip) and `&continue=seed&tip=again` (the end state with no Play again or Next under the second), and since step 24 `/?profile=1&seed=<first catalog game>&signin=1&variant=swipe`
 // (the Sign in screen over the profile) and, last, `/?profile=1&seed=<first catalog game>&account=seed&variant=swipe` (the profile
 // signed in to a stand-in account: its line, Sign out, Delete my data); since step 35, before that last one, the Create screens:
 // `/?create=1&seed=runner&variant=swipe` (your games with a seeded runner draft), `/?create=1&new=1&variant=swipe` (the template
@@ -53,6 +54,11 @@ const SETTINGS_URL = `${URL_}?settings=1&seed=${encodeURIComponent(FIRST_GAME)}&
 const REPORT_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&report=seed&order=hand&variant=swipe`;
 const AD_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&ads=placeholder&ad=seed&order=hand&variant=swipe`;
 const CONTINUE_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&ads=placeholder&continue=seed&order=hand&variant=swipe`;
+// v2.0 step 10+ (tap to play): the first card in preview with no Play pill under the first-games tip (`&tip=play`, dev and lint
+// builds: the tutorial primed in memory, the tip shown at once), and the end state with no Play again or Next under the
+// second tip (`&continue=seed` without ads: the seeded result, nothing but Challenge a friend; `&tip=again`).
+const TIP_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&tip=play&order=hand&variant=swipe`;
+const END_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&continue=seed&tip=again&order=hand&variant=swipe`;
 // Step 24: the Sign in screen over the profile, and (last: it signs the lint's browser in to a stand-in account) the signed-in profile.
 // Step 35: the Create screens (the game editor, from the profile): your games with one seeded draft, the template pick, the editor on that draft.
 const CREATE_URL = `${URL_}?create=1&seed=runner&variant=swipe`;
@@ -158,7 +164,7 @@ async function waitForServer(url, ms) {
 }
 await waitForServer(URL_, 20_000);
 
-const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', QUIZ_URL, '--url', STORY_URL, '--url', TAP_URL, '--url', FLICK_URL, '--url', PAINT_URL, '--url', PART_URL, '--url', FEEL_URL, '--url', DRAW_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', PUBLISH_URL, '--url', REFUSED_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', TIP_URL, '--url', END_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', QUIZ_URL, '--url', STORY_URL, '--url', TAP_URL, '--url', FLICK_URL, '--url', PAINT_URL, '--url', PART_URL, '--url', FEEL_URL, '--url', DRAW_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', PUBLISH_URL, '--url', REFUSED_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
 const run = spawnSync(process.execPath, args, {
   cwd: ROOT,
   encoding: 'utf8',
@@ -181,7 +187,7 @@ for (const f of report.findings ?? []) {
   console.log(`  ${f.grade} ${f.gate} ${rel(f.file)}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ''}`);
 }
 const s = report.summary ?? {};
-console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${QUIZ_URL}, ${STORY_URL}, ${TAP_URL}, ${FLICK_URL}, ${PAINT_URL}, ${PART_URL}, ${DRAW_URL}, ${STATS_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${PHOTO_URL}, ${SUBMIT_URL}, ${COMMENTS_URL}, ${PUBLISH_URL} and ${REFUSED_URL}`);
+console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${TIP_URL}, ${END_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${QUIZ_URL}, ${STORY_URL}, ${TAP_URL}, ${FLICK_URL}, ${PAINT_URL}, ${PART_URL}, ${DRAW_URL}, ${STATS_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${PHOTO_URL}, ${SUBMIT_URL}, ${COMMENTS_URL}, ${PUBLISH_URL} and ${REFUSED_URL}`);
 if (typeof s.render === 'string' && s.render.startsWith('not run')) fail(`the render tier did not run: ${s.render}`);
 if ((s.fails ?? 0) > 0) fail('fix every FAIL before the step is marked done (design.md)');
 if ((s.reflex ?? 0) > 0) fail('fix or waive every REFLEX (a waiver line in apps/web/src/styles/app.css with a reason)');

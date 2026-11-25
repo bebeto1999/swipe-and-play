@@ -93,11 +93,11 @@ test('a double tap on the preview likes the game with a heart and does not start
   // Past the wait, still the preview: the double tap liked, it did not play.
   await page.waitForTimeout(600);
   await expect(card).toHaveAttribute('data-phase', 'preview');
-  await expect(card.getByTestId('preview-tap')).toHaveCount(1);
+  await expect(card.getByTestId('card-tap')).toHaveCount(1);
   // One tap: after the double-tap wait, the game starts.
   await tap(page, spot);
-  await expect(card).toHaveAttribute('data-phase', /^(playing|over)$/);
-  await expect(card.getByTestId('preview-tap'), 'no layer once the game runs').toHaveCount(0);
+  await expect(card).toHaveAttribute('data-phase', 'playing');
+  await expect(card.getByTestId('card-tap'), 'no layer once the game runs').toHaveCount(0);
   await expect(like, 'the like stays').toHaveAttribute('aria-pressed', 'true');
 });
 

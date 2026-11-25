@@ -1,6 +1,7 @@
 import { expect, test, type Frame, type Locator, type Page, type Route } from '@playwright/test';
 import { livePreviews } from './helpers/clips';
 import { swipe, tap } from './helpers/gestures';
+import { tapToPlay, tapToReplay } from './helpers/card';
 import { skipWelcome } from './helpers/welcome';
 import { GAMES_ORIGIN } from './playwright.config';
 
@@ -170,12 +171,9 @@ test('the catalog’s painted game in the feed: its live preview plays the paint
   expect(Number((await inspect(live)).time)).toBeGreaterThanOrEqual(10);
   expect(Number((await inspect(live)).cardsFired)).toBeGreaterThanOrEqual(1);
 
-  // Play: the first painted crate is three seconds in; a finger tap on the upper half jumps it.
+  // Play (v2.0 step 10+: a tap on the card's screen): the first painted crate is three seconds in; a finger tap on the upper half jumps it.
   const card = page.locator('[data-active="true"] [data-testid="game-card"]');
-  const pill = card.locator('.card__play');
-  const pbox = await pill.boundingBox();
-  if (!pbox) throw new Error('no Play');
-  await tap(page, { x: Math.round(pbox.x + pbox.width / 2), y: Math.round(pbox.y + pbox.height / 2) });
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', /playing|over/);
   const fbox = await page.locator('[data-active="true"] [data-testid="game-host"] iframe').boundingBox();
   if (!fbox) throw new Error('no frame');
@@ -197,8 +195,8 @@ test('the catalog’s painted game in the feed: its live preview plays the paint
     const after = await inspect(live);
     cleared = after.ending === 'none' && Number(after.time) > 3.6;
     if (!cleared && after.ending !== 'none') {
-      // A busy page delivered the tap late: the same run again.
-      await card.getByRole('button', { name: 'Play again' }).click();
+      // A busy page delivered the tap late: the same run again (a tap on the end state).
+      await tapToReplay(page, card);
       await expect.poll(async () => (await inspect(live)).ending, { timeout: READY_BUDGET_MS }).toBe('none');
     }
   }

@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
-import { swipe, tap } from './helpers/gestures';
+import { swipe } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { GAMES_ORIGIN } from './playwright.config';
 import { skipWelcome } from './helpers/welcome';
 
@@ -94,14 +95,12 @@ test('an adult account puts its own picture in the runner slot: the preview, a t
   });
   expect(bytes, 'under 200 KB').toBeLessThanOrEqual(200 * 1024);
 
-  // Test on this phone: Play runs it with the picture.
+  // Test on this phone: a tap on it runs it with the picture (v2.0 step 10+: no Play pill).
   await page.locator('[data-field="title"] input').fill('Selfie Sprint');
   await page.getByTestId('test-draft').click();
   const card = page.getByTestId('test-player').getByTestId('game-card');
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: 15_000 });
-  const playBox = await card.locator('.card__play').boundingBox();
-  if (!playBox) throw new Error('no Play pill');
-  await tap(page, { x: Math.round(playBox.x + playBox.width / 2), y: Math.round(playBox.y + playBox.height / 2) });
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', /playing|over/);
   await expect.poll(() => runnerIn(inlineFrames(page)[0] as Frame), { timeout: 15_000 }).toMatch(/^data:image\//);
   // Mid-run the Back icon has faded with the card's chrome (v1.1 step 1): Escape is the keyboard's way back.

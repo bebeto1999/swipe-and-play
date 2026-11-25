@@ -1,5 +1,6 @@
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { tap } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { GAMES_ORIGIN } from './playwright.config';
 import { skipWelcome } from './helpers/welcome';
 
@@ -37,12 +38,10 @@ async function until(page: Page, frame: Frame, test: (info: VariantInfo) => bool
   return false;
 }
 
-/** The Play pill of a card, by a finger. */
+/** A finger's tap on a card's screen (v2.0 step 10+: no Play pill): it plays. */
 async function play(page: Page, card: ReturnType<typeof activeCard>) {
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-  const box = await card.locator('.card__play').boundingBox();
-  if (!box) throw new Error('no Play');
-  await tap(page, { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) });
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', /playing|over/);
 }
 

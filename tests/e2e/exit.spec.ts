@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
+import { tapToPlay, tapToReplay } from './helpers/card';
 import { GAMES_ORIGIN } from './playwright.config';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
@@ -21,8 +22,9 @@ import { livePreviews } from './helpers/clips';
 // The landing rule and the signals (step 14): the long swipe lands on the next card and, once the
 // grace has run out, writes `play-exit {reason: 'swipe'}` with the strong-no flag when quick; Escape
 // stops in place under the Paused sticker (Resume, Play again, Next) and a second Escape pages on
-// (`reason: 'next'`, no grace); Next on the result lands like the swipe, the run having closed as
-// `over` with the score; Play again writes `replay`. One `play-exit` per run, read from the perf ring
+// (`reason: 'next'`, no grace); a swipe on from the result lands on the next card (v2.0 step 10+: no
+// Next there), the run having closed as `over` with the score; a tap on the result plays again and
+// writes `replay` (no Play again there). One `play-exit` per run, read from the perf ring
 // (`window.__sapPerf`, exposed with `?debug=1`).
 
 type ExitSeen = { type: string; [key: string]: unknown };
@@ -94,12 +96,6 @@ async function record(page: Page) {
   });
 }
 
-async function centreOf(page: Page, selector: string) {
-  const box = await page.locator(selector).boundingBox();
-  if (!box) throw new Error(`${selector} has no box`);
-  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
-}
-
 /**
  * A thumb swipe over the feed: `fraction` of its height, from a spot that keeps the finger on the
  * glass. A quick one (the default) flings; a slow one rests about where the finger lifts.
@@ -122,9 +118,9 @@ async function firstCard(page: Page) {
   return frame;
 }
 
-/** Play on the active card, through a finger tap; the card is in play once the host says so. */
+/** Play on the active card, through a finger tap on its screen (v2.0 step 10+); the card is in play once the host says so. */
 async function play(page: Page) {
-  await tap(page, await centreOf(page, '[data-active="true"] .card__play'));
+  await tapToPlay(page, active(page));
   await expect(active(page)).toHaveAttribute('data-phase', 'playing');
   await expect(feed(page), 'the snap is off while the game plays').toHaveAttribute('data-play', 'true');
 }
@@ -286,7 +282,7 @@ test('Escape stops a game in place: paused under the dim, the Paused sticker wit
   expect(await samplesOf(page, 'play-start')).toHaveLength(1);
 });
 
-test('Next on the result lands like the long swipe: the next card in preview; the run closed as over with its score, once; Play again writes replay and opens a new run', async ({ page }) => {
+test('a swipe on from the result (v2.0 step 10+: no Next) lands on the next card in preview; the run closed as over with its score, once; a tap on the result plays again: replay and a new run', async ({ page }) => {
   await record(page);
   const frame = await firstCard(page);
   await play(page);
@@ -302,8 +298,8 @@ test('Next on the result lands like the long swipe: the next card in preview; th
   expect(first?.exit?.secondsPlayed).toBeGreaterThan(0);
   expect(await samplesOf(page, 'play-exit')).toHaveLength(1);
 
-  // Play again: the yes signal, a new session, the same frame restarted.
-  await over.getByRole('button', { name: 'Play again' }).click();
+  // A tap on the end state plays again: the yes signal, a new session, the same frame restarted.
+  await tapToReplay(page, card);
   await expect(card).toHaveAttribute('data-phase', 'playing');
   await expect.poll(() => messagesOf(frame)).toContainEqual({ type: 'sap:restart' });
   await expect.poll(() => lastSample(page, 'replay').then((s) => s?.gameId)).toBe(game(0).id);
@@ -312,8 +308,8 @@ test('Next on the result lands like the long swipe: the next card in preview; th
   await expect(over).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => samplesOf(page, 'play-exit').then((s) => s.length), { message: 'the second run closed on its own' }).toBe(2);
 
-  // Next: the same landing as the long swipe, and no further exit (leaving the result is navigation).
-  await over.getByRole('button', { name: 'Next' }).click();
+  // The swipe on: the next card, and no further exit (leaving the result is navigation).
+  await swipeFeed(page, 'up');
   await expect(activeTitle(page)).toHaveText(game(1).title);
   await expect.poll(() => position(page)).toBe(1);
   await expect.poll(() => gameParam(page)).toBe(game(1).id);

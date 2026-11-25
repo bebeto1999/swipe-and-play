@@ -1,5 +1,6 @@
 import { expect, test, type Frame, type Page } from '@playwright/test';
-import { swipe, tap } from './helpers/gestures';
+import { swipe } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { GAMES_ORIGIN, WEB_ORIGIN } from './playwright.config';
 import { skipWelcome } from './helpers/welcome';
 
@@ -93,7 +94,7 @@ test('make a runner game: two pictures, a slider and a level changed with the pr
   await expect(host).toHaveAttribute('data-state', 'playing');
   await expect(page.getByTestId('field-error')).toHaveCount(0);
 
-  // A name, then Test on this phone: full screen, like a feed card; Play runs it.
+  // A name, then Test on this phone: full screen, like a feed card; a tap on it runs it.
   await page.locator('[data-field="title"] input').fill('Ice Dash');
   await page.getByTestId('test-draft').click();
   const player = page.getByTestId('test-player');
@@ -101,9 +102,8 @@ test('make a runner game: two pictures, a slider and a level changed with the pr
   await expect(card.getByRole('heading', { level: 2 })).toHaveText('Ice Dash');
   await expect(card.getByTestId('creator-line').getByText('a guest')).toBeVisible();
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: 15_000 });
-  const playBox = await card.locator('.card__play').boundingBox();
-  if (!playBox) throw new Error('no Play pill');
-  await tap(page, { x: Math.round(playBox.x + playBox.width / 2), y: Math.round(playBox.y + playBox.height / 2) });
+  // v2.0 step 10+: no Play pill: one tap on the screen plays.
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', /playing|over/);
   await expect.poll(async () => (await gameIn(inlineFrames(page)[0] as Frame))?.title).toBe('Ice Dash');
   // Mid-run the Back icon has faded with the card's chrome (v1.1 step 1): Escape is the keyboard's way back.

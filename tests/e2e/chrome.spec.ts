@@ -4,6 +4,7 @@ import { expect, test, type Frame, type Locator, type Page } from '@playwright/t
 import { adsOff } from './helpers/ads';
 import { OFFLINE_TOLD_KEY, tab, tabBar } from './helpers/chrome';
 import { tap } from './helpers/gestures';
+import { cardTap, tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 import { GAMES_ORIGIN } from './playwright.config';
@@ -98,7 +99,7 @@ for (const viewport of [
 
       await expect(page.getByTestId('overlay-icons'), 'step 1’s icons went into the tab bar').toHaveCount(0);
       expect(await coverOfTopBand(page, TOP_BAND_PX), `nothing of the app over the card's top ${TOP_BAND_PX}px`).toEqual([]);
-      // The tab bar: five tabs at the foot, each at least 48px, the feed's marked; the Play pill sits above it.
+      // The tab bar: five tabs at the foot, each at least 48px, the feed's marked; the sticker sits above it (v2.0 step 10+: no Play pill).
       const bar = tabBar(page);
       await expect(bar).toHaveAttribute('data-variant', 'overlay');
       const barBox = await bar.boundingBox();
@@ -115,8 +116,8 @@ for (const viewport of [
       await expect(tab(page, 'Feed')).toHaveAttribute('aria-current', 'page');
       const create = await tab(page, 'Create').boundingBox();
       expect(create && Math.abs(create.x + create.width / 2 - viewport.width / 2) <= 2, 'Create dead centre').toBe(true);
-      const play = await card.locator('.card__play').boundingBox();
-      expect(play && play.y + play.height <= barBox.y, 'the Play pill clear of the bar').toBe(true);
+      const sticker = await card.getByTestId('card-sticker').boundingBox();
+      expect(sticker && sticker.y + sticker.height <= barBox.y, 'the sticker clear of the bar').toBe(true);
     });
 
     test('v1.1 step 4: the lighter sticker is at most half the old one: a one-line title, the creator line ending in the length, one mood on its edge', async ({ page }) => {
@@ -164,7 +165,7 @@ for (const viewport of [
       await expect(page.getByRole('article', { name: long })).toHaveCount(1);
     });
 
-    test('v1.1 step 4: a tap on the preview plays the game like the Play pill; a tap on the sticker does not; in play the taps are the game’s', async ({ page }) => {
+    test('v1.1 step 4: a tap on the preview plays the game (v2.0 step 10+: the only way for a finger); a tap on the sticker does not; in play the taps are the game’s', async ({ page }) => {
       // Every frame counts the touches that start in its own document (a touch belongs to the document it starts in).
       await page.addInitScript(() => {
         const seen = { starts: 0 };
@@ -174,17 +175,17 @@ for (const viewport of [
       await page.goto('/?debug=1');
       const card = activeCard(page);
       await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-      await expect(card.getByTestId('preview-tap')).toHaveCount(1);
+      await expect(cardTap(card)).toHaveCount(1);
       // The sticker's own spot (its title): nothing starts (a settle past v1.1 step 6's double-tap wait: a tap that would play does so by then).
       await tap(page, await centreOf(card.getByRole('heading', { level: 2 })));
       await page.waitForTimeout(300);
       await expect(card).toHaveAttribute('data-phase', 'preview');
 
-      // The preview itself, clear of the sticker, the rail, the pill and the bar: the game starts.
+      // The preview itself, clear of the sticker, the rail and the bar: the game starts.
       const spot = { x: Math.round(viewport.width * 0.35), y: Math.round(viewport.height * 0.3) };
       await tap(page, spot);
-      await expect(card).toHaveAttribute('data-phase', /^(playing|over)$/);
-      await expect(card.getByTestId('preview-tap'), 'no layer once the game runs').toHaveCount(0);
+      await expect(card).toHaveAttribute('data-phase', 'playing');
+      await expect(cardTap(card), 'no layer once the game runs (v2.0 step 10+: it comes back on the end state)').toHaveCount(0);
       const frame = page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`) && f.url().includes(encodeURIComponent(`/catalog/${first.id}.json`)));
       if (!frame) throw new Error('the first game has no frame');
       // The same spot again is the game's own: the touch starts in the game's document, not the app's (pacing-free:
@@ -203,7 +204,7 @@ for (const viewport of [
       await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
       const overlay = tabBar(page);
       await expect(overlay).toHaveCSS('opacity', '1');
-      await tap(page, await centreOf(card.locator('.card__play')));
+      await tapToPlay(page, card);
       await expect(card).toHaveAttribute('data-phase', /^(playing|over)$/);
       if ((await card.getAttribute('data-phase')) === 'playing') {
         await expect(overlay).toHaveAttribute('data-hidden', 'true');
@@ -283,7 +284,7 @@ test.describe('Offline ready, once', () => {
     expect(await page.evaluate((key) => window.localStorage.getItem(key), OFFLINE_TOLD_KEY), 'remembered at once').toBe('1');
 
     // A game that starts takes it away: never during play.
-    await tap(page, await centreOf(card.locator('.card__play')));
+    await tapToPlay(page, card);
     await expect(card).toHaveAttribute('data-phase', /^(playing|over)$/);
     await expect(toast).toHaveCount(0);
     const firstLoad = await page.evaluate(() => (window as unknown as { __chromeToast: { shown: number; whilePlaying: number } }).__chromeToast);

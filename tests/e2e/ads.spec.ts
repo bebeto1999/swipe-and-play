@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ADS_ON } from './helpers/ads';
 import { swipe, tap } from './helpers/gestures';
+import { tapToPlay, tapToReplay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 import { GAMES_ORIGIN } from './playwright.config';
@@ -36,12 +37,13 @@ async function centreOf(locator: Locator) {
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
 }
 
-/** Plays the card in view `runs` times to its game over (Play, then Play again), touching nothing in the game. */
+/** Plays the card in view `runs` times to its game over (a tap on the preview, then a tap on the end state: v2.0 step 10+), touching nothing in the game. */
 async function finishRuns(page: Page, runs: number, onEach?: (run: number) => Promise<void>) {
   const card = activeCard(page);
   const sticker = card.getByTestId('over');
   for (let run = 1; run <= runs; run += 1) {
-    await tap(page, await centreOf(run === 1 ? card.locator('.card__play') : sticker.getByRole('button', { name: 'Play again' })));
+    if (run === 1) await tapToPlay(page, card);
+    else await tapToReplay(page, card);
     await expect(card).toHaveAttribute('data-phase', 'playing');
     await expect(sticker).toBeVisible({ timeout: OVER_BUDGET_MS });
     await onEach?.(run);
@@ -64,20 +66,20 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('after three finished runs, Next lands on a placeholder break: labelled, locked while it counts down, then skipped to the next card', async ({ page }) => {
+test('after three finished runs, a swipe on from the result (v2.0 step 10+: no Next) lands on a placeholder break: labelled, locked while it counts down, then skipped to the next card', async ({ page }) => {
   test.setTimeout(150_000);
   await page.goto(`/?g=${build.id}&${ADS_ON}`);
   await expect(activeCard(page)).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
   const after = await page.locator(`[data-testid="feed"] > li[data-game="${build.id}"] + li`).getAttribute('data-game');
   expect(after).toBeTruthy();
   // Never in the first games: the first two runs arm nothing.
-  const sticker = await finishRuns(page, 3, async (run) => {
+  await finishRuns(page, 3, async (run) => {
     if (run < 3) await expect(breaks(page), `after run ${run}`).toHaveCount(0);
   });
   // The third finished run: a break waits out of sight right after the card, which stays in view.
   await expect(breaks(page)).toHaveCount(1);
   await expect(activeItem(page)).toHaveAttribute('data-game', build.id);
-  await tap(page, await centreOf(sticker.getByRole('button', { name: 'Next' })));
+  await swipeFeed(page, 'up');
   const ad = activeItem(page);
   await expect(ad).toHaveAttribute('data-ad', 'true');
   const house = ad.getByTestId('house-ad');

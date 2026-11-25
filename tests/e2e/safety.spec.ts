@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { entry } from './helpers/chrome';
-import { tap } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipTaste } from './helpers/taste';
 import { swipeArm } from './helpers/variant';
@@ -30,12 +30,6 @@ const activeItem = (page: Page) => page.locator('li[data-active="true"]');
 const activeCard = (page: Page) => page.locator('li[data-active="true"] [data-testid="game-card"]');
 const playFrame = (page: Page, id: string) => page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`) && f.url().includes(encodeURIComponent(`/catalog/${id}.json`)));
 const guestId = (page: Page) => page.evaluate((key) => (JSON.parse(window.localStorage.getItem(key) ?? '{}') as { id?: string }).id ?? null, GUEST_KEY);
-
-async function centreOf(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('no box');
-  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
-}
 
 /** From the feed to Settings the way a player goes: the tab bar's Profile (v1.1 step 2), then the profile's Settings pill. */
 async function openSettings(page: Page) {
@@ -71,9 +65,9 @@ test.describe('settings and reports', () => {
     const card = activeCard(page);
     await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
     await expect.poll(() => playFrame(page, first.id)?.evaluate(() => window.__sapSound?.muted?.() ?? null) ?? null, { timeout: READY_BUDGET_MS }).toBe(true);
-    await tap(page, await centreOf(card.locator('.card__play')));
+    await tapToPlay(page, card);
     await expect(card).not.toHaveAttribute('data-phase', 'preview');
-    // Unlocked by the Play tap, and silent: no audio context was ever made.
+    // Unlocked by the tap that played (v2.0 step 10+: on the card's screen), and silent: no audio context was ever made.
     await expect.poll(() => playFrame(page, first.id)?.evaluate(() => window.__sapSound?.state() ?? null) ?? null).toBe('muted');
     expect(await playFrame(page, first.id)?.evaluate(() => window.__sapSound?.context() ?? null)).toBeNull();
   });

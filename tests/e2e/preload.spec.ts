@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
-import { swipe, tap } from './helpers/gestures';
+import { swipe } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { GAMES_ORIGIN } from './playwright.config';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
@@ -174,10 +175,9 @@ test('a swipe up starts the held frame in place: one sap:mode preview, the first
     { game: 2, state: 'ready', ticking: false },
   ]);
 
-  // Play: the first play frame within the budget (the game then ends on its own; not asserted).
-  const play = await page.locator('[data-active="true"] .card__play').boundingBox();
-  if (!play) throw new Error('Play has no box');
-  await tap(page, { x: Math.round(play.x + play.width / 2), y: Math.round(play.y + play.height / 2) });
+  // A tap on the screen plays (v2.0 step 10+; the play event is the tap's single, after the double-tap window):
+  // the first play frame within the budget (the game then ends on its own; not asserted).
+  await tapToPlay(page, active(page));
   await expect(active(page)).toHaveAttribute('data-phase', 'playing');
   await expect.poll(() => lastSample(page, 'time-to-play').then((s) => s?.gameId)).toBe(game(1).id);
   const ttp = await lastSample(page, 'time-to-play');

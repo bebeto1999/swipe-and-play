@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
-import { swipe, tap } from './helpers/gestures';
+import { swipe } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { GAMES_ORIGIN } from './playwright.config';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
@@ -79,12 +80,6 @@ const lastWatch = (page: Page) => page.evaluate(() => window.__sapPerf?.last('pr
 /** What this browser can play: the clip's MP4 (H.264) is first where it can. */
 const canPlayMp4 = (page: Page) => page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.4D401F"') !== '');
 
-async function centreOf(page: Page, selector: string) {
-  const box = await page.locator(selector).boundingBox();
-  if (!box) throw new Error(`${selector} has no box`);
-  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
-}
-
 /** A thumb swipe over the feed (feed.spec's), far enough past the snap's halfway mark. */
 async function swipeFeed(page: Page, direction: 'up' | 'down') {
   const box = await page.getByTestId('feed').boundingBox();
@@ -154,7 +149,7 @@ test('an engine game plays its recorded clip while active and keeps its frame he
   expect(await page.locator('[data-testid="game-host"][data-state="playing"]').count(), 'no game runs while a clip plays').toBe(0);
 
   // Play: the held frame gets `play` (its first mode), and on its first drawn frame the clip stops and hides.
-  await tap(page, await centreOf(page, '[data-active="true"] .card__play'));
+  await tapToPlay(page, active(page));
   await expect(card).toHaveAttribute('data-phase', 'playing');
   await expect.poll(() => modesSentTo(frame)).toEqual([{ type: 'sap:mode', mode: 'play' }]);
   await expect(card).toHaveAttribute('data-revealed', 'true', { timeout: READY_BUDGET_MS });
@@ -181,7 +176,7 @@ test('a third-party build plays its recorded clip while active, its sandboxed fr
   expect(await frame.evaluate(() => document.body.dataset.state), 'the build waits, told nothing').toBe('ready');
   expect(await modesSentTo(frame)).toEqual([]);
 
-  await tap(page, await centreOf(page, '[data-active="true"] .card__play'));
+  await tapToPlay(page, active(page));
   await expect(card).toHaveAttribute('data-phase', 'playing');
   await expect.poll(() => modesSentTo(frame)).toEqual([{ type: 'sap:mode', mode: 'play' }]);
   await expect(card, 'its first play frame came through the opaque bridge').toHaveAttribute('data-revealed', 'true', { timeout: READY_BUDGET_MS });
@@ -202,7 +197,7 @@ test('with clips, one game runs at a time: in preview every frame is held, the a
   expect([await ticksOf(first), await ticksOf(warm)], 'no game loop runs in preview').toEqual(before);
   expect(before).toEqual([0, 0]);
 
-  await tap(page, await centreOf(page, '[data-active="true"] .card__play'));
+  await tapToPlay(page, active(page));
   await expect(active(page)).toHaveAttribute('data-revealed', 'true', { timeout: READY_BUDGET_MS });
   const playing = await ticksOf(first);
   await expect.poll(() => ticksOf(first), { message: 'the played game runs' }).toBeGreaterThan(playing);
@@ -254,7 +249,9 @@ test('under reduced motion a clip game shows its poster and the Play pill, no mo
   await expect(card).toHaveAttribute('data-preview', 'poster');
   await expect(card.locator('video')).toHaveCount(0);
   await expect(card.locator('img.card__poster')).toBeVisible();
-  await expect(card.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  // v2.0 step 10+: no Play pill on a still card either: the poster takes the tap (its layer), the quiet Play is the keyboard's.
+  await expect(card.getByTestId('card-tap')).toHaveAttribute('data-on', 'preview');
+  await expect(card.getByRole('button', { name: 'Play', exact: true })).toHaveCount(1);
   const host = activeHost(page);
   await expect(host).toHaveAttribute('data-held', 'true');
   await expect(host).toHaveAttribute('data-state', 'ready', { timeout: READY_BUDGET_MS });
@@ -262,7 +259,7 @@ test('under reduced motion a clip game shows its poster and the Play pill, no mo
   if (!frame) throw new Error('the clip game has no frame');
   expect(await modesSentTo(frame)).toEqual([]);
 
-  await tap(page, await centreOf(page, '[data-active="true"] .card__play'));
+  await tapToPlay(page, active(page));
   await expect.poll(() => modesSentTo(frame)).toEqual([{ type: 'sap:mode', mode: 'play' }]);
   await expect(card).toHaveAttribute('data-phase', 'playing');
   await expect(card).toHaveAttribute('data-revealed', 'true', { timeout: READY_BUDGET_MS });

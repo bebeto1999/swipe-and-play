@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, test, type Frame, type Locator, type Page, type Route } from '@playwright/test';
 import { fingerPath, swipe, tap } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { GAMES_ORIGIN } from './playwright.config';
 import { livePreviews } from './helpers/clips';
 import { handOrder } from './helpers/order';
@@ -173,12 +174,12 @@ test('a teen draws the runner from the preview: finger strokes, fill and undo, c
   // The preview plays this device's copy of the drawing (a PNG data URL, handed over with the game).
   await expect.poll(async () => (await gameIn(await previewFrame(page, 'Pixel Pal')))?.assets.runner ?? '', { timeout: 15_000 }).toMatch(/^data:image\/png;base64,/);
 
-  // Test on this phone: Play runs it with the drawing.
+  // Test on this phone: a tap on it runs it with the drawing (v2.0 step 10+: no Play pill).
   if (await page.getByTestId('part-sheet').count()) await page.getByTestId('part-sheet-close').click();
   await page.getByTestId('test-draft').click();
   const card = page.getByTestId('test-player').getByTestId('game-card');
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: 15_000 });
-  await tapOn(page, card.locator('.card__play'));
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', /playing|over/);
   await expect.poll(async () => (inlineFrames(page)[0] ? (await gameIn(inlineFrames(page)[0] as Frame))?.assets.runner : '') ?? '', { timeout: 15_000 }).toMatch(/^data:image\/png/);
   await page.keyboard.press('Escape');
@@ -251,7 +252,7 @@ test('the catalog’s drawn game plays in the feed: its runner is the drawing’
   await expect
     .poll(() => frame.evaluate(() => performance.getEntriesByType('resource').map((e) => new URL(e.name).pathname).filter((path) => path.includes('/pixel-pup/') || path.includes('/runner/runner/'))), { timeout: 15_000 })
     .toContain('/catalog/assets/pixel-pup/runner.png');
-  await tapOn(page, card.locator('.card__play'));
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', /playing|over/);
   // A finger tap jumps the drawn pup.
   const box = await card.boundingBox();

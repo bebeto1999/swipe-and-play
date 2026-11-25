@@ -1,5 +1,6 @@
-import { expect, test, type APIResponse, type Locator, type Page } from '@playwright/test';
-import { swipe, tap } from '../helpers/gestures';
+import { expect, test, type APIResponse, type Page } from '@playwright/test';
+import { swipe } from '../helpers/gestures';
+import { tapToPlay } from '../helpers/card';
 import { LIVE_GAMES_ORIGIN, LIVE_MEDIA_BASE, LIVE_WEB_ORIGIN } from '../live.config';
 
 // Step 42: the deployed app on a phone, as a first visitor meets it (`npm run e2e:live`; docs/deploy.md).
@@ -20,12 +21,6 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$
 /** Step 28: the media bucket's origin (its base has no path today, a custom domain may add one). */
 const MEDIA_ORIGIN = LIVE_MEDIA_BASE ? new URL(LIVE_MEDIA_BASE).origin : 'https://media.missing';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
-
-async function centreOf(target: Locator) {
-  const box = await target.boundingBox();
-  if (!box) throw new Error('the target has no box');
-  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
-}
 
 /** A thumb swipe of 60% of the feed's height from its lower middle (as feed.spec's `swipeFeed`). */
 async function swipeUp(page: Page) {
@@ -176,7 +171,8 @@ test('a first visit on a phone: welcome, guest, feed, clips from R2, a swipe, a 
     const host = card.getByTestId('game-host');
     await expect(host).toHaveAttribute('data-state', /ready|playing/);
     await page.evaluate(() => void (window.__liveStates = []));
-    await tap(page, await centreOf(card.locator('.card__play')));
+    // v2.0 step 10+: no Play pill on the card: one tap on its screen plays (after the double-tap window).
+    await tapToPlay(page, card);
     await expect.poll(() => page.evaluate(() => window.__liveStates ?? []), { timeout: 20_000 }).toContain('playing');
     const iframe = host.locator('iframe');
     const src = (await iframe.getAttribute('src')) ?? '';

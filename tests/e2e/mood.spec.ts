@@ -97,7 +97,7 @@ test('Play as guest reaches a game card directly: no mood screen in between, the
       true,
     );
     const look = () => {
-      const play = document.querySelector('[data-active="true"] [data-testid="game-card"] .card__play');
+      const play = document.querySelector('[data-active="true"] [data-testid="game-card"] .card__panel');
       if (window.__moodTtfc!.t0 !== undefined && play && play.getBoundingClientRect().height > 0) {
         window.__moodTtfc!.t1 = performance.now();
         return;

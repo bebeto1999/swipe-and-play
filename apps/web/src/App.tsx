@@ -12,6 +12,7 @@ import { appEvents, exposeEvents } from './events/app';
 import type { Tracker } from './events/track';
 import { trackAppOpen } from './events/visits';
 import { Feed, initialIndex, type FeedSeed, type MoodCardSlot } from './feed/Feed';
+import { isTipId, seedAppTutorial } from './feed/tutorial';
 import { gamePrefetcher, prefetchEntry } from './feed/prefetch';
 import { applyPlan, planFeed, planWithMode, planWithTaste, saveFeedTasteAt, type FeedPlan } from './feed/session';
 import { PlayingContext } from './feed/playing';
@@ -121,6 +122,8 @@ export const REPORT_SEED_PARAM = 'report';
 export const AD_SEED_PARAM = 'ad';
 /** Step 34, the same builds: `?continue=seed` opens the feed's first card in view on its result sticker with the rewarded Continue offer. */
 export const CONTINUE_SEED_PARAM = 'continue';
+/** v2.0 step 10+, the same builds: `?tip=play|again|like` opens on that first-games tip due at once (with `continue=seed` the end state's). */
+export const TIP_SEED_PARAM = 'tip';
 /** How long the report's thanks stays up. */
 export const REPORT_NOTE_MS = 4000;
 /** Step 24: how long an account's line (signed in, signed out, deleted) stays up. */
@@ -334,6 +337,12 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const [ads] = useState<Ads | null>(() => (adsProp !== undefined ? adsProp : devRoute ? null : appAds(search)));
   // Step 34: the design lint's seeds (dev and lint builds): a break before the first card, or the first card on its result with the Continue offer.
   const [feedSeed] = useState<FeedSeed | undefined>(() => (SEED_ALLOWED && !devRoute ? { adBreak: query.get(AD_SEED_PARAM) === 'seed', over: query.get(CONTINUE_SEED_PARAM) === 'seed' } : undefined));
+  // v2.0 step 10+, the design lint's seed (dev and lint builds): the app's tutorial primed for one tip, shown at once.
+  useState(() => {
+    const tip = query.get(TIP_SEED_PARAM);
+    if (SEED_ALLOWED && !devRoute && isTipId(tip)) seedAppTutorial(tip);
+    return null;
+  });
   // The catalog (as published), loaded while the welcome is up so Play lands on a ready first card.
   const [catalog, setCatalog] = useState<CatalogEntry[]>();
   // Play as guest asked for focus on the first card's Play once the feed shows.

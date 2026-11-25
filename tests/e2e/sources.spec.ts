@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
-import { tap } from './helpers/gestures';
+import { swipe, tap } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 import { GAMES_ORIGIN } from './playwright.config';
@@ -72,14 +73,14 @@ async function frames(page: Page) {
   );
 }
 
-/** Plays the open card's run: its clip, Play, a tap on the game (a pop through the opaque bridge), the result sticker. */
+/** Plays the open card's run: its clip, a tap on its screen (v2.0 step 10+: no Play pill), a tap on the game (a pop through the opaque bridge), the result sticker. */
 async function playThrough(page: Page, card: Locator) {
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
   await expect(card).toHaveAttribute('data-preview', 'clip');
   await expect(card).toHaveAttribute('data-clip', 'playing');
   await expect(card.getByTestId('game-host'), 'the build waits behind its clip, told nothing').toHaveAttribute('data-held', 'true');
   await expect(card).not.toHaveAttribute('data-revealed', 'true');
-  await tap(page, await centreOf(card.locator('.card__play')));
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', 'playing');
   await expect(card, 'the build drew its first play frame (first-frame came through the bridge)').toHaveAttribute('data-revealed', 'true', { timeout: READY_BUDGET_MS });
   await expect.poll(async () => (await of(page, 'play-start')).length).toBe(1);
@@ -138,8 +139,10 @@ test('the feed plays a submitted build like an engine game: preview, Play, a sco
   await expectRunEvents(page);
   await expect.poll(async () => (await of(page, 'preview-watch')).map((e) => e.data)).toEqual([expect.objectContaining({ kind: 'clip', ended: 'play' })]);
 
-  // Next on the result pages on to the engine game, which plays in its own (engine) sandbox.
-  await tap(page, await centreOf(card.getByTestId('over').getByRole('button', { name: 'Next' })));
+  // A swipe on from the result (v2.0 step 10+: no Next) pages on to the engine game, which plays in its own (engine) sandbox.
+  const feedBox = await page.getByTestId('feed').boundingBox();
+  if (!feedBox) throw new Error('the feed has no box');
+  await swipe(page, 'up', { from: { x: Math.round(feedBox.x + feedBox.width / 2), y: Math.round(feedBox.y + feedBox.height * 0.65) }, distance: Math.round(feedBox.height * 0.6), steps: 16, durationMs: 240 });
   const following = page.locator('[data-testid="game-card"][data-active="true"]');
   await expect(following.getByRole('heading', { level: 2 })).toHaveText(next.title);
   await expect(following.getByTestId('game-host')).toHaveAttribute('data-source', 'engine');

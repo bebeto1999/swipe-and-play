@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { entry } from './helpers/chrome';
 import { tap } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipTaste } from './helpers/taste';
 import { GUEST_KEY, WELCOME_KEY, skipWelcome } from './helpers/welcome';
@@ -109,7 +110,7 @@ test('Play as guest reaches the feed with the first card running within the read
   await expect(activeTitle(page)).toHaveText(game(0).title);
   await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
   annotate('play-as-guest-to-running-ms', Date.now() - started);
-  await expect(page.locator('[data-active="true"] .card__play'), 'focus on the first card’s Play').toBeFocused();
+  await expect(page.locator('[data-active="true"] .card__play'), 'focus on the first card’s (quiet) Play').toBeFocused();
   expect(await stored(page, WELCOME_KEY)).toBe('1');
 
   await expect.poll(() => samples(page).then((all) => all.some((s) => s.metric === 'preview-ready'))).toBe(true);
@@ -196,7 +197,8 @@ test('the prototype’s first task: you just opened the app and want to play rig
   await expect(activeTitle(page)).toHaveText(game(0).title);
   await expect(page.locator('input'), 'nothing asks for an account').toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await tap(page, await centreOf(page, '[data-active="true"] .card__play'));
+  // v2.0 step 10+: one tap on the card's screen plays (no Play pill).
+  await tapToPlay(page, page.locator('[data-testid="game-card"][data-active="true"]'));
   // Success = reaching play: the first frame in play mode, from the ring (it stays after the game ends).
   await expect.poll(() => samples(page).then((all) => all.find((s) => s.metric === 'time-to-play' && s.gameId === game(0).id)?.ms), { timeout: READY_BUDGET_MS }).toBeGreaterThan(0);
   annotate('time-to-play-ms', (await samples(page)).find((s) => s.metric === 'time-to-play')?.ms);

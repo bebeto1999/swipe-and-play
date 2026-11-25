@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { swipe, tap } from './helpers/gestures';
+import { swipe } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipTaste } from './helpers/taste';
 import { GUEST_KEY, skipWelcome } from './helpers/welcome';
@@ -66,12 +67,6 @@ async function holdEvents(page: Page) {
   });
 }
 
-async function centreOf(page: Page, selector: string) {
-  const box = await page.locator(selector).boundingBox();
-  if (!box) throw new Error(`${selector} has no box`);
-  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
-}
-
 /** A thumb swipe over the feed (feed.spec's), far enough past the snap's halfway mark. */
 async function swipeFeed(page: Page, direction: 'up' | 'down') {
   const box = await page.getByTestId('feed').boundingBox();
@@ -97,8 +92,8 @@ test('playing through two cards logs, in order, app-open, impression, preview-wa
   await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
   await expect.poll(() => tracked(page).then(labels)).toEqual(['app-open', 'variant', 'feed-order', `impression:${game(0).id}`]);
 
-  // The first card: Play, and the game ends on its own (the run closes as over).
-  await tap(page, await centreOf(page, '[data-active="true"] .card__play'));
+  // The first card: a tap plays it (v2.0 step 10+), and the game ends on its own (the run closes as over).
+  await tapToPlay(page, active(page));
   await expect(active(page).getByTestId('over')).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => tracked(page).then((all) => all.some((e) => e.name === 'play-exit'))).toBe(true);
 

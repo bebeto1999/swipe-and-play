@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { tap } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipTaste } from './helpers/taste';
 import { VARIANT_KEY } from './helpers/variant';
@@ -52,9 +53,9 @@ async function openTile(page: Page, index: number) {
   await expect(player(page).getByTestId('game-card')).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
 }
 
-/** Taps Play in the open card: the run starts (proved by its event and the card leaving preview). */
+/** Taps the open card's screen (v2.0 step 10+: no Play pill): the run starts (proved by its event and the card leaving preview). */
 async function playOpen(page: Page, gameId: string) {
-  await tap(page, await centreOf(player(page).locator('.card__play')));
+  await tapToPlay(page, player(page).getByTestId('game-card'));
   await expect(player(page).getByTestId('game-card')).toHaveAttribute('data-phase', /^(playing|over)$/);
   await expect.poll(async () => (await named(page, 'play-start')).filter((e) => e.game === gameId).length).toBe(1);
 }
@@ -163,10 +164,10 @@ test('/?results=1 shows a row per arm after a short session in each; Export give
   await skipWelcome(page);
   await livePreviews(page); // step 22: the feed's first card previews live, as the session below expects
 
-  // A session on the feed: Play on the first card.
+  // A session on the feed: a tap plays the first card.
   await page.goto('/?variant=swipe');
   await expect(page.locator('[data-active="true"] [data-testid="game-host"]')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
-  await tap(page, await centreOf(page.locator('[data-active="true"] .card__play')));
+  await tapToPlay(page, page.locator('[data-active="true"] [data-testid="game-card"]'));
   await expect.poll(async () => (await named(page, 'play-start')).length).toBe(1);
 
   // A session on the grid: the first tile, Play.

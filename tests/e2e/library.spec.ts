@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
-import { tap } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 import { livePreviews } from './helpers/clips';
@@ -105,9 +105,8 @@ test.describe('sound in the feed', () => {
     // The preview's demo player hits and misses notes, yet nothing reaches the sound bank: no context, no request.
     expect(await soundOf(frame)).toEqual({ state: 'locked', context: null, ready: 0, log: [] });
 
-    const play = await page.locator('[data-active="true"] .card__play').boundingBox();
-    if (!play) throw new Error('no Play pill');
-    await tap(page, { x: Math.round(play.x + play.width / 2), y: Math.round(play.y + play.height / 2) });
+    // v2.0 step 10+: no Play pill: a tap on the card's screen plays (a user gesture, so the sound unlocks).
+    await tapToPlay(page, page.locator('[data-active="true"] [data-testid="game-card"]'));
     await expect.poll(async () => (await soundOf(frame))?.state).toBe('on');
     // The game ends on its own (three passed notes); its last request is the sting the player adds.
     await expect.poll(() => frame.evaluate(() => document.body.dataset.state), { timeout: 15_000 }).toBe('over');

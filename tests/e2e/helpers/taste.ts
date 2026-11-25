@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { adsOff } from './ads';
+import { tipsDone } from './card';
 import { offlineTold } from './chrome';
 
 /**
@@ -17,6 +18,7 @@ export const SKIPPED_TASTE = JSON.stringify({ moods: [], skipped: true });
 export async function skipTaste(page: Page) {
   await adsOff(page); // step 34: the older specs meet no ads (helpers/ads.ts)
   await offlineTold(page); // v1.1 step 1: nor the one-time offline note (helpers/chrome.ts)
+  await tipsDone(page); // v2.0 step 10+: nor the first-games tips (helpers/card.ts)
   await page.addInitScript(
     ({ key, value }) => {
       try {

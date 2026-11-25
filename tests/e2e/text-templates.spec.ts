@@ -1,5 +1,6 @@
 import { expect, test, type Frame, type Page, type Route } from '@playwright/test';
 import { tap } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { skipWelcome } from './helpers/welcome';
 
 // v1.2 step 2 (`crtmpl2`): the text templates, Quiz and Choice story. A quiz is made in the editor from its
@@ -63,9 +64,7 @@ async function play(page: Page, id: string): Promise<Frame> {
   const card = activeCard(page);
   await expect(page.locator('li[data-active="true"]')).toHaveAttribute('data-game', id);
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-  const box = await page.locator('[data-active="true"] .card__play').boundingBox();
-  if (!box) throw new Error('no Play');
-  await tap(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', 'playing');
   return frameOf(page, id);
 }

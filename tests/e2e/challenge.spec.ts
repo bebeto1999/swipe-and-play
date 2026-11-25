@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { devices, expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { tap } from './helpers/gestures';
+import { tapToPlay, tapToReplay } from './helpers/card';
 import { swipeArm } from './helpers/variant';
 import { skipWelcome } from './helpers/welcome';
 import { WEB_ORIGIN } from './playwright.config';
@@ -56,9 +57,10 @@ async function popOne(page: Page, card: Locator) {
   throw new Error('no balloon was popped');
 }
 
-/** One run from the card's pill (Play or Play again): untouched (it ends at 0) or with a pop; resolves with the result sticker. */
-async function run(page: Page, card: Locator, pill: Locator, pop: boolean) {
-  await tap(page, await centreOf(pill));
+/** One run from a tap on the card (v2.0 step 10+: on its preview, or `again` on its end state): untouched (it ends at 0) or with a pop; resolves with the result sticker. */
+async function run(page: Page, card: Locator, again: boolean, pop: boolean) {
+  if (again) await tapToReplay(page, card);
+  else await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', 'playing');
   if (pop) await popOne(page, card);
   const sticker = card.getByTestId('over');
@@ -90,14 +92,14 @@ test('Challenge a friend copies a link from a finished run; a new visitor opens 
   expect(await page.evaluate(() => typeof navigator.share), 'no Web Share here: the copy is the route').toBe('undefined');
 
   // An untouched first run ends at 0 having sent only the bridge's over score: not yet a game that keeps score.
-  let sticker = await run(page, card, card.locator('.card__play'), false);
+  let sticker = await run(page, card, false, false);
   await expect(sticker.locator('.card__figure')).toHaveText('0');
   await expect(sticker.getByTestId('challenge-send')).toHaveCount(0);
   // A popped balloon is a live score: from now on its runs can be challenges.
-  sticker = await run(page, card, sticker.getByRole('button', { name: 'Play again' }), true);
+  sticker = await run(page, card, true, true);
   await expect(sticker.getByRole('button', { name: 'Challenge a friend' })).toBeVisible();
   // The challenge: an untouched run's 0 (a score of 0 is a score).
-  sticker = await run(page, card, sticker.getByRole('button', { name: 'Play again' }), false);
+  sticker = await run(page, card, true, false);
   await expect(sticker.locator('.card__figure')).toHaveText('0');
   await tap(page, await centreOf(sticker.getByRole('button', { name: 'Challenge a friend' })));
   await expect(card.getByTestId('share-note')).toHaveText('Link copied');
@@ -121,7 +123,7 @@ test('Challenge a friend copies a link from a finished run; a new visitor opens 
 
     // A run that scores higher beats it, and offers Challenge back.
     await expect(theirs).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-    const result = await run(other, theirs, theirs.locator('.card__play'), true);
+    const result = await run(other, theirs, false, true);
     const score = Number(await result.locator('.card__figure').textContent());
     expect(score).toBeGreaterThan(0);
     await expect(result.getByTestId('challenge-result')).toHaveAttribute('data-outcome', 'beat');

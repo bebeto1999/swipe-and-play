@@ -3,6 +3,7 @@ import path from 'node:path';
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { entry as chromeEntry } from './helpers/chrome';
 import { swipe, tap } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { swipeArm } from './helpers/variant';
 import { skipWelcome } from './helpers/welcome';
@@ -118,7 +119,7 @@ test.describe('like and save', () => {
     await expect(railButton(playerCard, 'save')).toHaveAttribute('aria-pressed', 'true');
     await expect(playerCard).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
     await expect(page.locator('iframe')).toHaveCount(1);
-    await tap(page, await centreOf(player.locator('.card__play')));
+    await tapToPlay(page, playerCard);
     await expect(playerCard).toHaveAttribute('data-phase', /^(playing|over)$/);
     await expect.poll(async () => (await named(page, 'play-start')).filter((e) => e.game === first.id).length).toBe(1);
     // Mid-run the Back icon has faded with the chrome (v1.1 step 1): the phone's back returns to the list.

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { adsOff } from './ads';
+import { tipsDone } from './card';
 import { offlineTold } from './chrome';
 
 /**
@@ -11,13 +12,15 @@ import { offlineTold } from './chrome';
  * welcome and order helpers (`skipWelcome`, `handOrder`, `feedSeed`) call it, so every spec written for
  * the feed stays on the feed; a spec about the test itself names its arm with `?variant=`.
  * Step 34: it also turns the placeholder ads off (`adsOff`), so the older specs meet no break; v1.1
- * step 1: and seeds the offline note as told (`offlineTold`, helpers/chrome.ts).
+ * step 1: and seeds the offline note as told (`offlineTold`, helpers/chrome.ts); v2.0 step 10+: and the
+ * first-games tips as done (`tipsDone`, helpers/card.ts).
  */
 export const VARIANT_KEY = 'sap:variant';
 
 export async function swipeArm(page: Page) {
   await adsOff(page);
   await offlineTold(page);
+  await tipsDone(page);
   await page.addInitScript(() => {
     window.__sapVariant = 'swipe';
   });

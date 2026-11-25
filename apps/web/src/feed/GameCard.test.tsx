@@ -13,7 +13,8 @@ import { ReportContext } from '../moderation/useReports';
 import { createSettingsStore } from '../settings/prefs';
 import { PlayingContext } from './playing';
 import { DOUBLE_TAP_MS } from './tapIntent';
-import { GRACE_MS, GameCard, HANDLE_DRAG_PX, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, LENGTH_TAG, MOOD_PREFIX, NEW_BEST, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
+import { LIKE_TIP_GAME, TIP_AGAIN_ALONE, TIP_DELAY_MS, TIP_WORDS, createTutorialStore } from './tutorial';
+import { GRACE_MS, GameCard, HANDLE_DRAG_PX, REPLAY_GUARD_MS, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, LENGTH_TAG, MOOD_PREFIX, NEW_BEST, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // GameCard in jsdom: the game side is played by dispatching MessageEvents with the iframe's own
 // window as `source` (the GameHost.test pattern); what the card sends is read from a spy on that
@@ -55,7 +56,8 @@ const ONE_CLIP: CatalogEntry = { ...CLIPPED, preview: { clip: '/catalog/assets/d
 const MOVING: PreviewEnv = { reducedMotion: false, saveData: false };
 
 function mount(props: Partial<GameCardProps> = {}) {
-  const utils = render(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} {...props} />);
+  // v2.0 step 10+: no first-games tips unless a test brings its tutorial.
+  const utils = render(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} tutorial={null} {...props} />);
   const card = screen.getByTestId('game-card');
   const iframe = document.querySelector('iframe');
   const win = iframe?.contentWindow ?? null;
@@ -195,8 +197,8 @@ describe('GameCard: the lighter sticker (v1.1 step 4)', () => {
   });
 });
 
-describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
-  const layer = (card: HTMLElement) => card.querySelector<HTMLElement>('[data-testid="preview-tap"]');
+describe('GameCard: tap to play (v1.1 step 4; v2.0 step 10+: no Play pill)', () => {
+  const layer = (card: HTMLElement) => card.querySelector<HTMLElement>('[data-testid="card-tap"]');
   // v1.1 step 6: a single tap waits DOUBLE_TAP_MS for a second one (the double tap likes), then plays.
   const waitForSecondTap = () => act(() => void vi.advanceTimersByTime(DOUBLE_TAP_MS));
   beforeEach(() => {
@@ -206,22 +208,36 @@ describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
     vi.useRealTimers();
   });
 
-  it('a tap on the preview plays exactly like the Play pill, and the layer goes with the preview', () => {
+  it('shows no Play pill: the card’s Play is a quiet button, announced and in the Tab order, out of sight until the keyboard focuses it', () => {
+    const { card, ready } = mount();
+    ready();
+    const play = within(card).getByRole('button', { name: 'Play' });
+    expect(play.className.split(' ')).toEqual(expect.arrayContaining(['btn', 'btn--primary', 'card__play', 'card__quiet']));
+    expect(play.hasAttribute('tabindex')).toBe(false);
+    expect(play.closest('.card__actions')?.classList.contains('card__actions--quiet'), 'the row costs the chrome no room').toBe(true);
+    expect(card.querySelectorAll('.btn:not(.card__quiet)'), 'nothing else in the row: the preview has the room').toHaveLength(0);
+  });
+
+  it('a tap on the preview plays after the double-tap window, and the layer goes with the preview', () => {
     const perf = createPerf();
     const { card, posted, ready, phase } = mount({ perf });
     ready();
     const tap = layer(card);
     expect(tap).not.toBeNull();
+    expect(tap?.dataset.on).toBe('preview');
+    expect(tap?.dataset.armed).toBe('true');
     act(() => void fireEvent.click(tap!, { clientX: 200, clientY: 300 }));
     expect(phase(), 'the single waits for a possible second tap').toBe('preview');
-    waitForSecondTap();
+    act(() => void vi.advanceTimersByTime(DOUBLE_TAP_MS - 1));
+    expect(phase()).toBe('preview');
+    act(() => void vi.advanceTimersByTime(1));
     expect(posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
     expect(phase()).toBe('playing');
     expect(layer(card), 'in play every tap is the game’s').toBeNull();
-    expect(perf.samples().map((s) => s.metric)).toContain('play-start');
+    expect(perf.samples().map((s) => s.metric), 'the tap that enters play is the play event').toContain('play-start');
   });
 
-  it('a tap while the game loads is the same wish the pill keeps; a clip game held behind its clip gets play as its first mode', () => {
+  it('a tap while the game loads is a wish the host keeps; a clip game held behind its clip gets play as its first mode', () => {
     const loading = mount();
     act(() => void fireEvent.click(layer(loading.card)!));
     waitForSecondTap();
@@ -237,7 +253,7 @@ describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
     expect(clipped.posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
   });
 
-  it('never outside the preview: not in play, on the Paused sticker, on the result, in an error or off screen', () => {
+  it('never in play, on the Paused sticker, in an error or off screen; on the end state it is up again', () => {
     const { card, ready, fromGame, rerender, unmount } = mount({ onNext: vi.fn() });
     ready();
     act(() => within(card).getByRole('button', { name: 'Play' }).click());
@@ -248,8 +264,8 @@ describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
     act(() => within(card).getByRole('button', { name: 'Resume' }).click());
     fromGame({ type: 'sap:over', score: 4, seconds: 2 });
     expect(card.getAttribute('data-phase')).toBe('over');
-    expect(layer(card)).toBeNull();
-    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} active={false} />);
+    expect(layer(card)?.dataset.on).toBe('over');
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} active={false} tutorial={null} />);
     expect(layer(card), 'an inactive card has none').toBeNull();
     unmount();
     const broken = mount();
@@ -257,7 +273,7 @@ describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
     expect(layer(broken.card)).toBeNull();
   });
 
-  it('a tap on the sticker, the rail or the pill is theirs: the layer lies under the chrome', () => {
+  it('a tap on the sticker or the rail is theirs: the layer lies under the chrome', () => {
     const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
     const { card, posted, ready, phase } = mount({ reactions });
     ready();
@@ -269,13 +285,14 @@ describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
       act(() => void fireEvent.click(target));
     }
     act(() => within(card).getByRole('button', { name: 'Like' }).click());
+    waitForSecondTap();
     expect(phase()).toBe('preview');
     expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
     act(() => within(card).getByRole('button', { name: 'Play' }).click());
-    expect(phase()).toBe('playing');
+    expect(phase(), 'the keyboard’s Play plays at once').toBe('playing');
   });
 
-  it('the keyboard keeps the Play pill: the layer is hidden from assistive tech and out of the Tab order', () => {
+  it('the layer is hidden from assistive tech and out of the Tab order: the quiet Play is the keyboard’s', () => {
     const { card, ready, phase } = mount();
     ready();
     const tap = layer(card)!;
@@ -301,8 +318,95 @@ describe('GameCard: tap the preview to play (v1.1 step 4)', () => {
   });
 });
 
+describe('GameCard: the end state, tap to play again (v2.0 step 10+)', () => {
+  const layer = (card: HTMLElement) => card.querySelector<HTMLElement>('[data-testid="card-tap"]')!;
+  const tapAt = (card: HTMLElement, x = 200, y = 300) => act(() => void fireEvent.click(layer(card), { clientX: x, clientY: y }));
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    Object.defineProperty(navigator, 'vibrate', { value: vi.fn(() => true), configurable: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(navigator, 'vibrate');
+  });
+
+  /** A card whose run just ended. */
+  function ended(props: Partial<GameCardProps> = {}, score = 29) {
+    const card = mount(props);
+    card.ready();
+    act(() => within(card.card).getByRole('button', { name: 'Play' }).click());
+    card.fromGame({ type: 'sap:over', score, seconds: 3.1 });
+    return card;
+  }
+
+  it('shows the score and the result with no Play again and no Next on screen: the keyboard’s quiet pair stays, the challenge is still a button', () => {
+    const { card, phase } = ended({ onNext: vi.fn() });
+    expect(phase()).toBe('over');
+    const over = within(card).getByTestId('over');
+    expect(over.textContent).toContain('29 points in 3.1 s');
+    const again = within(over).getByRole('button', { name: 'Play again' });
+    const next = within(over).getByRole('button', { name: 'Next' });
+    for (const quiet of [again, next]) expect(quiet.classList.contains('card__quiet')).toBe(true);
+    expect([...over.querySelectorAll('.btn:not(.card__quiet)')].map((b) => b.textContent)).toEqual(['Challenge a friend']);
+  });
+
+  it('takes no tap for REPLAY_GUARD_MS after the run ended (a late tap meant for the game is dropped), then one tap plays again', () => {
+    const perf = createPerf();
+    const { card, posted, phase } = ended({ perf });
+    expect(layer(card).dataset.armed).toBe('false');
+    tapAt(card);
+    act(() => void vi.advanceTimersByTime(DOUBLE_TAP_MS));
+    expect(phase(), 'the guard dropped it').toBe('over');
+    act(() => void vi.advanceTimersByTime(REPLAY_GUARD_MS - DOUBLE_TAP_MS));
+    expect(layer(card).dataset.armed).toBe('true');
+    tapAt(card);
+    expect(phase(), 'the single waits for a second tap').toBe('over');
+    act(() => void vi.advanceTimersByTime(DOUBLE_TAP_MS));
+    expect(posted.at(-1)).toEqual({ type: 'sap:restart' });
+    expect(phase()).toBe('playing');
+    expect(perf.samples().filter((s) => s.metric === 'replay'), 'the replay signal, as Play again wrote it').toHaveLength(1);
+    expect(card.querySelector('[data-testid="card-tap"]')).toBeNull();
+  });
+
+  it('a double tap on the end state likes the game with the heart and never plays again', () => {
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    const events = testTracker();
+    const { card, posted, phase } = ended({ reactions, events });
+    act(() => void vi.advanceTimersByTime(REPLAY_GUARD_MS));
+    const before = posted.length;
+    tapAt(card, 150, 250);
+    tapAt(card, 155, 252);
+    act(() => void vi.advanceTimersByTime(DOUBLE_TAP_MS * 2));
+    expect(phase()).toBe('over');
+    expect(posted.length, 'no restart').toBe(before);
+    expect(reactions.has('like', ENTRY.id)).toBe(true);
+    expect(named(events.recent(), 'like')).toHaveLength(1);
+    expect(within(card).getByTestId('heart-burst').dataset.size).toBe('big');
+  });
+
+  it('the keyboard’s quiet Play again restarts at once and its Next pages on', () => {
+    const onNext = vi.fn();
+    const { card, posted, phase } = ended({ onNext });
+    act(() => within(card).getByRole('button', { name: 'Next' }).click());
+    expect(onNext).toHaveBeenCalledTimes(1);
+    act(() => within(card).getByRole('button', { name: 'Play again' }).click());
+    expect(posted.at(-1)).toEqual({ type: 'sap:restart' });
+    expect(phase()).toBe('playing');
+  });
+
+  it('a result with nothing to offer shows no button at all: the row takes no room; with an offer it does', () => {
+    const plain = ended({}, 2.5);
+    const over = within(plain.card).getByTestId('over');
+    expect(over.querySelectorAll('.btn:not(.card__quiet)')).toHaveLength(0);
+    expect(over.querySelector('.card__result-actions')?.classList.contains('card__result-actions--quiet')).toBe(true);
+    plain.unmount();
+    const offered = ended();
+    expect(within(offered.card).getByTestId('over').querySelector('.card__result-actions')?.classList.contains('card__result-actions--quiet')).toBe(false);
+  });
+});
+
 describe('GameCard: double tap to like, the heart burst (v1.1 step 6)', () => {
-  const layer = (card: HTMLElement) => card.querySelector<HTMLElement>('[data-testid="preview-tap"]')!;
+  const layer = (card: HTMLElement) => card.querySelector<HTMLElement>('[data-testid="card-tap"]')!;
   const tapAt = (card: HTMLElement, x: number, y: number) => act(() => void fireEvent.click(layer(card), { clientX: x, clientY: y }));
   let vibrate: ReturnType<typeof vi.fn>;
   beforeEach(() => {
@@ -382,7 +486,117 @@ describe('GameCard: double tap to like, the heart burst (v1.1 step 6)', () => {
     const { card, ready } = mount();
     ready();
     act(() => within(card).getByRole('button', { name: 'Play' }).click());
-    expect(card.querySelector('[data-testid="preview-tap"]')).toBeNull();
+    expect(card.querySelector('[data-testid="card-tap"]')).toBeNull();
+  });
+});
+
+describe('GameCard: the first-games tips (v2.0 step 10+)', () => {
+  const layer = (card: HTMLElement) => card.querySelector<HTMLElement>('[data-testid="card-tap"]')!;
+  const tipOf = (card: HTMLElement) => card.querySelector<HTMLElement>('[data-testid="tip"]');
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('game 1: "Tap to play" on the preview after TIP_DELAY_MS, drawn for the eye, gone with the first play (by a tap, counted once)', () => {
+    const tutorial = createTutorialStore({ storage: null });
+    const { card, ready, phase } = mount({ tutorial });
+    ready();
+    expect(tipOf(card), 'the game is seen first').toBeNull();
+    act(() => void vi.advanceTimersByTime(TIP_DELAY_MS));
+    const tip = tipOf(card)!;
+    expect(tip.dataset.tip).toBe('play');
+    expect(tip.textContent).toBe(TIP_WORDS.play);
+    expect(tip.getAttribute('aria-hidden')).toBe('true');
+    expect(within(tip).getByTestId('tip-skip').getAttribute('tabindex')).toBe('-1');
+    // A tap on the tip's words is the screen's (the words take no tap): the layer plays.
+    act(() => void fireEvent.click(layer(card)));
+    act(() => void vi.advanceTimersByTime(DOUBLE_TAP_MS));
+    expect(phase()).toBe('playing');
+    expect(tipOf(card), 'never in play').toBeNull();
+    expect(tutorial.state()).toEqual({ games: 1, done: ['play'] });
+  });
+
+  it('the first end: "Tap to play again, swipe up for the next" once the end takes taps; done when the player plays again, never shown on the next end', () => {
+    const tutorial = createTutorialStore({ storage: null, initial: { games: 1, done: ['play'] } });
+    const { card, ready, fromGame } = mount({ tutorial });
+    ready();
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(tutorial.state().games, 'a game started from its preview').toBe(2);
+    fromGame({ type: 'sap:over', score: 3, seconds: 2 });
+    expect(tipOf(card)).toBeNull();
+    act(() => void vi.advanceTimersByTime(REPLAY_GUARD_MS));
+    expect(tipOf(card)?.dataset.tip).toBe('again');
+    expect(tipOf(card)?.textContent).toBe(TIP_WORDS.again);
+    act(() => void fireEvent.click(layer(card)));
+    act(() => void vi.advanceTimersByTime(DOUBLE_TAP_MS));
+    expect(tutorial.state(), 'a replay is not a new game').toEqual({ games: 2, done: ['play', 'again'] });
+    fromGame({ type: 'sap:over', score: 5, seconds: 3 });
+    act(() => void vi.advanceTimersByTime(REPLAY_GUARD_MS));
+    expect(tipOf(card), 'games 1 and 2 have no tip left').toBeNull();
+  });
+
+  it('an opened game says "Tap to play again" alone (no feed to swipe there); leaving the end state passes the tip', () => {
+    const tutorial = createTutorialStore({ storage: null, initial: { games: 1, done: ['play'] } });
+    const { card, ready, fromGame, unmount } = mount({ tutorial, onBack: vi.fn() });
+    ready();
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    fromGame({ type: 'sap:over', score: 3, seconds: 2 });
+    act(() => void vi.advanceTimersByTime(REPLAY_GUARD_MS));
+    expect(tipOf(card)?.textContent).toBe(TIP_AGAIN_ALONE);
+    unmount();
+    expect(tutorial.state().done).toContain('again');
+  });
+
+  it('game 3: "Double tap to like" on its end state; the double tap likes, bursts and ends the lesson', () => {
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    const tutorial = createTutorialStore({ storage: null, initial: { games: 2, done: ['play', 'again'] } });
+    const { card, ready, fromGame, rerender } = mount({ tutorial, reactions });
+    ready();
+    expect(tipOf(card)).toBeNull();
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(tutorial.state().games).toBe(LIKE_TIP_GAME);
+    fromGame({ type: 'sap:over', score: 3, seconds: 2 });
+    act(() => void vi.advanceTimersByTime(REPLAY_GUARD_MS));
+    expect(tipOf(card)?.dataset.tip).toBe('like');
+    expect(tipOf(card)?.textContent).toBe(TIP_WORDS.like);
+    act(() => void fireEvent.click(layer(card), { clientX: 100, clientY: 100 }));
+    act(() => void fireEvent.click(layer(card), { clientX: 102, clientY: 101 }));
+    expect(reactions.has('like', ENTRY.id)).toBe(true);
+    expect(tutorial.finished()).toBe(true);
+    expect(tipOf(card)).toBeNull();
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} active={false} tutorial={tutorial} reactions={reactions} />);
+    expect(tutorial.finished()).toBe(true);
+  });
+
+  it('Skip the tips ends all three for good; a card without a tutorial shows none', () => {
+    const tutorial = createTutorialStore({ storage: null });
+    const { card, ready, phase, unmount } = mount({ tutorial });
+    ready();
+    act(() => void vi.advanceTimersByTime(TIP_DELAY_MS));
+    act(() => within(tipOf(card)!).getByTestId('tip-skip').click());
+    expect(tutorial.finished()).toBe(true);
+    expect(tipOf(card)).toBeNull();
+    expect(phase(), 'skipping is not playing').toBe('preview');
+    unmount();
+    const none = mount({ tutorial: null });
+    none.ready();
+    act(() => void vi.advanceTimersByTime(TIP_DELAY_MS * 2));
+    expect(tipOf(none.card)).toBeNull();
+  });
+
+  it('a tip never reaches the play clock: the run’s time and hold are the ring’s, from the tap that entered play', () => {
+    const perf = createPerf();
+    const tutorial = createTutorialStore({ storage: null });
+    const { card, ready } = mount({ tutorial, perf });
+    ready();
+    act(() => void vi.advanceTimersByTime(TIP_DELAY_MS * 5));
+    expect(perf.samples().filter((s) => s.metric === 'play-start'), 'a tip up for seconds starts nothing').toHaveLength(0);
+    act(() => void fireEvent.click(layer(card)));
+    act(() => void vi.advanceTimersByTime(DOUBLE_TAP_MS));
+    expect(perf.samples().filter((s) => s.metric === 'play-start')).toHaveLength(1);
   });
 });
 

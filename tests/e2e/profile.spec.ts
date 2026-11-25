@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { entry, tab, tabBar } from './helpers/chrome';
 import { tap } from './helpers/gestures';
+import { tapToPlay, tapToReplay } from './helpers/card';
 import { skipWelcome } from './helpers/welcome';
 
 // Profiles with scores and play history (step 30), on a phone. Every run is recorded on the device per
@@ -64,7 +65,7 @@ test('a run that beats the stored best says New best (the first score does not);
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
 
   // The first run, no input: the balloons escape and the game ends on its own at 0. A first score is not a best beaten.
-  await tap(page, await centreOf(card.locator('.card__play')));
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', 'playing');
   const sticker = card.getByTestId('over');
   await expect(sticker).toBeVisible({ timeout: OVER_BUDGET_MS });
@@ -72,7 +73,7 @@ test('a run that beats the stored best says New best (the first score does not);
   await expect(sticker.getByTestId('new-best')).toHaveCount(0);
 
   // The second run: a tap pops a balloon, so it ends above 0: New best, and the best event with the best it beat.
-  await tap(page, await centreOf(sticker.getByRole('button', { name: 'Play again' })));
+  await tapToReplay(page, card);
   await expect(card).toHaveAttribute('data-phase', 'playing');
   await popOne(page, card);
   await expect(sticker).toBeVisible({ timeout: OVER_BUDGET_MS });

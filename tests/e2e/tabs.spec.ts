@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { tab, tabBar } from './helpers/chrome';
 import { tap } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 
@@ -96,7 +97,7 @@ test('the bar hides while a feed game plays (inert: the game gets the touches) a
   await page.goto('/');
   const card = activeCard(page);
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-  await tapOn(page, card.locator('.card__play'));
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', /^(playing|over)$/);
   if ((await card.getAttribute('data-phase')) === 'playing') {
     await expect(tabBar(page)).toHaveAttribute('data-hidden', 'true');
@@ -121,7 +122,7 @@ test('a game opened from Discover is left mid-run with the pause corner: the Pau
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
   await expect(tabBar(page)).toHaveAttribute('data-variant', 'overlay');
   await expect(player.getByTestId('pause-corner'), 'only in play').toHaveCount(0);
-  await tapOn(page, card.locator('.card__play'));
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', 'playing');
   // In play: the bar and the Back are gone (inert), the pause corner is there, faint, at the top right.
   await expect(tabBar(page)).toHaveAttribute('data-hidden', 'true');

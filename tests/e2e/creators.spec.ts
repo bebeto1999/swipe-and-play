@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { tap } from './helpers/gestures';
+import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 
@@ -155,7 +156,7 @@ test('a published creator game (its definition from the server) appears in the f
   await expect(host).toHaveAttribute('data-inline', 'true');
   await expect(card.locator('iframe')).toHaveAttribute('sandbox', /allow-scripts/);
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-  await tapOn(page, card.getByRole('button', { name: 'Play', exact: true }));
+  await tapToPlay(page, card);
   await expect(card).toHaveAttribute('data-phase', 'playing', { timeout: READY_BUDGET_MS });
   // Its creator's page lists it.
   await expect(card).toHaveAttribute('data-phase', /over|playing/);

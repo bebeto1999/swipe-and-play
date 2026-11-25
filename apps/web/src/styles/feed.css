@@ -402,14 +402,52 @@
 }
 
 /* v1.1 step 4: the preview's tap layer, over the poster, the clip and the frame and under the chrome (the
-   sticker, the rail and the pill catch their own taps). Only while the card shows its preview; a vertical
-   swipe on it stays the feed's scroll, and a pinch the browser's. */
+   sticker and the rail catch their own taps). While the card shows its preview and (v2.0 step 10+) on its
+   end state: one tap plays or plays again, two like; a vertical swipe on it stays the feed's scroll, and a
+   pinch the browser's. */
 .card__tap {
   position: absolute;
   inset: 0;
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* v2.0 step 10+: the first-games tip (tutorial.ts), a quarter of the way down the screen over the sticker's
+   column (the rail's 60px column and its gap kept clear, so the cross never sits on Like), above the sticker
+   and the result: the note sticker with the gesture's icon and its words, a little see-through so the game
+   shows behind it, and the corner round's cross beside it. It takes no tap but the cross's: a tap on the
+   words is the screen's. */
+.card__tip {
+  position: absolute;
+  top: 26%;
+  left: calc(var(--space-md) + env(safe-area-inset-left, 0px));
+  right: calc(var(--space-md) + 60px + var(--space-sm) + env(safe-area-inset-right, 0px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  pointer-events: none;
+}
+
+.card__tip-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  max-width: 26ch;
+  margin: 0;
+  font-weight: 700;
+  text-align: start;
+  opacity: 0.92;
+}
+
+.card__tip-line > svg {
+  flex: none;
+}
+
+.card__tip-skip {
+  flex: none;
+  pointer-events: auto;
 }
 
 /* The rail: four white stickers, icon over label, 52px tall (design.md's ceiling), 60px wide. */
@@ -518,10 +556,32 @@
   user-select: text;
 }
 
-/* The Play row: one pink pill the width of the card, the thumb's spot, 52px (design.md's landing size). */
+/* The actions row: the result and Paused stickers. Until v2.0 step 10+ it held the Play pill, the card's
+   one pink action; now a tap on the screen plays and the row holds only the keyboard's quiet Play, so it
+   costs the chrome nothing (its gap taken back) until the keyboard focuses that Play. */
 .card__actions {
   grid-area: 3 / 1 / 4 / 3;
   display: grid;
+}
+
+.card__actions--quiet:not(:has(:focus-visible)) {
+  margin-top: calc(-1 * var(--space-sm));
+}
+
+/* v2.0 step 10+: the card's quiet controls (Play; Play again and Next on the result): in the Tab order and
+   announced, out of sight until the keyboard focuses one, then the pill it always was. */
+.card .card__quiet:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  min-height: 0;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .card__play {
@@ -534,6 +594,16 @@
 .card__play:focus-visible {
   outline-width: 3px;
   box-shadow: 0 0 0 3px var(--color-white), var(--shadow-card);
+}
+
+/* v2.0 step 10+: the end state is the screen's: a tap on the result sticker, anywhere but its buttons, falls
+   through to the tap layer (it plays again; two like). */
+.card--over .card__actions {
+  pointer-events: none;
+}
+
+.card--over .card__result .btn {
+  pointer-events: auto;
 }
 
 /* The result: a paper sticker tilted the other way, the score as the screen's one figure. */
@@ -586,6 +656,11 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-sm);
   margin-top: var(--space-2xs);
+}
+
+/* v2.0 step 10+: only the keyboard's quiet pair in the row: it takes no room (the sticker's row gap taken back). */
+.card__result-actions--quiet:not(:has(:focus-visible)) {
+  margin-top: calc(-1 * var(--space-xs));
 }
 
 /* 44px (the primary's hit target): the sticker is tilted a degree, so a pill across its row reads ~7px
