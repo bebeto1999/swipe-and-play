@@ -184,7 +184,7 @@ describe('Studio', () => {
     fireEvent.click(document.querySelector('[data-testid="studio-thing"][data-thing="frog"]')!);
     fireEvent.click(screen.getByTestId('tray-teach'));
     const teach = await screen.findByTestId('teach-sheet');
-    expect(within(teach).getAllByTestId('teach-lesson').map((b) => b.getAttribute('data-lesson'))).toEqual(['path', 'ground', 'say']);
+    expect(within(teach).getAllByTestId('teach-lesson').map((b) => b.getAttribute('data-lesson'))).toEqual(['path', 'ground', 'react', 'say']);
     fireEvent.click(teach.querySelector('[data-lesson="say"]')!);
     fireEvent.change(within(teach).getByRole('textbox'), { target: { value: 'Ribbit!' } });
     fireEvent.click(screen.getByTestId('teach-start'));
@@ -216,5 +216,46 @@ describe('Studio', () => {
     window.history.replaceState(null, '', '/?create=1&studio=1&deck=s-nothing000');
     render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} />);
     expect((await screen.findByTestId('studio-missing')).textContent).toBe(STUDIO_COPY.missing);
+  });
+
+  it('v2.0 step 17: Record a reaction: the world plays from its first frame, the presses become when honey comes', async () => {
+    let clock = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    window.history.replaceState(null, '', '/?create=1&studio=1&deck=seed-arena-swarm');
+    render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} seedAllowed />);
+    await screen.findByTestId('studio-world');
+    const view = frame();
+    await waitFor(() => expect(view.decks().length).toBeGreaterThan(0));
+    fireEvent.click(document.querySelector('[data-testid="studio-thing"][data-thing="honey"]')!);
+    fireEvent.click(screen.getByTestId('tray-teach'));
+    const teach = await screen.findByTestId('teach-sheet');
+    fireEvent.click(teach.querySelector('[data-lesson="react"]')!);
+    expect(within(teach).getAllByTestId('teach-becomes').map((b) => b.textContent)).toEqual(['How the honey moves', 'When honeys come']);
+    fireEvent.click(teach.querySelector('[data-becomes="spawn"]')!);
+    fireEvent.click(screen.getByTestId('teach-start'));
+    expect(screen.getByTestId('studio-pill').textContent).toBe(STUDIO_COPY.teaching.react);
+    expect(screen.getByTestId('studio-world').getAttribute('data-teaching')).toBe('react');
+    const layer = screen.getByTestId('studio-tap');
+    // Nothing is recorded before the world's first frame (the game is not playing for it yet).
+    fireEvent.pointerDown(layer, { pointerId: 1, pointerType: 'touch', clientX: 50, clientY: 50 });
+    fireEvent.pointerUp(layer, { pointerId: 1, pointerType: 'touch', clientX: 50, clientY: 50 });
+    expect((screen.getByTestId('teach-keep') as HTMLButtonElement).disabled).toBe(true);
+    clock = 2000;
+    view.speak({ type: 'sap:event', name: 'first-frame' });
+    for (const [i, at] of [500, 1500, 2500].entries()) {
+      clock = 2000 + at;
+      fireEvent.pointerDown(layer, { pointerId: 10 + i, pointerType: 'touch', clientX: 50, clientY: 50 });
+      clock += 50;
+      fireEvent.pointerUp(layer, { pointerId: 10 + i, pointerType: 'touch', clientX: 50, clientY: 50 });
+    }
+    expect(screen.getByTestId('studio-pill').textContent).toBe('3 taps in 2 s. Keep it, or record again.');
+    expect(screen.getByTestId('teach-trace').getAttribute('data-marks')).toBe('3');
+    fireEvent.click(screen.getByTestId('teach-keep'));
+    await waitFor(() => expect(view.decks().at(-1)?.cards[0]?.spawners?.find((s) => s.thing === 'honey')).toEqual({ id: 'honey', thing: 'honey', from: 'anywhere', beat: 'rhythm-honey', cap: 4 }));
+    expect(view.decks().at(-1)?.beats).toEqual([{ id: 'rhythm-honey', taps: [{ t: 500 }, { t: 1500 }, { t: 2500 }] }]);
+    expect(screen.queryByTestId('teach-bar')).toBeNull();
+    // One undo step takes it back.
+    fireEvent.click(screen.getByTestId('studio-undo'));
+    await waitFor(() => expect(view.decks().at(-1)?.beats ?? []).toEqual([]));
   });
 });

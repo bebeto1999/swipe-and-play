@@ -1,39 +1,23 @@
-import {
-  BEAT_LANES_MAX,
-  OUTLINE_BODIES,
-  PATH_MS_MAX,
-  PATH_POINTS,
-  POSITION,
-  WORLD,
-  beatFromTaps,
-  cardHeroOf,
-  moveFits,
-  type Card,
-  type Deck,
-  type Path,
-  type PathPlay,
-  type RecordedTap,
-  type Thing,
-} from '@sap/deck';
+import { OUTLINE_BODIES, POSITION, WORLD, beatFromTaps, cardHeroOf, moveFits, type Card, type Deck, type Path, type PathPlay, type RecordedTap, type Thing } from '@sap/deck';
+import { pathFromDrag, reactionResults, type Sample } from './record';
 import { cardOf } from './rule';
+
+// (v2.0 step 17: the finger's samples, the path from a drag and the lane of a tap are the recorder's, `record.ts`.)
+export { MIN_TRAVEL, SAMPLE_MS, laneAt, pathFromDrag, type Sample } from './record';
 
 /**
  * Screen C, "Teach by doing" (v2.0 step 14b): the creator shows the game what to do and Studio writes it down as the
  * deck's own data. Draw a path (a finger dragged over the world: a deck `path` of offsets in milliseconds, worn as Moves →
  * Walks a path, played on repeat, once, or when you come near), Trace the ground (a sideways drag across the world: an
  * outline path on a still thing, Body → Traced ground, the floor), Tap a beat (taps on the world: a Beat card's beat by
- * `beatFromTaps`), Say a line (a typed `say` effect; the text filter reads it at Publish). Pure: the editor holds each
- * result to the player's check (`tryEdit`) and keeps it as one undo step.
+ * `beatFromTaps`), Say a line (a typed `say` effect; the text filter reads it at Publish). Since v2.0 step 17 every finger
+ * lesson is read from ONE recorder (`record.ts`: strokes), and Record a reaction is the fifth lesson: the game plays while
+ * the finger taps, holds and drags, and the recording becomes the thing's moves, the game's beat or when copies of the
+ * thing come (`reactionResults`). Pure: the editor holds each result to the player's check (`tryEdit`) and keeps it as one
+ * undo step.
  */
-export type Lesson = 'path' | 'ground' | 'beat' | 'say';
-export const LESSONS: readonly Lesson[] = ['path', 'ground', 'beat', 'say'];
-
-/** A finger's sample: milliseconds since it went down, and where it was (CSS pixels of the world's frame). */
-export interface Sample {
-  t: number;
-  x: number;
-  y: number;
-}
+export type Lesson = 'path' | 'ground' | 'beat' | 'react' | 'say';
+export const LESSONS: readonly Lesson[] = ['path', 'ground', 'beat', 'react', 'say'];
 
 /** The deck's first Beat card (the one a tapped beat goes to). */
 export const beatCardOf = (deck: Deck, prefer?: string | null): Extract<Card, { kind: 'beat' }> | undefined =>
@@ -47,13 +31,18 @@ export function groundOf(deck: Deck, thingId: string): Thing | undefined {
   return deck.things.find(isGround);
 }
 
-/** What `thing` can be taught here: a path when its body can walk one, the ground always (its own or the deck's), a beat with a Beat card, a line always. */
-export function lessonsFor(deck: Deck, thingId: string): Lesson[] {
+/**
+ * What `thing` can be taught here (on card `cardId`, else its own): a path when its body can walk one, the ground always
+ * (its own or the deck's), a beat with a Beat card, a reaction when the recording can become something for it
+ * (`reactionResults`: its moves, the beat, or when copies of it come), a line always.
+ */
+export function lessonsFor(deck: Deck, thingId: string, cardId?: string | null): Lesson[] {
   const thing = deck.things.find((t) => t.id === thingId);
   if (!thing) return [];
   return LESSONS.filter((l) => {
     if (l === 'path') return moveFits('patrols', thing.body.is);
     if (l === 'beat') return !!beatCardOf(deck);
+    if (l === 'react') return reactionResults(deck, thingId, cardId).length > 0;
     return true;
   });
 }
@@ -61,47 +50,7 @@ export function lessonsFor(deck: Deck, thingId: string): Lesson[] {
 /** The letterbox's scale of a frame `w` by `h` CSS pixels (the runtime's `stageTransform`: the world fitted, centred). */
 export const stageScale = (w: number, h: number) => Math.max(0.01, Math.min(w / WORLD.w, h / WORLD.h));
 
-/** Samples closer than this in time are one (a path keeps at most `PATH_POINTS.max` points). */
-export const SAMPLE_MS = 40;
-/** A drag shorter than this (stage units) taught nothing. */
-export const MIN_TRAVEL = 12;
-
-/** Thins samples to at most `max`, keeping the first and the last. */
-function thin<T>(items: readonly T[], max: number): T[] {
-  if (items.length <= max) return [...items];
-  const out: T[] = [];
-  for (let i = 0; i < max; i += 1) out.push(items[Math.round((i * (items.length - 1)) / (max - 1))] as T);
-  return out;
-}
-
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-
-/**
- * A dragged path as the deck keeps it: offsets from where the finger went down, in stage units (`scale`: CSS pixels per
- * unit), at whole milliseconds going forward, at most `PATH_POINTS.max` points and `PATH_MS_MAX` long. Null when the
- * finger hardly moved.
- */
-export function pathFromDrag(id: string, samples: readonly Sample[], scale: number): Path | null {
-  const first = samples[0];
-  if (!first || samples.length < 2 || scale <= 0) return null;
-  const points: Array<{ t: number; dx: number; dy: number }> = [{ t: 0, dx: 0, dy: 0 }];
-  let travel = 0;
-  const rest = samples.slice(1);
-  rest.forEach((s, i) => {
-    const t = Math.round(s.t - first.t);
-    if (t > PATH_MS_MAX) return;
-    const last = points[points.length - 1] as { t: number; dx: number; dy: number };
-    // (Where the finger lifted is kept, however soon after the sample before.)
-    const final = i === rest.length - 1;
-    if (t - last.t < (final ? 1 : SAMPLE_MS)) return;
-    const dx = Math.round(clamp((s.x - first.x) / scale, -POSITION.xMax, POSITION.xMax));
-    const dy = Math.round(clamp((s.y - first.y) / scale, -POSITION.yMax, POSITION.yMax));
-    travel = Math.max(travel, Math.hypot(dx, dy));
-    points.push({ t, dx, dy });
-  });
-  if (points.length < PATH_POINTS.min || travel < MIN_TRAVEL) return null;
-  return { id, points: thin(points, PATH_POINTS.max) };
-}
 
 /** A path's length in whole seconds (at least one): "Repeat it, every 4 s". */
 export const pathSeconds = (path: Path) => Math.max(1, Math.round((path.points[path.points.length - 1]?.t ?? 0) / 1000));
@@ -251,9 +200,6 @@ export function withGround(deck: Deck, thingId: string, trace: { path: Path; at:
 export const BEAT_START_MS = 1000;
 /** The grid a tapped beat snaps to, keeping the thumb's own lag: an eighth of the packs' 120-a-minute loops. */
 export const BEAT_GRID_MS = 250;
-
-/** Which lane a tap at `x` of a frame `w` wide lands in, for a card of `lanes` lanes. */
-export const laneAt = (x: number, w: number, lanes: number) => clamp(Math.floor((x / Math.max(1, w)) * lanes), 0, Math.min(lanes, BEAT_LANES_MAX) - 1);
 
 /** Tap a beat: the first Beat card's beat from the taps (`beatFromTaps`, snapped to the grid), starting `BEAT_START_MS` in. A copy, or null without taps or a Beat card. */
 export function withBeat(deck: Deck, taps: readonly RecordedTap[], cardId?: string | null): Deck | null {

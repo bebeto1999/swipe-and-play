@@ -175,6 +175,9 @@ describe('the Hero tray in Studio’s world', () => {
     fireEvent.click(await screen.findByTestId('tray-picture'));
     const sheet = await screen.findByTestId('picture-sheet');
     expect(within(sheet).getByRole('heading').textContent).toBe(PICTURE_COPY.title('Frog'));
+    // (The line tells the truth: under 13 a drawing stays on this device; from 13 it is checked before it is shared.)
+    expect(within(sheet).getByText('Draw it, or pick one from the pack. Under 13, drawings stay on this device; from 13, they’re checked before they’re shared.')).toBeTruthy();
+    expect(sheet.textContent).not.toMatch(/any age/);
     expect(within(sheet).getByTestId('picture-drawings').textContent).toContain(PICTURE_COPY.noDrawings);
     await waitFor(() => expect(sheet.querySelectorAll('[data-testid="picture-pack"]').length).toBe(12));
     expect(sheet.querySelector('[data-testid="picture-pack"][data-slot="hero"]')?.getAttribute('aria-pressed')).toBe('true');

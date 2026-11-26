@@ -33,7 +33,7 @@ export const STUDIO_DECK_PARAM = 'deck';
 /** v2.0 step 14, dev and design-lint builds only: `&tray=seed` opens the hero's sticker tray, `&dials=seed` the dials (the lint renders them). */
 export const TRAY_SEED_PARAM = 'tray';
 export const DIALS_SEED_PARAM = 'dials';
-/** v2.0 step 14b, dev and design-lint builds only: \`&rule=seed\` opens the rule sheet for the hero and the next thing (a pinch), \`&teach=seed\` the hero's teach sheet. */
+/** v2.0 step 14b, dev and design-lint builds only: \`&rule=seed\` opens the rule sheet for the hero and the next thing (a pinch), \`&teach=seed\` the hero's teach sheet; since step 17 \`&teach=react\` the teach sheet with Record a reaction picked. */
 export const RULE_SEED_PARAM = 'rule';
 export const TEACH_SEED_PARAM = 'teach';
 /**

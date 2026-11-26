@@ -1271,9 +1271,9 @@ the rail's Undo and Redo walk JSON patches and Feel opens the dials (per card or
 adds, moves and takes out cards under the caps, and each card's rule cards sit on its timeline (WHEN and THEN from the fixed
 list, Try it, Stick it on). Every edit is one patch step held to the player's check and kept on the device at once. The bar
 holds the pink Play it (the game full-screen on the v2 runtime) beside the cream Publish (names on the phone, the poster of
-the first card, the publish function's deck branch, Checking, Live or a calm refusal with Fix it). Not yet: drawing a thing's
-own picture (step 16), recording a reaction (step 17), remix (step 22), and the feed playing published decks (step 20).
-Since step 15 (below): Brick Maker and the brick shelf (a "Bricks" group under the world). Since step 16 (below): the Hero tray (a thing's or a mode's picture, drawn with v1.2's pixel tool or picked from the pack; "Draw a thing") and a Report button on the brick shelf.
+the first card, the publish function's deck branch, Checking, Live or a calm refusal with Fix it). Not yet: remix (step 22) and
+the feed playing published decks (step 20); drawing a thing's own picture came in step 16 and recording a reaction in step 17.
+Since step 15 (below): Brick Maker and the brick shelf (a "Bricks" group under the world). Since step 16 (below): the Hero tray (a thing's or a mode's picture, drawn with v1.2's pixel tool or picked from the pack; "Draw a thing") and a Report button on the brick shelf. Since step 17 (below): Record a reaction, the teach sheet's fifth lesson (the game plays while the finger taps, holds and drags; the recording becomes the thing's moves, the game's beat or when copies of the thing come), with every finger lesson read from one recorder of strokes.
 
 ## What step 15 built: Brick Maker and the brick shelf (`apps/web/src/studio`, `apps/api`, `@sap/deck`)
 
@@ -1361,3 +1361,47 @@ hands a v1 game its assets').
 - GameHost hands an inline deck (`v: 2`) every own picture it names, found by a walk over its JSON (a deck holds them only in
   its looks): v1 games keep `ownPicturePathsOf(assets)`, the feed is untouched (it plays no deck before step 20); the game
   origin checks each copy again (`readPhotoData`) and draws a checked drawing from it.
+
+## What step 17 built: Record a reaction, on one recorder under teach by doing (`apps/web/src/studio`)
+
+Built on 2026-11-26 (box `e2react`, group 5; built despite a weak review, approved in the planning chat). Built and tested
+LOCALLY: nothing deployed, no database write, no migration. The deck package, the runtime, the converter, the goldens, the
+loop decks, Lite, the feed and v1.1 are unchanged: a recording becomes data the deck already had (a `path`, a `beats` entry,
+a spawner's `beat`), so the runtime needed no seam and every replay is the same.
+
+| Part | Where | What |
+|---|---|---|
+| The one recorder | `studio/record.ts` (`Stroke`, `Recording`, `press`, `slide`, `lift`, `liftAll`, `RecordOptions` `single`/`maxMs`, `gestureOf`, `recordingSummary`, `summaryWords`, `strokeEnd`, `lastDrag`; moved here from `teach.ts` and re-exported there: `Sample`, `SAMPLE_MS`, `MIN_TRAVEL`, `thin`, `pathFromDrag`, `laneAt`) | a finger on the world is recorded as strokes (where it went down, a sample every 16 ms at most, where it lifted; CSS pixels of the frame, ms on the recording's clock); a stroke is a drag when it travelled 12 stage units, else a hold when down 250 ms (`HOLD_GESTURE_MS`: a finger's tap runs to a tenth of a second and more), else a tap; a finger's time is its event's own stamp (a busy page handles a lift late); caps: `REACTION_MS_MAX` 30 s, `STROKES_MAX` 64, `STROKE_SAMPLES_MAX` 2048 (Draw a path and Trace the ground keep step 14b's 60 s, one stroke at a time, a new one replacing the last) |
+| A Moves pattern | `record.ts` `movesFromRecording` | the strokes in time order as one walk (a drag followed, a tap a spot reached by the tap's time in a straight line, a hold a spot kept while the finger was down), offsets from the first touch, through `pathFromDrag` (thinned to 256 points, 60 s): a single drag gives exactly Draw a path's path; worn as Moves → Walks a path (`withPath`, the thing's own way of playing a path kept, else Repeat it); null when nothing moved |
+| A beat track | `record.ts` `tapsOf` into `teach.ts` `withBeat` | every press a note at its down time, its hold the time it stayed down, its lane where it landed; then Tap a beat's own rule (`beatFromTaps`: a second in, on the eighth's grid keeping the thumb's lag) on the Beat card the world shows, else the first |
+| A spawn rhythm | `record.ts` `rhythmFromRecording`, `withSpawnRhythm`, `reactionResults`, `spawnSideOf`, `SPAWN_CARDS`, `SPAWN_GRID_MS` 125, `SPAWN_TAPS_MAX` 64, `SPAWN_HOLD_MAX_MS` 1000, `SPAWN_CAP_DEFAULT` 4 | every press a copy coming in at that moment of the card (the clock starts on the world's first frame), snapped to a sixteenth keeping the lag (presses in one step are one), a held press a row of at most a second on a Run card's track; the card's spawner of the thing plays it as its `beat` (its rhythm word and lane taken off), else a new spawner from the card's side (a Run card ahead, at the height the thing first stands there; an Arena anywhere; else from above; 4 at once); the beat under the spawner's own id when nothing else plays it, else a free `rhythm-<thing>`, and a beat nothing plays any more goes; a card full of spawners (8) refuses in words |
+| On screen | `Studio.tsx` (`Teaching.rec`/`becomes`/`clock`, `recordOptions`, the pointer handlers on the recorder, `reacting`: the world unpaused at full pace while recorded, the 30 s timer, the pill, the marks over the world, Keep it per result, `TeachSheet`'s "What it becomes", `data-recording` waiting/on/full on `studio-world`, seed `&teach=react`), `styles/studio.css` (`.studio__trace-dot`, the layer's `touch-action: none` while reacting), `teach.ts` (`Lesson` + `react`, `lessonsFor(deck, thing, card)`), `create/route.ts` (the seed's words) | the teach sheet's fifth lesson, Record a reaction, with "What it becomes" (How the coin moves · The beat · When coins come, only what fits); Record it restarts the world at its card's start and lets it play while the finger taps, holds and drags; the pill says what it heard; Keep it writes it as one undo step held to `tryEdit`, then the world shows it for five seconds |
+| The Hero tray's line | `pictures.ts` `PICTURE_COPY.line` | "Draw it, or pick one from the pack. Under 13, drawings stay on this device; from 13, they’re checked before they’re shared." (step 16's "Drawings work at any age." overstated v1.2's rule: drawing is for everyone, publishing one is 13 and over after the picture check) |
+| Tests | web `studio/record.test.ts` 13, `Studio.test.tsx` +1 (and the lesson lists), `teach.test.ts` (the lesson lists), `hero.test.tsx` (the line pinned); e2e `studio.spec.ts` +1 (and 14b's lesson list); `lint:design` +1 page | the recorder (strokes, single, every cap), the gestures and their words, the Moves pattern (a single drag equals Draw a path's; taps, a hold and a drag; caps; a deck that plays), the beat track (lanes, holds, through `withBeat`), the spawn rhythm (the grid and the lag, holds capped, the cap of copies, a spawner's word replaced, a new spawner on a Run card at its height, a shared beat never overwritten, an orphan dropped, a full card refused in words), what a recording can become per thing and card; in jsdom nothing recorded before the world's first frame, three presses become when honey comes, one undo takes it back; on the phone the world's card time runs while recording, three taps become when coins come on the Run card, a tap, a hold and a drag become the block's path with the hold's spot kept, the Hero tray's line |
+
+### Decisions of step 17
+
+- How it relates to teach by doing (the brief asked: extend, unify or add): UNIFIED under one recorder and ADDED as one lesson.
+  Every finger lesson of screen C now records strokes through `record.ts` (Draw a path and Trace the ground keep one drag,
+  Tap a beat every press; their results and e2e are unchanged), and Record a reaction is the sheet's fifth lesson whose
+  recording can become any of the three. Not a second recorder beside the lessons (two ways to read a finger would drift),
+  and not a replacement of Draw a path or Tap a beat (they are the canvas's screen C, held still so the finger draws over
+  what it sees; a reaction is made while the game moves).
+- PROVISIONAL: the world PLAYS while a reaction is recorded (full pace, from its card's start, the demo thumb playing as in
+  a preview, the clock started on its first frame); the other lessons keep the world held still. A preview that loses
+  starts again as previews do; the recording's clock runs on.
+- PROVISIONAL: what the recording becomes is picked on the sheet BEFORE recording (as Draw a path's "What the block will
+  do"), only what fits: the moves where the body can walk a path, the beat with a Beat card, a spawn rhythm on a Run,
+  Arena, Aim or Beat card for a thing that is not the player's (the card's hero or a thing with a Control tray) nor a ground.
+- PROVISIONAL: a press held 250 ms is a hold (Tap a beat keeps the deck's 120 ms for its hold notes); the caps: 30 s and 64 strokes a recording (the pill says when it is full and the world holds still), at most
+  64 copies in a spawn rhythm before it starts again (the runtime's existing loop: a second after the last), a held press
+  at most a second's row, a new spawner 4 copies at once; the path, beat and spawner caps are the deck's own.
+- PROVISIONAL: a spawn rhythm is in the card's own time (the moment the creator saw), snapped to a sixteenth (125 ms) keeping
+  the thumb's lag, not the beat track's "a second in on an eighth" (that one is a rhythm to play to, this one a moment to
+  meet); on a sideways Run card a spawner from the side ahead LAYS its copies so the hero meets each at its moment (step
+  10's rhythm runner), so a tap there means "a coin here, now".
+- PROVISIONAL: a Moves pattern from taps glides in a straight line from spot to spot, arriving at each tap's time (the deck's
+  path is linear between points; a jump to the spot would need a runtime seam); a hold keeps its spot; the thing's own way
+  of playing a path (repeat, once, near) is kept, else Repeat it.
+- The Hero tray's line was step 16's wording bug: drawing is for everyone (on the device), sharing one is 13 and over after
+  the picture check (v1.2's rule, `docs/safety.md` "Drawings"); the line says so in a sentence.

@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { CARD_KIND_LABELS, SAY_MAX_CHARS, TITLE_MAX_CHARS, cardHeroOf, type Effect, deckReading, deckTemplateKey, readerOf, thingSentence, validateDeckForPlay, type Deck, type PathPlay, type RecordedTap, type Thing } from '@sap/deck';
+import { BEAT_MS_MAX, CARD_KIND_LABELS, PATH_MS_MAX, SAY_MAX_CHARS, TITLE_MAX_CHARS, cardHeroOf, type Effect, deckReading, deckTemplateKey, readerOf, thingSentence, validateDeckForPlay, type Deck, type PathPlay, type Thing } from '@sap/deck';
 import { DRAWING_TYPE, drawingDataUrl, encodeDrawing, photoIdOf } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createMemoryStore } from '../events/store';
@@ -38,7 +38,8 @@ import { dropBrick, makeBrick } from './brick';
 import { appBrickShelf, appBrickSync, flushShelf, type BrickShelf, type BrickSync, type ShelfBrick } from './shelf';
 import { STUDIO_PUBLISH_COPY, flushStudio, publishDraft, publishLine, publishProblem, refusalOf, type PublishFix, type PublishRefusal } from './publish';
 import { FATE_CHOICES, RULE_GRID, RULE_MORE, effectLabel, fateTitle, pairOf, ruleEffects, ruleReads, ruleStart, ruleTitle, ruleValues, sameEffect, withRule, type RuleDraft, type RulePair } from './rule';
-import { beatCardOf, groundOf, laneAt, lessonsFor, lineOf, pathFromDrag, pathIdFor, pathSeconds, stageScale, traceFromDrag, withBeat, withGround, withLine, withPath, worldMapOf, type Lesson, type PartBox, type Sample } from './teach';
+import { beatCardOf, groundOf, lessonsFor, lineOf, pathFromDrag, pathIdFor, pathSeconds, stageScale, traceFromDrag, withBeat, withGround, withLine, withPath, worldMapOf, type Lesson, type PartBox } from './teach';
+import { REACTION_MS_MAX, emptyRecording, gestureOf, lastDrag, lift, liftAll, movesFromRecording, press, reactionResults, recordingSummary, rhythmFromRecording, slide, summaryWords, tapsOf, withSpawnRhythm, type Becomes, type RecordOptions, type Recording } from './record';
 import '../styles/studio.css';
 
 /**
@@ -118,15 +119,28 @@ export const STUDIO_COPY = {
     path: { name: 'Draw a path', line: 'Drag it where it should go: it repeats the trip.', start: 'Draw it' },
     ground: { name: 'Trace the ground', line: 'Drag sideways across the world: that line is the floor.', start: 'Trace it' },
     beat: { name: 'Tap a beat', line: 'Tap the world in time: the notes come on your beat.', start: 'Tap it' },
+    // v2.0 step 17: Record a reaction (the game plays while the finger records).
+    react: { name: 'Record a reaction', line: 'The game plays. Tap, hold or drag as it goes, and Studio writes it down.', start: 'Record it' },
     say: { name: 'Say a line', line: 'Type what it says. Words are checked when you publish.', start: 'Keep it' },
   },
   will: (one: string) => `What ${one} will do`,
   plays: { repeat: 'Repeat it', once: 'Do it once', near: 'Do it when you get close' } as Record<PathPlay, string>,
+  // v2.0 step 17: what a recorded reaction becomes.
+  becomes: 'What it becomes',
+  becomesWords: {
+    moves: (one: string) => `How ${one} moves`,
+    beat: () => 'The beat',
+    spawn: (many: string) => `When ${many} come`,
+  } as Record<Becomes, (name: string) => string>,
   teaching: {
     path: (one: string) => `Drag ${one} where it should go`,
     ground: 'Drag sideways across the world: that is the floor',
     beat: 'Tap the world in time',
+    react: 'Tap, hold or drag as it plays',
   },
+  taughtReact: (summary: string) => `${summary}. Keep it, or record again.`,
+  reactFull: (summary: string) => `${summary}: ${REACTION_MS_MAX / 1000} s is the most. Keep it, or record again.`,
+  reactStill: 'Nothing moved yet: tap or drag in more than one spot.',
   taughtPath: (seconds: number) => `A path of ${seconds} s. Keep it, or drag again.`,
   taughtGround: 'Keep the floor, or trace again.',
   taughtBeat: (n: number) => `${n} ${n === 1 ? 'tap' : 'taps'}. Keep it, or tap on.`,
@@ -233,7 +247,7 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
       seedTray={seedAllowed && query.get('tray') === 'seed'}
       seedDials={seedAllowed && query.get('dials') === 'seed'}
       seedRule={seedAllowed && query.get(RULE_SEED_PARAM) === 'seed'}
-      seedTeach={seedAllowed && query.get(TEACH_SEED_PARAM) === 'seed'}
+      seedTeach={seedAllowed ? teachSeedOf(query.get(TEACH_SEED_PARAM)) : null}
       seedDeck={seedAllowed ? deckSeedOf(query) : null}
       seedCopy={seedAllowed && query.get(COPY_SEED_PARAM) === 'seed'}
       seedBrick={seedAllowed && query.get(BRICK_SEED_PARAM) === 'seed'}
@@ -431,11 +445,14 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
   );
 }
 
+/** v2.0 step 14b's `&teach=seed` (the hero's teach sheet) and since step 17 `&teach=react` (Record a reaction picked). */
+const teachSeedOf = (value: string | null): 'seed' | 'react' | null => (value === 'seed' || value === 'react' ? value : null);
+
 type Sheet =
   | { kind: 'tray'; thing: string }
   | { kind: 'dials' }
   | ({ kind: 'rule' } & RulePair)
-  | { kind: 'teach'; thing: string }
+  | { kind: 'teach'; thing: string; lesson?: Lesson }
   // v2.0 step 14c: the deck row's sheets (screen D's add and card, screen 6's timeline and a rule card) and a thing's mode.
   | { kind: 'add' }
   | { kind: 'card' }
@@ -451,25 +468,33 @@ type Sheet =
   | { kind: 'picture'; thing: string; mode?: string }
   | null;
 
-/** v2.0 step 14b: a lesson being shown on the world (Draw a path, Trace the ground, Tap a beat): what the finger did so far. */
+/**
+ * v2.0 step 14b: a lesson being shown on the world (Draw a path, Trace the ground, Tap a beat; since step 17 Record a
+ * reaction): what the finger did so far, as the one recorder's strokes (`record.ts`).
+ */
 interface Teaching {
   lesson: Exclude<Lesson, 'say'>;
   thing: string;
   play: PathPlay;
-  /** The finger's samples of the drag (CSS pixels of the frame, ms since it went down). */
-  samples: Sample[];
-  /** The taps of a beat (ms since the lesson started). */
-  taps: RecordedTap[];
-  /** When the lesson started (the beat's clock). */
+  /** v2.0 step 17: what a recorded reaction becomes (the thing's moves, the beat, when copies of it come). */
+  becomes: Becomes;
+  /** The finger's strokes (CSS pixels of the frame, ms since the recording's clock started). */
+  rec: Recording;
+  /** When the recording's clock started (a lesson's start; a reaction's: the world's first frame once it restarted). */
   startedAt: number;
+  /** Whether the clock runs (a reaction waits for the world's first frame: until then nothing is recorded). */
+  clock: boolean;
   /** What the drag taught, once the finger lifted: a path's seconds, or `short` (too short to keep), or null (not yet). */
   taught: { seconds: number } | 'short' | null;
 }
+/** The recorder's rules per lesson: a path and the ground keep one drag (a new one replaces it), a beat every press, a reaction every stroke for at most half a minute. */
+const recordOptions = (lesson: Exclude<Lesson, 'say'>): RecordOptions =>
+  lesson === 'path' || lesson === 'ground' ? { single: true, maxMs: PATH_MS_MAX } : lesson === 'beat' ? { maxMs: BEAT_MS_MAX } : { maxMs: REACTION_MS_MAX };
 /** A click this soon after a pinch is the pinch's, never a tap. */
 const PINCH_CLICK_MS = 800;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, shelf, brickSync, random, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy, seedBrick, seedShelf, seedShelfReport, seedPicture, drawCheck, photoStore }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck, pictures?: Readonly<Record<string, string>>) => Promise<string | null>; shelf: BrickShelf; brickSync: BrickSync | null; random?: () => number; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: boolean; seedDeck?: DeckSeed | null; seedCopy?: boolean; seedBrick?: boolean; seedShelf?: boolean; seedShelfReport?: boolean; seedPicture?: boolean; drawCheck: PhotoCheck | null; photoStore: PhotoStore }) {
+function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, shelf, brickSync, random, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy, seedBrick, seedShelf, seedShelfReport, seedPicture, drawCheck, photoStore }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck, pictures?: Readonly<Record<string, string>>) => Promise<string | null>; shelf: BrickShelf; brickSync: BrickSync | null; random?: () => number; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: 'seed' | 'react' | null; seedDeck?: DeckSeed | null; seedCopy?: boolean; seedBrick?: boolean; seedShelf?: boolean; seedShelfReport?: boolean; seedPicture?: boolean; drawCheck: PhotoCheck | null; photoStore: PhotoStore }) {
   const titleId = useId();
   const nameId = useId();
   const confirmId = useId();
@@ -485,7 +510,10 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     if (seedDeck === 'moment') return { kind: 'moment', index: draft.deck.cards[0]?.moments?.length ? 0 : null };
     const moded = draft.deck.things.find((t) => modesOf(t).length);
     if (seedDeck === 'mode' && moded) return { kind: 'mode', thing: moded.id, mode: modesOf(moded)[0]?.id as string };
-    if (seedTeach && hero) return { kind: 'teach', thing: hero };
+    if (seedTeach === 'seed' && hero) return { kind: 'teach', thing: hero };
+    // (v2.0 step 17, `&teach=react`: Record a reaction picked on the first thing whose copies can come on the first card.)
+    const reacts = draft.deck.things.find((t) => reactionResults(draft.deck, t.id, draft.deck.cards[0]?.id).includes('spawn'));
+    if (seedTeach === 'react' && (reacts ?? hero)) return { kind: 'teach', thing: reacts?.id ?? (hero as string), lesson: 'react' };
     if (seedCopy && hero) return { kind: 'copy', thing: hero };
     if (seedBrick) return { kind: 'brick' };
     if (seedShelf) return { kind: 'shelf' };
@@ -656,9 +684,8 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
   };
 
   // v2.0 step 14b, teach by doing: while a lesson is shown, the world's layer takes the finger (a drag is drawn, a tap is
-  // a beat); the frame's own size gives the scale.
-  const capture = useRef<{ id: number; t0: number } | null>(null);
-  const beatDown = useRef(new Map<number, { index: number; at: number }>());
+  // a beat; since step 17 every lesson through the one recorder, and a reaction takes taps, holds and drags as the world
+  // plays); the frame's own size gives the scale.
   const local = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     return { x: event.clientX - box.left, y: event.clientY - box.top, w: box.width, h: box.height };
@@ -667,30 +694,29 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     const box = tapRef.current?.getBoundingClientRect();
     return { w: box?.width || 1, h: box?.height || 1 };
   };
-  // The drag's samples as they come (several moves can land before the next render): the state shows them.
-  const samples = useRef<Sample[]>([]);
+  // The strokes as they come (several moves can land before the next render): the state shows them.
+  const recRef = useRef<Recording>(emptyRecording());
+  const recorded = (next: Recording, taught?: Teaching['taught']) => {
+    if (next === recRef.current && taught === undefined) return;
+    recRef.current = next;
+    setTeaching((was) => (was ? { ...was, rec: next, ...(taught !== undefined ? { taught } : {}) } : was));
+  };
+  // A finger's own time is when the browser stamped its event (a busy page handles a lift late: a tap must not turn into a
+  // hold), else now; the recording's clock counts from the lesson's start.
+  const clockOf = (lesson: Teaching, event?: { timeStamp: number }) => {
+    const at = now();
+    const stamped = event && event.timeStamp > 0 && Math.abs(event.timeStamp - at) < 10_000 ? event.timeStamp : at;
+    return Math.round(stamped - lesson.startedAt);
+  };
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const p = local(event);
     const lesson = teachingRef.current;
     if (lesson) {
-      if (lesson.lesson === 'beat') {
-        const lanes = beatCardOf(deck, pickedCard.id)?.lanes ?? 1;
-        const lane = laneAt(p.x, p.w, lanes);
-        const pointer = event.pointerId;
-        setTeaching((was) => {
-          if (!was) return was;
-          const tap: RecordedTap = { t: Math.round(now() - was.startedAt) };
-          if (lane > 0) tap.lane = lane;
-          beatDown.current.set(pointer, { index: was.taps.length, at: now() });
-          return { ...was, taps: [...was.taps, tap] };
-        });
-        return;
-      }
-      if (capture.current) return;
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-      capture.current = { id: event.pointerId, t0: now() };
-      samples.current = [{ t: 0, x: p.x, y: p.y }];
-      setTeaching((was) => (was ? { ...was, samples: samples.current, taught: null } : was));
+      if (!lesson.clock) return;
+      const next = press(recRef.current, event.pointerId, clockOf(lesson, event), p.x, p.y, recordOptions(lesson.lesson));
+      if (next === recRef.current) return;
+      if (lesson.lesson !== 'beat') event.currentTarget.setPointerCapture?.(event.pointerId);
+      recorded(next, lesson.lesson === 'path' || lesson.lesson === 'ground' ? null : undefined);
       return;
     }
     if (event.pointerType !== 'touch') return;
@@ -699,35 +725,22 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     if (fingers.current.size === 2 && a && b) pinch(a, b);
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const held = capture.current;
-    if (!teachingRef.current || !held || held.id !== event.pointerId) return;
+    const lesson = teachingRef.current;
+    if (!lesson || lesson.lesson === 'beat') return;
     const p = local(event);
-    const t = Math.round(now() - held.t0);
-    const last = samples.current[samples.current.length - 1];
-    if (last && t - last.t < 16) return;
-    samples.current = [...samples.current, { t, x: p.x, y: p.y }];
-    const shown = samples.current;
-    setTeaching((was) => (was ? { ...was, samples: shown } : was));
+    recorded(slide(recRef.current, event.pointerId, clockOf(lesson, event), p.x, p.y, recordOptions(lesson.lesson)));
   };
   const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     fingers.current.delete(event.pointerId);
-    if (!teachingRef.current) return;
-    const down = beatDown.current.get(event.pointerId);
-    if (down) {
-      beatDown.current.delete(event.pointerId);
-      const hold = Math.round(now() - down.at);
-      setTeaching((was) => (was ? { ...was, taps: was.taps.map((tap, i) => (i === down.index ? { ...tap, hold } : tap)) } : was));
-      return;
-    }
-    const held = capture.current;
-    if (!held || held.id !== event.pointerId) return;
-    capture.current = null;
+    const lesson = teachingRef.current;
+    if (!lesson) return;
     const p = local(event);
-    samples.current = [...samples.current, { t: Math.round(now() - held.t0), x: p.x, y: p.y }];
-    const done = samples.current;
+    const next = lift(recRef.current, event.pointerId, clockOf(lesson, event), p.x, p.y, recordOptions(lesson.lesson));
+    if (next === recRef.current) return;
+    if (lesson.lesson !== 'path' && lesson.lesson !== 'ground') return recorded(next);
     const frame = frameSize();
-    const path = pathFromDrag('taught', done, stageScale(frame.w, frame.h));
-    setTeaching((was) => (was ? { ...was, samples: done, taught: path ? { seconds: pathSeconds(path) } : 'short' } : was));
+    const path = pathFromDrag('taught', lastDrag(next), stageScale(frame.w, frame.h));
+    recorded(next, path ? { seconds: pathSeconds(path) } : 'short');
   };
 
   // The parts the frame drew when a ground is traced (they map a finger to the world's units, the camera taken off).
@@ -738,7 +751,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
   useEffect(() => {
     if (restarts) hostRef.current?.restart();
   }, [restarts]);
-  const startLesson = (lesson: Exclude<Lesson, 'say'>, thing: string, play: PathPlay) => {
+  const startLesson = (lesson: Exclude<Lesson, 'say'>, thing: string, play: PathPlay, becomes: Becomes = 'moves') => {
     setSheet(null);
     setRefused(null);
     setPreview(null);
@@ -751,17 +764,22 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     wantParts.current = lesson === 'ground';
     setFrozen(false);
     setRestarts((n) => n + 1);
-    setTeaching({ lesson, thing, play, samples: [], taps: [], startedAt: now(), taught: null });
+    recRef.current = emptyRecording();
+    // (v2.0 step 17: a reaction's clock starts with the world's first frame, when the game starts playing for it.)
+    setTeaching({ lesson, thing, play, becomes, rec: recRef.current, startedAt: now(), clock: lesson !== 'react', taught: null });
   };
   const againLesson = () => {
-    capture.current = null;
-    samples.current = [];
-    beatDown.current.clear();
-    setTeaching((was) => (was ? { ...was, samples: [], taps: [], startedAt: now(), taught: null } : was));
+    recRef.current = emptyRecording();
+    const react = teachingRef.current?.lesson === 'react';
+    // A reaction is recorded again from the card's start: the world plays it again.
+    if (react) {
+      setFrozen(false);
+      setRestarts((n) => n + 1);
+    }
+    setTeaching((was) => (was ? { ...was, rec: recRef.current, startedAt: now(), clock: !react, taught: null } : was));
   };
   const stopLesson = () => {
-    capture.current = null;
-    beatDown.current.clear();
+    recRef.current = emptyRecording();
     setRefused(null);
     setTeaching(null);
   };
@@ -769,19 +787,31 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     const lesson = teaching;
     if (!lesson) return;
     const frame = frameSize();
+    const scale = stageScale(frame.w, frame.h);
     const thing = deck.things.find((t) => t.id === lesson.thing);
+    // (A finger still down lifts where it is.)
+    const rec = liftAll(lesson.rec, clockOf(lesson));
+    const beatTaps = () => tapsOf(rec, { w: frame.w, lanes: beatCardOf(deck, pickedCard.id)?.lanes ?? 1 });
+    const becomes = lesson.lesson === 'react' ? lesson.becomes : null;
     let kept = false;
-    if (lesson.lesson === 'path' && thing) {
-      const path = pathFromDrag(pathIdFor(deck, thing, 'path'), lesson.samples, stageScale(frame.w, frame.h));
-      if (path) kept = edit((d) => withPath(d, thing.id, path, lesson.play));
+    if ((lesson.lesson === 'path' || becomes === 'moves') && thing) {
+      // A path is the one drag's; a reaction's moves every stroke in order (`movesFromRecording`). A reaction keeps the
+      // way the thing already plays a path (else it repeats).
+      const path = movesFromRecording(pathIdFor(deck, thing, 'path'), rec, scale);
+      const play = becomes ? (thing.moves?.does === 'patrols' ? (thing.moves.play ?? 'repeat') : 'repeat') : lesson.play;
+      if (path) kept = edit((d) => withPath(d, thing.id, path, play));
     } else if (lesson.lesson === 'ground') {
       // (v2.0 step 14c: the card the world shows, the one the finger traced over.)
       const map = worldMapOf(deck, pickedCard, partsRef.current, frame);
-      const trace = traceFromDrag('taught', lesson.samples, map);
+      const trace = traceFromDrag('taught', lastDrag(rec), map);
       if (trace) kept = edit((d) => withGround(d, lesson.thing, trace, pickedCard.id));
-    } else if (lesson.lesson === 'beat') {
-      const next = withBeat(deck, lesson.taps, pickedCard.id);
+    } else if (lesson.lesson === 'beat' || becomes === 'beat') {
+      const next = withBeat(deck, beatTaps(), pickedCard.id);
       if (next) kept = edit(() => next);
+    } else if (becomes === 'spawn' && thing) {
+      // v2.0 step 17: when copies of the thing come in on the card the world shows (its spawner plays the recording).
+      const rhythm = rhythmFromRecording('rhythm', rec);
+      if (rhythm) kept = edit((d) => withSpawnRhythm(d, thing.id, rhythm, pickedCard.id));
     }
     if (!kept) return;
     stopLesson();
@@ -789,7 +819,24 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     // the card's start, where it was drawn.
     if (lesson.lesson !== 'ground') setTrying(true);
   };
-  const canKeep = !!teaching && (teaching.lesson === 'beat' ? teaching.taps.length > 0 : teaching.taught !== null && teaching.taught !== 'short');
+  const frameScale = () => {
+    const frame = frameSize();
+    return stageScale(frame.w, frame.h);
+  };
+  // v2.0 step 17: a reaction's moves need the finger to have gone somewhere (taps on one spot move nothing).
+  const reactionStill = !!teaching && teaching.lesson === 'react' && teaching.becomes === 'moves' && teaching.rec.strokes.length > 0 && movesFromRecording('taught', teaching.rec, frameScale()) === null;
+  const canKeep =
+    !!teaching && (teaching.lesson === 'beat' || teaching.lesson === 'react' ? teaching.rec.strokes.length > 0 && !reactionStill : teaching.taught !== null && teaching.taught !== 'short');
+  // A reaction's world plays (at full pace, from its card's start) while it is recorded, and holds still once it is full.
+  const reacting = !!teaching && teaching.lesson === 'react' && teaching.clock && !teaching.rec.full;
+  useEffect(() => {
+    if (!teaching || teaching.lesson !== 'react' || !teaching.clock || teaching.rec.full) return;
+    const timer = setTimeout(() => {
+      if (!teachingRef.current) return;
+      recorded({ ...liftAll(recRef.current, REACTION_MS_MAX), full: true });
+    }, Math.max(0, REACTION_MS_MAX - (now() - teaching.startedAt)));
+    return () => clearTimeout(timer);
+  }, [teaching?.lesson, teaching?.clock, teaching?.startedAt, teaching?.rec.full]);
 
   useEffect(() => {
     if (!highlight.length) return;
@@ -860,7 +907,13 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
   const title = titleOf(deck);
   const teachingOne = teaching ? readerOf(deck).one(teaching.thing) : '';
   const teachingPill = (lesson: Teaching): string => {
-    if (lesson.lesson === 'beat') return lesson.taps.length ? STUDIO_COPY.taughtBeat(lesson.taps.length) : STUDIO_COPY.teaching.beat;
+    if (lesson.lesson === 'beat') return lesson.rec.strokes.length ? STUDIO_COPY.taughtBeat(lesson.rec.strokes.length) : STUDIO_COPY.teaching.beat;
+    if (lesson.lesson === 'react') {
+      const words = summaryWords(recordingSummary(lesson.rec, frameScale()));
+      if (!words) return lesson.rec.full ? STUDIO_COPY.reactFull('Nothing yet') : STUDIO_COPY.teaching.react;
+      if (reactionStill) return STUDIO_COPY.reactStill;
+      return lesson.rec.full ? STUDIO_COPY.reactFull(words) : STUDIO_COPY.taughtReact(words);
+    }
     if (lesson.taught === 'short') return STUDIO_COPY.tooShort;
     if (lesson.taught) return lesson.lesson === 'path' ? STUDIO_COPY.taughtPath(lesson.taught.seconds) : STUDIO_COPY.taughtGround;
     return lesson.lesson === 'path' ? STUDIO_COPY.teaching.path(teachingOne) : STUDIO_COPY.teaching.ground;
@@ -1008,10 +1061,23 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     if (!editWith(result)) return setDropped(null);
     setDropped({ title: brick.title });
   };
-  const trace = teaching && teaching.lesson !== 'beat' && teaching.samples.length > 1 ? teaching.samples.map((s) => `${Math.round(s.x)},${Math.round(s.y)}`).join(' ') : null;
+  // What the finger drew, over the world: a path's or the ground's one drag; a reaction's drags as lines and its taps and
+  // holds as rings where they landed (v2.0 step 17). Display only.
+  type Mark = { key: number; line: string } | { key: number; dot: { x: number; y: number; r: number } };
+  const marks: Mark[] =
+    teaching && teaching.lesson !== 'beat'
+      ? teaching.rec.strokes.flatMap((stroke, i): Mark[] => {
+          const first = stroke.samples[0];
+          if (!first) return [];
+          const line = stroke.samples.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(' ');
+          if (teaching.lesson !== 'react') return stroke.samples.length > 1 ? [{ key: i, line }] : [];
+          const gesture = gestureOf(stroke, frameScale());
+          return gesture === 'drag' ? [{ key: i, line }] : [{ key: i, dot: { x: Math.round(first.x), y: Math.round(first.y), r: gesture === 'hold' ? 16 : 10 } }];
+        })
+      : [];
 
   return (
-    <div ref={root} className="create__screen create__screen--world studio-world" data-testid="studio-world" data-deck={draft.id} data-sheet={sheet?.kind ?? 'none'} data-teaching={teaching?.lesson ?? 'none'}>
+    <div ref={root} className="create__screen create__screen--world studio-world" data-testid="studio-world" data-deck={draft.id} data-sheet={sheet?.kind ?? 'none'} data-teaching={teaching?.lesson ?? 'none'} data-recording={teaching?.lesson === 'react' ? (teaching.rec.full ? 'full' : teaching.clock ? 'on' : 'waiting') : undefined}>
       <section className="grid create create--editor" aria-labelledby={titleId}>
         <div className="create__editor">
           <div className="world" data-testid="studio-preview">
@@ -1023,11 +1089,13 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
                 photos={photoData}
                 loadPhotos={loadPhotos}
                 mode="preview"
-                pace={trying ? 1 : STUDIO_PACE}
-                paused={paused || (frozen && !trying)}
+                pace={trying || reacting ? 1 : STUDIO_PACE}
+                paused={paused || (frozen && !trying && !reacting)}
                 onEvent={(name) => {
                   if (name !== 'first-frame') return;
                   setFrozen(true);
+                  // v2.0 step 17: a reaction's clock starts as the world starts playing from its card's start.
+                  if (teachingRef.current?.lesson === 'react' && !teachingRef.current.clock) setTeaching((was) => (was && was.lesson === 'react' && !was.clock ? { ...was, startedAt: now(), clock: true } : was));
                   if (!wantParts.current) return;
                   wantParts.current = false;
                   void hostRef.current?.listParts().then((parts) => void (partsRef.current = parts));
@@ -1048,10 +1116,21 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
                 onPointerUp={onPointerEnd}
                 onPointerCancel={onPointerEnd}
               />
-              {trace ? (
-                <svg className="studio__trace" data-lesson={teaching?.lesson} aria-hidden="true" data-testid="teach-trace">
-                  <polyline className="studio__trace-under" points={trace} />
-                  <polyline className="studio__trace-line" points={trace} />
+              {marks.length ? (
+                <svg className="studio__trace" data-lesson={teaching?.lesson} data-marks={marks.length} aria-hidden="true" data-testid="teach-trace">
+                  {marks.map((m) =>
+                    'line' in m ? (
+                      <g key={m.key}>
+                        <polyline className="studio__trace-under" points={m.line} />
+                        <polyline className="studio__trace-line" points={m.line} />
+                      </g>
+                    ) : (
+                      <g key={m.key}>
+                        <circle className="studio__trace-dot studio__trace-under" cx={m.dot.x} cy={m.dot.y} r={m.dot.r} />
+                        <circle className="studio__trace-dot studio__trace-line" cx={m.dot.x} cy={m.dot.y} r={m.dot.r} />
+                      </g>
+                    ),
+                  )}
                 </svg>
               ) : null}
               {highlight.map((h, i) => (
@@ -1208,7 +1287,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
                 <button type="button" className="btn btn--ghost studio__teach-stop" aria-label={STUDIO_COPY.stop} title={STUDIO_COPY.stop} data-testid="teach-stop" onClick={stopLesson}>
                   <CloseIcon width={20} height={20} />
                 </button>
-                <button type="button" className="btn btn--ghost" data-testid="teach-again" disabled={teaching.lesson === 'beat' ? !teaching.taps.length : !teaching.samples.length} onClick={againLesson}>
+                <button type="button" className="btn btn--ghost" data-testid="teach-again" disabled={!teaching.rec.strokes.length} onClick={againLesson}>
                   {STUDIO_COPY.again}
                 </button>
                 <button type="button" className="btn btn--primary bar__play" data-testid="teach-keep" disabled={!canKeep} onClick={keepLesson}>
@@ -1503,11 +1582,12 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
       {taught ? (
         <TeachSheet
           key={taught.id}
+          start={sheet?.kind === 'teach' ? sheet.lesson : undefined}
           deck={deck}
           card={pickedCard.id}
           thing={taught}
           refused={refused}
-          onStart={(lesson, play) => startLesson(lesson, taught.id, play)}
+          onStart={(lesson, play, becomes) => startLesson(lesson, taught.id, play, becomes)}
           onSay={(line) => {
             if (edit((d) => withLine(d, taught.id, line, pickedCard.id))) setSheet(null);
           }}
@@ -1855,13 +1935,16 @@ function RuleSheet({ deck, pair, refused, trying, onTry, onStick, onClose }: { d
  * Screen C as a sheet (v2.0 step 14b): "Teach Frog by doing", the lessons this thing can take (Draw a path, Trace the
  * ground, Tap a beat, Say a line), the chosen one's words: a path's "What the frog will do" (repeat it, once, when you get
  * close), a line's field. Draw it, Trace it and Tap it hand the world to the finger (the bar turns into Record again ·
- * Keep it); Say a line keeps the line at once.
+ * Keep it); Say a line keeps the line at once. Since v2.0 step 17, Record a reaction with "What it becomes" (how the
+ * thing moves, the beat, when its copies come): Record it plays the game while the finger records.
  */
-function TeachSheet({ deck, card, thing, refused, onStart, onSay, onClose }: { deck: Deck; card: string; thing: Thing; refused: string | null; onStart: (lesson: Exclude<Lesson, 'say'>, play: PathPlay) => void; onSay: (line: string) => void; onClose: () => void }) {
+function TeachSheet({ deck, card, thing, start, refused, onStart, onSay, onClose }: { deck: Deck; card: string; thing: Thing; start?: Lesson; refused: string | null; onStart: (lesson: Exclude<Lesson, 'say'>, play: PathPlay, becomes: Becomes) => void; onSay: (line: string) => void; onClose: () => void }) {
   const id = useId();
   const panel = useRef<HTMLElement>(null);
-  const lessons = useMemo(() => lessonsFor(deck, thing.id), [deck, thing.id]);
-  const [lesson, setLesson] = useState<Lesson>(() => lessons[0] ?? 'say');
+  const lessons = useMemo(() => lessonsFor(deck, thing.id, card), [deck, thing.id, card]);
+  const results = useMemo(() => reactionResults(deck, thing.id, card), [deck, thing.id, card]);
+  const [becomes, setBecomes] = useState<Becomes>(() => results[0] ?? 'moves');
+  const [lesson, setLesson] = useState<Lesson>(() => (start && lessons.includes(start) ? start : (lessons[0] ?? 'say')));
   const [play, setPlay] = useState<PathPlay>(() => (thing.moves?.does === 'patrols' ? (thing.moves.play ?? 'repeat') : 'repeat'));
   const [line, setLine] = useState(() => lineOf(deck, thing.id, card));
   useEffect(() => {
@@ -1902,6 +1985,20 @@ function TeachSheet({ deck, card, thing, refused, onStart, onSay, onClose }: { d
           </div>
         </div>
       ) : null}
+      {lesson === 'react' ? (
+        <div className="tray__row" role="group" aria-labelledby={`${id}-becomes`}>
+          <span className="quick__feel-name" id={`${id}-becomes`}>
+            {STUDIO_COPY.becomes}
+          </span>
+          <div className="quick__row quick__row--wrap">
+            {results.map((b) => (
+              <button key={b} type="button" className="mood" aria-pressed={becomes === b} data-testid="teach-becomes" data-becomes={b} onClick={() => setBecomes(b)}>
+                {STUDIO_COPY.becomesWords[b](b === 'spawn' ? readerOf(deck).many(thing.id) : one)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {lesson === 'say' ? (
         <label className="studio__line" data-testid="teach-line">
           <span className="quick__feel-name">{STUDIO_COPY.lineLabel}</span>
@@ -1919,7 +2016,7 @@ function TeachSheet({ deck, card, thing, refused, onStart, onSay, onClose }: { d
         className="btn btn--ghost studio__done"
         disabled={lesson === 'say' && !line.trim()}
         data-testid="teach-start"
-        onClick={() => (lesson === 'say' ? onSay(line) : onStart(lesson, play))}
+        onClick={() => (lesson === 'say' ? onSay(line) : onStart(lesson, play, becomes))}
       >
         {STUDIO_COPY.lessons[lesson].start}
       </button>

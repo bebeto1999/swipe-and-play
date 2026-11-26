@@ -17,7 +17,8 @@ import { withThing } from './tray';
 export const PICTURE_COPY = {
   title: (name: string) => `${name}’s picture`,
   modeTitle: (name: string, mode: string) => `${name}’s picture in its ${mode} mode`,
-  line: 'Draw it, or pick one from the pack. Drawings work at any age.',
+  // (Not "at any age": under 13 a drawing stays on this device; from 13 it is published once the picture check passes it.)
+  line: 'Draw it, or pick one from the pack. Under 13, drawings stay on this device; from 13, they’re checked before they’re shared.',
   drawings: 'Your drawings',
   drawingsLine: 'Drawn for this game. Any of them fits any thing.',
   noDrawings: 'No drawings in this game yet.',

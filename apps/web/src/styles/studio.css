@@ -128,7 +128,8 @@
 }
 
 .studio__tap[data-teach="path"],
-.studio__tap[data-teach="ground"] {
+.studio__tap[data-teach="ground"],
+.studio__tap[data-teach="react"] {
   touch-action: none;
   cursor: crosshair;
 }
@@ -148,7 +149,8 @@
   pointer-events: none;
 }
 
-.studio__trace polyline {
+.studio__trace polyline,
+.studio__trace circle {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -172,6 +174,16 @@
 .studio__trace[data-lesson="ground"] .studio__trace-line {
   stroke: var(--color-ink);
   stroke-width: 5px;
+}
+
+/* v2.0 step 17, Record a reaction: a tap is a lime ring on the ink edge where the finger landed, a hold a wider one; a drag
+   is drawn as a path is. Display only. */
+.studio__trace-dot.studio__trace-under {
+  stroke-width: 8px;
+}
+
+.studio__trace-dot.studio__trace-line {
+  stroke-width: 4px;
 }
 
 /* v2.0 step 14c: ghost pills one over the other across a sheet's foot (words too long to share a 320px row). */

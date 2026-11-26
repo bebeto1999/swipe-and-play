@@ -16,8 +16,8 @@ const drag = (x0: number, y0: number, dx: number, dy: number, ms: number): Sampl
 describe('teach by doing', () => {
   it('offers what each thing can be taught', () => {
     const run = starter('run-hop');
-    expect(lessonsFor(run, 'block')).toEqual(['path', 'ground', 'say']);
-    expect(lessonsFor(starter('beat-tap'), 'drum')).toEqual(['path', 'ground', 'beat', 'say']);
+    expect(lessonsFor(run, 'block')).toEqual(['path', 'ground', 'react', 'say']);
+    expect(lessonsFor(starter('beat-tap'), 'drum')).toEqual(['path', 'ground', 'beat', 'react', 'say']);
     expect(groundOf(run, 'frog')?.id).toBe('ground');
     expect(groundOf(starter('arena-swarm'), 'frog')).toBeUndefined();
   });

@@ -1,5 +1,5 @@
 import { expect, test, type Frame, type Page } from '@playwright/test';
-import { fingerPath, pinch, swipe, tap } from './helpers/gestures';
+import { fingerPath, pinch, press, swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
 import { skipWelcome } from './helpers/welcome';
 
@@ -281,7 +281,7 @@ test('teach by doing: draw the block a path, trace the ground, say a line', asyn
   // Draw a path: the block will do it when you get close.
   await teachSheet(page, 'block');
   const sheet = page.getByTestId('teach-sheet');
-  await expect(sheet.getByTestId('teach-lesson')).toHaveText([/^Draw a path/, /^Trace the ground/, /^Say a line/]);
+  await expect(sheet.getByTestId('teach-lesson')).toHaveText([/^Draw a path/, /^Trace the ground/, /^Record a reaction/, /^Say a line/]);
   await sheet.locator('[data-testid="teach-lesson"][data-lesson="path"]').click();
   await sheet.locator('[data-testid="teach-play"][data-play="near"]').click();
   await shot(page, 'studio-14b-3-teach');
@@ -361,6 +361,92 @@ test('teach by doing: tap a beat onto the Beat card', async ({ page }) => {
   // A second in, on the grid moved by the thumb's own lag (`beatFromTaps`).
   const first = (await storedDeck(page))?.beats?.find((b) => b.id === 'intro')?.taps[0]?.t ?? 0;
   expect(Math.abs(first - 1000)).toBeLessThanOrEqual(125);
+});
+
+// v2.0 step 17 (`e2react`): Record a reaction. The world PLAYS from its card's start while the finger records (its runtime's
+// card time runs on); three taps become when coins come (a spawner on the Run card plays them as a beat); a tap, a hold and
+// a drag become the block's moves (a deck path); each kept on the device as one edit. Then the Hero tray's corrected line.
+const cardTime = (frame: Frame) => frame.evaluate(() => Number((window as unknown as { __sapRuntime?: () => Record<string, unknown> }).__sapRuntime?.().cardTime ?? 0)).catch(() => 0);
+type StoredSpawner = { id: string; thing: string; from: string; beat?: string; rhythm?: string; at?: { x: number; y: number }; cap: number };
+
+test('record a reaction: taps as the world plays become when coins come; a tap, a hold and a drag the block’s moves', async ({ page }) => {
+  test.setTimeout(150_000);
+  const frame = await openStarter(page, 'run-hop');
+  const host = async () => (await page.locator('[data-testid="studio-preview"] iframe').boundingBox())!;
+  const world = page.getByTestId('studio-world');
+
+  // The coin: Record a reaction, When coins come.
+  await teachSheet(page, 'coin');
+  const sheet = page.getByTestId('teach-sheet');
+  await expect(sheet.getByTestId('teach-lesson')).toHaveText([/^Draw a path/, /^Trace the ground/, /^Record a reaction/, /^Say a line/]);
+  await sheet.locator('[data-testid="teach-lesson"][data-lesson="react"]').click();
+  await expect(sheet.getByTestId('teach-becomes')).toHaveText(['How the coin moves', 'When coins come']);
+  await sheet.locator('[data-testid="teach-becomes"][data-becomes="spawn"]').click();
+  await shot(page, 'step17-1-react-sheet');
+  await sheet.getByTestId('teach-start').click();
+  await expect(page.getByTestId('teach-bar')).toBeVisible();
+  await expect(page.getByTestId('studio-tap')).toHaveCSS('touch-action', 'none');
+  await expect(page.getByTestId('teach-keep')).toBeDisabled();
+  // The game plays for it: the clock starts on the world's first frame and the card's time runs on.
+  await expect(world).toHaveAttribute('data-recording', 'on', { timeout: READY_MS });
+  const from = await cardTime(frame);
+  await expect.poll(() => cardTime(frame), { timeout: 10_000 }).toBeGreaterThan(from + 0.3);
+  await expect(page.getByTestId('studio-pill')).toHaveText('Tap, hold or drag as it plays');
+  let box = await host();
+  for (const fx of [0.3, 0.5, 0.7]) {
+    await tap(page, { x: box.x + box.width * fx, y: box.y + box.height * 0.4 });
+    await page.waitForTimeout(400);
+  }
+  // (Three presses. In dev the world's same-site frame shares the page's main thread while it plays, so a CDP tap's lift can
+  // be handled late and read as a hold: the words are proved in the unit tests, here the count.)
+  await expect(page.getByTestId('studio-pill')).toHaveText(/^(3 taps|3 holds|2 taps and a hold|A tap and 2 holds) in \d+ s\. Keep it, or record again\.$/);
+  await expect(page.getByTestId('teach-trace')).toHaveAttribute('data-marks', '3');
+  await shot(page, 'step17-2-recording');
+  await page.getByTestId('teach-keep').click();
+  await expect(page.getByTestId('teach-bar')).toHaveCount(0);
+  const spawnerOf = async () => ((await storedDeck(page)) as null | { cards: Array<{ spawners?: StoredSpawner[] }> })?.cards[0]?.spawners?.find((s) => s.thing === 'coin');
+  await expect.poll(spawnerOf).toEqual({ id: 'coin-come', thing: 'coin', from: 'right', at: { x: 0, y: 440 }, beat: 'rhythm-coin', cap: 4 });
+  const rhythm = (await storedDeck(page))?.beats?.find((b) => b.id === 'rhythm-coin')?.taps.map((t) => t.t) ?? [];
+  expect(rhythm).toHaveLength(3);
+  // In the card's own time, about as far apart as the taps were (a sixteenth's grid).
+  expect(rhythm[1]! - rhythm[0]!).toBeGreaterThanOrEqual(250);
+  expect(rhythm[2]! - rhythm[1]!).toBeGreaterThanOrEqual(250);
+  // The world shows what it learned for five seconds, then holds still again.
+  await expect(page.getByTestId('studio-pill')).toHaveText('Paused · tap anything to change it', { timeout: 10_000 });
+
+  // The block: a tap, a hold and a drag become how it moves.
+  await teachSheet(page, 'block');
+  await sheet.locator('[data-testid="teach-lesson"][data-lesson="react"]').click();
+  await sheet.locator('[data-testid="teach-becomes"][data-becomes="moves"]').click();
+  await sheet.getByTestId('teach-start').click();
+  await expect(world).toHaveAttribute('data-recording', 'on', { timeout: READY_MS });
+  box = await host();
+  await tap(page, { x: box.x + box.width * 0.35, y: box.y + box.height * 0.45 });
+  await page.waitForTimeout(300);
+  await press(page, 500, { x: box.x + box.width * 0.6, y: box.y + box.height * 0.4 });
+  await page.waitForTimeout(300);
+  const slide = [0.6, 0.7, 0.8].map((fx) => ({ x: box.x + box.width * fx, y: box.y + box.height * 0.55 }));
+  await fingerPath(page, slide, { steps: 8, stepMs: 30, restMs: 120 });
+  await expect(page.getByTestId('studio-pill')).toHaveText(/^(A tap, a hold|2 holds) and a drag in \d+ s\. Keep it, or record again\.$/);
+  await shot(page, 'step17-3-moves');
+  await page.getByTestId('teach-keep').click();
+  await expect(page.getByTestId('teach-bar')).toHaveCount(0);
+  await expect.poll(async () => (await thingIn(page, 'block'))?.moves).toEqual({ does: 'patrols', path: 'path-block' });
+  const path = (await storedDeck(page))?.paths?.find((p) => p.id === 'path-block');
+  expect(path?.points[0]).toEqual({ t: 0, dx: 0, dy: 0 });
+  expect(Math.max(...(path?.points ?? []).map((p) => p.dx))).toBeGreaterThan(40);
+  // The hold kept its spot: two points at the same offset half a second apart.
+  const held = (path?.points ?? []).filter((p, i, all) => i > 0 && p.dx === all[i - 1]!.dx && p.dy === all[i - 1]!.dy && p.t - all[i - 1]!.t >= 400);
+  expect(held.length).toBeGreaterThan(0);
+  await expect(page.getByTestId('studio-pill')).toHaveText('Paused · tap anything to change it', { timeout: 10_000 });
+
+  // The Hero tray's line says the age rule truly.
+  await page.locator('[data-testid="studio-thing"][data-thing="frog"]').click();
+  await page.getByTestId('tray-picture').click();
+  const pictures = page.getByTestId('picture-sheet');
+  await expect(pictures).toContainText('Draw it, or pick one from the pack. Under 13, drawings stay on this device; from 13, they’re checked before they’re shared.');
+  await expect(pictures).not.toContainText('any age');
+  await shot(page, 'step17-4-picture-line');
 });
 
 // v2.0 step 14c: the deck row (screen D), the rule cards' timeline (screen 6) and Modes, on the phone.

@@ -41,7 +41,8 @@ The `credit0` box ("Lite in Style 3") and the canvas note "in the style of scree
 4. Your hero: draw it, pick it, shoot it. The hero lifted out of the dimmed world; a bottom sheet with Library ·
    Draw it (lime) · Photo · Shuffle; a pixel pad (a palette row, Eraser, Mirror, Clear) and an "In the game" live
    thumbnail ("hops, blinks"). "Drawings work at any age. Photo needs a 16+ account and goes through the picture
-   check first." Button: Use this hero.
+   check first." Button: Use this hero. (The canvas's "Drawings work at any age" means anyone may draw: in the app a drawing is SHARED only from 13 after
+   the picture check, under 13 it stays on the device (v1.2's rule); Studio's Hero tray says so since v2.0 step 17.)
 5. Levels: the timeline you paint on. A scrubber "0:18 of 0:60 · drop things here", lanes Air / Ground / Rules,
    rule markers on the timeline (night, faster), a sticker shelf "what this hero's bricks allow" (Block, Gap, Coin run,
    Chaser, Spring, Slow-mo, Boss, Finish), "Add level 2", "Play from here".
