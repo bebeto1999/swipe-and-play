@@ -32,6 +32,18 @@ export function dialsOf(deck: Pick<Deck, 'dials'>, card?: Pick<Card, 'dials'>): 
 /** The things a thumb drives (a Control sticker): the first is the camera's hero on a Run card. */
 export const heroesOf = (deck: Pick<Deck, 'things'>): Thing[] => deck.things.filter((t) => (t.control?.length ?? 0) > 0);
 
+/**
+ * v2.0 step 11: a card's hero, as the runtime picks it: the thing of the first placement that wears a Control sticker
+ * (undefined when no placed thing does: a card with nothing to drive).
+ */
+export function cardHeroOf(deck: { readonly things: ReadonlyArray<Thing> }, card: Pick<Card, 'put'>): Thing | undefined {
+  for (const p of card.put) {
+    const thing = deck.things.find((t) => t.id === p.of);
+    if ((thing?.control?.length ?? 0) > 0) return thing;
+  }
+  return undefined;
+}
+
 /** A thing by id, or undefined. */
 export const thingOf = (deck: Pick<Deck, 'things'>, id: string): Thing | undefined => deck.things.find((t) => t.id === id);
 

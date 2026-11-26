@@ -78,7 +78,7 @@ describe('bodies', () => {
     run(fall, 60);
     expect(heroOf(slide).x).toBeGreaterThan(heroOf(fall).x + 20);
 
-    const ghost = started(deck({ hero: { body: { is: 'ghost' }, control: [{ on: 'tap', does: 'jump' }] }, things: [{ id: 'rock', name: 'Rock', look: { art: 'pack:prop-1' }, body: { is: 'falls' } }], card: { put: [{ of: 'hero', x: 148, y: 400 }, { of: 'ground', x: 0, y: 600 }, { of: 'rock', x: 148, y: 300 }] } }));
+    const ghost = started(deck({ hero: { body: { is: 'ghost' }, control: [{ on: 'tap', does: 'shine' }] }, things: [{ id: 'rock', name: 'Rock', look: { art: 'pack:prop-1' }, body: { is: 'falls' } }], card: { put: [{ of: 'hero', x: 148, y: 400 }, { of: 'ground', x: 0, y: 600 }, { of: 'rock', x: 148, y: 300 }] } }));
     run(ghost, 120);
     const rock = body(ghost, 'rock');
     // The rock fell through the ghost hero onto the ground.
@@ -138,7 +138,7 @@ describe('bodies', () => {
 describe('joints', () => {
   const two = (kind: 'rope' | 'pin' | 'spring', length?: 'short' | 'normal' | 'long') =>
     deck({
-      hero: { body: { is: 'still' }, control: [{ on: 'tap', does: 'jump' }] },
+      hero: { body: { is: 'still' }, control: [{ on: 'tap', does: 'shine' }] },
       things: [{ id: 'weight', name: 'Weight', look: { art: 'pack:prop-1', size: 'small' }, body: { is: 'falls' } }],
       card: { put: [{ of: 'hero', x: 148, y: 100 }, { of: 'ground', x: 0, y: 600 }, { of: 'weight', x: 240, y: 120 }], joints: [{ kind, a: 'weight', b: 'hero', ...(length ? { length } : {}) }] },
     });

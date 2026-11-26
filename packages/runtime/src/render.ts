@@ -3,7 +3,7 @@ import { packFrame, packSlotOf, type HeroPose, type PackManifestData } from '@sa
 import { FRAME_ZOOM_MAX, artKind } from '@sap/deck/vocabulary';
 import { LIGHT_RGB } from './light';
 import { LightPass, type LightPathChoice } from './lightpass';
-import { AIM_PULL_MAX, BEAM_TRAIL_EVERY, BEAM_TRAIL_TICKS, FOLLOW_DOWN, PARTICLE_SECONDS, SEGMENT_SHARE, SLING_HOLD, TRAIL_POINTS, sizeOf } from './stickers';
+import { AIM_PULL_MAX, BEAM_TRAIL_EVERY, BEAM_TRAIL_TICKS, FOLLOW_DOWN, PARTICLE_SECONDS, SEGMENT_SHARE, SLING_HOLD, SPIN_RULES, TRAIL_POINTS, sizeOf } from './stickers';
 import { DRESS_TOP } from './sim';
 import type { Body, OverlayBox, Snapshot } from './types';
 import { WORLD, type HitBox, type HitTarget, type TimeOfDayWord } from './words';
@@ -40,7 +40,7 @@ const MOVING_SPEED = 20;
  * v2.0 step 10: a picture with `spin: air` makes one full turn in this long while its thing is in the air (about the
  * rhythm runner's jump), upright again from then on and when it lands. Display only.
  */
-export const AIR_TURN_SECONDS = 0.55;
+export const AIR_TURN_SECONDS = SPIN_RULES.air.seconds;
 /** v2.0 step 10: the get-ready hover of a `begin: tap` card, its height (units) and its period (ticks). */
 export const HOVER_UNITS = 6;
 const HOVER_TICKS = 50;

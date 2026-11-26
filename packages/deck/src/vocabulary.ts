@@ -73,6 +73,8 @@ export type EdgeWord = (typeof EDGE_WORDS)[number];
 export const POWER_WORDS = ['gentle', 'normal', 'mighty'] as const;
 export type PowerWord = (typeof POWER_WORDS)[number];
 export const AIM_SHOTS_MAX = 10;
+/** v2.0 step 11: the shots a card that turns into an Aim card starts with (`swapControl`: a runner becomes a slingshot). */
+export const AIM_SHOTS_DEFAULT = 3;
 /** A Beat card's timing window. */
 export const WINDOW_WORDS = ['forgiving', 'normal', 'strict'] as const;
 export type WindowWord = (typeof WINDOW_WORDS)[number];
@@ -138,7 +140,9 @@ export const SIZE_DEFAULT: SizeWord = 'medium';
  * - a relative URL (`library/...`, `assets/...`, `/catalog/...`): a file beside the deck JSON or on the game origin.
  */
 export const PACK_ART_PREFIX = 'pack:';
-export type ArtKind = 'pack' | 'screened' | 'local' | 'url';
+/** v2.0 step 11: the four shapes as a closed list (the Look tray's first part; `trays.ts` gives each its feel words). */
+export const ART_KINDS = ['pack', 'screened', 'local', 'url'] as const;
+export type ArtKind = (typeof ART_KINDS)[number];
 const PACK_SLOT = /^[a-z][a-z0-9-]{0,39}$/;
 export function artKind(ref: string): ArtKind | null {
   if (ref.startsWith(PACK_ART_PREFIX)) return PACK_SLOT.test(ref.slice(PACK_ART_PREFIX.length)) ? 'pack' : null;

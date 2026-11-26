@@ -196,7 +196,7 @@ describe('the follow camera, the distance count and traced grounds (v2.0 step 10
 describe('things that break, ropes that cut (v2.0 step 10b)', () => {
   const drop = (weight: 'feather' | 'heavy', from: number) =>
     deck({
-      hero: { body: { is: 'still' }, control: [{ on: 'tap', does: 'jump' }] },
+      hero: { body: { is: 'still' }, control: [{ on: 'tap', does: 'shine' }] },
       things: [thing('pot', { is: 'falls', weight, breaks: true })],
       card: {
         put: [{ of: 'hero', x: 0, y: 0 }, { of: 'ground', x: 0, y: 600 }, { of: 'pot', x: 160, y: 560 - from }],
@@ -229,7 +229,7 @@ describe('things that break, ropes that cut (v2.0 step 10b)', () => {
 
   const swing = (speed: number) =>
     deck({
-      hero: { body: { is: 'still' }, control: [{ on: 'tap', does: 'jump' }] },
+      hero: { body: { is: 'still' }, control: [{ on: 'tap', does: 'shine' }] },
       things: [thing('hook', { is: 'still' }), thing('crate', { is: 'falls' }), thing('stone', { is: 'floats', shape: 'ball' }, { moves: { does: 'none' } })],
       card: {
         put: [{ of: 'hero', x: 0, y: 0 }, { of: 'hook', x: 160, y: 100 }, { of: 'crate', x: 160, y: 260 }, { of: 'stone', x: 40, y: 160 + 20 - speed * 0 }],

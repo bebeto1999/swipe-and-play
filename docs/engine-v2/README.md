@@ -108,7 +108,8 @@ The eight fixtures under `packages/deck/fixtures/` are one small valid deck per 
 issues}`, `validateBrick`, `deckIssues`), `validation.ts` (`Issue`, `describeIssues`), `texts.ts` (`deckTexts`: every
 word the publish filter must see), `deck.ts` (`isDeckJson`, `deckKinds`, `deckTemplateKey`, `dialsOf`, `heroesOf`,
 `nextCardOf`), `random.ts` (`randomDeck(seed, {kinds?, tier?})`, `rng`), `fixtures/*.json` (importable as
-`@sap/deck/fixtures/<name>.json`), `convert/` (step 13's, a README stub).
+`@sap/deck/fixtures/<name>.json`), `convert/` (step 13's, a README stub). Since step 11, `trays.ts` (zod-free, also
+`@sap/deck/trays`): the six trays' feel words, what fits what, the Control swap and a thing's reading ("What step 11 built").
 
 ## Lite on decks: a template is a starter deck plus the stickers Lite exposes
 
@@ -828,3 +829,61 @@ standing `solid while` rule and the hero-first ranking touch none of the eight f
   the PC: the flyer measured 46 frames a second in the black where 10a measured 60): on the GPU flags the WebGL pass 0.22 ms a
   frame and 59.4 frames a second, at 4x CPU throttling 0.95 ms and 59.5 (the 2 ms budget); on the shell's software GPU the 2D
   path 1.0 to 2.5 ms and 50 to 60 frames a second.
+
+## What step 11 built: things and stickers, the creator's closed vocabulary (`@sap/deck/trays`)
+
+Built on 2026-11-25 (box `crvarnt`, milestone M16 "Things, cards, moments", group 3). Data, rules, the harness and a reading;
+no editor screen (Studio's trays are step 14). The v1 and v2 goldens are unchanged (the runtime's new tables replace string
+compares with the same answers); the six loop decks and the nine fixtures needed no change.
+
+| Part | Where | What |
+|---|---|---|
+| The six trays as closed lists | `trays.ts` `TRAY_WORDS` (zod-free, the door `@sap/deck/trays` and the index) | Look: art (from the pack, made by you, from the library: 4 kinds), size (5), spin (1); Body: is (9), weight (3), shape (2); Moves: does (8), play (3), pace (3); Control: on (the input rule's 4 gestures), does (12 verbs); Touch: then (18 effects: every effect but `spawner`, a card's), other (4 fates), face (3); Counts: role (7). 86 words, plus the stickers that are a switch or a reference (`TRAY_STICKERS`: flip, segment, lit; breaks, drops, outline; path; with) |
+| Feel words | `Feel {label, reads}` per word (`BODY_FEEL`, `VERB_FEEL`, `GESTURE_FEEL`, `MOVE_FEEL`, `EFFECT_FEEL`, `FATE_FEEL`, `FACE_FEEL`, `COUNT_ROLE_FEEL`, `SIZE_FEEL`, `WEIGHT_FEEL`, `SHAPE_FEEL`, `PACE_FEEL`, `PLAY_FEEL`, `SPIN_FEEL`, `ART_FEEL`) | the pill ("Bounces", "Stays with you", "Drag sideways", "Flip gravity", "Comes back") and how it reads after the thing's name ("bounces", "stays with you"); a default reads '' (Medium, Normal); a value is a feel word (Small, Light, Slow, On repeat, When near), never a number but a count's `+n`; `controlLabel` is the canvas's "Tap → Jump" |
+| Beside the trays | `BESIDE_WORDS` | the card, spawner and light words the loops and Glow Road added: light kinds (Glows, Beam, Lights up), fade (Fades fast, Fades slowly), drift (Drifts gently, Drifts steeply), gap (Tight gap...), begin (Starts at once, Tap to start), camera (Scrolls past, Follows you, Framed), backdrop (Clear, Hazy, Sky only); the rest of the card words and the triggers are step 12's reading |
+| What fits what | `VERB_BODIES`, `MOVE_BODIES`, `SPIN_BODIES`, `SEGMENT_BODIES`, `OUTLINE_BODIES`, `BREAK_BODIES`, `CARD_VERBS`, `VERB_HOME`, `HERO_CARDS`, `verbFits`, `moveFits`, `cardPlays` | Control ↔ Body (a verb moves a body that falls, floats, bounces, slides or rolls; float and flip need gravity; a snake steers, boosts and shines; any thing shines), Moves ↔ Body (a path and riding place any body but a snake; follow, flee, wander push a body that moves; a hop needs gravity; a snake or a mover forages), Look ↔ Body (a flip in the air needs gravity; segments are a snake's), Body ↔ Body (a traced ground stays put; a ghost never breaks), Control ↔ Card (a Run card's hero plays jump, float, dash, duck, flap, steer, grab, flip, drive, shine; an Arena's those and shoot; an Aim card's aim and shoot; Beat, Ask, Tell and Dress read the finger themselves), beside `CONTROL_FITS` (gesture → verb, step 3) |
+| Validation of the fits | `validate.ts` `fitIssues`, the card's hero rule in `cardIssues`, `deck.ts` `cardHeroOf` | refused in the feel words: `"Tap → Jump" needs a body that falls, floats, bounces, slides or rolls (this one stays put)`; a mode is checked on what it swaps; `Frog is the hero of a Run card, but nothing it does plays there (that hero can jump, ...); "Drag sideways → Aim" plays on an Aim card` |
+| The Control swap | `swapControl(deck, thing, from, to)`, `cardAs(card, kind)`, `AIM_SHOTS_DEFAULT` 3 | swaps the control worn on one gesture (one per gesture); on every card where the thing is the hero, when the swapped verb played there and the new one does not, the card becomes the new verb's home kind, keeping what every card shares (things, moments, spawners, joints, lights, dials, goal, clock, retry, backdrop) and dropping the old kind's own words |
+| The pair | `fixtures/swap/frog-runner.json` (`swap-frog-runner`: the Run fixture under its own id), `frog-sling.json` (`swap-frog-sling`: `swapControl` of it, Tap → Jump for Drag sideways → Aim: the card an Aim card of 3 shots) | dev URLs `/dev/decks/swap/<name>.json` (`apps/games/vite.config.ts` `deckFixtures`) |
+| The reading | `thingSentence(thing, deck?)`, `thingStickers(thing, deck?)`, `effectReads`, `pluralName`, `lowerName`, `andList`, `orList` | "Night Moth is small, light, from the pack, falls, hops on its own. Hold, drag sideways or tap to shine. Road stones hold you up while lit, fireflies give +15 light and vanish. Carries metres and light."; the pills by tray (screen A) |
+| The harness | `random.ts` `randomThing(r, cast)`, `randomThingDeck(seed)`, `VERB_BODY_PAIRS` (64), `MOVE_BODY_PAIRS` (50); `randomDeck` fitted | a thing drawn from every tray's lists, each sticker fitting the others; a deck around a drawn hero on a card its verbs play, the pairwise schedule fixing the hero's body and first verb, the first other thing's body and move, and the hero's first touch effect by the seed |
+| The runtime's rows | `stickers.ts` `TRAY_RULES`, `STICKER_RULES`, `ART_RULES`, `SHAPE_RULES`, `SPIN_RULES`, `PLAY_RULES`, `FACE_RULES`, `GESTURE_RULES` | every tray list has its table; `SHAPE_RULES` and `PLAY_RULES` now answer the sim's shape and patrol questions, `SPIN_RULES.air.seconds` is `AIR_TURN_SECONDS` |
+
+### Decisions of step 11
+
+- The trays' words stay where they were (`vocabulary.ts`, append-only, the runtime and the converter read them); the feel words,
+  the fits, the swap and the reading are a new zod-free module, `trays.ts`, behind its own door `@sap/deck/trays` (and the
+  index), so the main bundle and Studio's chunk can carry it without zod; the schema's types come in as types only.
+- A feel word is a pill of one to four plain words with a capital and a reading in lower case; a default reads '' (so "Frog is
+  from the pack, falls" never says "medium, normal"); no number ever shows but a count's `+n` (the canvas's "Coin → +1").
+- A drawing and a photo share the key `photos/...` (and `photo:` on the device), so both read "made by you" (the canvas says
+  "Drawn by you"; a photo is drawn by no one). Library and catalog files read "from the library".
+- The fits are refused, not only offered: a combination outside them is something a 13-year-old would pick and see nothing happen
+  (a wall that jumps, a floating thing that flips gravity, a block that follows you), so `validateDeck` says it in the feel words.
+  Moves that need another thing as the hero (follows, flees, with-you) are allowed on a thing with controls (a second thumb-driven
+  thing may follow the hero), but the harness never gives them to its hero.
+- The card follows the verb by rule (`swapControl`): when the swapped-out verb played on a card where the thing is the hero and
+  the new one does not, the card becomes the new verb's home (aim → Aim, shoot → Arena, the rest → Run). So the Run fixture's
+  Tap → Jump swapped for Drag sideways → Aim is a slingshot (its Hold → Float stays, idle on an Aim card), and the swap back makes
+  it a runner again (a one-screen run: a Run card's scroll and screens went with the kind). The alternative, a card that changes
+  only when its hero has nothing left to do there, would have kept the runner a runner (the frog still floats on a hold).
+- A card's hero must have a verb that plays on its kind (Run, Arena, Aim; the other four read the finger themselves), refused at
+  `cards[i].kind` with the card the verb plays on. `randomDeck` fits its hero to its cards with no draw of its own (Tap → Jump for
+  a Run or Arena card, Drag sideways → Aim for an Aim card, twice; a floating hero that wears a verb only a falling body takes
+  falls; a mode that follows on a body that cannot gives the mode a floating body): the other parts of every seed's deck are as
+  before.
+- The harness is PAIRWISE, not exhaustive: body × moves × controls alone are 24,188 combinations before looks, touch rules
+  (18 effects, 4 fates and 3 faces for each partner) and counts. `randomThingDeck(seed)` fixes the hero's (verb, body) pair, the first
+  other thing's (move, body) pair and the hero's first touch effect from the seed, so 64 seeds draw every allowed pair; the
+  runtime's property test plays 320 seeds (five times over) for three seconds under a thumb that taps, holds, drags sideways and
+  tilts, every fourth replayed to the tick; every run lasted the full three seconds and 304 of 320 heroes did something they were
+  given. Its decks are two copies of one card, each the other's `next`, both `retry`, so no drawn `win`, `lose` or `go` ends the
+  run; the others start above the hero and the ground (nothing touches at the first tick).
+- Every word has a runtime row: the table test walks `TRAY_WORDS` through `TRAY_RULES` (the existing `BODY_RULES`, `VERB_RULES`,
+  `MOVE_RULES`, `FATE_RULES`, `ROLE_RULES`, `EFFECT_STATUS`, `WEIGHT_MASS`, `PACE`, `SIZE_UNITS` and the new small tables).
+- Four runtime tests' still or ghost heroes wore Tap → Jump only to be the hero; they wear Tap → Shine now (nothing taps them, so
+  nothing changed in what they prove).
+- The reading (`thingSentence`) is one sentence a tray group: the look and body words after "is", then the moves; the gestures
+  that do the same verb read together ("Tap or hold to jump"); the things that do the same read together ("plank towers and
+  island floors end the run"), named in the plural by a small English rule (`pluralName`); a count's label unless it is the
+  score; "Carries" and the counts' labels.

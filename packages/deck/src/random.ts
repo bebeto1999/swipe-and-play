@@ -1,8 +1,25 @@
 import { GAME_LENGTHS, GAME_MOODS_MAX, MOODS, type InputKind } from '@sap/shared';
-import type { AskQuestion, Card, Control, Deck, Effect, Light, Look, Moment, Spawner, TellPage, Thing, Trigger } from './schema';
+import type { AskQuestion, Card, Control, Count, Deck, Effect, Light, Look, Moment, Mode, Spawner, TellPage, Thing, TouchRule, Trigger } from './schema';
+import { BREAK_BODIES, HERO_CARDS, MOVE_BODIES, SEGMENT_BODIES, SPIN_BODIES, TOUCH_EFFECTS, VERB_BODIES, cardPlays, moveFits, verbFits, type HeroCardKind } from './trays';
 import {
+  ART_KINDS,
   ASK_STYLES,
+  BODY_KINDS,
   BOUNCE_WORDS,
+  CONTROL_VERBS,
+  COUNT_ROLES,
+  COUNTS_PER_THING_MAX,
+  DRIFT_WORDS,
+  FACE_WORDS,
+  FADE_WORDS,
+  MOVE_KINDS,
+  OTHER_FATES,
+  SHAPE_WORDS,
+  SPIN_WORDS,
+  type ArtKind,
+  type BodyKind,
+  type ControlVerb,
+  type MoveKind,
   RUN_CAMERAS,
   CAPS,
   CARD_KINDS,
@@ -24,6 +41,7 @@ import {
   REACH_WORDS,
   RHYTHM_WORDS,
   SCROLLS,
+  SIZE_UNITS,
   SIZE_WORDS,
   SPAWN_FROM,
   SPEED_CHANGES,
@@ -322,6 +340,26 @@ export function randomDeck(seed: number, options: RandomDeckOptions = {}): Deck 
     }
   });
 
+  // v2.0 step 11: the trays' fits, with no draw of their own (every other part of a seed's deck is as before): the hero
+  // gets a verb each card it is placed on plays (Tap → Jump on a Run or Arena card, Drag sideways → Aim on an Aim card),
+  // a floating hero that wears a verb only a falling body takes falls, and a mode that follows gives a still thing a body
+  // that moves.
+  const needs = (kinds: ReadonlyArray<CardKind>) => cards.some((c) => kinds.includes(c.kind) && c.put.some((p) => p.of === 'hero') && !cardPlays(c.kind, control.map((x) => x.does)));
+  const wear = (on: InputKind, does: Control['does']) => {
+    const at = control.findIndex((x) => x.on === on);
+    if (at >= 0) control[at] = { on, does };
+    else control.push({ on, does });
+  };
+  // Twice: Drag sideways → Aim may take the drag a Run card's steer was on, and Tap → Jump the tap an Aim card's shot was on.
+  for (let pass = 0; pass < 2; pass += 1) {
+    if (needs(['aim'])) wear('hdrag', 'aim');
+    if (needs(['run', 'arena'])) wear('tap', 'jump');
+  }
+  if (control.some((x) => !verbFits(x.does, hero.body.is))) hero.body = { ...hero.body, is: 'falls' };
+  for (const thing of things) {
+    for (const mode of thing.modes ?? []) if (mode.moves && !mode.body && !moveFits(mode.moves.does, thing.body.is)) mode.body = { is: 'floats' };
+  }
+
   const title = words(r, 24).replace(/\b\w/g, (c) => c.toUpperCase());
   const deck: Deck = tidy({
     v: 2,
@@ -392,4 +430,256 @@ export function randomPages(r: R, thingIds: ReadonlyArray<string>): TellPage[] {
     }
   }
   return pages;
+}
+
+// ---------------------------------------------------------------------------------------------
+// v2.0 step 11: one thing drawn from the six trays, and a deck around it (the trays' harness)
+// ---------------------------------------------------------------------------------------------
+/** What a drawn thing may name: the cast around it, and the pairwise schedule's words when it is given them. */
+export interface ThingCast {
+  id: string;
+  name: string;
+  /** A thing the thumb drives: one to four Controls (the first from `verb` when given), never a move that needs a hero. */
+  hero: boolean;
+  /** The other things' ids (touch partners, what it drops, what an effect names). */
+  others: ReadonlyArray<string>;
+  counts: ReadonlyArray<string>;
+  paths: ReadonlyArray<string>;
+  cards: ReadonlyArray<string>;
+  /** The things with modes, and their mode ids (a `mode` effect names one). */
+  modes: ReadonlyMap<string, ReadonlyArray<string>>;
+  /** This thing wears a mode (its id: `calm`). */
+  mode?: boolean;
+  body?: BodyKind;
+  verb?: ControlVerb;
+  move?: MoveKind;
+  /** Its first touch rule's effect. */
+  effect?: (typeof TOUCH_EFFECTS)[number];
+}
+
+/** Moves that need the hero to be another thing: a hero that follows itself stands still. */
+const HERO_IDLE: ReadonlyArray<MoveKind> = ['follows', 'flees', 'with-you'];
+const THING_NAMES = ['Frog', 'Fox', 'Comet', 'Robot', 'Moth', 'Pebble', 'Bean', 'Crate', 'Lamp', 'Kite'];
+const ART_OF: Readonly<Record<ArtKind, (slot: string) => string>> = {
+  pack: (slot) => `pack:${slot}`,
+  screened: () => `photos/0f3c2b1a-5d6e-4f70-8a9b-0c1d2e3f4a5b/${'cd34ab12'.repeat(8)}.png`,
+  local: () => 'photo:p-abcdefghij',
+  url: (slot) => `library/${slot}.svg`,
+};
+
+/**
+ * A thing drawn from the six trays' closed lists, every sticker fitting the others (`trays.ts`): a body, then only the
+ * verbs, the move, the flip in the air, the segments, the break and the traced ground that body takes; touch rules with
+ * any effect a touch may run, fates and faces; the counts it carries; now and then a mode whose body still fits its
+ * controls. `validateDeck` passes it by construction in a deck that has its cast (`randomThingDeck`).
+ */
+export function randomThing(r: R, cast: ThingCast): Thing {
+  const is: BodyKind = cast.body ?? pick(r, BODY_KINDS);
+  const fitting = (verbs: ReadonlyArray<ControlVerb>) => verbs.filter((v) => VERB_BODIES[v].includes(is));
+  let control: Control[] | undefined;
+  if (cast.hero) {
+    control = [];
+    const first = cast.verb && verbFits(cast.verb, is) ? cast.verb : undefined;
+    if (first) control.push({ on: pick(r, INPUT_KINDS.filter((on) => CONTROL_FITS[on].includes(first))), does: first });
+    for (const on of INPUT_KINDS) {
+      if (control.some((c) => c.on === on) || !chance(r, 0.45)) continue;
+      const verbs = fitting(CONTROL_FITS[on]);
+      if (verbs.length) control.push({ on, does: pick(r, verbs) });
+    }
+    if (!control.length) control.push({ on: 'tap', does: 'shine' });
+  }
+  const moveChoices = MOVE_KINDS.filter((m) => MOVE_BODIES[m].includes(is) && !(cast.hero && HERO_IDLE.includes(m)) && (m !== 'patrols' || cast.paths.length > 0));
+  const does = cast.move && moveChoices.includes(cast.move) ? cast.move : chance(r, 0.6) ? pick(r, moveChoices) : undefined;
+  const moves: Thing['moves'] = does
+    ? tidy({ does, path: does === 'patrols' ? pick(r, cast.paths) : undefined, play: does === 'patrols' ? maybe(r, 0.7, () => pick(r, PATH_PLAYS)) : undefined, pace: maybe(r, 0.5, () => pick(r, PACE_WORDS)) })
+    : undefined;
+  const breaks = BREAK_BODIES.includes(is) && chance(r, 0.25) ? true : undefined;
+  const leaves = cast.others.filter((id) => id !== 'ground' && id !== 'hero');
+  const body: Thing['body'] = tidy({
+    is,
+    weight: maybe(r, 0.5, () => pick(r, WEIGHT_WORDS)),
+    shape: maybe(r, 0.35, () => pick(r, SHAPE_WORDS)),
+    breaks,
+    drops: breaks && leaves.length && chance(r, 0.6) ? pick(r, leaves) : undefined,
+    outline: is === 'still' && cast.paths.length && chance(r, 0.2) ? pick(r, cast.paths) : undefined,
+  });
+  const slot = cast.hero ? 'hero' : pick(r, ['enemy-1', 'enemy-2', 'prop-1', 'prop-2', 'tile']);
+  const look: Look = tidy({
+    art: ART_OF[pick(r, ART_KINDS)](slot),
+    size: maybe(r, 0.6, () => pick(r, cast.hero ? SIZE_WORDS.filter((s) => s !== 'huge') : SIZE_WORDS)),
+    flip: maybe(r, 0.15, () => true),
+    spin: SPIN_BODIES.includes(is) ? maybe(r, 0.3, () => pick(r, SPIN_WORDS)) : undefined,
+    segment: SEGMENT_BODIES.includes(is) && chance(r, 0.7) ? 'pack:prop-2' : undefined,
+    lit: maybe(r, 0.2, () => 'pack:prop-3'),
+  });
+  const touch: TouchRule[] = [];
+  const partners = cast.others.filter((id) => id !== cast.id);
+  for (let k = int(r, cast.hero ? 1 : 0, 3); k > 0 && partners.length; k -= 1) {
+    const kind = k === 1 && cast.effect ? cast.effect : pick(r, TOUCH_EFFECTS);
+    touch.push(tidy({ with: pick(r, partners), then: drawEffect(r, kind, cast), other: maybe(r, 0.6, () => pick(r, OTHER_FATES)), face: maybe(r, 0.3, () => pick(r, FACE_WORDS)) }));
+  }
+  const carried = cast.counts.filter(() => chance(r, 0.4)).slice(0, COUNTS_PER_THING_MAX);
+  let modes: Mode[] | undefined;
+  if (cast.mode && is !== 'slithers') {
+    // A mode's body must still take every verb the thing wears and the move it keeps (never a snake: a snake is laid when it is made).
+    const verbs = (control ?? []).map((c) => c.does);
+    const bodies = BODY_KINDS.filter((b) => b !== 'slithers' && verbs.every((v) => VERB_BODIES[v].includes(b)) && (!moves || MOVE_BODIES[moves.does].includes(b)) && (!look.spin || SPIN_BODIES.includes(b)));
+    const modeBody = bodies.length && chance(r, 0.6) ? { is: pick(r, bodies) } : undefined;
+    const under = modeBody?.is ?? is;
+    const modeMoves = MOVE_KINDS.filter((m) => MOVE_BODIES[m].includes(under) && m !== 'patrols' && !(cast.hero && HERO_IDLE.includes(m)));
+    modes = [tidy({ id: 'calm', body: modeBody, moves: maybe(r, 0.6, () => ({ does: pick(r, modeMoves) })), look: maybe(r, 0.3, () => ({ art: ART_OF.pack('enemy-3') })) })];
+  }
+  return tidy({
+    id: cast.id,
+    name: cast.name,
+    look,
+    body,
+    moves,
+    control,
+    touch: touch.length ? touch : undefined,
+    counts: carried.length ? carried : undefined,
+    modes,
+  });
+}
+
+/** One effect a touch rule may run, its values drawn from what the cast has (a `mode` without a moded thing is an ouch). */
+function drawEffect(r: R, kind: (typeof TOUCH_EFFECTS)[number], cast: ThingCast): Effect {
+  const moded = [...cast.modes.keys()];
+  switch (kind) {
+    case 'count':
+      return cast.counts.length ? { do: 'count', count: pick(r, cast.counts), by: pick(r, [1, 1, 5, -1, 15]) } : { do: 'ouch' };
+    case 'open':
+      return cast.others.length ? { do: 'open', thing: pick(r, cast.others) } : { do: 'ouch' };
+    case 'say':
+      return { do: 'say', line: words(r, 40) };
+    case 'go':
+      return cast.cards.length ? { do: 'go', card: pick(r, cast.cards) } : { do: 'win' };
+    case 'solid':
+      return tidy({ do: 'solid' as const, while: maybe(r, 0.5, () => pick(r, ['lit', 'dark'] as const)) });
+    case 'light':
+      return tidy({ do: 'light' as const, thing: cast.others.length ? maybe(r, 0.5, () => pick(r, cast.others)) : undefined, set: pick(r, ['on', 'off', 'toggle'] as const) });
+    case 'speed':
+      return { do: 'speed', to: pick(r, SPEED_CHANGES) };
+    case 'sky':
+      return { do: 'sky', to: pick(r, TIME_OF_DAY_WORDS) };
+    case 'music':
+      return { do: 'music', to: pick(r, MUSIC_WORDS) };
+    case 'slowmo':
+      return { do: 'slowmo', seconds: int(r, 1, 3) };
+    case 'spawn':
+      return tidy({ do: 'spawn' as const, thing: pick(r, cast.others.length ? cast.others : [cast.id]), count: maybe(r, 0.5, () => int(r, 1, 3)) });
+    case 'mode': {
+      if (!moded.length) return { do: 'ouch' };
+      const thing = pick(r, moded);
+      return { do: 'mode', thing, mode: pick(r, cast.modes.get(thing) ?? ['calm']) };
+    }
+    case 'darkness':
+      return { do: 'darkness', to: pick(r, DARKNESS_WORDS) };
+    default:
+      return { do: kind };
+  }
+}
+
+/** Every (verb, body) and (move, body) pair the trays allow, in the vocabulary's order: the pairwise schedule. */
+export const VERB_BODY_PAIRS: ReadonlyArray<readonly [ControlVerb, BodyKind]> = CONTROL_VERBS.flatMap((v) => VERB_BODIES[v].map((b) => [v, b] as const));
+export const MOVE_BODY_PAIRS: ReadonlyArray<readonly [MoveKind, BodyKind]> = MOVE_KINDS.flatMap((m) => MOVE_BODIES[m].map((b) => [m, b] as const));
+
+/**
+ * A deck around one drawn hero (v2.0 step 11, the trays' harness): the hero's body and first verb, the first other thing's
+ * body and move, and the hero's first touch effect come from a pairwise schedule over the seed (every pair the trays
+ * allow comes up by seed `VERB_BODY_PAIRS.length`, every touch effect by `TOUCH_EFFECTS.length`), everything else from the
+ * seed's stream: two to four more things, a ground, the counts (a score, lives and one more role in turn), a path for a
+ * patrol and a traced ground, a card of a kind the hero's verbs play on (`CARD_VERBS`) twice (each the other's `next`, both
+ * `retry`: no drawn effect ends the run), placements above the hero, now and then a light, a spawner, dials and a get-ready
+ * start. Valid by construction; the runtime's property test plays every one.
+ */
+export function randomThingDeck(seed: number): Deck {
+  const r = rng(seed * 7919 + 13);
+  const pair = VERB_BODY_PAIRS[seed % VERB_BODY_PAIRS.length] ?? (['shine', 'still'] as const);
+  const movePair = MOVE_BODY_PAIRS[seed % MOVE_BODY_PAIRS.length] ?? (['none', 'still'] as const);
+  const effect = TOUCH_EFFECTS[seed % TOUCH_EFFECTS.length];
+  const extra = COUNT_ROLES[seed % COUNT_ROLES.length] ?? 'own';
+  const counts: Count[] = [
+    { id: 'score', label: 'Score', start: 0, role: 'score' },
+    { id: 'lives', label: 'Lives', start: 3, role: 'lives', max: 5 },
+  ];
+  if (extra !== 'score' && extra !== 'lives') counts.push(tidy({ id: extra, label: `My ${extra}`, start: extra === 'battery' ? 100 : extra === 'timer' ? 30 : 0, role: extra, max: extra === 'battery' ? 100 : undefined }));
+  const paths: NonNullable<Deck['paths']> = [
+    { id: 'loop', points: [{ t: 0, dx: 0, dy: 0 }, { t: 600, dx: 60, dy: -40 }, { t: 1200, dx: 0, dy: 0 }] },
+    { id: 'hill', points: [{ t: 0, dx: 0, dy: 0 }, { t: 1000, dx: 360, dy: -40 }, { t: 2000, dx: 720, dy: 0 }] },
+  ];
+  const n = 2 + (seed % 3);
+  const otherIds = Array.from({ length: n }, (_, i) => `thing-${i + 1}`);
+  // The first other thing wears a mode (`calm`) unless the schedule makes it a snake (a snake wears none).
+  const modes = new Map<string, string[]>(movePair[1] === 'slithers' ? [] : [['thing-1', ['calm']]]);
+  const castOf = (id: string, hero: boolean): ThingCast => ({
+    id,
+    name: hero ? pick(r, THING_NAMES) : `${pick(r, THING_NAMES)} ${id.slice(6)}`,
+    hero,
+    others: ['hero', ...otherIds, 'ground'].filter((x) => x !== id),
+    counts: counts.map((c) => c.id),
+    paths: paths.map((p) => p.id),
+    cards: ['card-1'],
+    modes,
+  });
+  const hero = randomThing(r, { ...castOf('hero', true), body: pair[1], verb: pair[0], effect });
+  const others = otherIds.map((id, i) => randomThing(r, i === 0 ? { ...castOf(id, false), body: movePair[1], move: movePair[0], mode: true } : castOf(id, false)));
+  const ground: Thing = { id: 'ground', name: 'Ground', look: { art: 'pack:tile', size: 'huge' }, body: { is: 'still', shape: 'box' } };
+  const things = [hero, ...others, ground];
+
+  const verbs = (hero.control ?? []).map((c) => c.does);
+  const kind: HeroCardKind = pick(r, HERO_CARDS.filter((k) => cardPlays(k, verbs)));
+  const put: Card['put'] = [{ of: 'hero', x: kind === 'aim' ? 60 : 148, y: 380 }, { of: 'ground', x: 0, y: 600 }];
+  if (kind === 'run') put.push({ of: 'ground', x: 720, y: 600 });
+  // The others start above the hero and the ground (nothing touches at the first tick), anywhere across the screen.
+  const tall = (t: Thing) => (t.body.is === 'still' && t.look.size === 'huge' && t.body.shape !== 'ball' ? 40 : SIZE_UNITS[t.look.size ?? 'medium']);
+  others.forEach((t) => {
+    for (let k = int(r, 1, 2); k > 0; k -= 1) put.push(tidy({ of: t.id, x: int(r, 0, WORLD.w - 40), y: int(r, 40, 300 - tall(t)), flip: maybe(r, 0.1, () => true) }));
+  });
+  const placed = [...new Set(put.map((p) => p.of))];
+  const copies = (id: string) => put.filter((p) => p.of === id).length;
+  const lights: Light[] = [];
+  let lit = 0;
+  for (const thing of placed.filter((id) => id !== 'ground' && chance(r, 0.25))) {
+    if (lit + copies(thing) > CAPS.free.lights) continue;
+    lit += copies(thing);
+    const kindOf = pick(r, LIGHT_KINDS);
+    lights.push(tidy({ thing, kind: kindOf, colour: maybe(r, 0.5, () => pick(r, LIGHT_COLOURS)), reach: maybe(r, 0.5, () => pick(r, REACH_WORDS)), aim: kindOf === 'beam' ? maybe(r, 0.6, () => pick(r, LIGHT_AIMS)) : undefined, fade: kindOf === 'light-up' ? maybe(r, 0.5, () => pick(r, FADE_WORDS)) : undefined }));
+  }
+  const side = pick(r, ['right', 'left'] as const);
+  const spawners: Spawner[] | undefined = chance(r, 0.3)
+    ? [tidy({ id: 'more', thing: pick(r, otherIds), from: side, at: { x: 0, y: int(r, 200, 500) }, rhythm: pick(r, RHYTHM_WORDS), cap: int(r, 1, 4), drift: maybe(r, 0.5, () => pick(r, DRIFT_WORDS)) })]
+    : undefined;
+  const base = tidy({
+    id: 'card-1',
+    put,
+    lights: lights.length ? lights : undefined,
+    spawners,
+    dials: maybe(r, 0.4, () => tidy({ gravity: maybe(r, 0.5, () => pick(r, GRAVITY_WORDS)), speed: maybe(r, 0.5, () => pick(r, SPEED_WORDS)), darkness: maybe(r, 0.5, () => pick(r, DARKNESS_WORDS)) })),
+    goal: { kind: 'survive' as const, seconds: 60 },
+    begin: maybe(r, 0.15, () => 'tap' as const),
+  });
+  const card: Card =
+    kind === 'run'
+      ? tidy({ ...base, kind, screens: int(r, 1, 3), scroll: maybe(r, 0.3, () => pick(r, SCROLLS)), camera: maybe(r, 0.15, () => 'follow' as const) })
+      : kind === 'arena'
+        ? tidy({ ...base, kind, edges: maybe(r, 0.4, () => pick(r, EDGE_WORDS)) })
+        : tidy({ ...base, kind, shots: int(r, 1, 4), power: maybe(r, 0.5, () => pick(r, POWER_WORDS)), camera: maybe(r, 0.2, () => 'frame' as const) });
+  // Two copies of the card that follow each other and start again on a loss (`retry`): a drawn `win`, `lose` or `go` never
+  // ends the run, so every deck plays as long as the harness thumbs it.
+  const cards: Card[] = [{ ...card, retry: true, next: 'card-2' }, { ...card, id: 'card-2', retry: true, next: 'card-1' }];
+  return tidy({
+    v: 2 as const,
+    id: `things-${seed}`,
+    title: `Things ${seed}`,
+    creator: 'harness',
+    tags: ['chill' as const],
+    length: 'short' as const,
+    pack: 'test',
+    seed: seed % 9999,
+    counts,
+    things,
+    paths,
+    cards,
+  });
 }

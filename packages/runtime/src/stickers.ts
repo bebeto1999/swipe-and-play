@@ -1,3 +1,4 @@
+import type { InputKind } from '@sap/shared';
 import {
   BODY_KINDS,
   BOUNCE_WORDS,
@@ -24,8 +25,13 @@ import {
   WEIGHT_WORDS,
   WINDOW_WORDS,
   WORLD,
+  type ArtKind,
   type BodyKind,
   type BounceWord,
+  type FaceWord,
+  type PathPlay,
+  type ShapeWord,
+  type SpinWord,
   type ChaosWord,
   type ControlVerb,
   type CountRole,
@@ -413,6 +419,45 @@ export const TRIGGER_STATUS: Readonly<Record<TriggerKind, Status>> = {
   // v2.0 step 10b: a copy of a thing that `breaks` was hit harder than its weight takes.
   break: 'runs',
 };
+
+// ---------------------------------------------------------------------------------------------
+// v2.0 step 11: the trays' value words and stickers, each with the runtime's behaviour (the table test pairs them with
+// `@sap/deck/trays` `TRAY_WORDS` and `TRAY_STICKERS`: every word a creator can pick has a row here and a feel word there)
+// ---------------------------------------------------------------------------------------------
+/** Where a picture comes from, as the player draws it: the pack's atlas frame, a checked picture, the device's, a file. */
+export const ART_RULES: Readonly<Record<ArtKind, { drawn: 'atlas' | 'picture' }>> = { pack: { drawn: 'atlas' }, screened: { drawn: 'picture' }, local: { drawn: 'picture' }, url: { drawn: 'picture' } };
+/** A body's shape: a ball is round (it meets traced ground as a circle and, when it falls, rolls on); a box slides to a stop. */
+export const SHAPE_RULES: Readonly<Record<ShapeWord, { round: boolean }>> = { box: { round: false }, ball: { round: true } };
+/** A picture's turn on the display (`look.spin`): `air` makes this many full turns over these seconds in the air (render.ts). */
+export const SPIN_RULES: Readonly<Record<SpinWord, { turns: number; seconds: number }>> = { air: { turns: 1, seconds: 0.55 } };
+/** When a patrol plays its path: `loops` again and again, or once (`waits` until the hero is within `NEAR_UNITS`). */
+export const PLAY_RULES: Readonly<Record<PathPlay, { loops: boolean; waits: boolean }>> = { repeat: { loops: true, waits: false }, once: { loops: false, waits: false }, near: { loops: false, waits: true } };
+/** The face of the other thing a touch rule counts on, from where the two were at the tick's start (`sim.ts` `faceOf`, `FACE_SLOP`). */
+export const FACE_RULES: Readonly<Record<FaceWord, { self: 'above' | 'beside' | 'below' }>> = { top: { self: 'above' }, side: { self: 'beside' }, bottom: { self: 'below' } };
+/**
+ * The input rule's gestures as the input layer turns a finger into them (`input.ts`, a copy of the v1 engine's): a tap on
+ * release, a hold once still for `HOLD_MS` 350 (a pedal's or a shine's after `HOLD_START_MS`), a drag past `DRAG_PX` 12
+ * sideways, a tilt from the device. Never a vertical swipe or drag: that is the feed's.
+ */
+export const GESTURE_RULES: Readonly<Record<InputKind, { fires: 'on release' | 'held still' | 'moved sideways' | 'device tilt' }>> = { tap: { fires: 'on release' }, hold: { fires: 'held still' }, hdrag: { fires: 'moved sideways' }, tilt: { fires: 'device tilt' } };
+/** The stickers that are a switch or a reference, and the runtime's number for each. */
+export const STICKER_RULES = {
+  look: { flip: { mirrors: true }, segment: { spacing: SEGMENT_SPACING, share: SEGMENT_SHARE }, lit: { fade: FADE_SECONDS.quick } },
+  body: { breaks: BREAK_SPEED, drops: { every: DROP_EVERY }, outline: { solid: 'by its line' } },
+  moves: { path: { near: NEAR_UNITS } },
+  control: {},
+  touch: { with: { overlap: 'boxes' } },
+  counts: {},
+} as const;
+/** Every tray's lists and the runtime's table for each (the step 11 table test walks `@sap/deck/trays` `TRAY_WORDS` through it). */
+export const TRAY_RULES = {
+  look: { art: ART_RULES, size: SIZE_UNITS, spin: SPIN_RULES },
+  body: { is: BODY_RULES, weight: WEIGHT_MASS, shape: SHAPE_RULES },
+  moves: { does: MOVE_RULES, play: PLAY_RULES, pace: PACE },
+  control: { on: GESTURE_RULES, does: VERB_RULES },
+  touch: { then: EFFECT_STATUS, other: FATE_RULES, face: FACE_RULES },
+  counts: { role: ROLE_RULES },
+} as const;
 
 /** The lists the tables must cover (the table test reads them). */
 export const COVERED = {

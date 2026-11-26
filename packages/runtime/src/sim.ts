@@ -99,6 +99,8 @@ import {
   DRIFT_STEP,
   FADE_SECONDS,
   HOP_SHARE,
+  PLAY_RULES,
+  SHAPE_RULES,
   sizeOf,
   type SoundSlot,
 } from './stickers';
@@ -663,7 +665,9 @@ export class Sim {
     const move = moves && moves.does !== 'none' ? this.moveState(moves) : null;
     const kinematic = move ? MOVE_RULES[move.does].kinematic : false;
     // A ball-shaped body that falls keeps rolling on the ground (a cannonball skims the dock); a box slides to a stop.
-    const rolling = (body.shape ?? (body.is === 'rolls' ? 'ball' : 'box')) === 'ball' && rule.dynamic && rule.gravity;
+    // (v2.0 step 11: the shape's row in `SHAPE_RULES`.)
+    const shape = body.shape ?? (body.is === 'rolls' ? 'ball' : 'box');
+    const rolling = SHAPE_RULES[shape].round && rule.dynamic && rule.gravity;
     const made: Body = {
       id: this.nextId++,
       thing: thingId,
@@ -678,7 +682,7 @@ export class Sim {
       h: size.h,
       baseW: size.w,
       baseH: size.h,
-      shape: body.shape ?? (body.is === 'rolls' ? 'ball' : 'box'),
+      shape,
       kind: body.is,
       mass,
       invMass: rule.dynamic && !kinematic ? 1 / mass : 0,
@@ -740,7 +744,8 @@ export class Sim {
 
   private moveState(moves: NonNullable<Thing['moves']>): MoveState {
     // (v2.0 step 10b: a `with-you` thing starts when its offset from the hero is taken, on its first move: it rides where it was put.)
-    return { does: moves.does, pathId: moves.path ?? null, play: moves.play ?? 'repeat', pace: PACE[moves.pace ?? 'normal'], t: 0, started: moves.play !== 'near' && moves.does !== 'with-you', done: false, hx: 1, hy: 0, ox: 0, oy: 0 };
+    const play = moves.play ?? 'repeat';
+    return { does: moves.does, pathId: moves.path ?? null, play, pace: PACE[moves.pace ?? 'normal'], t: 0, started: !PLAY_RULES[play].waits && moves.does !== 'with-you', done: false, hx: 1, hy: 0, ox: 0, oy: 0 };
   }
 
   private firstOf(thing: string): Body | null {
@@ -1154,7 +1159,7 @@ export class Sim {
           const total = (path.points[path.points.length - 1]?.t ?? 0) / 1000;
           m.t += dt * (PATH_PACE[(this.things.get(b.thing)?.moves?.pace ?? 'normal') as keyof typeof PATH_PACE] ?? 1) * this.pace;
           let t = m.t;
-          if (m.play === 'repeat') t = total > 0 ? m.t % total : 0;
+          if (PLAY_RULES[m.play].loops) t = total > 0 ? m.t % total : 0;
           else if (m.t >= total) {
             t = total;
             m.done = true;

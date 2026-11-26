@@ -648,3 +648,44 @@ test('Glow Road: a vertical swipe leaves the game; its dated start waits; a held
   await expect.poll(async () => (await runtime(page)).retries).toBe(1);
   expect(await runtime(page)).toMatchObject({ waiting: true, battery: 100, score: 0, day: '2026-11-25' });
 });
+
+// v2.0 step 11 (`crvarnt`): the Control swap's pair (`fixtures/swap/`): the Run fixture's frog (`frog-runner`) and the same
+// deck with its Tap → Jump swapped for Drag sideways → Aim (`frog-sling`, `swapControl`'s output: the card followed the
+// verb and became an Aim card). Real fingers: the runner's tap jumps; the slingshot's tap does nothing, a vertical swipe is
+// the feed's, and a sideways pull back and down launches the frog, which flies and is loaded again.
+test('a Control swap turns the runner into a slingshot: the runner’s tap jumps; the same frog with Drag sideways → Aim is pulled back, let go and flies', async ({ page }) => {
+  await page.goto(playUrl('swap/frog-runner'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect.poll(async () => (await runtime(page)).grounded).toBe(true);
+  expect(await runtime(page)).toMatchObject({ cardKind: 'run', jumps: 0 });
+  await tap(page, await stageCentre(page));
+  await expect.poll(async () => Number((await runtime(page)).jumps)).toBe(1);
+
+  await page.goto(playUrl('swap/frog-sling'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveTitle('Frog Hop · Swipe And Play');
+  await expect.poll(async () => (await runtime(page)).grounded).toBe(true);
+  const rest = await runtime(page);
+  expect(rest).toMatchObject({ cardKind: 'aim', shots: 3, launches: 0, inFlight: false, jumps: 0 });
+  // No Tap → Jump any more: a tap does nothing; a vertical swipe from the frog never reaches the game.
+  const frog = await partAt(page, 'frog');
+  expect(frog).not.toBeNull();
+  await tap(page, frog!.point);
+  await swipe(page, 'up', { from: frog!.point, distance: 140, durationMs: 300 });
+  expect((await inputs(page)).map((i) => i.kind)).toEqual(['tap']);
+  expect(await runtime(page)).toMatchObject({ jumps: 0, launches: 0, verbs: 0 });
+  // The pull: sideways first (the input rule's claim), then back and down, let go.
+  const scale = frog!.box.w / 64;
+  const from = frog!.point;
+  const back = { x: Math.round(from.x - 80 * scale), y: Math.round(from.y + 90 * scale) };
+  await fingerPath(page, [from, { x: from.x - 24, y: from.y }, back, back], { steps: 6, stepMs: 20 });
+  await expect.poll(async () => Number((await runtime(page)).launches)).toBe(1);
+  const phases = (await inputs(page)).map((i) => `${i.kind}:${(i as { phase?: string }).phase ?? ''}`);
+  expect(phases[1]).toBe('hdrag:start');
+  expect(phases.at(-1)).toBe('hdrag:end');
+  // It flies up and away from where it rested.
+  await expect.poll(async () => Number((await runtime(page)).heroX) > Number(rest.heroX) + 60, { intervals: [40] }).toBe(true);
+  // The shot ends and the frog is loaded again: two shots left.
+  await expect.poll(async () => Number((await runtime(page)).shots), { timeout: 15_000 }).toBe(2);
+  expect((await runtime(page)).inFlight).toBe(false);
+});

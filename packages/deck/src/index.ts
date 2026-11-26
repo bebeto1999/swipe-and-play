@@ -13,6 +13,8 @@ export * from './texts';
 export * from './names';
 export * from './deck';
 export * from './random';
+// v2.0 step 11: the six trays' feel words, what fits what, the Control swap and a thing's reading (zod-free, also `@sap/deck/trays`).
+export * from './trays';
 // v2.0 step 10: a recorded beat (the reaction recorder's shape, step 17).
 export * from './beats';
 // v2.0 step 6: the art spec (zod-free, also `@sap/deck/art`). The atlas manifest of a pack is its own entry,

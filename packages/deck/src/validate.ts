@@ -1,9 +1,11 @@
 import { INPUT_LABELS, isForbiddenInput } from '@sap/shared';
-import { BrickSchema, DeckSchema, type Brick, type Card, type Deck, type Effect, type Moment, type Thing, type Trigger } from './schema';
+import { BrickSchema, DeckSchema, type Body, type Brick, type Card, type Control, type Deck, type Effect, type Look, type Moment, type Moves, type Thing, type Trigger } from './schema';
 import { checkDeckWeight, type DeckWeights } from './art/weight';
+import { cardHeroOf } from './deck';
 import { deckNameIssues } from './names';
+import { BODY_FEEL, BODY_STICKERS, BREAK_BODIES, CARD_VERBS, MOVE_BODIES, MOVE_FEEL, OUTLINE_BODIES, SPIN_BODIES, SPIN_FEEL, VERB_BODIES, VERB_FEEL, VERB_HOME, bodiesWords, cardPlays, controlLabel, orList } from './trays';
 import { fail, issuesOf, type Issue, type Validation } from './validation';
-import { CAPS, CONTROL_FITS, CONTROL_VERB_LABELS, GAME_MAX_BYTES, PACK_ART_PREFIX, TIER_LABELS, TIERS, artKind, capMessage, type Caps, type Tier } from './vocabulary';
+import { CAPS, CARD_KIND_LABELS, CONTROL_FITS, CONTROL_VERB_LABELS, GAME_MAX_BYTES, PACK_ART_PREFIX, TIER_LABELS, TIERS, artKind, capMessage, type BodyKind, type Caps, type CardKind, type Tier } from './vocabulary';
 
 /**
  * `validateDeck` (v2.0 step 3): the one check of a deck, in the style of `@sap/templates` `validateGame`:
@@ -27,6 +29,8 @@ export interface ValidateDeckOptions {
 }
 
 const rank = (tier: Tier) => TIERS.indexOf(tier);
+/** "a Run card", "an Aim card", "an Arena card". */
+const aCard = (kind: CardKind) => `${/^[AEIOU]/.test(CARD_KIND_LABELS[kind]) ? 'an' : 'a'} ${CARD_KIND_LABELS[kind]} card`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
@@ -79,7 +83,7 @@ export function validateBrick(input: unknown): Validation<Brick> {
   const counts = new Set((brick.counts ?? []).map((c) => c.id));
   const paths = new Set((brick.paths ?? []).map((p) => p.id));
   const beats = new Set((brick.beats ?? []).map((b) => b.id));
-  const world: World = { things, counts, paths, beats, cards: new Set(), modes: modesOf(brick.things) };
+  const world: World = { things, counts, paths, beats, cards: new Set(), modes: modesOf(brick.things), cast: brick.things };
   unique(brick.things, 'things', add);
   unique(brick.counts ?? [], 'counts', add);
   unique(brick.paths ?? [], 'paths', add);
@@ -100,6 +104,8 @@ interface World {
   cards: ReadonlySet<string>;
   /** Each thing's mode ids. */
   modes: ReadonlyMap<string, ReadonlySet<string>>;
+  /** v2.0 step 11: the things themselves (a card's hero and its verbs). */
+  cast: ReadonlyArray<Thing>;
 }
 
 type Add = (path: string, message: string) => void;
@@ -144,6 +150,7 @@ export function deckIssues(deck: Deck, options: ValidateDeckOptions = {}): Issue
     beats: new Set((deck.beats ?? []).map((b) => b.id)),
     cards: new Set(deck.cards.map((c) => c.id)),
     modes: modesOf(deck.things),
+    cast: deck.things,
   };
   const packSlots = options.packSlots ? new Set(options.packSlots) : null;
   deck.things.forEach((thing, i) => thingIssues(thing, `things[${i}]`, world, deck.pack ?? null, packSlots, add));
@@ -204,6 +211,35 @@ function thingIssues(thing: Thing, at: string, world: World, pack: string | null
     if (mode.look) artIssue(mode.look.art, `${at}.modes[${i}].look.art`, pack, packSlots, add);
     if (mode.body?.outline !== undefined && !world.paths.has(mode.body.outline)) add(`${at}.modes[${i}].body.outline`, `no path "${mode.body.outline}" to trace`);
     movesIssues(mode.moves, `${at}.modes[${i}].moves`, world, add);
+  });
+  fitIssues(thing, at, add);
+}
+
+/** `"Tap → Jump" needs a body that falls, floats, bounces, slides or rolls (this one stays put)`: a fit refused in the feel words. */
+const needs = (label: string, bodies: ReadonlyArray<BodyKind>, body: BodyKind) => `"${label}" needs ${bodiesWords(bodies)} (this one ${BODY_FEEL[body].reads})`;
+
+/**
+ * v2.0 step 11: what fits what across the trays (`trays.ts`): each verb (`VERB_BODIES`, once its gesture fits), the move
+ * (`MOVE_BODIES`), a flip in the air (`SPIN_BODIES`), a traced ground (`OUTLINE_BODIES`) and a break (`BREAK_BODIES`) on the
+ * body that carries them; a mode is checked on what it swaps (its body with the thing's controls and moves, its moves or
+ * its look on the thing's body).
+ */
+function fitIssues(thing: Thing, at: string, add: Add) {
+  const check = (body: Body, look: Look | undefined, moves: Moves | undefined, control: ReadonlyArray<Control> | undefined, path: string, bodyPath: string) => {
+    control?.forEach((c, i) => {
+      if (!CONTROL_FITS[c.on].includes(c.does) || VERB_BODIES[c.does].includes(body.is)) return;
+      add(bodyPath || `${path}.control[${i}].does`, needs(controlLabel(c), VERB_BODIES[c.does], body.is));
+    });
+    if (moves && !MOVE_BODIES[moves.does].includes(body.is)) add(bodyPath || `${path}.moves.does`, needs(MOVE_FEEL[moves.does].label, MOVE_BODIES[moves.does], body.is));
+    if (look?.spin && !SPIN_BODIES.includes(body.is)) add(bodyPath || `${path}.look.spin`, needs(SPIN_FEEL[look.spin].label, SPIN_BODIES, body.is));
+    if (body.outline !== undefined && !OUTLINE_BODIES.includes(body.is)) add(`${path}.body.outline`, needs(BODY_STICKERS.outline.label, OUTLINE_BODIES, body.is));
+    if (body.breaks && !BREAK_BODIES.includes(body.is)) add(`${path}.body.breaks`, needs(BODY_STICKERS.breaks.label, BREAK_BODIES, body.is));
+  };
+  check(thing.body, thing.look, thing.moves, thing.control, at, '');
+  thing.modes?.forEach((mode, i) => {
+    const path = `${at}.modes[${i}]`;
+    if (mode.body) check(mode.body, mode.look ?? thing.look, mode.moves ?? thing.moves, thing.control, path, `${path}.body.is`);
+    else if (mode.moves || mode.look) check({ is: thing.body.is }, mode.look, mode.moves, undefined, path, '');
   });
 }
 
@@ -319,6 +355,20 @@ function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) 
   if (card.next !== undefined) {
     if (!world.cards.has(card.next)) add(`${at}.next`, `no card "${card.next}" in this game`);
     else if (card.next === card.id) add(`${at}.next`, 'a card cannot follow itself');
+  }
+  // v2.0 step 11: the card's hero (the first placed thing with a Control) needs a verb that plays on this kind (`CARD_VERBS`).
+  const hero = cardHeroOf({ things: world.cast }, card);
+  if (hero) {
+    const verbs = (hero.control ?? []).map((c) => c.does);
+    if (!cardPlays(card.kind, verbs)) {
+      const elsewhere = (hero.control ?? []).find((c) => VERB_HOME[c.does] !== card.kind);
+      const plays = CARD_VERBS[card.kind] ?? [];
+      add(
+        `${at}.kind`,
+        `${hero.name} is the hero of ${aCard(card.kind)}, but nothing it does plays there (that hero can ${orList(plays.map((v) => VERB_FEEL[v].reads))})` +
+          (elsewhere ? `; "${controlLabel(elsewhere)}" plays on ${aCard(VERB_HOME[elsewhere.does])}` : ''),
+      );
+    }
   }
   // v2.0 step 10c: each camera word on the cards it fits: `follow` on a Run or Arena card, `frame` on an Aim card.
   if ('camera' in card && card.camera === 'frame' && card.kind !== 'aim') add(`${at}.camera`, 'only an Aim card frames its play (`frame`)');
