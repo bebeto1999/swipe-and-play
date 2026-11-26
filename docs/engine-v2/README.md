@@ -1273,7 +1273,7 @@ list, Try it, Stick it on). Every edit is one patch step held to the player's ch
 holds the pink Play it (the game full-screen on the v2 runtime) beside the cream Publish (names on the phone, the poster of
 the first card, the publish function's deck branch, Checking, Live or a calm refusal with Fix it). Not yet: drawing a thing's
 own picture (step 16), recording a reaction (step 17), remix (step 22), and the feed playing published decks (step 20).
-Since step 15 (below): Brick Maker and the brick shelf (a "Bricks" group under the world).
+Since step 15 (below): Brick Maker and the brick shelf (a "Bricks" group under the world). Since step 16 (below): the Hero tray (a thing's or a mode's picture, drawn with v1.2's pixel tool or picked from the pack; "Draw a thing") and a Report button on the brick shelf.
 
 ## What step 15 built: Brick Maker and the brick shelf (`apps/web/src/studio`, `apps/api`, `@sap/deck`)
 
@@ -1316,3 +1316,48 @@ six trays, touch rules and modes), the counts, paths and beats they name, rule c
   (a brick has no cards); the maker shows them faded and says so.
 - The bar's live words say what is true (the driving chat's note on 14d): a published deck passed the checks and waits for
   Studio games to open to players (PLAN step 20); Studio's home tags it Ready.
+
+## What step 16 built: the Hero tray in Studio, and a report path for the brick shelf (`apps/web/src/studio`, `supabase/`)
+
+Built on 2026-11-26 (box `crdraw0`, group 5). Built and tested LOCALLY: nothing deployed, no database write, the migration
+written and left for the owner. The runtime's simulation, the converter, the goldens, the loop decks, Lite, the feed and
+v1.1 are unchanged (the runtime only DRAWS a small picture crisp and counts the pictures it loaded; the game origin's player
+draws a checked drawing that came with an inline deck from that copy; GameHost hands an inline deck its own pictures as it
+hands a v1 game its assets').
+
+| Part | Where | What |
+|---|---|---|
+| The Hero tray as data | `studio/pictures.ts` (`PICTURE_COPY`, `PictureTarget`, `lookOf`, `pictureOf`, `withPicture`, `ownPictureRefs`, `localPictureRefs`, `withPictureKeys`, `withDrawnThing`, `THING_SLOT_KINDS`, `PackTile`, `slotLabel`, `packTiles`, `tileCrop`, `refsKeptBy`) | a thing's Look, or the look one of its modes swaps in (a mode back on the thing's own look takes its own off), wears a drawing (`photo:<id>` on the device, its `photos/...` key once checked) or a slot of the deck's pack (hero, enemies, props, tiles, UI bits); the deck's own pictures, those still on the device, and their keys written everywhere a look wears them (things, modes, Dress rows); "Draw a thing" as a new still thing (`drawing`, "Drawing", then `drawing-2`, "Drawing 2") placed mid-screen on the card the world shows; the pack's tiles cropped from the atlases by CSS (no canvas) |
+| The Hero tray on screen | `studio/PictureSheet.tsx` (`PictureSheet`, `fetchPackManifest`, `Drawn`), `tray.ts` (`TrayPill.door`: the Look's picture is a door), `modes.ts` (a mode's Look row gains the door after its size), `DeckSheets.tsx` (`ModeRows`' door, `ModeSheet.onPicture`), `Studio.tsx` (the `picture` sheet, the pixel tool over the world, "Draw a thing", the game's drawings read from and kept in this device's photo store under the game's id, `photos` handed to the world's frame, Publish's check, Delete's prune; props `drawCheck`, `photoStore`; seed `&picture=seed`), `create/Create.tsx` (passes `drawCheck` by v1.2's `drawAccess`, and its `photoStore`) | the design canvas's screen 4: "Frog’s picture", Your drawings (the game's drawings as tiles, the dashed "+ Draw it", Edit this drawing), From the pack (the pack's pictures as tiles), the note on where drawings go, Done; Draw it and Edit open v1.2's pixel tool (`create/DrawSheet.tsx`, unchanged) for the thing, the mode or a new thing; a drawing is checked at "Use this drawing" for an account of 13 and over (v1.2's `POST /api/photos/check`), kept on the device for a guest; the world plays it at once |
+| Publish with drawings | `Studio.tsx` (`checkDrawings`), `deckPoster.ts` (`deckPosterPlan(deck, pictures)`, `makeDeckPoster(deck, pictures)`, a sprite's `crisp`) | a drawing still on the device only is checked at Publish (an account of 13 and over), then the deck names its key (one undo step) and goes; a refused one stops with v1.2's calm line and Fix it to its thing, nothing sent; out of reach, the calm line "…stays on this device. Publish again when you’re online."; the poster draws a CHECKED drawing from this device's copy (crisp), never one still on the device |
+| The world's frame gets the drawings | `game/GameHost.tsx` (`deckPicturePaths`: a `v: 2` inline game's own pictures, a walk over its JSON), `apps/games/src/play.ts` (`startRuntime`'s `resolveArt`), `packages/runtime/src/render.ts` (`picturesLoaded`; a picture of at most `DRAWING_MAX_PX` drawn without smoothing), `player.ts` (`inspect().pictures`) | the deck's `photo:` paths and checked keys go with it in `sap:game.photos` (this device's copies, read from the photo store), each checked again on the game origin (`readPhotoData`: a PNG or WebP data URL within the cap) and drawn from that copy; a checked key without a copy loads from the media bucket as before; a drawing is scaled up crisp |
+| The brick shelf's report path | `supabase/migrations/20261126030000_brick_reports.sql` (NOT applied), `supabase/tests/brick_reports.sql` (not run) | `public.bricks.status` gains `review`; `public.brick_reports`; `public.report_brick(brick, reason)` (any session, a guest's too; never one's own; `reports_per_day` brick reports a day, 23514 `brick_reports_daily_limit`; the FIRST open report pulls the brick into review, off `shelf_bricks` for everyone, logged as `brick:<id>`); the review `private.brick_review_queue`, `private.restore_brick`, `private.remove_brick`; `private.brick_publish_issue` (a brick in review is paused), `private.creator_deck_issue` (a credit to a brick in review still counts) and `public.delete_my_data` (brick reports keep no reporter) re-made |
+| Report on the phone | `studio/shelf.ts` (`ShelfReport`, `REPORTS_MAX`, `BrickShelf.reports`/`noteReport`, `parseShelfReports`, `BrickSync.report`, `REPORT_REFUSED_CODES`, `BrickSyncOptions.reportRow`, `reportedIds`, `reportBrick`; `flushShelf` sends the waiting reports; dev stand-in `window.__sapBrickReports`), `BrickSheets.tsx` (`ShelfSheet`'s Report, `BRICK_REPORT_LABELS`, `BRICK_COPY.report*`; seed `&shelfreport=seed`) | a brick on the shelf for everyone that is not the creator's own (not in Your bricks, not under the creator's own name) wears Report: the reasons, Send report; the brick is hidden on this device at once and the report kept beside the bricks in `sap:bricks:<owner>` (`reported`), sent through `report_brick` (one refused for good is never retried), else waiting and sent again when Studio's home opens |
+| Tests | web `studio/hero.test.tsx` 13, `studio/shelfReport.test.tsx` 6, `supabase/schema.test.ts` +1; runtime `render.test.ts` +1; e2e `studio-draw.spec.ts` 2; `lint:design` +2 pages | the Hero tray's data (a thing's and a mode's picture, keys everywhere, a drawn thing that plays and takes stickers, the pack's tiles, the poster's checked drawing); on screen in jsdom: a pack pick, a guest's drawing kept on the device and handed to the frame, an account's drawing checked (a refused one not placed), Draw a thing, a mode's own picture, Publish checking a drawing and sending its key, a refused drawing stopping Publish with Fix it, Delete's prune; the shelf's reports as data and on screen; on the phone: a teen draws the frog with finger strokes, checked, worn under its key, loaded by the world's runtime; a drawn thing that floats; Publish sends the keys and a poster; a guest reports kofi's brick, gone from the shelf, the report named, still gone after a reload |
+
+### Decisions of step 16
+
+- A drawing in Studio travels exactly as v1.2's (the pixel tool unchanged, `POST /api/photos/check` WITHOUT `?slot`: the server
+  tells a drawing from a photo by its bytes, palette only, at most 64 px; 13 and over publish it after the check, a guest's
+  stays on the device). PROVISIONAL: step 6's slot frames (`?slot=hero`, a 256 px PNG) are for uploads of pack-sized art and a
+  32 or 64 px drawing cannot fill them; the runtime scales a drawing up crisp instead (`DRAWING_MAX_PX`, no smoothing).
+- PROVISIONAL: a game's drawings are one shelf ("Your drawings", the photo store under the game's id): any of them drops into
+  any thing or mode of that game; Copy to another game carries the picture's path (the copy plays it from the same store);
+  deleting a Studio game deletes its drawings but for those another Studio game on this device wears.
+- PROVISIONAL: "Draw a thing" adds a still, medium thing named "Drawing" mid-screen (the middle across, 0.38 down) on the card
+  the world shows, and opens its tray: a drawn thing takes stickers like any other.
+- PROVISIONAL: a mode's own picture (14c left it here) is the same Hero tray for the mode alone; a Dress card's options keep
+  their pictures (no door to them yet); photos of one's own are not offered in Studio (Create keeps them for 16 and over).
+- The sticker maker from library parts is still not built: no pack has parts (whole pictures per slot); recorded, not faked.
+- PROVISIONAL: the poster draws a CHECKED drawing from this device's copy (the publish function screens a poster with an own
+  picture like a photo, step 14d), never one still on the device; a drawing still on the device is checked at Publish (an
+  account of 13 and over), and one the check refuses, or cannot reach, stops Publish with a calm line (nothing sent).
+- A drawn thing stays out of a brick on the shelf (step 15's PROVISIONAL rule kept: pack and library pictures only).
+- PROVISIONAL: the brick shelf's report path is games' house rule: the FIRST report pulls a brick off the shelf for everyone
+  pending the owner's review (`report_brick`, its own table, any session including a guest's anonymous one, never one's own
+  brick, the report sheet's six reasons in a brick's words, 10 brick reports a day counted apart from games' with the same
+  `reports_per_day` number); a brick in review cannot be sent again; a deck already crediting it still publishes; the device
+  hides a reported brick at once and keeps the report until the server took it.
+- GameHost hands an inline deck (`v: 2`) every own picture it names, found by a walk over its JSON (a deck holds them only in
+  its looks): v1 games keep `ownPicturePathsOf(assets)`, the feed is untouched (it plays no deck before step 20); the game
+  origin checks each copy again (`readPhotoData`) and draws a checked drawing from it.

@@ -567,3 +567,127 @@
 .moment__row[aria-pressed="true"] {
   background: var(--color-accent-2);
 }
+
+/* v2.0 step 16: a brick of the shelf for everyone that is not the creator's own wears a Report ghost (40px, at its width)
+   beside its row; its reasons open under it on the paper-2 band (the tray's choices' build), Send report · Cancel. */
+.shelf__item {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.shelf__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.shelf__report {
+  min-height: 40px;
+  padding-inline: var(--space-sm);
+}
+
+.shelf__report-box {
+  display: grid;
+  gap: var(--space-2xs);
+  padding: var(--space-sm);
+  border-radius: 12px;
+  background: var(--color-paper-2);
+}
+
+.shelf__report-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* v2.0 step 16: the Hero tray (the design canvas's screen 4). The game's drawings and the pack's pictures as 56px tiles on
+   the rail's build (2px inset ink edge, 12px radius, paper-3; the worn one lime), a drawing's pixels kept square; the dashed
+   "+" Draw it the tray's dashed ring; a pack picture cropped from its atlas by CSS. The Look's picture pill is a door. */
+.picture__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.picture__tile {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  color: var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.picture__tile[aria-pressed="true"] {
+  background: var(--color-accent-2);
+}
+
+.picture__tile:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.picture__tile:active:not(:disabled) {
+  translate: 0 1px;
+}
+
+.picture__tile:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.picture__tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.picture__tile--add {
+  width: auto;
+  min-width: 56px;
+  grid-auto-flow: column;
+  gap: var(--space-3xs);
+  padding-inline: var(--space-sm);
+  box-shadow: none;
+  outline: 2px dashed var(--color-ink);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
+.picture__tile--add:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.picture__add-word {
+  font-size: var(--text-sm);
+}
+
+.picture__img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+
+.picture__crop {
+  display: block;
+  width: 48px;
+  height: 48px;
+  background-repeat: no-repeat;
+}
+
+.picture__edit {
+  justify-self: start;
+}
+
+/* v2.0 step 16: "Draw a thing" at the end of "Everything you can tap": the tray's dashed ring, its words. */
+.studio__draw-thing {
+  border: 2px dashed var(--color-ink);
+  box-shadow: none;
+}

@@ -70,7 +70,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
     // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's; step 37: the picture recorder (secret-gated).
@@ -460,6 +460,26 @@ describe('v1.2 step 3: template variants on the server', () => {
     const last = sql.slice(sql.lastIndexOf('create or replace function public.delete_my_data()'));
     expect(last).toContain('delete from public.bricks where submitted_by = v_user;');
     expect(last).toContain('delete from private.brick_publishes where user_id = v_user;');
+  });
+
+  it('v2.0 step 16: a brick is reported through report_brick only (any signed-in player, a guest too; the reasons the app’s; the daily limit); the first report pulls it into review; the review is the owner’s; delete_my_data keeps no reporter', () => {
+    const file = readFileSync(join(DIR, '20261126030000_brick_reports.sql'), 'utf8');
+    expect(file).toContain('revoke all on function public.report_brick(text, text) from public, anon;');
+    expect(file).toContain('grant execute on function public.report_brick(text, text) to authenticated;');
+    expect(file).toContain('revoke all on table public.brick_reports from public, anon, authenticated;');
+    expect(file).toContain('alter table public.brick_reports enable row level security;');
+    expect(file).toContain("check (status in ('published', 'review', 'hidden'))");
+    const reasons = /reason text not null check \(reason in \(([^)]*)\)\)/.exec(file)?.[1] ?? '';
+    expect([...reasons.matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...REPORT_REASONS]);
+    expect(file).toContain("constraint = 'brick_reports_daily_limit'");
+    expect(file).toContain("private.moderation_setting('reports_per_day')");
+    expect(file).toMatch(/update public\.bricks b\s+set status = 'review'[\s\S]*?private\.moderation_setting\('pull_threshold'\)/);
+    for (const fn of ['private.restore_brick(text, text)', 'private.remove_brick(text, text)']) expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
+    expect(file).toContain("b.status in ('published', 'review')");
+    // The last delete_my_data is this file's: it keeps step 15's bricks and leaves a brick report without its reporter.
+    const last = sql.slice(sql.lastIndexOf('create or replace function public.delete_my_data()'));
+    expect(last).toContain('update public.brick_reports set reporter = null where reporter = v_user;');
+    expect(last).toContain('delete from public.bricks where submitted_by = v_user;');
   });
 
   it('generates games.variant from each row’s definition through private.game_variant (the shape’s variants, in order); not granted to clients', () => {

@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { HIT_EVENT, HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, isHitAnswer, isPartsAnswer, type GameMessage, type HitAnswer, type Mode, type PartBox } from '@sap/engine/bridge';
-import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isThirdPartySource, ownPicturePathsOf, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
+import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isPhotoPath, isScreenedPhotoPath, isThirdPartySource, ownPicturePathsOf, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { loadDevicePhotos, type PhotoLoader } from '../create/photoRefs';
 import { GAMES_ORIGIN } from './origin';
 
@@ -135,6 +135,7 @@ export interface GameHostProps {
   photos?: Readonly<Record<string, string>>;
   /** Step 36: reads pictures from this device (tests pass a fake); the app's photo store, loaded on first use, by default. */
   loadPhotos?: PhotoLoader;
+
   /**
    * Sent on `sap:ready` and whenever it changes: `preview` on the card, `play` after the Play tap.
    * `hold` sends nothing: the frame is loaded and ready for the mode that follows (the warm next card).
@@ -246,7 +247,24 @@ export interface HostPage {
 }
 
 /** The one loading path (step 21): the engine player for engine games, the build's own page for third-party ones; step 35: the inline page for a game with no URL. */
-export function hostPage(options: { gamesOrigin: string; gameUrl: string; source?: GameSource; build?: string; debug?: boolean; inline?: boolean }): HostPage {
+/**
+ * v2.0 step 16: every own picture a deck names (a `photo:` path on this device, a checked `photos/...` key), each once, in
+ * the order met: a deck holds them only in its looks, so a walk over its JSON finds exactly those.
+ */
+export function deckPicturePaths(game: unknown): string[] {
+  const found: string[] = [];
+  const walk = (value: unknown, depth: number) => {
+    if (depth > 12) return;
+    if (typeof value === 'string') {
+      if ((isPhotoPath(value) || isScreenedPhotoPath(value)) && !found.includes(value)) found.push(value);
+    } else if (Array.isArray(value)) for (const v of value) walk(v, depth + 1);
+    else if (value && typeof value === 'object') for (const v of Object.values(value)) walk(v, depth + 1);
+  };
+  walk(game, 0);
+  return found;
+}
+
+export function hostPage(options:{ gamesOrigin: string; gameUrl: string; source?: GameSource; build?: string; debug?: boolean; inline?: boolean }): HostPage {
   const source = options.source ?? ENGINE_SOURCE;
   if (!isThirdPartySource(source) && options.inline) return { source, src: inlinePlayPageUrl(options.gamesOrigin, { debug: options.debug }), sandbox: ENGINE_SANDBOX, opaque: false, inline: true };
   if (!isThirdPartySource(source)) return { source, src: playPageUrl(options.gamesOrigin, options.gameUrl, { debug: options.debug }), sandbox: ENGINE_SANDBOX, opaque: false };
@@ -314,7 +332,9 @@ export function GameHost(props: GameHostProps) {
   // device (null: not on this device). The game waits until each one is known. Step 37: a checked picture
   // (`photos/...` key) too: this device's copy goes with the game; without one the frame loads it from the
   // media bucket.
-  const wanted = useMemo(() => (props.game ? ownPicturePathsOf(props.game.assets) : []), [props.game]);
+  // v2.0 step 16: a deck (`v: 2`, Studio's) names its pictures in its things' looks, not in `assets`: every own picture it
+  // names anywhere goes with it the same way (a v1 game's are its assets', unchanged).
+  const wanted = useMemo(() => (props.game ? (props.game.v === 2 ? deckPicturePaths(props.game) : ownPicturePathsOf(props.game.assets)) : []), [props.game]);
   const [read, setRead] = useState<Readonly<Record<string, string | null>>>({});
   const given = props.photos;
   const missing = wanted.filter((path) => !(given && Object.hasOwn(given, path)) && !Object.hasOwn(read, path));

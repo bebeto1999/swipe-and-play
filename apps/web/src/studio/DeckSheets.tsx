@@ -382,9 +382,10 @@ export function MomentSheet({ deck, card, index, start, refused, trying, onTry, 
 }
 
 /** The rows of a mode's sheet, the tray's build: a row its name over its pill, the pill's choices under it. */
-function ModeRows({ rows, onPick, label }: { rows: readonly TrayRow[]; onPick: (choice: TrayChoice) => void; label: string }) {
+function ModeRows({ rows, onPick, onPicture, label }: { rows: readonly TrayRow[]; onPick: (choice: TrayChoice) => void; onPicture?: () => void; label: string }) {
   const id = useId();
   const [open, setOpen] = useState<string | null>(null);
+  const choicesOf = (row: TrayRow) => (open?.startsWith(`${row.tray}:`) ? (row.pills.find((p) => `${row.tray}:${p.key}` === open)?.choices ?? []) : null);
   return (
     <div className="tray" role="group" aria-label={label}>
       {rows.map((row) => (
@@ -393,15 +394,21 @@ function ModeRows({ rows, onPick, label }: { rows: readonly TrayRow[]; onPick: (
             {row.label}
           </span>
           <div className="quick__row quick__row--wrap">
-            {row.pills.map((pill) => (
-              <button key={pill.key} type="button" className="mood tray__pill" aria-expanded={open === row.tray} data-testid="mode-pill" data-pill={pill.key} onClick={() => setOpen((was) => (was === row.tray ? null : row.tray))}>
-                {pill.label}
-              </button>
-            ))}
+            {row.pills.map((pill) =>
+              pill.door ? (
+                <button key={pill.key} type="button" className="mood tray__pill tray__door" data-testid="mode-picture" data-pill={pill.key} onClick={onPicture}>
+                  {pill.label}
+                </button>
+              ) : (
+                <button key={pill.key} type="button" className="mood tray__pill" aria-expanded={open === `${row.tray}:${pill.key}`} data-testid="mode-pill" data-pill={pill.key} onClick={() => setOpen((was) => (was === `${row.tray}:${pill.key}` ? null : `${row.tray}:${pill.key}`))}>
+                  {pill.label}
+                </button>
+              ),
+            )}
           </div>
-          {open === row.tray ? (
+          {choicesOf(row) ? (
             <div className="quick__row quick__row--wrap tray__choices" role="group" aria-label={`${row.label} choices`}>
-              {(row.pills[0]?.choices ?? []).map((c) => (
+              {(choicesOf(row) ?? []).map((c) => (
                 <button
                   key={c.key}
                   type="button"
@@ -430,7 +437,7 @@ function ModeRows({ rows, onPick, label }: { rows: readonly TrayRow[]; onPick: (
  * rule cards and touch rules that switch it on (the state machine's arrows), Add a switch (a rule card on the picked card
  * whose THEN is this mode), Take it off.
  */
-export function ModeSheet({ deck, thing, mode, refused, onPick, onSwitch, onTakeOff, onClose }: { deck: Deck; thing: string; mode: string; refused: string | null; onPick: (choice: TrayChoice) => void; onSwitch: () => void; onTakeOff: () => void; onClose: () => void }) {
+export function ModeSheet({ deck, thing, mode, refused, onPick, onPicture, onSwitch, onTakeOff, onClose }: { deck: Deck; thing: string; mode: string; refused: string | null; onPick: (choice: TrayChoice) => void; onPicture?: () => void; onSwitch: () => void; onTakeOff: () => void; onClose: () => void }) {
   const id = useId();
   const name = deck.things.find((t) => t.id === thing)?.name ?? thing;
   const rows = modeRows(deck, thing, mode);
@@ -439,7 +446,7 @@ export function ModeSheet({ deck, thing, mode, refused, onPick, onSwitch, onTake
     <section className="partsheet diecut studio-sheet" role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} data-testid="mode-sheet" data-thing={thing} data-mode={mode} onKeyDown={escapeCloses(onClose)}>
       <SheetHead id={id} title={DECK_COPY.modeTitle(name, modeLabel(mode))} onClose={onClose} testId="mode-close" />
       <p className="create__hint">{DECK_COPY.modeLine}</p>
-      <ModeRows rows={rows} onPick={onPick} label={DECK_COPY.modeTitle(name, modeLabel(mode))} />
+      <ModeRows rows={rows} onPick={onPick} {...(onPicture ? { onPicture } : {})} label={DECK_COPY.modeTitle(name, modeLabel(mode))} />
       <p className="studio__reads" data-testid="mode-reads">
         <span className="studio__reads-label">{DECK_COPY.readsAs}</span> {modeSentence(deck, thing, mode)}
       </p>

@@ -1,4 +1,4 @@
-import { PUBLISH_PATH, type PublishReason } from '@sap/shared';
+import { PUBLISH_PATH, isReportReason, type PublishReason, type ReportReason } from '@sap/shared';
 import { deckNameProblems, validateBrick, validateBrickForPlay, validateCreatorBrick, type Brick } from '@sap/deck';
 import { safeLocalStorage, who as currentWho, type KeyValueStore } from '../identity/guest';
 import { appCloud } from '../supabase/cloud';
@@ -22,8 +22,14 @@ import type { StudioSubmission } from './drafts';
  * - The shelf for everyone: `public.shelf_bricks()` read through the app's Supabase client (anyone, guests too), each one
  *   held to `validateBrickForPlay` before it is offered; a brick from it dropped into a deck is credited there.
  *
- * In a dev build the e2e's stand-ins: `window.__sapPublishToken` (an account's publish, the function routed) and
- * `window.__sapBrickShelf` (the server's shelf rows).
+ * - Report a brick (v2.0 step 16): a brick on the shelf for everyone that is not the creator's own has a Report button; the
+ *   report goes to `public.report_brick(brick, reason)` (the migration `20261126030000_brick_reports.sql`: any signed-in
+ *   player, a guest's anonymous session too, the report sheet's reasons, 10 a day; the FIRST report pulls the brick off the
+ *   shelf for everyone pending the owner's review, the games' house rule). On this device the brick is hidden from the shelf
+ *   at once and the report kept beside the bricks (`reported`), sent again when Studio's home opens if it could not go.
+ *
+ * In a dev build the e2e's stand-ins: `window.__sapPublishToken` (an account's publish, the function routed),
+ * `window.__sapBrickShelf` (the server's shelf rows) and `window.__sapBrickReports` (an array the reports are pushed to).
  */
 export const SHELF_KEY_PREFIX = 'sap:bricks:';
 export const SHELF_VERSION = 1;
@@ -39,6 +45,19 @@ export interface ShelfEntry {
   readonly submission?: StudioSubmission;
 }
 
+/**
+ * v2.0 step 16: a report this device made on a brick of the shelf for everyone: the brick stays hidden here from then on;
+ * `waiting` until the server took it (`sent`; a report the server refuses for good, its daily limit or a brick gone, is
+ * `sent` too: it is never retried).
+ */
+export interface ShelfReport {
+  readonly id: string;
+  readonly reason: ReportReason;
+  readonly at: number;
+  readonly state: 'sent' | 'waiting';
+}
+export const REPORTS_MAX = 200;
+
 /** A brick on the shelf for everyone (the server's row): the brick and its credit. */
 export interface ShelfBrick {
   readonly brick: Brick;
@@ -53,6 +72,10 @@ export interface BrickShelf {
   add(brick: Brick): ShelfEntry;
   mark(id: string, change: (entry: ShelfEntry) => ShelfEntry): ShelfEntry | undefined;
   remove(id: string): void;
+  /** v2.0 step 16: the reports this device made (newest first). */
+  reports(): ShelfReport[];
+  /** v2.0 step 16: keeps a report (replacing one on the same brick). */
+  noteReport(report: ShelfReport): void;
 }
 
 const SUBMISSION_STATES = ['checking', 'live', 'refused', 'waiting', 'local'] as const;
@@ -71,6 +94,24 @@ function readEntry(value: unknown): ShelfEntry | null {
   return { id: v.id, brick: checked.deck, createdAt: v.createdAt, ...(submission ? { submission } : {}) };
 }
 
+function readReport(value: unknown): ShelfReport | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  if (typeof v.id !== 'string' || !/^[a-z][a-z0-9-]{0,39}$/.test(v.id) || !isReportReason(v.reason) || typeof v.at !== 'number' || (v.state !== 'sent' && v.state !== 'waiting')) return null;
+  return { id: v.id, reason: v.reason, at: v.at, state: v.state };
+}
+
+/** v2.0 step 16: a stored record's reports, what is unreadable dropped. */
+export function parseShelfReports(text: string | null): ShelfReport[] {
+  if (!text) return [];
+  try {
+    const json = JSON.parse(text) as { v?: unknown; reported?: unknown };
+    return json.v === SHELF_VERSION && Array.isArray(json.reported) ? json.reported.flatMap((r) => readReport(r) ?? []) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** A stored record's bricks, what is unreadable dropped. */
 export function parseShelf(text: string | null): ShelfEntry[] {
   if (!text) return [];
@@ -87,30 +128,34 @@ export function createBrickShelf(options: { storage?: KeyValueStore | null; owne
   const owner = options.owner ?? currentWho;
   const now = options.now ?? (() => Date.now());
   const max = options.max ?? SHELF_MAX;
-  const memory = new Map<string, ShelfEntry[]>();
-  const read = (): ShelfEntry[] => {
+  const memory = new Map<string, { bricks: ShelfEntry[]; reported: ShelfReport[] }>();
+  const readAll = (): { bricks: ShelfEntry[]; reported: ShelfReport[] } => {
     const whom = owner();
     const kept = memory.get(whom);
     if (kept) return kept;
     try {
-      return parseShelf(storage?.getItem(shelfKey(whom)) ?? null);
+      const text = storage?.getItem(shelfKey(whom)) ?? null;
+      return { bricks: parseShelf(text), reported: parseShelfReports(text) };
     } catch {
-      return [];
+      return { bricks: [], reported: [] };
     }
   };
-  const write = (entries: ShelfEntry[]) => {
+  const read = (): ShelfEntry[] => readAll().bricks;
+  const writeAll = (entries: ShelfEntry[], reports: ShelfReport[]) => {
     const whom = owner();
     const kept = [...entries].sort((a, b) => b.createdAt - a.createdAt).slice(0, max);
+    const reported = [...reports].sort((a, b) => b.at - a.at).slice(0, REPORTS_MAX);
     if (storage && !memory.has(whom)) {
       try {
-        storage.setItem(shelfKey(whom), JSON.stringify({ v: SHELF_VERSION, bricks: kept }));
+        storage.setItem(shelfKey(whom), JSON.stringify(reported.length ? { v: SHELF_VERSION, bricks: kept, reported } : { v: SHELF_VERSION, bricks: kept }));
         return;
       } catch {
         // memory below
       }
     }
-    memory.set(whom, kept);
+    memory.set(whom, { bricks: kept, reported });
   };
+  const write = (entries: ShelfEntry[]) => writeAll(entries, readAll().reported);
   return {
     list: () => [...read()].sort((a, b) => b.createdAt - a.createdAt),
     get: (id) => read().find((e) => e.id === id),
@@ -129,6 +174,11 @@ export function createBrickShelf(options: { storage?: KeyValueStore | null; owne
     },
     remove(id) {
       write(read().filter((e) => e.id !== id));
+    },
+    reports: () => [...readAll().reported].sort((a, b) => b.at - a.at),
+    noteReport(report) {
+      const all = readAll();
+      writeAll(all.bricks, [report, ...all.reported.filter((r) => r.id !== report.id)]);
     },
   };
 }
@@ -156,7 +206,15 @@ export interface BrickSync {
   submit(brick: Brick): Promise<SubmitAnswer>;
   /** The shelf for everyone, newest first (rejects when it could not ask). */
   shelf(): Promise<ShelfBrick[]>;
+  /**
+   * v2.0 step 16: reports a brick of the shelf for everyone (`public.report_brick`): `sent`, or `refused` for good (the daily
+   * limit, a brick gone, one's own); rejects when it could not ask (it is sent again later). Absent: no report path.
+   */
+  report?(brick: string, reason: ReportReason): Promise<'sent' | 'refused'>;
 }
+
+/** v2.0 step 16: the SQLSTATEs `report_brick` refuses with for good (never retried): the limit, no such brick, not allowed, a bad reason. */
+export const REPORT_REFUSED_CODES: readonly string[] = ['23514', 'P0002', '42501', '22023'];
 
 /** The server's shelf rows (`public.shelf_bricks()`: `[{id, title, creator, brick, published_at}]`) read; a row that does not check out is left out. */
 export function readShelfRows(rows: unknown): ShelfBrick[] {
@@ -175,6 +233,8 @@ export interface BrickSyncOptions {
   account: () => Promise<boolean>;
   /** The shelf's rows (the Supabase client's `shelf_bricks`). */
   rows: () => Promise<unknown>;
+  /** v2.0 step 16: sends a report (the Supabase client's `report_brick`); rejects with `{code}` when the server refused it. */
+  reportRow?: (brick: string, reason: ReportReason) => Promise<void>;
   fetch?: typeof fetch;
   endpoint?: string;
   timeoutMs?: number;
@@ -204,6 +264,20 @@ export function createBrickSync(options: BrickSyncOptions): BrickSync {
     async shelf() {
       return readShelfRows(await options.rows());
     },
+    ...(options.reportRow
+      ? {
+          async report(brick: string, reason: ReportReason) {
+            try {
+              await options.reportRow?.(brick, reason);
+              return 'sent' as const;
+            } catch (error) {
+              const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
+              if (typeof code === 'string' && REPORT_REFUSED_CODES.includes(code)) return 'refused' as const;
+              throw error;
+            }
+          },
+        }
+      : {}),
   };
 }
 
@@ -211,6 +285,8 @@ declare global {
   interface Window {
     /** Dev builds only (the e2e): the server's shelf rows, as `shelf_bricks()` answers them. */
     __sapBrickShelf?: unknown;
+    /** Dev builds only (the e2e, v2.0 step 16): the reports `report_brick` would get, pushed here. */
+    __sapBrickReports?: Array<{ brick: string; reason: string }>;
   }
 }
 
@@ -237,11 +313,24 @@ export function appBrickSync(): BrickSync | null {
         if (error) throw new Error(error.message);
         return data as unknown;
       },
+      // v2.0 step 16: any session may report (a guest's anonymous one too, as for a game's report).
+      reportRow: async (brick, reason) => {
+        await cloud.session.ready();
+        const client = await cloud.client();
+        const { error } = await client.rpc('report_brick', { p_brick: brick, p_reason: reason });
+        if (error) throw Object.assign(new Error(error.message), { code: error.code });
+      },
     });
   }
   if (import.meta.env.DEV && typeof window !== 'undefined' && (typeof window.__sapPublishToken === 'string' || window.__sapBrickShelf !== undefined)) {
     const stand = typeof window.__sapPublishToken === 'string' ? window.__sapPublishToken : null;
-    return createBrickSync({ account: async () => stand !== null, token: async () => stand, rows: async () => window.__sapBrickShelf ?? [] });
+    const reports = window.__sapBrickReports;
+    return createBrickSync({
+      account: async () => stand !== null,
+      token: async () => stand,
+      rows: async () => window.__sapBrickShelf ?? [],
+      ...(Array.isArray(reports) ? { reportRow: async (brick: string, reason: ReportReason) => void reports.push({ brick, reason }) } : {}),
+    });
   }
   return null;
 }
@@ -313,9 +402,35 @@ export function shelfLine(entry: ShelfEntry): string {
   return s.message ?? (s.state === 'refused' ? SHELF_COPY.reasons[s.reason ?? 'game'] : SHELF_COPY.device);
 }
 
-/** Sends the bricks still waiting (when Studio's home opens). */
+/** Sends the bricks still waiting (when Studio's home opens), and since v2.0 step 16 the reports still waiting. */
 export async function flushShelf(shelf: BrickShelf, sync: BrickSync | null): Promise<void> {
   if (!sync) return;
   const due = shelf.list().filter((e) => e.submission?.state === 'waiting');
   for (const e of due) await publishBrick(shelf, e.id, sync);
+  for (const r of shelf.reports().filter((x) => x.state === 'waiting')) await reportBrick(shelf, r.id, r.reason, sync);
+}
+
+// ---------------------------------------------------------------------------------------------
+// v2.0 step 16: reporting a brick of the shelf for everyone
+// ---------------------------------------------------------------------------------------------
+/** The ids this device reported: hidden from its shelf for everyone from then on. */
+export const reportedIds = (shelf: BrickShelf): Set<string> => new Set(shelf.reports().map((r) => r.id));
+
+/**
+ * Reports a brick of the shelf for everyone: kept on this device at once (hidden from its shelf), then sent; `waiting` when it
+ * could not ask (sent again when Studio's home opens). Resolves with the report as it ends.
+ */
+export async function reportBrick(shelf: BrickShelf, id: string, reason: ReportReason, sync: BrickSync | null, now: () => number = Date.now): Promise<ShelfReport> {
+  const at = shelf.reports().find((r) => r.id === id)?.at ?? now();
+  const waiting: ShelfReport = { id, reason, at, state: 'waiting' };
+  shelf.noteReport(waiting);
+  if (!sync?.report) return waiting;
+  try {
+    await sync.report(id, reason);
+    const sent: ShelfReport = { ...waiting, state: 'sent' };
+    shelf.noteReport(sent);
+    return sent;
+  } catch {
+    return waiting;
+  }
 }

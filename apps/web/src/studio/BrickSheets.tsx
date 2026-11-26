@@ -1,8 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { TITLE_MAX_CHARS, type Brick, type Card, type Deck } from '@sap/deck';
+import { REPORT_REASONS, type ReportReason } from '@sap/shared';
 import { CloseIcon } from '../feed/icons';
 import { BRICK_WORDS, brickChoices, brickSentence, brickTitleOf, creditLine, makeBrick, type BrickCredit } from './brick';
-import { SHELF_COPY, brickProblem, newBrickId, publishBrick, shelfLine, type BrickShelf, type BrickSync, type ShelfBrick, type ShelfEntry } from './shelf';
+import { SHELF_COPY, brickProblem, newBrickId, publishBrick, reportBrick, reportedIds, shelfLine, type BrickShelf, type BrickSync, type ShelfBrick, type ShelfEntry } from './shelf';
 
 /**
  * Brick Maker and the brick shelf on Studio's world (v2.0 step 15, `e2brick`; the look in `design.md` "Studio"): under the
@@ -14,7 +15,9 @@ import { SHELF_COPY, brickProblem, newBrickId, publishBrick, shelfLine, type Bri
  *   on the shelf" (the names and the brick's check on the phone; then on this device's shelf at once, and for an account on
  *   the shelf for everyone through the publish function's brick branch);
  * - Drop in a brick: "Your bricks" (this device's, each with where it stands) and "On the shelf" (everyone's, with whose it
- *   is); a pick drops it into the game on the card the world shows, as one edit; a brick from the shelf is credited.
+ *   is); a pick drops it into the game on the card the world shows, as one edit; a brick from the shelf is credited. Since
+ *   v2.0 step 16 a brick on the shelf that is not the creator's own has a Report button beside it: the reasons as chips,
+ *   Send report, and the brick is off this device's shelf at once (the server's first report pulls it for everyone).
  */
 export const BRICK_COPY = {
   group: 'Bricks',
@@ -48,7 +51,28 @@ export const BRICK_COPY = {
   closed: 'Bricks other people put on the shelf show up here.',
   by: (creator: string) => `by ${creator}`,
   dropped: (title: string, card: string) => `${title} is in this game now, on ${card}.`,
+  // v2.0 step 16: reporting a brick of the shelf for everyone.
+  report: 'Report',
+  reportName: (title: string) => `Report ${title}`,
+  reportTitle: (title: string) => `Report ${title}?`,
+  reportLine: 'It comes off the shelf for everyone while it’s looked at. Nobody sees who reported it.',
+  reportWhy: 'What’s wrong with it?',
+  reportSend: 'Send report',
+  reportCancel: 'Cancel',
+  reportPick: 'Pick what’s wrong first.',
+  reported: (title: string) => `Thanks. ${title} is off the shelf while it’s looked at.`,
+  reportWaiting: (title: string) => `Thanks. ${title} is off your shelf. The report goes when you’re online and open Studio again.`,
 } as const;
+
+/** v2.0 step 16: the report sheet's reasons in a brick's words (a brick is not a game: "Copies someone else’s work"). */
+export const BRICK_REPORT_LABELS: Readonly<Record<ReportReason, string>> = {
+  broken: 'Broken or won’t drop in',
+  scary: 'Scary or violent',
+  hateful: 'Rude or hateful',
+  sexual: 'Sexual',
+  copied: 'Copies someone else’s work',
+  other: 'Something else',
+};
 
 const escapeCloses = (onClose: () => void) => (event: KeyboardEvent<HTMLElement>) => {
   if (event.key !== 'Escape') return;
@@ -244,10 +268,14 @@ export function BrickSheet({ deck, card, shelf, sync, creator, start, random, on
 type Everyone = { state: 'looking' } | { state: 'ready'; bricks: ShelfBrick[] } | { state: 'closed' } | { state: 'offline' };
 
 /** Drop in a brick: this device's bricks, then the shelf for everyone; a pick drops it on the card the world shows. */
-export function ShelfSheet({ cardName, shelf, sync, refused, dropped, onDrop, onClose }: { cardName: string; shelf: BrickShelf; sync: BrickSync | null; refused: string | null; dropped: { title: string } | null; onDrop: (brick: Brick, credit: BrickCredit | null) => void; onClose: () => void }) {
+export function ShelfSheet({ cardName, shelf, sync, me, refused, dropped, onDrop, onClose, seedReport }: { cardName: string; shelf: BrickShelf; sync: BrickSync | null; me?: string; refused: string | null; dropped: { title: string } | null; onDrop: (brick: Brick, credit: BrickCredit | null) => void; onClose: () => void; seedReport?: boolean }) {
   const id = useId();
   const panel = useRef<HTMLElement>(null);
   const yours = shelf.list();
+  // v2.0 step 16: the brick being reported (its reasons open under its row), and the last report's line.
+  const [reporting, setReporting] = useState<{ id: string; reason: ReportReason | null; ask: boolean } | null>(null);
+  const [reported, setReported] = useState<{ title: string; state: 'sent' | 'waiting' } | null>(null);
+  const [hidden, setHidden] = useState(() => reportedIds(shelf));
   const [everyone, setEveryone] = useState<Everyone>(() => (sync ? { state: 'looking' } : { state: 'closed' }));
   useEffect(() => {
     if (!sync) return;
@@ -262,7 +290,24 @@ export function ShelfSheet({ cardName, shelf, sync, refused, dropped, onDrop, on
     panel.current?.querySelector<HTMLElement>('[data-testid="shelf-brick"], [data-testid="shelf-close"]')?.focus({ preventScroll: true });
   }, []);
   const own = new Set(yours.map((e) => e.id));
-  const others = everyone.state === 'ready' ? everyone.bricks.filter((b) => !own.has(b.brick.brick)) : [];
+  const others = everyone.state === 'ready' ? everyone.bricks.filter((b) => !own.has(b.brick.brick) && !hidden.has(b.brick.brick)) : [];
+  // The lint's and dev's seed (`&shelfreport=seed`): the first brick of someone else's opens its report.
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (!seedReport || seeded.current || !others[0]) return;
+    seeded.current = true;
+    setReporting({ id: others[0].brick.brick, reason: null, ask: false });
+  }, [seedReport, others]);
+  const canReport = (row: ShelfBrick) => !!sync?.report && row.creator !== me;
+  const send = async (row: ShelfBrick) => {
+    if (!reporting || reporting.id !== row.brick.brick) return;
+    if (!reporting.reason) return setReporting({ ...reporting, ask: true });
+    const reason = reporting.reason;
+    setHidden((was) => new Set([...was, row.brick.brick]));
+    setReporting(null);
+    const done = await reportBrick(shelf, row.brick.brick, reason, sync);
+    setReported({ title: row.brick.title, state: done.state });
+  };
   return (
     <section ref={panel} className="partsheet diecut studio-sheet" role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} data-testid="shelf-sheet" onKeyDown={escapeCloses(onClose)}>
       <SheetHead id={id} title={BRICK_COPY.shelf} onClose={onClose} testId="shelf-close" />
@@ -294,14 +339,55 @@ export function ShelfSheet({ cardName, shelf, sync, refused, dropped, onDrop, on
         </span>
         {others.length ? (
           <div className="teach__lessons">
-            {others.map((row) => (
-              <button key={row.brick.brick} type="button" className="teach__lesson" data-testid="shelf-brick" data-brick={row.brick.brick} data-from="shelf" onClick={() => onDrop(row.brick, { id: row.brick.brick, title: row.brick.title, creator: row.creator })}>
-                <span className="teach__name">{row.brick.title}</span>
-                <span className="teach__line">
-                  {brickSentence(row.brick)} · {BRICK_COPY.by(row.creator)}
-                </span>
-              </button>
-            ))}
+            {others.map((row) => {
+              const open = reporting?.id === row.brick.brick ? reporting : null;
+              return (
+                <div key={row.brick.brick} className="shelf__item" data-testid="shelf-item" data-brick={row.brick.brick}>
+                  <div className="shelf__row">
+                    <button type="button" className="teach__lesson" data-testid="shelf-brick" data-brick={row.brick.brick} data-from="shelf" onClick={() => onDrop(row.brick, { id: row.brick.brick, title: row.brick.title, creator: row.creator })}>
+                      <span className="teach__name">{row.brick.title}</span>
+                      <span className="teach__line">
+                        {brickSentence(row.brick)} · {BRICK_COPY.by(row.creator)}
+                      </span>
+                    </button>
+                    {canReport(row) ? (
+                      <button type="button" className="btn btn--ghost shelf__report" aria-label={BRICK_COPY.reportName(row.brick.title)} aria-expanded={!!open} data-testid="shelf-report" data-brick={row.brick.brick} onClick={() => setReporting((was) => (was?.id === row.brick.brick ? null : { id: row.brick.brick, reason: null, ask: false }))}>
+                        {BRICK_COPY.report}
+                      </button>
+                    ) : null}
+                  </div>
+                  {open ? (
+                    <div className="shelf__report-box" role="group" aria-labelledby={`${id}-report`} data-testid="shelf-report-box" data-brick={row.brick.brick}>
+                      <p className="shelf__report-title" id={`${id}-report`}>
+                        {BRICK_COPY.reportTitle(row.brick.title)}
+                      </p>
+                      <p className="create__hint">{BRICK_COPY.reportLine}</p>
+                      <span className="quick__feel-name">{BRICK_COPY.reportWhy}</span>
+                      <div className="quick__row quick__row--wrap" role="group" aria-label={BRICK_COPY.reportWhy}>
+                        {REPORT_REASONS.map((reason) => (
+                          <button key={reason} type="button" className="mood" aria-pressed={open.reason === reason} data-testid="shelf-report-reason" data-reason={reason} onClick={() => setReporting({ id: row.brick.brick, reason, ask: false })}>
+                            {BRICK_REPORT_LABELS[reason]}
+                          </button>
+                        ))}
+                      </div>
+                      {open.ask ? (
+                        <p className="create__hint studio__refused" role="status" data-testid="shelf-report-ask">
+                          {BRICK_COPY.reportPick}
+                        </p>
+                      ) : null}
+                      <div className="studio__pair">
+                        <button type="button" className="btn btn--ghost" aria-disabled={open.reason ? undefined : 'true'} data-testid="shelf-report-send" onClick={() => void send(row)}>
+                          {BRICK_COPY.reportSend}
+                        </button>
+                        <button type="button" className="btn btn--ghost" data-testid="shelf-report-cancel" onClick={() => setReporting(null)}>
+                          {BRICK_COPY.reportCancel}
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         ) : (
           <p className="create__empty-line">{everyone.state === 'looking' ? BRICK_COPY.looking : everyone.state === 'offline' ? BRICK_COPY.offline : everyone.state === 'closed' ? BRICK_COPY.closed : BRICK_COPY.noShelf}</p>
@@ -315,6 +401,11 @@ export function ShelfSheet({ cardName, shelf, sync, refused, dropped, onDrop, on
       {dropped ? (
         <p className="studio__reads" role="status" data-testid="shelf-dropped">
           {BRICK_COPY.dropped(dropped.title, cardName)}
+        </p>
+      ) : null}
+      {reported ? (
+        <p className="studio__reads" role="status" data-testid="shelf-reported" data-state={reported.state}>
+          {reported.state === 'sent' ? BRICK_COPY.reported(reported.title) : BRICK_COPY.reportWaiting(reported.title)}
         </p>
       ) : null}
       <button type="button" className="btn btn--ghost studio__done" data-testid="shelf-done" onClick={onClose}>

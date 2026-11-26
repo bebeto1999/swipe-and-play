@@ -1,4 +1,4 @@
-import { POSTER_MAX_BYTES, POSTER_SIZE } from '@sap/shared';
+import { POSTER_MAX_BYTES, POSTER_SIZE, isScreenedPhotoPath } from '@sap/shared';
 import { SIZE_UNITS, WORLD, dialsOf, isPackManifestData, packDir, packFrame, packManifestUrl, packSlotOf, type Card, type Deck, type PackManifestData, type Thing } from '@sap/deck';
 import { POSTER_QUALITIES, browserPosterDeps, dataUrlBytes, type PosterDeps, type PosterImage } from '../create/poster';
 
@@ -8,7 +8,9 @@ import { POSTER_QUALITIES, browserPosterDeps, dataUrlBytes, type PosterDeps, typ
  * the card's time of day, the pack's three scenery layers (none for a card that shows the sky only), then every thing
  * the card places where it puts it, at its size, in its pack picture (a ground strip as its tile across, a library
  * picture as it is). Not the runtime's own frame: the world runs in the game origin's cross-origin frame, which the editor
- * cannot read. The creator's own pictures are not drawn (they are checked at publish; the poster shows the pack's world).
+ * cannot read. The creator's own pictures are drawn only once CHECKED (v2.0 step 16: a drawing's `photos/...` key, from
+ * this device's copy, `pictures`): the publish function screens a poster that shows one like a photo, and a picture still
+ * on the device is never sent (Publish has it checked first).
  *
  * `deckPosterPlan` is pure (what goes where); `renderDeckPoster` draws it and encodes it like Lite's (WebP, PNG where the
  * browser has none, under `POSTER_MAX_BYTES`), or answers null (no canvas, a pack or a picture that did not load, too big):
@@ -32,6 +34,8 @@ export interface DeckPosterSprite {
   h: number;
   /** contain: the picture's whole frame in the box; tile: repeated across the box at its height (a ground strip). */
   fit: 'contain' | 'tile' | 'layer';
+  /** v2.0 step 16: a drawing, scaled up without smoothing. */
+  crisp?: boolean;
 }
 
 export interface DeckPosterPlan {
@@ -46,8 +50,8 @@ export interface DeckPosterPlan {
 /** A ground strip as the runtime lays it (step 4: a `still` box of size `huge`). */
 const isStrip = (thing: Thing) => thing.body.is === 'still' && thing.body.shape === 'box' && thing.look.size === 'huge';
 
-/** The poster's layout from the deck's first card (pure). */
-export function deckPosterPlan(deck: Deck): DeckPosterPlan {
+/** The poster's layout from the deck's first card (pure); `pictures` are this device's copies of checked own pictures (key to data URL). */
+export function deckPosterPlan(deck: Deck, pictures: Readonly<Record<string, string>> = {}): DeckPosterPlan {
   const card: Card | undefined = deck.cards[0];
   const sky = SKIES[dialsOf(deck, card).timeOfDay] ?? { top: '#8ED3F5', bottom: '#DDF3FF' };
   const sprites: DeckPosterSprite[] = [];
@@ -69,6 +73,7 @@ export function deckPosterPlan(deck: Deck): DeckPosterPlan {
     const sprite: DeckPosterSprite = { x, y, w, h, fit: strip ? 'tile' : 'contain' };
     if (slot) sprites.push({ ...sprite, slot });
     else if (thing.look.art.startsWith('/library/')) sprites.push({ ...sprite, url: thing.look.art });
+    else if (isScreenedPhotoPath(thing.look.art) && pictures[thing.look.art]) sprites.push({ ...sprite, url: pictures[thing.look.art] as string, crisp: true });
   }
   return { width: POSTER_SIZE.width, height: POSTER_SIZE.height, top: sky.top, bottom: sky.bottom, pack: deck.pack ?? null, sprites };
 }
@@ -130,7 +135,11 @@ export async function renderDeckPoster(plan: DeckPosterPlan, deps: DeckPosterDep
       const scale = Math.min(s.w / sw, s.h / sh);
       const dw = sw * scale;
       const dh = sh * scale;
+      // (Lite's poster context type has no smoothing switch; a browser's 2D context has.)
+      const smoothing = context as { imageSmoothingEnabled?: boolean };
+      if (s.crisp) smoothing.imageSmoothingEnabled = false;
       context.drawImage(image, sx, sy, sw, sh, s.x + (s.w - dw) / 2, s.y + (s.h - dh) / 2, dw, dh);
+      if (s.crisp) smoothing.imageSmoothingEnabled = true;
     }
   }
   for (const quality of POSTER_QUALITIES) {
@@ -145,9 +154,9 @@ export async function renderDeckPoster(plan: DeckPosterPlan, deps: DeckPosterDep
 export const browserDeckPosterDeps: DeckPosterDeps = { ...browserPosterDeps, fetch: (input, init) => fetch(input, init) };
 
 /** The poster of a deck about to be published (a data URL), or null. Never rejects. */
-export async function makeDeckPoster(deck: Deck, deps: DeckPosterDeps = browserDeckPosterDeps): Promise<string | null> {
+export async function makeDeckPoster(deck: Deck, pictures: Readonly<Record<string, string>> = {}, deps: DeckPosterDeps = browserDeckPosterDeps): Promise<string | null> {
   try {
-    return await renderDeckPoster(deckPosterPlan(deck), deps);
+    return await renderDeckPoster(deckPosterPlan(deck, pictures), deps);
   } catch {
     return null;
   }

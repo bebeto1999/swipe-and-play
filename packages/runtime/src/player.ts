@@ -295,6 +295,8 @@ export class RuntimePlayer {
       retries: this.retries,
       // v2.0 step 19: a daily deck's day (its start shows the date).
       day: this.day,
+      // v2.0 step 16: the things' own pictures loaded (a drawing, a library picture), ready to draw.
+      pictures: this.renderer.picturesLoaded,
     };
   }
 

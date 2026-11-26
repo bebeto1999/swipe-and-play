@@ -4,7 +4,7 @@ import { isPackManifestData, packDir, packManifestUrl } from '@sap/deck/art';
 import { artKind } from '@sap/deck/vocabulary';
 import { GameBridge, GameLoadError, HIT_EVENT, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, Player, getTemplate, resolveGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
 import { DeckLoadError, RuntimePlayer, loadDeck, type PackArt, type Replay } from '@sap/runtime';
-import { PARTS_MAX } from '@sap/shared';
+import { PARTS_MAX, readPhotoData } from '@sap/shared';
 import { DEV_ORIGINS, loadMediaResolver, mediaConfig, type MediaResolver } from '@sap/shared';
 import { describeIssues, type Game, type TemplateManifest } from '@sap/templates';
 import { pageSwitch } from './runtimeSwitch';
@@ -214,7 +214,14 @@ function startRuntime(deck: Deck, base: string, media: MediaResolver | null, pho
   if (errorBox) errorBox.textContent = '';
   const resolveArt = (ref: string): string | null => {
     const kind = artKind(ref);
-    if (kind === 'local') return photos?.[ref] ?? null;
+    // v2.0 step 16: a drawing that came with an inline deck (Studio's world) is drawn from that copy, a `photo:` path
+    // always (it is nowhere else) and a checked key too (as v1's inline games do); each one a PNG or WebP data URL within
+    // the photo cap (`readPhotoData`), else nothing; a checked key without a copy loads from the media bucket.
+    if (kind === 'local' || kind === 'screened') {
+      const own = photos && Object.hasOwn(photos, ref) ? photos[ref] : undefined;
+      if (own !== undefined && !('problem' in readPhotoData(own))) return own;
+      if (kind === 'local') return null;
+    }
     if (kind === 'pack') return null;
     if (kind === null) return null;
     try {

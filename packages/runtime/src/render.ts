@@ -1,6 +1,6 @@
 import type { Deck, Look } from '@sap/deck';
 import { packFrame, packSlotOf, type HeroPose, type PackManifestData } from '@sap/deck/art';
-import { FRAME_ZOOM_MAX, artKind } from '@sap/deck/vocabulary';
+import { DRAWING_MAX_PX, FRAME_ZOOM_MAX, artKind } from '@sap/deck/vocabulary';
 import { LIGHT_RGB } from './light';
 import { LightPass, type LightPathChoice } from './lightpass';
 import { AIM_PULL_MAX, BEAM_TRAIL_EVERY, BEAM_TRAIL_TICKS, FOLLOW_DOWN, PARTICLE_SECONDS, SEGMENT_SHARE, SLING_HOLD, SPIN_RULES, TRAIL_POINTS, sizeOf } from './stickers';
@@ -238,6 +238,13 @@ export class Renderer {
   /** The pack's id, or an empty string. */
   get packId(): string {
     return this.pack?.manifest.pack ?? '';
+  }
+
+  /** v2.0 step 16: the things' own pictures (a drawing, a library picture) loaded and ready to draw (display only). */
+  get picturesLoaded(): number {
+    let n = 0;
+    for (const img of this.images.values()) if (img) n += 1;
+    return n;
   }
 
   /** Whether the pack's atlases are there to draw from. */
@@ -578,7 +585,12 @@ export class Renderer {
       }
     } else if (img && img.width > 0 && img.height > 0) {
       const k = Math.min(b.w / img.width, b.h / img.height);
+      // v2.0 step 16: a drawing (at most 64 px a side, the pixel tool's) is scaled up crisp, never blurred (v1's crisp.ts).
+      const crisp = img.width <= DRAWING_MAX_PX && img.height <= DRAWING_MAX_PX;
+      const smooth = g.imageSmoothingEnabled;
+      if (crisp) g.imageSmoothingEnabled = false;
       g.drawImage(img, (-img.width * k) / 2, (-img.height * k) / 2, img.width * k, img.height * k);
+      if (crisp) g.imageSmoothingEnabled = smooth;
     } else if (ground) {
       g.fillStyle = sky.soil;
       g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);

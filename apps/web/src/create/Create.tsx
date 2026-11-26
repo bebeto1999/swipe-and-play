@@ -30,7 +30,7 @@ import { loadLibrary } from './library';
 import { appStatsSource } from './appStats';
 import { appPhotoCheck, type PhotoCheck } from './photoCheck';
 import { ChartIcon, UploadIcon } from './photoIcons';
-import { photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
+import { drawAccess, photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
 import type { PhotoStore } from './photos';
 import { CREATE_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, PHOTO_SEED_PARAM, PUBLISH_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
 import { STATS_ENTRY, Stats } from './Stats';
@@ -295,7 +295,8 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
       {view.kind === 'home' ? <CreateHome store={store} backLabel={backLabel} onBack={onBack} onNew={() => go({ kind: 'pick' }, 'push')} onOpen={(id) => go({ kind: 'edit', id }, 'push')} onStats={(id) => go({ kind: 'stats', id }, 'push')} onSubmit={() => go({ kind: 'submit' }, 'push')} onStudio={() => go({ kind: 'studio' }, 'push')} now={now} /> : null}
       {view.kind === 'studio' || view.kind === 'studio-edit' || view.kind === 'studio-test' ? (
         <Suspense fallback={<p className="create__empty-line" role="status">Opening Studio</p>}>
-          <Studio view={view} go={go} back={back} creations={store} debug={debug} gamesOrigin={gamesOrigin} paused={paused} seedAllowed={seedAllowed} {...(random ? { random } : {})} />
+          {/* v2.0 step 16: the Hero tray's drawings are checked as Lite's are (an account of 13 and over), kept in the same photo store. */}
+          <Studio view={view} go={go} back={back} creations={store} debug={debug} gamesOrigin={gamesOrigin} paused={paused} seedAllowed={seedAllowed} drawCheck={drawAccess(access) === 'check' ? check : null} {...(photoStore ? { photoStore } : {})} {...(random ? { random } : {})} />
         </Suspense>
       ) : null}
       {view.kind === 'submit' ? <Submit access={uploadAccess} api={submissions} onBack={() => back({ kind: 'home' })} now={now} /> : null}

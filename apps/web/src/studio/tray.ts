@@ -70,6 +70,8 @@ export interface TrayPill {
   readonly label: string;
   /** The words it can be swapped for (null: it shows what the thing wears, its choices come in a later part). */
   readonly choices: readonly TrayChoice[] | null;
+  /** v2.0 step 16: not a list of words but a door: the Look's picture opens the Hero tray (draw it, or pick from the pack). */
+  readonly door?: 'picture';
 }
 export interface TrayRow {
   readonly tray: Tray;
@@ -123,10 +125,11 @@ export function thingTray(deck: Deck, thingId: string): TrayRow[] {
   const stickers = thingStickers(thing, deck);
   const { look, body, moves } = thing;
 
-  // Look: where the picture comes from (its choices are the Hero tray's, step 16), the size, mirrored, a flip in the air.
+  // Look: where the picture comes from (since v2.0 step 16 a door to the Hero tray: draw it, or pick from the pack), the
+  // size, mirrored, a flip in the air.
   const lookPills: TrayPill[] = [];
   const art = artKind(look.art);
-  if (art) lookPills.push({ key: 'art', label: ART_FEEL[art].label, choices: null });
+  if (art) lookPills.push({ key: 'art', label: ART_FEEL[art].label, choices: null, door: 'picture' });
   lookPills.push({ key: 'size', label: SIZE_FEEL[look.size ?? 'medium'].label, choices: SIZE_WORDS.map((w) => choice(w, SIZE_FEEL[w].label, (look.size ?? 'medium') === w, edit((t) => setWord(t.look, 'size', w, 'medium')))) });
   lookPills.push({
     key: 'flip',

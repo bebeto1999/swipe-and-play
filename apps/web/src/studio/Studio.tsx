@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { CARD_KIND_LABELS, SAY_MAX_CHARS, TITLE_MAX_CHARS, cardHeroOf, type Effect, deckReading, deckTemplateKey, readerOf, thingSentence, validateDeckForPlay, type Deck, type PathPlay, type RecordedTap, type Thing } from '@sap/deck';
+import { DRAWING_TYPE, drawingDataUrl, encodeDrawing, photoIdOf } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createMemoryStore } from '../events/store';
 import { createTracker } from '../events/track';
@@ -15,7 +16,13 @@ import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
 import { UndoIcon } from '../create/paintIcons';
 import { appPublishSync, creatorName, type CreationsStore, type CreationsSync } from '../create/creations';
-import { BRICK_SEED_PARAM, COPY_SEED_PARAM, DECK_SEED_PARAM, SHELF_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
+import { BRICK_SEED_PARAM, COPY_SEED_PARAM, DECK_SEED_PARAM, PICTURE_SEED_PARAM, SHELF_REPORT_SEED_PARAM, SHELF_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
+import { DrawSheet, seedDrawing } from '../create/DrawSheet';
+import type { PhotoCheck } from '../create/photoCheck';
+import { DRAW_COPY } from '../create/photoRules';
+import { PHOTO_RECORD_VERSION, appPhotos, pictureRef, type PhotoRecord, type PhotoStore } from '../create/photos';
+import { PICTURE_COPY, localPictureRefs, refsKeptBy, withDrawnThing, withPicture, withPictureKeys, type PictureTarget } from './pictures';
+import { PictureSheet, type Drawn } from './PictureSheet';
 import { appStudioDrafts, newStudioId, type StudioDraft, type StudioDrafts } from './drafts';
 import { canRedo, canUndo, emptyHistory, record, redo as redoStep, undo as undoStep, type PatchHistory } from './patch';
 import { STARTERS, deckFromLite, deckFromStarter, starterLine, starterNamed } from './starters';
@@ -161,10 +168,18 @@ export interface StudioProps {
   shelf?: BrickShelf;
   /** v2.0 step 15: the shelf's server seam (null: bricks stay on this device). */
   brickSync?: BrickSync | null;
+  /**
+   * v2.0 step 16: the picture check for drawings (Create's: an account of 13 and over, `drawAccess`); null or absent keeps
+   * a drawing on this device (a guest's, a band not read yet).
+   */
+  drawCheck?: PhotoCheck | null;
+  /** v2.0 step 16: this device's photo store, where the drawings live (the app's by default; tests pass their own). */
+  photoStore?: PhotoStore;
 }
 
-export function Studio({ view, go, back, creations, drafts: draftsProp, debug, gamesOrigin, paused, seedAllowed = false, random, publishSync, poster = makeDeckPoster, shelf: shelfProp, brickSync: brickSyncProp }: StudioProps) {
+export function Studio({ view, go, back, creations, drafts: draftsProp, debug, gamesOrigin, paused, seedAllowed = false, random, publishSync, poster = makeDeckPoster, shelf: shelfProp, brickSync: brickSyncProp, drawCheck = null, photoStore: photoStoreProp }: StudioProps) {
   const [drafts] = useState(() => draftsProp ?? appStudioDrafts());
+  const [photoStore] = useState(() => photoStoreProp ?? appPhotos());
   const [shelf] = useState(() => shelfProp ?? appBrickShelf());
   // v2.0 step 15: the brick shelf's seed (`&shelf=seed`, dev and lint): a brick of the creator's on this device and, with no
   // server, a stand-in shelf for everyone with someone else's brick on it.
@@ -173,7 +188,7 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
     if (!seedAllowed || new URLSearchParams(window.location.search).get(SHELF_SEED_PARAM) !== 'seed') return real;
     const seeded = seedShelf();
     if (seeded.own && !shelf.get(seeded.own.brick)) shelf.add(seeded.own);
-    return real ?? { submit: async () => ({ ok: true, state: 'local' }), shelf: async () => seeded.everyone };
+    return real ?? { submit: async () => ({ ok: true, state: 'local' }), shelf: async () => seeded.everyone, report: async () => 'sent' as const };
   });
   const [sync] = useState(() => (publishSync === undefined ? appPublishSync() : publishSync));
   // v2.0 step 14d: the lint's and dev's publish seeds (`&publish=seed`: the world's bar with a refused title and its name).
@@ -223,6 +238,10 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
       seedCopy={seedAllowed && query.get(COPY_SEED_PARAM) === 'seed'}
       seedBrick={seedAllowed && query.get(BRICK_SEED_PARAM) === 'seed'}
       seedShelf={seedAllowed && query.get(SHELF_SEED_PARAM) === 'seed'}
+      seedShelfReport={seedAllowed && query.get(SHELF_REPORT_SEED_PARAM) === 'seed'}
+      seedPicture={seedAllowed && query.get(PICTURE_SEED_PARAM) === 'seed'}
+      drawCheck={drawCheck}
+      photoStore={photoStore}
     />
   );
 }
@@ -428,6 +447,8 @@ type Sheet =
   // v2.0 step 15: Brick Maker and the brick shelf.
   | { kind: 'brick' }
   | { kind: 'shelf' }
+  // v2.0 step 16: the Hero tray (a thing's picture, or a mode's).
+  | { kind: 'picture'; thing: string; mode?: string }
   | null;
 
 /** v2.0 step 14b: a lesson being shown on the world (Draw a path, Trace the ground, Tap a beat): what the finger did so far. */
@@ -448,7 +469,7 @@ interface Teaching {
 const PINCH_CLICK_MS = 800;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, shelf, brickSync, random, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy, seedBrick, seedShelf }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck) => Promise<string | null>; shelf: BrickShelf; brickSync: BrickSync | null; random?: () => number; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: boolean; seedDeck?: DeckSeed | null; seedCopy?: boolean; seedBrick?: boolean; seedShelf?: boolean }) {
+function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, shelf, brickSync, random, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy, seedBrick, seedShelf, seedShelfReport, seedPicture, drawCheck, photoStore }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck, pictures?: Readonly<Record<string, string>>) => Promise<string | null>; shelf: BrickShelf; brickSync: BrickSync | null; random?: () => number; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: boolean; seedDeck?: DeckSeed | null; seedCopy?: boolean; seedBrick?: boolean; seedShelf?: boolean; seedShelfReport?: boolean; seedPicture?: boolean; drawCheck: PhotoCheck | null; photoStore: PhotoStore }) {
   const titleId = useId();
   const nameId = useId();
   const confirmId = useId();
@@ -468,6 +489,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     if (seedCopy && hero) return { kind: 'copy', thing: hero };
     if (seedBrick) return { kind: 'brick' };
     if (seedShelf) return { kind: 'shelf' };
+    if (seedPicture && hero) return { kind: 'picture', thing: hero };
     const other = draft.deck.things.find((t) => t.id !== hero)?.id;
     if (seedRule && hero && other) return { kind: 'rule', ...pairOf(draft.deck, hero, other) };
     return seedTray && hero ? { kind: 'tray', thing: hero } : null;
@@ -509,6 +531,39 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     mounted.current = true;
     return () => void (mounted.current = false);
   }, []);
+
+  // v2.0 step 16, the Hero tray: this game's drawings (the device's photo store, under the game's id), the pixel tool open on
+  // a thing's picture (or on a new thing), and the pictures the world hands its frame with the deck.
+  const [drawings, setDrawings] = useState<Drawn[]>([]);
+  const [drawingFor, setDrawingFor] = useState<{ target: PictureTarget | null; edit?: string } | null>(null);
+  const keepDrawing = (record: PhotoRecord) => {
+    const ref = pictureRef(record);
+    setDrawings((was) => [...was.filter((d) => d.ref !== ref && d.ref !== `photo:${record.id}`), { ref, data: record.data }]);
+    return ref;
+  };
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      // Dev and lint (`&picture=seed`): a drawing of this game the hero wears, to see the tray with one.
+      if (seedPicture) {
+        const hero = heroOf(draft.deck);
+        const bytes = encodeDrawing(seedDrawing());
+        const record: PhotoRecord = { v: PHOTO_RECORD_VERSION, id: 'p-seeddraw01', creation: draft.id, slot: hero ?? 'hero', type: DRAWING_TYPE, data: drawingDataUrl(bytes), bytes: bytes.length, width: 32, height: 32, drawing: true };
+        if (await photoStore.put(record)) {
+          if (hero && draft.deck.things.find((t) => t.id === hero)?.look.art !== 'photo:p-seeddraw01') {
+            const next = withPicture(draft.deck, { thing: hero }, 'photo:p-seeddraw01');
+            drafts.save(draft.id, next);
+            if (live) setState({ deck: next, history: emptyHistory() });
+          }
+        }
+      }
+      const rows = await photoStore.ofCreation(draft.id);
+      if (live) setDrawings(rows.filter((r) => r.drawing).map((r) => ({ ref: pictureRef(r), data: r.data })));
+    })().catch(() => undefined);
+    return () => void (live = false);
+  }, []);
+  const photoData = useMemo(() => Object.fromEntries(drawings.map((d) => [d.ref, d.data])), [drawings]);
+  const loadPhotos = useMemo(() => (paths: readonly string[]) => photoStore.dataUrls(paths), [photoStore]);
 
   useEffect(() => {
     setName((was) => (was.trim() === deck.title ? was : deck.title));
@@ -819,6 +874,8 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
   };
   const deleteGame = () => {
     drafts.remove(draft.id);
+    // v2.0 step 16: its drawings go too, but for one another Studio game on this device wears (Copy to another game).
+    void photoStore.prune(draft.id, refsKeptBy(drafts.list().map((d) => d.deck))).catch(() => undefined);
     onDeleted();
   };
 
@@ -838,6 +895,48 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     }
     openThing(fix.id);
   };
+  /**
+   * v2.0 step 16: the picture check for the drawings still on this device (each a drawing of the photo store); each approved
+   * one is named by its key from then on (the store keeps the key with its copy). `refused` (one may not be shared) or
+   * `unavailable` (out of reach, or a picture that is not a drawing: it stays here) names the first that did not pass.
+   */
+  const checkDrawings = async (refs: readonly string[], check: PhotoCheck): Promise<{ state: 'ok'; keys: Record<string, string>; data: Record<string, string> } | { state: 'refused' | 'unavailable'; ref?: string }> => {
+    const keys: Record<string, string> = {};
+    const data: Record<string, string> = {};
+    for (const ref of refs) {
+      const id = photoIdOf(ref);
+      const record = id ? await photoStore.get(id) : null;
+      if (!record?.drawing) return { state: 'unavailable', ref };
+      const result = await check({ type: record.type, data: record.data });
+      if (result.verdict === 'refused') return { state: 'refused', ref };
+      if (result.verdict !== 'approved') return { state: 'unavailable', ref };
+      const keyed: PhotoRecord = { ...record, key: result.key };
+      if (!(await photoStore.put(keyed))) return { state: 'unavailable', ref };
+      keepDrawing(keyed);
+      keys[ref] = result.key;
+      data[result.key] = record.data;
+    }
+    return { state: 'ok', keys, data };
+  };
+
+  // v2.0 step 16: a drawing from the pixel tool: kept in this device's photo store under the game, then worn by its target
+  // (a thing, a mode) or by a NEW thing on the card the world shows (its tray opens: it takes stickers like any other).
+  const useDrawing = async (record: PhotoRecord) => {
+    const target = drawingFor?.target ?? null;
+    setDrawingFor(null);
+    const kept = await photoStore.put({ ...record, creation: draft.id });
+    if (!mounted.current) return;
+    if (!kept) return setRefused(PICTURE_COPY.notKept);
+    const ref = keepDrawing(record);
+    if (!target) {
+      const made = withDrawnThing(deck, pickedCard.id, ref);
+      if (edit(() => made.deck)) setSheet({ kind: 'tray', thing: made.thing });
+      return;
+    }
+    edit((d) => withPicture(d, target, ref));
+    setSheet({ kind: 'picture', ...target });
+  };
+
   // v2.0 step 14d: Publish. Names and the deck's own check on the phone first (nothing sent), then the poster of the first
   // card and the server's checks: Checking, then Live, the calm refusal with Fix it, Waiting or a guest's On this device.
   const publish = async () => {
@@ -851,7 +950,25 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     }
     setRefusal(null);
     setChecking(true);
-    const drawn = await poster(deck).catch(() => null);
+    // v2.0 step 16: a drawing still on this device only (placed while the check was out of reach, or drawn before signing
+    // in) is checked now, for an account of 13 and over (v1.2's rule); a guest's game stays on this device as before.
+    let pictures: Record<string, string> = { ...photoData };
+    const local = localPictureRefs(deck);
+    if (local.length && drawCheck) {
+      const keys = await checkDrawings(local, drawCheck);
+      if (!mounted.current) return;
+      if (keys.state !== 'ok') {
+        setChecking(false);
+        const thing = keys.ref ? deck.things.find((t) => t.look.art === keys.ref || t.modes?.some((m) => m.look?.art === keys.ref)) : undefined;
+        setRefusal({ reason: 'picture', message: keys.state === 'refused' ? DRAW_COPY.refusedPublish : PICTURE_COPY.notChecked, fix: thing ? { kind: 'thing', id: thing.id } : null });
+        return;
+      }
+      if (Object.keys(keys.keys).length) {
+        edit((d) => withPictureKeys(d, keys.keys));
+        pictures = { ...pictures, ...keys.data };
+      }
+    }
+    const drawn = await poster(drafts.get(draft.id)?.deck ?? deck, pictures).catch(() => null);
     const done = await publishDraft(drafts, draft.id, sync, drawn);
     if (!mounted.current) return;
     setChecking(false);
@@ -903,6 +1020,8 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
                 ref={hostRef}
                 className="create__host"
                 game={shown as unknown as Record<string, unknown>}
+                photos={photoData}
+                loadPhotos={loadPhotos}
                 mode="preview"
                 pace={trying ? 1 : STUDIO_PACE}
                 paused={paused || (frozen && !trying)}
@@ -1007,6 +1126,18 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
                     {t.name}
                   </button>
                 ))}
+                {/* v2.0 step 16: draw your own thing (the pixel tool; it lands on the card the world shows). */}
+                <button
+                  type="button"
+                  className="mood quick__chip studio__draw-thing"
+                  data-testid="studio-draw-thing"
+                  onClick={() => {
+                    setRefused(null);
+                    setDrawingFor({ target: null });
+                  }}
+                >
+                  {PICTURE_COPY.newThing}
+                </button>
               </div>
             </div>
             {/* v2.0 step 15: Brick Maker and the brick shelf, and the game's credits for the bricks it took parts from. */}
@@ -1146,6 +1277,10 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
             setSheet({ kind: 'mode', thing: thing.id, mode });
           }}
           onTeach={() => setSheet({ kind: 'teach', thing: thing.id })}
+          onPicture={() => {
+            setRefused(null);
+            setSheet({ kind: 'picture', thing: thing.id });
+          }}
           onCopy={() => {
             setRefused(null);
             setCopied(null);
@@ -1193,6 +1328,8 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
           cardName={cardName}
           shelf={shelf}
           sync={brickSync}
+          me={creatorName()}
+          seedReport={seedShelfReport}
           refused={refused}
           dropped={dropped}
           onDrop={dropIn}
@@ -1291,6 +1428,10 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
           mode={sheet.mode}
           refused={refused}
           onPick={(c) => edit(c.apply)}
+          onPicture={() => {
+            setRefused(null);
+            setSheet({ kind: 'picture', thing: sheet.thing, mode: sheet.mode });
+          }}
           onSwitch={() => {
             setRefused(null);
             setSheet({ kind: 'moment', index: null, then: { do: 'mode', thing: sheet.thing, mode: sheet.mode } });
@@ -1326,6 +1467,39 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
           onClose={closeSheet}
         />
       ) : null}
+      {sheet?.kind === 'picture' ? (
+        <PictureSheet
+          key={`${sheet.thing}:${sheet.mode ?? ''}`}
+          deck={deck}
+          target={sheet.mode ? { thing: sheet.thing, mode: sheet.mode } : { thing: sheet.thing }}
+          drawings={drawings}
+          checked={!!drawCheck}
+          refused={refused}
+          onPick={(art) => void edit((d) => withPicture(d, sheet.mode ? { thing: sheet.thing, mode: sheet.mode } : { thing: sheet.thing }, art))}
+          onDraw={() => {
+            setRefused(null);
+            setDrawingFor({ target: sheet.mode ? { thing: sheet.thing, mode: sheet.mode } : { thing: sheet.thing } });
+          }}
+          onEdit={(ref) => {
+            setRefused(null);
+            setDrawingFor({ target: sheet.mode ? { thing: sheet.thing, mode: sheet.mode } : { thing: sheet.thing }, edit: ref });
+          }}
+          onClose={() => {
+            setRefused(null);
+            setSheet(sheet.mode ? { kind: 'mode', thing: sheet.thing, mode: sheet.mode } : { kind: 'tray', thing: sheet.thing });
+          }}
+        />
+      ) : null}
+      {drawingFor ? (
+        <DrawSheet
+          slot={{ id: drawingFor.target?.thing ?? 'new', label: drawingFor.target ? (deck.things.find((t) => t.id === drawingFor.target?.thing)?.name ?? PICTURE_COPY.newLabel) : PICTURE_COPY.newLabel }}
+          creation={draft.id}
+          current={drawingFor.edit && photoData[drawingFor.edit] ? { drawing: photoData[drawingFor.edit] as string } : {}}
+          check={drawCheck}
+          onUse={(record) => void useDrawing(record)}
+          onCancel={() => setDrawingFor(null)}
+        />
+      ) : null}
       {taught ? (
         <TeachSheet
           key={taught.id}
@@ -1355,7 +1529,7 @@ const escapeCloses = (onClose: () => void) => (event: KeyboardEvent<HTMLElement>
  * Screen A as a sheet over the world: "<Name>'s stickers", the six rows of pills (a pill opens its choices under its
  * row; the dashed "+" opens what the row can take), "Reads as" in plain words, Done.
  */
-function TraySheet({ deck, thing, refused, onPick, onMode, onTeach, onCopy, onClose }: { deck: Deck; thing: Thing; refused: string | null; onPick: (choice: TrayChoice) => void; onMode: (mode: string) => void; onTeach: () => void; onCopy: () => void; onClose: () => void }) {
+function TraySheet({ deck, thing, refused, onPick, onMode, onTeach, onPicture, onCopy, onClose }: { deck: Deck; thing: Thing; refused: string | null; onPick: (choice: TrayChoice) => void; onMode: (mode: string) => void; onTeach: () => void; onPicture: () => void; onCopy: () => void; onClose: () => void }) {
   const id = useId();
   const panel = useRef<HTMLElement>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -1391,7 +1565,12 @@ function TraySheet({ deck, thing, refused, onPick, onMode, onTeach, onCopy, onCl
               </span>
               <div className="quick__row quick__row--wrap">
                 {row.pills.map((pill) =>
-                  pill.choices ? (
+                  // v2.0 step 16: the Look's picture is a door to the Hero tray (draw it, or pick from the pack).
+                  pill.door ? (
+                    <button key={pill.key} type="button" className="mood tray__pill tray__door" data-testid="tray-picture" data-pill={pill.key} onClick={onPicture}>
+                      {pill.label}
+                    </button>
+                  ) : pill.choices ? (
                     <button key={pill.key} type="button" className="mood tray__pill" aria-expanded={open === `${row.tray}:${pill.key}`} data-testid="tray-pill" data-pill={pill.key} onClick={() => setOpen((was) => (was === `${row.tray}:${pill.key}` ? null : `${row.tray}:${pill.key}`))}>
                       {pill.label}
                     </button>

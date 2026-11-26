@@ -1,4 +1,5 @@
 import {
+  ART_FEEL,
   BODY_FEEL,
   BODY_KINDS,
   MODES_MAX,
@@ -8,6 +9,7 @@ import {
   SIZE_FEEL,
   NORMAL_MODE,
   SIZE_WORDS,
+  artKind,
   capital,
   momentSentence,
   moveFits,
@@ -143,6 +145,7 @@ export function modeRows(deck: Deck, thingId: string, modeId: string): TrayRow[]
   const worn = inMode(thing, mode);
   const edit = (change: (m: Mode, t: Thing) => void) => (d: Deck) => withMode(d, thingId, modeId, change);
   const size = worn.look.size ?? 'medium';
+  const art = artKind(worn.look.art);
   const look: TrayRow = {
     tray: 'look',
     label: 'Look',
@@ -159,6 +162,8 @@ export function modeRows(deck: Deck, thingId: string, modeId: string): TrayRow[]
           })),
         ),
       },
+      // v2.0 step 16: the mode's own picture (14c left it for the Hero tray): a door, as on the thing's own tray.
+      ...(art ? [{ key: 'art', label: ART_FEEL[art].label, choices: null, door: 'picture' as const }] : []),
     ],
   };
   const is = worn.body.is;

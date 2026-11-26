@@ -75,4 +75,29 @@ describe('the renderer', () => {
     await Promise.resolve();
     expect(asked).toEqual(['https://example.test/hero.png']);
   });
+  it('v2.0 step 16: a drawing (at most 64 px a side) is drawn crisp, a bigger picture smooth; the pictures loaded are counted', async () => {
+    const sim = started(fixture('run-hop'));
+    const pictures: Record<string, { width: number; height: number }> = { 'photo:p-drawing001': { width: 32, height: 32 }, 'library/x.svg': { width: 256, height: 256 } };
+    const deck = structuredClone(sim.deck);
+    deck.things = deck.things.map((t) => (t.id === 'frog' ? { ...t, look: { ...t.look, art: 'photo:p-drawing001' } } : t.id === 'ground' ? { ...t, look: { ...t.look, art: 'library/x.svg' } } : t));
+    const r = new Renderer({ deck, loadImage: (url) => Promise.resolve((pictures[url] ?? null) as unknown as HTMLImageElement), resolveArt: (ref) => ref });
+    const g = canvas();
+    let smoothing = true;
+    Object.defineProperty(g, 'imageSmoothingEnabled', { get: () => smoothing, set: (on: boolean) => void (smoothing = on), configurable: true });
+    const seen: Array<[number, boolean]> = [];
+    const draw = g.drawImage.bind(g) as (...args: unknown[]) => void;
+    g.drawImage = ((...args: unknown[]) => {
+      const img = args[0] as { width: number };
+      if (Object.values(pictures).includes(img as never)) seen.push([img.width, g.imageSmoothingEnabled]);
+      else draw(...args);
+    }) as typeof g.drawImage;
+    r.draw(g, sim.snapshot(), 0, 360, 640);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(r.picturesLoaded).toBe(2);
+    r.draw(g, sim.snapshot(), 0, 360, 640);
+    expect(seen).toContainEqual([32, false]);
+    expect(seen).toContainEqual([256, true]);
+    expect(g.imageSmoothingEnabled).toBe(true);
+  });
 });
