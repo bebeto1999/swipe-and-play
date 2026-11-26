@@ -19,7 +19,7 @@ import { livePreviews } from './helpers/clips';
 // ended), and its one exit may be `back` or `over`, whichever came first.
 
 type SeenEvent = { name: string; game?: string; session: string; data: Record<string, unknown> };
-type Hook = { recent(): SeenEvent[] };
+type Hook = { recent(): SeenEvent[]; queued(): Promise<SeenEvent[]> };
 const READY_BUDGET_MS = 10_000;
 const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
 const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string }[] }).games;
@@ -28,6 +28,13 @@ if (!first) throw new Error('the catalog is empty');
 
 const tracked = (page: Page) => page.evaluate(() => (window as unknown as { __sapEvents?: Hook }).__sapEvents?.recent() ?? []);
 const named = async (page: Page, name: string) => (await tracked(page)).filter((e) => e.name === name);
+/**
+ * The events on the device's queue (IndexedDB), what `/?results=1` reads. `recent()` holds an event the
+ * moment it is tracked; its write to the queue follows the writes before it, so a page left at once
+ * (a `goto`) can unload before that write starts and the event never reaches the queue.
+ */
+const stored = async (page: Page, name: string) =>
+  (await page.evaluate(() => (window as unknown as { __sapEvents?: Hook }).__sapEvents?.queued() ?? Promise.resolve([]))).filter((e) => e.name === name);
 const grid = (page: Page) => page.getByTestId('grid');
 const player = (page: Page) => page.getByTestId('grid-player');
 
@@ -169,12 +176,14 @@ test('/?results=1 shows a row per arm after a short session in each; Export give
   await expect(page.locator('[data-active="true"] [data-testid="game-host"]')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
   await tapToPlay(page, page.locator('[data-active="true"] [data-testid="game-card"]'));
   await expect.poll(async () => (await named(page, 'play-start')).length).toBe(1);
+  await expect.poll(async () => (await stored(page, 'play-start')).length, 'the play on the queue before the page goes').toBe(1);
 
   // A session on the grid: the first tile, Play.
   await page.goto('/?variant=grid');
   await expect(grid(page)).toBeVisible();
   await openTile(page, 0);
   await playOpen(page, first.id);
+  await expect.poll(async () => (await stored(page, 'play-start')).length, 'both plays on the queue before the page goes').toBe(2);
 
   await page.goto('/?results=1');
   const table = page.getByTestId('results-device');
