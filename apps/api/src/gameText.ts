@@ -1,4 +1,5 @@
 import type { CommentFlag } from '@sap/shared';
+import { deckTexts, isDeckJson } from '@sap/deck';
 import { contentTexts } from '@sap/templates';
 import { COMMENT_MODEL, COMMENT_MODEL_SELECTOR, readCommentVerdict, screenWords } from './commentFilter';
 import type { AiBinding } from './env';
@@ -82,6 +83,9 @@ export const GAME_TEXT_CALL_MAX_CHARS = 4000;
  */
 export function gameTexts(game: GameWords): Record<GameTextField, string[]> {
   const title = typeof game.title === 'string' ? game.title.trim() : '';
+  // v2.0 step 14d: a deck's words are `deckTexts` (its things' names, the counts' labels, the cards' names, an Ask card's
+  // questions and answers, a Tell card's pages and choices, the Dress labels, every said line of a touch or a rule card).
+  if (isDeckJson(game)) return { title: title ? [title] : [], words: deckTexts(game).filter((line) => line !== title) };
   const slots = typeof game.texts === 'object' && game.texts !== null && !Array.isArray(game.texts) ? (game.texts as Record<string, unknown>) : {};
   const texts = [...Object.keys(slots).sort().map((key) => slots[key]), ...contentTexts(game.content)];
   const words: string[] = [];

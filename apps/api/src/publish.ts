@@ -1,6 +1,7 @@
-import { MEDIA_CACHE_CONTROL, POSTER_MAX_BYTES, creatorMediaKey, photoExtension, photoPathsOf, screenedPhotoPathsOf, type PublishReason } from '@sap/shared';
+import { MEDIA_CACHE_CONTROL, POSTER_MAX_BYTES, creatorMediaKey, drawingProblem, photoExtension, photoPathsOf, screenedPhotoPathsOf, type PublishReason } from '@sap/shared';
+import { LIBRARY_ART_PATTERN, PACK_INDEX_URL, creatorPacksOf, creatorPictureRefs, deckArtRefs, deckNameProblems, isDeckJson, isPictureIssue, libraryBytesOf, validateCreatorDeck, validateDeckForPlay } from '@sap/deck';
 import { gameNameProblems, getManifest, validateCreatorGame } from '@sap/templates';
-import type { Deps, Env } from './env';
+import type { AssetsBinding, Deps, Env, MediaBucket } from './env';
 import { screenGameText, TextModelUnavailable } from './gameText';
 import { bearer, json, problem } from './http';
 import { readPicture, sha256Hex } from './image';
@@ -40,6 +41,13 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type RpcRefusal, type Su
  *    the exploration slot; every app that loads adds it from `creator_games`), poster first, no clip yet (the
  *    owner's recorder adds it later: `npm run clips:watch`).
  *
+ * v2.0 step 14d, the DECK branch (Studio's Publish: a JSON v2 deck, `v: 2`, in `game`): step 2 is `@sap/deck`
+ * `validateCreatorDeck` (the player's check, the creator rules, every picture the pack's, the library's or a checked key,
+ * the game's weight under 6 MB from the bucket's sizes and the web app's own `packs.json` and `library.json` through the
+ * `ASSETS` binding: `game`, or `picture` for a picture), a teen's checked pictures read back as drawings first; step 3's
+ * SQL takes a deck since the migration `20261126010000_studio_decks.sql`; step 4's names are `deckNameProblems` (the
+ * title is `title`, every other name `words`) and its words `deckTexts` (`gameText.ts`). Everything else is the same.
+ *
  * Answers 200 `{verdict: 'live', id, creator, publishedAt, poster}` or `{verdict: 'refused', reason, names?}`
  * (reason: title, words, picture, game, limit, paused, removed, owner, account); `{error}` 401 `session`,
  * 405 `method`, 413 `too-big`, 422 `fields`, 503 `unavailable` or `not-configured`. A refusal by a check is
@@ -53,6 +61,70 @@ const target = (env: Env, deps: Deps): SupabaseTarget | null =>
   env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY ? { url: env.SUPABASE_URL.replace(/\/+$/, ''), key: env.SUPABASE_PUBLISHABLE_KEY, fetch: deps.fetch ?? ((input, init) => fetch(input, init)) } : null;
 
 const isRefusal = (answer: { body: unknown } | RpcRefusal): answer is RpcRefusal => 'refused' in answer;
+
+/** v2.0 step 14d: the web app's library index (each picture's bytes). */
+export const LIBRARY_INDEX_URL = '/library/library.json';
+
+/** One of the web app's own static indexes, read through `ASSETS` (the deck's weight); unreadable: the check cannot run. */
+async function readIndex(assets: AssetsBinding, origin: string, path: string): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await assets.fetch(new Request(new URL(path, origin).toString()));
+  } catch {
+    throw new Unavailable(`${path} did not answer`);
+  }
+  if (!response.ok) throw new Unavailable(`${path} answered ${response.status}`);
+  try {
+    return await response.json();
+  } catch {
+    throw new Unavailable(`${path} is not JSON`);
+  }
+}
+
+/**
+ * v2.0 step 14d: a creator's DECK checked before anything opens (the deck branch of step 2): its own pictures first (one
+ * still on the device: `picture`; checked keys: an adult's weighed by the bucket, a teen's read back and checked as
+ * drawings, an account without a band refused), then `validateCreatorDeck` with the pack's and the library's sizes.
+ * Answers the photos it names (the poster is screened when there are any) or a refusal.
+ */
+async function checkDeck(game: Record<string, unknown>, band: 'teen' | 'adult' | null, media: MediaBucket, assets: AssetsBinding, origin: string): Promise<{ photos: string[] } | { refused: PublishReason }> {
+  const shaped = validateDeckForPlay(game, { tier: 'studio' });
+  if (!shaped.ok) return { refused: 'game' };
+  const deck = shaped.deck;
+  const own = creatorPictureRefs(deck);
+  if (own.some((ref) => !ref.startsWith('photos/'))) return { refused: 'picture' };
+  if (own.length && band !== 'adult' && band !== 'teen') return { refused: 'picture' };
+  const sizes = new Map<string, number>();
+  for (const key of own) {
+    if (band === 'teen') {
+      let object;
+      try {
+        object = await media.get(key);
+      } catch {
+        throw new Unavailable('the media bucket did not answer');
+      }
+      if (!object) return { refused: 'picture' };
+      const bytes = new Uint8Array(await object.arrayBuffer());
+      // Under 16 an own picture must be a DRAWING (v1.2 step 6's rule): its stored bytes decide.
+      if (drawingProblem(bytes) !== null) return { refused: 'picture' };
+      sizes.set(key, bytes.length);
+    } else {
+      let head;
+      try {
+        head = await media.head(key);
+      } catch {
+        throw new Unavailable('the media bucket did not answer');
+      }
+      if (!head) return { refused: 'picture' };
+      if (typeof head.size === 'number') sizes.set(key, head.size);
+    }
+  }
+  const packs = deck.pack !== undefined ? creatorPacksOf(await readIndex(assets, origin, PACK_INDEX_URL)) : new Map();
+  const library = deckArtRefs(deck).some((ref) => LIBRARY_ART_PATTERN.test(ref)) ? libraryBytesOf(await readIndex(assets, origin, LIBRARY_INDEX_URL)) : () => null;
+  const checked = validateCreatorDeck(game, { packs, libraryBytes: library, pictureBytes: (key) => sizes.get(key) ?? null, photos: own.length > 0 });
+  if (!checked.ok) return { refused: checked.issues.some(isPictureIssue) ? 'picture' : 'game' };
+  return { photos: own };
+}
 const refused = (reason: PublishReason): Response => json(200, { verdict: 'refused', reason });
 
 /** A refusal of `open_publish` or `close_publish` as the creator reads it. */
@@ -101,7 +173,10 @@ export async function handlePublish(request: Request, env: Env, deps: Deps = {})
   }
   if (typeof fields !== 'object' || fields === null || typeof fields.game !== 'object' || fields.game === null || Array.isArray(fields.game)) return problem(422, 'fields');
   const game = fields.game as Record<string, unknown>;
-  if (typeof game.id !== 'string' || !GAME_ID.test(game.id) || typeof game.template !== 'string') return problem(422, 'fields');
+  // v2.0 step 14d: a deck (Studio's) has no template; the web app's own indexes weigh it.
+  const deck = isDeckJson(game);
+  if (typeof game.id !== 'string' || !GAME_ID.test(game.id) || (!deck && typeof game.template !== 'string')) return problem(422, 'fields');
+  if (deck && !env.ASSETS) return problem(503, 'not-configured');
   const poster = readPoster(fields.poster);
   if (poster === 'bad') return problem(422, 'fields');
   const id = game.id;
@@ -115,11 +190,18 @@ export async function handlePublish(request: Request, env: Env, deps: Deps = {})
     const profile = await readProfile(supabase, caller);
     if (!profile || profile.deleted) return refused('account');
 
-    // 2. The template schema and the creator rules, here (the editor checked the same; the SQL checks again).
+    // 2. The template schema and the creator rules, here (the editor checked the same; the SQL checks again). v2.0 step
+    //    14d: a deck's are `validateCreatorDeck`'s (`checkDeck`).
+    let photos: string[];
+    if (deck) {
+      const answer = await checkDeck(game, profile.band, MEDIA, env.ASSETS as AssetsBinding, new URL(request.url).origin);
+      if ('refused' in answer) return refused(answer.refused);
+      photos = answer.photos;
+    } else {
     const manifest = getManifest(game.template as string);
     if (!manifest) return refused('game');
     if (photoPathsOf(game.assets).length) return refused('picture');
-    const photos = screenedPhotoPathsOf(game.assets);
+    photos = screenedPhotoPathsOf(game.assets);
     // v1.2 step 6: under 16 an own picture must be a DRAWING: its stored bytes, read back from the bucket, decide
     // in `validateCreatorGame` (a photo dressed as a drawing is refused here, and SQL wants a drawing's screening).
     let drawings: Record<string, Uint8Array> | null = null;
@@ -139,6 +221,7 @@ export async function handlePublish(request: Request, env: Env, deps: Deps = {})
     }
     const checked = validateCreatorGame(manifest, game, drawings ? { drawings } : { photos: profile.band === 'adult' });
     if (!checked.ok) return refused(checked.issues.some((issue) => issue.path.startsWith('assets.') && photos.length) ? 'picture' : 'game');
+    }
 
     // 3. The attempt opens in SQL: its checks, then the daily limit, before any model runs.
     const opened = await rpcAs(supabase, caller, 'open_publish', { p_secret: secret, p_game: game });
@@ -150,7 +233,7 @@ export async function handlePublish(request: Request, env: Env, deps: Deps = {})
 
     // 4. v2.0 step 9: other games' names (`gameNameProblems`, no model): refused with the name named, recorded in SQL
     //    under the field it was found in (the attempt's reasons stay title and words: no migration). Fail closed.
-    const names = gameNameProblems(game);
+    const names = deck ? deckNameProblems(game) : gameNameProblems(game);
     const first = names[0];
     if (first) {
       log(JSON.stringify({ publish: 'names', field: first.field, names: [...new Set(names.map((n) => n.name))] }));

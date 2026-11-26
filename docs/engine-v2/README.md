@@ -1208,3 +1208,69 @@ a mode that swaps nothing wears the thing's own trays again; no seam was needed)
 - The deck row's small cards are controls, 52 px tall like every control (gate 39b); the row scrolls sideways inside itself
   (the page never does). Two ghosts that share a sheet's foot stand one over the other under 23rem (14b's "Teach it by
   doing" overran its half at 320 px).
+
+
+## What step 14d built: Publish's deck branch, Copy to another game, and the readings in plain English (`apps/web/src/studio`, `apps/api`, `@sap/deck`)
+
+Built on 2026-11-26 (box `e2studi`, group 5; built despite a weak review, approved in the planning chat); it ticks step 14.
+Built and tested LOCALLY: nothing deployed, no database write, the migration written and left for the owner. The runtime,
+the converter, the goldens, the loop decks, Lite, the feed and v1.1 are unchanged (Studio's starters and the publish
+function's v1 path untouched in behaviour).
+
+| Part | Where | What |
+|---|---|---|
+| Publish on the phone | `studio/publish.ts`, `Studio.tsx` (the bar, `StudioHome`), `drafts.ts` | the bar's cream Publish beside the pink Play it (Lite's build); first, on the phone, other games' names (`deckNameProblems`: the title is `title`, every other name `words`; refused naming it, nothing sent) and the deck's whole check (`validateDeck`); then the poster of the first card, `checking`, and the answer on the Studio draft (`StudioDraft.submission` checking, live, refused with its reason and the name, waiting, local; `published`, `poster`, `media`; `drafts.mark`): Lite's lines ("Checking the title, the words and the pictures…", "<title> is live. Everyone can play it now.", the calm reasons of `PUBLISH_REASON_LINES`, Fix it to Name it or to the thing's tray); Studio's home rows wear Lite's lime tag (Live, Checking, Not published, Waiting, On this device) and send a waiting game again when Studio opens (`flushStudio`). The seam is Lite's (`appPublishSync`, `CreationsSync`, `supabase/publishApi.ts`), unchanged |
+| Name it | `Studio.tsx` | the game's title under the world's chips in the editor's field build (`studio-name`; a run of letters is one undo step); Publish's Fix it for a title lands here |
+| The poster of the first card | `studio/deckPoster.ts` | `deckPosterPlan` (the card's time of day as the runtime's sky, the pack's three layers unless the card shows the sky only, every placed thing at its size where the card puts it, a ground strip as its tile across) and `renderDeckPoster` (the pack's `pack.json` and atlases from this origin, Lite's encoder and budget); the creator's own pictures are not drawn |
+| The deck branch of the creator check | `packages/deck/src/creator.ts` (`validateCreatorDeck`, `CREATOR_DECK_MAX_BYTES` 64 KB, `LIBRARY_ART_PATTERN`, `creatorPacksOf`, `libraryBytesOf`, `creatorPictureRefs`, `isPictureIssue`), `names.ts` `deckNameProblems` | the size, the player's check at the Studio tier, then the creator rules (an id of the games table's rule, an engine game, no `preview`, `remix` or `bricks` yet, every picture the pack's slot, a checked key the bucket weighed or a library picture the library knows; a picture on the device is a picture issue), then the pack's slots and the game's weight (`checkDeckWeight` from the sizes given) |
+| The publish function's deck branch | `apps/api/src/publish.ts` (`checkDeck`, `LIBRARY_INDEX_URL`), `gameText.ts`, `env.ts` (`ASSETS`, `MediaObject.size`), `testing.ts` (`fakeAssets`, `studioDeck`, `deckLookArts`, the fake SQL's deck pictures) | a body whose `game` says `v: 2`: the account and profile as before; the deck's own pictures (one on the device `picture`; an adult's checked keys weighed by R2's `head`, a teen's read back and checked as drawings, no band no own picture); `/packs/packs.json` and `/library/library.json` read through the Pages project's `ASSETS` binding (unreachable: 503 `unavailable`, no binding: `not-configured`); `validateCreatorDeck`; then `open_publish`, `deckNameProblems`, the text filter on the title and `deckTexts` (things, counts, cards, Ask and Tell words, Dress labels, every said line of a touch or a rule card), the poster and `close_publish` exactly as v1's |
+| The SQL | `supabase/migrations/20261126010000_studio_decks.sql` (NOT applied), `supabase/tests/studio_decks.sql` (not run) | `private.deck_pictures`, `private.creator_deck_issue`, `private.deck_template_key`, `private.deck_category`; `private.publish_issue` and `public.close_publish` re-made with a deck branch (its shape, every look's picture under the same rules, the row's template key and category) |
+| Copy to another game | `studio/copy.ts` (`copyThingInto`, `COPY_COPY`), `Studio.tsx` (`CopySheet`, the tray's ghost), `deckrow.ts` (its renaming helpers exported) | the canvas's screen A button: the device's other Studio games as rows; a pick copies the thing (its six trays, touch rules, modes, carried counts, path) into that game as one edit kept on the device, its id renamed when it clashes (`frog-2`), what its rules name taken from that game by id or brought in unplaced, a count of the same role that game's own, a rule that goes to a card left behind and said; placed on that game's first card where it stood; "Bee is in Frog Hop now, on its first card." and Open it |
+| Starters as the creator's own | `studio/starters.ts` `deckFromStarter`, `deckrow.ts` `starterOf` | a starter's copy leaves behind what is not the creator's: the mixed starter's remix credit, the Dress starter's sample "Drawn by you" (another account's checked key), a preview; a new card is taken from such a copy, so every Studio game can be published |
+| Every look is a picture | `packages/deck/src/art/weight.ts` `deckArtRefs` | a Dress card's extra rows (step 10b's garage) and every look's `segment` and `lit` were missed: publish weighs and checks every one |
+| The readings in plain English | `packages/deck/src/trays.ts` (`MODE_WORDS`, `NORMAL_MODE` moved here from Studio, `modeThenReads`, `modeTouchReads`), `cards.ts` | a mode switch read "the frog turns hat": now "the frog gets angry", "gets happy", "gets sleepy", "speeds up", "grows giant", "shrinks to tiny", "turns into a ghost", "puts on a hat", "goes back to normal" (a touch: "make the frog angry", "put a hat on the frog", "turn the frog back to normal"; any other mode id "switches to its boost mode"); "Score start afresh" now "Score starts afresh" |
+| Tests | deck `creator.test.ts` 6, `readings.test.ts` 4; api `publishDeck.test.ts` 12; web `studio/publish.test.tsx` 8, `copy.test.ts` 4; e2e `studio-publish.spec.ts` 3; `lint:design` +2 pages | the deck branch on the api's local fakes (every starter Studio offers goes live; refusals before anything opens; pictures for an adult, a teen and no band; library art; the 6 MB weight; names as title and words; a said line through the filter); every mode word and Normal as a THEN and a touch; a sweep of every reading the harness makes (fixtures, loops, 192 random decks: over 5,000 lines) for broken patterns; every thing of every starter copied into every other starter plays; on the phone: a name refused before the request, Checking with the deck (`v: 2`, no template, no preview) and its poster sent, live, Live on Studio's home, a server refusal, the bee copied into another game and opened there |
+
+### Decisions of step 14d
+
+- The deck branch of the creator check is `@sap/deck` `validateCreatorDeck`, not `@sap/templates` `validateCreatorGame`: the
+  deck package already reads the templates for its converter, so the templates cannot read the deck (a cycle). The publish
+  function branches on `isDeckJson`; the v1 path is unchanged.
+- PROVISIONAL: a deck publishes at the Studio tier (50 cards, 200 things) during the beta (PLAN step 21: "free during the
+  beta"); a deck's JSON is held to 64 KB as a v1 game's (the request's cap), SQL allowing jsonb's spaced-out text 96 KB.
+- PROVISIONAL: `preview`, `remix` and `bricks` are refused at publish until the steps that check them (15 bricks, 22 remix);
+  Studio's starters leave the mixed starter's credit to a made-up original and the Dress starter's sample picture behind.
+- The game's weight is read where it lives: the pack's bytes and slots from the Pages project's own `packs.json`, a library
+  picture's from `library.json` (both through `env.ASSETS`, the static files every Pages Function has), an own picture's
+  from R2's `head` (a teen's drawing from its bytes); an index out of reach answers 503 `unavailable` (fail closed, nothing
+  opened).
+- PROVISIONAL: a deck's row in the games table is `deckTemplateKey` (its Lite template, else `deck-<first card's kind>`) and
+  the category of its first card that is not a Dress card (run and arena runner, aim physics, beat timing, ask quiz, tell
+  story; Dress alone story): the five categories stay.
+- A live Studio game is NOT added to this device's feed (Lite's are), and other apps' feeds drop it today: the feed's
+  `checkCreatorGame` reads v1 games only and the feed stays untouched (`e2scope`) until the catalog step (PLAN step 20, "new
+  decks enter through the exploration slot") teaches it decks. Until then a live deck is in the server's games table and
+  on Studio's home as Live.
+- PROVISIONAL: the poster is drawn from the first card (the pack's frames where the card puts its things), not the world's
+  frame (a cross-origin frame the editor cannot read); the creator's own pictures are not drawn on it.
+- "Name it" stands under the world (the canvas's screen 7 has "Name it"): a refused title needs somewhere to be fixed.
+- PROVISIONAL: Copy to another game places the copy on that game's first card where it stood on its own; what its rules name
+  is that game's thing of the same id, else brought in unplaced; a count of the same role is that game's own; a rule that
+  goes to a card stays behind and says so. One save of that game (its undo history lives in its own world).
+- PROVISIONAL: the mode switches' words (above); a THEN reads after its thing, a touch after its plural subject.
+
+## Studio as built (v2.0 step 14, parts 14a to 14d)
+
+Studio is the world as the editor: a lazy chunk behind Your games' More door (`apps/web/src/studio`). Its home lists the
+creator's Studio games (with where Publish stands), eight starter decks (one per card kind and a mixed one) and the creator's
+Lite games, which open as converted copies with the converter's notes. The world is the deck itself on the v2 runtime,
+paused on its first frame: a finger tap on a thing opens its sticker tray (six rows of feel words, only words that fit, the
+card following the verb, Modes underneath, "Reads as", Teach it by doing, Copy to another game); two fingers on two things
+open their touch rule from the one fixed list; teach by doing draws a path, traces the ground, taps a beat or says a line;
+the rail's Undo and Redo walk JSON patches and Feel opens the dials (per card or for every card); the deck row picks,
+adds, moves and takes out cards under the caps, and each card's rule cards sit on its timeline (WHEN and THEN from the fixed
+list, Try it, Stick it on). Every edit is one patch step held to the player's check and kept on the device at once. The bar
+holds the pink Play it (the game full-screen on the v2 runtime) beside the cream Publish (names on the phone, the poster of
+the first card, the publish function's deck branch, Checking, Live or a calm refusal with Fix it). Not yet: drawing a thing's
+own picture (step 16), bricks (step 15), recording a reaction (step 17), remix (step 22), and the feed playing published decks
+(step 20).

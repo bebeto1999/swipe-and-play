@@ -95,9 +95,15 @@
   line-height: 1.45;
 }
 
-/* The bar holds Play it alone until Publish lands (a later part). */
+/* v2.0 step 14d: the bar holds the pink Play it beside the cream Publish (Lite's \`.bar__actions\`), and under them where
+   Publish stands (Lite's checking line, its calm refusal with Fix it). The game's "Name it" field sits under the world's
+   chips in the editor's field build. */
 .studio__actions {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.studio__name {
+  max-width: 32rem;
 }
 
 /* v2.0 step 14b: the world's chrome row (the way back and the pill) stands in a paper band ABOVE the game, never over it:

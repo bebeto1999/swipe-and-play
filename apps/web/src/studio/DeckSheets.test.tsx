@@ -160,7 +160,7 @@ describe('the deck row', () => {
     expect(saved()?.things.find((t) => t.id === 'frog')?.body.is).toBe('bounces');
     // Add a switch: a rule card whose THEN is this mode.
     fireEvent.click(screen.getByTestId('mode-switch'));
-    expect(screen.getByTestId('moment-reads').textContent).toBe(`${DECK_COPY.readsAs} At 30 s, the frog turns angry.`);
+    expect(screen.getByTestId('moment-reads').textContent).toBe(`${DECK_COPY.readsAs} At 30 s, the frog gets angry.`);
     fireEvent.click(screen.getByTestId('moment-stick'));
     await waitFor(() => expect(saved()?.cards[0]?.moments?.at(-1)).toEqual({ when: { on: 'time', seconds: 30 }, then: { do: 'mode', thing: 'frog', mode: 'angry' } }));
   });

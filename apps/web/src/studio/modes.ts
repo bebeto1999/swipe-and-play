@@ -2,9 +2,11 @@ import {
   BODY_FEEL,
   BODY_KINDS,
   MODES_MAX,
+  MODE_WORDS,
   MOVE_FEEL,
   MOVE_KINDS,
   SIZE_FEEL,
+  NORMAL_MODE,
   SIZE_WORDS,
   capital,
   momentSentence,
@@ -26,10 +28,9 @@ import { bodySuits, withThing, type TrayChoice, type TrayRow } from './tray';
  * is typed). Pure: the editor holds every result to the player's check (`tryEdit`).
  */
 
-/** The thing as it is: a mode that swaps nothing (written when a rule card switches back to it). */
-export const NORMAL_MODE = 'normal';
-/** The names a mode can take (a closed list; a mode's id is its name). */
-export const MODE_WORDS = ['angry', 'happy', 'sleepy', 'fast', 'giant', 'tiny', 'ghost', 'hat'] as const;
+/** The thing as it is (a mode that swaps nothing, written when a rule card switches back to it) and the names a mode can take
+ * (a closed list; a mode's id is its name): since v2.0 step 14d `@sap/deck`'s, which reads every switch in plain English. */
+export { MODE_WORDS, NORMAL_MODE };
 export const modeLabel = (id: string) => (id === NORMAL_MODE ? 'Normal' : capital(id.replace(/-/g, ' ')));
 
 /** The thing's own modes (not Normal), in order. */

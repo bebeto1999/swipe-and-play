@@ -16,7 +16,7 @@ describe('modes', () => {
   it('reads the mixed deck’s frog: its Hat mode and the rule card that switches it on', () => {
     const deck = starter('mixed-frog');
     expect(modesSection(deck, 'frog').modes).toEqual([{ id: 'hat', label: 'Hat' }]);
-    expect(modeSwitches(deck, 'frog', 'hat')).toEqual(['When homework eaten reaches 20, the frog turns hat.']);
+    expect(modeSwitches(deck, 'frog', 'hat')).toEqual(['When homework eaten reaches 20, the frog puts on a hat.']);
     expect(modeSentence(deck, 'frog', 'hat')).toMatch(/^In its Hat mode: Frog /);
     expect(modeEffects(deck).map((e) => e.label)).toEqual(['Frog: Hat', 'Frog: Normal']);
   });
@@ -58,7 +58,7 @@ describe('modes', () => {
     const back = withRule(on.deck, { thing: 'frog', other: 'block' }, { then: { do: 'mode', thing: 'frog', mode: NORMAL_MODE }, other: 'stays' });
     expect(validateDeckForPlay(back).ok).toBe(true);
     expect(back.things.find((t) => t.id === 'frog')!.modes!.map((m) => m.id)).toEqual([NORMAL_MODE, 'giant']);
-    expect(modeSwitches(back, 'frog', NORMAL_MODE)).toEqual(['When Frog touches the block: blocks turn the frog normal.']);
+    expect(modeSwitches(back, 'frog', NORMAL_MODE)).toEqual(['When Frog touches the block: blocks turn the frog back to normal.']);
     deck = removeMode(back, 'frog', 'giant');
     expect(deck.things.find((t) => t.id === 'frog')!.modes).toBeUndefined();
     expect(deck.cards[0]!.moments?.some((m) => m.then.do === 'mode')).toBeFalsy();

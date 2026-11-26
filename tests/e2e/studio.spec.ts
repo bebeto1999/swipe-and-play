@@ -458,7 +458,7 @@ test('the rule cards’ timeline: a new rule card from the fixed list, tried and
   await expect(page.getByTestId('mode-reads')).toContainText('In its Angry mode: Frog');
   await shot(page, 'studio-14c-7-mode');
   await mode.getByTestId('mode-switch').click();
-  await expect(page.getByTestId('moment-reads')).toHaveText('Reads as: At 30 s, the frog turns angry.');
+  await expect(page.getByTestId('moment-reads')).toHaveText('Reads as: At 30 s, the frog gets angry.');
   await page.getByTestId('moment-stick').click();
   await expect.poll(async () => (await storedCards(page))[0]?.moments?.at(-1)).toEqual({ when: { on: 'time', seconds: 30 }, then: { do: 'mode', thing: 'frog', mode: 'angry' } });
   const frog = async () => ((await storedDeck(page)) as null | { things: Array<{ id: string; modes?: Array<{ id: string }> }> })?.things.find((t) => t.id === 'frog');

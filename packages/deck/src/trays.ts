@@ -186,9 +186,36 @@ export const EFFECT_FEEL: Readonly<Record<EffectKind, Feel>> = {
   slowmo: feel('Slow motion', 'slow time for {seconds} s'),
   spawn: feel('Spawn', 'bring {count} more {thing}'),
   spawner: feel('Spawner', 'turn {spawner} {set}'),
-  mode: feel('Mode', 'turn {thing} {mode}'),
+  mode: feel('Mode', '{switch}'),
   darkness: feel('Darkness', 'make it {to}'),
 };
+
+/**
+ * v2.0 step 14d: a mode's name is one of eight fixed words (Studio's Modes, step 14c), and "normal" is the thing as it is
+ * (a mode that swaps nothing, written when a rule switches back to it). Here, so a switch reads as plain English: as the
+ * THEN of a rule card after the thing ("the frog gets angry", "the frog puts on a hat") and after a touch's plural subject
+ * ("mushrooms make the frog angry", "hats put a hat on the frog"). Any other mode id (a hand-written deck's) reads as "the
+ * frog switches to its boost mode".
+ */
+export const NORMAL_MODE = 'normal';
+export const MODE_WORDS = ['angry', 'happy', 'sleepy', 'fast', 'giant', 'tiny', 'ghost', 'hat'] as const;
+export type ModeWord = (typeof MODE_WORDS)[number];
+const MODE_SWITCH_READS: Readonly<Record<ModeWord | typeof NORMAL_MODE, { readonly then: string; readonly touch: string }>> = {
+  angry: { then: 'gets angry', touch: 'make {thing} angry' },
+  happy: { then: 'gets happy', touch: 'make {thing} happy' },
+  sleepy: { then: 'gets sleepy', touch: 'make {thing} sleepy' },
+  fast: { then: 'speeds up', touch: 'speed {thing} up' },
+  giant: { then: 'grows giant', touch: 'make {thing} giant' },
+  tiny: { then: 'shrinks to tiny', touch: 'shrink {thing} to tiny' },
+  ghost: { then: 'turns into a ghost', touch: 'turn {thing} into a ghost' },
+  hat: { then: 'puts on a hat', touch: 'put a hat on {thing}' },
+  normal: { then: 'goes back to normal', touch: 'turn {thing} back to normal' },
+};
+const switchOf = (mode: string) => (Object.prototype.hasOwnProperty.call(MODE_SWITCH_READS, mode) ? MODE_SWITCH_READS[mode as ModeWord] : { then: `switches to its ${mode.replace(/-/g, ' ')} mode`, touch: `switch {thing} to its ${mode.replace(/-/g, ' ')} mode` });
+/** A mode switch after the thing it switches: "the frog" + "gets angry" (`thing` is already the reading's "the frog"). */
+export const modeThenReads = (thing: string, mode: string): string => `${thing} ${switchOf(mode).then}`;
+/** A mode switch after a touch's plural subject: "make the frog angry", "put a hat on the frog". */
+export const modeTouchReads = (thing: string, mode: string): string => fillReads(switchOf(mode).touch, { thing });
 /** The values a `light` and a `darkness` effect name, as they read. */
 const LIGHT_SET_READS: Readonly<Record<LightSet, string>> = { on: 'on', off: 'off', toggle: 'on or off' };
 const DARKNESS_READS: Readonly<Record<DarknessWord, string>> = { none: 'bright', dim: 'dim', dark: 'dark', black: 'pitch black' };
@@ -483,7 +510,7 @@ function effectWords(e: Effect, at: Reading): string {
     case 'spawner':
       return fill(t, { spawner: `the ${e.spawner}`, set: e.set });
     case 'mode':
-      return fill(t, { thing: at.one(e.thing), mode: e.mode });
+      return fill(t, { switch: modeTouchReads(at.one(e.thing), e.mode) });
     default:
       return t;
   }

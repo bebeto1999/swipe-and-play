@@ -42,11 +42,13 @@ export const TEACH_SEED_PARAM = 'teach';
  * (the first moded thing's first mode).
  */
 export const DECK_SEED_PARAM = { add: 'addcard', card: 'cardsheet', rules: 'rules', moment: 'moment', mode: 'modes' } as const;
+/** v2.0 step 14d, dev and design-lint builds only: `&copy=seed` opens Copy to another game for the hero (with a second seeded game to copy into); `&publish=seed` in Studio's world shows a refused name under Publish. */
+export const COPY_SEED_PARAM = 'copy';
 /** v2.0 step 14: Studio's home rows as links: `&start=<starter>` makes a game from a starter, `&open=<id>` opens a Lite game (each once, in place). */
 export const STUDIO_START_PARAM = 'start';
 export const STUDIO_OPEN_PARAM = 'open';
 /** Every parameter the Create screens use (the app drops them all when it leaves). */
-export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, STUDIO_PARAM, STUDIO_DECK_PARAM, TRAY_SEED_PARAM, DIALS_SEED_PARAM, RULE_SEED_PARAM, TEACH_SEED_PARAM, ...Object.values(DECK_SEED_PARAM), STUDIO_START_PARAM, STUDIO_OPEN_PARAM] as const;
+export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, STUDIO_PARAM, STUDIO_DECK_PARAM, TRAY_SEED_PARAM, DIALS_SEED_PARAM, RULE_SEED_PARAM, TEACH_SEED_PARAM, ...Object.values(DECK_SEED_PARAM), COPY_SEED_PARAM, STUDIO_START_PARAM, STUDIO_OPEN_PARAM] as const;
 
 export const CREATE_HREF = `/?${CREATE_PARAM}=1`;
 /** The profile's entry. */

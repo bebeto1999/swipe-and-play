@@ -1,4 +1,5 @@
 import { isDeckJson, type Deck } from '@sap/deck';
+import { isPublishReason, readCreatorMedia, type CreatorMedia, type PublishReason } from '@sap/shared';
 import { safeLocalStorage, who as currentWho, type KeyValueStore } from '../identity/guest';
 
 /**
@@ -23,6 +24,57 @@ export interface StudioDraft {
   readonly from?: { readonly kind: 'starter' | 'lite'; readonly id: string };
   /** A Lite game's converter notes, in plain words. */
   readonly notes?: readonly string[];
+  /** v2.0 step 14d: where Publish stands (`studio/publish.ts`); absent: a draft never published. */
+  readonly submission?: StudioSubmission;
+  /** v2.0 step 14d: the deck as it was last sent to Publish (the live one when `live`). */
+  readonly published?: Deck;
+  /** v2.0 step 14d: the poster drawn at Publish (a WebP data URL), kept for a send that waited. */
+  readonly poster?: string;
+  /** v2.0 step 14d: the game's media on the server (the poster's key from the live answer). */
+  readonly media?: CreatorMedia;
+}
+
+/**
+ * v2.0 step 14d: where a Studio game's Publish stands, Lite's states (`create/creations.ts`): `checking` (the server checks
+ * it), `live` (published for everyone), `refused` (a calm reason, and the name for another game's; it stays a draft),
+ * `waiting` (offline or the server failed: it goes again when Studio opens), `local` (a guest's: kept on this device).
+ */
+export const STUDIO_SUBMISSION_STATES = ['checking', 'live', 'refused', 'waiting', 'local'] as const;
+export type StudioSubmissionState = (typeof STUDIO_SUBMISSION_STATES)[number];
+export interface StudioSubmission {
+  readonly state: StudioSubmissionState;
+  readonly at: number;
+  readonly message?: string;
+  readonly reason?: PublishReason;
+  /** Another game's name the refusal names ("Flappy Bird"). */
+  readonly name?: string;
+}
+
+function readSubmission(value: unknown): StudioSubmission | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const v = value as Record<string, unknown>;
+  if (!(STUDIO_SUBMISSION_STATES as readonly unknown[]).includes(v.state) || typeof v.at !== 'number') return undefined;
+  return {
+    state: v.state as StudioSubmissionState,
+    at: v.at,
+    ...(typeof v.message === 'string' ? { message: v.message.slice(0, 300) } : {}),
+    ...(isPublishReason(v.reason) ? { reason: v.reason } : {}),
+    ...(typeof v.name === 'string' ? { name: v.name.slice(0, 80) } : {}),
+  };
+}
+
+/** A stored draft with its publish fields read (what is unreadable among them dropped). */
+function readDraft(value: StudioDraft): StudioDraft {
+  const { submission, published, poster, media, ...rest } = value as StudioDraft & Record<string, unknown>;
+  const read = readSubmission(submission);
+  const kept = readCreatorMedia(media, rest.id);
+  return {
+    ...rest,
+    ...(read ? { submission: read } : {}),
+    ...(isDeckJson(published) ? { published: published as Deck } : {}),
+    ...(typeof poster === 'string' && /^data:image\/(?:webp|png);base64,/.test(poster) ? { poster } : {}),
+    ...(kept ? { media: kept } : {}),
+  };
 }
 
 export interface StudioDrafts {
@@ -30,6 +82,8 @@ export interface StudioDrafts {
   get(id: string): StudioDraft | undefined;
   create(draft: Omit<StudioDraft, 'createdAt' | 'updatedAt'>): StudioDraft;
   save(id: string, deck: Deck): StudioDraft | undefined;
+  /** v2.0 step 14d: a draft's publish fields changed (`change` gets the draft as it is now; the deck and its edit time stay). */
+  mark(id: string, change: (draft: StudioDraft) => StudioDraft): StudioDraft | undefined;
   remove(id: string): void;
   /** Whether the drafts reach storage (false: memory only, a private window or a full disk). */
   stored(): boolean;
@@ -46,7 +100,7 @@ export function parseDrafts(text: string | null): StudioDraft[] {
   if (!text) return [];
   try {
     const json = JSON.parse(text) as { v?: unknown; decks?: unknown };
-    return json.v === STUDIO_VERSION && Array.isArray(json.decks) ? json.decks.filter(isDraft) : [];
+    return json.v === STUDIO_VERSION && Array.isArray(json.decks) ? json.decks.filter(isDraft).map(readDraft) : [];
   } catch {
     return [];
   }
@@ -98,6 +152,14 @@ export function createStudioDrafts(options: { storage?: KeyValueStore | null; ow
       const was = drafts.find((d) => d.id === id);
       if (!was) return undefined;
       const next: StudioDraft = { ...was, deck, updatedAt: Math.max(now(), was.updatedAt + 1) };
+      write(drafts.map((d) => (d.id === id ? next : d)));
+      return next;
+    },
+    mark(id, change) {
+      const drafts = read();
+      const was = drafts.find((d) => d.id === id);
+      if (!was) return undefined;
+      const next: StudioDraft = { ...change(was), id: was.id, deck: was.deck, updatedAt: was.updatedAt };
       write(drafts.map((d) => (d.id === id ? next : d)));
       return next;
     },

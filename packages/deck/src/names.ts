@@ -1,4 +1,4 @@
-import { nameProblems } from '@sap/shared/names';
+import { nameProblems, type NameProblem } from '@sap/shared/names';
 import { deckTextPaths } from './texts';
 import type { Issue } from './validation';
 
@@ -17,4 +17,17 @@ export function deckNameIssues(deck: unknown): Issue[] {
     for (const problem of nameProblems([{ text: line.text, title: line.title, sentence: line.sentence }])) issues.push({ path: line.path, message: problem.message });
   }
   return issues;
+}
+
+/**
+ * v2.0 step 14d: the same names as the publish function answers them (v1's `gameNameProblems`): each problem with the field
+ * a refusal names, `title` for the deck's title and `words` for every other name (a thing's, a label, a card's), and the
+ * line's path. Sentences are skipped, as above.
+ */
+export function deckNameProblems(deck: unknown): Array<NameProblem & { field: 'title' | 'words'; path: string }> {
+  const out: Array<NameProblem & { field: 'title' | 'words'; path: string }> = [];
+  for (const line of deckTextPaths(deck)) {
+    for (const problem of nameProblems([{ text: line.text, title: line.title, sentence: line.sentence }])) out.push({ ...problem, field: line.path === 'title' ? 'title' : 'words', path: line.path });
+  }
+  return out;
 }

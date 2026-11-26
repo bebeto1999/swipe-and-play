@@ -1,6 +1,6 @@
 import { cardHeroOf, nextCardOf } from './deck';
 import type { Card, Count, Deck, Dials, Effect, Goal, Moment, Spawner, Trigger } from './schema';
-import { BACKDROP_FEEL, BEGIN_FEEL, CAMERA_FEEL, DRIFT_FEEL, EFFECT_FEEL, GAP_FEEL, andList, capital, fillReads, lowerName, readerOf, type Feel, type ReadingDeck } from './trays';
+import { BACKDROP_FEEL, BEGIN_FEEL, CAMERA_FEEL, DRIFT_FEEL, EFFECT_FEEL, GAP_FEEL, andList, capital, fillReads, lowerName, modeThenReads, readerOf, type Feel, type ReadingDeck } from './trays';
 import {
   ASK_STYLES,
   BACKDROP_WORDS,
@@ -122,7 +122,7 @@ export const CARD_STICKERS = {
   asker: { kinds: ['ask'], feel: feel('Asked by', 'asked by {thing}') },
   limit: { kinds: EVERY_CARD, feel: feel('Clock', 'lost after {n} s') },
   retry: { kinds: EVERY_CARD, feel: feel('Try again', 'a loss starts it again') },
-  reset: { kinds: EVERY_CARD, feel: feel('Starts afresh', '{counts} start afresh') },
+  reset: { kinds: EVERY_CARD, feel: feel('Starts afresh', '{counts} {start} afresh') },
   next: { kinds: EVERY_CARD, feel: feel('Then', 'then {card}') },
 } as const satisfies Record<string, { kinds: ReadonlyArray<CardKind>; feel: Feel }>;
 
@@ -381,7 +381,7 @@ export function thenReads(then: Effect, deck?: ReadingDeck, card?: Card, when?: 
       return `${at.r.many(s.thing)} ${then.set === 'on' ? 'start' : 'stop'} coming`;
     }
     case 'mode':
-      return `${art(at, then.thing)} turns ${then.mode}`;
+      return modeThenReads(art(at, then.thing), then.mode);
     case 'darkness':
       return DARKNESS_READS[then.to] ?? then.to;
     default:
@@ -722,7 +722,12 @@ export function cardSentence(card: Card, deck: FullDeck): string {
   if (card.begin === 'tap') sentences.push(`${BEGIN_FEEL.tap.label}.`);
   if (card.backdrop === 'hazy') sentences.push('A hazy backdrop.');
   if (card.backdrop === 'none') sentences.push('The sky only, no scenery.');
-  if (card.reset?.length) sentences.push(`${capital(fillReads(CARD_STICKERS.reset.feel.reads, { counts: andList(card.reset.map((id) => countLabel(at, id))) }))}.`);
+  if (card.reset?.length) {
+    // v2.0 step 14d: "Score starts afresh", "Lives start afresh", "Lives and coins start afresh".
+    const labels = card.reset.map((id) => countLabel(at, id));
+    const one = labels.length === 1 && !pluralLabel(labels[0] ?? '');
+    sentences.push(`${capital(fillReads(CARD_STICKERS.reset.feel.reads, { counts: andList(labels), start: one ? 'starts' : 'start' }))}.`);
+  }
   if (card.goal) sentences.push(`Win it: ${goalReads(card.goal, deck, card)}.`);
   if (card.limit !== undefined) sentences.push(`${capital(nReads(CARD_STICKERS.limit.feel.reads, card.limit))}.`);
   if (card.retry) sentences.push(`${capital(CARD_STICKERS.retry.feel.reads)}.`);

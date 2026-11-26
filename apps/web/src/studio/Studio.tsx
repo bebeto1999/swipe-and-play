@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { CARD_KIND_LABELS, SAY_MAX_CHARS, cardHeroOf, type Effect, deckReading, deckTemplateKey, readerOf, thingSentence, validateDeckForPlay, type Deck, type PathPlay, type RecordedTap, type Thing } from '@sap/deck';
+import { CARD_KIND_LABELS, SAY_MAX_CHARS, TITLE_MAX_CHARS, cardHeroOf, type Effect, deckReading, deckTemplateKey, readerOf, thingSentence, validateDeckForPlay, type Deck, type PathPlay, type RecordedTap, type Thing } from '@sap/deck';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createMemoryStore } from '../events/store';
 import { createTracker } from '../events/track';
@@ -14,8 +14,8 @@ import { createHistoryStore } from '../profile/history';
 import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
 import { UndoIcon } from '../create/paintIcons';
-import { creatorName, type CreationsStore } from '../create/creations';
-import { DECK_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
+import { appPublishSync, creatorName, type CreationsStore, type CreationsSync } from '../create/creations';
+import { COPY_SEED_PARAM, DECK_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
 import { appStudioDrafts, newStudioId, type StudioDraft, type StudioDrafts } from './drafts';
 import { canRedo, canUndo, emptyHistory, record, redo as redoStep, undo as undoStep, type PatchHistory } from './patch';
 import { STARTERS, deckFromLite, deckFromStarter, starterLine, starterNamed } from './starters';
@@ -24,6 +24,9 @@ import { AddCardSheet, CardSheet, DeckRow, DialScope, MomentSheet, ModeSheet, Mo
 import { addCardOf, moveCardBy, pickedCardOf, takeOutCard, worldDeck } from './deckrow';
 import { tryMoment, withMoment, withoutMoment } from './moments';
 import { modesOf, modesSection, removeMode } from './modes';
+import { COPY_COPY, copyThingInto } from './copy';
+import { makeDeckPoster } from './deckPoster';
+import { STUDIO_PUBLISH_COPY, flushStudio, publishDraft, publishLine, publishProblem, refusalOf, type PublishFix, type PublishRefusal } from './publish';
 import { FATE_CHOICES, RULE_GRID, RULE_MORE, effectLabel, fateTitle, pairOf, ruleEffects, ruleReads, ruleStart, ruleTitle, ruleValues, sameEffect, withRule, type RuleDraft, type RulePair } from './rule';
 import { beatCardOf, groundOf, laneAt, lessonsFor, lineOf, pathFromDrag, pathIdFor, pathSeconds, stageScale, traceFromDrag, withBeat, withGround, withLine, withPath, worldMapOf, type Lesson, type PartBox, type Sample } from './teach';
 import '../styles/studio.css';
@@ -43,7 +46,10 @@ import '../styles/studio.css';
  *   "When Frog touches Coin…", the one fixed list of effects, the other thing's fate, Try it, Stick it on.
  * - Teach by doing (screen C, v2.0 step 14b): Draw a path, Trace the ground, Tap a beat on the world itself (its bar turns
  *   into Record again · Keep it while it is taught), Say a line.
- * Later parts (HANDOFF "Next"): the deck row and rule cards, Modes, Publish.
+ * - The deck row, the rule cards' timeline and Modes (v2.0 step 14c, `DeckSheets.tsx`).
+ * - Publish (v2.0 step 14d, `publish.ts`): the bar's cream Publish beside the pink Play it, Lite's path for a deck (the
+ *   names on the phone, the poster of the first card, Checking, Live, the calm refusal and Fix it); "Name it" under the
+ *   world; and "Copy to another game" on a thing's tray (`copy.ts`: the thing into another Studio game on this device).
  */
 export const STUDIO_COPY = {
   title: 'Studio',
@@ -117,6 +123,9 @@ export const STUDIO_COPY = {
   tooShort: 'Too short to keep: drag further.',
   again: 'Record again',
   stop: 'Stop teaching',
+  // v2.0 step 14d: the game's name under the world.
+  nameIt: 'Name it',
+  nameEmpty: 'Give your game a name: the card and the feed show it.',
 } as const;
 
 /** The world runs this slowly while it is edited (Lite's `EDIT_PACE`: a creator can tap what moves). */
@@ -141,19 +150,34 @@ export interface StudioProps {
   /** Dev and design-lint builds: `&deck=seed-<starter>` makes that starter's game; `&tray=seed`, `&dials=seed`, `&rule=seed`, `&teach=seed` open the sheets. */
   seedAllowed?: boolean;
   random?: () => number;
+  /** v2.0 step 14d: Publish's server seam (Lite's: `appPublishSync`); null keeps a published game on this device. */
+  publishSync?: CreationsSync | null;
+  /** v2.0 step 14d: the poster of a deck about to be published (tests pass their own). */
+  poster?: (deck: Deck) => Promise<string | null>;
 }
 
-export function Studio({ view, go, back, creations, drafts: draftsProp, debug, gamesOrigin, paused, seedAllowed = false, random }: StudioProps) {
+export function Studio({ view, go, back, creations, drafts: draftsProp, debug, gamesOrigin, paused, seedAllowed = false, random, publishSync, poster = makeDeckPoster }: StudioProps) {
   const [drafts] = useState(() => draftsProp ?? appStudioDrafts());
+  const [sync] = useState(() => (publishSync === undefined ? appPublishSync() : publishSync));
+  // v2.0 step 14d: the lint's and dev's publish seeds (`&publish=seed`: the world's bar with a refused title and its name).
+  useState(() => {
+    if (!seedAllowed || view.kind === 'studio' || new URLSearchParams(window.location.search).get('publish') !== 'seed') return null;
+    if (drafts.get(view.id)) drafts.mark(view.id, (d) => ({ ...d, submission: { state: 'refused', at: Date.now(), reason: 'title', message: 'Flappy Bird is the name of a game by .GEARS: pick your own name.', name: 'Flappy Bird' } }));
+    return null;
+  });
   // Dev and lint: a starter's game under `seed-<starter>`, made once.
   useState(() => {
     if (!seedAllowed || view.kind === 'studio') return null;
     const starter = view.id.startsWith('seed-') ? starterNamed(view.id.slice(5)) : undefined;
     if (starter && !drafts.get(view.id)) drafts.create({ id: view.id, deck: deckFromStarter(starter, view.id, 'a guest'), from: { kind: 'starter', id: starter.name } });
+    // v2.0 step 14d: Copy to another game's seed has a second game to copy into.
+    const other = starterNamed(starter?.name === 'run-hop' ? 'arena-swarm' : 'run-hop');
+    const otherId = `seed-${other?.name ?? ''}`;
+    if (other && new URLSearchParams(window.location.search).get(COPY_SEED_PARAM) === 'seed' && !drafts.get(otherId)) drafts.create({ id: otherId, deck: deckFromStarter(other, otherId, 'a guest'), from: { kind: 'starter', id: other.name } });
     return null;
   });
   const query = new URLSearchParams(window.location.search);
-  if (view.kind === 'studio') return <StudioHome drafts={drafts} creations={creations} onBack={() => back({ kind: 'home' })} onOpen={(id, how) => go({ kind: 'studio-edit', id }, how)} random={random} />;
+  if (view.kind === 'studio') return <StudioHome drafts={drafts} creations={creations} sync={sync} onBack={() => back({ kind: 'home' })} onOpen={(id, how) => go({ kind: 'studio-edit', id }, how)} random={random} />;
   const draft = drafts.get(view.id);
   if (!draft) return <StudioMissing onBack={() => back({ kind: 'studio' })} />;
   if (view.kind === 'studio-test') return <StudioTest draft={draft} onBack={() => back({ kind: 'studio-edit', id: draft.id })} debug={debug} gamesOrigin={gamesOrigin} paused={paused} />;
@@ -165,6 +189,9 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
       onBack={() => back({ kind: 'studio' })}
       onPlay={() => go({ kind: 'studio-test', id: draft.id }, 'push')}
       onDeleted={() => back({ kind: 'studio' })}
+      onOpenGame={(id) => go({ kind: 'studio-edit', id }, 'push')}
+      sync={sync}
+      poster={poster}
       debug={debug}
       gamesOrigin={gamesOrigin}
       paused={paused}
@@ -173,6 +200,7 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
       seedRule={seedAllowed && query.get(RULE_SEED_PARAM) === 'seed'}
       seedTeach={seedAllowed && query.get(TEACH_SEED_PARAM) === 'seed'}
       seedDeck={seedAllowed ? deckSeedOf(query) : null}
+      seedCopy={seedAllowed && query.get(COPY_SEED_PARAM) === 'seed'}
     />
   );
 }
@@ -203,8 +231,15 @@ const titleOf = (deck: Deck) => deck.title.trim() || 'Untitled game';
 /** "Run → Ask, edited today". */
 const rowLine = (draft: StudioDraft, now: number) => `${deckReading(draft.deck).row}, edited ${dayLabel(draft.updatedAt, now).toLowerCase()}`;
 
-function StudioHome({ drafts, creations, onBack, onOpen, random }: { drafts: StudioDrafts; creations: CreationsStore; onBack: () => void; onOpen: (id: string, how: 'push' | 'replace') => void; random?: () => number }) {
+function StudioHome({ drafts, creations, sync, onBack, onOpen, random }: { drafts: StudioDrafts; creations: CreationsStore; sync: CreationsSync | null; onBack: () => void; onOpen: (id: string, how: 'push' | 'replace') => void; random?: () => number }) {
   const titleId = useId();
+  // v2.0 step 14d: a Studio game whose Publish waited (offline, a server failure) goes again when Studio opens.
+  const [, setFlushed] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void flushStudio(drafts, sync).then(() => live && setFlushed((n) => n + 1));
+    return () => void (live = false);
+  }, [drafts, sync]);
   const yoursId = useId();
   const startId = useId();
   const liteId = useId();
@@ -268,11 +303,14 @@ function StudioHome({ drafts, creations, onBack, onOpen, random }: { drafts: Stu
             {games.length ? (
               <ol className="create__list" role="list" aria-labelledby={yoursId}>
                 {games.map((draft) => (
-                  <li key={draft.id} className="create__item" data-studio={draft.id}>
+                  <li key={draft.id} className="create__item" data-studio={draft.id} data-state={draft.submission?.state ?? 'draft'}>
                     <a className="create__row" href={createUrl({ kind: 'studio-edit', id: draft.id }, window.location.href).toString()} data-testid="studio-row" onClick={(event) => inPlace(event, () => onOpen(draft.id, 'push'))}>
                       <span className="create__row-title">{titleOf(draft.deck)}</span>
-                      <span className="create__row-line">{rowLine(draft, now)}</span>
-                      <span className="create__state">Draft</span>
+                      <span className="create__row-line">{draft.submission?.state === 'refused' ? (refusalOf(draft.submission, draft.deck)?.message ?? rowLine(draft, now)) : rowLine(draft, now)}</span>
+                      {/* v2.0 step 14d: where Publish stands, Lite's lime tag (Draft in muted 600 until it was published). */}
+                      <span className={draft.submission ? 'tag create__state' : 'create__state'} data-testid="studio-row-state">
+                        {draft.submission ? STUDIO_PUBLISH_COPY.states[draft.submission.state] : 'Draft'}
+                      </span>
                     </a>
                   </li>
                 ))}
@@ -339,6 +377,8 @@ type Sheet =
   | { kind: 'rules' }
   | { kind: 'moment'; index: number | null; then?: Effect }
   | { kind: 'mode'; thing: string; mode: string }
+  // v2.0 step 14d: Copy to another game (a thing into another Studio game on this device).
+  | { kind: 'copy'; thing: string }
   | null;
 
 /** v2.0 step 14b: a lesson being shown on the world (Draw a path, Trace the ground, Tap a beat): what the finger did so far. */
@@ -359,8 +399,9 @@ interface Teaching {
 const PINCH_CLICK_MS = 800;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: boolean; seedDeck?: DeckSeed | null }) {
+function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck) => Promise<string | null>; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: boolean; seedDeck?: DeckSeed | null; seedCopy?: boolean }) {
   const titleId = useId();
+  const nameId = useId();
   const confirmId = useId();
   const [state, setState] = useState<{ deck: Deck; history: PatchHistory }>(() => ({ deck: draft.deck, history: emptyHistory() }));
   const deck = state.deck;
@@ -375,11 +416,19 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
     const moded = draft.deck.things.find((t) => modesOf(t).length);
     if (seedDeck === 'mode' && moded) return { kind: 'mode', thing: moded.id, mode: modesOf(moded)[0]?.id as string };
     if (seedTeach && hero) return { kind: 'teach', thing: hero };
+    if (seedCopy && hero) return { kind: 'copy', thing: hero };
     const other = draft.deck.things.find((t) => t.id !== hero)?.id;
     if (seedRule && hero && other) return { kind: 'rule', ...pairOf(draft.deck, hero, other) };
     return seedTray && hero ? { kind: 'tray', thing: hero } : null;
   });
   const [refused, setRefused] = useState<string | null>(null);
+  // v2.0 step 14d: Publish (Lite's states on the Studio draft): checking, the refusal with its Fix it, where it stands.
+  const [checking, setChecking] = useState(false);
+  const [refusal, setRefusal] = useState<PublishRefusal | null>(() => refusalOf(draft.submission, draft.deck));
+  const [standing, setStanding] = useState<StudioDraft>(draft);
+  const [liveNote, setLiveNote] = useState<string | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState(draft.deck.title);
   const [notice, setNotice] = useState<'nothing' | 'pinch' | null>(null);
   const [trying, setTrying] = useState(false);
   // v2.0 step 14b: a rule tried before it sticks on is played on a copy (the deck itself unchanged until Stick it on).
@@ -409,6 +458,10 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
     mounted.current = true;
     return () => void (mounted.current = false);
   }, []);
+
+  useEffect(() => {
+    setName((was) => (was.trim() === deck.title ? was : deck.title));
+  }, [deck.title]);
 
   // The deck as the world plays it: the player's own check (a deck that would not play shows the pill's warning).
   const playable = useMemo(() => validateDeckForPlay(deck).ok, [deck]);
@@ -717,6 +770,62 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
     drafts.remove(draft.id);
     onDeleted();
   };
+
+  // v2.0 step 14d: "Name it" (the title the card and the feed show): every letter an edit, a run of them one undo step.
+  const rename = (value: string) => {
+    setName(value);
+    const title = value.trim().slice(0, TITLE_MAX_CHARS);
+    if (title && title !== deck.title) edit((d) => ({ ...d, title }), 'title');
+  };
+  /** Fix it: to the title (Name it) or to the thing's tray. */
+  const fixPublish = (fix: PublishFix) => {
+    if (!fix) return;
+    if (fix.kind === 'title') {
+      nameInput.current?.scrollIntoView?.({ block: 'center' });
+      nameInput.current?.focus({ preventScroll: true });
+      return;
+    }
+    openThing(fix.id);
+  };
+  // v2.0 step 14d: Publish. Names and the deck's own check on the phone first (nothing sent), then the poster of the first
+  // card and the server's checks: Checking, then Live, the calm refusal with Fix it, Waiting or a guest's On this device.
+  const publish = async () => {
+    if (checking || !playable) return;
+    setLiveNote(null);
+    const problem = publishProblem(deck);
+    if (problem) {
+      setRefusal(problem);
+      requestAnimationFrame(() => fixPublish(problem.fix));
+      return;
+    }
+    setRefusal(null);
+    setChecking(true);
+    const drawn = await poster(deck).catch(() => null);
+    const done = await publishDraft(drafts, draft.id, sync, drawn);
+    if (!mounted.current) return;
+    setChecking(false);
+    if (done) setStanding(done);
+    const next = refusalOf(done?.submission, deck);
+    if (next) {
+      setRefusal(next);
+      requestAnimationFrame(() => fixPublish(next.fix));
+      return;
+    }
+    if (done?.submission?.state === 'live') setLiveNote(STUDIO_PUBLISH_COPY.live(titleOf(deck)));
+  };
+  const standingLine = refusal || checking ? null : publishLine({ ...standing, deck });
+
+  // v2.0 step 14d: "Copy to another game": the thing into another of this device's Studio games (one edit of that game).
+  const [copied, setCopied] = useState<{ thing: string; game: string; title: string; left: string[] } | null>(null);
+  const copyTo = (thingId: string, gameId: string) => {
+    const target = drafts.get(gameId);
+    if (!target) return;
+    const result = copyThingInto(deck, thingId, target.deck);
+    if (!result.ok) return setRefused(result.message);
+    drafts.save(gameId, result.deck);
+    setRefused(null);
+    setCopied({ thing: thingId, game: gameId, title: titleOf(target.deck), left: result.left });
+  };
   const trace = teaching && teaching.lesson !== 'beat' && teaching.samples.length > 1 ? teaching.samples.map((s) => `${Math.round(s.x)},${Math.round(s.y)}`).join(' ') : null;
 
   return (
@@ -835,6 +944,18 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
                 ))}
               </div>
             </div>
+            {/* v2.0 step 14d: the game's name, the editor's field build (Publish's Fix it lands here for a title). */}
+            <div className="create__field create__field--text studio__name" data-testid="field" data-field="title">
+              <label className="create__label" htmlFor={nameId}>
+                {STUDIO_COPY.nameIt}
+              </label>
+              <input ref={nameInput} id={nameId} className="create__input" type="text" value={name} maxLength={TITLE_MAX_CHARS} autoComplete="off" aria-invalid={refusal?.reason === 'title' ? true : undefined} data-testid="studio-name" onChange={(event) => rename(event.target.value)} />
+              {!name.trim() ? (
+                <p className="create__hint" data-testid="studio-name-hint">
+                  {STUDIO_COPY.nameEmpty}
+                </p>
+              ) : null}
+            </div>
             {draft.notes?.length ? (
               <div className="studio__notes" data-testid="studio-notes">
                 <p className="create__hint">{STUDIO_COPY.fromLite}</p>
@@ -889,8 +1010,40 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
                 <button type="button" className="btn btn--primary bar__play" data-testid="studio-play" disabled={!playable} onClick={onPlay}>
                   {STUDIO_COPY.play}
                 </button>
+                {/* v2.0 step 14d: Publish, Lite's cream ghost beside the one pink. */}
+                <button
+                  type="button"
+                  className="btn btn--ghost bar__publish create__publish"
+                  data-testid="studio-publish"
+                  data-state={checking ? 'checking' : undefined}
+                  aria-disabled={playable && !checking ? undefined : 'true'}
+                  aria-describedby={checking || refusal || standingLine || liveNote ? `${titleId}-publish-state` : undefined}
+                  onClick={() => void publish()}
+                >
+                  {checking ? STUDIO_PUBLISH_COPY.checking : STUDIO_PUBLISH_COPY.publish}
+                </button>
               </div>
             )}
+            {!teaching && checking ? (
+              <p className="create__publish-state" id={`${titleId}-publish-state`} role="status" data-testid="studio-publish-state" data-state="checking">
+                {STUDIO_PUBLISH_COPY.checkingLine}
+              </p>
+            ) : null}
+            {!teaching && !checking && refusal ? (
+              <div className="create__refusal" id={`${titleId}-publish-state`} role="alert" data-testid="studio-publish-state" data-state="refused" data-reason={refusal.reason} data-name={refusal.name}>
+                <p className="create__refusal-line">{refusal.message}</p>
+                {refusal.fix ? (
+                  <button type="button" className="btn btn--ghost create__fix" data-testid="studio-publish-fix" onClick={() => fixPublish(refusal.fix)}>
+                    {STUDIO_PUBLISH_COPY.fix}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {!teaching && !checking && !refusal && (liveNote ?? standingLine) ? (
+              <p className="create__publish-state" id={`${titleId}-publish-state`} role="status" data-testid="studio-publish-state" data-state={standing.submission?.state ?? 'live'}>
+                {liveNote ?? standingLine}
+              </p>
+            ) : null}
             {teaching && refused ? (
               <p className="create__hint studio__refused" role="status" data-testid="studio-refused">
                 {refused}
@@ -914,7 +1067,28 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
             setSheet({ kind: 'mode', thing: thing.id, mode });
           }}
           onTeach={() => setSheet({ kind: 'teach', thing: thing.id })}
+          onCopy={() => {
+            setRefused(null);
+            setCopied(null);
+            setSheet({ kind: 'copy', thing: thing.id });
+          }}
           onClose={closeSheet}
+        />
+      ) : null}
+      {sheet?.kind === 'copy' ? (
+        <CopySheet
+          key={sheet.thing}
+          thing={deck.things.find((t) => t.id === sheet.thing)}
+          games={drafts.list().filter((d) => d.id !== draft.id)}
+          refused={refused}
+          copied={copied}
+          onCopy={(game) => copyTo(sheet.thing, game)}
+          onOpen={onOpenGame}
+          onClose={() => {
+            setRefused(null);
+            setCopied(null);
+            setSheet({ kind: 'tray', thing: sheet.thing });
+          }}
         />
       ) : null}
       {sheet?.kind === 'dials' ? (
@@ -1070,7 +1244,7 @@ const escapeCloses = (onClose: () => void) => (event: KeyboardEvent<HTMLElement>
  * Screen A as a sheet over the world: "<Name>'s stickers", the six rows of pills (a pill opens its choices under its
  * row; the dashed "+" opens what the row can take), "Reads as" in plain words, Done.
  */
-function TraySheet({ deck, thing, refused, onPick, onMode, onTeach, onClose }: { deck: Deck; thing: Thing; refused: string | null; onPick: (choice: TrayChoice) => void; onMode: (mode: string) => void; onTeach: () => void; onClose: () => void }) {
+function TraySheet({ deck, thing, refused, onPick, onMode, onTeach, onCopy, onClose }: { deck: Deck; thing: Thing; refused: string | null; onPick: (choice: TrayChoice) => void; onMode: (mode: string) => void; onTeach: () => void; onCopy: () => void; onClose: () => void }) {
   const id = useId();
   const panel = useRef<HTMLElement>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -1157,6 +1331,10 @@ function TraySheet({ deck, thing, refused, onPick, onMode, onTeach, onClose }: {
           {refused}
         </p>
       ) : null}
+      {/* v2.0 step 14d: the canvas's screen A button, a ghost across the sticker over the pair. */}
+      <button type="button" className="btn btn--ghost studio__done" data-testid="tray-copy" onClick={onCopy}>
+        {COPY_COPY.button}
+      </button>
       <div className="studio__pair">
         <button type="button" className="btn btn--ghost" data-testid="tray-teach" onClick={onTeach}>
           {STUDIO_COPY.teach}
@@ -1165,6 +1343,67 @@ function TraySheet({ deck, thing, refused, onPick, onMode, onTeach, onClose }: {
           {STUDIO_COPY.done}
         </button>
       </div>
+    </section>
+  );
+}
+
+/**
+ * v2.0 step 14d, Copy to another game: the tray's sticker with the device's other Studio games as rows (the teach sheet's
+ * 56px rows: the title over its line); a pick copies the thing there at once and says where it went, with a way to open it.
+ */
+function CopySheet({ thing, games, refused, copied, onCopy, onOpen, onClose }: { thing: Thing | undefined; games: StudioDraft[]; refused: string | null; copied: { thing: string; game: string; title: string; left: string[] } | null; onCopy: (game: string) => void; onOpen: (game: string) => void; onClose: () => void }) {
+  const id = useId();
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    panel.current?.querySelector<HTMLElement>('[data-testid="copy-game"], [data-testid="copy-close"]')?.focus({ preventScroll: true });
+  }, []);
+  if (!thing) return null;
+  const now = Date.now();
+  return (
+    <section ref={panel} className="partsheet diecut studio-sheet" role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} data-testid="copy-sheet" data-thing={thing.id} onKeyDown={escapeCloses(onClose)}>
+      <div className="partsheet__head">
+        <h3 className="partsheet__title" id={`${id}-title`}>
+          {COPY_COPY.title(thing.name)}
+        </h3>
+        <button type="button" className="partsheet__close" aria-label={STUDIO_COPY.close} data-testid="copy-close" onClick={onClose}>
+          <CloseIcon width={20} height={20} />
+        </button>
+      </div>
+      <p className="create__hint">{games.length ? COPY_COPY.line : COPY_COPY.none}</p>
+      {games.length ? (
+        <div className="teach__lessons" role="group" aria-labelledby={`${id}-title`}>
+          {games.map((game) => (
+            <button key={game.id} type="button" className="teach__lesson" aria-pressed={copied?.game === game.id} data-testid="copy-game" data-game={game.id} onClick={() => onCopy(game.id)}>
+              <span className="teach__name">{titleOf(game.deck)}</span>
+              <span className="teach__line">{rowLine(game, now)}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {refused ? (
+        <p className="create__hint studio__refused" role="status" data-testid="studio-refused">
+          {refused}
+        </p>
+      ) : null}
+      {copied ? (
+        <p className="studio__reads" role="status" data-testid="copy-done">
+          {COPY_COPY.copied(thing.name, copied.title)} {copied.left.join(' ')}
+        </p>
+      ) : null}
+      {copied ? (
+        <div className="studio__pair">
+          <button type="button" className="btn btn--ghost" data-testid="copy-open" onClick={() => onOpen(copied.game)}>
+            {COPY_COPY.open}
+          </button>
+          <button type="button" className="btn btn--ghost" data-testid="copy-done-close" onClick={onClose}>
+            {STUDIO_COPY.done}
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="btn btn--ghost studio__done" data-testid="copy-back" onClick={onClose}>
+          {STUDIO_COPY.done}
+        </button>
+      )}
     </section>
   );
 }

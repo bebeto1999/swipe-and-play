@@ -1,4 +1,5 @@
-import { CARD_KIND_FEEL, type CardKind, type Deck } from '@sap/deck';
+import { CARD_KIND_FEEL, DRESS_OPTIONS, type CardKind, type Deck } from '@sap/deck';
+import { isPhotoPath, isScreenedPhotoPath } from '@sap/shared';
 import { convertGame } from '@sap/deck/convert';
 import aimKnock from '@sap/deck/fixtures/aim-knock.json';
 import arenaSwarm from '@sap/deck/fixtures/arena-swarm.json';
@@ -47,7 +48,17 @@ export function starterLine(starter: Starter): string {
 /** A starter as the creator's own game: a copy under `id`, by `creator`, its seed kept (the same world every time). */
 export function deckFromStarter(starter: Starter, id: string, creator: string): Deck {
   const deck = structuredClone(starter.deck);
-  return { ...deck, id, creator };
+  // v2.0 step 14d: what a starter shows off but is not the creator's stays behind, so the game can be published: a sample
+  // picture of someone's own (the Dress starter's "Drawn by you", a checked key that is not this creator's; a Dress card
+  // keeps at least two looks), a remix chain (the mixed starter's credit to a made-up original), a preview.
+  const own = (art: string) => isScreenedPhotoPath(art) || isPhotoPath(art);
+  const cards = deck.cards.map((card) => {
+    if (card.kind !== 'dress') return card;
+    const options = card.options.filter((o) => !own(o.look.art));
+    return options.length >= DRESS_OPTIONS.min ? { ...card, options } : card;
+  });
+  const { preview: _preview, remix: _remix, bricks: _bricks, ...rest } = deck;
+  return { ...rest, id, creator, cards };
 }
 
 export type LiteOpen = { ok: true; deck: Deck; notes: string[] } | { ok: false; message: string };

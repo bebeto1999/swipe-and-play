@@ -31,20 +31,28 @@ export interface DeckWeight {
   issues: Issue[];
 }
 
-/** Every picture a deck names: things' looks, their modes' looks and Dress options, each once, in order. */
+/** Every picture a deck names: things' looks, their modes' looks and Dress options (since v2.0 step 14d its extra rows' too), each once, in order. */
 export function deckArtRefs(deck: Deck): string[] {
   const refs: string[] = [];
   const add = (art: string | undefined) => {
     if (art !== undefined && !refs.includes(art)) refs.push(art);
   };
+  // (v2.0 step 19: a snake's segment and a light-up's lit picture are pictures too; since v2.0 step 14d on every look.)
+  const look = (l: { art: string; segment?: string; lit?: string } | undefined) => {
+    add(l?.art);
+    add(l?.segment);
+    add(l?.lit);
+  };
   for (const thing of deck.things) {
-    add(thing.look.art);
-    // (v2.0 step 19: a snake's segment and a light-up's lit picture are pictures too.)
-    add(thing.look.segment);
-    add(thing.look.lit);
-    for (const mode of thing.modes ?? []) add(mode.look?.art);
+    look(thing.look);
+    for (const mode of thing.modes ?? []) look(mode.look);
   }
-  for (const card of deck.cards) if (card.kind === 'dress') for (const option of card.options) add(option.look.art);
+  for (const card of deck.cards) {
+    if (card.kind !== 'dress') continue;
+    for (const option of card.options) look(option.look);
+    // v2.0 step 14d: a Dress card's extra rows (step 10b's garage) are pictures too: publish weighs and checks every one.
+    for (const row of card.more ?? []) for (const option of row.options) look(option.look);
+  }
   return refs;
 }
 

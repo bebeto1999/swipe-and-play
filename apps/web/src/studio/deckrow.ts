@@ -19,7 +19,7 @@ import {
   type DeckEdit,
   type Thing,
 } from '@sap/deck';
-import { STARTERS } from './starters';
+import { STARTERS, deckFromStarter } from './starters';
 
 /**
  * Screen D, "A game is a deck of cards" (v2.0 step 14c): the deck as a row of small cards ("1 Run → 2 Ask → 3 Arena →
@@ -84,11 +84,12 @@ const COUNT_KEYS = new Set(['count']);
 const COUNT_LISTS = new Set(['counts', 'reset']);
 const PATH_KEYS = new Set(['path', 'outline']);
 const BEAT_KEYS = new Set(['beat']);
-type Maps = { things: Map<string, string>; counts: Map<string, string>; paths: Map<string, string>; beats: Map<string, string> };
-type Refs = { things: Set<string>; counts: Set<string>; paths: Set<string>; beats: Set<string> };
+/** (v2.0 step 14d: `copy.ts` renames a copied thing's ids with these too.) */
+export type Maps = { things: Map<string, string>; counts: Map<string, string>; paths: Map<string, string>; beats: Map<string, string> };
+export type Refs = { things: Set<string>; counts: Set<string>; paths: Set<string>; beats: Set<string> };
 
 /** Every id a value names, by kind (walked through objects and arrays). */
-function refsOf(value: unknown, refs: Refs): Refs {
+export function refsOf(value: unknown, refs: Refs): Refs {
   if (Array.isArray(value)) for (const v of value) refsOf(v, refs);
   else if (value && typeof value === 'object') {
     for (const [key, v] of Object.entries(value)) {
@@ -104,10 +105,10 @@ function refsOf(value: unknown, refs: Refs): Refs {
   }
   return refs;
 }
-const noRefs = (): Refs => ({ things: new Set(), counts: new Set(), paths: new Set(), beats: new Set() });
+export const noRefs = (): Refs => ({ things: new Set(), counts: new Set(), paths: new Set(), beats: new Set() });
 
 /** A copy of `value` with every id it names renamed through `maps` (an id with no entry stays). */
-function renamed<T>(value: T, maps: Maps): T {
+export function renamed<T>(value: T, maps: Maps): T {
   const walk = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(walk);
     if (!v || typeof v !== 'object') return v;
@@ -125,7 +126,7 @@ function renamed<T>(value: T, maps: Maps): T {
 }
 
 /** A free id from `base` among `taken` (`run`, else `run-2`…), kept to a local id's 24 characters. */
-function freeId(base: string, taken: ReadonlySet<string>): string {
+export function freeId(base: string, taken: ReadonlySet<string>): string {
   const root = base.slice(0, 20);
   if (!taken.has(root)) return root;
   for (let i = 2; ; i += 1) if (!taken.has(`${root}-${i}`)) return `${root}-${i}`;
@@ -144,8 +145,10 @@ function playsAs(thing: Thing | undefined, kind: CardKind, hero: Thing): boolean
 /** The starter deck whose card of `kind` a new card is made from (step 3's fixtures: every one plays). */
 function starterOf(kind: CardKind): { deck: Deck; card: Card } | null {
   for (const s of STARTERS) {
-    const card = s.deck.cards.find((c) => c.kind === kind);
-    if (card) return { deck: s.deck, card };
+    // v2.0 step 14d: the starter as a creator's copy (`deckFromStarter`: no sample picture of someone's own, so the game stays publishable).
+    const deck = deckFromStarter(s, s.deck.id, s.deck.creator);
+    const card = deck.cards.find((c) => c.kind === kind);
+    if (card) return { deck, card };
   }
   return null;
 }

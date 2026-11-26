@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { vi } from 'vitest';
-import type { AiBinding, Env, MediaBucket } from './env';
+import type { AiBinding, AssetsBinding, Env, MediaBucket } from './env';
 
 /**
  * Test doubles for the functions (step 37): pictures built byte by byte, the R2 bucket in memory, a
@@ -67,7 +69,11 @@ export function fakeBucket(): MediaBucket & { objects: Map<string, { bytes: Uint
       objects.set(key, { bytes: new Uint8Array(value), options });
       return { key };
     }),
-    head: vi.fn(async (key: string) => (objects.has(key) ? { key } : null)),
+    // v2.0 step 14d: R2's head carries the object's size (a deck's checked pictures are weighed by it).
+    head: vi.fn(async (key: string) => {
+      const object = objects.get(key);
+      return object ? { key, size: object.bytes.length } : null;
+    }),
     // v1.2 step 6: the publish function reads a teen's drawings back from the bucket.
     get: vi.fn(async (key: string) => {
       const object = objects.get(key);
@@ -254,7 +260,9 @@ export function fakeSupabase(
     // v1.2 step 1: the publish calls, under the SQL's rules (the secret, an ACCOUNT, the pictures' approval, the owner, removed or paused, the daily limit).
     const publishIssue = (game: Record<string, unknown>): { code: string; message: string } | null => {
       if (user.anonymous || user.deleted) return { code: '42501', message: 'open_publish: account: publishing for everyone is for signed-in accounts' };
-      for (const [slot, path] of Object.entries((game.assets as Record<string, unknown>) ?? {})) {
+      // v2.0 step 14d: a deck's pictures are every look's (the migration's `private.deck_pictures`), a v1 game's its slots.
+      const pictures: Array<[string, unknown]> = game.v === 2 ? deckLookArts(game).map((art, i) => [`look ${i}`, art]) : Object.entries((game.assets as Record<string, unknown>) ?? {});
+      for (const [slot, path] of pictures) {
         if (typeof path !== 'string' || !path.startsWith('photos/')) continue;
         if (path.split('/')[1] !== user.id) return { code: '22023', message: `open_publish: picture: assets.${slot} is a picture checked for another player` };
         // v1.2 step 6: under 16 a picture must be an approved DRAWING; a photo needs 16 and over.
@@ -320,7 +328,51 @@ export interface SubmissionFake {
 }
 
 export function envWith(parts: Partial<Env> = {}): Env {
-  return { AI: fakeAi(), MEDIA: fakeBucket(), SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'publishable-key', PHOTO_CHECK_SECRET: SECRET, ...parts };
+  return { AI: fakeAi(), MEDIA: fakeBucket(), SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'publishable-key', PHOTO_CHECK_SECRET: SECRET, ASSETS: fakeAssets(), ...parts };
+}
+
+/** v2.0 step 14d: every `look` picture of a deck (things, their modes, Dress options and rows), as the SQL reads them. */
+export function deckLookArts(deck: Record<string, unknown>): unknown[] {
+  const out: unknown[] = [];
+  const look = (l: unknown) => {
+    if (typeof l !== 'object' || l === null) return;
+    const { art, segment, lit } = l as Record<string, unknown>;
+    for (const v of [art, segment, lit]) if (v !== undefined) out.push(v);
+  };
+  const list = (v: unknown): Array<Record<string, unknown>> => (Array.isArray(v) ? (v as Array<Record<string, unknown>>) : []);
+  for (const t of list(deck.things)) {
+    look(t.look);
+    for (const m of list(t.modes)) look(m.look);
+  }
+  for (const c of list(deck.cards)) {
+    for (const o of list(c.options)) look(o.look);
+    for (const row of list(c.more)) for (const o of list(row.options)) look(o.look);
+  }
+  return out;
+}
+
+const WEB_PUBLIC = fileURLToPath(new URL('../../web/public/', import.meta.url));
+/**
+ * v2.0 step 14d: the Pages project's static files as `env.ASSETS` answers them: the committed `packs.json` and
+ * `library.json` (the real indexes, so a pack's slots and weights are the shipped ones); `down` throws, `missing` 404s.
+ */
+export function fakeAssets(options: { down?: boolean; missing?: boolean } = {}): AssetsBinding & { fetch: ReturnType<typeof vi.fn> } {
+  return {
+    fetch: vi.fn(async (input: Request | string) => {
+      if (options.down) throw new TypeError('fetch failed');
+      const path = new URL(typeof input === 'string' ? input : input.url).pathname;
+      const file = path === '/packs/packs.json' ? 'packs/packs.json' : path === '/library/library.json' ? 'library/library.json' : null;
+      if (!file || options.missing) return new Response('not found', { status: 404 });
+      return new Response(readFileSync(`${WEB_PUBLIC}${file}`, 'utf8'), { status: 200, headers: { 'content-type': 'application/json' } });
+    }),
+  };
+}
+
+/** v2.0 step 14d: a Studio game as Studio publishes it (the Run starter under a Studio id, no preview). */
+export function studioDeck(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const deck = JSON.parse(readFileSync(fileURLToPath(new URL('../../../packages/deck/fixtures/run-hop.json', import.meta.url)), 'utf8')) as Record<string, unknown>;
+  delete deck.preview;
+  return { ...deck, id: 's-abcdefghij', title: 'Pond Hop', creator: 'robin_r', ...overrides };
 }
 
 /** v1.1 step 6: a clean answer from clef for a comment: nothing flagged. */

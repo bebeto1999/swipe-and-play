@@ -260,5 +260,5 @@ export function tryMoment(deck: Deck, cardId: string, index: number | null, draf
   return withMoment(deck, cardId, index, soon);
 }
 
-/** Whether `effect` switches a thing back to its Normal mode (the sheet reads it "turn the frog normal"). */
+/** Whether `effect` switches a thing back to its Normal mode (the sheet reads it "turn the frog back to normal"). */
 export const isNormal = (effect: Effect) => effect.do === 'mode' && effect.mode === NORMAL_MODE;
