@@ -1,4 +1,5 @@
 import { isDeckJson, type Deck } from '@sap/deck';
+import { convertGame, isConvertible } from '@sap/deck/convert';
 import { isPackManifestData, packDir, packManifestUrl } from '@sap/deck/art';
 import { artKind } from '@sap/deck/vocabulary';
 import { GameBridge, GameLoadError, HIT_EVENT, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, Player, getTemplate, resolveGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
@@ -6,6 +7,7 @@ import { DeckLoadError, RuntimePlayer, loadDeck, type PackArt, type Replay } fro
 import { PARTS_MAX } from '@sap/shared';
 import { DEV_ORIGINS, loadMediaResolver, mediaConfig, type MediaResolver } from '@sap/shared';
 import { describeIssues, type Game, type TemplateManifest } from '@sap/templates';
+import { pageSwitch } from './runtimeSwitch';
 
 // The engine player page. Boots one game from `?game=<url>`, speaks the bridge with the host
 // (the feed) and otherwise waits for `sap:mode`. `?mode=play|preview` starts it at once, for
@@ -52,6 +54,11 @@ import { describeIssues, type Game, type TemplateManifest } from '@sap/templates
 // v2.0 step 10 (`e2five0`): the five proven loops are decks under `packages/deck/fixtures/loops/`, served in dev only at
 // `/dev/decks/loops/<name>.json`; a page opened on its own (no parent: the owner's feel check) plays a lost game again
 // on a tap (`retryOnTap`), where the feed shows its own end card.
+// v2.0 step 13 (`e2conv0`): the v2 switch (`runtimeSwitch.ts`, OFF in a production build unless it is built with
+// `VITE_SAP_V2_CONVERTED=1`; `?v2=1` in dev): a v1 engine game from a URL is converted as it loads (`@sap/deck/convert`,
+// the same id) and played on the v2 runtime; a game the converter refuses plays on v1. `body[data-runtime]` says which
+// runtime plays (v1 | v2) and `data-converted` marks a converted game; with `debug=1`, `window.__sapConverted()` lists
+// what did not carry across. The inline route (Lite) stays on v1.
 
 declare global {
   interface Window {
@@ -69,6 +76,8 @@ declare global {
     __sapHit?: (x: number, y: number) => ReturnType<Player['hitTest']>;
     /** v2.0 step 2, `debug=1`: every part the last frame drew (`sap:parts`), the editor's callouts. */
     __sapParts?: () => ReturnType<Player['parts']>;
+    /** v2.0 step 13, `debug=1`: a converted game's notes (what did not carry across), null for a game that was not converted. */
+    __sapConverted?: () => Array<{ key: string; text: string }> | null;
   }
 }
 
@@ -87,6 +96,8 @@ const query = new URLSearchParams(location.search);
 const gameUrl = query.get('game');
 const autoMode = query.get('mode');
 const debug = query.get('debug') === '1';
+// v2.0 step 13: the v2 switch, read once (off in a production build unless the build turns it on).
+const v2Switch = pageSwitch(query);
 const muted = query.get('sound') === 'off';
 // v2.0 step 5: with debug=1, `light=2d` or `light=webgl` picks the light pass's path for a proof (absent: WebGL, else the 2D fallback).
 const lightChoice = debug && (query.get('light') === '2d' || query.get('light') === 'webgl') ? (query.get('light') as '2d' | 'webgl') : 'auto';
@@ -186,6 +197,8 @@ function startPlayer(game: Game, manifest: TemplateManifest): Player | null {
   next.onChange((state) => setState(state));
   setState(next.state);
   document.title = `${game.title} · Swipe And Play`;
+  document.body.dataset.runtime = 'v1';
+  delete document.body.dataset.converted;
   return next;
 }
 
@@ -245,6 +258,7 @@ function startRuntime(deck: Deck, base: string, media: MediaResolver | null, pho
   next.onChange((state) => setState(state));
   setState(next.state);
   document.title = `${deck.title} · Swipe And Play`;
+  document.body.dataset.runtime = 'v2';
   return next;
 }
 
@@ -428,6 +442,22 @@ async function boot(): Promise<void> {
     return;
   }
   const loaded = resolveGame(json, gameUrl);
+  // v2.0 step 13: with the v2 switch on, a v1 engine game (checked by its template above) plays converted on the v2 runtime.
+  if (v2Switch && isConvertible(json)) {
+    const converted = convertGame(json, { play: true });
+    if (converted.ok) {
+      const deck = loadDeck(converted.deck, { url: gameUrl });
+      const base = new URL(gameUrl, location.href).href;
+      const pack = await loadPack(deck, base);
+      const started = startRuntime(deck, base, media.active ? media : null, undefined, pack);
+      document.body.dataset.converted = '1';
+      if (debug) window.__sapConverted = () => converted.notes.map((n) => ({ ...n }));
+      if (autoMode === 'play' || autoMode === 'preview') started.start(autoMode as Mode);
+      return;
+    }
+    console.warn(`${gameUrl} could not be converted (${describeIssues(converted.issues)}): it plays on v1.`);
+  }
+  if (debug) window.__sapConverted = () => null;
   const game = media.active ? withResolvedMedia(loaded.game, media.resolve) : loaded.game;
   const started = startPlayer(game, loaded.manifest);
   if (started && (autoMode === 'play' || autoMode === 'preview')) started.start(autoMode as Mode);

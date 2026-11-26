@@ -1,0 +1,22 @@
+{
+  "name": "@sap/convert",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "v2.0 step 13: the converter's checks. Every v1 game played on both runtimes (the v1 engine and the v2 runtime, the same intents: idle, a player who plays it right, a quiz's answers, a story's choices) with the outcomes diffed; the converted catalog's v2 golden; npm run convert:check converts the catalog and any game files given (a creator game's dry run) and says what each deck reads and what did not carry across.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "vite-node src/cli.ts --"
+  },
+  "dependencies": {
+    "@sap/deck": "*",
+    "@sap/engine": "*",
+    "@sap/runtime": "*",
+    "@sap/shared": "*",
+    "@sap/templates": "*"
+  }
+}

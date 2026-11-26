@@ -108,7 +108,7 @@ The eight fixtures under `packages/deck/fixtures/` are one small valid deck per 
 issues}`, `validateBrick`, `deckIssues`), `validation.ts` (`Issue`, `describeIssues`), `texts.ts` (`deckTexts`: every
 word the publish filter must see), `deck.ts` (`isDeckJson`, `deckKinds`, `deckTemplateKey`, `dialsOf`, `heroesOf`,
 `nextCardOf`), `random.ts` (`randomDeck(seed, {kinds?, tier?})`, `rng`), `fixtures/*.json` (importable as
-`@sap/deck/fixtures/<name>.json`), `convert/` (step 13's, a README stub). Since step 11, `trays.ts` (zod-free, also
+`@sap/deck/fixtures/<name>.json`), `convert/` (since step 13 the converter, its own entry `@sap/deck/convert`: "What step 13 built"). Since step 11, `trays.ts` (zod-free, also
 `@sap/deck/trays`): the six trays' feel words, what fits what, the Control swap and a thing's reading ("What step 11 built"). Since step 12,
 `cards.ts` (zod-free, also `@sap/deck/cards`): the cards' and moments' feel words, the rule cards' fixed list and fits, the reading of a
 moment, a card and a deck, and the deck's edits under its caps ("What step 12 built").
@@ -150,6 +150,7 @@ the first level's seed:
 
 Recorded runs (the e2e's and the catalog's golden replays) are replayed on both runtimes and the outcomes
 diffed; the v1 player retires only when all pass. Pop Parade (the SDK's third-party build) is not converted.
+Built in step 13 ("What step 13 built": the table as built, every choice, the diff per game): the retirement is a switch, OFF.
 
 ## What the runtime of step 4 must implement
 
@@ -955,3 +956,122 @@ the swap pair and the six loop decks needed no change and all validate.
   card's four notes pass the line. The runtime's property test plays 64 decks for forty seconds under a thumb (a tap high up every
   40 ticks, a sideways pull now and then), every fourth replayed to the tick: every kind is visited, every (kind, next kind) pair
   played in order, every trigger but `best` fires and every effect runs, and more than 80% of the runs reach their last card.
+
+## What step 13 built: the converter (`@sap/deck/convert`, `tools/convert`, the v2 switch)
+
+Built on 2026-11-26 (box `e2conv0`, group 4). Every v1 game becomes a deck under the SAME id, converted as it loads:
+nothing stored changes, the catalog JSON stays v1 and the v1 golden keeps passing. The v1 player is retired by a SWITCH
+in the game origin (`apps/games/src/runtimeSwitch.ts`), OFF in every production build; turning it on live is the
+owner's decision (HANDOFF "Next"). Pop Parade (the SDK's third-party build) is not a v1 game JSON and is never converted.
+
+| Part | What it is |
+|---|---|
+| `packages/deck/convert/` (`@sap/deck/convert`, its own tsconfig) | `convertGame(json, {play?})`, `isConvertible`, one module per template (`runner.ts`, `tapTiming.ts`, `flick.ts`, `quiz.ts`, `story.ts`) and `common.ts`; the one part of the deck package that reads `@sap/templates` (the deck's `src/` never does: a test reads the imports) |
+| `tools/convert/` (`@sap/convert`, jsdom with the engine's canvas stub) | `diff.ts` (each runtime's player for one intent: `playV1` on the engine's harness, `playV2` on the `Sim`), `diff.test.ts` (the diff over the 25 catalog games and the converted golden `converted-golden.json`, `SAP_WRITE_GOLDEN_CONVERTED=1` writes it), `mirror.test.ts` (the converter's `RUNTIME` numbers against `@sap/runtime`'s), `cli.ts` (`npm run convert:check [-- <files> \| --dev] [--verbose]`) |
+| The runtime's two seams (`sim.ts`) | an Ask card's `pass: 0` plays every question and is won at its end (the schema's `pass` takes 0; it reads "every question played", its exit "every question answered"); a `distance` count ADDS the metres (on from what it had when the card began, on top of what a touch rule adds; was: set to the furthest metres), so a runner's score is its metres plus its coins across its cards. The v2 golden and the six loop decks are unchanged |
+| The switch (`runtimeSwitch.ts`, `play.ts`) | `convertedOn({flag, dev, query})`: on when the build has `VITE_SAP_V2_CONVERTED=1`, or on a dev page with `?v2=1`; then a v1 engine game from a URL is converted (`convertGame(json, {play: true})`) and played by `RuntimePlayer`; a game the converter refuses plays on v1 (a warning). The inline route (Lite's preview and Play it) stays on v1. `body[data-runtime]` v1 \| v2, `data-converted`, and with `debug=1` `window.__sapConverted()` (the notes) |
+| E2e `converted.spec.ts` (3) | with the switch on, one catalog game a template plays on v2 under its URL and title; a finger's tap is the converted runner's jump and the run keeps its input log; with it off the same URL plays v1 |
+| Packages | `@sap/deck` depends on `@sap/templates` (for the convert entry alone); `@sap/engine` exports `./testing` (its harness, for the diff) |
+
+### What the converter does per template, as built
+
+| v1 template | Deck | Choices |
+|---|---|---|
+| runner | ONE Run card on one clock for the whole game (levels joined; a new card only past 115 s, a beat's room), `scroll: right`, `screens: 2` (the ground strip laps), Speed hectic, Gravity normal; the hero `falls` (feather-weight when v1's gravity is under 0.85) with Tap → Jump and Hold → Jump (`move: duck`: Hold → Duck); the v1 track rebuilt from each level's pattern and seed exactly as the engine builds it ahead of the runner (`v1Track`: the same draws in the same order, at 360 by 640), a painted level's pieces at their seconds, and LAID by beats (the rhythm runner's seam): a beat's tap is the moment to jump, the runtime lays the copy where the jump's apex is, so each crate, gap, coin and power-up comes at v1's second | crates `small` ghost things (a row of two moved back half a crate so the apex is over its middle), tall crates and towers `medium`, bars `big` hanging 28 over the ground, a gap ONE ghost pit (medium, or big past 80 units) that loses, coins `tiny` at two heights (a standing runner's, a jump's), shield (one more life), magnet (10 points), slow (slow-mo 4 s and 10 points); a crash costs a hidden life of 1 (a shield makes 2); the score is a `distance` count: the metres plus 5 a coin; a hazard too close for one v2 jump moves to the nearer place one jump clears (`fitJumps`); a card's lanes fold past 8 spawners (coins to one height first); each beat ends on a mark a second past its card, so its cycle never comes back on the card |
+| tap-timing | a Beat card per level, its beat the level's notes as the engine schedules them in play (`v1Notes`: the bpm, the syncopated rests, the accelerating beat, lanes and long notes from the level's stream, painted notes, the time and level rule cards' tempo changes and boss notes as they fire) | the window the nearest word (v1's half window: up to 0.095 s strict, 0.15 normal, else forgiving); the lives travel: a `lives` count and "when you miss once, lives go down by 1, every time" on each card, its own misses 10; a note scores 1; lanes side by side |
+| flick | an Aim card per level: the table as the engine lays it (`v1Table`), the puck the shot (`falls`, a ball, Drag sideways → Aim), goals ghost things a touch scores (10) and clears (the card's goal: clear them), walls rows and columns of `small` blocks, the floor a ground strip, shots v1's (goals + 2), the level's seconds the limit | gravity floaty and a mighty pull (what reaches v1's goals), every rise from the launch scaled by the v2 shot's highest over v1's at the game's power; moving goals swing on one path; the bounce from the table (felt some, ice bouncy, sand none); more than 8 levels keep the Studio tier's room |
+| quiz | one Ask card, tap style, the questions and answers in the order a v1 play deals them (`dealQuiz`: the level's stream shuffles as the engine does), the host the asker, `pass: 0` | the clock quick (6 s) for v1's 8 s or less, else calm (12 s); lives a `lives` count; a right answer scores 1 |
+| story | one Tell card, a page per scene (the same ids, words, choices and graph), the character `who`, `good` endings good and the rest `other` (it ends the game, as v1's) | the first scene's place stands behind every page; no clock on the choices; no score |
+
+### The open questions of step 12, settled
+
+- A repeating time rule card ("every 20 s"): UNROLLED, one moment per time it fires within the run, at most 12 a card
+  (the latest repeats dropped first, noted); a repeating score or coins card fires once (a count reached stays reached).
+- `wind`: LEFT OUT and noted (no wind effect in the runtime; a later append-only effect word with its runtime row is the
+  seam, for Studio).
+- "A level starts": a `start` moment on the level's own card (tap-timing, flick: a card per level), else a `time`
+  moment at the level's second on the joined card (the runner).
+- 32 levels into 8 cards: the manifests cap the levels (runner 8, tap-timing 6, flick 10, quiz and story 1) and a game's
+  length at 300 s, so the runner joins its levels on one clock (115 s a card: at most 3 cards), tap-timing keeps a card a
+  level, and a flick game of 9 or 10 levels keeps its tables at the Studio tier (`tier: 'studio'`, noted;
+  PROVISIONAL).
+- Tap-timing's lives: a `lives` count with a `miss` rule card on each Beat card (`every`), so they travel across the
+  levels as in v1; the card's own misses at the most (10).
+- Where it lives: `@sap/deck/convert` (a separate entry, never the index), the checks in `tools/convert`.
+- The creator games: NO migration and no backfill. The stored v1 JSON stays the source and converts as it loads, so a
+  creator's game converts the same way the catalog's does (the code path is the same; 40 random games per template and
+  the dev project's 5 published creator games, read-only with `npm run convert:check -- --dev`, all convert). The
+  publish function's deck branch (`validateCreatorGame`, `deckTexts`) waits for the first client that sends a deck
+  (Studio, step 14).
+
+### The dual-runtime diff, per game (2026-11-26)
+
+Both runtimes are driven by the same intent, each by a thumb that reads its own state ("idle" never touches; "player"
+plays it right: v1's from the template's state at the demo player's leads, the better of a tapping and a holding thumb
+for the runner; v2's from the deck's beats and the ask and tell boxes). The tolerance, in plain words: the SAME ending
+(over, won or lost) for every intent; the runner's run as long within half a second, its whole-run score 0.8 to 1.8
+times v1's (a new scale); tap-timing the same notes, every one hit by the player and none by the idle thumb (v1 counts a
+long note twice), the v2 run longer by the 2 s lead a card at most; the quiz the same right answers; the story the same
+ending by the same choices; flick: the idle thumb loses on the clock at the same second, a player's goals NOT compared
+(the gesture and the table's walls differ).
+
+| Game | Intent | v1 | v2 | Progress v1 / v2 |
+|---|---|---|---|---|
+| dune-dash | idle / player | lost 3.1 s / won 45 s, 696 | lost 3.0 s / won 45 s, 895 | 45 / 45 s |
+| midnight-rooftops | idle / player | lost 2.9 s / won 53.1 s, 907 | lost 2.6 s / won 53.0 s, 1129 | 53 / 53 s |
+| dusk-dino | idle / player | lost 3.0 s / won 85 s, 697 | lost 2.9 s / won 85 s, 1105 | 85 / 85 s |
+| moon-hop | idle / player | lost 3.7 s / won 73.1 s, 871 | lost 3.7 s / won 73.0 s, 1389 | 73 / 73 s |
+| candy-limbo | idle / player | lost 3.1 s / won 47.3 s, 667 | lost 3.0 s / won 47.0 s, 756 | 47 / 47 s |
+| lava-leap | idle / player | lost 3.2 s / won 48.2 s, 761 | lost 3.1 s / won 48.0 s, 874 | 48 / 48 s |
+| midnight-boardwalk | idle / player | lost 3.0 s / won 80 s, 1374 | lost 2.9 s / won 80 s, 1476 | 80 / 80 s |
+| pixel-pup | idle / player | lost 3.2 s / won 50 s, 602 | lost 3.1 s / won 50 s, 940 | 50 / 50 s |
+| neon-metronome | idle / player | lost 2.5 s / won 75.0 s | lost 4.5 s / won 80.1 s | 129 / 129 notes |
+| ring-of-fire | idle / player | lost 2.3 s / won 45.0 s | lost 4.3 s / won 48.5 s | 111 / 111 |
+| bouncy-bongo | idle / player | lost 5.0 s / won 69.5 s | lost 7.0 s / won 74.6 s | 84 / 84 |
+| disco-drops | idle / player | lost 1.6 s / won 27.3 s | lost 3.7 s / won 29.3 s | 84 / 84 |
+| tide-lanes | idle / player | lost 4.4 s / won 61.7 s | lost 6.4 s / won 66.8 s | 71 (52 + 19 long) / 52 |
+| backyard-hoops | idle / player | lost 15 s / lost, 4 goals | lost 15 s / lost, 2 goals | not compared |
+| ice-puck-panic | idle / player | lost 20 s / lost, 2 goals | lost 20 s / lost, 2 goals | not compared |
+| sandcastle-siege | idle / player | lost 18.75 s / lost, 0 | lost 19 s / lost, 0 | not compared |
+| pinball-alley | idle / player | lost 30 s / lost, 0 | lost 30 s / lost, 0 | not compared |
+| mesa-gusts | idle / player | lost 15 s / lost, 0 (the wind) | lost 15 s / WON, 4 (no wind) | not compared |
+| rope-drop | idle / player | lost 20 s / lost, 0 | lost 20 s / lost, 0 | not compared |
+| planet-pop-quiz | right / wrong / alternate | won 6 / won 0 / won 3 | the same | 6, 0, 3 right |
+| snack-smarts | right / wrong / alternate | won 5 / LOST (lives) / won 3 | the same | 5, 0, 3 |
+| animal-know-it-all | right / wrong / alternate | won 8 / won 0 / won 4 | the same | 8, 0, 4 |
+| lighthouse-key | first / last | won s5 / lost s7 | the same | the same endings |
+| snow-day-detour | first / last | won s4 / lost s5 | the same | the same endings |
+| robot-on-the-roof | first / last | won s4 / lost s6 | the same | the same endings |
+
+What differs and why (no game is faked to match): **every flick game**: the player's goals differ (v1 aims sideways
+and times a power meter, banks off the side walls and the ceiling; v2 pulls back a slingshot on an open screen, the
+heights fitted; the wind is left out, so mesa-gusts is easier), the outcome with no input is the same; **every score
+but the quiz's right answers and the runner's coins is on a new scale** (the runner's metres at the v2 pace, 1.1 to 1.6
+times v1's points; a note or a right answer 1 point against v1's 10 to 150; a story scores nothing, v1 10 a scene and 50
+a good ending): old best scores and challenges of a converted game are not comparable (an owner decision, HANDOFF);
+**tap-timing** waits the runtime's 2 s lead before each card's first note; the **runner's** hills are flat, its widest
+gaps and longest crate rows are narrowed to one v2 jump, a double jump is one jump, a duck is a hold, a hazard too
+close for one v2 jump moves (`fitJumps`: in the catalog a few a game, a crate before a gap); the runner's rewarded
+continue (step 34) is not offered on v2 (a deck declares no reward).
+
+### Decisions of step 13
+
+- Converted as it loads, nothing stored changes: the converter is pure, so the game origin converts a v1 game when the
+  switch is on; the catalog JSON, the creator games on Supabase and the v1 golden stay as they are (no migration, no
+  backfill); `catalog:check` and `games:sql` unchanged.
+- The retirement is a switch, OFF: on in a build only with `VITE_SAP_V2_CONVERTED=1`, `?v2=1` on a dev page (the e2e);
+  a refused conversion plays v1; the inline route (Lite) stays v1 until Lite writes decks (PROVISIONAL: Lite's Play it
+  then differs from the feed while the switch is on).
+- The diff crosses by INTENT, not by input log: v1's flick aims sideways on a meter where v2 pulls back, and the two
+  tracks are laid by different physics, so each runtime's thumb plays the same intent from its own state and what a
+  player would notice is compared (the ending, when, how far, the score on each one's scale). The converted catalog's
+  own v2 runs are a new golden (`tools/convert/src/converted-golden.json`): the deck's hash and each intent's input log
+  replayed to the tick; `packages/runtime/src/golden.json` (the fixtures) and the v1 golden are untouched.
+- The runner is time-preserving: v1's track rebuilt with the engine's own draws and read on the clock, laid by beats so
+  a hazard comes at v1's second at any pace (the v2 pace is hectic for every runner: v1's are all faster than v2's
+  fastest); Gravity normal (a jump about v1's 105 px high), feather-weight for a light game.
+- A converted game's pack is its hero's library look (the eight looks are packs), its pictures v1's own URLs (the same
+  SVGs), its sounds the pack's (v1's per-game sound looks are not carried; noted).
+- PROVISIONAL (the owner may change them): scores on the v2 scale (no rescaling seam); a flick game of 9 or 10 levels at
+  the Studio tier; the story's place is the first scene's for every page; v1 sound styles as music (chip and bubble
+  party, soft calm, buzz driving).

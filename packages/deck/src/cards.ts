@@ -110,6 +110,9 @@ export const CARD_WORDS: ReadonlyArray<CardPart> = [
  * The card words that are a number, a switch or a reference (a count, a card): each with one feel word whose reading takes
  * the creator's own value (`{n}`, `{counts}`, `{card}`).
  */
+/** v2.0 step 13: an Ask card with `pass: 0` (every question played, won at the end whatever the answers: a converted v1 quiz). */
+export const PLAY_THROUGH_READS = 'every question played';
+
 export const CARD_STICKERS = {
   screens: { kinds: ['run', 'arena'], feel: feel('Screens', '{n} screens long') },
   shots: { kinds: ['aim'], feel: feel('Shots', '{n} shots') },
@@ -610,7 +613,8 @@ export function cardExits(card: Card, deck: FullDeck): CardExit[] {
   }
   switch (card.kind) {
     case 'ask':
-      exits.push({ when: card.pass !== undefined && card.pass < card.questions.length ? `${card.pass} right` : 'every answer right', to: following });
+      // (v2.0 step 13: `pass: 0` plays every question: the card is won at its last answer, a v1 quiz.)
+      exits.push({ when: card.pass === 0 ? 'every question answered' : card.pass !== undefined && card.pass < card.questions.length ? `${card.pass} right` : 'every answer right', to: following });
       break;
     case 'beat':
       exits.push({ when: 'every note played', to: following });
@@ -674,7 +678,8 @@ function kindWords(card: Card, at: At): string[] {
       add(many(card.questions.length, 'questions'));
       add(ASK_STYLE_FEEL[card.style ?? 'tap'].reads);
       add(TIMER_FEEL[card.timer ?? 'none'].reads);
-      if (card.pass !== undefined && card.pass < card.questions.length) add(nReads(CARD_STICKERS.pass.feel.reads, card.pass));
+      if (card.pass === 0) add(PLAY_THROUGH_READS);
+      else if (card.pass !== undefined && card.pass < card.questions.length) add(nReads(CARD_STICKERS.pass.feel.reads, card.pass));
       if (card.asker) add(fillReads(CARD_STICKERS.asker.feel.reads, { thing: art(at, card.asker) }));
       break;
     case 'tell': {

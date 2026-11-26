@@ -348,6 +348,8 @@ export class Sim {
   private follows = false;
   private cameraSnap = false;
   private distanceFrom = 0;
+  /** v2.0 step 13: the metres a distance count has been given on this card (it adds them on; a count effect adds to it too). */
+  private distanceCredit = 0;
   private sling: Body | null = null;
   /**
    * v2.0 step 10c: a followed Arena card's size (null on any other card); whether the card has a snake (the snake ticks
@@ -522,6 +524,7 @@ export class Sim {
     this.buildCar();
     this.tieJoints();
     this.distanceFrom = this.hero()?.x ?? 0;
+    this.distanceCredit = 0;
     // Lights: every placed copy carries one; the dimmest beyond the cap are dropped.
     this.lights = [];
     this.switched.clear();
@@ -1736,9 +1739,13 @@ export class Sim {
     if (!hero) return;
     const dir = this.run?.dir ?? 1;
     const metres = Math.floor(Math.max(0, dir * (hero.x - this.distanceFrom)) / UNITS_PER_METRE);
+    // v2.0 step 13: the new metres are ADDED (was: the count set to the furthest metres when that is more): a distance count
+    // goes on from what it had when the card began and keeps what a touch rule adds (a converted runner: its metres plus its coins).
+    if (metres <= this.distanceCredit) return;
+    const add = metres - this.distanceCredit;
+    this.distanceCredit = metres;
     for (const def of defs) {
-      const now = this.counts.get(def.id) ?? def.start;
-      if (metres > now) this.changeCount(def.id, metres - now);
+      this.changeCount(def.id, add);
       if (this.state !== 'playing') return;
     }
   }
@@ -2477,7 +2484,8 @@ export class Sim {
     if (a.reveal) {
       a.reveal.left -= dt;
       if (a.reveal.left > 0) return;
-      if (a.rights >= a.pass) {
+      // (v2.0 step 13: `pass: 0` plays every question, as a converted quiz does: never won early.)
+      if (a.pass > 0 && a.rights >= a.pass) {
         this.finishCard(true);
         return;
       }

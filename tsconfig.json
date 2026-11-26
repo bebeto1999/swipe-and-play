@@ -23,6 +23,9 @@
       "path": "packages/deck"
     },
     {
+      "path": "packages/deck/convert"
+    },
+    {
       "path": "packages/runtime"
     },
     {
@@ -45,6 +48,9 @@
     },
     {
       "path": "tools/submissions"
+    },
+    {
+      "path": "tools/convert"
     }
   ]
 }

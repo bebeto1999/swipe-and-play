@@ -13,10 +13,12 @@
     "./cards": "./src/cards.ts",
     "./art": "./src/art/index.ts",
     "./atlas": "./src/atlas.ts",
-    "./fixtures/*": "./fixtures/*"
+    "./fixtures/*": "./fixtures/*",
+    "./convert": "./convert/index.ts"
   },
   "dependencies": {
     "@sap/shared": "*",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@sap/templates": "*"
   }
 }

@@ -486,8 +486,8 @@ export const AskCardSchema = z.strictObject({
   questions: z.array(AskQuestionSchema).min(1).max(ASK_QUESTIONS_MAX),
   style: oneOf(ASK_STYLES, 'tap or jump').optional(),
   timer: oneOf(TIMER_WORDS, 'a question clock').optional(),
-  /** Right answers needed to win the card (absent: all of them). */
-  pass: Int.min(1).max(ASK_QUESTIONS_MAX).optional(),
+  /** Right answers needed to win the card (absent: all of them; v2.0 step 13: 0, every question is played and the card is won at its end, a v1 quiz). */
+  pass: Int.min(0).max(ASK_QUESTIONS_MAX).optional(),
   /** The thing that says the questions (the frog). */
   asker: LocalIdSchema.optional(),
 });

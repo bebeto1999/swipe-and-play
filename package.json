@@ -49,7 +49,8 @@
     "check:comments": "vite-node apps/web/scripts/check-comments.ts",
     "check:publish": "vite-node apps/web/scripts/check-publish.ts",
     "deploy": "node scripts/deploy.mjs",
-    "photo:secret": "node scripts/photo-secret.mjs"
+    "photo:secret": "node scripts/photo-secret.mjs",
+    "convert:check": "npm run check -w @sap/convert --"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
