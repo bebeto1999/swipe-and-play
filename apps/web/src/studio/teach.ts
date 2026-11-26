@@ -36,7 +36,8 @@ export interface Sample {
 }
 
 /** The deck's first Beat card (the one a tapped beat goes to). */
-export const beatCardOf = (deck: Deck): Extract<Card, { kind: 'beat' }> | undefined => deck.cards.find((c): c is Extract<Card, { kind: 'beat' }> => c.kind === 'beat');
+export const beatCardOf = (deck: Deck, prefer?: string | null): Extract<Card, { kind: 'beat' }> | undefined =>
+  deck.cards.find((c): c is Extract<Card, { kind: 'beat' }> => c.kind === 'beat' && c.id === prefer) ?? deck.cards.find((c): c is Extract<Card, { kind: 'beat' }> => c.kind === 'beat');
 
 /** The thing a traced ground goes on: `thing` itself if it is already a ground (a still strip or a traced line), else the deck's ground (else none: a new one is made). */
 export function groundOf(deck: Deck, thingId: string): Thing | undefined {
@@ -154,11 +155,36 @@ export function worldMapOf(deck: Deck, card: Pick<Card, 'put'>, parts: readonly 
   const ref = once.find((p) => thingOf(p.target.id as string)?.body.is === 'still') ?? once.find((p) => p.target.id === hero) ?? once[0];
   if (ref) {
     const at = placed.get(ref.target.id as string)?.[0] as { x: number; y: number };
-    return (x, y) => ({ x: at.x + (x - ref.box.x) / scale, y: at.y + (y - ref.box.y) / scale });
+    const s = frameScale(once, placed, thingOf, scale);
+    return (x, y) => ({ x: at.x + (x - ref.box.x) / s, y: at.y + (y - ref.box.y) / s });
   }
   const ox = (frame.w - WORLD.w * scale) / 2;
   const oy = (frame.h - WORLD.h * scale) / 2;
   return (x, y) => ({ x: (x - ox) / scale, y: (y - oy) / scale });
+}
+
+/**
+ * v2.0 step 14c: the frame's own scale, from the two still things placed once that lie farthest apart (their boxes' distance
+ * over their starts'): an Aim card's `camera: frame` zooms the stage past the letterbox's scale, which alone would put a
+ * traced floor in the wrong place. The letterbox's scale when no two still things stand far enough apart (40 units).
+ */
+function frameScale(once: readonly PartBox[], placed: ReadonlyMap<string, Array<{ x: number; y: number }>>, thingOf: (id: string) => Thing | undefined, scale: number): number {
+  const still = once.filter((p) => thingOf(p.target.id as string)?.body.is === 'still');
+  let best = { d: 40, s: scale };
+  for (let i = 0; i < still.length; i += 1) {
+    for (let j = i + 1; j < still.length; j += 1) {
+      const a = still[i] as PartBox;
+      const b = still[j] as PartBox;
+      const pa = placed.get(a.target.id as string)?.[0];
+      const pb = placed.get(b.target.id as string)?.[0];
+      if (!pa || !pb) continue;
+      const d = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+      const box = Math.hypot(b.box.x - a.box.x, b.box.y - a.box.y);
+      if (d > best.d && box > 0) best = { d, s: box / d };
+    }
+  }
+  // A ratio far from the letterbox's (a thing drawn somewhere its start does not say) is not trusted.
+  return best.s > scale * 0.5 && best.s < scale * 3 ? best.s : scale;
 }
 
 /**
@@ -190,7 +216,7 @@ function freeThingId(deck: Deck, base: string): string {
  * Trace the ground: the deck's ground (`groundOf`; else a new still "Ground" in the pack's tile) wears the traced line
  * (Body → Traced ground); its placements on the card move together so the first starts where the line does. A copy.
  */
-export function withGround(deck: Deck, thingId: string, trace: { path: Path; at: { x: number; y: number } }): Deck {
+export function withGround(deck: Deck, thingId: string, trace: { path: Path; at: { x: number; y: number } }, cardId?: string | null): Deck {
   const ground = groundOf(deck, thingId);
   let next = structuredClone(deck);
   let id = ground?.id;
@@ -203,7 +229,8 @@ export function withGround(deck: Deck, thingId: string, trace: { path: Path; at:
   next = withPathEntry(next, path);
   const worn = next.things.find((t) => t.id === id) as Thing;
   worn.body = { ...worn.body, outline: path.id };
-  const card = next.cards.find((c) => c.put.some((p) => p.of === id)) ?? next.cards[0];
+  // (v2.0 step 14c: on the card picked in the deck row, the one the finger traced over, when it is given.)
+  const card = (cardId ? next.cards.find((c) => c.id === cardId) : undefined) ?? next.cards.find((c) => c.put.some((p) => p.of === id)) ?? next.cards[0];
   if (!card) return next;
   const first = card.put.find((p) => p.of === id);
   if (!first) {
@@ -229,8 +256,8 @@ export const BEAT_GRID_MS = 250;
 export const laneAt = (x: number, w: number, lanes: number) => clamp(Math.floor((x / Math.max(1, w)) * lanes), 0, Math.min(lanes, BEAT_LANES_MAX) - 1);
 
 /** Tap a beat: the first Beat card's beat from the taps (`beatFromTaps`, snapped to the grid), starting `BEAT_START_MS` in. A copy, or null without taps or a Beat card. */
-export function withBeat(deck: Deck, taps: readonly RecordedTap[]): Deck | null {
-  const card = beatCardOf(deck);
+export function withBeat(deck: Deck, taps: readonly RecordedTap[], cardId?: string | null): Deck | null {
+  const card = beatCardOf(deck, cardId);
   const first = taps[0];
   if (!card || !first) return null;
   const from = Math.min(...taps.map((t) => t.t));
@@ -245,10 +272,10 @@ export function withBeat(deck: Deck, taps: readonly RecordedTap[]): Deck | null 
  * Say a line: the card's hero says it as its card starts (a rule card: start → say); any other thing says it when the
  * hero touches it (a touch rule on the hero: that thing → say). An earlier line of the same kind is replaced. A copy.
  */
-export function withLine(deck: Deck, thingId: string, line: string): Deck {
+export function withLine(deck: Deck, thingId: string, line: string, cardId?: string | null): Deck {
   const text = line.trim();
   const next = structuredClone(deck);
-  const card = cardOf(next, thingId);
+  const card = cardOf(next, thingId, cardId);
   const hero = cardHeroOf(next, card);
   if (!hero || hero.id === thingId) {
     const moments = [...(card.moments ?? [])];
@@ -269,8 +296,8 @@ export function withLine(deck: Deck, thingId: string, line: string): Deck {
 }
 
 /** The line a thing says now (the one `withLine` wrote), for the field's start. */
-export function lineOf(deck: Deck, thingId: string): string {
-  const card = cardOf(deck, thingId);
+export function lineOf(deck: Deck, thingId: string, cardId?: string | null): string {
+  const card = cardOf(deck, thingId, cardId);
   const hero = cardHeroOf(deck, card);
   if (!hero || hero.id === thingId) {
     const said = card.moments?.find((m) => m.when.on === 'start' && m.then.do === 'say')?.then;

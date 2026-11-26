@@ -92,5 +92,6 @@ describe('pinch two things: a rule', () => {
       }
     }
     expect(stuck).toBeGreaterThan(500);
-  });
+    // (Some 4 s alone on this PC, over the 5 s default under the whole suite's load.)
+  }, 30_000);
 });

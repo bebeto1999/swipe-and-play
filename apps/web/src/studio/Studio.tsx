@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { CARD_KIND_LABELS, SAY_MAX_CHARS, cardHeroOf, deckReading, deckTemplateKey, readerOf, thingSentence, validateDeckForPlay, type Deck, type PathPlay, type RecordedTap, type Thing } from '@sap/deck';
+import { CARD_KIND_LABELS, SAY_MAX_CHARS, cardHeroOf, type Effect, deckReading, deckTemplateKey, readerOf, thingSentence, validateDeckForPlay, type Deck, type PathPlay, type RecordedTap, type Thing } from '@sap/deck';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createMemoryStore } from '../events/store';
 import { createTracker } from '../events/track';
@@ -15,11 +15,15 @@ import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
 import { UndoIcon } from '../create/paintIcons';
 import { creatorName, type CreationsStore } from '../create/creations';
-import { RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
+import { DECK_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
 import { appStudioDrafts, newStudioId, type StudioDraft, type StudioDrafts } from './drafts';
 import { canRedo, canUndo, emptyHistory, record, redo as redoStep, undo as undoStep, type PatchHistory } from './patch';
 import { STARTERS, deckFromLite, deckFromStarter, starterLine, starterNamed } from './starters';
 import { dialRows, thingTray, tryEdit, type TrayChoice, type TrayRow } from './tray';
+import { AddCardSheet, CardSheet, DeckRow, DialScope, MomentSheet, ModeSheet, ModesSection, RulesSheet } from './DeckSheets';
+import { addCardOf, moveCardBy, pickedCardOf, takeOutCard, worldDeck } from './deckrow';
+import { tryMoment, withMoment, withoutMoment } from './moments';
+import { modesOf, modesSection, removeMode } from './modes';
 import { FATE_CHOICES, RULE_GRID, RULE_MORE, effectLabel, fateTitle, pairOf, ruleEffects, ruleReads, ruleStart, ruleTitle, ruleValues, sameEffect, withRule, type RuleDraft, type RulePair } from './rule';
 import { beatCardOf, groundOf, laneAt, lessonsFor, lineOf, pathFromDrag, pathIdFor, pathSeconds, stageScale, traceFromDrag, withBeat, withGround, withLine, withPath, worldMapOf, type Lesson, type PartBox, type Sample } from './teach';
 import '../styles/studio.css';
@@ -168,8 +172,16 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
       seedDials={seedAllowed && query.get('dials') === 'seed'}
       seedRule={seedAllowed && query.get(RULE_SEED_PARAM) === 'seed'}
       seedTeach={seedAllowed && query.get(TEACH_SEED_PARAM) === 'seed'}
+      seedDeck={seedAllowed ? deckSeedOf(query) : null}
     />
   );
+}
+
+/** v2.0 step 14c: the deck row's lint and dev seeds (`&addcard=seed`, `&cardsheet=seed`, `&rules=seed`, `&moment=seed`, `&modes=seed`). */
+type DeckSeed = 'add' | 'card' | 'rules' | 'moment' | 'mode';
+function deckSeedOf(query: URLSearchParams): DeckSeed | null {
+  for (const [seed, param] of Object.entries(DECK_SEED_PARAM) as Array<[DeckSeed, string]>) if (query.get(param) === 'seed') return seed;
+  return null;
 }
 
 function StudioMissing({ onBack }: { onBack: () => void }) {
@@ -316,7 +328,18 @@ function StudioHome({ drafts, creations, onBack, onOpen, random }: { drafts: Stu
   );
 }
 
-type Sheet = { kind: 'tray'; thing: string } | { kind: 'dials' } | ({ kind: 'rule' } & RulePair) | { kind: 'teach'; thing: string } | null;
+type Sheet =
+  | { kind: 'tray'; thing: string }
+  | { kind: 'dials' }
+  | ({ kind: 'rule' } & RulePair)
+  | { kind: 'teach'; thing: string }
+  // v2.0 step 14c: the deck row's sheets (screen D's add and card, screen 6's timeline and a rule card) and a thing's mode.
+  | { kind: 'add' }
+  | { kind: 'card' }
+  | { kind: 'rules' }
+  | { kind: 'moment'; index: number | null; then?: Effect }
+  | { kind: 'mode'; thing: string; mode: string }
+  | null;
 
 /** v2.0 step 14b: a lesson being shown on the world (Draw a path, Trace the ground, Tap a beat): what the finger did so far. */
 interface Teaching {
@@ -336,7 +359,7 @@ interface Teaching {
 const PINCH_CLICK_MS = 800;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: boolean }) {
+function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: boolean; seedDeck?: DeckSeed | null }) {
   const titleId = useId();
   const confirmId = useId();
   const [state, setState] = useState<{ deck: Deck; history: PatchHistory }>(() => ({ deck: draft.deck, history: emptyHistory() }));
@@ -345,6 +368,12 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
   const [sheet, setSheet] = useState<Sheet>(() => {
     if (seedDials) return { kind: 'dials' };
     const hero = heroOf(draft.deck);
+    if (seedDeck === 'add') return { kind: 'add' };
+    if (seedDeck === 'card') return { kind: 'card' };
+    if (seedDeck === 'rules') return { kind: 'rules' };
+    if (seedDeck === 'moment') return { kind: 'moment', index: draft.deck.cards[0]?.moments?.length ? 0 : null };
+    const moded = draft.deck.things.find((t) => modesOf(t).length);
+    if (seedDeck === 'mode' && moded) return { kind: 'mode', thing: moded.id, mode: modesOf(moded)[0]?.id as string };
     if (seedTeach && hero) return { kind: 'teach', thing: hero };
     const other = draft.deck.things.find((t) => t.id !== hero)?.id;
     if (seedRule && hero && other) return { kind: 'rule', ...pairOf(draft.deck, hero, other) };
@@ -355,7 +384,10 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
   const [trying, setTrying] = useState(false);
   // v2.0 step 14b: a rule tried before it sticks on is played on a copy (the deck itself unchanged until Stick it on).
   const [preview, setPreview] = useState<Deck | null>(null);
-  const shown = preview ?? deck;
+  // v2.0 step 14c: the card picked in the deck row; the world plays the deck from it (`worldDeck`: the row rotated to it).
+  const [picked, setPicked] = useState<string | null>(() => draft.deck.cards[0]?.id ?? null);
+  const pickedCard = pickedCardOf(deck, picked);
+  const shown = useMemo(() => worldDeck(preview ?? deck, pickedCard.id), [preview, deck, pickedCard.id]);
   const shownText = useMemo(() => JSON.stringify(shown), [shown]);
   // The world is paused for real: each deck the frame starts draws its first frame (the things where the card puts them),
   // then holds still there, so a finger lands on what it sees; Try it for 5 s lets it run. (A deck the frame already
@@ -483,7 +515,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
     const lesson = teachingRef.current;
     if (lesson) {
       if (lesson.lesson === 'beat') {
-        const lanes = beatCardOf(deck)?.lanes ?? 1;
+        const lanes = beatCardOf(deck, pickedCard.id)?.lanes ?? 1;
         const lane = laneAt(p.x, p.w, lanes);
         const pointer = event.pointerId;
         setTeaching((was) => {
@@ -584,11 +616,12 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
       const path = pathFromDrag(pathIdFor(deck, thing, 'path'), lesson.samples, stageScale(frame.w, frame.h));
       if (path) kept = edit((d) => withPath(d, thing.id, path, lesson.play));
     } else if (lesson.lesson === 'ground') {
-      const map = worldMapOf(deck, deck.cards[0] ?? { put: [] }, partsRef.current, frame);
+      // (v2.0 step 14c: the card the world shows, the one the finger traced over.)
+      const map = worldMapOf(deck, pickedCard, partsRef.current, frame);
       const trace = traceFromDrag('taught', lesson.samples, map);
-      if (trace) kept = edit((d) => withGround(d, lesson.thing, trace));
+      if (trace) kept = edit((d) => withGround(d, lesson.thing, trace, pickedCard.id));
     } else if (lesson.lesson === 'beat') {
-      const next = withBeat(deck, lesson.taps);
+      const next = withBeat(deck, lesson.taps, pickedCard.id);
       if (next) kept = edit(() => next);
     }
     if (!kept) return;
@@ -631,6 +664,38 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
     return () => observer.disconnect();
   }, []);
 
+  // v2.0 step 14c: the deck row's edits, each one patch step held to the player's check (a refusal is one calm line).
+  const [dialScope, setDialScope] = useState<'card' | 'game'>('card');
+  const dialCard = deck.cards.length > 1 && dialScope === 'card' ? pickedCard.id : null;
+  const editWith = (result: { ok: true; deck: Deck } | { ok: false; message: string }): boolean => {
+    if (!result.ok) {
+      setRefused(result.message);
+      return false;
+    }
+    return edit(() => result.deck);
+  };
+  const pickCard = (id: string) => {
+    setPicked(id);
+    setPreview(null);
+    setRefused(null);
+    setHighlight([]);
+    setNotice(null);
+    setSheet((was) => (was?.kind === 'moment' ? { kind: 'rules' } : was?.kind === 'add' ? null : was));
+  };
+  const addCardKind = (kind: Parameters<typeof addCardOf>[1]) => {
+    const result = addCardOf(deck, kind, pickedCard.id);
+    if (!editWith(result) || !result.ok) return;
+    const made = result.deck.cards[result.deck.cards.findIndex((c) => c.id === pickedCard.id) + 1];
+    if (made) setPicked(made.id);
+    setSheet(null);
+  };
+  const takeOut = () => {
+    const at = deck.cards.indexOf(pickedCard);
+    const neighbour = deck.cards[at + 1] ?? deck.cards[at - 1];
+    if (!editWith(takeOutCard(deck, pickedCard.id))) return;
+    setPicked(neighbour?.id ?? null);
+    setSheet(null);
+  };
   const thing = sheet?.kind === 'tray' ? deck.things.find((t) => t.id === sheet.thing) : undefined;
   const taught = sheet?.kind === 'teach' ? deck.things.find((t) => t.id === sheet.thing) : undefined;
   const title = titleOf(deck);
@@ -741,6 +806,25 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
                 {reading.row}. {STUDIO_COPY.kept}
               </p>
             </div>
+            <DeckRow
+              deck={deck}
+              picked={pickedCard}
+              open={sheet?.kind ?? null}
+              onPick={pickCard}
+              onOpenCard={() => {
+                setRefused(null);
+                setSheet((was) => (was?.kind === 'card' ? null : { kind: 'card' }));
+              }}
+              onAdd={() => {
+                setRefused(null);
+                setSheet((was) => (was?.kind === 'add' ? null : { kind: 'add' }));
+              }}
+              onRules={() => {
+                setRefused(null);
+                setPreview(null);
+                setSheet((was) => (was?.kind === 'rules' ? null : { kind: 'rules' }));
+              }}
+            />
             <div className="quick__group">
               <span className="quick__feel-name">{STUDIO_COPY.things}</span>
               <div className="quick__row quick__row--wrap" role="group" aria-label={STUDIO_COPY.things}>
@@ -815,8 +899,126 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
           </div>
         </div>
       </section>
-      {thing ? <TraySheet key={thing.id} deck={deck} thing={thing} refused={refused} onPick={(c) => (c.pair ? openRule({ thing: thing.id, other: c.pair }) : edit(c.apply))} onTeach={() => setSheet({ kind: 'teach', thing: thing.id })} onClose={closeSheet} /> : null}
-      {sheet?.kind === 'dials' ? <DialsSheet deck={deck} refused={refused} onPick={(dial, c) => edit(c.apply, `dial:${dial}`)} onTry={() => setTrying(true)} trying={trying} onClose={closeSheet} returnFocus={() => feelButton.current} /> : null}
+      {thing ? (
+        <TraySheet
+          key={thing.id}
+          deck={deck}
+          thing={thing}
+          refused={refused}
+          onPick={(c) => {
+            if (c.pair) return openRule({ thing: thing.id, other: c.pair });
+            if (edit(c.apply) && c.mode) setSheet({ kind: 'mode', thing: thing.id, mode: c.mode });
+          }}
+          onMode={(mode) => {
+            setRefused(null);
+            setSheet({ kind: 'mode', thing: thing.id, mode });
+          }}
+          onTeach={() => setSheet({ kind: 'teach', thing: thing.id })}
+          onClose={closeSheet}
+        />
+      ) : null}
+      {sheet?.kind === 'dials' ? (
+        <DialsSheet
+          deck={deck}
+          card={dialCard}
+          scope={deck.cards.length > 1 ? dialScope : null}
+          onScope={setDialScope}
+          refused={refused}
+          onPick={(dial, c) => edit(c.apply, `dial:${dialCard ?? 'game'}:${dial}`)}
+          onTry={() => setTrying(true)}
+          trying={trying}
+          onClose={closeSheet}
+          returnFocus={() => feelButton.current}
+        />
+      ) : null}
+      {sheet?.kind === 'add' ? <AddCardSheet deck={deck} refused={refused} onAdd={addCardKind} onClose={closeSheet} /> : null}
+      {sheet?.kind === 'card' ? (
+        <CardSheet
+          deck={deck}
+          card={pickedCard}
+          refused={refused}
+          onMove={(by) => editWith(moveCardBy(deck, pickedCard.id, by))}
+          onRules={() => {
+            setRefused(null);
+            setSheet({ kind: 'rules' });
+          }}
+          onTakeOut={takeOut}
+          onClose={closeSheet}
+        />
+      ) : null}
+      {sheet?.kind === 'rules' ? (
+        <RulesSheet
+          key={pickedCard.id}
+          deck={deck}
+          card={pickedCard}
+          refused={refused}
+          onOpen={(index) => {
+            setRefused(null);
+            setSheet({ kind: 'moment', index });
+          }}
+          onAdd={() => {
+            setRefused(null);
+            setSheet({ kind: 'moment', index: null });
+          }}
+          onClose={closeSheet}
+        />
+      ) : null}
+      {sheet?.kind === 'moment' ? (
+        <MomentSheet
+          key={`${pickedCard.id}:${sheet.index ?? 'new'}`}
+          deck={deck}
+          card={pickedCard}
+          index={sheet.index}
+          start={sheet.then}
+          refused={refused}
+          trying={trying}
+          onTry={(d) => {
+            const made = tryMoment(deck, pickedCard.id, sheet.index, d);
+            if (!made.ok) return setRefused(made.message);
+            const result = tryEdit(deck, () => made.deck);
+            if (!result.ok) return setRefused(result.message);
+            setRefused(null);
+            setPreview(result.deck);
+            setTrying(true);
+          }}
+          onStick={(d) => {
+            if (!editWith(withMoment(deck, pickedCard.id, sheet.index, d))) return;
+            setPreview(null);
+            setSheet({ kind: 'rules' });
+          }}
+          onTakeOff={() => {
+            if (sheet.index === null || !editWith(withoutMoment(deck, pickedCard.id, sheet.index))) return;
+            setPreview(null);
+            setSheet({ kind: 'rules' });
+          }}
+          onClose={() => {
+            setRefused(null);
+            setPreview(null);
+            setSheet({ kind: 'rules' });
+          }}
+        />
+      ) : null}
+      {sheet?.kind === 'mode' ? (
+        <ModeSheet
+          key={`${sheet.thing}:${sheet.mode}`}
+          deck={deck}
+          thing={sheet.thing}
+          mode={sheet.mode}
+          refused={refused}
+          onPick={(c) => edit(c.apply)}
+          onSwitch={() => {
+            setRefused(null);
+            setSheet({ kind: 'moment', index: null, then: { do: 'mode', thing: sheet.thing, mode: sheet.mode } });
+          }}
+          onTakeOff={() => {
+            if (edit((d) => removeMode(d, sheet.thing, sheet.mode))) setSheet({ kind: 'tray', thing: sheet.thing });
+          }}
+          onClose={() => {
+            setRefused(null);
+            setSheet({ kind: 'tray', thing: sheet.thing });
+          }}
+        />
+      ) : null}
       {sheet?.kind === 'rule' ? (
         <RuleSheet
           key={`${sheet.thing}:${sheet.other}`}
@@ -843,11 +1045,12 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
         <TeachSheet
           key={taught.id}
           deck={deck}
+          card={pickedCard.id}
           thing={taught}
           refused={refused}
           onStart={(lesson, play) => startLesson(lesson, taught.id, play)}
           onSay={(line) => {
-            if (edit((d) => withLine(d, taught.id, line))) setSheet(null);
+            if (edit((d) => withLine(d, taught.id, line, pickedCard.id))) setSheet(null);
           }}
           onClose={closeSheet}
         />
@@ -867,11 +1070,12 @@ const escapeCloses = (onClose: () => void) => (event: KeyboardEvent<HTMLElement>
  * Screen A as a sheet over the world: "<Name>'s stickers", the six rows of pills (a pill opens its choices under its
  * row; the dashed "+" opens what the row can take), "Reads as" in plain words, Done.
  */
-function TraySheet({ deck, thing, refused, onPick, onTeach, onClose }: { deck: Deck; thing: Thing; refused: string | null; onPick: (choice: TrayChoice) => void; onTeach: () => void; onClose: () => void }) {
+function TraySheet({ deck, thing, refused, onPick, onMode, onTeach, onClose }: { deck: Deck; thing: Thing; refused: string | null; onPick: (choice: TrayChoice) => void; onMode: (mode: string) => void; onTeach: () => void; onClose: () => void }) {
   const id = useId();
   const panel = useRef<HTMLElement>(null);
   const [open, setOpen] = useState<string | null>(null);
   const rows: TrayRow[] = useMemo(() => thingTray(deck, thing.id), [deck, thing.id]);
+  const modes = useMemo(() => modesSection(deck, thing.id), [deck, thing.id]);
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>('[data-testid="tray-pill"]')?.focus({ preventScroll: true });
   }, []);
@@ -942,6 +1146,8 @@ function TraySheet({ deck, thing, refused, onPick, onTeach, onClose }: { deck: D
             </div>
           );
         })}
+        {/* v2.0 step 14c: Modes, the thing's other states (each opens its sheet), under the six trays. */}
+        <ModesSection modes={modes.modes} add={modes.add} onMode={onMode} onAdd={onPick} />
       </div>
       <p className="studio__reads" data-testid="tray-reads">
         <span className="studio__reads-label">{STUDIO_COPY.readsAs}</span> {thingSentence(thing, deck)}
@@ -964,7 +1170,7 @@ function TraySheet({ deck, thing, refused, onPick, onTeach, onClose }: { deck: D
 }
 
 /** Screen E as a sheet: the six dials as rows of feel words, the world reacting at once; "Try it for 5 s". */
-function DialsSheet({ deck, refused, onPick, onTry, trying, onClose, returnFocus }: { deck: Deck; refused: string | null; onPick: (dial: string, choice: TrayChoice) => void; onTry: () => void; trying: boolean; onClose: () => void; returnFocus: () => HTMLElement | null }) {
+function DialsSheet({ deck, card, scope, onScope, refused, onPick, onTry, trying, onClose, returnFocus }: { deck: Deck; card: string | null; scope: 'card' | 'game' | null; onScope: (scope: 'card' | 'game') => void; refused: string | null; onPick: (dial: string, choice: TrayChoice) => void; onTry: () => void; trying: boolean; onClose: () => void; returnFocus: () => HTMLElement | null }) {
   const id = useId();
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -984,7 +1190,8 @@ function DialsSheet({ deck, refused, onPick, onTry, trying, onClose, returnFocus
         </button>
       </div>
       <p className="create__hint">{STUDIO_COPY.dialsLine}</p>
-      {dialRows(deck).map((row) => (
+      {scope ? <DialScope scope={scope} onScope={onScope} /> : null}
+      {dialRows(deck, card).map((row) => (
         <div key={row.dial} className="quick__feel" role="group" aria-labelledby={`${id}-${row.dial}`} data-testid="dial" data-dial={row.dial}>
           <span className="quick__feel-name" id={`${id}-${row.dial}`}>
             {row.label}
@@ -1121,13 +1328,13 @@ function RuleSheet({ deck, pair, refused, trying, onTry, onStick, onClose }: { d
  * close), a line's field. Draw it, Trace it and Tap it hand the world to the finger (the bar turns into Record again ·
  * Keep it); Say a line keeps the line at once.
  */
-function TeachSheet({ deck, thing, refused, onStart, onSay, onClose }: { deck: Deck; thing: Thing; refused: string | null; onStart: (lesson: Exclude<Lesson, 'say'>, play: PathPlay) => void; onSay: (line: string) => void; onClose: () => void }) {
+function TeachSheet({ deck, card, thing, refused, onStart, onSay, onClose }: { deck: Deck; card: string; thing: Thing; refused: string | null; onStart: (lesson: Exclude<Lesson, 'say'>, play: PathPlay) => void; onSay: (line: string) => void; onClose: () => void }) {
   const id = useId();
   const panel = useRef<HTMLElement>(null);
   const lessons = useMemo(() => lessonsFor(deck, thing.id), [deck, thing.id]);
   const [lesson, setLesson] = useState<Lesson>(() => lessons[0] ?? 'say');
   const [play, setPlay] = useState<PathPlay>(() => (thing.moves?.does === 'patrols' ? (thing.moves.play ?? 'repeat') : 'repeat'));
-  const [line, setLine] = useState(() => lineOf(deck, thing.id));
+  const [line, setLine] = useState(() => lineOf(deck, thing.id, card));
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>('[data-testid="teach-lesson"][aria-pressed="true"]')?.focus({ preventScroll: true });
   }, []);

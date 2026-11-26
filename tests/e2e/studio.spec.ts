@@ -362,3 +362,105 @@ test('teach by doing: tap a beat onto the Beat card', async ({ page }) => {
   const first = (await storedDeck(page))?.beats?.find((b) => b.id === 'intro')?.taps[0]?.t ?? 0;
   expect(Math.abs(first - 1000)).toBeLessThanOrEqual(125);
 });
+
+// v2.0 step 14c: the deck row (screen D), the rule cards' timeline (screen 6) and Modes, on the phone.
+const runtimeCard = (frame: Frame) => frame.evaluate(() => (window as unknown as { __sapRuntime?: () => Record<string, unknown> }).__sapRuntime?.().card ?? null).catch(() => null);
+type StoredCard = { id: string; kind: string; dials?: Record<string, string>; moments?: Array<{ when: unknown; then: unknown; every?: boolean }> };
+const storedCards = async (page: Page): Promise<StoredCard[]> => ((await storedDeck(page)) as null | { cards: StoredCard[] })?.cards ?? [];
+
+test('the deck row: a card picked plays in the world, one added, moved and taken out, its own dials', async ({ page }) => {
+  test.setTimeout(150_000);
+  const frame = await openStarter(page, 'mixed-frog');
+  const row = page.getByTestId('deck-row');
+  await row.scrollIntoViewIfNeeded();
+  await expect(row.getByTestId('deck-card')).toHaveText(['1Run', '2Ask', '3Arena', '4Tell']);
+  await expect(row.getByTestId('deck-arrow')).toHaveText(['→homework eaten reaches 10', '→right answers reach 3', '→survive 30 s']);
+  await expect(page.getByTestId('deck-heading')).toHaveText('Card 1 of 4 · Run');
+  await shot(page, 'studio-14c-1-deck-row');
+
+  // Card 3: the world plays the deck from the arena (the row rotated to it), paused on its first frame.
+  await row.locator('[data-testid="deck-card"][data-card="arena"]').click();
+  await expect(page.getByTestId('deck-heading')).toHaveText('Card 3 of 4 · Arena');
+  await expect.poll(() => runtimeCard(frame), { timeout: READY_MS }).toBe('arena');
+  await expect(page.locator('[data-testid="studio-preview"] [data-testid="game-host"]')).toHaveAttribute('data-state', 'paused', { timeout: READY_MS });
+
+  // Add a card after it: a Beat card, picked and shown.
+  await page.getByTestId('deck-add').click();
+  const add = page.getByTestId('add-sheet');
+  await expect(add.getByTestId('add-kind')).toHaveCount(7);
+  await expect(page.getByTestId('add-room')).toHaveText('4 of 8 cards');
+  await shot(page, 'studio-14c-2-add-card');
+  await add.locator('[data-kind="beat"]').click();
+  await expect(add).toHaveCount(0);
+  await expect(page.getByTestId('deck-heading')).toHaveText('Card 4 of 5 · Beat');
+  await expect.poll(async () => (await storedCards(page)).map((c) => c.kind)).toEqual(['run', 'ask', 'arena', 'beat', 'tell']);
+  await expect.poll(() => runtimeCard(frame), { timeout: READY_MS }).toBe('beat');
+
+  // Tap it again: its sheet. Move it earlier, then take it out.
+  await row.locator('[data-testid="deck-card"][data-card="beat"]').click();
+  const sheet = page.getByTestId('card-sheet');
+  await expect(sheet.getByRole('heading')).toHaveText('Card 4 of 5 · Beat');
+  await shot(page, 'studio-14c-3-card');
+  await sheet.getByTestId('card-earlier').click();
+  await expect.poll(async () => (await storedCards(page)).map((c) => c.kind)).toEqual(['run', 'ask', 'beat', 'arena', 'tell']);
+  await sheet.getByTestId('card-take-out').click();
+  await expect.poll(async () => (await storedCards(page)).map((c) => c.id)).toEqual(['run', 'ask', 'arena', 'tell']);
+  await expect(page.getByTestId('deck-heading')).toHaveText('Card 3 of 4 · Arena');
+
+  // The dials for the quiz alone: Night on card 2, the other cards as they were.
+  await row.locator('[data-testid="deck-card"][data-card="ask"]').click();
+  await page.getByTestId('studio-feel').click();
+  const dials = page.getByTestId('dials-sheet');
+  await expect(dials.getByTestId('dials-scope-card')).toHaveAttribute('aria-pressed', 'true');
+  await dials.locator('[data-dial="timeOfDay"] [data-word="night"]').click();
+  await expect.poll(async () => (await storedCards(page))[1]?.dials).toEqual({ timeOfDay: 'night' });
+  await shot(page, 'studio-14c-4-card-dials');
+  expect((await storedCards(page))[0]?.dials).toBeUndefined();
+});
+
+test('the rule cards’ timeline: a new rule card from the fixed list, tried and stuck on; a mode and its switch', async ({ page }) => {
+  test.setTimeout(150_000);
+  await openStarter(page, 'mixed-frog');
+  await page.getByTestId('deck-rules').click();
+  const rules = page.getByTestId('rules-sheet');
+  await expect(rules.getByRole('heading')).toHaveText('Rules · 3 of 12 cards');
+  await expect(rules.getByTestId('moment-row')).toHaveText(['0:15At 15 s, everything gets faster.', 'Any timeWhen homework eaten reaches 10, go to the test.', 'Any timeWhen lives reach 0, you lose.']);
+  await shot(page, 'studio-14c-5-rules');
+
+  // When homework eaten reaches 5, night falls, every time.
+  await rules.getByTestId('rules-add').click();
+  const moment = page.getByTestId('moment-sheet');
+  await moment.locator('[data-testid="moment-when"][data-trigger="count"]').click();
+  await moment.locator('[data-row="count"] [data-testid="moment-when-row-value"][data-value="homework"]').click();
+  await moment.locator('[data-row="reaches"] [data-testid="moment-when-row-value"][data-value="5"]').click();
+  await moment.locator('[data-testid="moment-then"][data-effect="sky"]').click();
+  await moment.locator('[data-testid="moment-often"][data-often="every"]').click();
+  await expect(page.getByTestId('moment-reads')).toHaveText('Reads as: When homework eaten reaches 5, night falls, every time.');
+  await shot(page, 'studio-14c-6-rule-card');
+  await moment.getByTestId('moment-try').click();
+  await expect(page.getByTestId('studio-pill')).toHaveText('Trying it for 5 s');
+  await moment.getByTestId('moment-stick').click();
+  await expect.poll(async () => (await storedCards(page))[0]?.moments?.at(-1)).toEqual({ when: { on: 'count', count: 'homework', reaches: 5 }, then: { do: 'sky', to: 'night' }, every: true });
+  await expect(rules.getByRole('heading')).toHaveText('Rules · 4 of 12 cards');
+  await rules.getByTestId('rules-close').click();
+  await expect(page.getByTestId('studio-pill')).toHaveText('Paused · tap anything to change it', { timeout: 10_000 });
+
+  // Modes: the frog's tray, a new Angry mode (a size up), a body of its own, a rule card that switches to it.
+  await page.locator('[data-testid="studio-thing"][data-thing="frog"]').click();
+  const tray = page.getByTestId('tray-sheet');
+  await expect(tray.getByTestId('tray-mode')).toHaveText(['Hat']);
+  await tray.getByTestId('tray-mode-add').click();
+  await tray.locator('[data-testid="tray-choice"][data-choice="mode-angry"]').click();
+  const mode = page.getByTestId('mode-sheet');
+  await expect(mode.getByRole('heading')).toHaveText('Frog’s Angry mode');
+  await mode.locator('[data-tray="body"] [data-testid="mode-pill"]').click();
+  await mode.locator('[data-testid="mode-choice"][data-choice="falls"]').click();
+  await expect(page.getByTestId('mode-reads')).toContainText('In its Angry mode: Frog');
+  await shot(page, 'studio-14c-7-mode');
+  await mode.getByTestId('mode-switch').click();
+  await expect(page.getByTestId('moment-reads')).toHaveText('Reads as: At 30 s, the frog turns angry.');
+  await page.getByTestId('moment-stick').click();
+  await expect.poll(async () => (await storedCards(page))[0]?.moments?.at(-1)).toEqual({ when: { on: 'time', seconds: 30 }, then: { do: 'mode', thing: 'frog', mode: 'angry' } });
+  const frog = async () => ((await storedDeck(page)) as null | { things: Array<{ id: string; modes?: Array<{ id: string }> }> })?.things.find((t) => t.id === 'frog');
+  await expect.poll(async () => (await frog())?.modes?.map((m) => m.id)).toEqual(['hat', 'angry']);
+});

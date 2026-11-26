@@ -28,6 +28,29 @@ const PUT: Card['put'] = [{ of: 'hero', x: 148, y: 400 }, { of: 'coin', x: 150, 
 const hero: Partial<Thing> = { touch: [{ with: 'coin', then: { do: 'count', count: 'coins', by: 1 }, other: 'vanishes' }], counts: ['coins', 'lives'] };
 const go = (seconds: number, card: string) => ({ when: { on: 'time' as const, seconds }, then: { do: 'go' as const, card } });
 
+describe('modes, a small state machine per thing (v2.0 step 14c: Studio writes them)', () => {
+  it('a switch to a mode wears its trays, a switch to a mode that swaps nothing (Studio’s Normal) wears the thing’s own again', () => {
+    const boss: Thing = { ...BOSS, modes: [{ id: 'normal' }, ...(BOSS.modes ?? [])] };
+    const machine = deck({
+      things: [boss],
+      card: {
+        put: [{ of: 'hero', x: 148, y: 400 }, { of: 'ground', x: 0, y: 600 }, { of: 'boss', x: 280, y: 200 }],
+        moments: [
+          { when: { on: 'time', seconds: 0.5 }, then: { do: 'mode', thing: 'boss', mode: 'angry' } },
+          { when: { on: 'time', seconds: 1 }, then: { do: 'mode', thing: 'boss', mode: 'normal' } },
+        ],
+      },
+    });
+    const sim = started(checked(machine));
+    const big = body(sim, 'boss')?.w;
+    run(sim, 40);
+    expect(body(sim, 'boss')).toMatchObject({ mode: 'angry', w: 160 });
+    run(sim, 30);
+    expect(body(sim, 'boss')?.mode).toBe('normal');
+    expect(body(sim, 'boss')?.w).toBe(big);
+  });
+});
+
 describe('things and counts travel from card to card', () => {
   const travel = deck({
     hero,

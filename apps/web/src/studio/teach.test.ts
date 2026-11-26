@@ -49,6 +49,22 @@ describe('teach by doing', () => {
     expect(again.things.find((t) => t.id === 'block')?.moves).toEqual({ does: 'patrols', path: 'path-block' });
   });
 
+  it('maps a finger on a framed, zoomed Aim card by two still things the frame drew (v2.0 step 14c)', () => {
+    const deck = starter('aim-knock');
+    const card = { ...deck.cards[0]!, camera: 'frame' as const };
+    // The fork (60, 520) and the ground (0, 600) drawn 1.32 times the letterbox's scale, the view moved.
+    const s = stageScale(412, 655) * 1.32;
+    const at = (x: number, y: number) => ({ x: 30 + x * s, y: -200 + y * s });
+    const parts = [
+      { target: { kind: 'part', id: 'fork' }, box: { ...at(60, 520), w: 20, h: 20 } },
+      { target: { kind: 'part', id: 'ground' }, box: { ...at(0, 600), w: 400, h: 20 } },
+    ];
+    const map = worldMapOf(deck, card, parts, { w: 412, h: 655 });
+    const p = at(200, 580);
+    expect(map(p.x, p.y).x).toBeCloseTo(200);
+    expect(map(p.x, p.y).y).toBeCloseTo(580);
+  });
+
   it('traces the ground where the finger drew it, the camera taken off by a thing the frame drew', () => {
     const deck = starter('run-hop');
     const card = deck.cards[0]!;

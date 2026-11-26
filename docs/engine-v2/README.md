@@ -1158,3 +1158,53 @@ no tick: the v2 golden and every replay are the same); Lite and the feed are unt
   the line on the thing; a `say` effect names no speaker). Lines are read by the text filter at Publish (14d).
 - After Keep it a path or a beat runs for five seconds (the world shows what it learned); a floor shows at the card's
   start, where it was drawn.
+
+## What step 14c built: the deck row, the rule cards' timeline and Modes (`apps/web/src/studio`)
+
+Built on 2026-11-26 (box `e2studi`, group 5; built despite a weak review, approved in the planning chat). The deck
+package, the runtime, the converter, the goldens and the loop decks are unchanged (the runtime gained one test: a switch to
+a mode that swaps nothing wears the thing's own trays again; no seam was needed); Lite and the feed are untouched.
+
+| Part | Where | What |
+|---|---|---|
+| The deck row (screen D) | `deckrow.ts`, `DeckSheets.tsx` `DeckRow`, `AddCardSheet`, `CardSheet` | under the world: "A game is a deck of cards", the picked card's heading ("Card 1 of 4 · Run", `cardHeading`), the row of small cards (number and kind, the picked one lime) with the words of the rule that moves the game on between them (`deckRow` from `cardExits`: "homework eaten reaches 10"), the dashed "+" (Add a card: the seven kinds with their lines and "4 of 8 cards", `cardRoom`), what travels (`travelSentence`) and the picked card's "Rules · 3 of 12 cards"; a tap picks a card, a second tap opens its sheet ("Reads as" `cardSentence`, Move earlier, Move later, its rule cards, Take it out) |
+| The world on the picked card | `deckrow.ts` `worldDeck`, `pickedCardOf` | the inline route plays a deck from its first card, so the world plays a COPY of the row rotated to the picked card (its next card stays its next); the creator's deck keeps its order; hit tests, pinches, Try it and teach by doing all act on the card shown (`worldMapOf`, `withGround`, `withBeat`, `withLine`, `lineOf` take the picked card) |
+| A new card | `deckrow.ts` `newCard`, `addCardOf`, `moveCardBy`, `takeOutCard` | the starter card of its kind (step 3's fixture, one that plays), with the deck's own things in it where they fit: the starter's hero becomes the deck's player when the player has a verb that plays there (else it comes with the card under a free id: an Aim card brings its ball to a frog's game), a thing of the same id is the deck's own (the ground), a count of the same role is the deck's own (the score, the lives), whatever else the card needs comes with it (a lily, a drum and its beat); its switches to the starter's other cards and its `next` stay behind; `addCard` at the cap refuses in its words; a card taken out (`removeCard`) takes the things, counts, paths and beats only it used (the score and lives stay), so a card added and taken out leaves the deck as it was |
+| Per-card dials | `tray.ts` `setCardDial`, `dialWord(deck, dial, card)`, `dialRows(deck, card)`; `DeckSheets.tsx` `DialScope` | in a deck of more than one card the dials sheet sets the picked card's own word ("This card", the default; a word the card would feel anyway is dropped), or the whole game's ("Every card": 14a's `setDial`, the cards' own value taken off); a one-card deck keeps 14a's sheet |
+| The rule cards' timeline (screen 6) | `moments.ts`, `DeckSheets.tsx` `RulesSheet`, `MomentSheet` | "Rules · 3 of 12 cards" (`rulesHeading`): the card's rule cards as rows on its timeline (`timelineRows` from `momentTimeline`: "0:15", "Start", "Any time", each its `momentSentence`), the touch rules of the things on the card beside them (read only: a pinch changes them); a rule card's sheet "When this, then that": the eight WHENs as tiles (`RULE_WHENS`, each filled by `whenStarter`, faded where the card cannot take it: "You miss" off a Beat or Ask card), their values as chips (`whenRows`: 5 to 60 s, which count and 0 to 50, the misses, who touches what, a light, a breaking thing), the THENs (`RULE_THENS`: the canvas's six and the box's two as tiles, the rest behind More, `thenStarter` and `effectFitsTrigger`), their values (`thenRows`: 14b's `ruleValues`, the other cards, 1 to 5 s of slow motion, a spawner on or off, a mode) or the typed line, Once or Every time (only for a WHEN that can come again), "Reads as", Try it, Stick it on (`withMoment`: `addMoment`, or replaced in place), Take it off (`removeMoment`) |
+| Try it from the moment | `moments.ts` `tryMoment` | the card played for five seconds with the rule card brought to its first second (a WHEN that waits for a time, a count, a miss, a best, a light or a break comes at 1 s, a repeating one once; a touch and the start as they are), on a copy |
+| Modes | `modes.ts`, `DeckSheets.tsx` `ModesSection`, `ModeSheet`; `rule.ts` `ruleValues` (mode), `withRule` | under the tray's six rows: "Modes", Normal (the thing as it is) as a state tag, its modes as pills, the dashed "+" with the free names of a closed list (`MODE_WORDS`: angry, happy, sleepy, fast, giant, tiny, ghost, hat); a new mode starts a size up (`addMode`), its sheet ("Frog's Angry mode") swaps the Look's size, the Body and the Moves (`modeRows`: only words that fit the thing's controls and the mode's body; a word the same as the thing's own takes that swap off), reads it (`modeSentence`), lists what switches it on (`modeSwitches`: rule cards and touch rules, the state machine's arrows), Add a switch (a rule card on the picked card whose THEN is this mode) and Take it off (`removeMode`: its switches with it, and Normal once alone); a THEN "Mode" names every moded thing's modes and its Normal (`modeEffects`), a switch to Normal writes the swap-less `normal` mode first (`withNormal`) |
+| The traced ground on a framed Aim card | `teach.ts` `worldMapOf` (`frameScale`) | 14b mapped the finger by the letterbox's scale alone, so an Aim card's `camera: frame` zoom put a traced floor in the wrong place: the frame's own scale now comes from the two still things placed once that stand farthest apart (their boxes' distance over their starts'), the letterbox's when there are none |
+| Tests | `deckrow.test.ts` 6, `moments.test.ts` 5, `modes.test.ts` 5, `DeckSheets.test.tsx` 5, `tray.test.ts` +1, `teach.test.ts` +1, runtime `moments.test.ts` +1; e2e `studio.spec.ts` +2 | a card of every kind added to every starter plays; every WHEN and THEN offered on every card of every starter sticks on and plays or is refused in words (over 600); every choice of a new mode's sheet on every starter's things plays; on the phone: the mixed starter's row, card 3 picked and played by the world's runtime (`__sapRuntime().card`), a Beat card added, moved and taken out, the quiz's own Night; a rule card from the fixed list tried and stuck on, an Angry mode with its own body and a rule card that switches to it |
+
+### Decisions of step 14c
+
+- The world shows the picked card by playing a copy of the deck with the row rotated to it (`worldDeck`), not a runtime
+  seam: the inline route, the player, the replays and the goldens stay as they are, and a copy rotated (rather than cut)
+  keeps every `go` and `next` pointing at a card that is there. The counts start at their start on the card shown (in play
+  they arrive carried); the card after the last one shown is the deck's first (in play the game is won there).
+- A new card is the starter card of its kind with the deck's own things where they fit (PROVISIONAL): a blank card of a
+  kind would not play (an Aim card with no shot, an Ask card with no question), and the canvas's line "your frog, your
+  coins and your rules travel with you" asks that the player's own thing, counts and rules carry into it. The player plays
+  there when it has a verb that does (`CARD_VERBS`); an Aim card added to a jumping frog's game brings its own ball rather
+  than giving the frog a second control.
+- Per-card dials (14a's PROVISIONAL whole-game dials give way, PROVISIONAL in turn): a deck of several cards sets the picked
+  card's own word by default, with "Every card" for the whole game; a one-card deck writes the deck's word as 14a did.
+- Try it brings the moment to the card's first second (PROVISIONAL): the canvas draws "Try it from 0:25", and the runtime
+  cannot start a card part-way (its run is its seed and its input log, from the card's start); five seconds of the world
+  with the rule card come at 1 s show what it does.
+- Modes (PROVISIONAL): a mode swaps the Look's size, the Body and the Moves (`ModeSchema` takes a whole look, so a picture
+  of its own waits for the Hero tray, step 16); its name is one of eight fixed words (nothing is typed); a new mode starts a
+  size up so it shows the moment it is switched on; "Normal" is a mode that swaps nothing, written only when a rule card
+  switches back to it, and counts toward the four (`MODES_MAX`). Modes sit under the tray's six rows, not as a seventh tray
+  (the canvas has six).
+- The WHEN and THEN tiles wear the feel words of the one list (Time reaches, Count reaches; Sky, Speed, Slow motion), as
+  14b's rule sheet does; the canvas's chips with their values ("time reaches 30 s", "night falls") are each rule card's
+  row and its "Reads as". Values are chips from short fixed lists plus the value worn now (5 to 60 s, 0 to 50, one to five
+  misses, 1 to 5 s of slow motion); only Say a line is typed.
+- Once or Every time shows only for a WHEN that can come again (`validateDeck` refuses "every" at the start or a time).
+- A card taken out takes what only it used (things, counts but the score and lives, paths, beats), so the add-and-remove
+  round trip is clean; a card's rule cards that switched to it go too (`removeCard`).
+- The deck row's small cards are controls, 52 px tall like every control (gate 39b); the row scrolls sideways inside itself
+  (the page never does). Two ghosts that share a sheet's foot stand one over the other under 23rem (14b's "Teach it by
+  doing" overran its half at 320 px).

@@ -62,6 +62,8 @@ export interface TrayChoice {
   readonly apply: (deck: Deck) => Deck;
   /** v2.0 step 14b: not an edit but a door: opens the rule sheet (screen B) for this thing and that other thing. */
   readonly pair?: string;
+  /** v2.0 step 14c: the mode this choice adds; its sheet opens once it is on. */
+  readonly mode?: string;
 }
 export interface TrayPill {
   readonly key: string;
@@ -242,12 +244,16 @@ export interface DialRow {
   readonly choices: readonly TrayChoice[];
 }
 
-/** The word a dial reads at on the game's first card (the card's own, else the deck's, else the default). */
-export const dialWord = (deck: Deck, dial: Dial): string => (deck.cards[0]?.dials?.[dial] as string | undefined) ?? (deck.dials?.[dial] as string | undefined) ?? DIAL_DEFAULTS[dial];
+/** The word a dial reads at on card `cardId` (absent: the game's first card): the card's own, else the deck's, else the default. */
+export const dialWord = (deck: Deck, dial: Dial, cardId?: string | null): string => {
+  const card = (cardId ? deck.cards.find((c) => c.id === cardId) : undefined) ?? deck.cards[0];
+  return (card?.dials?.[dial] as string | undefined) ?? (deck.dials?.[dial] as string | undefined) ?? DIAL_DEFAULTS[dial];
+};
 
 /**
- * A dial set for the whole game (PROVISIONAL, step 14a: per-card dials come with the deck row): the deck's word, the
- * cards' own value for that dial taken off so every card feels it; a default is dropped.
+ * A dial set for the whole game ("Every card"): the deck's word, the cards' own value for that dial taken off so every
+ * card feels it; a default is dropped. (14a's only way; since 14c a deck of more than one card sets the picked card's own
+ * value by default, `setCardDial`.)
  */
 export function setDial(deck: Deck, dial: Dial, word: string): Deck {
   const next = structuredClone(deck);
@@ -266,11 +272,32 @@ export function setDial(deck: Deck, dial: Dial, word: string): Deck {
   return next;
 }
 
-export function dialRows(deck: Deck): DialRow[] {
+/**
+ * v2.0 step 14c, per-card dials ("This card"): card `cardId`'s own word for the dial; the word the card would feel anyway
+ * (the deck's, else the default) is dropped, so a card says only what differs. A copy.
+ */
+export function setCardDial(deck: Deck, cardId: string, dial: Dial, word: string): Deck {
+  const next = structuredClone(deck);
+  const card = next.cards.find((c) => c.id === cardId);
+  if (!card) return next;
+  const own: Record<string, unknown> = { ...(card.dials ?? {}) };
+  const inherited = (deck.dials?.[dial] as string | undefined) ?? DIAL_DEFAULTS[dial];
+  if (word === inherited) delete own[dial];
+  else own[dial] = word;
+  if (Object.keys(own).length) card.dials = own as typeof card.dials;
+  else delete card.dials;
+  return next;
+}
+
+/**
+ * The dials as rows of feel words: for the whole game (`cardId` null: the first card's reading, every pick the deck's
+ * word), or for card `cardId` alone (its reading, every pick its own word).
+ */
+export function dialRows(deck: Deck, cardId: string | null = null): DialRow[] {
   return DIAL_PARTS.map(({ dial, words }) => ({
     dial,
     label: DIAL_LABELS[dial],
-    choices: words.map((w) => choice(w, DIAL_FEEL[dial][w]?.label ?? w, dialWord(deck, dial) === w, (d: Deck) => setDial(d, dial, w))),
+    choices: words.map((w) => choice(w, DIAL_FEEL[dial][w]?.label ?? w, dialWord(deck, dial, cardId) === w, (d: Deck) => (cardId ? setCardDial(d, cardId, dial, w) : setDial(d, dial, w)))),
   }));
 }
 

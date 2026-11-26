@@ -168,11 +168,24 @@
   stroke-width: 5px;
 }
 
+/* v2.0 step 14c: ghost pills one over the other across a sheet's foot (words too long to share a 320px row). */
+.studio__stack {
+  display: grid;
+  gap: var(--space-xs);
+}
+
 /* Two ghost pills sharing a sheet's foot (Teach it by doing · Done; Try it · Stick it on). */
 .studio__pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-xs);
+}
+
+/* v2.0 step 14c: on a phone narrower than 23rem the pair stands one over the other ("Teach it by doing" overran its half at 320px). */
+@media (max-width: 23rem) {
+  .studio__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Screen B's eight: paper tiles two a row (a label never wraps, down to a 320px phone), the rail's build (2px ink edge,
@@ -318,4 +331,213 @@
   place-items: center;
   width: 48px;
   padding: 0;
+}
+
+/* v2.0 step 14c, screen D under the world: "A game is a deck of cards", the picked card's heading, the row of small cards
+   (paper-3 on the rail's build: 2px ink edge, 12px radius, a hard 2px shadow, 52px tall like every control; the picked one lime) with the rule words on
+   the arrows between them, scrolling sideways inside itself (the page never does), the dashed "+" last. */
+.deckrow {
+  display: grid;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.deckrow__heading {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.deckrow__list {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-2xs) var(--space-2xs) var(--space-xs) var(--space-3xs);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.deckrow__item {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  scroll-snap-align: start;
+}
+
+.deckrow__card {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-3xs);
+  width: 64px;
+  height: 52px;
+  padding: var(--space-3xs) var(--space-2xs);
+  border: 2px solid var(--color-ink);
+  border-radius: 12px;
+  background: var(--color-paper-3);
+  box-shadow: 2px 2px 0 var(--color-ink);
+  color: var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: translate var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+
+.deckrow__card[aria-pressed="true"] {
+  background: var(--color-accent-2);
+}
+
+.deckrow__card:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.deckrow__card:active:not(:disabled) {
+  translate: 2px 2px;
+  box-shadow: 0 0 0 var(--color-ink);
+}
+
+.deckrow__card:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.deckrow__card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.deckrow__n {
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.deckrow__kind {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.deckrow__add {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+/* The arrow between two cards and the words of the rule that moves the game on ("coins reach 10"). */
+.deckrow__arrow {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3xs);
+  width: 5.5rem;
+  padding-top: var(--space-3xs);
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.deckrow__when {
+  overflow-wrap: anywhere;
+}
+
+.deckrow__travel {
+  margin: 0;
+  max-width: 48ch;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.deckrow__rules {
+  justify-self: start;
+  padding: 0 var(--space-md);
+  white-space: nowrap;
+}
+
+/* "4 of 8 cards" in Add a card: a count, muted and tabular. */
+.studio__room {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Screen 6's timeline: a row a rule card, where it sits (Start, 0:15, Any time) beside its sentence; the 2px inset rule. */
+.moment__list {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moment__row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: baseline;
+  align-content: center;
+  gap: var(--space-xs);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.moment__row:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.moment__row:active:not(:disabled) {
+  translate: 0 1px;
+}
+
+.moment__row:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.moment__row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.moment__at {
+  color: var(--color-ink-2);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.moment__text {
+  line-height: 1.4;
+}
+
+/* A WHEN's or a THEN's values: the row's name over its chips on the paper-2 band. */
+.moment__values {
+  display: grid;
+  gap: var(--space-3xs);
+}
+
+/* Modes under the six trays: Normal as a state tag, the modes as pills, the dashed "+". */
+.tray__modes {
+  padding-bottom: 0;
+  border-bottom: 0;
 }

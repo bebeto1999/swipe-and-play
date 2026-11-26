@@ -22,6 +22,7 @@ import {
   type Thing,
   type TouchRule,
 } from '@sap/deck';
+import { modeEffects, withNormal } from './modes';
 
 /**
  * Screen B, "Pinch two things: a rule" (v2.0 step 14b): two fingers on two things (or the tray's Touch "+") make a touch
@@ -57,8 +58,12 @@ export interface RuleValue {
   readonly effect: Effect;
 }
 
-/** The first card that places `thing` (else the game's first): where a rule's values come from. */
-export const cardOf = (deck: Deck, thing: string): Card => deck.cards.find((c) => c.put.some((p) => p.of === thing)) ?? (deck.cards[0] as Card);
+/**
+ * The first card that places `thing` (else the game's first): where a rule's values come from. Since 14c the card picked
+ * in the deck row comes first when it places the thing (`prefer`).
+ */
+export const cardOf = (deck: Deck, thing: string, prefer?: string | null): Card =>
+  deck.cards.find((c) => c.id === prefer && c.put.some((p) => p.of === thing)) ?? deck.cards.find((c) => c.put.some((p) => p.of === thing)) ?? (deck.cards[0] as Card);
 
 /**
  * Which of two pinched things wears the rule: the card's hero (the player's own), else the one with a Control or Counts tray
@@ -151,7 +156,8 @@ export function ruleValues(deck: Deck, pair: RulePair, effect: Effect): RuleValu
     case 'light':
       return LIGHT_SETS.map((w) => ({ key: w, label: LIGHT_LABELS[w], effect: { ...effect, set: w } }));
     case 'mode':
-      return deck.things.flatMap((t) => (t.modes ?? []).map((m) => ({ key: `${t.id}:${m.id}`, label: `${t.name}: ${m.id}`, effect: { do: 'mode', thing: t.id, mode: m.id } as Effect })));
+      // v2.0 step 14c: every moded thing's modes and its Normal (written when a rule switches back to it).
+      return modeEffects(deck);
     default:
       return null;
   }
@@ -181,7 +187,7 @@ export function ruleReads(deck: Deck, pair: RulePair, draft: RuleDraft): string 
 
 /** The deck with the pair's rule set (the first rule for that pair replaced, its face kept; else a new one). A copy. */
 export function withRule(deck: Deck, pair: RulePair, draft: RuleDraft): Deck {
-  const next = structuredClone(deck);
+  const next = structuredClone(withNormal(deck, draft.then));
   const thing = next.things.find((t) => t.id === pair.thing);
   if (!thing) return next;
   const rules = [...(thing.touch ?? [])];

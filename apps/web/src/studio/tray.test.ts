@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateDeckForPlay, type Deck } from '@sap/deck';
 import { STARTERS, deckFromStarter } from './starters';
-import { bodySuits, dialRows, dialWord, setDial, thingTray, tryEdit } from './tray';
+import { bodySuits, dialRows, dialWord, setCardDial, setDial, thingTray, tryEdit } from './tray';
 
 // v2.0 step 14: screen A's tray and screen E's dials as data. Every starter's every thing has its six rows; every choice
 // offered is a word that fits, and every one keeps the deck playable (or is refused in plain words by `tryEdit`); the
@@ -100,5 +100,23 @@ describe('the dials', () => {
     const back = setDial(hectic, 'speed', 'normal');
     expect(back.dials?.speed).toBeUndefined();
     expect(validateDeckForPlay(hectic).ok).toBe(true);
+  });
+
+  it('sets a dial for one card (v2.0 step 14c): its own word, the one it would feel anyway dropped', () => {
+    const deck = deckFromStarter(STARTERS.find((s) => s.name === 'mixed-frog')!, 's-test', 'a guest');
+    const night = setCardDial(deck, 'ask', 'timeOfDay', 'night');
+    expect(night.cards[1]?.dials).toEqual({ timeOfDay: 'night' });
+    expect(dialWord(night, 'timeOfDay', 'ask')).toBe('night');
+    expect(dialWord(night, 'timeOfDay', 'run')).toBe('day');
+    expect(dialRows(night, 'ask').find((r) => r.dial === 'timeOfDay')?.choices.find((c) => c.chosen)?.key).toBe('night');
+    // The arena's dusk back to the deck's day: its own word dropped, its chaos kept.
+    const day = setCardDial(night, 'arena', 'timeOfDay', 'day');
+    expect(day.cards[2]?.dials).toEqual({ chaos: 'some' });
+    expect(setCardDial(night, 'ask', 'timeOfDay', 'day').cards[1]?.dials).toBeUndefined();
+    expect(validateDeckForPlay(night).ok).toBe(true);
+    // A row's choice for a card writes that card's word only.
+    const hectic = dialRows(deck, 'run').find((r) => r.dial === 'speed')!.choices.find((c) => c.key === 'hectic')!.apply(deck);
+    expect(hectic.cards[0]?.dials).toEqual({ speed: 'hectic' });
+    expect(hectic.dials).toEqual(deck.dials);
   });
 });
