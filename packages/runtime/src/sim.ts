@@ -338,6 +338,8 @@ export class Sim {
   attempt = 1;
   private darknessNow: DarknessWord = 'none';
   private cardStartCounts = new Map<string, number>();
+  /** v2.0 step 12: the player's misses on this visit of the card (a Beat card's notes and stray taps, an Ask card's wrong answers): the `miss` trigger. */
+  private missesNow = 0;
   /**
    * v2.0 step 10b: the card's car; a `camera: follow` Run card (and whether the camera is to snap to the hero); the
    * hero's start (a `distance` count's zero); an Aim card's sling (the thing a spring ties the shot to).
@@ -459,6 +461,7 @@ export class Sim {
     this.darknessNow = dials.darkness as DarknessWord;
     this.waiting = card.begin === 'tap';
     this.retryLeft = 0;
+    this.missesNow = 0;
     this.slowmoLeft = 0;
     this.hitStop = 0;
     this.shake = 0;
@@ -2523,6 +2526,8 @@ export class Sim {
       const p = index >= 0 ? this.bodies.find((b) => b.id === a.platforms[index]) : undefined;
       if (p) this.remove(p, true);
       this.sound('hurt');
+      // v2.0 step 12: a wrong answer (or the clock) is a miss: the card's `miss` rule cards.
+      if (this.state === 'playing' && this.ask === a) this.missed();
     }
   }
 
@@ -2585,7 +2590,24 @@ export class Sim {
     const b = this.beat as BeatState;
     b.misses += 1;
     this.sound('hurt');
+    // v2.0 step 12: the card's `miss` rule cards first (one may end or change the card).
+    this.missed();
+    if (this.state !== 'playing' || this.beat !== b) return;
     if (b.misses >= b.missesMax) this.finishCard(false);
+  }
+
+  /**
+   * v2.0 step 12: the player missed on this card (a Beat card's note or stray tap, an Ask card's wrong answer or clock): the
+   * card's `miss` moments whose number this miss reaches (with `every`, each time the misses reach a multiple of it).
+   */
+  private missed(): void {
+    this.missesNow += 1;
+    const card = this.card;
+    (card.moments ?? []).forEach((m, i) => {
+      if (m.when.on !== 'miss' || this.state !== 'playing' || this.card !== card) return;
+      const times = m.when.times;
+      if (this.missesNow === times || (m.every === true && this.missesNow % times === 0)) this.fireMoment(m, i, {});
+    });
   }
 
   private beatTick(): void {
@@ -2594,7 +2616,8 @@ export class Sim {
       if (n.state === 'coming' && this.cardTime > n.t + b.window) {
         n.state = 'missed';
         this.beatMiss();
-        if (this.state !== 'playing') return;
+        // (v2.0 step 12: a `miss` rule card may have moved the run to another card.)
+        if (this.state !== 'playing' || this.beat !== b) return;
       }
     }
     if (b.notes.every((n) => n.state !== 'coming')) this.finishCard(true);

@@ -55,6 +55,7 @@ import {
   LIT_STATES,
   LOCAL_ID_PATTERN,
   LOCAL_ID_RULE,
+  MISS_TIMES,
   MODES_MAX,
   MOVE_KINDS,
   MUSIC_WORDS,
@@ -315,9 +316,11 @@ const Triggers = {
   best: z.strictObject({ on: z.literal('best'), count: LocalIdSchema }),
   /** v2.0 step 10b: a copy of the thing breaks (its body `breaks`, hit too hard). */
   break: z.strictObject({ on: z.literal('break'), thing: LocalIdSchema }),
+  /** v2.0 step 12: the player has missed this many times on the card (a Beat card's notes, an Ask card's answers). */
+  miss: z.strictObject({ on: z.literal('miss'), times: Int.min(MISS_TIMES.min).max(MISS_TIMES.max) }),
 };
 /** "When this": one trigger from the closed list (`TRIGGER_KINDS`). */
-export const TriggerSchema = z.discriminatedUnion('on', [Triggers.start, Triggers.time, Triggers.count, Triggers.touch, Triggers.light, Triggers.best, Triggers.break]);
+export const TriggerSchema = z.discriminatedUnion('on', [Triggers.start, Triggers.time, Triggers.count, Triggers.touch, Triggers.light, Triggers.best, Triggers.break, Triggers.miss]);
 
 /** A rule card on the card's timeline: when this, then that; once per run unless `every`. */
 export const MomentSchema = z.strictObject({

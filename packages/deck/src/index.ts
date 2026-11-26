@@ -15,6 +15,9 @@ export * from './deck';
 export * from './random';
 // v2.0 step 11: the six trays' feel words, what fits what, the Control swap and a thing's reading (zod-free, also `@sap/deck/trays`).
 export * from './trays';
+// v2.0 step 12: cards and moments: the feel words of every card word, trigger, goal, dial and spawner word, the rule cards'
+// fixed list and fits, the reading of a moment, a card and a deck, and the deck's edits under its caps (zod-free, also `@sap/deck/cards`).
+export * from './cards';
 // v2.0 step 10: a recorded beat (the reaction recorder's shape, step 17).
 export * from './beats';
 // v2.0 step 6: the art spec (zod-free, also `@sap/deck/art`). The atlas manifest of a pack is its own entry,

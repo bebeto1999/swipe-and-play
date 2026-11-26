@@ -3,9 +3,10 @@ import { BrickSchema, DeckSchema, type Body, type Brick, type Card, type Control
 import { checkDeckWeight, type DeckWeights } from './art/weight';
 import { cardHeroOf } from './deck';
 import { deckNameIssues } from './names';
-import { BODY_FEEL, BODY_STICKERS, BREAK_BODIES, CARD_VERBS, MOVE_BODIES, MOVE_FEEL, OUTLINE_BODIES, SPIN_BODIES, SPIN_FEEL, VERB_BODIES, VERB_FEEL, VERB_HOME, bodiesWords, cardPlays, controlLabel, orList } from './trays';
+import { TRIGGER_FEEL, effectFitsTrigger, triggerFits, triggerLabel, triggerReads } from './cards';
+import { BODY_FEEL, BODY_STICKERS, BREAK_BODIES, CARD_VERBS, EFFECT_FEEL, MOVE_BODIES, MOVE_FEEL, OUTLINE_BODIES, SPIN_BODIES, SPIN_FEEL, VERB_BODIES, VERB_FEEL, VERB_HOME, bodiesWords, cardPlays, controlLabel, orList } from './trays';
 import { fail, issuesOf, type Issue, type Validation } from './validation';
-import { CAPS, CARD_KIND_LABELS, CONTROL_FITS, CONTROL_VERB_LABELS, GAME_MAX_BYTES, PACK_ART_PREFIX, TIER_LABELS, TIERS, artKind, capMessage, type BodyKind, type Caps, type CardKind, type Tier } from './vocabulary';
+import { BEAT_MISSES_DEFAULT, CAPS, CARD_KIND_LABELS, CONTROL_FITS, CONTROL_VERB_LABELS, GAME_MAX_BYTES, PACK_ART_PREFIX, TIER_LABELS, TIERS, artKind, capMessage, type BodyKind, type Caps, type CardKind, type Tier } from './vocabulary';
 
 /**
  * `validateDeck` (v2.0 step 3): the one check of a deck, in the style of `@sap/templates` `validateGame`:
@@ -302,10 +303,23 @@ function triggerIssues(when: Trigger, at: string, world: World, add: Add) {
   }
 }
 
-function momentIssues(moment: Moment, at: string, world: World, spawners: ReadonlySet<string>, add: Add) {
+/** `card`: the card the moment is on (absent in a brick: its moments join the card it lands on, checked there). */
+function momentIssues(moment: Moment, at: string, world: World, spawners: ReadonlySet<string>, add: Add, card?: Card) {
   triggerIssues(moment.when, `${at}.when`, world, add);
   effectIssues(moment.then, `${at}.then`, world, spawners, add);
   if (moment.every && (moment.when.on === 'start' || moment.when.on === 'time')) add(`${at}.every`, `a moment at ${moment.when.on === 'start' ? 'the start' : 'a time'} comes once`);
+  // v2.0 step 12: the rule cards that can never work: a floor or a lift with no touch to name what it acts on, a miss where
+  // nothing can be missed or more misses than the card ever sees (`cards.ts` `momentFits`).
+  if (!effectFitsTrigger(moment.then.do, moment.when.on))
+    add(`${at}.then.do`, `"${EFFECT_FEEL[moment.then.do].label}" acts on what a touch meets, so it needs a "${TRIGGER_FEEL.touch.label}" rule card (this one comes ${triggerReads(moment.when, { things: [...world.cast] })})`);
+  if (!card || moment.when.on !== 'miss') return;
+  if (!triggerFits('miss', card.kind)) {
+    add(`${at}.when.on`, `"${TRIGGER_FEEL.miss.label}" plays on a Beat or an Ask card (this rule card is on ${aCard(card.kind)})`);
+    return;
+  }
+  const most = card.kind === 'beat' ? (card.misses ?? BEAT_MISSES_DEFAULT) : card.kind === 'ask' ? card.questions.length : 0;
+  const why = card.kind === 'beat' ? `this Beat card is lost at ${plural(most, 'miss', 'misses')}` : `this Ask card asks ${plural(most, 'question')}`;
+  if (moment.when.times > most) add(`${at}.when.times`, `"${triggerLabel(moment.when)}" never comes: ${why}`);
 }
 
 function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) {
@@ -325,7 +339,7 @@ function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) 
     // v2.0 step 10: a pair's gate is a thing of the game.
     if (s.gate !== undefined && !world.things.has(s.gate)) add(`${at}.spawners[${i}].gate`, `no thing "${s.gate}" in this game`);
   });
-  moments.forEach((m, i) => momentIssues(m, `${at}.moments[${i}]`, world, spawners, add));
+  moments.forEach((m, i) => momentIssues(m, `${at}.moments[${i}]`, world, spawners, add, card));
   (card.joints ?? []).forEach((j, i) => {
     if (j.a === j.b) add(`${at}.joints[${i}].b`, 'a joint ties two different things');
     for (const end of ['a', 'b'] as const) {

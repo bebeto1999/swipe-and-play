@@ -1,9 +1,16 @@
 import { GAME_LENGTHS, GAME_MOODS_MAX, MOODS, type InputKind } from '@sap/shared';
 import type { AskQuestion, Card, Control, Count, Deck, Effect, Light, Look, Moment, Mode, Spawner, TellPage, Thing, TouchRule, Trigger } from './schema';
+import { MOMENT_PAIRS, effectFitsTrigger, triggerFits } from './cards';
 import { BREAK_BODIES, HERO_CARDS, MOVE_BODIES, SEGMENT_BODIES, SPIN_BODIES, TOUCH_EFFECTS, VERB_BODIES, cardPlays, moveFits, verbFits, type HeroCardKind } from './trays';
 import {
   ART_KINDS,
   ASK_STYLES,
+  BACKDROP_WORDS,
+  BEAT_MISSES_DEFAULT,
+  BEGIN_WORDS,
+  GAP_WORDS,
+  GOAL_KINDS,
+  MISS_CARDS,
   BODY_KINDS,
   BOUNCE_WORDS,
   CONTROL_VERBS,
@@ -231,7 +238,7 @@ export function randomDeck(seed: number, options: RandomDeckOptions = {}): Deck 
     }
     return pick(r, options)();
   };
-  const trigger = (): Trigger => {
+  const trigger = (kind: CardKind): Trigger => {
     const options: Array<() => Trigger> = [
       () => ({ on: 'start' }),
       () => ({ on: 'time', seconds: int(r, 1, 60) }),
@@ -242,6 +249,8 @@ export function randomDeck(seed: number, options: RandomDeckOptions = {}): Deck 
       // v2.0 step 10b: a thing breaking (the target role breaks).
       () => ({ on: 'break', thing: pick(r, thingIds.slice(1)) }),
     ];
+    // v2.0 step 12: a miss, on the cards a player can miss on (its number fitted to the card below).
+    if (triggerFits('miss', kind)) options.push(() => ({ on: 'miss', times: int(r, 1, 3) }));
     return pick(r, options)();
   };
 
@@ -276,7 +285,7 @@ export function randomDeck(seed: number, options: RandomDeckOptions = {}): Deck 
     });
     const spawnerIds = spawners.map((s) => s.id);
     const moments: Moment[] = Array.from({ length: int(r, 0, 4) }, () => {
-      const when = trigger();
+      const when = trigger(kind);
       return tidy({ when, then: effect(spawnerIds), every: when.on === 'start' || when.on === 'time' ? undefined : maybe(r, 0.3, () => true) });
     });
     const joints: Card['joints'] = placed.length >= 2 && chance(r, 0.3) ? [tidy({ kind: pick(r, JOINT_KINDS), a: placed[0] ?? 'hero', b: placed[1] ?? 'hero', length: maybe(r, 0.5, () => pick(r, LENGTH_WORDS)) })] : undefined;
@@ -358,6 +367,14 @@ export function randomDeck(seed: number, options: RandomDeckOptions = {}): Deck 
   if (control.some((x) => !verbFits(x.does, hero.body.is))) hero.body = { ...hero.body, is: 'falls' };
   for (const thing of things) {
     for (const mode of thing.modes ?? []) if (mode.moves && !mode.body && !moveFits(mode.moves.does, thing.body.is)) mode.body = { is: 'floats' };
+  }
+  // v2.0 step 12: the rule cards' fits, with no draw of their own: a floor or a lift (solid, carry) comes on the hero's touch
+  // of the next thing; a miss asks no more misses than the card has (a Beat card's, an Ask card's questions).
+  for (const card of cards) {
+    for (const m of card.moments ?? []) {
+      if (!effectFitsTrigger(m.then.do, m.when.on)) m.when = { on: 'touch', a: 'hero', b: thingIds[1] ?? 'hero' };
+      if (m.when.on === 'miss') m.when = { on: 'miss', times: Math.min(m.when.times, card.kind === 'beat' ? (card.misses ?? BEAT_MISSES_DEFAULT) : card.kind === 'ask' ? card.questions.length : 1) };
+    }
   }
 
   const title = words(r, 24).replace(/\b\w/g, (c) => c.toUpperCase());
@@ -680,6 +697,268 @@ export function randomThingDeck(seed: number): Deck {
     counts,
     things,
     paths,
+    cards,
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// v2.0 step 12: a deck of cards and their moments (the cards' harness)
+// ---------------------------------------------------------------------------------------------
+/** Every (card kind, next card kind) pair: the row's pairwise schedule (seeds 0 to 48 lay each of them in a deck of eight). */
+export const CARD_KIND_PAIRS: ReadonlyArray<readonly [CardKind, CardKind]> = CARD_KINDS.flatMap((a) => CARD_KINDS.map((b) => [a, b] as const));
+/** The moments' three schedules: a miss on a Beat or an Ask card, a loss on the deck's last card, every other pair anywhere. */
+export const MISS_PAIRS = MOMENT_PAIRS.filter(([t, e]) => t === 'miss' && e !== 'lose');
+export const LOSE_PAIRS = MOMENT_PAIRS.filter(([, e]) => e === 'lose');
+export const OTHER_PAIRS = MOMENT_PAIRS.filter(([t, e]) => t !== 'miss' && e !== 'lose');
+/** A harness card's exit: at this many seconds it goes on (a Beat card's notes reach the line after the runtime's 2 s lead). */
+export const CARD_EXIT_SECONDS = 1.5;
+export const BEAT_EXIT_SECONDS = 3;
+
+/** The kinds of seed's deck: eight cards stepping through the kinds by a stride (so seeds 0 to 48 lay every pair), then one to eight. */
+export function cardKindsOf(seed: number): CardKind[] {
+  const n = seed < CARD_KIND_PAIRS.length ? 8 : 1 + (seed % 8);
+  const start = seed % CARD_KINDS.length;
+  const stride = 1 + (Math.floor(seed / CARD_KINDS.length) % CARD_KINDS.length);
+  return Array.from({ length: n }, (_, i) => CARD_KINDS[(start + i * stride) % CARD_KINDS.length] ?? 'run');
+}
+type Slot = 'miss' | 'lose' | 'other';
+/** The scheduled moments of a card: two each, the first a miss on a Beat or an Ask card, the second a loss on the last card. */
+function slotsOf(kinds: ReadonlyArray<CardKind>): Slot[][] {
+  return kinds.map((kind, i): Slot[] => [(MISS_CARDS as readonly string[]).includes(kind) ? 'miss' : 'other', i === kinds.length - 1 ? 'lose' : 'other']);
+}
+/** Where seed's deck starts in each schedule: the slots every earlier seed's deck took, so the schedules are walked without a gap. */
+function cursorsOf(seed: number): Record<Slot, number> {
+  const at: Record<Slot, number> = { miss: 0, lose: 0, other: 0 };
+  for (let s = 0; s < seed; s += 1) for (const slot of slotsOf(cardKindsOf(s)).flat()) at[slot] += 1;
+  return at;
+}
+
+const CARD_CAST: ReadonlyArray<Thing> = [
+  {
+    id: 'hero',
+    name: 'Frog',
+    look: { art: 'pack:hero' },
+    body: { is: 'falls' },
+    control: [{ on: 'tap', does: 'jump' }, { on: 'hdrag', does: 'aim' }],
+    touch: [{ with: 'coin', then: { do: 'count', count: 'coins', by: 1 }, other: 'vanishes' }],
+    counts: ['score', 'coins', 'lives'],
+  },
+  { id: 'ground', name: 'Ground', look: { art: 'pack:tile', size: 'huge' }, body: { is: 'still', shape: 'box' } },
+  { id: 'coin', name: 'Coin', look: { art: 'pack:prop-1', size: 'small' }, body: { is: 'ghost' } },
+  { id: 'spring', name: 'Spring', look: { art: 'pack:prop-2', size: 'small' }, body: { is: 'ghost' } },
+  { id: 'crate', name: 'Crate', look: { art: 'pack:prop-3', size: 'small' }, body: { is: 'falls', weight: 'feather', breaks: true } },
+  { id: 'lamp', name: 'Lamp', look: { art: 'pack:prop-1', size: 'small' }, body: { is: 'ghost' } },
+  { id: 'boss', name: 'Boss', look: { art: 'pack:enemy-1', size: 'big' }, body: { is: 'floats' }, modes: [{ id: 'angry', moves: { does: 'follows', pace: 'fast' } }] },
+  { id: 'gate', name: 'Gate', look: { art: 'pack:tile' }, body: { is: 'still', shape: 'box' } },
+];
+
+/** A scheduled trigger with the values that make it come quickly on a harness card. */
+function harnessTrigger(kind: Trigger['on'], k: number): Trigger {
+  switch (kind) {
+    case 'start':
+      return { on: 'start' };
+    case 'time':
+      return { on: 'time', seconds: 0.25 * (1 + (k % 4)) };
+    case 'count':
+      return { on: 'count', count: 'coins', reaches: 1 };
+    case 'touch':
+      return { on: 'touch', a: 'hero', b: 'spring' };
+    case 'light':
+      return { on: 'light', thing: 'lamp', is: k % 2 ? 'lit' : 'dark' };
+    case 'best':
+      return { on: 'best', count: 'score' };
+    case 'break':
+      return { on: 'break', thing: 'crate' };
+    case 'miss':
+      return { on: 'miss', times: 1 + (k % 2) };
+    default:
+      return kind satisfies never;
+  }
+}
+/** A scheduled effect with values from the harness's cast (a switch goes on to the next card, never back). */
+function harnessEffect(r: R, kind: Effect['do'], next: string): Effect {
+  switch (kind) {
+    case 'count':
+      return { do: 'count', count: pick(r, ['score', 'coins']), by: pick(r, [1, 5, -1]) };
+    case 'open':
+      return { do: 'open', thing: 'gate' };
+    case 'say':
+      return { do: 'say', line: words(r, 40) };
+    case 'go':
+      return { do: 'go', card: next };
+    case 'solid':
+      return tidy({ do: 'solid' as const, while: maybe(r, 0.4, () => pick(r, ['lit', 'dark'] as const)) });
+    case 'light':
+      return { do: 'light', thing: 'lamp', set: pick(r, ['on', 'off', 'toggle'] as const) };
+    case 'speed':
+      return { do: 'speed', to: pick(r, SPEED_CHANGES) };
+    case 'sky':
+      return { do: 'sky', to: pick(r, TIME_OF_DAY_WORDS) };
+    case 'music':
+      return { do: 'music', to: pick(r, MUSIC_WORDS) };
+    case 'slowmo':
+      return { do: 'slowmo', seconds: int(r, 1, 2) };
+    case 'spawn':
+      return tidy({ do: 'spawn' as const, thing: pick(r, ['coin', 'boss']), count: maybe(r, 0.4, () => 2) });
+    case 'spawner':
+      return { do: 'spawner', spawner: 'drops', set: pick(r, ['on', 'off'] as const) };
+    case 'mode':
+      return { do: 'mode', thing: 'boss', mode: 'angry' };
+    case 'darkness':
+      return { do: 'darkness', to: pick(r, DARKNESS_WORDS) };
+    default:
+      return { do: kind };
+  }
+}
+
+/**
+ * A deck of one to eight cards of the seven kinds, each with its rule cards (v2.0 step 12, the cards' harness, as
+ * `randomThingDeck` is the trays'): one cast (a frog that jumps and aims, a coin and a spring under it, a crate that breaks, a
+ * lamp that glows, a boss with an angry mode, a gate, the ground) placed on every card, so the things and their rules travel;
+ * three counts in one store (the score never starts afresh, lives on every card, coins on a card that watches them); per
+ * card two scheduled rule cards from the pairwise schedules over every (trigger, effect) pair that fits (`MOMENT_PAIRS`: a
+ * miss only on a Beat or an Ask card, a loss only on the last card, a floor or a lift only on a touch) with the values that
+ * make them come quickly (the frog meets its coin and spring at the first tick, the crate breaks on the ground, the lamp is
+ * switched at the start, the notes pass the line), and an exit: at `CARD_EXIT_SECONDS` (a Beat card's `BEAT_EXIT_SECONDS`)
+ * it goes on to the next card, and the last card wins. The row's kinds walk every (kind, next kind) pair by seed 48; every
+ * card word, dial word and spawner word comes up. Valid by construction; the runtime's harness plays every one.
+ */
+export function randomCardDeck(seed: number): Deck {
+  const r = rng(seed * 104729 + 7);
+  const kinds = cardKindsOf(seed);
+  const slots = slotsOf(kinds);
+  const cursor = cursorsOf(seed);
+  const ids = kinds.map((_, i) => `card-${i + 1}`);
+  const counts: Count[] = [
+    { id: 'score', label: 'Score', start: 0, role: 'score' },
+    { id: 'lives', label: 'Lives', start: 5, role: 'lives', max: 9 },
+    { id: 'coins', label: 'Coins', start: 0, role: 'own', show: true },
+  ];
+  let k = 0;
+  const cards: Card[] = kinds.map((kind, i): Card => {
+    const id = ids[i] ?? `card-${i + 1}`;
+    const last = i === kinds.length - 1;
+    const next = ids[Math.min(i + 1, ids.length - 1)] ?? id;
+    const moments: Moment[] = [];
+    const reset = new Set<string>(['lives']);
+    let switched = false;
+    let lampOff = false;
+    for (const slot of slots[i] ?? []) {
+      const list = slot === 'miss' ? MISS_PAIRS : slot === 'lose' ? LOSE_PAIRS : OTHER_PAIRS;
+      // A loss's trigger must fire on this card (a miss only on a Beat or an Ask card): the schedule walks on to one that does.
+      let at = cursor[slot];
+      let pair = list[at % list.length];
+      for (let tries = 0; pair && !triggerFits(pair[0], kind) && tries < list.length; tries += 1) pair = list[++at % list.length];
+      cursor[slot] = at + 1;
+      if (!pair) continue;
+      const [on, does] = pair;
+      const when = harnessTrigger(on, k);
+      k += 1;
+      if (on === 'count') reset.add('coins');
+      if (when.on === 'light') {
+        // The lamp is switched at the start, so its light trigger comes (put out for "goes dark"; on, from off, for "lights up").
+        moments.push({ when: { on: 'start' }, then: { do: 'light', thing: 'lamp', set: when.is === 'lit' ? 'on' : 'off' } });
+        if (when.is === 'lit') lampOff = true;
+      }
+      if (does === 'spawner') switched = true;
+      moments.push(tidy({ when, then: harnessEffect(r, does, next), every: on !== 'start' && on !== 'time' && k % 3 === 0 ? true : undefined }));
+    }
+    moments.push({ when: { on: 'time', seconds: kind === 'beat' ? BEAT_EXIT_SECONDS : CARD_EXIT_SECONDS }, then: last ? { do: 'win' } : { do: 'go', card: next } });
+    const put: Card['put'] = [
+      { of: 'hero', x: 148, y: 380 },
+      { of: 'coin', x: 150, y: 385 },
+      { of: 'spring', x: 156, y: 390 },
+      { of: 'ground', x: 0, y: 600 },
+      ...(kind === 'run' ? [{ of: 'ground', x: 720, y: 600 }] : []),
+      { of: 'lamp', x: 40, y: 200 },
+      { of: 'crate', x: 240, y: 0 },
+      { of: 'boss', x: 280, y: 240 },
+      { of: 'gate', x: 20, y: 80 },
+    ];
+    const from = pick(r, SPAWN_FROM);
+    const side = from === 'right' || from === 'left';
+    const spawners: Spawner[] | undefined =
+      switched || chance(r, 0.3)
+        ? [
+            tidy({
+              id: 'drops',
+              thing: 'coin',
+              from,
+              at: from === 'here' || side ? { x: 180, y: int(r, 120, 300) } : undefined,
+              rhythm: pick(r, RHYTHM_WORDS),
+              cap: int(r, 1, 3),
+              on: switched ? false : maybe(r, 0.3, () => false),
+              gap: side && chance(r, 0.3) ? pick(r, GAP_WORDS) : undefined,
+            }),
+          ]
+        : undefined;
+    const drops = spawners?.[0];
+    if (drops && side && drops.gap === undefined && chance(r, 0.5)) drops.drift = pick(r, DRIFT_WORDS);
+    const goal = maybe(r, 0.4, (): Card['goal'] => {
+      const g = pick(r, GOAL_KINDS);
+      return g === 'survive' ? { kind: g, seconds: 60 } : g === 'collect' ? { kind: g, count: 'score', to: 500 } : { kind: g, thing: 'gate' };
+    });
+    const base = tidy({
+      id,
+      name: maybe(r, 0.4, () => words(r, 20)),
+      put,
+      moments,
+      spawners,
+      lights: [tidy({ thing: 'lamp', kind: 'glow' as const, lit: lampOff ? false : undefined })],
+      dials: maybe(r, 0.6, () => dials(r)),
+      reset: [...reset],
+      goal,
+      limit: maybe(r, 0.2, () => int(r, 20, 60)),
+      next: !last && chance(r, 0.2) ? next : undefined,
+      begin: maybe(r, 0.3, () => pick(r, BEGIN_WORDS)),
+      retry: !last && chance(r, 0.25) ? true : undefined,
+      backdrop: maybe(r, 0.3, () => pick(r, BACKDROP_WORDS)),
+    });
+    switch (kind) {
+      case 'run':
+        return tidy({ ...base, kind, scroll: maybe(r, 0.6, () => pick(r, SCROLLS)), screens: maybe(r, 0.7, () => int(r, 1, 3)), camera: maybe(r, 0.3, () => pick(r, RUN_CAMERAS)) });
+      case 'arena': {
+        const follow = chance(r, 0.3);
+        return tidy({ ...base, kind, edges: maybe(r, 0.7, () => pick(r, EDGE_WORDS)), camera: follow ? ('follow' as const) : undefined, screens: follow ? 2 : undefined });
+      }
+      case 'aim':
+        return tidy({ ...base, kind, shots: int(r, 1, 4), power: maybe(r, 0.7, () => pick(r, POWER_WORDS)), camera: maybe(r, 0.4, () => pick(r, ['scroll', 'frame'] as const)) });
+      case 'beat':
+        return tidy({ ...base, kind, beat: 'beat-1', lanes: maybe(r, 0.7, () => int(r, 1, 3)), window: maybe(r, 0.7, () => pick(r, WINDOW_WORDS)), misses: 10 });
+      case 'ask': {
+        const questions: AskQuestion[] = Array.from({ length: int(r, 2, 4) }, (_, q) => ({ text: `${words(r, 50)}?`, answers: [`${words(r, 16)} a`, `${words(r, 16)} b`, `${words(r, 16)} c`].slice(0, 2 + (q % 2)), right: q % 2 }));
+        return tidy({ ...base, kind, questions, style: maybe(r, 0.7, () => pick(r, ASK_STYLES)), timer: maybe(r, 0.7, () => pick(r, TIMER_WORDS)), pass: maybe(r, 0.5, () => int(r, 1, questions.length)), asker: maybe(r, 0.4, () => 'hero') });
+      }
+      case 'tell':
+        return { ...base, kind, pages: randomPages(r, ['hero', 'boss']) };
+      case 'dress': {
+        const rows = chance(r, 0.4);
+        return tidy({
+          ...base,
+          kind,
+          thing: 'hero',
+          options: [{ label: 'Green', look: { art: 'pack:hero' } }, { label: 'Hat', look: { art: 'pack:hero-2' } }],
+          label: rows ? 'Frog' : undefined,
+          more: rows ? [{ thing: 'boss', label: 'Boss', options: [{ label: 'Plain', look: { art: 'pack:enemy-1', size: 'big' as const } }, { label: 'Spiky', look: { art: 'pack:enemy-2', size: 'big' as const } }] }] : undefined,
+          confirm: rows ? maybe(r, 0.5, () => 'Go') : undefined,
+        });
+      }
+      default:
+        return kind satisfies never;
+    }
+  });
+  return tidy({
+    v: 2 as const,
+    id: `cards-${seed}`,
+    title: `Cards ${seed}`,
+    creator: 'harness',
+    tags: ['chill' as const],
+    length: 'short' as const,
+    pack: 'test',
+    seed: seed % 9999,
+    counts,
+    things: structuredClone([...CARD_CAST]),
+    beats: [{ id: 'beat-1', taps: [{ t: 0 }, { t: 150, lane: 1 }, { t: 300, lane: 2 }, { t: 450 }] }],
     cards,
   });
 }

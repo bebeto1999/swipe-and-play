@@ -80,6 +80,8 @@ export const WINDOW_WORDS = ['forgiving', 'normal', 'strict'] as const;
 export type WindowWord = (typeof WINDOW_WORDS)[number];
 export const BEAT_LANES_MAX = 3;
 export const BEAT_MISSES_MAX = 10;
+/** v2.0 step 12: the misses a Beat card is lost at when it names none (the runtime's `BEAT_MISSES_DEFAULT`). */
+export const BEAT_MISSES_DEFAULT = 3;
 /** An Ask card's clock per question. */
 export const TIMER_WORDS = ['none', 'calm', 'quick'] as const;
 export type TimerWord = (typeof TIMER_WORDS)[number];
@@ -288,10 +290,16 @@ export type MusicWord = (typeof MUSIC_WORDS)[number];
 
 /** "When this": the start of the card, its clock, a count, a touch, a light's state, or a count beating its best (step 21). */
 // v2.0 step 10b: `break`, when a copy of a thing that `breaks` is hit harder than it can take (the slingshot's critters and planks).
-export const TRIGGER_KINDS = ['start', 'time', 'count', 'touch', 'light', 'best', 'break'] as const;
+// v2.0 step 12: `miss`, when the player has missed this many times on the card (a Beat card's note or stray tap, an Ask card's
+// wrong answer or clock: the canvas's rule card "you miss 3"); only a Beat or an Ask card has misses (`MISS_CARDS`).
+export const TRIGGER_KINDS = ['start', 'time', 'count', 'touch', 'light', 'best', 'break', 'miss'] as const;
 export type TriggerKind = (typeof TRIGGER_KINDS)[number];
 export const TRIGGER_SECONDS = { min: 0, max: CARD_SECONDS.max } as const;
 export const REACHES = { min: -999, max: 9999 } as const;
+/** v2.0 step 12: a `miss` trigger's number (at most an Ask card's questions). */
+export const MISS_TIMES = { min: 1, max: ASK_QUESTIONS_MAX } as const;
+/** v2.0 step 12: the cards a player can miss on: a Beat card's notes, an Ask card's answers. */
+export const MISS_CARDS = ['beat', 'ask'] as const satisfies ReadonlyArray<CardKind>;
 
 // ---------------------------------------------------------------------------------------------
 // Dials, spawners, lights, joints, paths and beats

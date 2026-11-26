@@ -10,6 +10,7 @@
     ".": "./src/index.ts",
     "./vocabulary": "./src/vocabulary.ts",
     "./trays": "./src/trays.ts",
+    "./cards": "./src/cards.ts",
     "./art": "./src/art/index.ts",
     "./atlas": "./src/atlas.ts",
     "./fixtures/*": "./fixtures/*"

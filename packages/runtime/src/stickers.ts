@@ -1,5 +1,6 @@
 import type { InputKind } from '@sap/shared';
 import {
+  BEAT_MISSES_DEFAULT as DECK_BEAT_MISSES_DEFAULT,
   BODY_KINDS,
   BOUNCE_WORDS,
   CAMERA_WORDS,
@@ -356,7 +357,8 @@ export const SPRING_DAMP = 3;
 export const TIMER_SECONDS: Readonly<Record<TimerWord, number>> = { none: 0, calm: 12, quick: 6 };
 /** A Beat card's window, seconds either side of a tap. */
 export const WINDOW_SECONDS: Readonly<Record<WindowWord, number>> = { forgiving: 0.18, normal: 0.12, strict: 0.07 };
-export const BEAT_MISSES_DEFAULT = 3;
+/** (The deck's `BEAT_MISSES_DEFAULT`: what the v2.0 step 12 reading and validation say a Beat card is lost at.) */
+export const BEAT_MISSES_DEFAULT = DECK_BEAT_MISSES_DEFAULT;
 /** A light's reach, units: a glow's radius, a beam's length over `BEAM_LENGTH` (`light.ts`); the ranking drops the dimmest beyond eight. */
 export const REACH_UNITS: Readonly<Record<ReachWord, number>> = { near: 60, mid: 120, far: 220 };
 
@@ -418,6 +420,8 @@ export const TRIGGER_STATUS: Readonly<Record<TriggerKind, Status>> = {
   best: 'deferred:step 21 (progression, e2progr)',
   // v2.0 step 10b: a copy of a thing that `breaks` was hit harder than its weight takes.
   break: 'runs',
+  // v2.0 step 12: the player's misses on the card reach the number (a Beat card's notes and stray taps, an Ask card's wrong answers).
+  miss: 'runs',
 };
 
 // ---------------------------------------------------------------------------------------------

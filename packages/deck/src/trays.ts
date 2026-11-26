@@ -404,7 +404,8 @@ export function swapControl(deck: Deck, thingId: string, from: InputKind, to: Co
 /** What a reading needs from the deck around the thing: the other things' names, the counts' labels, the cards' names. */
 export type ReadingDeck = Partial<Pick<Deck, 'things' | 'counts' | 'cards'>>;
 
-const capital = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+/** A sentence's first letter in capitals (v2.0 step 12 reads cards and moments with it too). */
+export const capital = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 /** A name inside a sentence: each Capitalised word in lower case ("Golden Feather" → "golden feather"; "UFO" stays). */
 export function lowerName(name: string): string {
   return name
@@ -423,9 +424,12 @@ export function pluralName(name: string): string {
 const joinList = (items: ReadonlyArray<string>, last: string) => (items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} ${last} ${items[items.length - 1]}`);
 export const andList = (items: ReadonlyArray<string>) => joinList(items, 'and');
 export const orList = (items: ReadonlyArray<string>) => joinList(items, 'or');
-const fill = (template: string, values: Readonly<Record<string, string>>) => template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
+/** A feel word's reading with its `{slots}` filled. */
+export const fillReads = (template: string, values: Readonly<Record<string, string>>) => template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
+const fill = fillReads;
 
-function reading(deck: ReadingDeck | undefined) {
+/** What a reading names from the deck around it: a thing (one, the, many), a count, a card (v2.0 step 12: `cards.ts` reads with it too). */
+export function readerOf(deck: ReadingDeck | undefined) {
   const thing = (id: string) => deck?.things?.find((t) => t.id === id);
   const name = (id: string) => thing(id)?.name ?? id;
   const count = (id: string): Count | undefined => deck?.counts?.find((c) => c.id === id);
@@ -440,7 +444,8 @@ function reading(deck: ReadingDeck | undefined) {
     },
   };
 }
-type Reading = ReturnType<typeof reading>;
+type Reading = ReturnType<typeof readerOf>;
+const reading = readerOf;
 
 /** How an effect reads after a plural subject: "give +1", "end the run", "hold you up while lit". */
 export function effectReads(effect: Effect, deck?: ReadingDeck): string {

@@ -50,7 +50,7 @@ nothing is a number with a name except positions, times, counts' starts and a fe
 | Beats | `{id, taps: [{t, lane?, hold?}]}`: a recorded rhythm (tap a beat) | `deck.beats` |
 | Cards | 1 to 8 (50 in Studio), each of one kind: `run` (scroll, screens), `arena` (edges), `aim` (shots, power), `beat` (a beat, lanes, window, misses), `ask` (questions with answers and the right one, tap or jump style, a timer word, pass, asker), `tell` (pages with choices or an ending: a checked graph), `dress` (a thing and its look options) | `deck.cards` |
 | · on every card | `put` (placements `{of, x, y, flip?}`, at most 60), `moments` (at most 12), `spawners`, `joints`, `lights` (at most 8 lit, counted per placed copy), `dials`, `reset`, `goal` (survive, collect, reach, clear), `limit` (seconds before it is lost), `next` | |
-| Moments | `{when: <trigger>, then: <effect>, every?}`: rule cards on the timeline. Triggers: start, time, count reaches, touch (a pair), light (lit or dark), best. Effects: count ±n, ouch, bounce, carry, open, say, go (a card), win, lose, solid (while lit or dark: Glow Road), light on/off/toggle, speed, sky, music, slowmo, spawn, spawner on/off, mode | `card.moments` |
+| Moments | `{when: <trigger>, then: <effect>, every?}`: rule cards on the timeline. Triggers: start, time, count reaches, touch (a pair), light (lit or dark), best, break (step 10b), miss (step 12: "you miss 3" on a Beat or an Ask card). Effects: count ±n, ouch, bounce, carry, open, say, go (a card), win, lose, solid (while lit or dark: Glow Road), light on/off/toggle, speed, sky, music, slowmo, spawn, spawner on/off, mode | `card.moments` |
 | Spawners | `{id, thing, from: right \| left \| top \| bottom \| anywhere \| here (+at), rhythm word OR beat, cap, on?}` | `card.spawners` |
 | Joints | `{kind: rope \| pin \| spring, a, b, length?}` between two placed things | `card.joints` |
 | Lights | `{thing, kind: glow \| beam \| light-up, colour, reach, aim?, lit?}` (step 5) | `card.lights` |
@@ -109,7 +109,9 @@ issues}`, `validateBrick`, `deckIssues`), `validation.ts` (`Issue`, `describeIss
 word the publish filter must see), `deck.ts` (`isDeckJson`, `deckKinds`, `deckTemplateKey`, `dialsOf`, `heroesOf`,
 `nextCardOf`), `random.ts` (`randomDeck(seed, {kinds?, tier?})`, `rng`), `fixtures/*.json` (importable as
 `@sap/deck/fixtures/<name>.json`), `convert/` (step 13's, a README stub). Since step 11, `trays.ts` (zod-free, also
-`@sap/deck/trays`): the six trays' feel words, what fits what, the Control swap and a thing's reading ("What step 11 built").
+`@sap/deck/trays`): the six trays' feel words, what fits what, the Control swap and a thing's reading ("What step 11 built"). Since step 12,
+`cards.ts` (zod-free, also `@sap/deck/cards`): the cards' and moments' feel words, the rule cards' fixed list and fits, the reading of a
+moment, a card and a deck, and the deck's edits under its caps ("What step 12 built").
 
 ## Lite on decks: a template is a starter deck plus the stickers Lite exposes
 
@@ -887,3 +889,69 @@ compares with the same answers); the six loop decks and the nine fixtures needed
   that do the same verb read together ("Tap or hold to jump"); the things that do the same read together ("plank towers and
   island floors end the run"), named in the plural by a small English rule (`pluralName`); a count's label unless it is the
   score; "Carries" and the counts' labels.
+
+## What step 12 built: cards and moments, the deck as the creator's vocabulary (`@sap/deck/cards`)
+
+Built on 2026-11-26 (box `crlevel`, milestone M16 "Things, cards, moments", group 3). Data, rules, the harness and the reading, as
+step 11 did for the trays; no editor screen (Studio's deck row and rule cards are step 14). The v1 and v2 goldens are unchanged (the
+one runtime change, the `miss` trigger, runs only on a card that has a `miss` rule card, and no fixture has one); the nine fixtures,
+the swap pair and the six loop decks needed no change and all validate.
+
+| Part | Where | What |
+|---|---|---|
+| The card words' feel words | `cards.ts` `CARD_KIND_FEEL`, `CARD_WORDS` (the lists: `scroll`, `camera`, `edges`, `power`, `window`, ask `style`, `timer`, `begin`, `backdrop`, `goal`), `CARD_STICKERS` (the numbers, switches and references: `screens`, `shots`, `lanes`, `misses`, `pass`, `asker`, `limit`, `retry`, `reset`, `next`), `SCROLL_FEEL`, `EDGE_FEEL`, `POWER_FEEL`, `WINDOW_FEEL`, `TIMER_FEEL`, `ASK_STYLE_FEEL`, `GOAL_FEEL` | step 11's `Feel {label, reads}`: a pill ("Runs left", "Wraps round", "Mighty pull", "Strict", "Jump on it", "Quick clock", "Survive", "Try again") and its reading ("a mighty pull", "answers you jump onto"); a default reads ''; a number's reading takes the creator's value (`{n} shots`, `lost at {n} misses`), the pill never a number; `begin`, `camera` and `backdrop` reuse step 11's `BESIDE_WORDS` feels |
+| The dials and spawners | `DIAL_FEEL`, `DIAL_PARTS`, `dialsReads`; `SPAWN_FROM_FEEL`, `RHYTHM_FEEL`, `SPAWNER_WORDS` (from, rhythm, gap, drift), `SPAWNER_STICKERS` (beat, lane, gate, cap, on) | Lite's Chill · Normal · Hectic for the Speed dial, Floaty and Heavy for gravity, the rest in the same voice ("At night", "A bit wild", "Pitch black"); every dial's default reads '' |
+| The triggers | `TRIGGER_FEEL` | the WHEN pill before its value ("Time reaches", "Count reaches", "You miss", "Beats your best", "Touches", "The card starts", "Lit or dark", "Breaks") and the clause ("at {seconds} s", "when {count} {reach} {n}") |
+| The `miss` trigger | `vocabulary.ts` `TRIGGER_KINDS` + `miss`, `MISS_TIMES`, `MISS_CARDS`, `BEAT_MISSES_DEFAULT`; `schema.ts` `{on: 'miss', times}`; runtime `sim.ts` `missed()`, `stickers.ts` `TRIGGER_STATUS.miss` | the canvas's "you miss 3": a Beat card's note that passes the line or a stray tap, an Ask card's wrong answer or clock; fires when the card's misses reach the number (with `every`, each multiple), before the Beat card's own loss at its `misses`, so a "you miss 3 → go to card 3" moves the run on; the misses count per visit (not hashed: the beat's misses already are) |
+| The fixed list and its fits | `RULE_WHENS`, `RULE_THENS` (the canvas's order first), `RULE_CANVAS` (its five WHENs and six THENs as data), `TRIGGER_CARDS`, `TOUCHED_EFFECTS`, `triggerFits`, `effectFitsTrigger`, `momentFits`, `MOMENT_PAIRS` (138), `whenStarter`, `thenStarter` | every trigger and every effect, in screen 6's order (time, count, miss, best, touch; sky, speed, slowmo, spawn, music, win), then the box's light and switch card, then the rest; a card offers each filled from its deck (30 s, a count at 10, three misses, the score's best, the hero touching the next thing placed; night, faster, 3 s, a boss: the biggest thing not on the card; party music) or null when it cannot take it |
+| Validation of the fits | `validate.ts` `momentIssues(…, card)` | refused in the feel words: `"You miss" plays on a Beat or an Ask card (this rule card is on a Run card)`, `"you miss 3" never comes: this Ask card asks 1 question` (a Beat card: "is lost at 3 misses"), `"Solid" acts on what a touch meets, so it needs a "Touches" rule card (this one comes at 20 s)` (Carry it the same) |
+| Reading a moment | `triggerLabel`, `triggerReads`, `thenReads`, `momentSentence`, `momentPills`, `momentTimeline`, `rulesHeading` | the chips as the canvas writes them ("time reaches 30 s", "coins reach 10", "you miss 3", "score beats your best", "hero touches a spring"; "night falls", "everything gets faster", "slow motion for 3 s", "a boss appears", "you win"), the sentence ("When coins reach 10, go to the quiz.", "At 20 s, everything gets faster.", "When the frog touches the headmaster, lives go down by 1, every time."), the timeline (the start, then by time, then the ones that wait), "Rules · 3 of 12 cards" |
+| Reading a card and a deck | `cardHeading`, `goalReads`, `cardExits`, `spawnerSentence`, `cardSentence`, `travelOf`, `travelSentence`, `deckReading` | screen D: "Card 1 of 4 · Run", the row "Run → Ask → Arena → Tell", the arrow words per card (a rule card that switches or wins first, then the goal, then the kind's own end: "homework eaten reaches 10", "3 right", "survive 30 s", "a good ending", "all goblins down", "“Drive!” tapped"), the card's sentence (its kind, its words, what is on it, spawners, dials, start, resets, how it is won and lost, its rule cards in timeline order, where it goes next), "Your frog, your homework eaten, your lives and your rules travel with you from card to card." |
+| The edits under the caps | `cardRoom`, `addCard`, `removeCard`, `moveCard`, `addMoment`, `removeMoment` (`DeckEdit`) | up to 8 cards (50 in the Studio tier: "the game is full: at most 8 cards in a game (the Studio tier allows 50)"), any order, a card taken out takes the rule cards that switched to it and the `next` that named it (the deck still validates), 12 rule cards a card, a rule card that does not fit refused |
+| The harness | `random.ts` `randomCardDeck(seed)`, `cardKindsOf`, `CARD_KIND_PAIRS` (49), `OTHER_PAIRS` (114), `MISS_PAIRS` (16), `LOSE_PAIRS` (8), `CARD_EXIT_SECONDS` 1.5, `BEAT_EXIT_SECONDS` 3 | a deck of one to eight cards; seeds 0 to 48 are eight cards stepping through the kinds by a stride (start `seed % 7`, stride `1 + ⌊seed / 7⌋ % 7`), so every (kind, next kind) pair is laid; one cast placed on every card; two scheduled rule cards a card from three gap-free schedules, then a timed exit to the next card (the last wins) |
+| `randomDeck` fitted | `random.ts` | a Beat or an Ask card's moments may draw a `miss`; with no draw of its own, a Solid or Carry rule card comes on the hero's touch of the next thing, a miss asks no more than the card has |
+
+### Decisions of step 12
+
+- The card words, triggers, goals, dials and spawner words stay in `vocabulary.ts` (append-only); their feel words, the rule cards'
+  list and fits, the readings and the edits are a new zod-free module, `cards.ts`, behind its own door `@sap/deck/cards` (and the
+  index), beside `@sap/deck/trays`; `trays.ts` exports its small reading helpers (`readerOf`, `capital`, `fillReads`) for it.
+- "You miss 3" needed a trigger the vocabulary did not have: `miss` (appended to `TRIGGER_KINDS`), counted per visit of the card,
+  on a Beat card (a note past the line, a stray tap) and an Ask card (a wrong answer, the clock). A Beat card's `misses` stays its
+  loss; a `miss` rule card at the same number fires first. Provisional (HANDOFF "Decisions to keep"): the owner may want misses on
+  an Aim card too (a shot that hits nothing).
+- The fixed list is the one list of triggers and effects already shared by touch rules and moments (step 3), every word of it, in
+  the canvas's order first; no rule card is a new word. The canvas's chips with values are `RULE_CANVAS`; a card offers each WHEN
+  and THEN filled from its deck (`whenStarter`, `thenStarter`), and every one a fixture or loop card offers sticks on and validates
+  (the test sticks over a thousand).
+- The heading reads "Rules · 3 of 12 cards": the canvas draws "3 of 8"; the box and PLAN cap rule cards at 12 (the box wins on
+  what, the canvas on how).
+- Refused (like step 11's fits): only the rule cards that can never work on any card (a miss off a Beat or an Ask card or past the
+  card's misses or questions, a Solid or a Carry fired by anything but a touch: with no touch there is nothing for it to act on).
+  The ones that depend on what the card holds now (a touch of two things not on it, a light trigger on a thing without a light, a
+  `best` before step 21) are read and offered but not refused: the card's things change while a creator edits, and the rule card
+  keeps until they come back.
+- Numbers the creator typed read as they are (seconds, a count's number, misses, shots, a spawner's cap): the canvas writes "30 s",
+  "10", "3"; a pill never carries one. A thing reads "the frog" when it is the card's hero or the one copy on the card that nothing
+  spawns, else "a coin"; the canvas's chip "hero touches a spring" names the first thing bare. A count's label is plural when its
+  last word ends in a single s ("Coins reach", "Score reaches", "Progress reaches").
+- A moment's THEN reads on its own ("night falls", "everything gets faster", "the frog bounces", "the music stops", "party music
+  plays"); step 11's `effectReads` stays the touch rule's ("give +1"). It tells the truth about the card: a win on a card with a
+  card after it reads "you win this card", a loss on a `retry` card "you start again", a switch to the card itself "this card
+  starts again".
+- What travels (`travelOf`) is data: every thing placed on two cards or more, every count (one store, by construction), each card's
+  resets, the things a Dress card dresses that another card places. The canvas's line names the player's own: the travelling things
+  with a Control or a Counts tray (never the ground), the counts they carry plus the score and lives, and "your rules" when they carry
+  touch rules. Proved on the runtime: the store carries the score and the coins on, a reset starts lives afresh, a thing placed on
+  several cards keeps its trays and its touch rules, a Dress pick (a big hat: 96 wide) and a mode (the boss angry: huge) are worn on
+  the later cards (`moments.test.ts`).
+- The edits are pure (a copy of the deck) and refuse in plain words; a card taken out leaves nothing pointing at it (its `go` rule
+  cards go, a `next` that named it falls back to the deck's order), so the deck still validates. Studio (step 14) calls them.
+- The harness is pairwise twice over: the row by (kind, next kind) (49 pairs by seed 48), the rule cards by (trigger, effect) over
+  three schedules without a gap (a cursor of the slots every earlier seed took): a miss only on a Beat or an Ask card, a loss only on
+  the deck's last card (a loss mid-deck would end the run before the next cards), every other pair anywhere. Each scheduled rule card
+  has the values that make it come in a second: the frog lands on its coin (the count) and its spring (the touch) at the first tick,
+  the crate (feather, `breaks`) falls 600 units onto the ground, the lamp is switched at the start (a helper rule card), the Beat
+  card's four notes pass the line. The runtime's property test plays 64 decks for forty seconds under a thumb (a tap high up every
+  40 ticks, a sideways pull now and then), every fourth replayed to the tick: every kind is visited, every (kind, next kind) pair
+  played in order, every trigger but `best` fires and every effect runs, and more than 80% of the runs reach their last card.
