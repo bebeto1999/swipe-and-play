@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useId, useMemo, useState } from 'react';
 import { CATEGORY_LABELS, INPUT_LABELS, isCategory } from '@sap/shared';
 import { MANIFESTS, getManifest, starterGame, validateCreatorGame, type Game, type Library, type TemplateManifest } from '@sap/templates';
 import type { CatalogEntry } from '../catalog/catalog';
@@ -40,6 +40,9 @@ import type { StatsSource } from './gameStats';
 import { useCreations } from './useCreations';
 import '../styles/create.css';
 
+// v2.0 step 14: Studio is its own lazy chunk behind Your games' More door (it carries the whole `@sap/deck` and the converter).
+const Studio = lazy(() => import('../studio/Studio').then((module) => ({ default: module.Studio })));
+
 /**
  * The Create screens (step 35, `engmakr`), a lazy chunk (it carries `@sap/templates` and zod, which the
  * feed's bundle never does): since v1.1 step 2 the tab bar's + Create tab (Your games is its root, with no
@@ -70,6 +73,8 @@ export const PICK_LINE = 'Each one is a game that already works. Make it yours.'
 export const BACK_TO_GAMES = 'Back to your games';
 export const BACK_TO_EDITOR = 'Back to the editor';
 export const MISSING_GAME = 'This game is not on this device any more.';
+/** v2.0 step 14: Your games' More door to Studio. */
+export const MORE_COPY = { title: 'More', line: 'Studio: build a game from things, stickers and cards, or open one of your games there card by card.', entry: 'Open Studio' } as const;
 
 /** Where a game stands, in a few words (the row's tag). v1.2 step 1: Checking, Live, Clip ready, Not published. */
 export const STATE_WORDS: Readonly<Record<'draft' | SubmissionState, string>> = {
@@ -287,7 +292,12 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
 
   return (
     <div className="create-home" data-testid="create-home" data-view={view.kind}>
-      {view.kind === 'home' ? <CreateHome store={store} backLabel={backLabel} onBack={onBack} onNew={() => go({ kind: 'pick' }, 'push')} onOpen={(id) => go({ kind: 'edit', id }, 'push')} onStats={(id) => go({ kind: 'stats', id }, 'push')} onSubmit={() => go({ kind: 'submit' }, 'push')} now={now} /> : null}
+      {view.kind === 'home' ? <CreateHome store={store} backLabel={backLabel} onBack={onBack} onNew={() => go({ kind: 'pick' }, 'push')} onOpen={(id) => go({ kind: 'edit', id }, 'push')} onStats={(id) => go({ kind: 'stats', id }, 'push')} onSubmit={() => go({ kind: 'submit' }, 'push')} onStudio={() => go({ kind: 'studio' }, 'push')} now={now} /> : null}
+      {view.kind === 'studio' || view.kind === 'studio-edit' || view.kind === 'studio-test' ? (
+        <Suspense fallback={<p className="create__empty-line" role="status">Opening Studio</p>}>
+          <Studio view={view} go={go} back={back} creations={store} debug={debug} gamesOrigin={gamesOrigin} paused={paused} seedAllowed={seedAllowed} {...(random ? { random } : {})} />
+        </Suspense>
+      ) : null}
       {view.kind === 'submit' ? <Submit access={uploadAccess} api={submissions} onBack={() => back({ kind: 'home' })} now={now} /> : null}
       {view.kind === 'stats' ? <Stats key={view.id} id={view.id} creation={store.get(view.id)} source={stats} onBack={() => back({ kind: 'home' })} onFix={() => go({ kind: 'edit', id: view.id }, 'push')} /> : null}
       {view.kind === 'pick' ? <TemplatePick library={library} onBack={() => back({ kind: 'home' })} onPick={pick} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
@@ -369,10 +379,11 @@ function Missing({ onBack }: { onBack: () => void }) {
 /** A plain left click (not a new tab or window): the screens move in place. */
 const plainClick = (event: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
-function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, onSubmit, now }: { store: CreationsStore; backLabel?: string; onBack?: () => void; onNew: () => void; onOpen: (id: string) => void; onStats: (id: string) => void; onSubmit: () => void; now: () => number }) {
+function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, onSubmit, onStudio, now }: { store: CreationsStore; backLabel?: string; onBack?: () => void; onNew: () => void; onOpen: (id: string) => void; onStats: (id: string) => void; onSubmit: () => void; onStudio: () => void; now: () => number }) {
   const titleId = useId();
   const listId = useId();
   const submitId = useId();
+  const moreId = useId();
   const games = store.list();
   const today = now();
   return (
@@ -459,6 +470,25 @@ function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, onSubmit
                 {NO_GAMES}
               </p>
             )}
+          </section>
+          {/* v2.0 step 14: the More door. Studio, the engine from the ground up, waits behind it (the e2scope gate: a beginner meets Lite first). */}
+          <section className="create__section create__more" aria-labelledby={moreId}>
+            <h3 className="create__section-title" id={moreId}>
+              {MORE_COPY.title}
+            </h3>
+            <p className="create__hint">{MORE_COPY.line}</p>
+            <a
+              className="btn btn--ghost create__studio"
+              href={createUrl({ kind: 'studio' }, window.location.href).toString()}
+              data-testid="create-studio"
+              onClick={(event) => {
+                if (!plainClick(event)) return;
+                event.preventDefault();
+                onStudio();
+              }}
+            >
+              {MORE_COPY.entry}
+            </a>
           </section>
           {/* Step 41: a game made elsewhere (an HTML5 build) is uploaded from Submit a game, which also lists where every submission stands. */}
           <section className="create__section create__elsewhere" aria-labelledby={submitId}>

@@ -11,6 +11,7 @@
   "dependencies": {
     "@fontsource/bowlby-one-sc": "^5.3.0",
     "@fontsource/sofia-sans": "^5.3.0",
+    "@sap/deck": "*",
     "@sap/engine": "*",
     "@sap/shared": "*",
     "@sap/templates": "*",

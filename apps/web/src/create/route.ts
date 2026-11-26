@@ -26,15 +26,35 @@ export const FEEL_SEED_PARAM = 'feel';
 export const CREATE_STATS_PARAM = 'stats';
 /** Step 41: `&submit=1` (Submit a game: your submissions, and the upload form for accounts of 16 and over). */
 export const CREATE_SUBMIT_PARAM = 'submit';
+/** v2.0 step 14: `&studio=1` (Studio behind Your games' More door: its games, a starter deck, a Lite game to open). */
+export const STUDIO_PARAM = 'studio';
+/** v2.0 step 14: `&studio=1&deck=<id>` (Studio's world on that game; `&test=1` plays it full-screen on the v2 runtime). */
+export const STUDIO_DECK_PARAM = 'deck';
+/** v2.0 step 14, dev and design-lint builds only: `&tray=seed` opens the hero's sticker tray, `&dials=seed` the dials (the lint renders them). */
+export const TRAY_SEED_PARAM = 'tray';
+export const DIALS_SEED_PARAM = 'dials';
+/** v2.0 step 14: Studio's home rows as links: `&start=<starter>` makes a game from a starter, `&open=<id>` opens a Lite game (each once, in place). */
+export const STUDIO_START_PARAM = 'start';
+export const STUDIO_OPEN_PARAM = 'open';
 /** Every parameter the Create screens use (the app drops them all when it leaves). */
-export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM] as const;
+export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, STUDIO_PARAM, STUDIO_DECK_PARAM, TRAY_SEED_PARAM, DIALS_SEED_PARAM, STUDIO_START_PARAM, STUDIO_OPEN_PARAM] as const;
 
 export const CREATE_HREF = `/?${CREATE_PARAM}=1`;
 /** The profile's entry. */
 export const CREATE_ENTRY = 'Create';
 export const BACK_TO_PROFILE_FROM_CREATE = 'Back to your profile';
 
-export type CreateView = { kind: 'home' } | { kind: 'pick' } | { kind: 'edit'; id: string } | { kind: 'test'; id: string } | { kind: 'stats'; id: string } | { kind: 'submit' };
+export type CreateView =
+  | { kind: 'home' }
+  | { kind: 'pick' }
+  | { kind: 'edit'; id: string }
+  | { kind: 'test'; id: string }
+  | { kind: 'stats'; id: string }
+  | { kind: 'submit' }
+  // v2.0 step 14: Studio (its home, its world on a game, that game played full-screen on the v2 runtime).
+  | { kind: 'studio' }
+  | { kind: 'studio-edit'; id: string }
+  | { kind: 'studio-test'; id: string };
 
 /** Whether the URL asks for the Create screens. */
 export const createWanted = (search: string): boolean => new URLSearchParams(search).get(CREATE_PARAM) === '1';
@@ -44,6 +64,11 @@ export function createViewOf(search: string): CreateView {
   const query = new URLSearchParams(search);
   const stats = query.get(CREATE_STATS_PARAM);
   if (stats) return { kind: 'stats', id: stats };
+  if (query.get(STUDIO_PARAM) === '1') {
+    const deck = query.get(STUDIO_DECK_PARAM);
+    if (!deck) return { kind: 'studio' };
+    return query.get(CREATE_TEST_PARAM) === '1' ? { kind: 'studio-test', id: deck } : { kind: 'studio-edit', id: deck };
+  }
   if (query.get(CREATE_SUBMIT_PARAM) === '1') return { kind: 'submit' };
   const id = query.get(CREATE_DRAFT_PARAM);
   if (id) return query.get(CREATE_TEST_PARAM) === '1' ? { kind: 'test', id } : { kind: 'edit', id };
@@ -60,6 +85,9 @@ export function createUrl(view: CreateView, href: string): URL {
   if (view.kind === 'test') url.searchParams.set(CREATE_TEST_PARAM, '1');
   if (view.kind === 'stats') url.searchParams.set(CREATE_STATS_PARAM, view.id);
   if (view.kind === 'submit') url.searchParams.set(CREATE_SUBMIT_PARAM, '1');
+  if (view.kind === 'studio' || view.kind === 'studio-edit' || view.kind === 'studio-test') url.searchParams.set(STUDIO_PARAM, '1');
+  if (view.kind === 'studio-edit' || view.kind === 'studio-test') url.searchParams.set(STUDIO_DECK_PARAM, view.id);
+  if (view.kind === 'studio-test') url.searchParams.set(CREATE_TEST_PARAM, '1');
   return url;
 }
 

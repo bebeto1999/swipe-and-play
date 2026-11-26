@@ -2036,3 +2036,14 @@
     margin-inline: 0;
   }
 }
+
+/* v2.0 step 14: the More door (Studio behind it): a ghost pill like Submit a game's, its own width. */
+.create__section.create__more {
+  justify-items: start;
+}
+
+.create__studio {
+  justify-self: start;
+  padding: 0 var(--space-md);
+  text-decoration: none;
+}

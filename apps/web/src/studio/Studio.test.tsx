@@ -1,0 +1,159 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { runner, starterGame } from '@sap/templates';
+import type { Deck } from '@sap/deck';
+import { INLINE_WANTED_EVENT } from '@sap/engine/bridge';
+import { memoryKeyValue } from '../test/supabase';
+import { Create, MORE_COPY } from '../create/Create';
+import { createCreationsStore, type GameJson } from '../create/creations';
+import { STUDIO_COPY, STUDIO_PACE } from './Studio';
+import { appStudioDrafts } from './drafts';
+
+// v2.0 step 14 (`e2studi`), Studio in jsdom. The frame never loads, so its page is played by dispatching messages whose
+// source is the world's iframe (`sap:ready`, the hit test's answer) and what Studio sends it is read from a postMessage spy.
+// Your games' More door opens Studio; a starter becomes a game; a tap on the frog (the runtime's `{kind: 'part', id}`)
+// opens its tray; a pill's choice changes the deck the world plays; Undo and Redo walk the JSON patches; the dials
+// react; the game is kept on the device; Play it opens it full-screen; a Lite game opens in Studio with its notes.
+
+const GAMES = 'http://games.test';
+
+function storeWithLite() {
+  const store = createCreationsStore({ storage: memoryKeyValue(), owner: () => 'guest-1' });
+  store.create({ ...(starterGame(runner, { id: 'c-lite000001', creator: 'a guest', title: 'Sky Run' }) as unknown as GameJson) }, runner.category);
+  return store;
+}
+
+function frame() {
+  const iframe = within(screen.getByTestId('studio-preview')).getByTitle(/^Preview of /) as HTMLIFrameElement;
+  const win = iframe.contentWindow as Window;
+  const posted: Array<{ type?: string; [key: string]: unknown }> = [];
+  vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message as { type?: string })) as typeof win.postMessage);
+  const speak = (data: unknown) =>
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win }));
+    });
+  speak({ type: 'sap:ready', needsVerticalInput: false });
+  speak({ type: 'sap:event', name: INLINE_WANTED_EVENT });
+  return { posted, speak, decks: () => posted.filter((m) => m.type === 'sap:game').map((m) => m.game as Deck) };
+}
+
+async function tapThing(view: ReturnType<typeof frame>, id: string) {
+  fireEvent.click(screen.getByTestId('studio-tap'), { clientX: 60, clientY: 300 });
+  const hit = view.posted.filter((m) => m.type === 'sap:hit').at(-1) as { id: number };
+  view.speak({ type: 'sap:event', name: 'hit', data: { id: hit.id, target: { kind: 'part', id }, box: { x: 40, y: 280, w: 40, h: 40 } } });
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+
+const pill = (tray: string, key: string) => within(document.querySelector<HTMLElement>(`[data-testid="tray-row"][data-tray="${tray}"]`)!).getByText((_, el) => el?.getAttribute('data-pill') === key);
+const choiceButton = (key: string) => document.querySelector<HTMLButtonElement>(`[data-testid="tray-choice"][data-choice="${key}"]`)!;
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.history.replaceState(null, '', '/');
+});
+
+describe('Studio', () => {
+  it('opens behind the More door, starts from a card, and edits the paused world', async () => {
+    window.history.replaceState(null, '', '/?create=1');
+    const store = storeWithLite();
+    render(<Create onPublished={() => undefined} store={store} gamesOrigin={GAMES} random={() => 0.5} />);
+    expect(screen.getByText(MORE_COPY.title)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('create-studio'));
+    await screen.findByTestId('studio-home');
+    expect(window.location.search).toContain('studio=1');
+    fireEvent.click(document.querySelector('[data-testid="studio-starter"][data-starter="run-hop"]')!);
+    await screen.findByTestId('studio-world');
+    expect(screen.getByTestId('studio-pill').textContent).toBe(STUDIO_COPY.paused);
+
+    const view = frame();
+    await waitFor(() => expect(view.decks().length).toBeGreaterThan(0));
+    const first = view.decks().at(-1);
+    expect(first?.v).toBe(2);
+    expect(first?.title).toBe('Frog Hop');
+    expect(view.posted.some((m) => m.type === 'sap:pace' && m.rate === STUDIO_PACE)).toBe(true);
+
+    // Tap the frog: its tray, six rows, "Reads as".
+    await tapThing(view, 'frog');
+    const sheet = screen.getByTestId('tray-sheet');
+    expect(within(sheet).getByText('Frog’s stickers')).toBeTruthy();
+    expect(within(sheet).getAllByTestId('tray-row')).toHaveLength(6);
+    expect(screen.getByTestId('tray-reads').textContent).toMatch(/Frog is .*falls/);
+
+    // Body: Falls → Bounces. The world plays the new deck at once.
+    fireEvent.click(pill('body', 'is'));
+    fireEvent.click(choiceButton('bounces'));
+    await waitFor(() => expect(view.decks().at(-1)?.things.find((t) => t.id === 'frog')?.body.is).toBe('bounces'));
+    expect(screen.getByTestId('tray-reads').textContent).toMatch(/bounces/);
+    const id = window.location.search.match(/deck=([^&]+)/)?.[1] ?? '';
+    expect(appStudioDrafts().get(id)?.deck.things.find((t) => t.id === 'frog')?.body.is).toBe('bounces');
+
+    // Undo, Redo: the patches walk back and forth.
+    fireEvent.click(screen.getByTestId('studio-undo'));
+    await waitFor(() => expect(view.decks().at(-1)?.things.find((t) => t.id === 'frog')?.body.is).toBe('falls'));
+    fireEvent.click(screen.getByTestId('studio-redo'));
+    await waitFor(() => expect(view.decks().at(-1)?.things.find((t) => t.id === 'frog')?.body.is).toBe('bounces'));
+
+    // The dials: Speed → Hectic, then Try it for 5 s runs the world at full pace.
+    fireEvent.click(screen.getByTestId('tray-done'));
+    fireEvent.click(screen.getByTestId('studio-feel'));
+    const speed = document.querySelector<HTMLElement>('[data-testid="dial"][data-dial="speed"]')!;
+    fireEvent.click(within(speed).getByText('Hectic'));
+    await waitFor(() => expect(view.decks().at(-1)?.dials?.speed).toBe('hectic'));
+    fireEvent.click(screen.getByTestId('dials-try'));
+    expect(screen.getByTestId('studio-pill').textContent).toBe(STUDIO_COPY.trying);
+    await waitFor(() => expect(view.posted.some((m) => m.type === 'sap:pace' && m.rate === 1)).toBe(true));
+
+    // Play it: the game full-screen.
+    fireEvent.click(screen.getByTestId('dials-close'));
+    fireEvent.click(screen.getByTestId('studio-play'));
+    await screen.findByTestId('studio-test');
+    expect(window.location.search).toContain('test=1');
+  });
+
+  it('opens a Lite game as a copy with the converter’s notes, and lists it with Studio’s games', async () => {
+    window.history.replaceState(null, '', '/?create=1&studio=1');
+    const store = storeWithLite();
+    render(<Create onPublished={() => undefined} store={store} gamesOrigin={GAMES} random={() => 0.25} />);
+    await screen.findByTestId('studio-home');
+    fireEvent.click(screen.getByTestId('studio-lite'));
+    await screen.findByTestId('studio-world');
+    const view = frame();
+    await waitFor(() => expect(view.decks().at(-1)?.lite?.template).toBe('runner'));
+    expect(screen.getByRole('heading', { name: 'Sky Run' })).toBeTruthy();
+    // The Lite game stays as it was.
+    expect(store.get('c-lite000001')?.draft.template).toBe('runner');
+    fireEvent.click(screen.getByTestId('sub-back'));
+    await screen.findByTestId('studio-home');
+    expect(screen.getAllByTestId('studio-row').map((row) => row.textContent)).toEqual([expect.stringContaining('Sky Run')]);
+  });
+
+  it('opens the hero’s tray or the dials from the lint’s seeds', async () => {
+    window.history.replaceState(null, '', '/?create=1&studio=1&deck=seed-run-hop&tray=seed');
+    const { unmount } = render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} seedAllowed />);
+    expect((await screen.findByTestId('tray-sheet')).getAttribute('data-thing')).toBe('frog');
+    unmount();
+    window.history.replaceState(null, '', '/?create=1&studio=1&deck=seed-arena-swarm&dials=seed');
+    render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} seedAllowed />);
+    expect(await screen.findByTestId('dials-sheet')).toBeTruthy();
+  });
+
+  it('makes the game a starter row links to when opened at its address', async () => {
+    window.history.replaceState(null, '', '/?create=1&studio=1&start=beat-tap');
+    render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} random={() => 0.75} />);
+    await screen.findByTestId('studio-world');
+    expect(window.location.search).toMatch(/deck=s-/);
+    expect(window.location.search).not.toContain('start=');
+    expect(screen.getByRole('heading', { name: 'Tap the Drum' })).toBeTruthy();
+  });
+
+  it('says so when the game is gone', async () => {
+    window.history.replaceState(null, '', '/?create=1&studio=1&deck=s-nothing000');
+    render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} />);
+    expect((await screen.findByTestId('studio-missing')).textContent).toBe(STUDIO_COPY.missing);
+  });
+});

@@ -1075,3 +1075,38 @@ continue (step 34) is not offered on v2 (a deck declares no reward).
 - PROVISIONAL (the owner may change them): scores on the v2 scale (no rescaling seam); a flick game of 9 or 10 levels at
   the Studio tier; the story's place is the first scene's for every page; v1 sound styles as music (chip and bubble
   party, soft calm, buzz driving).
+
+## What step 14a built: Studio's shell, the world, the tray, the dials, undo as patches (`apps/web/src/studio`)
+
+Built on 2026-11-26 (box `e2studi`, group 5; built despite a weak review, approved in the planning chat). Step 14 is split
+in parts, each working, tested and committed: 14a (this) the shell, the paused world, tap a thing, the dials, undo as
+JSON patches, drafts on the device, Play it; 14b pinch two things (a touch rule from the fixed grid) and teach by doing
+(a drawn path, a traced ground); 14c the deck row and the rule cards' timeline (step 12's readings) and Modes; 14d
+Publish (the publish function's deck branch). The runtime, the deck package, the converter, the goldens and the six
+loop decks are unchanged; Lite and the feed are untouched but for the More door on Your games.
+
+| Part | Where | What |
+|---|---|---|
+| The door and the route | `create/Create.tsx` (`MORE_COPY`, the lazy `Studio`), `create/route.ts` | Your games' "More" section and its ghost "Open Studio"; `&studio=1` (home), `&deck=<id>` (the world), `&test=1` (Play it), `&start=<starter>` and `&open=<Lite id>` (a home row's link, made once in place), the dev and lint seeds `&deck=seed-<starter>`, `&tray=seed`, `&dials=seed`; every one in `CREATE_PARAMS` |
+| The chunk | `apps/web/src/studio/` (its own lazy chunk, `@sap/deck` and `@sap/deck/convert` its imports; the web app now depends on `@sap/deck`) | `Studio.tsx` (`Studio`, `StudioHome`, `StudioWorld`, `TraySheet`, `DialsSheet`, `StudioTest`, `STUDIO_COPY`, `STUDIO_PACE` 0.4, `TRY_MS` 5000) |
+| Drafts | `drafts.ts` | `sap:studio:<owner>` `{v: 1, decks: [{id, deck, createdAt, updatedAt, from?, notes?}]}`, at most 30 an owner, newest edited first, memory where storage refuses; Clear everything forgets it with every `sap:` key; `newStudioId` (`s-` and ten) |
+| Where a game starts | `starters.ts` | `STARTERS` (step 3's eight fixtures: one per card kind and the mixed one), `deckFromStarter` (a copy under the new id and the creator's name), `deckFromLite` (`convertGame` under the new id, the `lite` field kept, the notes as plain lines; a refusal is one line) |
+| Undo as JSON patches | `patch.ts` | RFC 6902 `add`/`remove`/`replace` with JSON Pointers: `diff` (objects key by key, arrays by index then the tail), `applyPatch` (a copy), `stepOf` (forward and back), `record` (a run of one key, a dial tried word after word, is one step), `undo`, `redo`, `HISTORY_MAX` 100 |
+| The tray and the dials as data | `tray.ts` | `thingTray(deck, id)`: the six rows of pills (`thingStickers`' labels), each pill's choices from step 11's closed lists filtered by the fits (`bodySuits`, `verbFits`, `moveFits`, `CONTROL_FITS`; Walks a path only with a path), a Control change through `swapControl` (the card follows the verb), Touch's fates and Take it off, Counts carried; `tryEdit` (an edit held to `validateDeckForPlay`, refused in its own words); `dialRows`, `dialWord`, `setDial` |
+| The world | `StudioWorld` | the deck on the inline route (`sap:game` with `v: 2`, step 4) in a GameHost; it draws its first frame and is paused there (`first-frame` → `sap:pause`), so a finger lands on what it sees; a tap asks the runtime (`sap:hit`, a thing is `{kind: 'part', id}`) and opens that thing's tray; every edit restarts the frame on the new deck, is one patch step and is saved at once |
+| Tests | `studio/*.test.ts(x)` (patch 6, drafts 7, tray 7, Studio 5), e2e `studio.spec.ts` (2) | the patches over random decks both ways; every starter's every offered choice plays (or is refused in words); the runner-to-slingshot pair through the tray; the More door to Play it in jsdom and on the phone (a finger on the frog aimed by the frame's `__sapParts`) |
+
+### Decisions of step 14a
+
+- Studio's world is PAUSED for real, not slowed: Lite's preview idles at 0.4 and its demo plays (a Run card's frog dies and
+  the preview loops "Game over"), which in Studio left nothing to tap; the world draws its first frame (every thing where
+  the card puts it) and holds there; "Try it for 5 s" runs it at full pace, then it holds still where it got to.
+- A dial is set for the whole game (PROVISIONAL): the deck's word, every card's own value for that dial taken off. Per-card
+  dials come with the deck row (14c).
+- A Lite game opened in Studio is a COPY under a new `s-` id (PROVISIONAL): Lite cannot read a deck back, so the Lite game
+  stays as it is and editable in Create; the converter's notes show under the world.
+- Edits are held to the PLAYER's check (`validateDeckForPlay`); names are checked at Publish (14d), as Lite's are, so a
+  creator is never stopped mid-edit by a word they have not finished.
+- Done on the tray is a ghost pill (the canvas draws it pink): Play it is the screen's one pink (design.md).
+- What a tray cannot swap yet is shown as a state, not a control: the picture's source (the Hero tray, step 16), a traced
+  ground (teach by doing, 14b); a new touch rule is a pinch (14b).

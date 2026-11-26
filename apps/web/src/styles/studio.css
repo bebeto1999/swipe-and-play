@@ -1,0 +1,101 @@
+/* v2.0 step 14 (e2studi), Studio: the world is the editor, in the Style 3 look of Lite's editor (`create.css`, the
+   world, the pill, the rail, the bar, the sheets) with nothing added but the tray's rows. Tokens only; motion on
+   translate alone; the one pink is Play it. */
+
+/* The tray (screen A): a row a tray, its name over its pills; the open pill's choices under it on a paper-2 band. */
+.tray {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.tray__row {
+  display: grid;
+  gap: var(--space-2xs);
+  padding-bottom: var(--space-xs);
+  border-bottom: var(--rule-bar) dashed var(--color-rule);
+}
+
+.tray__pill[aria-expanded="true"] {
+  background: var(--color-accent-2);
+}
+
+/* What the thing wears that this part cannot swap yet: a state, so a hairline tag, never a control. */
+.tray__worn,
+.tray__none {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--color-muted);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.tray__none {
+  box-shadow: none;
+  padding: 0;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+/* The canvas's dashed "+": what the row can take. */
+.tray__add {
+  min-width: 44px;
+  justify-content: center;
+  border: 2px dashed var(--color-ink);
+  box-shadow: none;
+  font-size: var(--text-lg);
+}
+
+.tray__add[aria-expanded="true"] {
+  background: var(--color-accent-2);
+}
+
+.tray__choices {
+  border-radius: 12px;
+  background: var(--color-paper-2);
+}
+
+.studio__reads {
+  max-width: 48ch;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.studio__reads-label {
+  font-weight: 700;
+}
+
+/* A choice that would not play: one calm line (never the error colour: the world did not change). */
+.studio__refused {
+  color: var(--color-ink-2);
+  font-weight: 600;
+}
+
+.studio__done {
+  justify-self: stretch;
+}
+
+/* Under the world: what the converter changed in a game opened from Create, as plain bullets. */
+.studio__notes {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.studio__note-list {
+  display: grid;
+  gap: var(--space-3xs);
+  margin: 0;
+  padding-left: var(--space-md);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+/* The bar holds Play it alone until Publish lands (a later part). */
+.studio__actions {
+  grid-template-columns: minmax(0, 1fr);
+}
