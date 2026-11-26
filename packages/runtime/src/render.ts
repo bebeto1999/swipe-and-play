@@ -70,6 +70,15 @@ export function stageTransform(w: number, h: number): StageTransform {
   return { scale, ox: (w - WORLD.w * scale) / 2, oy: (h - WORLD.h * scale) / 2 };
 }
 
+/** v2.0 step 14b: the canvas's left and right edges in stage units (beyond 0 and `WORLD.w` where the letterbox has side bars). */
+export interface CanvasSpan {
+  left: number;
+  right: number;
+}
+export function canvasSpan(t: StageTransform, w: number): CanvasSpan {
+  return { left: Math.min(0, -t.ox / t.scale) || 0, right: Math.max(WORLD.w, (w - t.ox) / t.scale) };
+}
+
 /** CSS pixels of the canvas to stage units (the world's screen without the camera). */
 export function toStage(t: StageTransform, x: number, y: number): { x: number; y: number } {
   return { x: (x - t.ox) / t.scale, y: (y - t.oy) / t.scale };
@@ -389,8 +398,11 @@ export class Renderer {
       this.drawArenaFloor(g, snap);
     } else {
       stage();
-      this.drawSky(g, sky, snap);
-      this.drawLayers(g, snap);
+      // (v2.0 step 14b: the backdrop spans the canvas, the letterbox's side bars too: a world wider than 9:16 (Studio's)
+      // showed the horizon band and the layers' first tile starting at the stage's left edge, a hard pale edge.)
+      const span = canvasSpan(t, w);
+      this.drawSky(g, sky, snap, span);
+      this.drawLayers(g, snap, span);
     }
     g.restore();
     this.lights.halo(g);
@@ -438,14 +450,15 @@ export class Renderer {
     this.parts.push({ target, box: { x: t.ox + x * t.scale, y: t.oy + y * t.scale, w: bw * t.scale, h: bh * t.scale } });
   }
 
-  private drawSky(g: CanvasRenderingContext2D, sky: (typeof SKIES)['day'], snap: Snapshot): void {
+  private drawSky(g: CanvasRenderingContext2D, sky: (typeof SKIES)['day'], snap: Snapshot, span: CanvasSpan = { left: 0, right: WORLD.w }): void {
     // (v2.0 step 19: a card with no backdrop has no horizon either: one sky, its stars all the way down.)
     const open = snap.backdrop === 'none';
+    const across = span.right - span.left;
     g.fillStyle = sky.top;
-    g.fillRect(0, 0, WORLD.w, open ? WORLD.h : WORLD.h * 0.55);
+    g.fillRect(span.left, 0, across, open ? WORLD.h : WORLD.h * 0.55);
     if (!open) {
       g.fillStyle = sky.bottom;
-      g.fillRect(0, WORLD.h * 0.55, WORLD.w, WORLD.h * 0.45);
+      g.fillRect(span.left, WORLD.h * 0.55, across, WORLD.h * 0.45);
     }
     if (snap.sky === 'night') {
       g.fillStyle = '#FFF6D5';
@@ -456,9 +469,9 @@ export class Renderer {
     if (this.packState === 'ready' || snap.backdrop === 'none') return;
     // Far hills, parallax at a third of the camera.
     g.fillStyle = sky.far;
-    const shift = -(snap.camera.x * 0.3) % 240;
-    for (let i = -1; i < 3; i += 1) {
-      const x = shift + i * 240;
+    let shift = -(snap.camera.x * 0.3) % 240;
+    while (shift > span.left) shift -= 240;
+    for (let x = shift; x < span.right; x += 240) {
       g.beginPath();
       g.moveTo(x, 470);
       g.quadraticCurveTo(x + 60, 330, x + 120, 420);
@@ -473,7 +486,7 @@ export class Renderer {
    * rows from the frame's first row with art are drawn (`top`: the sky above is see-through), which keeps the CPU
    * canvas of the headless shell near 60 frames a second where the full frames cost half of them.
    */
-  private drawLayers(g: CanvasRenderingContext2D, snap: Snapshot): void {
+  private drawLayers(g: CanvasRenderingContext2D, snap: Snapshot, span: CanvasSpan = { left: 0, right: WORLD.w }): void {
     // (v2.0 step 19: a card with no backdrop shows the sky alone.)
     if (this.packState !== 'ready' || snap.backdrop === 'none') return;
     for (const [slot, factor] of Object.entries(LAYER_PARALLAX)) {
@@ -486,10 +499,11 @@ export class Renderer {
       const lw = f.sw * k;
       const sh = f.sh - f.top;
       let shift = -((snap.camera.x * factor) % lw);
-      if (shift > 0) shift -= lw;
+      // (v2.0 step 14b: the first tile starts at or left of the canvas's left edge, the letterbox's bar included.)
+      while (shift > span.left) shift -= lw;
       // (v2.0 step 10c: a hazy backdrop is drawn see-through over the sky, the far layer the palest.)
       if (snap.backdrop === 'hazy') g.globalAlpha = HAZE[slot as keyof typeof HAZE] ?? 1;
-      for (let x = shift; x < WORLD.w; x += lw) g.drawImage(f.img, f.sx, f.sy + f.top, f.sw, sh, x, f.top * k + rise, lw, sh * k);
+      for (let x = shift; x < span.right; x += lw) g.drawImage(f.img, f.sx, f.sy + f.top, f.sw, sh, x, f.top * k + rise, lw, sh * k);
       g.globalAlpha = 1;
     }
   }

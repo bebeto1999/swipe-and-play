@@ -1110,3 +1110,51 @@ loop decks are unchanged; Lite and the feed are untouched but for the More door 
 - Done on the tray is a ghost pill (the canvas draws it pink): Play it is the screen's one pink (design.md).
 - What a tray cannot swap yet is shown as a state, not a control: the picture's source (the Hero tray, step 16), a traced
   ground (teach by doing, 14b); a new touch rule is a pinch (14b).
+
+## What step 14b built: pinch two things, teach by doing, and two fixes to the paused world (`apps/web/src/studio`, `render.ts`)
+
+Built on 2026-11-26 (box `e2studi`, group 5; built despite a weak review, approved in the planning chat). The deck
+package, the converter, the goldens and the loop decks are unchanged; the runtime changed in its renderer only (display,
+no tick: the v2 golden and every replay are the same); Lite and the feed are untouched.
+
+| Part | Where | What |
+|---|---|---|
+| Pinch two things (screen B) | `rule.ts`, `Studio.tsx` `RuleSheet`, the world's pointer handlers | the second finger down on the world's layer asks the runtime what is under each finger (two `sap:hit`); two different things open "When Frog touches Coin…" (`pairOf`: the card's hero, else a thing with a Control or Counts tray, wears the rule); the one fixed list as tiles, the canvas's eight first (`RULE_GRID`), the rest behind More (`RULE_MORE`), each with the deck's first value (`thenStarter`; Open a door opens the pinched thing) and its values as chips (`ruleValues`: the counts +1 each and −1 for lives, things, other cards, the sky, speed, music and darkness words; a typed line for Say a line); "And the coin" with the four fates; "Reads as" (`ruleReads`); Try it (the rule on a copy, the world at full pace for 5 s); Stick it on (`withRule`: the pair's first rule replaced, its face kept, else added; one patch step, held to `tryEdit`). The tray's Touch row has its "+" (the other things: the same sheet, the keyboard's way) and a worn rule's "Change what happens" |
+| Teach by doing (screen C) | `teach.ts`, `Studio.tsx` `TeachSheet`, the world's teaching state | "Teach it by doing" on every tray opens "Teach Frog by doing" with the lessons the thing can take (`lessonsFor`): Draw a path (a body that can walk one) with "What the block will do" (Repeat it, Do it once, Do it when you get close), Trace the ground, Tap a beat (a deck with a Beat card), Say a line. Draw it, Trace it and Tap it restart the world at its card's start and hand it to the finger: the pill says what to do, the layer takes every drag (`touch-action: none`) or tap, the drag is drawn over the world (`teach-trace`), the bar becomes Stop · Record again · Keep it (pink). Keep it writes `withPath` (a deck `path` of offsets in ms from `pathFromDrag`: stage units by the letterbox's scale, a sample every 40 ms and where the finger lifted, at most 256 points and 60 s; Moves → Walks a path), `withGround` (`traceFromDrag` through `worldMapOf`: a thing the frame drew on the first frame takes the camera and the letterbox off; the deck's ground, else a new still "Ground" in the pack's tile, wears the outline and its placements move so the first starts where the line does), `withBeat` (the first Beat card's beat by `beatFromTaps`, snapped to an eighth at 120 a minute keeping the thumb's lag, a second in, lanes by where the finger landed) or `withLine` (the hero says it as its card starts: a start → say rule card; any other thing when the hero touches it: a touch rule on the hero) |
+| The paused world's HUD | `styles/studio.css` | the way back and the pill stand in a paper band ABOVE the game frame (`--world-chrome`), so the runtime's own counters (the lime score sticker, the hearts, a battery) and a card's opening sticker show whole |
+| The backdrop over the side bars | `packages/runtime/src/render.ts` (`canvasSpan`, `drawSky`, `drawLayers`) | the sky's bands, the stand-in hills and the pack's three layers span the canvas, the letterbox's side bars included |
+| Tests | `rule.test.ts` 5, `teach.test.ts` 5, `Studio.test.tsx` +2, `render.test.ts` +1, e2e `studio.spec.ts` +3 (`helpers/gestures.ts` `pinch`, `fingerPath`'s `restMs`) | every pair of every starter under every offered effect and fate plays or is refused in words; a dragged path, a traced ground, a tapped beat and a line keep the deck playable; two CDP touch points on the frog and the ground make a rule on the phone and a vertical swipe on the world stays the page's scroll; the path, the ground, the line and the beat are kept on the device |
+
+### Decisions of step 14b
+
+- Why the first frame's far scenery stopped short: not the camera nor the first tick. Studio's world is wider than 9:16
+  (412 by 655 on a Pixel 7), so the runtime letterboxes the 360-unit stage with side bars of about 21 px; the sky's
+  horizon band and every pack layer were drawn from stage x 0 to 360 only, so at the camera's start (the layers' first
+  tile at 0) the bars showed the bare sky beside the pale band with a hard edge. The feed's card is taller than 9:16 (no
+  side bars), and in play a moving camera pushes the layers' first tile left of 0, which hid it. The backdrop now spans the
+  canvas; things, the ground strip and the HUD stay on the stage (the world is 360 units wide).
+- The pill was not moved down onto the game nor the score hidden: the score, the hearts and the card's opening sticker are
+  the game as a player sees it ("every dial changes the game you can see"), and the top 140 units of the stage are the
+  runtime's (the HUD, then the sticker). The chrome row went into a paper band above the frame instead; the frame is that
+  much shorter and letterboxes a little narrower.
+- A pinch is read at the second finger's touch-down (two `sap:hit`s), never from the fingers' motion: it needs no
+  `preventDefault`, survives the browser taking the gesture after (`pointercancel`), and a click within 0.8 s of it is not
+  a tap. The layer's `touch-action: pan-y` keeps a one-finger vertical drag the page's scroll and lets no pinch zoom the
+  page from the world (Lite's stage allows `pinch-zoom`; here two fingers are the editor's).
+- The keyboard's way to a rule is the tray's Touch "+" (the other things as choices), not a pairing mode on the
+  "Everything you can tap" chips (PROVISIONAL): one path, through the tray the keyboard already reaches.
+- The rule's subject is the player's thing (the card's hero, else a thing with Control or Counts), whichever finger came
+  first; the sheet sets the pair's first rule (a said line is its own rule).
+- Teaching restarts the world at its card's start (a try may have run it on) and freezes its size: a frame resized while
+  paused loses its picture (the runtime's canvas is cleared by a resize and nothing is drawn while paused). The world's
+  measure skips while a lesson is shown, and the teaching bar is as tall as Play it's.
+- A traced ground goes on the deck's ground (a still `huge` strip or a traced line; the thing itself when it is one), else
+  on a new still "Ground" wearing the pack's tile; all its placements on the card move together. The finger maps to world
+  units through a thing the frame drew on the first frame whose start the deck knows (a still thing placed once, else the
+  hero), so a scrolled camera comes out right (an Aim card's frame zoom is not taken off).
+- A tapped beat starts a second in and snaps to an eighth of the packs' 120-a-minute loops keeping the thumb's lag
+  (`beatFromTaps`'s rule); the world holds still while it is tapped (no loop plays in a preview).
+- Say a line: the hero says it as its card starts, any other thing when the hero touches it (PROVISIONAL: the canvas draws
+  the line on the thing; a `say` effect names no speaker). Lines are read by the text filter at Publish (14d).
+- After Keep it a path or a beat runs for five seconds (the world shows what it learned); a floor shows at the card's
+  start, where it was drawn.

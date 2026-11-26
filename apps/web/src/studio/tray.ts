@@ -60,6 +60,8 @@ export interface TrayChoice {
   readonly chosen: boolean;
   /** The edited deck (a copy). */
   readonly apply: (deck: Deck) => Deck;
+  /** v2.0 step 14b: not an edit but a door: opens the rule sheet (screen B) for this thing and that other thing. */
+  readonly pair?: string;
 }
 export interface TrayPill {
   readonly key: string;
@@ -104,6 +106,10 @@ export function bodySuits(thing: Thing, body: BodyKind): boolean {
 }
 
 const choice = (key: string, label: string, chosen: boolean, apply: (deck: Deck) => Deck): TrayChoice => ({ key, label, chosen, apply });
+/** v2.0 step 14b: a choice that opens the rule sheet for the pair (the deck unchanged until the rule sticks on). */
+const ruleDoor = (key: string, label: string, other: string): TrayChoice => ({ key, label, chosen: false, apply: (d) => d, pair: other });
+/** The worn rule's door: "Change what happens". */
+export const CHANGE_RULE = 'Change what happens';
 
 /** The thing's six trays as screen A draws them. */
 export function thingTray(deck: Deck, thingId: string): TrayRow[] {
@@ -170,11 +176,13 @@ export function thingTray(deck: Deck, thingId: string): TrayRow[] {
   }));
   const controlAdd = INPUT_KINDS.filter((on) => !worn.has(on)).flatMap((on) => verbsFor(on).map((v) => choice(`${on}-${v}`, controlLabel({ on, does: v }), false, (d: Deck) => swapControl(d, id, on, { on, does: v }))));
 
-  // Touch: the rules it wears (a pinch makes a new one, a later part); each can change what happens to the other thing, or come off.
+  // Touch: the rules it wears; each opens the rule sheet ("Change what happens"), changes what happens to the other thing,
+  // or comes off; the "+" (like a pinch, v2.0 step 14b) opens the rule sheet with the other thing picked.
   const touchPills: TrayPill[] = (thing.touch ?? []).map((rule, i) => ({
     key: `touch-${i}`,
     label: stickers.touch[i] ?? name(rule.with),
     choices: [
+      ...(rule.then.do === 'say' ? [] : [ruleDoor('change', CHANGE_RULE, rule.with)]),
       ...OTHER_FATES.map((f) => choice(f, FATE_FEEL[f].label, (rule.other ?? 'stays') === f, edit((t) => {
         const r = t.touch?.[i];
         if (r) setWord(r, 'other', f, 'stays');
@@ -203,7 +211,7 @@ export function thingTray(deck: Deck, thingId: string): TrayRow[] {
     { tray: 'body', label: TRAY_LABELS.body, pills: bodyPills, add: [] },
     { tray: 'moves', label: TRAY_LABELS.moves, pills: movePills, add: [] },
     { tray: 'control', label: TRAY_LABELS.control, pills: controlPills, add: controlAdd },
-    { tray: 'touch', label: TRAY_LABELS.touch, pills: touchPills, add: [] },
+    { tray: 'touch', label: TRAY_LABELS.touch, pills: touchPills, add: deck.things.filter((t) => t.id !== id).map((t) => ruleDoor(`rule-${t.id}`, t.name, t.id)) },
     { tray: 'counts', label: TRAY_LABELS.counts, pills: countPills, add: countAdd },
   ];
 }

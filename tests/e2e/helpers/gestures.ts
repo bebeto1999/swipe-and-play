@@ -122,7 +122,7 @@ export async function pressAndDrag(page: Page, from: Point, to: Point, options: 
  * v1.2 step 6: one finger down at the first point, through every other point (`steps` moves between each pair,
  * `stepMs` apart), then lifted: a stroke on the pixel tool's canvas.
  */
-export async function fingerPath(page: Page, points: readonly Point[], options: { steps?: number; stepMs?: number } = {}) {
+export async function fingerPath(page: Page, points: readonly Point[], options: { steps?: number; stepMs?: number; restMs?: number } = {}) {
   const steps = options.steps ?? 4;
   const stepMs = options.stepMs ?? 16;
   const [first, ...rest] = points;
@@ -137,6 +137,39 @@ export async function fingerPath(page: Page, points: readonly Point[], options: 
       }
       from = to;
     }
+    // (v2.0 step 14b: a drawn path rests before it lifts, as a finger does: see `SwipeOptions.restMs`.)
+    if (options.restMs) await page.waitForTimeout(options.restMs);
     await touch('touchEnd');
   });
+}
+
+/**
+ * v2.0 step 14b: two fingers on the glass, the way a phone sends a pinch: the first lands on `a`, the second on `b`
+ * `gapMs` later (CDP sends the second touchStart with both points: one new finger), both slide `closeBy` pixels toward
+ * each other in `steps` moves, rest, and lift together. Studio's world pairs the two things under them for a touch rule.
+ */
+export async function pinch(page: Page, a: Point, b: Point, options: { gapMs?: number; closeBy?: number; steps?: number; restMs?: number } = {}) {
+  const gapMs = options.gapMs ?? 60;
+  const closeBy = options.closeBy ?? 12;
+  const steps = options.steps ?? 4;
+  const cdp = await page.context().newCDPSession(page);
+  const point = (at: Point, id: number) => ({ x: Math.round(at.x), y: Math.round(at.y), radiusX: 2.5, radiusY: 2.5, force: 1, id });
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: ReturnType<typeof point>[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  try {
+    await send('touchStart', [point(a, 1)]);
+    await page.waitForTimeout(gapMs);
+    await send('touchStart', [point(a, 1), point(b, 2)]);
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const ux = (b.x - a.x) / len;
+    const uy = (b.y - a.y) / len;
+    for (let i = 1; i <= steps; i += 1) {
+      const k = (closeBy / 2) * (i / steps);
+      await send('touchMove', [point({ x: a.x + ux * k, y: a.y + uy * k }, 1), point({ x: b.x - ux * k, y: b.y - uy * k }, 2)]);
+      await page.waitForTimeout(16);
+    }
+    await page.waitForTimeout(options.restMs ?? 120);
+    await send('touchEnd', []);
+  } finally {
+    await cdp.detach();
+  }
 }

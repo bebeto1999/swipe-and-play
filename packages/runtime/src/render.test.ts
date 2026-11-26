@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { Renderer, stageTransform, toStage } from './render';
+import { Renderer, canvasSpan, stageTransform, toStage } from './render';
 import { fixture, run, started } from './test/decks';
 
 describe('the stage', () => {
@@ -14,6 +14,17 @@ describe('the stage', () => {
     expect(wide.ox).toBe(320);
     expect(toStage(wide, 320 + 180, 320)).toEqual({ x: 180, y: 320 });
     expect(toStage(phone, 195, phone.oy + 320 * phone.scale)).toEqual({ x: 180, y: 320 });
+  });
+
+  it('v2.0 step 14b: spans the backdrop over the side bars of a world wider than 9:16 (Studio’s), never narrower than the stage', () => {
+    // Studio's world on a Pixel 7: 412 by 655 letterboxes at 1.023 with side bars of 21.8 px (21.3 stage units each).
+    const studio = stageTransform(412, 655);
+    const span = canvasSpan(studio, 412);
+    expect(span.left).toBeCloseTo(-studio.ox / studio.scale);
+    expect(span.left).toBeLessThan(-20);
+    expect(span.right - span.left).toBeCloseTo(412 / studio.scale);
+    // A phone taller than 9:16 (the feed's card) has no side bars: the stage's own width.
+    expect(canvasSpan(stageTransform(390, 844), 390)).toEqual({ left: 0, right: 360 });
   });
 });
 

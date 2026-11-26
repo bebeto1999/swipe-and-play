@@ -1,5 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { CARD_KIND_LABELS, cardHeroOf, deckReading, deckTemplateKey, thingSentence, validateDeckForPlay, type Deck, type Thing } from '@sap/deck';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
+import { CARD_KIND_LABELS, SAY_MAX_CHARS, cardHeroOf, deckReading, deckTemplateKey, readerOf, thingSentence, validateDeckForPlay, type Deck, type PathPlay, type RecordedTap, type Thing } from '@sap/deck';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createMemoryStore } from '../events/store';
 import { createTracker } from '../events/track';
@@ -15,11 +15,13 @@ import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
 import { UndoIcon } from '../create/paintIcons';
 import { creatorName, type CreationsStore } from '../create/creations';
-import { STUDIO_OPEN_PARAM, STUDIO_START_PARAM, createUrl, type CreateView } from '../create/route';
+import { RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
 import { appStudioDrafts, newStudioId, type StudioDraft, type StudioDrafts } from './drafts';
 import { canRedo, canUndo, emptyHistory, record, redo as redoStep, undo as undoStep, type PatchHistory } from './patch';
 import { STARTERS, deckFromLite, deckFromStarter, starterLine, starterNamed } from './starters';
 import { dialRows, thingTray, tryEdit, type TrayChoice, type TrayRow } from './tray';
+import { FATE_CHOICES, RULE_GRID, RULE_MORE, effectLabel, fateTitle, pairOf, ruleEffects, ruleReads, ruleStart, ruleTitle, ruleValues, sameEffect, withRule, type RuleDraft, type RulePair } from './rule';
+import { beatCardOf, groundOf, laneAt, lessonsFor, lineOf, pathFromDrag, pathIdFor, pathSeconds, stageScale, traceFromDrag, withBeat, withGround, withLine, withPath, worldMapOf, type Lesson, type PartBox, type Sample } from './teach';
 import '../styles/studio.css';
 
 /**
@@ -33,8 +35,11 @@ import '../styles/studio.css';
  *   rows of pills, each swapped for a word that fits, "Reads as"); the rail's Undo, Redo and Feel (screen E, the dials,
  *   "Try it for 5 s"); every edit is one JSON patch step and saved on the device at once; the bar's pink Play it.
  * - Play it (`&test=1`): the game full-screen on the v2 runtime, the feed's own card on throwaway stores.
- * Later parts (HANDOFF "Next"): pinch two things for a touch rule, teach by doing, the deck row and rule cards, Modes,
- * Publish.
+ * - Pinch two things (screen B, v2.0 step 14b): two fingers on two things in the world (or the tray's Touch "+") open
+ *   "When Frog touches Coin…", the one fixed list of effects, the other thing's fate, Try it, Stick it on.
+ * - Teach by doing (screen C, v2.0 step 14b): Draw a path, Trace the ground, Tap a beat on the world itself (its bar turns
+ *   into Record again · Keep it while it is taught), Say a line.
+ * Later parts (HANDOFF "Next"): the deck row and rule cards, Modes, Publish.
  */
 export const STUDIO_COPY = {
   title: 'Studio',
@@ -76,6 +81,38 @@ export const STUDIO_COPY = {
   deleteLine: 'It goes from this device. This can’t be undone.',
   keep: 'Keep it',
   deleteYes: 'Delete it',
+  // v2.0 step 14b: pinch two things (screen B).
+  pinchMiss: 'Put a finger on each of two things to make a rule.',
+  ruleLine: 'Pick what happens. The same list every time, so every game stays safe.',
+  more: 'More',
+  tryRule: 'Try it',
+  stick: 'Stick it on',
+  lineLabel: 'The line',
+  linePlaceholder: 'Here we go!',
+  lineLeft: (n: number) => `${n} left`,
+  // v2.0 step 14b: teach by doing (screen C).
+  teach: 'Teach it by doing',
+  teachTitle: (name: string) => `Teach ${name} by doing`,
+  teachLine: 'Show it what to do, and Studio writes it down.',
+  lessons: {
+    path: { name: 'Draw a path', line: 'Drag it where it should go: it repeats the trip.', start: 'Draw it' },
+    ground: { name: 'Trace the ground', line: 'Drag sideways across the world: that line is the floor.', start: 'Trace it' },
+    beat: { name: 'Tap a beat', line: 'Tap the world in time: the notes come on your beat.', start: 'Tap it' },
+    say: { name: 'Say a line', line: 'Type what it says. Words are checked when you publish.', start: 'Keep it' },
+  },
+  will: (one: string) => `What ${one} will do`,
+  plays: { repeat: 'Repeat it', once: 'Do it once', near: 'Do it when you get close' } as Record<PathPlay, string>,
+  teaching: {
+    path: (one: string) => `Drag ${one} where it should go`,
+    ground: 'Drag sideways across the world: that is the floor',
+    beat: 'Tap the world in time',
+  },
+  taughtPath: (seconds: number) => `A path of ${seconds} s. Keep it, or drag again.`,
+  taughtGround: 'Keep the floor, or trace again.',
+  taughtBeat: (n: number) => `${n} ${n === 1 ? 'tap' : 'taps'}. Keep it, or tap on.`,
+  tooShort: 'Too short to keep: drag further.',
+  again: 'Record again',
+  stop: 'Stop teaching',
 } as const;
 
 /** The world runs this slowly while it is edited (Lite's `EDIT_PACE`: a creator can tap what moves). */
@@ -97,7 +134,7 @@ export interface StudioProps {
   debug?: boolean;
   gamesOrigin?: string;
   paused?: boolean;
-  /** Dev and design-lint builds: `&deck=seed-<starter>` makes that starter's game; `&tray=seed`, `&dials=seed` open the sheets. */
+  /** Dev and design-lint builds: `&deck=seed-<starter>` makes that starter's game; `&tray=seed`, `&dials=seed`, `&rule=seed`, `&teach=seed` open the sheets. */
   seedAllowed?: boolean;
   random?: () => number;
 }
@@ -129,6 +166,8 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
       paused={paused}
       seedTray={seedAllowed && query.get('tray') === 'seed'}
       seedDials={seedAllowed && query.get('dials') === 'seed'}
+      seedRule={seedAllowed && query.get(RULE_SEED_PARAM) === 'seed'}
+      seedTeach={seedAllowed && query.get(TEACH_SEED_PARAM) === 'seed'}
     />
   );
 }
@@ -277,9 +316,27 @@ function StudioHome({ drafts, creations, onBack, onOpen, random }: { drafts: Stu
   );
 }
 
-type Sheet = { kind: 'tray'; thing: string } | { kind: 'dials' } | null;
+type Sheet = { kind: 'tray'; thing: string } | { kind: 'dials' } | ({ kind: 'rule' } & RulePair) | { kind: 'teach'; thing: string } | null;
 
-function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOrigin, paused, seedTray, seedDials }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean }) {
+/** v2.0 step 14b: a lesson being shown on the world (Draw a path, Trace the ground, Tap a beat): what the finger did so far. */
+interface Teaching {
+  lesson: Exclude<Lesson, 'say'>;
+  thing: string;
+  play: PathPlay;
+  /** The finger's samples of the drag (CSS pixels of the frame, ms since it went down). */
+  samples: Sample[];
+  /** The taps of a beat (ms since the lesson started). */
+  taps: RecordedTap[];
+  /** When the lesson started (the beat's clock). */
+  startedAt: number;
+  /** What the drag taught, once the finger lifted: a path's seconds, or `short` (too short to keep), or null (not yet). */
+  taught: { seconds: number } | 'short' | null;
+}
+/** A click this soon after a pinch is the pinch's, never a tap. */
+const PINCH_CLICK_MS = 800;
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: boolean }) {
   const titleId = useId();
   const confirmId = useId();
   const [state, setState] = useState<{ deck: Deck; history: PatchHistory }>(() => ({ deck: draft.deck, history: emptyHistory() }));
@@ -288,20 +345,32 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
   const [sheet, setSheet] = useState<Sheet>(() => {
     if (seedDials) return { kind: 'dials' };
     const hero = heroOf(draft.deck);
+    if (seedTeach && hero) return { kind: 'teach', thing: hero };
+    const other = draft.deck.things.find((t) => t.id !== hero)?.id;
+    if (seedRule && hero && other) return { kind: 'rule', ...pairOf(draft.deck, hero, other) };
     return seedTray && hero ? { kind: 'tray', thing: hero } : null;
   });
   const [refused, setRefused] = useState<string | null>(null);
-  const [nothing, setNothing] = useState(false);
+  const [notice, setNotice] = useState<'nothing' | 'pinch' | null>(null);
   const [trying, setTrying] = useState(false);
+  // v2.0 step 14b: a rule tried before it sticks on is played on a copy (the deck itself unchanged until Stick it on).
+  const [preview, setPreview] = useState<Deck | null>(null);
+  const shown = preview ?? deck;
+  const shownText = useMemo(() => JSON.stringify(shown), [shown]);
   // The world is paused for real: each deck the frame starts draws its first frame (the things where the card puts them),
-  // then holds still there, so a finger lands on what it sees; Try it for 5 s lets it run.
+  // then holds still there, so a finger lands on what it sees; Try it for 5 s lets it run. (A deck the frame already
+  // plays, the same JSON, is not started again: only a new one waits for its first frame.)
   const [frozen, setFrozen] = useState(false);
-  useEffect(() => setFrozen(false), [deck]);
-  const [highlight, setHighlight] = useState<{ box: { x: number; y: number; w: number; h: number }; label: string } | null>(null);
+  useEffect(() => setFrozen(false), [shownText]);
+  const [highlight, setHighlight] = useState<Array<{ box: { x: number; y: number; w: number; h: number }; label: string }>>([]);
   const [confirming, setConfirming] = useState(false);
+  const [teaching, setTeaching] = useState<Teaching | null>(null);
+  const teachingRef = useRef<Teaching | null>(null);
+  teachingRef.current = teaching;
   const hostRef = useRef<GameHostHandle>(null);
   const root = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const tapRef = useRef<HTMLDivElement>(null);
   const feelButton = useRef<HTMLButtonElement>(null);
   const mounted = useRef(true);
   useEffect(() => {
@@ -313,12 +382,16 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
   const playable = useMemo(() => validateDeckForPlay(deck).ok, [deck]);
 
   /** One edit: a JSON patch step, saved on the device at once. A deck that would not play is refused in its own words. */
-  const edit = (change: (d: Deck) => Deck, key?: string) => {
+  const edit = (change: (d: Deck) => Deck, key?: string): boolean => {
     const result = tryEdit(deck, change);
-    if (!result.ok) return setRefused(result.message);
+    if (!result.ok) {
+      setRefused(result.message);
+      return false;
+    }
     setRefused(null);
     drafts.save(draft.id, result.deck);
     setState((was) => ({ deck: result.deck, history: record(was.history, was.deck, result.deck, key) }));
+    return true;
   };
   const undo = () => {
     const step = undoStep(state.history, deck);
@@ -335,32 +408,200 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
     setState({ deck: step.doc, history: step.history });
   };
 
+  const thingAt = async (x: number, y: number) => {
+    const answer = await hostRef.current?.hitTest(x, y);
+    const target = answer?.target;
+    const thing = target?.kind === 'part' ? deck.things.find((t) => t.id === target.id) : undefined;
+    return { answer: answer ?? null, thing };
+  };
   // Tap a thing: the runtime says what it drew there (`sap:hit`: a thing is `{kind: 'part', id}`).
   const turn = useRef(0);
+  const pinchedAt = useRef(Number.NEGATIVE_INFINITY);
   const onTap = (event: MouseEvent<HTMLDivElement>) => {
+    if (teachingRef.current || now() - pinchedAt.current < PINCH_CLICK_MS) return;
     const box = event.currentTarget.getBoundingClientRect();
     const at = (turn.current += 1);
-    void hostRef.current?.hitTest(event.clientX - box.left, event.clientY - box.top).then((answer) => {
+    void thingAt(event.clientX - box.left, event.clientY - box.top).then(({ answer, thing }) => {
       if (at !== turn.current || !mounted.current) return;
-      const target = answer?.target;
-      const thing = target?.kind === 'part' ? deck.things.find((t) => t.id === target.id) : undefined;
       if (!thing) {
-        setNothing(answer !== null);
-        setHighlight(null);
+        setNotice(answer !== null ? 'nothing' : null);
+        setHighlight([]);
         return;
       }
-      setNothing(false);
-      setHighlight(answer?.box ? { box: answer.box, label: thing.name } : null);
+      setNotice(null);
+      setHighlight(answer?.box ? [{ box: answer.box, label: thing.name }] : []);
       openThing(thing.id);
     });
   };
   const openThing = (id: string) => {
     setRefused(null);
+    setPreview(null);
     setSheet({ kind: 'tray', thing: id });
   };
+  const openRule = (pair: RulePair) => {
+    setRefused(null);
+    setPreview(null);
+    setSheet({ kind: 'rule', ...pair });
+  };
+
+  // v2.0 step 14b, pinch two things: the second finger down on the world asks the runtime what is under each finger; two
+  // different things open their rule. Pointer events only (no touch handler, nothing prevented): the layer's
+  // `touch-action: pan-y` keeps a one-finger drag the page's scroll and lets no pinch zoom the page from the world.
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+    pinchedAt.current = now();
+    const at = (turn.current += 1);
+    void Promise.all([thingAt(a.x, a.y), thingAt(b.x, b.y)]).then(([one, two]) => {
+      if (at !== turn.current || !mounted.current) return;
+      if (!one.thing || !two.thing || one.thing.id === two.thing.id) {
+        setNotice('pinch');
+        setHighlight([]);
+        return;
+      }
+      setNotice(null);
+      setHighlight([one, two].flatMap((h) => (h.answer?.box && h.thing ? [{ box: h.answer.box, label: h.thing.name }] : [])));
+      openRule(pairOf(deck, one.thing.id, two.thing.id));
+    });
+  };
+
+  // v2.0 step 14b, teach by doing: while a lesson is shown, the world's layer takes the finger (a drag is drawn, a tap is
+  // a beat); the frame's own size gives the scale.
+  const capture = useRef<{ id: number; t0: number } | null>(null);
+  const beatDown = useRef(new Map<number, { index: number; at: number }>());
+  const local = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return { x: event.clientX - box.left, y: event.clientY - box.top, w: box.width, h: box.height };
+  };
+  const frameSize = () => {
+    const box = tapRef.current?.getBoundingClientRect();
+    return { w: box?.width || 1, h: box?.height || 1 };
+  };
+  // The drag's samples as they come (several moves can land before the next render): the state shows them.
+  const samples = useRef<Sample[]>([]);
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    const p = local(event);
+    const lesson = teachingRef.current;
+    if (lesson) {
+      if (lesson.lesson === 'beat') {
+        const lanes = beatCardOf(deck)?.lanes ?? 1;
+        const lane = laneAt(p.x, p.w, lanes);
+        const pointer = event.pointerId;
+        setTeaching((was) => {
+          if (!was) return was;
+          const tap: RecordedTap = { t: Math.round(now() - was.startedAt) };
+          if (lane > 0) tap.lane = lane;
+          beatDown.current.set(pointer, { index: was.taps.length, at: now() });
+          return { ...was, taps: [...was.taps, tap] };
+        });
+        return;
+      }
+      if (capture.current) return;
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      capture.current = { id: event.pointerId, t0: now() };
+      samples.current = [{ t: 0, x: p.x, y: p.y }];
+      setTeaching((was) => (was ? { ...was, samples: samples.current, taught: null } : was));
+      return;
+    }
+    if (event.pointerType !== 'touch') return;
+    fingers.current.set(event.pointerId, { x: p.x, y: p.y });
+    const [a, b] = [...fingers.current.values()];
+    if (fingers.current.size === 2 && a && b) pinch(a, b);
+  };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const held = capture.current;
+    if (!teachingRef.current || !held || held.id !== event.pointerId) return;
+    const p = local(event);
+    const t = Math.round(now() - held.t0);
+    const last = samples.current[samples.current.length - 1];
+    if (last && t - last.t < 16) return;
+    samples.current = [...samples.current, { t, x: p.x, y: p.y }];
+    const shown = samples.current;
+    setTeaching((was) => (was ? { ...was, samples: shown } : was));
+  };
+  const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+    fingers.current.delete(event.pointerId);
+    if (!teachingRef.current) return;
+    const down = beatDown.current.get(event.pointerId);
+    if (down) {
+      beatDown.current.delete(event.pointerId);
+      const hold = Math.round(now() - down.at);
+      setTeaching((was) => (was ? { ...was, taps: was.taps.map((tap, i) => (i === down.index ? { ...tap, hold } : tap)) } : was));
+      return;
+    }
+    const held = capture.current;
+    if (!held || held.id !== event.pointerId) return;
+    capture.current = null;
+    const p = local(event);
+    samples.current = [...samples.current, { t: Math.round(now() - held.t0), x: p.x, y: p.y }];
+    const done = samples.current;
+    const frame = frameSize();
+    const path = pathFromDrag('taught', done, stageScale(frame.w, frame.h));
+    setTeaching((was) => (was ? { ...was, samples: done, taught: path ? { seconds: pathSeconds(path) } : 'short' } : was));
+  };
+
+  // The parts the frame drew when a ground is traced (they map a finger to the world's units, the camera taken off).
+  const partsRef = useRef<PartBox[] | null>(null);
+  const wantParts = useRef(false);
+  // A restart goes out once the world is no longer held (so the frame draws the card's first frame and says so).
+  const [restarts, setRestarts] = useState(0);
   useEffect(() => {
-    if (!highlight) return;
-    const timer = setTimeout(() => setHighlight(null), HIGHLIGHT_MS);
+    if (restarts) hostRef.current?.restart();
+  }, [restarts]);
+  const startLesson = (lesson: Exclude<Lesson, 'say'>, thing: string, play: PathPlay) => {
+    setSheet(null);
+    setRefused(null);
+    setPreview(null);
+    setHighlight([]);
+    partsRef.current = null;
+    // The whole world in view (a chip under it may have scrolled it up): the finger teaches on what it sees.
+    root.current?.querySelector<HTMLElement>('.grid')?.scrollTo?.({ top: 0 });
+    // The world back at its card's start (a try may have run it on): it is what the finger draws over, and a traced
+    // ground is mapped from the frame's parts on that first frame (`worldMapOf`).
+    wantParts.current = lesson === 'ground';
+    setFrozen(false);
+    setRestarts((n) => n + 1);
+    setTeaching({ lesson, thing, play, samples: [], taps: [], startedAt: now(), taught: null });
+  };
+  const againLesson = () => {
+    capture.current = null;
+    samples.current = [];
+    beatDown.current.clear();
+    setTeaching((was) => (was ? { ...was, samples: [], taps: [], startedAt: now(), taught: null } : was));
+  };
+  const stopLesson = () => {
+    capture.current = null;
+    beatDown.current.clear();
+    setRefused(null);
+    setTeaching(null);
+  };
+  const keepLesson = () => {
+    const lesson = teaching;
+    if (!lesson) return;
+    const frame = frameSize();
+    const thing = deck.things.find((t) => t.id === lesson.thing);
+    let kept = false;
+    if (lesson.lesson === 'path' && thing) {
+      const path = pathFromDrag(pathIdFor(deck, thing, 'path'), lesson.samples, stageScale(frame.w, frame.h));
+      if (path) kept = edit((d) => withPath(d, thing.id, path, lesson.play));
+    } else if (lesson.lesson === 'ground') {
+      const map = worldMapOf(deck, deck.cards[0] ?? { put: [] }, partsRef.current, frame);
+      const trace = traceFromDrag('taught', lesson.samples, map);
+      if (trace) kept = edit((d) => withGround(d, lesson.thing, trace));
+    } else if (lesson.lesson === 'beat') {
+      const next = withBeat(deck, lesson.taps);
+      if (next) kept = edit(() => next);
+    }
+    if (!kept) return;
+    stopLesson();
+    // The world shows what it learned: a path or a beat runs for five seconds, then holds still again; a floor shows at
+    // the card's start, where it was drawn.
+    if (lesson.lesson !== 'ground') setTrying(true);
+  };
+  const canKeep = !!teaching && (teaching.lesson === 'beat' ? teaching.taps.length > 0 : teaching.taught !== null && teaching.taught !== 'short');
+
+  useEffect(() => {
+    if (!highlight.length) return;
+    const timer = setTimeout(() => setHighlight([]), HIGHLIGHT_MS);
     return () => clearTimeout(timer);
   }, [highlight]);
 
@@ -371,13 +612,15 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
     return () => clearTimeout(timer);
   }, [trying]);
 
-  // The world takes the screen above the bar (Lite's measure: the scroller's height less the bar's).
+  // The world takes the screen above the bar (Lite's measure: the scroller's height less the bar's). Never while a lesson
+  // is shown: a frame resized while paused would lose its picture under the finger.
   useLayoutEffect(() => {
     const el = root.current;
     const bar = barRef.current;
     const scroller = el?.querySelector<HTMLElement>('.grid');
     if (!el || !bar || !scroller || typeof ResizeObserver === 'undefined') return;
     const fit = () => {
+      if (teachingRef.current) return;
       const height = scroller.clientHeight - bar.offsetHeight;
       if (height > 0) el.style.setProperty('--world-h', `${Math.round(height)}px`);
     };
@@ -389,20 +632,30 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
   }, []);
 
   const thing = sheet?.kind === 'tray' ? deck.things.find((t) => t.id === sheet.thing) : undefined;
+  const taught = sheet?.kind === 'teach' ? deck.things.find((t) => t.id === sheet.thing) : undefined;
   const title = titleOf(deck);
-  const pill = !playable ? STUDIO_COPY.broken : trying ? STUDIO_COPY.trying : nothing ? STUDIO_COPY.nothing : STUDIO_COPY.paused;
+  const teachingOne = teaching ? readerOf(deck).one(teaching.thing) : '';
+  const teachingPill = (lesson: Teaching): string => {
+    if (lesson.lesson === 'beat') return lesson.taps.length ? STUDIO_COPY.taughtBeat(lesson.taps.length) : STUDIO_COPY.teaching.beat;
+    if (lesson.taught === 'short') return STUDIO_COPY.tooShort;
+    if (lesson.taught) return lesson.lesson === 'path' ? STUDIO_COPY.taughtPath(lesson.taught.seconds) : STUDIO_COPY.taughtGround;
+    return lesson.lesson === 'path' ? STUDIO_COPY.teaching.path(teachingOne) : STUDIO_COPY.teaching.ground;
+  };
+  const pill = !playable ? STUDIO_COPY.broken : teaching ? teachingPill(teaching) : trying ? STUDIO_COPY.trying : notice === 'nothing' ? STUDIO_COPY.nothing : notice === 'pinch' ? STUDIO_COPY.pinchMiss : STUDIO_COPY.paused;
   const reading = deckReading(deck);
   const closeSheet = () => {
     setSheet(null);
     setRefused(null);
+    setPreview(null);
   };
   const deleteGame = () => {
     drafts.remove(draft.id);
     onDeleted();
   };
+  const trace = teaching && teaching.lesson !== 'beat' && teaching.samples.length > 1 ? teaching.samples.map((s) => `${Math.round(s.x)},${Math.round(s.y)}`).join(' ') : null;
 
   return (
-    <div ref={root} className="create__screen create__screen--world studio-world" data-testid="studio-world" data-deck={draft.id} data-sheet={sheet?.kind ?? 'none'}>
+    <div ref={root} className="create__screen create__screen--world studio-world" data-testid="studio-world" data-deck={draft.id} data-sheet={sheet?.kind ?? 'none'} data-teaching={teaching?.lesson ?? 'none'}>
       <section className="grid create create--editor" aria-labelledby={titleId}>
         <div className="create__editor">
           <div className="world" data-testid="studio-preview">
@@ -410,50 +663,73 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
               <GameHost
                 ref={hostRef}
                 className="create__host"
-                game={deck as unknown as Record<string, unknown>}
+                game={shown as unknown as Record<string, unknown>}
                 mode="preview"
                 pace={trying ? 1 : STUDIO_PACE}
                 paused={paused || (frozen && !trying)}
                 onEvent={(name) => {
-                  if (name === 'first-frame') setFrozen(true);
+                  if (name !== 'first-frame') return;
+                  setFrozen(true);
+                  if (!wantParts.current) return;
+                  wantParts.current = false;
+                  void hostRef.current?.listParts().then((parts) => void (partsRef.current = parts));
                 }}
                 title={`Preview of ${title}`}
                 debug={debug}
                 gamesOrigin={gamesOrigin}
               />
-              <div className="create__tap" aria-hidden="true" data-testid="studio-tap" onClick={onTap} />
-              {highlight ? (
-                <div className="create__hit" aria-hidden="true" data-testid="studio-hit" style={{ left: `${Math.round(highlight.box.x)}px`, top: `${Math.round(highlight.box.y)}px`, width: `${Math.round(highlight.box.w)}px`, height: `${Math.round(highlight.box.h)}px` }}>
-                  <span className="create__hit-tag">{highlight.label}</span>
-                </div>
+              <div
+                ref={tapRef}
+                className="create__tap studio__tap"
+                aria-hidden="true"
+                data-testid="studio-tap"
+                data-teach={teaching?.lesson}
+                onClick={onTap}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerEnd}
+                onPointerCancel={onPointerEnd}
+              />
+              {trace ? (
+                <svg className="studio__trace" data-lesson={teaching?.lesson} aria-hidden="true" data-testid="teach-trace">
+                  <polyline className="studio__trace-under" points={trace} />
+                  <polyline className="studio__trace-line" points={trace} />
+                </svg>
               ) : null}
+              {highlight.map((h, i) => (
+                <div key={i} className="create__hit" aria-hidden="true" data-testid="studio-hit" style={{ left: `${Math.round(h.box.x)}px`, top: `${Math.round(h.box.y)}px`, width: `${Math.round(h.box.w)}px`, height: `${Math.round(h.box.h)}px` }}>
+                  <span className="create__hit-tag">{h.label}</span>
+                </div>
+              ))}
             </div>
             <div className="world__back">
               <SubBack label={STUDIO_COPY.backToStudio} onBack={onBack} name="Studio" />
             </div>
-            <p className="world__pill" aria-live="polite" data-testid="studio-pill" data-state={playable ? (trying ? 'trying' : 'paused') : 'stale'}>
+            <p className="world__pill" aria-live="polite" data-testid="studio-pill" data-state={playable ? (teaching ? 'teaching' : trying ? 'trying' : 'paused') : 'stale'}>
               {pill}
             </p>
-            <div className="world__rail" role="group" aria-label={STUDIO_COPY.rail}>
-              <button type="button" className="rail__btn" disabled={!canUndo(state.history)} aria-label={STUDIO_COPY.undo} title={STUDIO_COPY.undo} data-testid="studio-undo" onClick={undo}>
-                <UndoIcon width={22} height={22} />
-                <span className="rail__word" aria-hidden="true">
-                  {STUDIO_COPY.undo}
-                </span>
-              </button>
-              <button type="button" className="rail__btn" disabled={!canRedo(state.history)} aria-label={STUDIO_COPY.redo} title={STUDIO_COPY.redo} data-testid="studio-redo" onClick={redo}>
-                <UndoIcon className="paint__redo" width={22} height={22} />
-                <span className="rail__word" aria-hidden="true">
-                  {STUDIO_COPY.redo}
-                </span>
-              </button>
-              <button ref={feelButton} type="button" className="rail__btn" aria-label={STUDIO_COPY.dials} title={STUDIO_COPY.dials} aria-expanded={sheet?.kind === 'dials'} data-testid="studio-feel" onClick={() => setSheet((was) => (was?.kind === 'dials' ? null : { kind: 'dials' }))}>
-                <SlidersIcon width={22} height={22} />
-                <span className="rail__word" aria-hidden="true">
-                  {STUDIO_COPY.feel}
-                </span>
-              </button>
-            </div>
+            {teaching ? null : (
+              <div className="world__rail" role="group" aria-label={STUDIO_COPY.rail}>
+                <button type="button" className="rail__btn" disabled={!canUndo(state.history)} aria-label={STUDIO_COPY.undo} title={STUDIO_COPY.undo} data-testid="studio-undo" onClick={undo}>
+                  <UndoIcon width={22} height={22} />
+                  <span className="rail__word" aria-hidden="true">
+                    {STUDIO_COPY.undo}
+                  </span>
+                </button>
+                <button type="button" className="rail__btn" disabled={!canRedo(state.history)} aria-label={STUDIO_COPY.redo} title={STUDIO_COPY.redo} data-testid="studio-redo" onClick={redo}>
+                  <UndoIcon className="paint__redo" width={22} height={22} />
+                  <span className="rail__word" aria-hidden="true">
+                    {STUDIO_COPY.redo}
+                  </span>
+                </button>
+                <button ref={feelButton} type="button" className="rail__btn" aria-label={STUDIO_COPY.dials} title={STUDIO_COPY.dials} aria-expanded={sheet?.kind === 'dials'} data-testid="studio-feel" onClick={() => setSheet((was) => (was?.kind === 'dials' ? null : { kind: 'dials' }))}>
+                  <SlidersIcon width={22} height={22} />
+                  <span className="rail__word" aria-hidden="true">
+                    {STUDIO_COPY.feel}
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
 
           <section className="create__quick quick" aria-labelledby={titleId} data-testid="studio-quick">
@@ -511,16 +787,71 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, debug, gamesOri
           </div>
 
           <div ref={barRef} className="world__bar" data-testid="studio-bar">
-            <div className="bar__actions studio__actions">
-              <button type="button" className="btn btn--primary bar__play" data-testid="studio-play" disabled={!playable} onClick={onPlay}>
-                {STUDIO_COPY.play}
-              </button>
-            </div>
+            {teaching ? (
+              // While a lesson is shown the bar is its own: Stop · Record again · Keep it (the screen's one pink: Play it is not on screen).
+              <div className="bar__actions studio__teach-bar" role="group" aria-label={STUDIO_COPY.lessons[teaching.lesson].name} data-testid="teach-bar">
+                <button type="button" className="btn btn--ghost studio__teach-stop" aria-label={STUDIO_COPY.stop} title={STUDIO_COPY.stop} data-testid="teach-stop" onClick={stopLesson}>
+                  <CloseIcon width={20} height={20} />
+                </button>
+                <button type="button" className="btn btn--ghost" data-testid="teach-again" disabled={teaching.lesson === 'beat' ? !teaching.taps.length : !teaching.samples.length} onClick={againLesson}>
+                  {STUDIO_COPY.again}
+                </button>
+                <button type="button" className="btn btn--primary bar__play" data-testid="teach-keep" disabled={!canKeep} onClick={keepLesson}>
+                  {STUDIO_COPY.keep}
+                </button>
+              </div>
+            ) : (
+              <div className="bar__actions studio__actions">
+                <button type="button" className="btn btn--primary bar__play" data-testid="studio-play" disabled={!playable} onClick={onPlay}>
+                  {STUDIO_COPY.play}
+                </button>
+              </div>
+            )}
+            {teaching && refused ? (
+              <p className="create__hint studio__refused" role="status" data-testid="studio-refused">
+                {refused}
+              </p>
+            ) : null}
           </div>
         </div>
       </section>
-      {thing ? <TraySheet key={thing.id} deck={deck} thing={thing} refused={refused} onPick={(c) => edit(c.apply)} onClose={closeSheet} /> : null}
+      {thing ? <TraySheet key={thing.id} deck={deck} thing={thing} refused={refused} onPick={(c) => (c.pair ? openRule({ thing: thing.id, other: c.pair }) : edit(c.apply))} onTeach={() => setSheet({ kind: 'teach', thing: thing.id })} onClose={closeSheet} /> : null}
       {sheet?.kind === 'dials' ? <DialsSheet deck={deck} refused={refused} onPick={(dial, c) => edit(c.apply, `dial:${dial}`)} onTry={() => setTrying(true)} trying={trying} onClose={closeSheet} returnFocus={() => feelButton.current} /> : null}
+      {sheet?.kind === 'rule' ? (
+        <RuleSheet
+          key={`${sheet.thing}:${sheet.other}`}
+          deck={deck}
+          pair={{ thing: sheet.thing, other: sheet.other }}
+          refused={refused}
+          trying={trying}
+          onTry={(rule) => {
+            const result = tryEdit(deck, (d) => withRule(d, sheet, rule));
+            if (!result.ok) return setRefused(result.message);
+            setRefused(null);
+            setPreview(result.deck);
+            setTrying(true);
+          }}
+          onStick={(rule) => {
+            if (!edit((d) => withRule(d, sheet, rule))) return;
+            setPreview(null);
+            setSheet(null);
+          }}
+          onClose={closeSheet}
+        />
+      ) : null}
+      {taught ? (
+        <TeachSheet
+          key={taught.id}
+          deck={deck}
+          thing={taught}
+          refused={refused}
+          onStart={(lesson, play) => startLesson(lesson, taught.id, play)}
+          onSay={(line) => {
+            if (edit((d) => withLine(d, taught.id, line))) setSheet(null);
+          }}
+          onClose={closeSheet}
+        />
+      ) : null}
     </div>
   );
 }
@@ -536,7 +867,7 @@ const escapeCloses = (onClose: () => void) => (event: KeyboardEvent<HTMLElement>
  * Screen A as a sheet over the world: "<Name>'s stickers", the six rows of pills (a pill opens its choices under its
  * row; the dashed "+" opens what the row can take), "Reads as" in plain words, Done.
  */
-function TraySheet({ deck, thing, refused, onPick, onClose }: { deck: Deck; thing: Thing; refused: string | null; onPick: (choice: TrayChoice) => void; onClose: () => void }) {
+function TraySheet({ deck, thing, refused, onPick, onTeach, onClose }: { deck: Deck; thing: Thing; refused: string | null; onPick: (choice: TrayChoice) => void; onTeach: () => void; onClose: () => void }) {
   const id = useId();
   const panel = useRef<HTMLElement>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -620,9 +951,14 @@ function TraySheet({ deck, thing, refused, onPick, onClose }: { deck: Deck; thin
           {refused}
         </p>
       ) : null}
-      <button type="button" className="btn btn--ghost studio__done" data-testid="tray-done" onClick={onClose}>
-        {STUDIO_COPY.done}
-      </button>
+      <div className="studio__pair">
+        <button type="button" className="btn btn--ghost" data-testid="tray-teach" onClick={onTeach}>
+          {STUDIO_COPY.teach}
+        </button>
+        <button type="button" className="btn btn--ghost" data-testid="tray-done" onClick={onClose}>
+          {STUDIO_COPY.done}
+        </button>
+      </div>
     </section>
   );
 }
@@ -669,6 +1005,187 @@ function DialsSheet({ deck, refused, onPick, onTry, trying, onClose, returnFocus
       ) : null}
       <button type="button" className="btn btn--ghost studio__done" disabled={trying} data-testid="dials-try" onClick={onTry}>
         {trying ? STUDIO_COPY.trying : STUDIO_COPY.tryIt}
+      </button>
+    </section>
+  );
+}
+
+/**
+ * Screen B as a sheet over the world (v2.0 step 14b): "When Frog touches Coin…", the canvas's eight effects as tiles then
+ * the rest of the one fixed list behind More, the chosen effect's values (the deck's counts, things, cards, words; a
+ * typed line), "And the coin" with its fates, "Reads as", Try it (the world plays the rule for five seconds) and Stick it
+ * on (one edit). Not modal: the world above shows each try.
+ */
+function RuleSheet({ deck, pair, refused, trying, onTry, onStick, onClose }: { deck: Deck; pair: RulePair; refused: string | null; trying: boolean; onTry: (rule: RuleDraft) => void; onStick: (rule: RuleDraft) => void; onClose: () => void }) {
+  const id = useId();
+  const panel = useRef<HTMLElement>(null);
+  const [rule, setRule] = useState<RuleDraft>(() => ruleStart(deck, pair));
+  const tiles = useMemo(() => ruleEffects(deck, pair), [deck, pair.thing, pair.other]);
+  const [more, setMore] = useState(() => (RULE_MORE as readonly string[]).includes(rule.then.do));
+  useEffect(() => {
+    panel.current?.querySelector<HTMLElement>('[data-testid="rule-effect"][aria-pressed="true"]')?.focus({ preventScroll: true });
+  }, []);
+  const values = ruleValues(deck, pair, rule.then);
+  const pick = (effect: RuleDraft['then']) => setRule((was) => ({ ...was, then: effect }));
+  const line = rule.then.do === 'say' ? rule.then.line : '';
+  const whole = rule.then.do !== 'say' || line.trim().length > 0;
+  const tile = (kind: (typeof RULE_GRID)[number], grid: boolean) => {
+    const t = tiles.find((x) => x.kind === kind);
+    if (!t) return null;
+    const chosen = rule.then.do === kind;
+    return (
+      <button
+        key={kind}
+        type="button"
+        className={grid ? 'rule__tile' : 'mood'}
+        aria-pressed={chosen}
+        disabled={!t.effect}
+        data-testid="rule-effect"
+        data-effect={kind}
+        onClick={() => t.effect && pick(chosen ? rule.then : t.effect)}
+      >
+        {chosen ? effectLabel(deck, rule.then, kind) : t.label}
+      </button>
+    );
+  };
+  return (
+    <section ref={panel} className="partsheet diecut studio-sheet" role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} data-testid="rule-sheet" data-thing={pair.thing} data-other={pair.other} onKeyDown={escapeCloses(onClose)}>
+      <div className="partsheet__head">
+        <h3 className="partsheet__title" id={`${id}-title`}>
+          {ruleTitle(deck, pair)}
+        </h3>
+        <button type="button" className="partsheet__close" aria-label={STUDIO_COPY.close} data-testid="rule-close" onClick={onClose}>
+          <CloseIcon width={20} height={20} />
+        </button>
+      </div>
+      <p className="create__hint">{STUDIO_COPY.ruleLine}</p>
+      <div className="rule__grid" role="group" aria-label="What happens">
+        {RULE_GRID.map((kind) => tile(kind, true))}
+      </div>
+      <div className="quick__row quick__row--wrap">
+        <button type="button" className="mood rule__more" aria-expanded={more} data-testid="rule-more" onClick={() => setMore((was) => !was)}>
+          {STUDIO_COPY.more}
+        </button>
+        {more ? RULE_MORE.map((kind) => tile(kind, false)) : null}
+      </div>
+      {values === 'line' ? (
+        <label className="studio__line" data-testid="rule-line">
+          <span className="quick__feel-name">{STUDIO_COPY.lineLabel}</span>
+          <input className="create__input" type="text" value={line} maxLength={SAY_MAX_CHARS} placeholder={STUDIO_COPY.linePlaceholder} onChange={(event) => pick({ do: 'say', line: event.target.value })} />
+          <span className="studio__count">{STUDIO_COPY.lineLeft(SAY_MAX_CHARS - line.length)}</span>
+        </label>
+      ) : values?.length ? (
+        <div className="quick__row quick__row--wrap tray__choices" role="group" aria-label={`${effectLabel(deck, null, rule.then.do)} choices`} data-testid="rule-values">
+          {values.map((v) => (
+            <button key={v.key} type="button" className="mood" aria-pressed={sameEffect(v.effect, rule.then)} data-testid="rule-value" data-value={v.key} onClick={() => pick(v.effect)}>
+              {v.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className="tray__row rule__fates" role="group" aria-labelledby={`${id}-fate`}>
+        <span className="quick__feel-name" id={`${id}-fate`}>
+          {fateTitle(deck, pair)}
+        </span>
+        <div className="quick__row quick__row--wrap">
+          {FATE_CHOICES.map((f) => (
+            <button key={f.key} type="button" className="mood" aria-pressed={rule.other === f.key} data-testid="rule-fate" data-fate={f.key} onClick={() => setRule((was) => ({ ...was, other: f.key }))}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="studio__reads" data-testid="rule-reads">
+        <span className="studio__reads-label">{STUDIO_COPY.readsAs}</span> {whole ? ruleReads(deck, pair, rule) : ruleTitle(deck, pair)}
+      </p>
+      {refused ? (
+        <p className="create__hint studio__refused" role="status" data-testid="studio-refused">
+          {refused}
+        </p>
+      ) : null}
+      <div className="studio__pair">
+        <button type="button" className="btn btn--ghost" disabled={trying || !whole} data-testid="rule-try" onClick={() => onTry(rule)}>
+          {trying ? STUDIO_COPY.trying : STUDIO_COPY.tryRule}
+        </button>
+        <button type="button" className="btn btn--ghost" disabled={!whole} data-testid="rule-stick" onClick={() => onStick(rule)}>
+          {STUDIO_COPY.stick}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Screen C as a sheet (v2.0 step 14b): "Teach Frog by doing", the lessons this thing can take (Draw a path, Trace the
+ * ground, Tap a beat, Say a line), the chosen one's words: a path's "What the frog will do" (repeat it, once, when you get
+ * close), a line's field. Draw it, Trace it and Tap it hand the world to the finger (the bar turns into Record again ·
+ * Keep it); Say a line keeps the line at once.
+ */
+function TeachSheet({ deck, thing, refused, onStart, onSay, onClose }: { deck: Deck; thing: Thing; refused: string | null; onStart: (lesson: Exclude<Lesson, 'say'>, play: PathPlay) => void; onSay: (line: string) => void; onClose: () => void }) {
+  const id = useId();
+  const panel = useRef<HTMLElement>(null);
+  const lessons = useMemo(() => lessonsFor(deck, thing.id), [deck, thing.id]);
+  const [lesson, setLesson] = useState<Lesson>(() => lessons[0] ?? 'say');
+  const [play, setPlay] = useState<PathPlay>(() => (thing.moves?.does === 'patrols' ? (thing.moves.play ?? 'repeat') : 'repeat'));
+  const [line, setLine] = useState(() => lineOf(deck, thing.id));
+  useEffect(() => {
+    panel.current?.querySelector<HTMLElement>('[data-testid="teach-lesson"][aria-pressed="true"]')?.focus({ preventScroll: true });
+  }, []);
+  const one = readerOf(deck).one(thing.id);
+  const ground = lesson === 'ground' ? groundOf(deck, thing.id) : undefined;
+  return (
+    <section ref={panel} className="partsheet diecut studio-sheet" role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} data-testid="teach-sheet" data-thing={thing.id} onKeyDown={escapeCloses(onClose)}>
+      <div className="partsheet__head">
+        <h3 className="partsheet__title" id={`${id}-title`}>
+          {STUDIO_COPY.teachTitle(thing.name)}
+        </h3>
+        <button type="button" className="partsheet__close" aria-label={STUDIO_COPY.close} data-testid="teach-close" onClick={onClose}>
+          <CloseIcon width={20} height={20} />
+        </button>
+      </div>
+      <p className="create__hint">{STUDIO_COPY.teachLine}</p>
+      <div className="teach__lessons" role="group" aria-label="Lessons">
+        {lessons.map((l) => (
+          <button key={l} type="button" className="teach__lesson" aria-pressed={lesson === l} data-testid="teach-lesson" data-lesson={l} onClick={() => setLesson(l)}>
+            <span className="teach__name">{STUDIO_COPY.lessons[l].name}</span>
+            <span className="teach__line">{l === 'ground' && lesson === 'ground' && ground && ground.id !== thing.id ? `${STUDIO_COPY.lessons.ground.line} It goes on ${readerOf(deck).one(ground.id)}.` : STUDIO_COPY.lessons[l].line}</span>
+          </button>
+        ))}
+      </div>
+      {lesson === 'path' ? (
+        <div className="tray__row" role="group" aria-labelledby={`${id}-will`}>
+          <span className="quick__feel-name" id={`${id}-will`}>
+            {STUDIO_COPY.will(one)}
+          </span>
+          <div className="quick__row quick__row--wrap">
+            {(['repeat', 'once', 'near'] as const).map((p) => (
+              <button key={p} type="button" className="mood" aria-pressed={play === p} data-testid="teach-play" data-play={p} onClick={() => setPlay(p)}>
+                {STUDIO_COPY.plays[p]}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {lesson === 'say' ? (
+        <label className="studio__line" data-testid="teach-line">
+          <span className="quick__feel-name">{STUDIO_COPY.lineLabel}</span>
+          <input className="create__input" type="text" value={line} maxLength={SAY_MAX_CHARS} placeholder={STUDIO_COPY.linePlaceholder} onChange={(event) => setLine(event.target.value)} />
+          <span className="studio__count">{STUDIO_COPY.lineLeft(SAY_MAX_CHARS - line.length)}</span>
+        </label>
+      ) : null}
+      {refused ? (
+        <p className="create__hint studio__refused" role="status" data-testid="studio-refused">
+          {refused}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        className="btn btn--ghost studio__done"
+        disabled={lesson === 'say' && !line.trim()}
+        data-testid="teach-start"
+        onClick={() => (lesson === 'say' ? onSay(line) : onStart(lesson, play))}
+      >
+        {STUDIO_COPY.lessons[lesson].start}
       </button>
     </section>
   );

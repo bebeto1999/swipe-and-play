@@ -151,6 +151,67 @@ describe('Studio', () => {
     expect(screen.getByRole('heading', { name: 'Tap the Drum' })).toBeTruthy();
   });
 
+  it('v2.0 step 14b: two fingers on two things open their rule; it sticks on; the teach sheet says a line', async () => {
+    window.history.replaceState(null, '', '/?create=1&studio=1&deck=seed-run-hop');
+    render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} seedAllowed />);
+    await screen.findByTestId('studio-world');
+    const view = frame();
+    await waitFor(() => expect(view.decks().length).toBeGreaterThan(0));
+    const layer = screen.getByTestId('studio-tap');
+    expect(layer.className).toContain('studio__tap');
+    // Two touch fingers: the second asks the frame what is under each.
+    fireEvent.pointerDown(layer, { pointerId: 1, pointerType: 'touch', clientX: 60, clientY: 300 });
+    fireEvent.pointerDown(layer, { pointerId: 2, pointerType: 'touch', clientX: 200, clientY: 600 });
+    const hits = view.posted.filter((m) => m.type === 'sap:hit') as Array<{ id: number }>;
+    expect(hits).toHaveLength(2);
+    view.speak({ type: 'sap:event', name: 'hit', data: { id: hits[0]!.id, target: { kind: 'part', id: 'coin' }, box: { x: 40, y: 280, w: 40, h: 40 } } });
+    view.speak({ type: 'sap:event', name: 'hit', data: { id: hits[1]!.id, target: { kind: 'part', id: 'frog' }, box: { x: 180, y: 580, w: 40, h: 40 } } });
+    const rule = await screen.findByTestId('rule-sheet');
+    expect(rule.getAttribute('data-thing')).toBe('frog');
+    expect(within(rule).getByRole('heading').textContent).toBe('When Frog touches Coin…');
+    // A click right after the pinch is the pinch's, never a tap.
+    fireEvent.click(layer, { clientX: 60, clientY: 300 });
+    expect(view.posted.filter((m) => m.type === 'sap:hit')).toHaveLength(2);
+    // Win, and the coin stays: stuck on, kept, the world plays it.
+    fireEvent.click(rule.querySelector('[data-effect="win"]')!);
+    fireEvent.click(rule.querySelector('[data-fate="stays"]')!);
+    expect(screen.getByTestId('rule-reads').textContent).toBe(`${STUDIO_COPY.readsAs} When Frog touches the coin: coins win.`);
+    fireEvent.click(screen.getByTestId('rule-stick'));
+    await waitFor(() => expect(view.decks().at(-1)?.things.find((t) => t.id === 'frog')?.touch?.find((r) => r.with === 'coin')).toEqual({ with: 'coin', then: { do: 'win' } }));
+    expect(screen.queryByTestId('rule-sheet')).toBeNull();
+
+    // Teach by doing: the frog's tray, Teach it by doing, Say a line.
+    fireEvent.click(document.querySelector('[data-testid="studio-thing"][data-thing="frog"]')!);
+    fireEvent.click(screen.getByTestId('tray-teach'));
+    const teach = await screen.findByTestId('teach-sheet');
+    expect(within(teach).getAllByTestId('teach-lesson').map((b) => b.getAttribute('data-lesson'))).toEqual(['path', 'ground', 'say']);
+    fireEvent.click(teach.querySelector('[data-lesson="say"]')!);
+    fireEvent.change(within(teach).getByRole('textbox'), { target: { value: 'Ribbit!' } });
+    fireEvent.click(screen.getByTestId('teach-start'));
+    await waitFor(() => expect(view.decks().at(-1)?.cards[0]?.moments).toContainEqual({ when: { on: 'start' }, then: { do: 'say', line: 'Ribbit!' } }));
+    // Draw a path hands the world to the finger: the bar is the lesson's.
+    fireEvent.click(document.querySelector('[data-testid="studio-thing"][data-thing="block"]')!);
+    fireEvent.click(screen.getByTestId('tray-teach'));
+    fireEvent.click(screen.getByTestId('teach-start'));
+    expect(screen.getByTestId('teach-bar')).toBeTruthy();
+    expect(screen.queryByTestId('studio-play')).toBeNull();
+    expect(screen.getByTestId('studio-pill').textContent).toBe('Drag the block where it should go');
+    expect((screen.getByTestId('teach-keep') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('teach-stop'));
+    expect(screen.getByTestId('studio-play')).toBeTruthy();
+  });
+
+  it('opens the rule sheet and the teach sheet from the lint’s seeds', async () => {
+    window.history.replaceState(null, '', '/?create=1&studio=1&deck=seed-run-hop&rule=seed');
+    const { unmount } = render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} seedAllowed />);
+    const rule = await screen.findByTestId('rule-sheet');
+    expect([rule.getAttribute('data-thing'), rule.getAttribute('data-other')]).toEqual(['frog', 'coin']);
+    unmount();
+    window.history.replaceState(null, '', '/?create=1&studio=1&deck=seed-run-hop&teach=seed');
+    render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} seedAllowed />);
+    expect((await screen.findByTestId('teach-sheet')).getAttribute('data-thing')).toBe('frog');
+  });
+
   it('says so when the game is gone', async () => {
     window.history.replaceState(null, '', '/?create=1&studio=1&deck=s-nothing000');
     render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} />);

@@ -1,5 +1,5 @@
 import { expect, test, type Frame, type Page } from '@playwright/test';
-import { tap } from './helpers/gestures';
+import { fingerPath, pinch, swipe, tap } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
 import { skipWelcome } from './helpers/welcome';
 
@@ -9,6 +9,10 @@ import { skipWelcome } from './helpers/welcome';
 // restarts the world on the new deck at once and is kept on the device; Undo and Redo walk the JSON patches; the dials
 // (Speed → Hectic) react and "Try it for 5 s" runs it at full pace; Play it plays the game full-screen on the v2
 // runtime. Then a Lite runner made in Create opens in Studio as a copy, card by card, with the converter's notes.
+// v2.0 step 14b: two fingers on the frog and the ground (CDP touch points) open "When Frog touches Ground…", a rule from
+// the fixed list sticks on (and the tray's Touch "+" opens the same sheet); a one-finger vertical swipe on the world stays
+// the page's scroll; teach by doing draws a path for the block (Walks a path, when you get close), traces the ground,
+// says a line, and taps a beat onto the Beat card, each kept on the device.
 // With `STUDIO_SHOTS=<dir>` the screens are saved there (the step's look check).
 
 type Hit = { target: { kind: string; id?: string }; box: { x: number; y: number; w: number; h: number } } | null;
@@ -44,9 +48,14 @@ async function thingAt(page: Page, frame: Frame, id: string): Promise<{ x: numbe
     return parts.find((p) => p.target.kind === 'part' && p.target.id === want)?.box ?? null;
   }, id);
   if (!box) return null;
-  const at = { x: host.x + box.x + box.w / 2, y: host.y + box.y + box.h / 2 };
-  const clear = await page.evaluate(([x, y]) => !!document.elementFromPoint(x as number, y as number)?.closest('[data-testid="studio-tap"]'), [at.x, at.y]);
-  return clear ? at : null;
+  // The middle first, then other spots of the box (a ground strip runs under the rail and off the screen).
+  for (const [fx, fy] of [[0.5, 0.5], [0.3, 0.5], [0.15, 0.5], [0.7, 0.5]] as const) {
+    const at = { x: host.x + box.x + box.w * fx, y: host.y + box.y + box.h * fy };
+    if (at.x < host.x + 4 || at.x > host.x + host.width - 4 || at.y < host.y + 4 || at.y > host.y + host.height - 4) continue;
+    const clear = await page.evaluate(([x, y]) => !!document.elementFromPoint(x as number, y as number)?.closest('[data-testid="studio-tap"]'), [at.x, at.y]);
+    if (clear) return at;
+  }
+  return null;
 }
 
 /** A finger tap on the thing (it moves: aim again until its tray opens). */
@@ -73,6 +82,40 @@ const storedBody = (page: Page, thing: string) =>
     }
     return null;
   }, thing);
+
+/** The Studio game on the device (the first, the one the test made). */
+const storedDeck = (page: Page) =>
+  page.evaluate(() => {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i) ?? '';
+      if (!key.startsWith('sap:studio:')) continue;
+      const record = JSON.parse(localStorage.getItem(key) ?? '{}') as { decks?: Array<{ deck: unknown }> };
+      return (record.decks?.[0]?.deck ?? null) as null | {
+        things: Array<{ id: string; body: { is: string; outline?: string }; moves?: { does: string; path?: string; play?: string }; touch?: Array<{ with: string; then: { do: string; line?: string }; other?: string }> }>;
+        paths?: Array<{ id: string; points: Array<{ t: number; dx: number; dy: number }> }>;
+        beats?: Array<{ id: string; taps: Array<{ t: number }> }>;
+        cards: Array<{ moments?: Array<{ when: { on: string }; then: { do: string; line?: string } }> }>;
+      };
+    }
+    return null;
+  });
+const thingIn = async (page: Page, id: string) => (await storedDeck(page))?.things.find((t) => t.id === id);
+
+/** Opens a starter's game in Studio's world, paused on its first frame, and returns the world's frame. */
+async function openStarter(page: Page, starter: string): Promise<Frame> {
+  await page.goto(`/?create=1&studio=1&start=${starter}&debug=1`);
+  await expect(page.getByTestId('studio-world')).toBeVisible();
+  const frame = await worldFrame(page);
+  await expect(page.locator('[data-testid="studio-preview"] [data-testid="game-host"]')).toHaveAttribute('data-state', 'paused', { timeout: READY_MS });
+  return frame;
+}
+
+/** Opens `thing`'s teach sheet (its chip, its tray, Teach it by doing). */
+async function teachSheet(page: Page, thing: string) {
+  await page.locator(`[data-testid="studio-thing"][data-thing="${thing}"]`).click();
+  await page.getByTestId('tray-teach').click();
+  await expect(page.getByTestId('teach-sheet')).toHaveAttribute('data-thing', thing);
+}
 
 test.beforeEach(async ({ page }) => {
   await skipWelcome(page);
@@ -162,4 +205,160 @@ test('a Lite runner opens in Studio as a copy with the converter’s notes', asy
   // The Lite game is still in Your games, as it was.
   await page.getByTestId('sub-back').first().click();
   await expect(page.getByTestId('studio-row')).toHaveCount(1);
+});
+
+test('pinch two things: two fingers on the frog and the ground make a rule, and the tray’s Touch "+" opens the same sheet', async ({ page }) => {
+  test.setTimeout(150_000);
+  const frame = await openStarter(page, 'run-hop');
+  await shot(page, 'studio-14b-0-world');
+  // The world's layer keeps a one-finger vertical drag the page's scroll (the input rule) and lets no pinch zoom the page.
+  await expect(page.getByTestId('studio-tap')).toHaveCSS('touch-action', 'pan-y');
+
+  // Two fingers, one on the frog and one on the ground: "When Frog touches Ground…".
+  await expect
+    .poll(
+      async () => {
+        const frog = await thingAt(page, frame, 'frog');
+        const ground = await thingAt(page, frame, 'ground');
+        if (frog && ground) await pinch(page, frog, ground);
+        return page.getByTestId('rule-sheet').getAttribute('data-other', { timeout: 1500 }).catch(() => null);
+      },
+      { timeout: READY_MS, intervals: [300, 600, 1000] },
+    )
+    .toBe('ground');
+  const sheet = page.getByTestId('rule-sheet');
+  await expect(sheet).toHaveAttribute('data-thing', 'frog');
+  await expect(sheet.getByRole('heading')).toHaveText('When Frog touches Ground…');
+  await expect(sheet.locator('.rule__grid [data-testid="rule-effect"]')).toHaveText(['+1', 'Ouch', 'Bounce', 'Carry it', 'Open a door', 'Say a line', 'Go to a card', 'Win']);
+  await expect(page.getByTestId('studio-hit')).toHaveCount(2);
+  await shot(page, 'studio-14b-1-pinch');
+
+  // Bounce, the ground stays; Try it plays it, Stick it on keeps it.
+  await sheet.locator('[data-testid="rule-effect"][data-effect="bounce"]').click();
+  await sheet.locator('[data-testid="rule-fate"][data-fate="stays"]').click();
+  await expect(page.getByTestId('rule-reads')).toHaveText('Reads as: When Frog touches the ground: grounds bounce you off.');
+  await sheet.getByTestId('rule-try').click();
+  await expect(page.getByTestId('studio-pill')).toHaveText('Trying it for 5 s');
+  await sheet.getByTestId('rule-stick').click();
+  await expect(sheet).toHaveCount(0);
+  await expect.poll(async () => (await thingIn(page, 'frog'))?.touch?.find((r) => r.with === 'ground')).toEqual({ with: 'ground', then: { do: 'bounce' } });
+  await expect(page.getByTestId('studio-pill')).toHaveText('Paused · tap anything to change it', { timeout: 10_000 });
+
+  // The keyboard's way: the frog's tray, Touch "+", Coin: the same sheet; Say a line, typed.
+  await page.locator('[data-testid="studio-thing"][data-thing="frog"]').click();
+  const tray = page.getByTestId('tray-sheet');
+  await expect(tray.locator('[data-tray="touch"] [data-testid="tray-pill"]')).toHaveText(['Coin → +1', 'Block → Ouch', 'Ground → Bounce']);
+  await tray.locator('[data-tray="touch"] [data-testid="tray-add"]').click();
+  await tray.locator('[data-testid="tray-choice"][data-choice="rule-coin"]').click();
+  await expect(sheet).toHaveAttribute('data-other', 'coin');
+  await sheet.locator('[data-testid="rule-effect"][data-effect="say"]').click();
+  await sheet.getByTestId('rule-line').locator('input').fill('Shiny!');
+  await expect(page.getByTestId('rule-reads')).toContainText('say “Shiny!”');
+  await shot(page, 'studio-14b-2-rule-line');
+  await sheet.getByTestId('rule-stick').click();
+  await expect.poll(async () => (await thingIn(page, 'frog'))?.touch?.find((r) => r.with === 'coin')?.then).toEqual({ do: 'say', line: 'Shiny!' });
+
+  // Undo takes it back: one patch step.
+  await page.getByTestId('studio-undo').click();
+  await expect.poll(async () => (await thingIn(page, 'frog'))?.touch?.find((r) => r.with === 'coin')?.then.do).toBe('count');
+
+  // A one-finger vertical swipe on the world is the page's scroll, never a rule.
+  const scroller = page.locator('[data-testid="studio-world"] .grid');
+  await scroller.evaluate((el) => el.scrollTo({ top: 0 }));
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(0);
+  const before = 0;
+  const host = (await page.locator('[data-testid="studio-preview"] iframe').boundingBox())!;
+  await swipe(page, 'up', { from: { x: host.x + host.width * 0.4, y: host.y + host.height * 0.6 }, distance: 200, restMs: 120 });
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(before);
+  await expect(page.getByTestId('rule-sheet')).toHaveCount(0);
+});
+
+test('teach by doing: draw the block a path, trace the ground, say a line', async ({ page }) => {
+  test.setTimeout(150_000);
+  await openStarter(page, 'run-hop');
+  const host = async () => (await page.locator('[data-testid="studio-preview"] iframe').boundingBox())!;
+
+  // Draw a path: the block will do it when you get close.
+  await teachSheet(page, 'block');
+  const sheet = page.getByTestId('teach-sheet');
+  await expect(sheet.getByTestId('teach-lesson')).toHaveText([/^Draw a path/, /^Trace the ground/, /^Say a line/]);
+  await sheet.locator('[data-testid="teach-lesson"][data-lesson="path"]').click();
+  await sheet.locator('[data-testid="teach-play"][data-play="near"]').click();
+  await shot(page, 'studio-14b-3-teach');
+  await sheet.getByTestId('teach-start').click();
+  await expect(page.getByTestId('teach-bar')).toBeVisible();
+  await expect(page.getByTestId('studio-pill')).toHaveText('Drag the block where it should go');
+  await expect(page.getByTestId('studio-tap')).toHaveCSS('touch-action', 'none');
+  await expect(page.getByTestId('teach-keep')).toBeDisabled();
+  let box = await host();
+  const loop = [
+    { x: box.x + box.width * 0.5, y: box.y + box.height * 0.45 },
+    { x: box.x + box.width * 0.7, y: box.y + box.height * 0.35 },
+    { x: box.x + box.width * 0.8, y: box.y + box.height * 0.5 },
+    { x: box.x + box.width * 0.6, y: box.y + box.height * 0.6 },
+    { x: box.x + box.width * 0.45, y: box.y + box.height * 0.5 },
+  ];
+  await fingerPath(page, loop, { steps: 8, stepMs: 30, restMs: 120 });
+  await expect(page.getByTestId('teach-trace')).toBeVisible();
+  await expect(page.getByTestId('studio-pill')).toHaveText(/^A path of \d+ s\. Keep it, or drag again\.$/);
+  await shot(page, 'studio-14b-4-path');
+  await page.getByTestId('teach-keep').click();
+  await expect(page.getByTestId('teach-bar')).toHaveCount(0);
+  await expect.poll(async () => (await thingIn(page, 'block'))?.moves).toEqual({ does: 'patrols', path: 'path-block', play: 'near' });
+  const path = (await storedDeck(page))?.paths?.find((p) => p.id === 'path-block');
+  expect(path?.points[0]).toEqual({ t: 0, dx: 0, dy: 0 });
+  expect(Math.max(...(path?.points ?? []).map((p) => p.dx))).toBeGreaterThan(40);
+  await expect(page.getByTestId('studio-pill')).toHaveText('Paused · tap anything to change it', { timeout: 10_000 });
+
+  // Trace the ground: a sideways drag low across the world is the floor.
+  await teachSheet(page, 'ground');
+  await sheet.locator('[data-testid="teach-lesson"][data-lesson="ground"]').click();
+  await sheet.getByTestId('teach-start').click();
+  await expect(page.getByTestId('studio-pill')).toHaveText('Drag sideways across the world: that is the floor');
+  box = await host();
+  const hills = [0.05, 0.25, 0.45, 0.65, 0.85].map((fx, i) => ({ x: box.x + box.width * fx, y: box.y + box.height * (i % 2 ? 0.8 : 0.88) }));
+  await fingerPath(page, hills, { steps: 6, stepMs: 20, restMs: 120 });
+  await expect(page.getByTestId('teach-trace')).toHaveAttribute('data-lesson', 'ground');
+  await expect(page.getByTestId('studio-pill')).toHaveText('Keep the floor, or trace again.');
+  await shot(page, 'studio-14b-5-ground');
+  // Record again clears it; traced again, kept.
+  await page.getByTestId('teach-again').click();
+  await expect(page.getByTestId('teach-trace')).toHaveCount(0);
+  await fingerPath(page, hills, { steps: 6, stepMs: 20, restMs: 120 });
+  await page.getByTestId('teach-keep').click();
+  await expect.poll(async () => (await thingIn(page, 'ground'))?.body.outline).toBe('ground-ground');
+  await expect.poll(async () => (await storedDeck(page))?.paths?.find((p) => p.id === 'ground-ground')?.points.length ?? 0).toBeGreaterThan(4);
+  await expect(page.getByTestId('studio-pill')).toHaveText('Paused · tap anything to change it', { timeout: 10_000 });
+  await shot(page, 'studio-14b-6-ground-kept');
+
+  // Say a line: the frog says it as its card starts.
+  await teachSheet(page, 'frog');
+  await sheet.locator('[data-testid="teach-lesson"][data-lesson="say"]').click();
+  await sheet.getByTestId('teach-line').locator('input').fill('Hop to it!');
+  await sheet.getByTestId('teach-start').click();
+  await expect(sheet).toHaveCount(0);
+  await expect.poll(async () => (await storedDeck(page))?.cards[0]?.moments?.find((m) => m.when.on === 'start')?.then).toEqual({ do: 'say', line: 'Hop to it!' });
+});
+
+test('teach by doing: tap a beat onto the Beat card', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openStarter(page, 'beat-tap');
+  await teachSheet(page, 'drum');
+  const sheet = page.getByTestId('teach-sheet');
+  await sheet.locator('[data-testid="teach-lesson"][data-lesson="beat"]').click();
+  await sheet.getByTestId('teach-start').click();
+  await expect(page.getByTestId('studio-pill')).toHaveText('Tap the world in time');
+  const box = (await page.locator('[data-testid="studio-preview"] iframe').boundingBox())!;
+  const at = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.4 };
+  for (let i = 0; i < 4; i += 1) {
+    await tap(page, at);
+    await page.waitForTimeout(260);
+  }
+  await expect(page.getByTestId('studio-pill')).toHaveText('4 taps. Keep it, or tap on.');
+  await shot(page, 'studio-14b-7-beat');
+  await page.getByTestId('teach-keep').click();
+  await expect.poll(async () => (await storedDeck(page))?.beats?.find((b) => b.id === 'intro')?.taps.length).toBe(4);
+  // A second in, on the grid moved by the thumb's own lag (`beatFromTaps`).
+  const first = (await storedDeck(page))?.beats?.find((b) => b.id === 'intro')?.taps[0]?.t ?? 0;
+  expect(Math.abs(first - 1000)).toBeLessThanOrEqual(125);
 });

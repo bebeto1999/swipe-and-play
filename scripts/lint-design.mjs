@@ -104,6 +104,9 @@ const STUDIO_URL = `${URL_}?create=1&studio=1&seed=runner&variant=swipe`;
 const STUDIO_WORLD_URL = `${URL_}?create=1&studio=1&deck=seed-run-hop&variant=swipe`;
 const STUDIO_TRAY_URL = `${URL_}?create=1&studio=1&deck=seed-run-hop&tray=seed&variant=swipe`;
 const STUDIO_DIALS_URL = `${URL_}?create=1&studio=1&deck=seed-arena-swarm&dials=seed&variant=swipe`;
+// v2.0 step 14b: the rule sheet (a pinch of the frog and the coin) and the frog's teach sheet.
+const STUDIO_RULE_URL = `${URL_}?create=1&studio=1&deck=seed-run-hop&rule=seed&variant=swipe`;
+const STUDIO_TEACH_URL = `${URL_}?create=1&studio=1&deck=seed-run-hop&teach=seed&variant=swipe`;
 const OUT_DIR = 'dist-lint';
 const HALLMARK = process.env.HALLMARK_DIR ?? path.join(homedir(), '.claude', 'skills', 'hallmark');
 const SLOPLINT = path.join(HALLMARK, 'scripts', 'sloplint.mjs');
@@ -170,7 +173,7 @@ async function waitForServer(url, ms) {
 }
 await waitForServer(URL_, 20_000);
 
-const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', TIP_URL, '--url', END_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', QUIZ_URL, '--url', STORY_URL, '--url', TAP_URL, '--url', FLICK_URL, '--url', PAINT_URL, '--url', PART_URL, '--url', FEEL_URL, '--url', DRAW_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', PUBLISH_URL, '--url', REFUSED_URL, '--url', STUDIO_URL, '--url', STUDIO_WORLD_URL, '--url', STUDIO_TRAY_URL, '--url', STUDIO_DIALS_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', TIP_URL, '--url', END_URL, '--url', CREATE_URL, '--url', PICK_URL, '--url', EDITOR_URL, '--url', QUIZ_URL, '--url', STORY_URL, '--url', TAP_URL, '--url', FLICK_URL, '--url', PAINT_URL, '--url', PART_URL, '--url', FEEL_URL, '--url', DRAW_URL, '--url', STATS_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', PHOTO_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', PUBLISH_URL, '--url', REFUSED_URL, '--url', STUDIO_URL, '--url', STUDIO_WORLD_URL, '--url', STUDIO_TRAY_URL, '--url', STUDIO_DIALS_URL, '--url', STUDIO_RULE_URL, '--url', STUDIO_TEACH_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
 const run = spawnSync(process.execPath, args, {
   cwd: ROOT,
   encoding: 'utf8',
@@ -193,7 +196,7 @@ for (const f of report.findings ?? []) {
   console.log(`  ${f.grade} ${f.gate} ${rel(f.file)}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ''}`);
 }
 const s = report.summary ?? {};
-console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${TIP_URL}, ${END_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${QUIZ_URL}, ${STORY_URL}, ${TAP_URL}, ${FLICK_URL}, ${PAINT_URL}, ${PART_URL}, ${DRAW_URL}, ${STATS_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${PHOTO_URL}, ${SUBMIT_URL}, ${COMMENTS_URL}, ${PUBLISH_URL}, ${REFUSED_URL}, ${STUDIO_URL}, ${STUDIO_WORLD_URL}, ${STUDIO_TRAY_URL} and ${STUDIO_DIALS_URL}`);
+console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${TIP_URL}, ${END_URL}, ${CREATE_URL}, ${PICK_URL}, ${EDITOR_URL}, ${QUIZ_URL}, ${STORY_URL}, ${TAP_URL}, ${FLICK_URL}, ${PAINT_URL}, ${PART_URL}, ${DRAW_URL}, ${STATS_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${PHOTO_URL}, ${SUBMIT_URL}, ${COMMENTS_URL}, ${PUBLISH_URL}, ${REFUSED_URL}, ${STUDIO_URL}, ${STUDIO_WORLD_URL}, ${STUDIO_TRAY_URL}, ${STUDIO_DIALS_URL}, ${STUDIO_RULE_URL} and ${STUDIO_TEACH_URL}`);
 if (typeof s.render === 'string' && s.render.startsWith('not run')) fail(`the render tier did not run: ${s.render}`);
 if ((s.fails ?? 0) > 0) fail('fix every FAIL before the step is marked done (design.md)');
 if ((s.reflex ?? 0) > 0) fail('fix or waive every REFLEX (a waiver line in apps/web/src/styles/app.css with a reason)');

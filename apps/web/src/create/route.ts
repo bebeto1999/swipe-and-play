@@ -33,11 +33,14 @@ export const STUDIO_DECK_PARAM = 'deck';
 /** v2.0 step 14, dev and design-lint builds only: `&tray=seed` opens the hero's sticker tray, `&dials=seed` the dials (the lint renders them). */
 export const TRAY_SEED_PARAM = 'tray';
 export const DIALS_SEED_PARAM = 'dials';
+/** v2.0 step 14b, dev and design-lint builds only: \`&rule=seed\` opens the rule sheet for the hero and the next thing (a pinch), \`&teach=seed\` the hero's teach sheet. */
+export const RULE_SEED_PARAM = 'rule';
+export const TEACH_SEED_PARAM = 'teach';
 /** v2.0 step 14: Studio's home rows as links: `&start=<starter>` makes a game from a starter, `&open=<id>` opens a Lite game (each once, in place). */
 export const STUDIO_START_PARAM = 'start';
 export const STUDIO_OPEN_PARAM = 'open';
 /** Every parameter the Create screens use (the app drops them all when it leaves). */
-export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, STUDIO_PARAM, STUDIO_DECK_PARAM, TRAY_SEED_PARAM, DIALS_SEED_PARAM, STUDIO_START_PARAM, STUDIO_OPEN_PARAM] as const;
+export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, STUDIO_PARAM, STUDIO_DECK_PARAM, TRAY_SEED_PARAM, DIALS_SEED_PARAM, RULE_SEED_PARAM, TEACH_SEED_PARAM, STUDIO_START_PARAM, STUDIO_OPEN_PARAM] as const;
 
 export const CREATE_HREF = `/?${CREATE_PARAM}=1`;
 /** The profile's entry. */
