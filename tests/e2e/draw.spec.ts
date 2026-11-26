@@ -161,7 +161,7 @@ test('a teen draws the runner from the preview: finger strokes, fill and undo, c
     const note = await sheet.locator('.photo__note').first().boundingBox();
     const from = note ? { x: Math.round(note.x + 20), y: Math.round(Math.min(note.y + note.height / 2, 760)) } : undefined;
     await panel.evaluate((el) => el.scrollTo(0, 0));
-    await swipe(page, 'up', { from, distance: 200, durationMs: 300 });
+    await swipe(page, 'up', { from, distance: 200, durationMs: 300, restMs: 120 });
     await expect.poll(() => panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   }
 

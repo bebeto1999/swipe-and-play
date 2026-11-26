@@ -94,7 +94,7 @@ test('paint a runner level with taps, add a rule card, scrub the preview, play f
   await track.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const box = await track.boundingBox();
   if (!box) throw new Error('no track');
-  await swipe(page, 'left', { from: { x: Math.round(box.x + box.width * 0.8), y: Math.round(box.y + box.height * 0.6) }, distance: Math.round(box.width * 0.5) });
+  await swipe(page, 'left', { from: { x: Math.round(box.x + box.width * 0.8), y: Math.round(box.y + box.height * 0.6) }, distance: Math.round(box.width * 0.5), restMs: 120 });
   await expect.poll(() => track.evaluate((el) => el.scrollLeft)).toBeGreaterThan(20);
 
   // Three obstacles and a coin arc, each by a finger tap: the palette's thing, then its spot.

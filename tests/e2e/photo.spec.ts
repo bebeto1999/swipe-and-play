@@ -61,14 +61,15 @@ test('an adult account puts its own picture in the runner slot: the preview, a t
   await sheet.getByTestId('photo-file').setInputFiles(FIXTURE);
   await expect(sheet).toHaveAttribute('data-state', 'framing');
   await expect(sheet.getByTestId('photo-box')).toBeVisible();
-  // Zoom in a little (the slider by keyboard) and drag the picture sideways with a finger on the box.
+  // Zoom in a little (the slider by keyboard) and drag the picture sideways with a finger on the box: a drag
+  // that stops before the finger lifts (`restMs`), not a flick, whose fling would swallow the test tap's click.
   await sheet.getByTestId('photo-zoom').focus();
   await sheet.getByTestId('photo-zoom').press('ArrowRight');
   await sheet.getByTestId('photo-zoom').press('ArrowRight');
   await expect(sheet.getByTestId('photo-zoom')).toHaveValue('1.1');
   const box = await sheet.getByTestId('photo-box').boundingBox();
   if (!box) throw new Error('no picture box');
-  await swipe(page, 'left', { from: { x: Math.round(box.x + box.width * 0.7), y: Math.round(box.y + box.height / 2) }, distance: Math.round(box.width * 0.3) });
+  await swipe(page, 'left', { from: { x: Math.round(box.x + box.width * 0.7), y: Math.round(box.y + box.height / 2) }, distance: Math.round(box.width * 0.3), restMs: 120 });
   await sheet.getByTestId('photo-remove-background').click();
   await expect(sheet.getByTestId('photo-undo')).toBeEnabled();
 

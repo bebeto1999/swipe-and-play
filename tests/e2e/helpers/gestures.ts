@@ -16,6 +16,16 @@ export interface SwipeOptions {
   durationMs?: number;
   /** Where the finger lands first. Default: the viewport centre. */
   from?: Point;
+  /**
+   * Hold the finger still this long at the end before lifting: a drag that stops, not a flick. Default 0
+   * (a flick). A flick leaves the browser a fling, and Chromium swallows the click of the next tap that
+   * stops a live fling (by design: a tap that stops a fling is not a click). In the headless shell a fling
+   * over a `touch-action: none` element or a page that draws no frames can outlive the test's next steps,
+   * so the next `tap`/`tapToPlay` anywhere on the page loses its click. A drag of an object into place
+   * (the photo box, a canvas) should rest before lifting, as a finger does; the feed's flicks are safe
+   * (a spec waits for the settle, and `scrollend` means the fling is over).
+   */
+  restMs?: number;
 }
 
 const VECTORS: Record<SwipeDirection, readonly [number, number]> = {
@@ -69,6 +79,7 @@ export async function swipe(page: Page, direction: SwipeDirection, options: Swip
       await touch('touchMove', { x, y });
       await page.waitForTimeout(durationMs / steps);
     }
+    if (options.restMs) await page.waitForTimeout(options.restMs);
     await touch('touchEnd');
   });
 }
