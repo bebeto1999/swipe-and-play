@@ -15,7 +15,7 @@ import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
 import { UndoIcon } from '../create/paintIcons';
 import { appPublishSync, creatorName, type CreationsStore, type CreationsSync } from '../create/creations';
-import { COPY_SEED_PARAM, DECK_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
+import { BRICK_SEED_PARAM, COPY_SEED_PARAM, DECK_SEED_PARAM, SHELF_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
 import { appStudioDrafts, newStudioId, type StudioDraft, type StudioDrafts } from './drafts';
 import { canRedo, canUndo, emptyHistory, record, redo as redoStep, undo as undoStep, type PatchHistory } from './patch';
 import { STARTERS, deckFromLite, deckFromStarter, starterLine, starterNamed } from './starters';
@@ -26,6 +26,9 @@ import { tryMoment, withMoment, withoutMoment } from './moments';
 import { modesOf, modesSection, removeMode } from './modes';
 import { COPY_COPY, copyThingInto } from './copy';
 import { makeDeckPoster } from './deckPoster';
+import { BrickSheet, BricksSection, ShelfSheet } from './BrickSheets';
+import { dropBrick, makeBrick } from './brick';
+import { appBrickShelf, appBrickSync, flushShelf, type BrickShelf, type BrickSync, type ShelfBrick } from './shelf';
 import { STUDIO_PUBLISH_COPY, flushStudio, publishDraft, publishLine, publishProblem, refusalOf, type PublishFix, type PublishRefusal } from './publish';
 import { FATE_CHOICES, RULE_GRID, RULE_MORE, effectLabel, fateTitle, pairOf, ruleEffects, ruleReads, ruleStart, ruleTitle, ruleValues, sameEffect, withRule, type RuleDraft, type RulePair } from './rule';
 import { beatCardOf, groundOf, laneAt, lessonsFor, lineOf, pathFromDrag, pathIdFor, pathSeconds, stageScale, traceFromDrag, withBeat, withGround, withLine, withPath, worldMapOf, type Lesson, type PartBox, type Sample } from './teach';
@@ -125,7 +128,7 @@ export const STUDIO_COPY = {
   stop: 'Stop teaching',
   // v2.0 step 14d: the game's name under the world.
   nameIt: 'Name it',
-  nameEmpty: 'Give your game a name: the card and the feed show it.',
+  nameEmpty: 'Give your game a name: its card shows it.',
 } as const;
 
 /** The world runs this slowly while it is edited (Lite's `EDIT_PACE`: a creator can tap what moves). */
@@ -154,10 +157,24 @@ export interface StudioProps {
   publishSync?: CreationsSync | null;
   /** v2.0 step 14d: the poster of a deck about to be published (tests pass their own). */
   poster?: (deck: Deck) => Promise<string | null>;
+  /** v2.0 step 15: the creator's bricks on this device (tests pass their own). */
+  shelf?: BrickShelf;
+  /** v2.0 step 15: the shelf's server seam (null: bricks stay on this device). */
+  brickSync?: BrickSync | null;
 }
 
-export function Studio({ view, go, back, creations, drafts: draftsProp, debug, gamesOrigin, paused, seedAllowed = false, random, publishSync, poster = makeDeckPoster }: StudioProps) {
+export function Studio({ view, go, back, creations, drafts: draftsProp, debug, gamesOrigin, paused, seedAllowed = false, random, publishSync, poster = makeDeckPoster, shelf: shelfProp, brickSync: brickSyncProp }: StudioProps) {
   const [drafts] = useState(() => draftsProp ?? appStudioDrafts());
+  const [shelf] = useState(() => shelfProp ?? appBrickShelf());
+  // v2.0 step 15: the brick shelf's seed (`&shelf=seed`, dev and lint): a brick of the creator's on this device and, with no
+  // server, a stand-in shelf for everyone with someone else's brick on it.
+  const [brickSync] = useState<BrickSync | null>(() => {
+    const real = brickSyncProp === undefined ? appBrickSync() : brickSyncProp;
+    if (!seedAllowed || new URLSearchParams(window.location.search).get(SHELF_SEED_PARAM) !== 'seed') return real;
+    const seeded = seedShelf();
+    if (seeded.own && !shelf.get(seeded.own.brick)) shelf.add(seeded.own);
+    return real ?? { submit: async () => ({ ok: true, state: 'local' }), shelf: async () => seeded.everyone };
+  });
   const [sync] = useState(() => (publishSync === undefined ? appPublishSync() : publishSync));
   // v2.0 step 14d: the lint's and dev's publish seeds (`&publish=seed`: the world's bar with a refused title and its name).
   useState(() => {
@@ -177,7 +194,7 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
     return null;
   });
   const query = new URLSearchParams(window.location.search);
-  if (view.kind === 'studio') return <StudioHome drafts={drafts} creations={creations} sync={sync} onBack={() => back({ kind: 'home' })} onOpen={(id, how) => go({ kind: 'studio-edit', id }, how)} random={random} />;
+  if (view.kind === 'studio') return <StudioHome drafts={drafts} creations={creations} sync={sync} shelf={shelf} brickSync={brickSync} onBack={() => back({ kind: 'home' })} onOpen={(id, how) => go({ kind: 'studio-edit', id }, how)} random={random} />;
   const draft = drafts.get(view.id);
   if (!draft) return <StudioMissing onBack={() => back({ kind: 'studio' })} />;
   if (view.kind === 'studio-test') return <StudioTest draft={draft} onBack={() => back({ kind: 'studio-edit', id: draft.id })} debug={debug} gamesOrigin={gamesOrigin} paused={paused} />;
@@ -192,6 +209,9 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
       onOpenGame={(id) => go({ kind: 'studio-edit', id }, 'push')}
       sync={sync}
       poster={poster}
+      shelf={shelf}
+      brickSync={brickSync}
+      random={random}
       debug={debug}
       gamesOrigin={gamesOrigin}
       paused={paused}
@@ -201,8 +221,32 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
       seedTeach={seedAllowed && query.get(TEACH_SEED_PARAM) === 'seed'}
       seedDeck={seedAllowed ? deckSeedOf(query) : null}
       seedCopy={seedAllowed && query.get(COPY_SEED_PARAM) === 'seed'}
+      seedBrick={seedAllowed && query.get(BRICK_SEED_PARAM) === 'seed'}
+      seedShelf={seedAllowed && query.get(SHELF_SEED_PARAM) === 'seed'}
     />
   );
+}
+
+/**
+ * v2.0 step 15: the shelf seed's bricks: the creator's own (the run starter's coin) and someone else's on the shelf for
+ * everyone (the arena starter's first thing that is not its hero, by "kofi").
+ */
+function seedShelf(): { own: ReturnType<typeof brickOf>; everyone: ShelfBrick[] } {
+  const own = brickOf('run-hop', 'b-seedcoins01', 'Coin run', (id) => id === 'coin');
+  const theirs = brickOf('arena-swarm', 'b-seedswarm01', 'Buzzing bee', (id, hero) => id !== hero);
+  return { own, everyone: theirs ? [{ brick: { ...theirs, creator: 'kofi' }, creator: 'kofi', publishedAt: '2026-11-26T09:00:00.000Z' }] : [] };
+}
+function brickOf(starter: string, id: string, title: string, take: (id: string, hero: string | undefined) => boolean) {
+  const s = starterNamed(starter);
+  if (!s) return null;
+  const deck = deckFromStarter(s, `seed-${starter}`, 'a guest');
+  const card = deck.cards[0];
+  if (!card) return null;
+  const hero = cardHeroOf(deck, card)?.id;
+  const thing = deck.things.find((t) => take(t.id, hero));
+  if (!thing) return null;
+  const made = makeBrick(deck, card, { things: [thing.id], moments: [] }, { id, title, creator: 'a guest' });
+  return made.ok ? made.brick : null;
 }
 
 /** v2.0 step 14c: the deck row's lint and dev seeds (`&addcard=seed`, `&cardsheet=seed`, `&rules=seed`, `&moment=seed`, `&modes=seed`). */
@@ -231,15 +275,17 @@ const titleOf = (deck: Deck) => deck.title.trim() || 'Untitled game';
 /** "Run → Ask, edited today". */
 const rowLine = (draft: StudioDraft, now: number) => `${deckReading(draft.deck).row}, edited ${dayLabel(draft.updatedAt, now).toLowerCase()}`;
 
-function StudioHome({ drafts, creations, sync, onBack, onOpen, random }: { drafts: StudioDrafts; creations: CreationsStore; sync: CreationsSync | null; onBack: () => void; onOpen: (id: string, how: 'push' | 'replace') => void; random?: () => number }) {
+function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen, random }: { drafts: StudioDrafts; creations: CreationsStore; sync: CreationsSync | null; shelf: BrickShelf; brickSync: BrickSync | null; onBack: () => void; onOpen: (id: string, how: 'push' | 'replace') => void; random?: () => number }) {
   const titleId = useId();
   // v2.0 step 14d: a Studio game whose Publish waited (offline, a server failure) goes again when Studio opens.
   const [, setFlushed] = useState(0);
   useEffect(() => {
     let live = true;
     void flushStudio(drafts, sync).then(() => live && setFlushed((n) => n + 1));
+    // v2.0 step 15: a brick whose trip to the shelf waited goes again too.
+    void flushShelf(shelf, brickSync);
     return () => void (live = false);
-  }, [drafts, sync]);
+  }, [drafts, sync, shelf, brickSync]);
   const yoursId = useId();
   const startId = useId();
   const liteId = useId();
@@ -379,6 +425,9 @@ type Sheet =
   | { kind: 'mode'; thing: string; mode: string }
   // v2.0 step 14d: Copy to another game (a thing into another Studio game on this device).
   | { kind: 'copy'; thing: string }
+  // v2.0 step 15: Brick Maker and the brick shelf.
+  | { kind: 'brick' }
+  | { kind: 'shelf' }
   | null;
 
 /** v2.0 step 14b: a lesson being shown on the world (Draw a path, Trace the ground, Tap a beat): what the finger did so far. */
@@ -399,7 +448,7 @@ interface Teaching {
 const PINCH_CLICK_MS = 800;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck) => Promise<string | null>; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: boolean; seedDeck?: DeckSeed | null; seedCopy?: boolean }) {
+function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, shelf, brickSync, random, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy, seedBrick, seedShelf }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck) => Promise<string | null>; shelf: BrickShelf; brickSync: BrickSync | null; random?: () => number; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: boolean; seedDeck?: DeckSeed | null; seedCopy?: boolean; seedBrick?: boolean; seedShelf?: boolean }) {
   const titleId = useId();
   const nameId = useId();
   const confirmId = useId();
@@ -417,6 +466,8 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     if (seedDeck === 'mode' && moded) return { kind: 'mode', thing: moded.id, mode: modesOf(moded)[0]?.id as string };
     if (seedTeach && hero) return { kind: 'teach', thing: hero };
     if (seedCopy && hero) return { kind: 'copy', thing: hero };
+    if (seedBrick) return { kind: 'brick' };
+    if (seedShelf) return { kind: 'shelf' };
     const other = draft.deck.things.find((t) => t.id !== hero)?.id;
     if (seedRule && hero && other) return { kind: 'rule', ...pairOf(draft.deck, hero, other) };
     return seedTray && hero ? { kind: 'tray', thing: hero } : null;
@@ -826,6 +877,20 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     setRefused(null);
     setCopied({ thing: thingId, game: gameId, title: titleOf(target.deck), left: result.left });
   };
+  // v2.0 step 15: a brick dropped into this game on the card the world shows (one edit; a shelf brick credited).
+  const [dropped, setDropped] = useState<{ title: string } | null>(null);
+  const cardName = deck.cards.length > 1 ? `card ${deck.cards.indexOf(pickedCard) + 1}` : 'its card';
+  const brickStart = useMemo(() => {
+    if (!seedBrick) return undefined;
+    const hero = heroOf(draft.deck);
+    const other = draft.deck.things.find((t) => t.id !== hero && t.body.is !== 'still')?.id;
+    return { things: [hero, other].filter((t): t is string => !!t), moments: [] };
+  }, []);
+  const dropIn = (brick: Parameters<typeof dropBrick>[1], credit: Parameters<typeof dropBrick>[3]) => {
+    const result = dropBrick(deck, brick, pickedCard.id, credit);
+    if (!editWith(result)) return setDropped(null);
+    setDropped({ title: brick.title });
+  };
   const trace = teaching && teaching.lesson !== 'beat' && teaching.samples.length > 1 ? teaching.samples.map((s) => `${Math.round(s.x)},${Math.round(s.y)}`).join(' ') : null;
 
   return (
@@ -944,6 +1009,20 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
                 ))}
               </div>
             </div>
+            {/* v2.0 step 15: Brick Maker and the brick shelf, and the game's credits for the bricks it took parts from. */}
+            <BricksSection
+              deck={deck}
+              open={sheet?.kind ?? null}
+              onMake={() => {
+                setRefused(null);
+                setSheet((was) => (was?.kind === 'brick' ? null : { kind: 'brick' }));
+              }}
+              onDrop={() => {
+                setRefused(null);
+                setDropped(null);
+                setSheet((was) => (was?.kind === 'shelf' ? null : { kind: 'shelf' }));
+              }}
+            />
             {/* v2.0 step 14d: the game's name, the editor's field build (Publish's Fix it lands here for a title). */}
             <div className="create__field create__field--text studio__name" data-testid="field" data-field="title">
               <label className="create__label" htmlFor={nameId}>
@@ -1088,6 +1167,38 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
             setRefused(null);
             setCopied(null);
             setSheet({ kind: 'tray', thing: sheet.thing });
+          }}
+        />
+      ) : null}
+      {sheet?.kind === 'brick' ? (
+        <BrickSheet
+          key={pickedCard.id}
+          deck={deck}
+          card={pickedCard}
+          shelf={shelf}
+          sync={brickSync}
+          creator={creatorName()}
+          start={brickStart}
+          random={random}
+          onSeeShelf={() => {
+            setRefused(null);
+            setDropped(null);
+            setSheet({ kind: 'shelf' });
+          }}
+          onClose={closeSheet}
+        />
+      ) : null}
+      {sheet?.kind === 'shelf' ? (
+        <ShelfSheet
+          cardName={cardName}
+          shelf={shelf}
+          sync={brickSync}
+          refused={refused}
+          dropped={dropped}
+          onDrop={dropIn}
+          onClose={() => {
+            setDropped(null);
+            closeSheet();
           }}
         />
       ) : null}

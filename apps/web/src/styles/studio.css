@@ -547,3 +547,23 @@
   padding-bottom: 0;
   border-bottom: 0;
 }
+
+/* v2.0 step 15: Brick Maker and the brick shelf. Under the world's chips the "Bricks" group (its name, one line, Make a
+   brick · Drop in a brick as two ghosts, the game's credits in ink-2); a rule card picked for a brick is lime, as a chosen
+   lesson is. */
+.studio__bricks {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.studio__credits {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.moment__row[aria-pressed="true"] {
+  background: var(--color-accent-2);
+}

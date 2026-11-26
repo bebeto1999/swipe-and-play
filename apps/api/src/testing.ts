@@ -144,14 +144,25 @@ export interface PublishedFake {
   poster?: string | null;
 }
 
+/** v2.0 step 15: a brick the fake shelf already has (its owner and status; once published, its stored definition). */
+export interface ShelfFake {
+  owner: string;
+  status: 'published' | 'hidden';
+  creator?: string;
+  definition?: Record<string, unknown>;
+}
+
 export function fakeSupabase(
   users: FakeUser[],
-  options: { limit?: number; down?: boolean; buildLimit?: number; creatorGames?: Record<string, unknown[]>; commentLimit?: number; games?: Record<string, { open: boolean; creator?: string }>; published?: Record<string, PublishedFake>; publishLimit?: number } = {},
+  options: { limit?: number; down?: boolean; buildLimit?: number; creatorGames?: Record<string, unknown[]>; commentLimit?: number; games?: Record<string, { open: boolean; creator?: string }>; published?: Record<string, PublishedFake>; publishLimit?: number; shelf?: Record<string, ShelfFake> } = {},
 ) {
   const rows: CheckRow[] = [];
   const comments: CommentFake[] = [];
   const submissions: SubmissionFake[] = [];
   const publishes: PublishFake[] = [];
+  // v2.0 step 15: the shelf's bricks and the attempts to put one there.
+  const shelf: Record<string, ShelfFake> = options.shelf ?? {};
+  const brickPublishes: PublishFake[] = [];
   const published: Record<string, PublishedFake> = options.published ?? {};
   const calls: Array<{ path: string; body?: unknown; authorization: string | null; apikey: string | null }> = [];
   const limit = options.limit ?? 20;
@@ -306,6 +317,41 @@ export function fakeSupabase(
       published[row.game] = { owner: user.id, status: 'published', poster };
       return answer(200, { id: row.game, status: 'published', creator: user.handle ?? 'Robin', published_at: '2026-11-23T12:00:00+00:00', poster });
     }
+    // v2.0 step 15: the brick shelf's calls, under the migration's rules (the secret, an ACCOUNT, the owner, removed, the limit).
+    const brickIssue = (brick: Record<string, unknown>): { code: string; message: string } | null => {
+      if (user.anonymous || user.deleted) return { code: '42501', message: 'open_brick_publish: account: the shelf is for signed-in accounts' };
+      if (JSON.stringify(brick).includes('"photos/')) return { code: '22023', message: 'open_brick_publish: picture: a brick takes pack and library pictures only' };
+      const known = shelf[String(brick.brick)];
+      if (known && known.owner !== user.id) return { code: '42501', message: `open_brick_publish: owner: the brick ${String(brick.brick)} belongs to another player` };
+      if (known?.status === 'hidden') return { code: '42501', message: `open_brick_publish: removed: the brick ${String(brick.brick)} was taken off the shelf` };
+      return null;
+    };
+    if (url.pathname === '/rest/v1/rpc/open_brick_publish' && body) {
+      if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'open_brick_publish: only the publish function opens a publish' });
+      const brick = body.p_brick as Record<string, unknown>;
+      const issue = brickIssue(brick);
+      if (issue) return answer(issue.code === '22023' ? 400 : 403, issue);
+      if (brickPublishes.filter((p) => p.user === user.id).length >= (options.publishLimit ?? 10)) return answer(400, { code: '23514', message: 'brick limit: at most 10 bricks a day per player' });
+      const row: PublishFake = { id: brickPublishes.length + 1, user: user.id, game: String(brick.brick), definition: brick, verdict: 'pending', reason: null, poster: null };
+      brickPublishes.push(row);
+      return answer(200, { id: row.id, brick: row.game });
+    }
+    if (url.pathname === '/rest/v1/rpc/close_brick_publish' && body) {
+      if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'close_brick_publish: only the publish function closes a publish' });
+      const row = brickPublishes.find((p) => p.id === body.p_id && p.user === user.id && p.verdict === 'pending');
+      if (!row) return answer(404, { code: 'P0002', message: 'close_brick_publish: no open publish of yours' });
+      if (body.p_verdict !== 'passed') {
+        row.verdict = body.p_verdict as PublishFake['verdict'];
+        row.reason = typeof body.p_reason === 'string' ? body.p_reason : null;
+        return answer(200, { id: row.id, verdict: row.verdict });
+      }
+      const issue = brickIssue(row.definition);
+      if (issue) return answer(issue.code === '22023' ? 400 : 403, { ...issue, message: issue.message.replace('open_brick_publish', 'close_brick_publish') });
+      row.verdict = 'passed';
+      const creator = user.handle ?? 'Robin';
+      shelf[row.game] = { owner: user.id, status: 'published', creator, definition: { ...row.definition, creator } };
+      return answer(200, { id: row.game, status: 'published', creator, published_at: '2026-11-26T12:00:00+00:00' });
+    }
     if (url.pathname === '/rest/v1/rpc/my_games') {
       const own = Object.entries(published)
         .filter(([, g]) => g.owner === user.id)
@@ -314,7 +360,7 @@ export function fakeSupabase(
     }
     return answer(404, { message: 'not found' });
   });
-  return { fetch: fetchImpl as unknown as typeof fetch, rows, calls, submissions, comments, publishes, published };
+  return { fetch: fetchImpl as unknown as typeof fetch, rows, calls, submissions, comments, publishes, published, shelf, brickPublishes };
 }
 
 export interface SubmissionFake {

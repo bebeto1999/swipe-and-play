@@ -1,0 +1,325 @@
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { TITLE_MAX_CHARS, type Brick, type Card, type Deck } from '@sap/deck';
+import { CloseIcon } from '../feed/icons';
+import { BRICK_WORDS, brickChoices, brickSentence, brickTitleOf, creditLine, makeBrick, type BrickCredit } from './brick';
+import { SHELF_COPY, brickProblem, newBrickId, publishBrick, shelfLine, type BrickShelf, type BrickSync, type ShelfBrick, type ShelfEntry } from './shelf';
+
+/**
+ * Brick Maker and the brick shelf on Studio's world (v2.0 step 15, `e2brick`; the look in `design.md` "Studio"): under the
+ * world's chips a "Bricks" group (Make a brick · Drop in a brick, and the game's credits), and the two sheets it opens over
+ * the world, the tray's build (paper-3, LEVEL, not modal):
+ *
+ * - Make a brick: the game's things as chips (pick one or more), the card's rule cards as the timeline's rows (one that goes
+ *   to a card or starts a spawner stays in the game, faded), what comes along, Name it, "Reads as", and one ghost, "Put it
+ *   on the shelf" (the names and the brick's check on the phone; then on this device's shelf at once, and for an account on
+ *   the shelf for everyone through the publish function's brick branch);
+ * - Drop in a brick: "Your bricks" (this device's, each with where it stands) and "On the shelf" (everyone's, with whose it
+ *   is); a pick drops it into the game on the card the world shows, as one edit; a brick from the shelf is credited.
+ */
+export const BRICK_COPY = {
+  group: 'Bricks',
+  groupLine: 'A brick is a few things with their stickers and rule cards, kept to drop into any game.',
+  make: 'Make a brick',
+  drop: 'Drop in a brick',
+  credits: (line: string) => `Made with ${line}.`,
+  makeLine: 'Pick what goes in it. Their stickers, rules and modes come along.',
+  things: 'Things',
+  moments: 'Rule cards on this card',
+  noMoments: 'This card has no rule cards.',
+  staysLine: 'Faded rule cards go to a card or start a spawner, so they stay in this game.',
+  along: (names: string) => `Comes along: ${names}.`,
+  left: (n: number) => `${n === 1 ? 'One rule' : `${n} rules`} that ${n === 1 ? 'needs' : 'need'} a card ${n === 1 ? 'stays' : 'stay'} in this game.`,
+  nameIt: 'Name it',
+  readsAs: 'Reads as:',
+  put: 'Put it on the shelf',
+  checking: 'Checking…',
+  made: (title: string) => `${title} is made.`,
+  seeShelf: 'See the shelf',
+  done: 'Done',
+  close: 'Close',
+  shelf: 'The brick shelf',
+  shelfLine: (card: string) => `Pick a brick to drop into this game. It lands on ${card}.`,
+  yours: 'Your bricks',
+  noYours: 'None yet. Make one from things in any of your games.',
+  everyone: 'On the shelf',
+  looking: 'Looking at the shelf…',
+  noShelf: 'Nothing from anyone else on the shelf yet.',
+  offline: 'The shelf for everyone can’t be reached right now. Your own bricks still drop in.',
+  closed: 'Bricks other people put on the shelf show up here.',
+  by: (creator: string) => `by ${creator}`,
+  dropped: (title: string, card: string) => `${title} is in this game now, on ${card}.`,
+} as const;
+
+const escapeCloses = (onClose: () => void) => (event: KeyboardEvent<HTMLElement>) => {
+  if (event.key !== 'Escape') return;
+  event.stopPropagation();
+  onClose();
+};
+
+function SheetHead({ id, title, onClose, testId }: { id: string; title: string; onClose: () => void; testId: string }) {
+  return (
+    <div className="partsheet__head">
+      <h3 className="partsheet__title" id={`${id}-title`}>
+        {title}
+      </h3>
+      <button type="button" className="partsheet__close" aria-label={BRICK_COPY.close} data-testid={testId} onClick={onClose}>
+        <CloseIcon width={20} height={20} />
+      </button>
+    </div>
+  );
+}
+
+/** Under the world's chips: Make a brick · Drop in a brick, and the game's credits for the bricks it took parts from. */
+export function BricksSection({ deck, open, onMake, onDrop }: { deck: Deck; open: string | null; onMake: () => void; onDrop: () => void }) {
+  const id = useId();
+  const credits = creditLine(deck);
+  return (
+    <div className="quick__group studio__bricks" role="group" aria-labelledby={id} data-testid="studio-bricks">
+      <span className="quick__feel-name" id={id}>
+        {BRICK_COPY.group}
+      </span>
+      <p className="create__hint">{BRICK_COPY.groupLine}</p>
+      <div className="studio__pair">
+        <button type="button" className="btn btn--ghost" aria-expanded={open === 'brick'} data-testid="brick-make" onClick={onMake}>
+          {BRICK_COPY.make}
+        </button>
+        <button type="button" className="btn btn--ghost" aria-expanded={open === 'shelf'} data-testid="brick-drop" onClick={onDrop}>
+          {BRICK_COPY.drop}
+        </button>
+      </div>
+      {credits ? (
+        <p className="studio__credits" data-testid="brick-credits">
+          {BRICK_COPY.credits(credits)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Make a brick: pick things and rule cards on the card the world shows, name it, put it on the shelf. `start` is what is
+ * picked when it opens (the dev and lint seed).
+ */
+export function BrickSheet({ deck, card, shelf, sync, creator, start, random, onSeeShelf, onClose }: { deck: Deck; card: Card; shelf: BrickShelf; sync: BrickSync | null; creator: string; start?: { things: string[]; moments: number[] }; random?: () => number; onSeeShelf: () => void; onClose: () => void }) {
+  const id = useId();
+  const nameId = useId();
+  const panel = useRef<HTMLElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const choices = useMemo(() => brickChoices(deck, card), [deck, card]);
+  const [things, setThings] = useState<string[]>(() => start?.things ?? []);
+  const [moments, setMoments] = useState<number[]>(() => start?.moments ?? []);
+  const [named, setNamed] = useState<string | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [made, setMade] = useState<ShelfEntry | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    panel.current?.querySelector<HTMLElement>('[data-testid="brick-thing"]')?.focus({ preventScroll: true });
+    return () => void (mounted.current = false);
+  }, []);
+  const name = named ?? (things.length ? brickTitleOf(deck, things) : '');
+  const draft = useMemo(() => (things.length ? makeBrick(deck, card, { things, moments }, { id: 'b-preview', title: name, creator }) : null), [deck, card, things, moments, name, creator]);
+  const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
+  const pick = (change: () => void) => {
+    change();
+    setRefused(null);
+    setMade(null);
+  };
+
+  const put = async () => {
+    if (checking) return;
+    const result = makeBrick(deck, card, { things, moments }, { id: newBrickId(random), title: name, creator });
+    if (!result.ok) return setRefused(result.message);
+    // On the phone first (nothing kept or sent on a refusal): another game's name, the brick's whole check.
+    const problem = brickProblem(result.brick);
+    if (problem) {
+      setRefused(problem.message);
+      if (problem.reason === 'title') nameInput.current?.focus({ preventScroll: true });
+      return;
+    }
+    setRefused(null);
+    shelf.add(result.brick);
+    setChecking(true);
+    setMade(shelf.get(result.brick.brick) ?? null);
+    const done = await publishBrick(shelf, result.brick.brick, sync);
+    if (!mounted.current) return;
+    setChecking(false);
+    setMade(done ?? null);
+  };
+
+  return (
+    <section ref={panel} className="partsheet diecut studio-sheet" role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} data-testid="brick-sheet" data-card={card.id} onKeyDown={escapeCloses(onClose)}>
+      <SheetHead id={id} title={BRICK_COPY.make} onClose={onClose} testId="brick-close" />
+      <p className="create__hint">{BRICK_COPY.makeLine}</p>
+      <div className="tray__row" role="group" aria-labelledby={`${id}-things`}>
+        <span className="quick__feel-name" id={`${id}-things`}>
+          {BRICK_COPY.things}
+        </span>
+        <div className="quick__row quick__row--wrap">
+          {choices.things.map((t) => (
+            <button key={t.id} type="button" className="mood" aria-pressed={things.includes(t.id)} data-testid="brick-thing" data-thing={t.id} onClick={() => pick(() => setThings((was) => toggle(was, t.id)))}>
+              {t.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="tray__row" role="group" aria-labelledby={`${id}-moments`}>
+        <span className="quick__feel-name" id={`${id}-moments`}>
+          {BRICK_COPY.moments}
+        </span>
+        {choices.moments.length ? (
+          <ol className="moment__list" role="list" aria-labelledby={`${id}-moments`}>
+            {choices.moments.map((m) => (
+              <li key={m.index}>
+                <button type="button" className="moment__row" aria-pressed={moments.includes(m.index)} disabled={!m.fits} data-testid="brick-moment" data-index={m.index} onClick={() => pick(() => setMoments((was) => toggle(was, m.index)))}>
+                  <span className="moment__at">{m.at}</span>
+                  <span className="moment__text">{m.sentence}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="create__empty-line">{BRICK_COPY.noMoments}</p>
+        )}
+        {choices.moments.some((m) => !m.fits) ? <p className="create__hint">{BRICK_COPY.staysLine}</p> : null}
+      </div>
+      {draft?.ok && (draft.along.length || draft.left) ? (
+        <p className="create__hint" data-testid="brick-along">
+          {[draft.along.length ? BRICK_COPY.along(draft.along.join(', ')) : '', draft.left ? BRICK_COPY.left(draft.left) : ''].filter(Boolean).join(' ')}
+        </p>
+      ) : null}
+      <div className="create__field create__field--text" data-testid="field" data-field="brick-title">
+        <label className="create__label" htmlFor={nameId}>
+          {BRICK_COPY.nameIt}
+        </label>
+        <input
+          ref={nameInput}
+          id={nameId}
+          className="create__input"
+          type="text"
+          value={name}
+          maxLength={TITLE_MAX_CHARS}
+          autoComplete="off"
+          data-testid="brick-name"
+          onChange={(event) => {
+            setNamed(event.target.value);
+            setRefused(null);
+            setMade(null);
+          }}
+        />
+      </div>
+      <p className="studio__reads" data-testid="brick-reads">
+        <span className="studio__reads-label">{BRICK_COPY.readsAs}</span> {draft?.ok ? `${brickSentence(draft.brick)}.` : BRICK_WORDS.pickOne}
+      </p>
+      {refused ? (
+        <p className="create__hint studio__refused" role="status" data-testid="studio-refused">
+          {refused}
+        </p>
+      ) : null}
+      {made ? (
+        <p className="studio__reads" role="status" data-testid="brick-made" data-state={made.submission?.state ?? 'device'}>
+          {checking ? `${BRICK_COPY.made(made.brick.title)} ${SHELF_COPY.checking}` : made.submission?.state === 'live' ? shelfLine(made) : `${BRICK_COPY.made(made.brick.title)} ${shelfLine(made)}`}
+        </p>
+      ) : null}
+      {made && !checking ? (
+        <div className="studio__pair">
+          <button type="button" className="btn btn--ghost" data-testid="brick-see-shelf" onClick={onSeeShelf}>
+            {BRICK_COPY.seeShelf}
+          </button>
+          <button type="button" className="btn btn--ghost" data-testid="brick-done" onClick={onClose}>
+            {BRICK_COPY.done}
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="btn btn--ghost studio__done" aria-disabled={checking || !things.length ? 'true' : undefined} data-testid="brick-put" data-state={checking ? 'checking' : undefined} onClick={() => void (things.length ? put() : setRefused(BRICK_WORDS.pickOne))}>
+          {checking ? BRICK_COPY.checking : BRICK_COPY.put}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** What the shelf for everyone holds when the sheet asks: loading, the rows, none to ask (no server), or out of reach. */
+type Everyone = { state: 'looking' } | { state: 'ready'; bricks: ShelfBrick[] } | { state: 'closed' } | { state: 'offline' };
+
+/** Drop in a brick: this device's bricks, then the shelf for everyone; a pick drops it on the card the world shows. */
+export function ShelfSheet({ cardName, shelf, sync, refused, dropped, onDrop, onClose }: { cardName: string; shelf: BrickShelf; sync: BrickSync | null; refused: string | null; dropped: { title: string } | null; onDrop: (brick: Brick, credit: BrickCredit | null) => void; onClose: () => void }) {
+  const id = useId();
+  const panel = useRef<HTMLElement>(null);
+  const yours = shelf.list();
+  const [everyone, setEveryone] = useState<Everyone>(() => (sync ? { state: 'looking' } : { state: 'closed' }));
+  useEffect(() => {
+    if (!sync) return;
+    let live = true;
+    sync.shelf().then(
+      (bricks) => live && setEveryone({ state: 'ready', bricks }),
+      () => live && setEveryone({ state: 'offline' }),
+    );
+    return () => void (live = false);
+  }, [sync]);
+  useEffect(() => {
+    panel.current?.querySelector<HTMLElement>('[data-testid="shelf-brick"], [data-testid="shelf-close"]')?.focus({ preventScroll: true });
+  }, []);
+  const own = new Set(yours.map((e) => e.id));
+  const others = everyone.state === 'ready' ? everyone.bricks.filter((b) => !own.has(b.brick.brick)) : [];
+  return (
+    <section ref={panel} className="partsheet diecut studio-sheet" role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} data-testid="shelf-sheet" onKeyDown={escapeCloses(onClose)}>
+      <SheetHead id={id} title={BRICK_COPY.shelf} onClose={onClose} testId="shelf-close" />
+      <p className="create__hint">{BRICK_COPY.shelfLine(cardName)}</p>
+      <div className="tray__row" role="group" aria-labelledby={`${id}-yours`}>
+        <span className="quick__feel-name" id={`${id}-yours`}>
+          {BRICK_COPY.yours}
+        </span>
+        {yours.length ? (
+          <div className="teach__lessons">
+            {yours.map((entry) => (
+              <button key={entry.id} type="button" className="teach__lesson" data-testid="shelf-brick" data-brick={entry.id} data-from="yours" onClick={() => onDrop(entry.brick, null)}>
+                <span className="teach__name">{entry.brick.title}</span>
+                <span className="teach__line">
+                  {brickSentence(entry.brick)} · {SHELF_COPY.states[entry.submission?.state ?? 'local']}
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="create__empty-line" data-testid="shelf-none">
+            {BRICK_COPY.noYours}
+          </p>
+        )}
+      </div>
+      <div className="tray__row" role="group" aria-labelledby={`${id}-everyone`} data-testid="shelf-everyone" data-state={everyone.state}>
+        <span className="quick__feel-name" id={`${id}-everyone`}>
+          {BRICK_COPY.everyone}
+        </span>
+        {others.length ? (
+          <div className="teach__lessons">
+            {others.map((row) => (
+              <button key={row.brick.brick} type="button" className="teach__lesson" data-testid="shelf-brick" data-brick={row.brick.brick} data-from="shelf" onClick={() => onDrop(row.brick, { id: row.brick.brick, title: row.brick.title, creator: row.creator })}>
+                <span className="teach__name">{row.brick.title}</span>
+                <span className="teach__line">
+                  {brickSentence(row.brick)} · {BRICK_COPY.by(row.creator)}
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="create__empty-line">{everyone.state === 'looking' ? BRICK_COPY.looking : everyone.state === 'offline' ? BRICK_COPY.offline : everyone.state === 'closed' ? BRICK_COPY.closed : BRICK_COPY.noShelf}</p>
+        )}
+      </div>
+      {refused ? (
+        <p className="create__hint studio__refused" role="status" data-testid="studio-refused">
+          {refused}
+        </p>
+      ) : null}
+      {dropped ? (
+        <p className="studio__reads" role="status" data-testid="shelf-dropped">
+          {BRICK_COPY.dropped(dropped.title, cardName)}
+        </p>
+      ) : null}
+      <button type="button" className="btn btn--ghost studio__done" data-testid="shelf-done" onClick={onClose}>
+        {BRICK_COPY.done}
+      </button>
+    </section>
+  );
+}

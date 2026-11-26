@@ -73,8 +73,21 @@ export function validateDeckForPlay(input: unknown, options: ValidateDeckOptions
   return issues.length ? fail(issues) : { ok: true, deck: parsed.data };
 }
 
-/** Checks a brick (step 15): the schema, then its own references (its moments and touch rules may name only its own things and counts). */
+/** Checks a brick (step 15): the schema, then its own references (its moments and touch rules may name only its own things and counts), then (v2.0 step 9) other games' names. */
 export function validateBrick(input: unknown): Validation<Brick> {
+  const checked = validateBrickForPlay(input);
+  if (!checked.ok) return checked;
+  const names = deckNameIssues(checked.deck);
+  return names.length ? fail(names) : checked;
+}
+
+/**
+ * Every rule of `validateBrick` but the names (v2.0 step 15, as `validateDeckForPlay` is to `validateDeck`): Studio's Brick
+ * Maker holds a brick to it as it is made (names are refused at the shelf's publish, naming the name), and a brick dropped
+ * into a deck is then held to the deck's own check. Since step 15 a brick's `put` (where its things stood) may place only
+ * its own things.
+ */
+export function validateBrickForPlay(input: unknown): Validation<Brick> {
   const parsed = BrickSchema.safeParse(input);
   if (!parsed.success) return fail(issuesOf(parsed.error));
   const brick = parsed.data;
@@ -91,8 +104,9 @@ export function validateBrick(input: unknown): Validation<Brick> {
   unique(brick.beats ?? [], 'beats', add);
   brick.things.forEach((thing, i) => thingIssues(thing, `things[${i}]`, world, undefined, undefined, add));
   (brick.moments ?? []).forEach((m, i) => momentIssues(m, `moments[${i}]`, world, new Set(), add));
-  // v2.0 step 9: a brick's title and words cannot carry another game's name either.
-  if (!issues.length) issues.push(...deckNameIssues(brick));
+  (brick.put ?? []).forEach((p, i) => {
+    if (!things.has(p.of)) add(`put[${i}].of`, `no thing "${p.of}" in this brick to place`);
+  });
   return issues.length ? fail(issues) : { ok: true, deck: brick };
 }
 

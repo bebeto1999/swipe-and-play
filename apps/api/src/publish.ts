@@ -1,5 +1,5 @@
 import { MEDIA_CACHE_CONTROL, POSTER_MAX_BYTES, creatorMediaKey, drawingProblem, photoExtension, photoPathsOf, screenedPhotoPathsOf, type PublishReason } from '@sap/shared';
-import { LIBRARY_ART_PATTERN, PACK_INDEX_URL, creatorPacksOf, creatorPictureRefs, deckArtRefs, deckNameProblems, isDeckJson, isPictureIssue, libraryBytesOf, validateCreatorDeck, validateDeckForPlay } from '@sap/deck';
+import { LIBRARY_ART_PATTERN, PACK_INDEX_URL, creatorPacksOf, creatorPictureRefs, deckArtRefs, deckNameProblems, isDeckJson, isPictureIssue, libraryBytesOf, validateCreatorBrick, validateCreatorDeck, validateDeckForPlay } from '@sap/deck';
 import { gameNameProblems, getManifest, validateCreatorGame } from '@sap/templates';
 import type { AssetsBinding, Deps, Env, MediaBucket } from './env';
 import { screenGameText, TextModelUnavailable } from './gameText';
@@ -47,6 +47,13 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type RpcRefusal, type Su
  * `ASSETS` binding: `game`, or `picture` for a picture), a teen's checked pictures read back as drawings first; step 3's
  * SQL takes a deck since the migration `20261126010000_studio_decks.sql`; step 4's names are `deckNameProblems` (the
  * title is `title`, every other name `words`) and its words `deckTexts` (`gameText.ts`). Everything else is the same.
+ *
+ * v2.0 step 15, the BRICK branch (Studio's Brick Maker: `{brick}` in place of `{game}`, a brick for the shelf): step 2 is
+ * `@sap/deck` `validateCreatorBrick` (the brick's own check, pack and library pictures only); step 3 is `open_brick_publish`
+ * (`20261126020000_brick_shelf.sql`: the shape, the owner, removed, the creator's standing, the daily limit); step 4 the
+ * same names (`deckNameProblems` over the brick: its title `title`, its things' and counts' names `words`) and the same
+ * text filter (its title, then its words); no poster; step 6 `close_brick_publish` stores it on the shelf for everyone.
+ * Answers 200 `{verdict: 'live', id, creator, publishedAt}` or a refusal as for a game.
  *
  * Answers 200 `{verdict: 'live', id, creator, publishedAt, poster}` or `{verdict: 'refused', reason, names?}`
  * (reason: title, words, picture, game, limit, paused, removed, owner, account); `{error}` 401 `session`,
@@ -165,11 +172,15 @@ export async function handlePublish(request: Request, env: Env, deps: Deps = {})
   if (Number.isFinite(declared) && declared > PUBLISH_REQUEST_MAX_BYTES) return problem(413, 'too-big');
   const text = await request.text();
   if (new TextEncoder().encode(text).length > PUBLISH_REQUEST_MAX_BYTES) return problem(413, 'too-big');
-  let fields: { game?: unknown; poster?: unknown };
+  let fields: { game?: unknown; poster?: unknown; brick?: unknown };
   try {
-    fields = JSON.parse(text) as { game?: unknown; poster?: unknown };
+    fields = JSON.parse(text) as { game?: unknown; poster?: unknown; brick?: unknown };
   } catch {
     return problem(422, 'fields');
+  }
+  // v2.0 step 15: a brick for the shelf (its own branch, below).
+  if (typeof fields === 'object' && fields !== null && fields.brick !== undefined && fields.game === undefined) {
+    return publishBrickBranch(fields.brick, request, env, { supabase, ai: AI, secret, token, log: deps.log ?? ((line: string) => console.log(line)) });
   }
   if (typeof fields !== 'object' || fields === null || typeof fields.game !== 'object' || fields.game === null || Array.isArray(fields.game)) return problem(422, 'fields');
   const game = fields.game as Record<string, unknown>;
@@ -291,6 +302,75 @@ export async function handlePublish(request: Request, env: Env, deps: Deps = {})
       creator: typeof body.creator === 'string' ? body.creator : null,
       publishedAt: typeof body.published_at === 'string' ? body.published_at : new Date().toISOString(),
       poster: posterKey,
+    });
+  } catch (error) {
+    if (error instanceof Unavailable) return problem(503, 'unavailable');
+    throw error;
+  }
+}
+
+/**
+ * v2.0 step 15 (`e2brick`): the brick branch (the head comment's): a brick put on the shelf for everyone. The account and
+ * its profile, `validateCreatorBrick` (library sizes read through `ASSETS` when the brick names a library picture), then
+ * `open_brick_publish`, the names, the text filter and `close_brick_publish`, each refusal a calm reason as a game's.
+ */
+async function publishBrickBranch(raw: unknown, request: Request, env: Env, ctx: { supabase: SupabaseTarget; ai: NonNullable<Env['AI']>; secret: string; token: string; log: (line: string) => void }): Promise<Response> {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return problem(422, 'fields');
+  const brick = raw as Record<string, unknown>;
+  if (typeof brick.brick !== 'string' || !GAME_ID.test(brick.brick)) return problem(422, 'fields');
+  const library = JSON.stringify(brick).includes('"/library/');
+  if (library && !env.ASSETS) return problem(503, 'not-configured');
+  const { supabase, ai, secret, token, log } = ctx;
+  try {
+    const caller = await verifyCaller(supabase, token);
+    if (!caller) return problem(401, 'session');
+    if (caller.anonymous) return refused('account');
+    const profile = await readProfile(supabase, caller);
+    if (!profile || profile.deleted) return refused('account');
+
+    // 2. The brick's own check: its schema and references, pack and library pictures only.
+    const sizes = library ? libraryBytesOf(await readIndex(env.ASSETS as AssetsBinding, new URL(request.url).origin, LIBRARY_INDEX_URL)) : () => null;
+    const checked = validateCreatorBrick(brick, { libraryBytes: sizes });
+    if (!checked.ok) return refused(checked.issues.some(isPictureIssue) ? 'picture' : 'game');
+
+    // 3. The attempt opens in SQL (the shape, the owner, removed, paused, the daily limit) before any model runs.
+    const opened = await rpcAs(supabase, caller, 'open_brick_publish', { p_secret: secret, p_brick: brick });
+    if (isRefusal(opened)) return refused(refusalReason(opened));
+    const attempt = (opened.body as { id?: unknown } | null)?.id;
+    if (typeof attempt !== 'number') throw new Unavailable('open_brick_publish: an unexpected answer');
+    const close = (verdict: 'passed' | 'refused' | 'error', reason: PublishReason | null = null) => rpcAs(supabase, caller, 'close_brick_publish', { p_secret: secret, p_id: attempt, p_verdict: verdict, p_reason: reason });
+
+    // 4. Other games' names (no model), then the text filter on its title and its words. Fail closed.
+    const names = deckNameProblems(brick);
+    const first = names[0];
+    if (first) {
+      log(JSON.stringify({ publish: 'names', brick: true, field: first.field, names: [...new Set(names.map((n) => n.name))] }));
+      await close('refused', first.field);
+      return json(200, { verdict: 'refused', reason: first.field, names: names.map(({ name, kind, field, message }) => ({ name, kind, field, message })) });
+    }
+    let words;
+    try {
+      words = await screenGameText(ai, brick, log);
+    } catch (error) {
+      if (!(error instanceof TextModelUnavailable)) throw error;
+      await close('error').catch(() => undefined);
+      return problem(503, 'unavailable');
+    }
+    if (!words.passed) {
+      await close('refused', words.field);
+      return refused(words.field);
+    }
+
+    // 6. On the shelf: every check again in SQL, then stored for everyone.
+    const closed = await close('passed');
+    if (isRefusal(closed)) return refused(refusalReason(closed));
+    const body = (closed.body ?? {}) as { creator?: unknown; published_at?: unknown };
+    log(JSON.stringify({ publish: 'shelf', calls: words.calls }));
+    return json(200, {
+      verdict: 'live',
+      id: brick.brick,
+      creator: typeof body.creator === 'string' ? body.creator : null,
+      publishedAt: typeof body.published_at === 'string' ? body.published_at : new Date().toISOString(),
     });
   } catch (error) {
     if (error instanceof Unavailable) return problem(503, 'unavailable');

@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CREATOR_DECK_MAX_BYTES, creatorPacksOf, creatorPictureRefs, isPictureIssue, libraryBytesOf, validateCreatorDeck, type CreatorDeckOptions } from './creator';
+import { CREATOR_BRICK_MAX_BYTES, CREATOR_DECK_MAX_BYTES, creatorPacksOf, validateCreatorBrick, creatorPictureRefs, isPictureIssue, libraryBytesOf, validateCreatorDeck, type CreatorDeckOptions } from './creator';
 import { deckArtRefs } from './art/weight';
 import { deckNameProblems } from './names';
-import type { Deck } from './schema';
+import type { Brick, Deck } from './schema';
+import { validateBrick, validateBrickForPlay } from './validate';
 
 /** v2.0 step 14d: a creator's deck as the publish function takes it (the deck branch of the creator check). */
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -81,5 +82,55 @@ describe('validateCreatorDeck (v2.0 step 14d)', () => {
     const said = { ...d, cards: [{ ...card, moments: [{ when: { on: 'start' }, then: { do: 'say', line: 'Faster than Mario!' } }] }] };
     expect(deckNameProblems(said)).toEqual([]);
     expect(validateCreatorDeck({ ...d, title: 'Flappy Bird 2' }, options()).ok).toBe(true);
+  });
+});
+
+describe('validateCreatorBrick (v2.0 step 15: the brick shelf)', () => {
+  const brick = (): Brick => ({
+    v: 2,
+    brick: 'b-coinrun001',
+    title: 'Coin run',
+    creator: 'Ana',
+    counts: [{ id: 'coins', label: 'Coins', start: 0, role: 'score' }],
+    things: [
+      { id: 'frog', name: 'Frog', look: { art: 'pack:hero' }, body: { is: 'falls' }, control: [{ on: 'tap', does: 'jump' }], touch: [{ with: 'coin', then: { do: 'count', count: 'coins', by: 1 }, other: 'vanishes' }] },
+      { id: 'coin', name: 'Coin', look: { art: '/library/runner/runner/neon.svg', size: 'small' }, body: { is: 'ghost' }, modes: [{ id: 'giant', look: { art: 'pack:hero-2', size: 'big' } }] },
+    ],
+    moments: [{ when: { on: 'count', count: 'coins', reaches: 5 }, then: { do: 'say', line: 'Five!' } }],
+    put: [{ of: 'frog', x: 80, y: 480 }],
+  });
+  const paths = (b: unknown) => {
+    const checked = validateCreatorBrick(b, { libraryBytes });
+    return checked.ok ? [] : checked.issues.map((i) => i.path);
+  };
+
+  it('takes a brick of pack slots (any slot of the fixed kinds) and library pictures the library knows', () => {
+    expect(paths(brick())).toEqual([]);
+    expect(validateBrickForPlay(brick()).ok).toBe(true);
+  });
+
+  it('refuses its size, a thing it places but does not carry, an own picture, an unknown library picture or slot kind, a rule card that needs a card', () => {
+    expect(validateCreatorBrick({ ...brick(), things: [{ ...brick().things[0], name: 'x'.repeat(CREATOR_BRICK_MAX_BYTES) }] }, { libraryBytes }).ok).toBe(false);
+    expect(paths({ ...brick(), put: [{ of: 'bee', x: 0, y: 0 }] })).toEqual(['put[0].of']);
+    const art = (a: string) => ({ ...brick(), things: brick().things.map((t) => (t.id === 'coin' ? { ...t, look: { ...t.look, art: a } } : t)) });
+    expect(paths(art(KEY))).toEqual(['things[1].look.art']);
+    expect(validateCreatorBrick(art(KEY), { libraryBytes }).ok ? '' : (validateCreatorBrick(art(KEY), { libraryBytes }) as { issues: Array<{ message: string }> }).issues[0]?.message).toMatch(/^a picture of your own/);
+    expect(paths(art('photo:p-abcdefghij'))).toEqual(['things[1].look.art']);
+    expect(paths(art('/library/runner/runner/none.svg'))).toEqual(['things[1].look.art']);
+    expect(paths(art('pack:wizard'))).toEqual(['things[1].look.art']);
+    expect(paths({ ...brick(), moments: [{ when: { on: 'start' }, then: { do: 'go', card: 'quiz' } }] }).length).toBeGreaterThan(0);
+    expect(paths({ ...brick(), brick: 'B-Coins' })).toEqual(['brick']);
+    expect(paths({ ...brick(), cards: [] })).toEqual(['']);
+  });
+
+  it('names are not this check’s: validateBrick refuses them, validateCreatorBrick leaves them to the publish (naming the name)', () => {
+    const named = { ...brick(), title: 'Flappy Bird coins' };
+    expect(paths(named)).toEqual([]);
+    expect(validateBrick(named).ok).toBe(false);
+    expect(deckNameProblems(named)[0]).toMatchObject({ name: 'Flappy Bird', field: 'title' });
+  });
+
+  it('a creator’s deck may credit bricks now (step 14d refused them); remix still waits', () => {
+    expect(validateCreatorDeck({ ...base(), bricks: [{ id: 'b-coinrun001', title: 'Coin run', creator: 'kofi' }] }, options()).ok).toBe(true);
   });
 });

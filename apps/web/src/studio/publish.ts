@@ -13,25 +13,29 @@ import type { StudioDraft, StudioDrafts, StudioSubmission } from './drafts';
  * 1. on the phone, before anything is sent: the whole check with names (`validateDeck`); another game's name is refused
  *    naming it, with Fix it on the title or the thing; a deck that would not pass says so (never sent);
  * 2. the deck as it goes (`deckForPublish`: the creator's name, no preview) and the poster of its first card;
- * 3. `checking` while the server checks, then `live` (published for everyone, poster first), `refused` (a calm reason or
+ * 3. `checking` while the server checks, then `live` (published in the games table, poster first; no feed plays decks yet), `refused` (a calm reason or
  *    the name; still a draft) or `waiting` (offline, a server failure: it goes again when Studio opens, `flushStudio`);
  *    a guest's game is `local` with the line to sign in (never sent).
  *
- * A Studio game is not added to this device's feed (Lite's games are): the feed takes decks with the catalog step (PLAN
- * step 20), so a live deck is in the server's exploration slot and on Studio's home as Live.
+ * A Studio game is not added to this device's feed (Lite's games are) and no other feed plays it either: the feed takes
+ * decks with the catalog step (PLAN step 20). So a `live` deck is published in the server's games table and waits there;
+ * the bar says it passed the checks and is saved for when Studio games open to players, Studio's home tags it Ready
+ * (v2.0 step 15: the words of 14d promised "Everyone can play it now", which was not true).
  */
 export const STUDIO_PUBLISH_COPY = {
   publish: 'Publish',
   checking: 'Checking…',
   checkingLine: 'Checking the title, the words and the pictures. It takes a few seconds.',
   fix: 'Fix it',
-  live: (title: string) => `${title} is live. Everyone can play it now.`,
-  liveLine: 'Live for everyone. Its clip is recorded soon.',
-  changed: 'Live for everyone. Publish again to send your changes.',
+  // v2.0 step 15: true words. A published deck is in the server's games table, but no feed plays decks until the catalog
+  // step (PLAN step 20), so it passed the checks and waits there; it is not "live for everyone" yet.
+  live: (title: string) => `${title} passed the checks. It’s saved for when Studio games open to players.`,
+  liveLine: 'Passed the checks. Saved for when Studio games open to players.',
+  changed: 'Passed the checks. Publish again to send your changes.',
   waiting: 'Not sent yet: it goes when you are online and open Studio again.',
   broken: 'This game can’t play like this. Undo the last change, then publish.',
   needsFix: 'Something in the game needs a fix before it can be published.',
-  states: { checking: 'Checking', live: 'Live', refused: 'Not published', waiting: 'Waiting', local: 'On this device' } as Record<StudioSubmission['state'], string>,
+  states: { checking: 'Checking', live: 'Ready', refused: 'Not published', waiting: 'Waiting', local: 'On this device' } as Record<StudioSubmission['state'], string>,
 } as const;
 
 /** Where a refusal's Fix it goes: the field it names (`title`, a thing by id), or nothing to focus. */

@@ -590,6 +590,8 @@ export const BrickSchema = z.strictObject({
   paths: z.array(PathSchema).max(PATHS_MAX).optional(),
   beats: z.array(BeatSchema).max(BEATS_MAX).optional(),
   moments: z.array(MomentSchema).max(CAPS_MAX.moments).optional(),
+  /** v2.0 step 15: where its things stood on the card it was made from (a placement of one of its own things), so a brick dropped into a deck lands as it was. */
+  put: z.array(PlacementSchema).max(CAPS_MAX.onScreen).optional(),
 });
 
 export type Look = z.infer<typeof LookSchema>;

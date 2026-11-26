@@ -1272,5 +1272,47 @@ adds, moves and takes out cards under the caps, and each card's rule cards sit o
 list, Try it, Stick it on). Every edit is one patch step held to the player's check and kept on the device at once. The bar
 holds the pink Play it (the game full-screen on the v2 runtime) beside the cream Publish (names on the phone, the poster of
 the first card, the publish function's deck branch, Checking, Live or a calm refusal with Fix it). Not yet: drawing a thing's
-own picture (step 16), bricks (step 15), recording a reaction (step 17), remix (step 22), and the feed playing published decks
-(step 20).
+own picture (step 16), recording a reaction (step 17), remix (step 22), and the feed playing published decks (step 20).
+Since step 15 (below): Brick Maker and the brick shelf (a "Bricks" group under the world).
+
+## What step 15 built: Brick Maker and the brick shelf (`apps/web/src/studio`, `apps/api`, `@sap/deck`)
+
+Built on 2026-11-26 (box `e2brick`, group 5). Built and tested LOCALLY: nothing deployed, no database write, the migration
+written and left for the owner. The runtime, the converter, the goldens, the loop decks, Lite, the feed and v1.1 are
+unchanged. A brick is step 3's `BrickSchema`, a JSON fragment of the same closed vocabulary as a deck: things (with their
+six trays, touch rules and modes), the counts, paths and beats they name, rule cards (moments), and since this step `put`
+(where its things stood). It drops into any deck; on the shelf it is credited.
+
+| Part | Where | What |
+|---|---|---|
+| The brick in `@sap/deck` | `schema.ts` (`BrickSchema.put`), `validate.ts` (`validateBrickForPlay`: every rule of `validateBrick` but the names; `put` places only the brick's things), `creator.ts` (`validateCreatorBrick`, `CREATOR_BRICK_MAX_BYTES` 32 KB; `validateCreatorDeck` no longer refuses `bricks`) | the shelf's check: the size, the brick's own check, an id of the decks' rule, every picture a pack slot of the fixed kinds or a library picture the library knows; an own picture (a checked key, a picture on the device) refused (PROVISIONAL); names left to the publish, as a deck's |
+| Brick Maker as data | `studio/brick.ts` (`brickChoices`, `makeBrick`, `brickTitleOf`, `brickSentence`, `BRICK_WORDS`) | on the card the world shows: the game's things to pick, the card's rule cards (one that goes to a card or starts a spawner stays in the game: `fits: false`); a brick of the picks with everything they wear, what their rules and the rule cards picked name brought along (another thing, a count, a path, a beat), a touch rule that needs a card left behind and counted (`left`), where they stood on the card (`put`, else a thing's first placement elsewhere), held to `validateBrickForPlay` |
+| The drop into any deck | `studio/brick.ts` (`dropBrick`, `creditLine`, `BrickCredit`) | one edit on the card the world shows: every thing of the brick a NEW thing (`coin` → `coin-2` where the deck has one), a count of the same role the deck's own (score, lives; an `own` count by id and role, else renamed), paths and beats renamed, its rule cards on that card, its things where they stood (on a card that does not scroll, the group moved sideways as a whole, or pressed together when wider than a screen, and kept inside the world); a brick from the shelf credited once (`bricks: {id, title, creator}`, at most `BRICKS_MAX` 16); held to `validateDeckForPlay` (refused in its words, nothing changed); undo takes it out (one patch step) |
+| The shelf on the device and the server's seam | `studio/shelf.ts` (`createBrickShelf`, `appBrickShelf`, `SHELF_KEY_PREFIX` `sap:bricks:`, `parseShelf`, `newBrickId`, `BrickSync`, `createBrickSync`, `appBrickSync`, `readShelfRows`, `brickProblem`, `publishBrick`, `flushShelf`, `shelfLine`, `SHELF_COPY`) | `sap:bricks:<owner>` `{v: 1, bricks: [{id, brick, createdAt, submission?}]}` (at most 50; Clear everything forgets it); a brick made lands there at once; for an account it goes to the publish function's brick branch (`{brick}`) with Studio's states (checking, live "on the shelf", refused with the brick's calm words or the name, waiting and sent again when Studio's home opens, a guest's local); the names and the brick's check on the phone first (nothing kept or sent on a refusal); the shelf for everyone read through `shelf_bricks` (each row held to `validateBrickForPlay`); dev stand-ins `window.__sapPublishToken`, `window.__sapBrickShelf` |
+| The sheets | `studio/BrickSheets.tsx` (`BricksSection`, `BrickSheet`, `ShelfSheet`, `BRICK_COPY`), `Studio.tsx` (props `shelf`, `brickSync`; sheets `brick`, `shelf`; seeds `&brick=seed`, `&shelf=seed`), `create/route.ts` (`BRICK_SEED_PARAM`, `SHELF_SEED_PARAM`), `styles/studio.css` | under the world's chips the "Bricks" group (Make a brick · Drop in a brick, the game's credits "Made with Buzzing bee by kofi."); Make a brick (things as chips, the card's rule cards as timeline rows, what comes along, Name it, Reads as, Put it on the shelf, then See the shelf · Done); The brick shelf (Your bricks with where each stands, On the shelf with whose each is; a pick drops it on the card shown) |
+| The publish function's brick branch | `apps/api/src/publish.ts` (`publishBrickBranch`), `testing.ts` (`ShelfFake`, the fake SQL's `open_brick_publish`, `close_brick_publish`) | `{brick}` in place of `{game}`: an account and its profile, `validateCreatorBrick` (the library's sizes through `ASSETS` only when it names a library picture), `open_brick_publish`, `deckNameProblems` over the brick (title `title`, the rest `words`, the names named), the text filter on its title then its words (`deckTexts` reads a brick), `close_brick_publish`; answers `{verdict: 'live', id, creator, publishedAt}` or a refusal as a game's |
+| The SQL | `supabase/migrations/20261126020000_brick_shelf.sql` (NOT applied), `supabase/tests/brick_shelf.sql` (not run) | `public.bricks`, `private.brick_publishes`, `private.creator_brick_issue`, `private.brick_publish_issue`, `public.open_brick_publish`, `public.close_brick_publish`, `public.shelf_bricks`; `private.creator_deck_issue` re-made (credits only to bricks on the shelf, title and creator matching), `public.delete_my_data` re-made (bricks and attempts) |
+| The live line in true words | `studio/publish.ts` `STUDIO_PUBLISH_COPY` | 14d's "<title> is live. Everyone can play it now." promised what no feed did (decks reach the feed with the catalog step): now "<title> passed the checks. It’s saved for when Studio games open to players.", "Passed the checks. Saved for when Studio games open to players.", "Passed the checks. Publish again to send your changes.", and Studio's home tag Ready (was Live); "Name it"'s hint "Give your game a name: its card shows it." (was "the card and the feed show it") |
+| Tests | deck `creator.test.ts` +4; api `publishBrick.test.ts` 6; web `studio/brick.test.ts` 8, `studio/shelf.test.tsx` 7, `supabase/schema.test.ts` +1; e2e `studio-brick.spec.ts` 2 (and `studio-publish.spec.ts`'s live words); `lint:design` +2 pages | every thing of every starter, alone and with every rule card that fits, makes a brick the shelf takes; every starter's brick of each thing drops into every card of every starter and plays (or is refused in words); the id clashes, counts by role, renamed rules and rule cards, credits once, the 16-credit cap, the one-screen layout; the device shelf, the seam's body and lines, the trip's states; in jsdom the maker, the drop and undo, a shelf brick's credit, a name refused on the phone; on the phone make → shelf → drop into another game (the coin drawn by the world's runtime), and an account's brick for everyone, a shelf brick's credit and the game published with it |
+
+### Decisions of step 15
+
+- A brick carries `put` (new, optional): where its things stood on the card it was made from. Step 3's `BrickSchema` had no
+  placements, so a dropped brick would have defined things the card never shows; `validateBrickForPlay` holds `put` to the
+  brick's own things. On a one-screen card the group keeps its shape and is moved (or pressed) inside the world.
+- Bricks live in Studio's world as a "Bricks" group under the chips, not on the tray (the tray's foot already holds three
+  ghosts) nor in the deck row: a brick is several things and rule cards, not one thing or one card.
+- PROVISIONAL: a brick on the shelf carries pack and library pictures only (an own picture or a drawing is refused on the
+  phone and by the function and SQL): a checked picture belongs to its account, and a brick drops into anyone's game. The
+  Hero tray (step 16) and remix (step 22) may revisit it.
+- PROVISIONAL: a brick of the creator's own (made on this device) drops in without a credit; a brick from the shelf for
+  everyone is credited on the deck once (`bricks`), and a deck's publish checks each credit in SQL against a published
+  brick of that title and creator. So a guest's or an unsent brick never blocks a game's publish.
+- PROVISIONAL: putting a brick on the shelf is the publish function's brick branch (`{brick}` to `/api/games/publish`), not a
+  new function: the same account, names and text filter, open-then-close SQL and its own daily limit of 10 (the setting
+  `publishes_per_day`, counted apart from games). No poster, no clip, no review queue: a brick has no report button yet
+  (the owner hides one by hand). Anyone (guests too) may read the shelf; making and dropping bricks needs no account.
+- PROVISIONAL: a rule card that goes to a card or starts a spawner, and a touch rule that goes to a card, stay in the game
+  (a brick has no cards); the maker shows them faded and says so.
+- The bar's live words say what is true (the driving chat's note on 14d): a published deck passed the checks and waits for
+  Studio games to open to players (PLAN step 20); Studio's home tags it Ready.

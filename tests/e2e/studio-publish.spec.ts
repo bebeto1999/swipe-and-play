@@ -5,7 +5,8 @@ import { skipWelcome } from './helpers/welcome';
 // v2.0 step 14d (`e2studi`), Studio's Publish and Copy to another game, on a phone. An account (the e2e's stand-in
 // token `window.__sapPublishToken`, as publish.spec does; the publish function answered by `page.route`) names a Studio
 // game and publishes it from the world's bar: Checking while the server checks (what goes is the DECK, v: 2 with no
-// template, and the poster the device drew of its first card), then live, and Studio's home says Live. A title with another
+// template, and the poster the device drew of its first card), then live (v2.0 step 15: in true words, "passed the checks",
+// since no feed plays decks until the catalog step), and Studio's home says Ready. A title with another
 // game's name is refused on the phone, naming it, before anything is sent; Fix it lands in Name it. Then a thing's tray
 // copies the bee into another of the creator's Studio games, and that game opens with it on its first card.
 // With `STUDIO_SHOTS=<dir>` the screens are saved there (the step's look check).
@@ -55,7 +56,7 @@ test.beforeEach(async ({ page }) => {
   await signedIn(page);
 });
 
-test('Studio’s Publish: a name of another game refused on the phone, then Checking with the deck and its poster sent, live, Live on Studio’s home', async ({ page }) => {
+test('Studio’s Publish: a name of another game refused on the phone, then Checking with the deck and its poster sent, live, Ready on Studio’s home', async ({ page }) => {
   test.setTimeout(120_000);
   const server = await holdPublish(page, (body) => ({ verdict: 'live', id: body.game?.id, creator: 'robin_r', publishedAt: '2026-11-26T12:00:00Z', poster: `creator/${body.game?.id}/poster.0123abcd.webp` }));
   const id = await openStarter(page, 'run-hop');
@@ -94,17 +95,17 @@ test('Studio’s Publish: a name of another game refused on the phone, then Chec
   expect(typeof body.poster === 'string' && /^data:image\/(webp|png);base64,/.test(body.poster)).toBe(true);
   expect((body.poster as string).length).toBeGreaterThan(2000);
 
-  // Live.
+  // Live: in true words (v2.0 step 15), it passed the checks and waits for Studio games to open to players.
   server.release();
-  await expect(state).toHaveText('Pond Hop is live. Everyone can play it now.');
+  await expect(state).toHaveText('Pond Hop passed the checks. It’s saved for when Studio games open to players.');
   await expect(page.getByTestId('studio-publish')).toHaveText('Publish');
   await shot(page, 'studio-14d-3-live');
 
-  // Studio's home: the row says Live.
+  // Studio's home: the row says Ready (v2.0 step 15: was Live).
   await page.goto('/?create=1&studio=1&debug=1');
   const row = page.locator(`[data-studio="${id}"]`);
   await expect(row).toHaveAttribute('data-state', 'live');
-  await expect(row.getByTestId('studio-row-state')).toHaveText('Live');
+  await expect(row.getByTestId('studio-row-state')).toHaveText('Ready');
   await shot(page, 'studio-14d-4-home-live');
 });
 

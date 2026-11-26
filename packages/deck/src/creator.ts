@@ -1,7 +1,8 @@
 import { PHOTO_PATH_PREFIX, SCREENED_PHOTO_PATTERN } from '@sap/shared';
 import { deckArtRefs } from './art/weight';
-import type { Deck } from './schema';
-import { validateDeckForPlay } from './validate';
+import type { Brick, Deck } from './schema';
+import { slotKindOf } from './art/spec';
+import { validateBrickForPlay, validateDeckForPlay } from './validate';
 import { fail, type Issue, type Validation } from './validation';
 import { DECK_ID_PATTERN, artKind, type Tier } from './vocabulary';
 
@@ -16,7 +17,8 @@ import { DECK_ID_PATTERN, artKind, type Tier } from './vocabulary';
  *    input rule), with the pack's slots (`pack:` art outside them refused) and the game's weight (`checkDeckWeight`: the
  *    JSON, the pack and the creator's own pictures under 6 MB; a part that cannot be weighed is an issue);
  * 3. the creator rules: an id of the games table's rule, an engine game, no preview (the clip and the poster are the
- *    server's), no remix chain nor bricks yet (steps 15 and 22 bring them with their own checks), and every picture one of
+ *    server's), no remix chain yet (step 22 brings it with its own check; since step 15 a deck may credit the bricks it took
+ *    parts from, `bricks`: the SQL holds each credit to a brick on the shelf), and every picture one of
  *    three: the deck's pack's slot, a checked picture's key (`photos/<user>/<sha256>.<png|webp>`, only when `photos`), or a
  *    library picture the library knows (`/library/<template>/<slot>/<look>.svg`, how a Lite game opened in Studio keeps
  *    its art). A picture still on the device (`photo:`) is refused at its path (the caller reads it as `picture`).
@@ -49,8 +51,8 @@ export interface CreatorDeckOptions {
   readonly tier?: Tier;
 }
 
-/** The fields a creator's deck may not carry yet: the server's media, a remix chain, bricks. */
-const NOT_YET = ['preview', 'remix', 'bricks'] as const;
+/** The fields a creator's deck may not carry yet: the server's media, a remix chain (v2.0 step 15 lifted `bricks`). */
+const NOT_YET = ['preview', 'remix'] as const;
 /** Why an issue is about a picture (the caller's `picture` reason, else `game`). */
 export const PICTURE_ISSUE = 'a picture';
 
@@ -164,3 +166,65 @@ export function libraryBytesOf(index: unknown): (path: string) => number | null 
   return (path) => sizes.get(path) ?? null;
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// v2.0 step 15 (`e2brick`): a brick for the shelf
+// ---------------------------------------------------------------------------------------------
+/** A brick's JSON is held to this (a fragment: a few things and their rule cards; a deck's is 64 KB). */
+export const CREATOR_BRICK_MAX_BYTES = 32 * 1024;
+
+export interface CreatorBrickOptions {
+  /** A library picture's bytes (the web origin's `library.json`), null when the library has no such picture. */
+  readonly libraryBytes?: (path: string) => number | null;
+}
+
+/** Every place a picture sits in a brick (its things' looks and their modes' looks), with its path. */
+function brickArtPaths(brick: Brick): Array<{ path: string; art: string }> {
+  const out: Array<{ path: string; art: string }> = [];
+  const look = (at: string, l: { art: string; segment?: string; lit?: string } | undefined) => {
+    if (!l) return;
+    out.push({ path: `${at}.art`, art: l.art });
+    if (l.segment !== undefined) out.push({ path: `${at}.segment`, art: l.segment });
+    if (l.lit !== undefined) out.push({ path: `${at}.lit`, art: l.lit });
+  };
+  brick.things.forEach((t, i) => {
+    look(`things[${i}].look`, t.look);
+    (t.modes ?? []).forEach((m, j) => look(`things[${i}].modes[${j}].look`, m.look));
+  });
+  return out;
+}
+
+/**
+ * A creator's brick as the shelf takes it (v2.0 step 15, `e2brick`: Studio's Brick Maker, the publish function's brick
+ * branch). The rules, in order, the first failing layer answering:
+ *
+ * 1. at most `CREATOR_BRICK_MAX_BYTES` of JSON;
+ * 2. the brick's own check (`validateBrickForPlay`: the schema, its own references, the fits, where its things stand);
+ * 3. the creator rules: an id of the decks' rule, and every picture a pack slot (`pack:<slot>`, any slot of the fixed
+ *    manifest's kinds: a brick takes the pack of the deck it lands in, and that deck's publish holds the slot to its pack)
+ *    or a library picture the library knows. A creator's OWN picture (a checked key, a picture on the device) is refused
+ *    (PROVISIONAL): a checked picture is its account's, and a brick on the shelf drops into anyone's game.
+ *
+ * Other games' names are NOT checked here (`deckNameProblems` over the brick, after the attempt opens, naming the name),
+ * as for a deck. Pure.
+ */
+export function validateCreatorBrick(input: unknown, options: CreatorBrickOptions = {}): Validation<Brick> {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return fail([{ path: '', message: 'a brick is a JSON object' }]);
+  const bytes = utf8Bytes(JSON.stringify(input));
+  if (bytes > CREATOR_BRICK_MAX_BYTES) return fail([{ path: '', message: `the brick is ${bytes} bytes, at most ${CREATOR_BRICK_MAX_BYTES}` }]);
+  const shaped = validateBrickForPlay(input);
+  if (!shaped.ok) return shaped;
+  const brick = shaped.deck;
+  const issues: Issue[] = [];
+  const add = (path: string, message: string) => issues.push({ path, message });
+  for (const { path, art } of brickArtPaths(brick)) {
+    const kind = artKind(art);
+    if (kind === 'pack') {
+      if (slotKindOf(art.slice('pack:'.length)) === null) add(path, `${PICTURE_ISSUE} that is not a pack slot`);
+    } else if (kind === 'local' || kind === 'screened' || art.startsWith(PHOTO_PATH_PREFIX)) add(path, `${PICTURE_ISSUE} of your own: a brick carries pack and library pictures only for now`);
+    else if (!LIBRARY_ART_PATTERN.test(art) || (options.libraryBytes?.(art) ?? null) === null) add(path, `${PICTURE_ISSUE} that is not the pack's or the library's`);
+  }
+  if (issues.length) return fail(issues);
+  if (!DECK_ID_PATTERN.test(brick.brick)) return fail([{ path: 'brick', message: 'an id is lower-case letters, digits and dashes, starting with a letter' }]);
+  return { ok: true, deck: brick };
+}
