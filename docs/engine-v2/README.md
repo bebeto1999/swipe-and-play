@@ -1978,3 +1978,62 @@ on the feed card (tappable: the holder's creator page, or a challenge against th
 the record falls, otherwise the next rung (top 10, top 3, the record) and the record that still stands; gated like the other counts
 (20 plays, never a teen's game). One migration written and NOT applied (`20261127030000_records.sql`); one new Pages Function
 (`POST /api/records`); the goldens unchanged.
+
+## What step 24 built: Feed card v2 (`feed/GameCard.tsx`, `social/ActionRail.tsx`, `styles/feed.css`)
+
+Built on 2026-11-27 (box `0o76bzy`, M21 "Board additions", added by the owner and built without a score, pre-approved), in one
+commit. A restyle and reordering of the feed card over the seams that exist (step 22's `RemixCredit` and Remix door, step 23's
+`useCardRecord` and `RecordTag`, the comments, likes, saves and challenge flows); no new data, no migration, no server change.
+Nothing deployed. The catalog gate's mechanism and tests, the `VITE_SAP_V2_CONVERTED` default, the goldens, the runtime and the
+converter are unchanged. The box names the Engine UI/UX canvas's A4 board; that canvas is not digested in this repository (the
+digested canvas, `design-canvas.md`, is the earlier 13-artboard one), so the box's words are the spec, with `design.md`'s tokens.
+It also answers the owner's older board note: the game's name and tags at the TOP of the card, so it is plain that a player
+made the game, not the app.
+
+| Part | Where | What |
+|---|---|---|
+| The game's sticker on top | `feed/GameCard.tsx` (`.card__top`, `.card__panel`, `.card__title-row`), `styles/feed.css` | the paper sticker at the card's top left, holding only the game: the title on one line with the length tag at the row's end, a remix's credit line under it (`RemixCredit`, unchanged words), the first mood as the lime tag on its top edge; across the card in preview, the left column with a result or the Paused sticker up (so the rail can rise beside it on a short phone) |
+| The record's tag under it | `GameCard.tsx` (`.card__shoulder` inside `.card__top`), `styles/records.css` | step 23's `RecordTag` (and a friend's "Beat 1,240") under the sticker, side by side, wrapping on a narrow phone; hidden on the result as before |
+| The creator pill at the foot left | `GameCard.tsx` (`.card__creator[data-testid=card-creator]` holding `CreatorLine`), `styles/feed.css` | avatar, handle, Follow in one 40px row on a paper pill, like Instagram; `CreatorLine` no longer carries the length |
+| The TikTok rail | `social/ActionRail.tsx` (`SIDE_ACTIONS`, `RAIL_COPY`, `onChallenge`, `quiet`), `feed/icons.tsx` (`ChallengeIcon`, `MoreIcon`), `styles/feed.css` | icon-only, in TikTok's order: Like, Comment (16 and over, comments on), Save, Challenge a friend (in Share's place, `data-action=challenge`); each word the button's accessible name; a real count under the icon from 20 plays (the share count now under Challenge); then More (⋯, `data-action=more`, a disclosure) with Remix (`rail-remix`, step 22's door unchanged in what it does) and Report (`rail-report`, the app's report sheet) on a small paper sticker; a scrim closes it (a tap outside plays nothing), Escape closes it, the card going into play closes it |
+| Challenge a friend from the rail | `GameCard.tsx` (`challengeFromRail`) | on the result, this run's score; else the player's best on this game (the history); as a challenge link through Share's route (`sendChallenge`, tracked `challenge {act: 'sent'}`); with no score to beat yet (or a build that never sent a live score) the game's link as Share did (tracked `share`) |
+| The notes and the tip | `GameCard.tsx` (the tip moved into the chrome), `styles/feed.css`, `styles/account.css`, `styles/shell.css` | the share note and the sign-in prompt at the top of the chrome's free row (under the game's sticker); the first-games tip centred in the free row's left column; an opened game's chrome starts under its Back round |
+| Tests | web `ActionRail.test.tsx` (rewritten to the new rail, +2), `GameCard.test.tsx`, `GameCard.challenge.test.tsx` (+3: the rail's challenge), `GameCard.records.test.tsx` (+1: the rank line on a fallen record), `comments.test.tsx`, `remix.test.tsx`, `App.test.tsx`, `App.comments.test.tsx`, `Grid.test.tsx`, `MoodCard.test.tsx`; e2e `card-v2.spec.ts` (11, new: the layout and nothing cut or overlapping at 375px, a creator game, a catalog deck, a remix, a record, under 20 plays, Challenge a friend, More's Remix and Report, the tip, an opened game, the right edge, desktop), `records.spec.ts` (the seed and the rank line), selectors moved in `card`, `chrome`, `comments`, `safety`, `remix`, `social`, `feed` specs | |
+
+`STEP24_SHOTS=<dir>` saves the e2e's screens (`step24-*`, and `step24-fix1-result-falls` from `records.spec.ts`).
+
+### The two things the lead saw in step 23's screens
+
+1. "You did it! New record" with "21 of 25 players beat this score" (`step23-result-falls.png`). The card already left that line
+   out once the record falls (`!recordFell` on `score-rank`, step 23); the screen was older than that condition or caught it
+   before the outcome landed. Now proved: `GameCard.records.test.tsx` (a stand-in leaderboard answering 21 of 25: no line under
+   "New record", the line kept when the record stands) and `records.spec.ts` (the fallen record's result has no `score-rank`;
+   the standing one shows "21 of 25 players beat this score."). The e2e seed was inconsistent (the same 21 of 25 and a top 10 of
+   980 for a run of 38 over a record of 30): the spec now answers per case, `UNDER_SAM` (21 of 25, under sam's 1,300) and
+   `OVER_30` (none of 25, the rungs 12, 24 and the record 30).
+2. The small pink round cut at the right edge beside the rail (`step23-tag-card.png`) is NOT the app's: it is Candy Limbo's magnet
+   power-up (a pink disc with a white magnet, the runner's `magnet` variant) drawn in the game's canvas, flying in from the right
+   edge (`step24-tip.png` shows the same disc whole, mid-screen). `card-v2.spec.ts` proves no element of the app's chrome or tab
+   bar lies past an edge and that the spot beside the rail at the edge is the game's own (its tap layer over its frame).
+
+### Decisions of step 24
+
+- Remix and Report live under the rail's More (⋯), the fifth and smaller sticker: the box's rail is the four icons, Remix and
+  Report are not lost, and Report stays two taps from every card (More, then Report; the safety rule allows one or two). TikTok
+  keeps both behind its share sheet the same way. Step 25 adds "Remix this" on the result sticker.
+- PROVISIONAL: the creator pill is at the foot, as the box says, though the owner's older note asked for the creator name and
+  Follow at the top; the game's own sticker at the top answers that note's point (a player made it, not the app).
+- PROVISIONAL: Challenge a friend with no score to beat yet hands the game's link on as Share did (the rail has no Share any
+  more); with a score it is this run's, else the player's best on the game.
+- PROVISIONAL: the share count (16 and over, from 20 plays) shows under Challenge a friend, Share's place.
+- PROVISIONAL: the length tag ends the title row (the box lists title, length, remix line and mood in the sticker).
+- PROVISIONAL: the result sticker keeps its own "Challenge a friend" beside the rail's (step 25 restyles the result).
+- The first-games tip sits in the free space between the top and the foot (no longer a quarter of the way down), so it never
+  covers the sticker, its tags, the creator pill or the rail.
+
+## Step 24 as built
+
+Step 24 (`0o76bzy`, box "Feed card v2") reorders the feed card: the game's sticker (title, length, remix line, mood) at the top
+with the record's lime tag under it, the creator as a paper pill at the foot left, an icon-only rail at the foot right in TikTok's
+order (Like, Comment, Save, Challenge a friend in Share's place) with More (⋯) holding Remix and Report. The same card on every
+surface; tap to play, the double tap, the tips and the swipe unchanged. No data, server or migration change; nothing deployed.

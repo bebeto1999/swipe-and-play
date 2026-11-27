@@ -568,6 +568,8 @@ describe('moderation and minors in the app (step 32)', () => {
   const memoryReports = () => createReportsStore({ storage: null, owner: () => 'guest-under-test' });
   const activeCard = () => document.querySelector('[data-testid="game-card"][data-active="true"]') as HTMLElement;
   const reportFrom = (card: HTMLElement, reason: string, note = '') => {
+    // v2.0 step 24: Report waits under the rail's More (two taps).
+    act(() => within(within(card).getByRole('list', { name: 'Actions' })).getByRole('button', { name: 'More' }).click());
     act(() => within(within(card).getByRole('list', { name: 'Actions' })).getByRole('button', { name: 'Report' }).click());
     const sheet = screen.getByRole('dialog', { name: 'Report this game' });
     fireEvent.change(within(sheet).getByLabelText('What’s wrong?'), { target: { value: reason } });
@@ -593,6 +595,7 @@ describe('moderation and minors in the app (step 32)', () => {
     render(<App events={events} reactions={memoryReactions()} reports={reports} />);
     await screen.findByTestId('feed');
     expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('neon-metronome');
+    act(() => within(activeCard()).getByRole('button', { name: 'More' }).click());
     act(() => within(activeCard()).getByRole('button', { name: 'Report' }).click());
     expect(screen.getByRole('dialog', { name: 'Report this game' })).toBeDefined();
     expect(document.querySelector('header.topbar'), 'no top bar on the feed (v1.1 step 1)').toBeNull();

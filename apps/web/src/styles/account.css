@@ -53,12 +53,13 @@
 
 /* The gentle prompt: a white note sticker at the top of the card whose best or save offered it (the
    share note's place: clear of the rail, the Play row, and an opened game's corner row), one line and
-   two ghost pills. Touches pass through around it. */
+   two ghost pills. Touches pass through around it. v2.0 step 24: at the top of the chrome's free row, under the game's
+   sticker and its tags (the card's top is the sticker's now), as the share note. */
 .card__chrome > .card__prompt {
-  position: absolute;
-  top: var(--space-md);
-  left: calc(var(--space-md) + env(safe-area-inset-left, 0px));
-  right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
+  grid-area: 2 / 1 / 3 / 3;
+  align-self: start;
+  position: relative;
+  z-index: 3;
   display: grid;
   justify-items: center;
   pointer-events: none;

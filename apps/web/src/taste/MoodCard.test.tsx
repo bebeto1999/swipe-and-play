@@ -75,7 +75,7 @@ describe('MoodCard: the card', () => {
     expect(card.querySelectorAll('.btn--primary')).toHaveLength(1);
     expect(within(card).getByRole('button', { name: DEAL_ME_THESE }).classList.contains('btn--primary')).toBe(true);
     expect(card.querySelector('iframe, .card__play, .card__rail'), 'no game frame, no Play, no rail').toBeNull();
-    expect(within(card).queryByRole('button', { name: /Like|Save|Share|Report/ })).toBeNull();
+    expect(within(card).queryByRole('button', { name: /Like|Save|Share|Report|Challenge|More/ })).toBeNull();
     expect((card.textContent ?? '').trim().split(/\s+/).length, 'a short card').toBeLessThanOrEqual(60);
     expect(events.recent(), 'nothing logged before an answer').toEqual([]);
   });

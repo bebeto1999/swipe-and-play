@@ -9,15 +9,16 @@ import { LINK_COPIED, SHARE_NOTE_MS, shareUrl, type ShareEnv } from './share';
 import { createCountsCache } from './counts';
 import type { SocialSource } from './creators';
 
-// The card's side rail (step 29) on its own: the toggles, their events, Share's routes and its note.
+// The card's side rail (step 29) on its own: the toggles, their events, Share's routes and its note. v2.0 step 24: icon-only,
+// Like, Save, Challenge a friend (Share's place: the card's challenge, else Share's route) and More (Remix, Report).
 
 const ENTRY = { id: 'dune-dash', title: 'Dune Dash', template: 'runner' };
 const named_ = (name: string) => Object.assign(new Error(name), { name });
 
-function mount(options: { reactions?: ReactionsStore; share?: ShareEnv; strict?: boolean } = {}) {
+function mount(options: { reactions?: ReactionsStore; share?: ShareEnv; strict?: boolean; onChallenge?: () => boolean } = {}) {
   const reactions = options.reactions ?? createReactionsStore({ storage: null, owner: () => 'guest-1' });
   const events = testTracker();
-  const rail = <ActionRail entry={ENTRY} reactions={reactions} events={events} shareEnv={options.share ?? {}} soonId="soon" />;
+  const rail = <ActionRail entry={ENTRY} reactions={reactions} events={events} shareEnv={options.share ?? {}} soonId="soon" onChallenge={options.onChallenge} />;
   const utils = render(options.strict ? <StrictMode>{rail}</StrictMode> : rail);
   const button = (name: string) => screen.getByRole('button', { name });
   const note = () => screen.getByTestId('share-note');
@@ -33,7 +34,9 @@ describe('ActionRail (step 29): Like and Save', () => {
   it('are toggles with a pressed state, in the rail’s order, with no counts', () => {
     const { button } = mount();
     const rail = screen.getByRole('list', { name: 'Actions' });
-    expect(within(rail).getAllByRole('button').map((b) => b.textContent)).toEqual(SIDE_ACTIONS.map((a) => a.label));
+    expect(within(rail).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(SIDE_ACTIONS.map((a) => a.label));
+    expect(SIDE_ACTIONS.map((a) => a.label)).toEqual(['Like', 'Save', 'Challenge a friend', 'More']);
+    expect(rail.textContent, 'icon-only: no words on the rail').toBe('');
     expect(button('Like').getAttribute('aria-pressed')).toBe('false');
     expect(button('Save').getAttribute('aria-pressed')).toBe('false');
     expect(rail.textContent).not.toMatch(/\d/);
@@ -75,7 +78,7 @@ describe('ActionRail (step 29): Like and Save', () => {
 
   it('is keyboard operable: native buttons in the Tab order, and Enter and Space are not feed keys', () => {
     const { button } = mount();
-    for (const name of ['Like', 'Save', 'Share']) {
+    for (const name of ['Like', 'Save', 'Challenge a friend', 'More']) {
       const el = button(name);
       expect(el.tagName).toBe('BUTTON');
       expect(el.getAttribute('type')).toBe('button');
@@ -91,8 +94,13 @@ describe('ActionRail (step 29): Like and Save', () => {
     expect(button('Save').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('Report stays a described placeholder until step 32', () => {
+  it('Report waits under More (v2.0 step 24: two taps), a described placeholder without the app’s sheet', () => {
     const { button, events } = mount();
+    const more = button('More');
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    act(() => more.click());
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('rail-menu').id).toBe(more.getAttribute('aria-controls'));
     const report = button('Report');
     expect(report.getAttribute('aria-disabled')).toBe('true');
     expect(report.getAttribute('aria-describedby')).toBe('soon');
@@ -101,11 +109,11 @@ describe('ActionRail (step 29): Like and Save', () => {
   });
 });
 
-describe('ActionRail (step 29): Share', () => {
+describe('ActionRail (step 29; v2.0 step 24): Challenge a friend with no score to beat is Share', () => {
   it('Web Share: the sheet gets the deep link, the share is tracked as native, no note', async () => {
     const share = vi.fn(async (_data: ShareData) => {});
     const { button, events, note } = mount({ share: { share } });
-    act(() => button('Share').click());
+    act(() => button('Challenge a friend').click());
     await waitFor(() => expect(named(events.recent(), 'share')).toHaveLength(1));
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: 'Dune Dash', url: shareUrl('dune-dash') }));
     expect(named(events.recent(), 'share')[0]).toMatchObject({ game: 'dune-dash', template: 'runner', data: { via: 'native' } });
@@ -117,7 +125,7 @@ describe('ActionRail (step 29): Share', () => {
     const writeText = vi.fn(async (_text: string) => {});
     const { button, events, note } = mount({ share: { writeText } });
     expect(note().getAttribute('aria-live')).toBe('polite');
-    await act(async () => button('Share').click());
+    await act(async () => button('Challenge a friend').click());
     expect(writeText).toHaveBeenCalledWith(shareUrl('dune-dash'));
     expect(note().textContent).toBe(LINK_COPIED);
     expect(named(events.recent(), 'share')[0]?.data).toEqual({ via: 'link' });
@@ -128,7 +136,7 @@ describe('ActionRail (step 29): Share', () => {
   it('a dismissed sheet is tracked as cancelled, copies nothing and says nothing', async () => {
     const writeText = vi.fn(async () => {});
     const { button, events, note } = mount({ share: { share: () => Promise.reject(named_('AbortError')), writeText } });
-    await act(async () => button('Share').click());
+    await act(async () => button('Challenge a friend').click());
     expect(named(events.recent(), 'share')[0]?.data).toEqual({ via: 'native', cancelled: true });
     expect(writeText).not.toHaveBeenCalled();
     expect(note().textContent).toBe('');
@@ -136,7 +144,7 @@ describe('ActionRail (step 29): Share', () => {
 
   it('when nothing can copy, the link is shown to copy by hand and nothing is tracked', async () => {
     const { button, events, note } = mount({ share: { copyByHand: () => false } });
-    await act(async () => button('Share').click());
+    await act(async () => button('Challenge a friend').click());
     expect(note().textContent).toContain(shareUrl('dune-dash'));
     expect(named(events.recent(), 'share')).toEqual([]);
   });
@@ -145,8 +153,8 @@ describe('ActionRail (step 29): Share', () => {
     let finish: () => void = () => {};
     const share = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
     const { button, events } = mount({ share: { share } });
-    act(() => button('Share').click());
-    act(() => button('Share').click());
+    act(() => button('Challenge a friend').click());
+    act(() => button('Challenge a friend').click());
     expect(share).toHaveBeenCalledTimes(1);
     await act(async () => finish());
     expect(named(events.recent(), 'share')).toHaveLength(1);
@@ -154,19 +162,19 @@ describe('ActionRail (step 29): Share', () => {
 });
 
 describe('ActionRail (step 31): the card’s one note', () => {
-  it('with onNote, Share hands its note to the card and keeps no note of its own', async () => {
+  it('with onNote, Challenge a friend (Share’s route) hands its note to the card and keeps no note of its own', async () => {
     const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
     const onNote = vi.fn();
     render(<ActionRail entry={ENTRY} reactions={reactions} events={testTracker()} shareEnv={{ writeText: async () => {} }} soonId="soon" onNote={onNote} />);
     expect(screen.queryByTestId('share-note')).toBeNull();
-    await act(async () => screen.getByRole('button', { name: 'Share' }).click());
+    await act(async () => screen.getByRole('button', { name: 'Challenge a friend' }).click());
     expect(onNote).toHaveBeenLastCalledWith({ text: LINK_COPIED, ms: SHARE_NOTE_MS });
     expect(onNote).toHaveBeenCalledWith(null);
   });
 });
 
 describe('the rail’s real counts (v1.1 step 3)', () => {
-  it('shows the server’s like and save counts under the icons, only for a game with 20 plays; else the words', async () => {
+  it('shows the server’s like and save counts under the icons, only for a game with 20 plays; else the icon alone', async () => {
     const source = {
       counts: vi.fn(async () => new Map([['dune-dash', { plays: 40, likes: 1240, saves: 12 }]])),
     } as unknown as SocialSource;
@@ -179,6 +187,49 @@ describe('the rail’s real counts (v1.1 step 3)', () => {
     render(<ActionRail entry={{ id: 'moon-hop', title: 'Moon Hop', template: 'runner' }} reactions={createReactionsStore({ storage: null, owner: () => 'guest-1' })} events={testTracker()} soonId="soon2" counts={counts} />);
     await waitFor(() => expect(source.counts).toHaveBeenCalledTimes(2));
     const rails = screen.getAllByRole('list', { name: 'Actions' });
-    expect(within(rails[1]!).getByRole('button', { name: 'Like' }).textContent).toBe('Like');
+    expect(within(rails[1]!).getByRole('button', { name: 'Like' }).textContent, 'under 20 plays: the icon alone').toBe('');
+  });
+});
+
+describe('ActionRail (v2.0 step 24): Challenge a friend and More', () => {
+  it('Challenge a friend hands the card’s challenge on when it has a score to beat (no share of the game then)', async () => {
+    const share = vi.fn(async (_data: ShareData) => {});
+    const onChallenge = vi.fn(() => true);
+    const { button, events } = mount({ share: { share }, onChallenge });
+    await act(async () => button('Challenge a friend').click());
+    expect(onChallenge).toHaveBeenCalledTimes(1);
+    expect(share).not.toHaveBeenCalled();
+    expect(named(events.recent(), 'share')).toEqual([]);
+  });
+
+  it('More opens Remix (behind the gate) and Report; Report opens the app’s sheet and closes More; Escape and a tap outside close it', () => {
+    const onReport = vi.fn();
+    const open = vi.fn();
+    const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
+    const entry = { ...ENTRY, source: 'engine' as const, url: '/catalog/dune-dash.json', creator: 'Swipe And Play' };
+    const { rerender } = render(<ActionRail entry={entry} reactions={reactions} events={testTracker()} shareEnv={{}} soonId="soon" onReport={onReport} remix={{ open }} />);
+    const more = screen.getByRole('button', { name: 'More' });
+    act(() => more.click());
+    const menu = screen.getByTestId('rail-menu');
+    expect(within(menu).getAllByRole('button').map((b) => b.getAttribute('data-action'))).toEqual(['remix', 'report']);
+    expect(menu.getAttribute('aria-label')).toBe('More for Dune Dash');
+    act(() => within(menu).getByRole('button', { name: 'Report' }).click());
+    expect(onReport).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('rail-menu')).toBeNull();
+
+    act(() => more.click());
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(screen.queryByTestId('rail-menu')).toBeNull();
+    expect(document.activeElement).toBe(more);
+
+    act(() => more.click());
+    act(() => screen.getByTestId('rail-scrim').click());
+    expect(screen.queryByTestId('rail-menu')).toBeNull();
+
+    // The card goes into play (the chrome quiet): More closes.
+    act(() => more.click());
+    rerender(<ActionRail entry={entry} reactions={reactions} events={testTracker()} shareEnv={{}} soonId="soon" onReport={onReport} remix={{ open }} quiet />);
+    expect(screen.queryByTestId('rail-menu')).toBeNull();
+    expect(open).not.toHaveBeenCalled();
   });
 });

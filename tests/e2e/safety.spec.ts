@@ -76,6 +76,8 @@ test.describe('settings and reports', () => {
     await page.goto('/');
     const feed = page.getByTestId('feed');
     await expect(activeItem(page)).toHaveAttribute('data-game', first.id);
+    // v2.0 step 24: Report waits under the rail's More (two taps).
+    await activeCard(page).locator('.card__rail [data-action="more"]').click();
     await activeCard(page).locator('.card__rail [data-action="report"]').click();
     const sheet = page.getByRole('dialog', { name: 'Report this game' });
     await expect(sheet).toBeVisible();

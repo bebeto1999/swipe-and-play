@@ -57,6 +57,9 @@ function coverOfTopBand(page: Page, band: number) {
       const r = el.getBoundingClientRect();
       if (r.width * r.height <= 1 || r.bottom <= 0 || r.top >= band || r.right <= 0 || r.left >= window.innerWidth) continue;
       if (card && (el === card || el.contains(card) || el.closest('.card__screen'))) continue;
+      // v2.0 step 24 (card v2, the owner's box): the game's own sticker and its tags sit at the card's top on purpose; nothing
+      // else of the app may (no top bar, no pill).
+      if (el.closest('.card__top')) continue;
       if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const style = getComputedStyle(el);
       const fill = style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent';
@@ -98,7 +101,9 @@ for (const viewport of [
       expect(metrics.scrollWidth, 'nothing sideways').toBeLessThanOrEqual(metrics.innerWidth);
 
       await expect(page.getByTestId('overlay-icons'), 'step 1’s icons went into the tab bar').toHaveCount(0);
-      expect(await coverOfTopBand(page, TOP_BAND_PX), `nothing of the app over the card's top ${TOP_BAND_PX}px`).toEqual([]);
+      expect(await coverOfTopBand(page, TOP_BAND_PX), `nothing of the app but the game's sticker over the card's top ${TOP_BAND_PX}px`).toEqual([]);
+      const top = await card.locator('.card__top').boundingBox();
+      expect(top && top.y < TOP_BAND_PX, 'v2.0 step 24: the game’s sticker is what sits at the top').toBe(true);
       // The tab bar: five tabs at the foot, each at least 48px, the feed's marked; the sticker sits above it (v2.0 step 10+: no Play pill).
       const bar = tabBar(page);
       await expect(bar).toHaveAttribute('data-variant', 'overlay');
@@ -120,7 +125,7 @@ for (const viewport of [
       expect(sticker && sticker.y + sticker.height <= barBox.y, 'the sticker clear of the bar').toBe(true);
     });
 
-    test('v1.1 step 4: the lighter sticker is at most half the old one: a one-line title, the creator line ending in the length, one mood on its edge', async ({ page }) => {
+    test('v1.1 step 4: the lighter sticker is at most half the old one: a one-line title ending in the length (v2.0 step 24: the creator in its own pill at the foot), one mood on its edge', async ({ page }) => {
       await page.goto('/');
       const card = activeCard(page);
       await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
@@ -139,19 +144,21 @@ for (const viewport of [
       expect(Math.round(box.y + box.height - Math.min(box.y, mood.y)), 'the sticker with its mood tag').toBeLessThanOrEqual(STICKER_WITH_MOOD_PX);
       expect(mood.y + mood.height / 2 <= box.y + 16, 'the tag on the top edge, not a row of its own').toBe(true);
 
-      // The title: one line in the small display size (its own height: the sticker is tilted); the creator line:
-      // one row ending in the length tag.
+      // The title: one line in the small display size (its own height: the sticker is tilted), ending in the length tag;
+      // v2.0 step 24: the creator line is one row in the creator pill at the foot, its Follow last.
       const title = card.getByRole('heading', { level: 2 });
       const lines = await title.evaluate((el) => ({ height: (el as HTMLElement).offsetHeight, size: parseFloat(getComputedStyle(el).fontSize), wrap: getComputedStyle(el).whiteSpace, end: getComputedStyle(el).textOverflow }));
       expect(lines.height, 'one line').toBeLessThanOrEqual(lines.size * 1.3);
       expect([lines.wrap, lines.end]).toEqual(['nowrap', 'ellipsis']);
-      const line = card.getByTestId('creator-line');
+      const line = card.getByTestId('card-creator').getByTestId('creator-line');
       const row = await line.boundingBox();
-      const length = await line.getByTestId('card-length').boundingBox();
+      const length = await sticker.getByTestId('card-length').boundingBox();
+      const titleBox = await title.boundingBox();
       const follow = await line.getByTestId('follow').boundingBox();
-      if (!row || !length || !follow) throw new Error('no creator line');
-      expect(await line.evaluate((el) => (el as HTMLElement).offsetHeight), 'one row').toBeLessThanOrEqual(40);
-      expect(length.x, 'the length after Follow').toBeGreaterThan(follow.x + follow.width - 1);
+      if (!row || !length || !follow || !titleBox) throw new Error('no creator line');
+      expect(await line.evaluate((el) => (el as HTMLElement).offsetHeight), 'one row').toBeLessThanOrEqual(44);
+      expect(row.y, 'the creator pill at the foot, under the sticker').toBeGreaterThan(box.y + box.height);
+      expect(length.x, 'the length after the title').toBeGreaterThan(titleBox.x + titleBox.width - 1);
       expect(length.x + length.width <= box.x + box.width && length.height < follow.height, 'a small tag inside the sticker').toBe(true);
 
       // A title too long for the line ends in an ellipsis on screen; the card's name is still the whole title.

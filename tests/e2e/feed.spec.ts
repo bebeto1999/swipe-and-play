@@ -276,7 +276,7 @@ test('a swipe is never prevented, over the game or over the chrome, and nothing 
       inner: window.innerWidth,
       feed: scroller.scrollWidth,
       feedClient: scroller.clientWidth,
-      rights: [...document.querySelectorAll('[data-testid="game-card"], .card__panel, .card__rail, .card__play')].map((el) => Math.round(el.getBoundingClientRect().right)),
+      rights: [...document.querySelectorAll('[data-testid="game-card"], .card__panel, .card__creator, .card__rail, .card__play')].map((el) => Math.round(el.getBoundingClientRect().right)),
     };
   });
   expect(widths.document, 'no horizontal overflow of the page').toBeLessThanOrEqual(widths.inner);

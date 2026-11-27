@@ -131,7 +131,7 @@ describe('GameCard: a friend’s challenge (step 31)', () => {
     expect(within(card).queryByTestId('challenge-target')).toBeNull();
     start();
     over(0);
-    const send = within(card).getByRole('button', { name: CHALLENGE_A_FRIEND });
+    const send = within(within(card).getByTestId('over')).getByRole('button', { name: CHALLENGE_A_FRIEND });
     expect(send.classList.contains('btn--ghost'), 'a ghost: Play again keeps the pink').toBe(true);
     expect(within(card).queryByTestId('challenge-result')).toBeNull();
     await act(async () => send.click());
@@ -145,12 +145,12 @@ describe('GameCard: a friend’s challenge (step 31)', () => {
     quiet.start();
     quiet.over(0);
     expect(within(quiet.card).getByTestId('over')).toBeDefined();
-    expect(within(quiet.card).queryByRole('button', { name: CHALLENGE_A_FRIEND }), 'only the bridge’s required over score: not a game that keeps score').toBeNull();
+    expect(within(within(quiet.card).getByTestId('over')).queryByRole('button', { name: CHALLENGE_A_FRIEND }), 'only the bridge’s required over score: not a game that keeps score').toBeNull();
     expect(history.get('pop-parade')?.scored).toBeUndefined();
     quiet.press('Play again');
     quiet.fromGame({ type: 'sap:score', score: 2 });
     quiet.over(2);
-    expect(within(quiet.card).getByRole('button', { name: CHALLENGE_A_FRIEND })).toBeDefined();
+    expect(within(within(quiet.card).getByTestId('over')).getByRole('button', { name: CHALLENGE_A_FRIEND })).toBeDefined();
     expect(history.get('pop-parade')?.scored, 'remembered for the profile and later runs').toBe(true);
     quiet.unmount();
 
@@ -158,7 +158,7 @@ describe('GameCard: a friend’s challenge (step 31)', () => {
     const later = mount({ entry: BUILD, history });
     later.start();
     later.over(0);
-    expect(within(later.card).getByRole('button', { name: CHALLENGE_A_FRIEND })).toBeDefined();
+    expect(within(within(later.card).getByTestId('over')).getByRole('button', { name: CHALLENGE_A_FRIEND })).toBeDefined();
   });
 
   it('a dismissed share sheet sends nothing and keeps nothing', async () => {
@@ -166,10 +166,49 @@ describe('GameCard: a friend’s challenge (step 31)', () => {
     const { card, start, over, events } = mount({ challenges, share: { share: () => Promise.reject(Object.assign(new Error('no'), { name: 'AbortError' })) } });
     start();
     over(5);
-    await act(async () => within(card).getByRole('button', { name: CHALLENGE_A_FRIEND }).click());
+    await act(async () => within(within(card).getByTestId('over')).getByRole('button', { name: CHALLENGE_A_FRIEND }).click());
     expect(named(events.recent(), 'challenge').map((e) => e.data)).toEqual([{ act: 'sent', target: 5, via: 'native', cancelled: true }]);
     expect(challenges.list()).toEqual([]);
     expect(within(card).getByTestId('share-note').textContent).toBe('');
+  });
+});
+
+describe('GameCard: the rail’s Challenge a friend (v2.0 step 24, in Share’s place)', () => {
+  const railChallenge = (card: HTMLElement) => within(within(card).getByRole('list', { name: 'Actions' })).getByRole('button', { name: CHALLENGE_A_FRIEND });
+
+  it('no score yet: hands the game’s link on as Share did (tracked as share)', async () => {
+    const { card, copied, events } = mount();
+    await act(async () => railChallenge(card).click());
+    expect(new URL(copied[0] ?? '').searchParams.get('s')).toBe('share');
+    expect(named(events.recent(), 'share')[0]?.data).toEqual({ via: 'link' });
+    expect(named(events.recent(), 'challenge')).toEqual([]);
+  });
+
+  it('with a best on this game: a challenge to beat it; on the result: this run’s score', async () => {
+    const history = createHistoryStore({ storage: null, owner: () => 'guest-1' });
+    history.started('dune-dash');
+    history.ended('dune-dash', { seconds: 20, score: 900, held: true, scored: true });
+    const { card, copied, events, start, over } = mount({ history });
+    await act(async () => railChallenge(card).click());
+    const best = decodeChallenge(new URL(copied[0] ?? '').searchParams.get('c'), 'dune-dash');
+    expect(best.ok && best.challenge.target).toBe(900);
+    start();
+    over(450);
+    await act(async () => railChallenge(card).click());
+    const run = decodeChallenge(new URL(copied[1] ?? '').searchParams.get('c'), 'dune-dash');
+    expect(run.ok && run.challenge.target).toBe(450);
+    expect(named(events.recent(), 'challenge').map((e) => e.data)).toEqual([
+      { act: 'sent', target: 900, via: 'link' },
+      { act: 'sent', target: 450, via: 'link' },
+    ]);
+  });
+
+  it('a third-party build that never sent a live score has no score to beat: the rail shares the game', async () => {
+    const { card, start, over, copied } = mount({ entry: BUILD });
+    start();
+    over(3);
+    await act(async () => railChallenge(card).click());
+    expect(new URL(copied[0] ?? '').searchParams.get('c')).toBeNull();
   });
 });
 

@@ -103,7 +103,7 @@ describe('comments in the app (v1.1 step 6)', () => {
       await waitFor(() => expect(activeCard()?.textContent).toContain('Dune Dash'));
       await act(async () => {});
       expect(within(activeCard()).queryByTestId('rail-comment')).toBeNull();
-      expect(within(activeCard()).getByRole('button', { name: 'Share' }).textContent).toBe('Share');
+      expect(within(activeCard()).getByRole('button', { name: 'Challenge a friend' }).textContent, 'no share count: the icon alone').toBe('');
       expect(comments.counts).not.toHaveBeenCalled();
       expect(comments.list).not.toHaveBeenCalled();
     });

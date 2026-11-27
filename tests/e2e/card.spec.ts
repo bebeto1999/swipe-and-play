@@ -114,10 +114,10 @@ test('one card fills the phone screen from its top edge (v1.1 step 1: no top bar
   await expect(card.getByTestId('creator-link')).toHaveText(first.creator);
   await expect(card.getByTestId('creator-link')).toHaveAttribute('href', '/?creator=swipeandplay');
   // Step 20: the tags are moods, named in `data-tag`; v1.1 step 4: the sticker shows the first one only,
-  // and the length as a small tag ending the creator line.
+  // and the length as a small tag (v2.0 step 24: at the end of the title row in the game's sticker).
   await expect(card.locator('[data-tag]')).toHaveCount(1);
   await expect(card.getByTestId('card-mood')).toHaveAttribute('data-tag', first.tags[0] ?? '');
-  await expect(card.getByTestId('creator-line').getByTestId('card-length')).toHaveText(first.length === 'short' ? 'Short game' : 'Medium game');
+  await expect(card.getByTestId('card-sticker').getByTestId('card-length')).toHaveText(first.length === 'short' ? 'Short game' : 'Medium game');
 
   // v2.0 step 10+: no Play pill. The card's Play is the keyboard's and a screen reader's (announced, in the
   // Tab order), out of sight; the screen itself is the way in for a finger (its tap layer covers the card).
@@ -136,15 +136,19 @@ test('one card fills the phone screen from its top edge (v1.1 step 1: no top bar
   );
   expect(pinkOnScreen).toBe(0);
 
-  // The rail: four labelled stickers, present and focusable; Like and Save are toggles and Share acts
-  // (step 29, social.spec), Report opens the report sheet (step 32, safety.spec).
+  // The rail: four labelled, icon-only stickers, present and focusable (v2.0 step 24, TikTok's order); Like and Save are
+  // toggles and Challenge a friend acts (step 29, social.spec); More opens Report, which opens the report sheet (step 32,
+  // safety.spec): two taps.
   const rail = card.getByRole('list', { name: 'Actions' });
-  for (const name of ['Like', 'Save', 'Share', 'Report']) {
+  for (const name of ['Like', 'Save', 'Challenge a friend', 'More']) {
     const button = rail.getByRole('button', { name, exact: true });
     await expect(button).toBeVisible();
-    if (name === 'Report') await expect(button).toHaveAttribute('aria-haspopup', 'dialog');
-    else await expect(button).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(button).not.toHaveAttribute('aria-disabled', 'true');
   }
+  await rail.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(rail.getByRole('button', { name: 'Report', exact: true })).toHaveAttribute('aria-haspopup', 'dialog');
+  await rail.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(rail.getByRole('button', { name: 'Report', exact: true })).toHaveCount(0);
   await expect(rail.getByRole('button', { name: 'Like', exact: true })).toHaveAttribute('aria-pressed', 'false');
 
   // The game runs behind the chrome, in preview.
@@ -200,7 +204,8 @@ test('Enter on the focused Play plays; Play (seen once the keyboard focuses it) 
       const el = document.activeElement;
       if (!(el instanceof HTMLElement)) return null;
       const style = getComputedStyle(el);
-      return { text: el.textContent?.trim() ?? '', visible: el.matches(':focus-visible'), outline: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+      // v2.0 step 24: the rail is icon-only, its word the button's accessible name.
+      return { text: el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '', visible: el.matches(':focus-visible'), outline: style.outlineStyle, width: parseFloat(style.outlineWidth) };
     });
   let play: Awaited<ReturnType<typeof focused>> = null;
   for (let i = 0; i < 8 && play?.text !== 'Play'; i += 1) {

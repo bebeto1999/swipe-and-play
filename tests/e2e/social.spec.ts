@@ -144,7 +144,7 @@ test.describe('the grid arm', () => {
     await tap(page, await centreOf(tile));
     const card = page.getByTestId('grid-player').getByTestId('game-card');
     await expect(card).toBeVisible();
-    for (const action of ['like', 'save', 'share']) await expect(railButton(card, action)).not.toHaveAttribute('aria-disabled', /.*/);
+    for (const action of ['like', 'save', 'challenge', 'more']) await expect(railButton(card, action)).not.toHaveAttribute('aria-disabled', /.*/);
     await tap(page, await centreOf(railButton(card, 'save')));
     await expect(railButton(card, 'save')).toHaveAttribute('aria-pressed', 'true');
     await tap(page, await centreOf(page.getByRole('button', { name: 'Back to the grid' })));
@@ -157,7 +157,7 @@ test.describe('the grid arm', () => {
 });
 
 test.describe('share', () => {
-  test('Share falls back to a copied link in the headless browser; the link opens that game first for a new visitor, skipping the welcome', async ({ page, context, browser }) => {
+  test('Share (v2.0 step 24: the rail’s Challenge a friend with no score yet) falls back to a copied link in the headless browser; the link opens that game first for a new visitor, skipping the welcome', async ({ page, context, browser }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: WEB_ORIGIN });
     await skipWelcome(page);
     await handOrder(page);
@@ -166,7 +166,8 @@ test.describe('share', () => {
     await expect(card.getByRole('heading', { level: 2 })).toHaveText(third.title);
     expect(await page.evaluate(() => typeof navigator.share), 'no Web Share here: the copy is the route').toBe('undefined');
 
-    await tap(page, await centreOf(railButton(card, 'share')));
+    // v2.0 step 24: Challenge a friend sits in Share's place; with no score to beat yet it hands the game's link on as Share did.
+    await tap(page, await centreOf(railButton(card, 'challenge')));
     await expect(card.getByTestId('share-note')).toHaveText('Link copied');
     const link = await page.evaluate(() => navigator.clipboard.readText());
     expect(link).toBe(`${WEB_ORIGIN}/?g=${third.id}&s=share`);

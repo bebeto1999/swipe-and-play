@@ -1,8 +1,8 @@
-import { useContext, useRef, useState, type ComponentType } from 'react';
+import { useContext, useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { flag } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { Tracker } from '../events/track';
-import { CommentIcon, FlagIcon, HeartIcon, RemixIcon, SaveIcon, ShareIcon } from '../feed/icons';
+import { ChallengeIcon, CommentIcon, FlagIcon, HeartIcon, MoreIcon, RemixIcon, SaveIcon } from '../feed/icons';
 import { REMIX_DOOR_COPY, RemixContext, remixableOf, type RemixActions } from '../create/remixStart';
 import { appReducesMotion, systemReducesMotion } from '../settings/motion';
 import { COMMENT_COPY, CommentsContext, type CommentCounts, type CommentsActions } from './comments';
@@ -15,35 +15,49 @@ import { formatCount } from './creators';
 import { useShareNote } from './useShareNote';
 
 /**
- * The card's side rail (step 9's stickers, made real in step 29): Like and Save are toggles
- * (`aria-pressed`), optimistic and instant (the local store answers at once, `reactions.ts`), with a
- * small pop of the icon when one turns on (transform only, gone under reduced motion). v1.1 step 3: the
- * real like and save counts from the server's hourly tables under the icons, once a game has 20 plays
- * (`counts.ts`; never an invented number: below that the words stay). Each toggle is tracked as `like` or
- * `save` (`undo` when taken back). Share hands the game on as a deep link (`share.ts`: the share
- * sheet, else a copied link with a polite note) and is tracked as `share` with the route. Report (step
- * 32) opens the app's report sheet for the game (`onReport`); without it (a card outside the app) it
- * stays the focusable "Coming soon" placeholder.
+ * The card's side rail (step 9's stickers, made real in step 29; v2.0 step 24, `0o76bzy`, the TikTok rail). Since step 24
+ * the rail is ICON-ONLY, in TikTok's order: Like, Comment (for a viewer of 16 and over, on a game whose comments are on),
+ * Save, and Challenge a friend in Share's place (our share text is already a challenge), then a smaller More (⋯) that opens
+ * Remix and Report. Each sticker's word is its accessible name (`aria-label`); no type sits on the game.
  *
- * v1.1 step 6 (`soctap`): a like that lands bursts a heart around the icon and buzzes a phone briefly
- * (`HeartBurst.tsx`; neither under reduced motion). For a viewer of 16 and over with an account (the app's
- * `CommentsContext`, null for everyone else), a Comment button after Like opens the game's thread, with
- * the real comment count once the game has 20 plays, and Share shows the real share count from 20 plays;
- * a game whose comments are off (its creator is under 16) shows no Comment. For a guest or a teen the rail
- * is exactly step 3's.
+ * Like and Save are toggles (`aria-pressed`), optimistic and instant (the local store answers at once, `reactions.ts`), with
+ * a small pop of the icon when one turns on (transform only, gone under reduced motion). v1.1 step 3: the real like and save
+ * counts from the server's hourly tables under the icons, once a game has 20 plays (`counts.ts`; never an invented number:
+ * below that only the icon). Each toggle is tracked as `like` or `save` (`undo` when taken back).
+ *
+ * Challenge a friend (step 24): the card hands its challenge in (`onChallenge`: this run's score on the result, else the
+ * player's best on the game, as a challenge link through Share's route, tracked as `challenge {act: 'sent'}`); when there is
+ * no score to beat yet (or the card gives none) it hands the game on as Share did (`share.ts`: the share sheet, else a copied
+ * link with a polite note), tracked as `share`. A viewer of 16 and over sees the game's real share count under it from 20 plays.
+ *
+ * More (step 24): a disclosure (`aria-expanded`) that opens a small paper sticker beside the rail with Remix (v2.0 step 22's
+ * door: behind the catalog gate, dimmed with its reason when the maker said no) and Report (step 32: the app's report sheet;
+ * without the app's sheet the focusable "Coming soon" placeholder). Report is TWO taps from every card (More, then Report).
+ * A tap outside, Escape, or the card going into play closes it.
+ *
+ * v1.1 step 6 (`soctap`): a like that lands bursts a heart around the icon and buzzes a phone briefly (`HeartBurst.tsx`;
+ * neither under reduced motion).
  */
 export interface SideAction {
-  id: 'like' | 'save' | 'share' | 'report';
+  id: 'like' | 'save' | 'challenge' | 'more';
   label: string;
   Icon: ComponentType;
 }
 
-/** The rail, in order. Like, save and share since step 29; report since step 32. */
+/** v2.0 step 24: the rail's words (the stickers' accessible names). */
+export const RAIL_COPY = {
+  challenge: 'Challenge a friend',
+  more: 'More',
+  moreFor: (title: string) => `More for ${title}`,
+  report: 'Report',
+} as const;
+
+/** The rail, in order (Comment joins after Like for a viewer of 16 and over). Since v2.0 step 24: Like, Save, Challenge a friend, More. */
 export const SIDE_ACTIONS: readonly SideAction[] = [
   { id: 'like', label: 'Like', Icon: HeartIcon },
   { id: 'save', label: 'Save', Icon: SaveIcon },
-  { id: 'share', label: 'Share', Icon: ShareIcon },
-  { id: 'report', label: 'Report', Icon: FlagIcon },
+  { id: 'challenge', label: RAIL_COPY.challenge, Icon: ChallengeIcon },
+  { id: 'more', label: RAIL_COPY.more, Icon: MoreIcon },
 ];
 
 export interface ActionRailProps {
@@ -59,6 +73,11 @@ export interface ActionRailProps {
    * actions share). Without it the rail shows its own note under the list, as in step 29.
    */
   onNote?: (note: ShareNote | null) => void;
+  /**
+   * v2.0 step 24: the card's challenge (straight from the tap). Returns true when it handed a challenge on (a score to beat:
+   * this run's, else the player's best); false (or absent) and the rail shares the game's link as Share did.
+   */
+  onChallenge?: () => boolean;
   /** Step 32: opens the report sheet for this game (the app's). Without it Report is the "Coming soon" placeholder. */
   onReport?: () => void;
   /** v1.1 step 3: where the real counts come from; the app's cache by default (tests pass theirs). */
@@ -68,10 +87,12 @@ export interface ActionRailProps {
   /** v1.1 step 6: comments for a viewer of 16 and over (the app's context by default; null: none, the rail as for a guest). */
   comments?: CommentsActions | null;
   /**
-   * v2.0 step 22: the Remix door (the app's `RemixContext` by default, given only behind the catalog gate; null: no door, the
-   * rail as before). After Share on an engine game; on a game whose maker said no remix it stays, dimmed, and a tap says why.
+   * v2.0 step 22: the Remix door (the app's `RemixContext` by default, given only behind the catalog gate; null: no door).
+   * Since step 24 it lives under More; on a game whose maker said no remix it stays, dimmed, and a tap says why.
    */
   remix?: RemixActions | null;
+  /** v2.0 step 24: the chrome is out of the way (the game plays, a grace, a break): More closes. */
+  quiet?: boolean;
 }
 
 type Pops = Record<ReactionKind, number>;
@@ -79,7 +100,7 @@ type Pops = Record<ReactionKind, number>;
 /** v2.0 step 22: how long the "can't be remixed" note stays (as long as a share note's longest). */
 const REMIX_NOTE_MS = 4000;
 
-export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, onReport, counts: countsProp, reducedMotion, comments: commentsProp, remix: remixProp }: ActionRailProps) {
+export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, onChallenge, onReport, counts: countsProp, reducedMotion, comments: commentsProp, remix: remixProp, quiet = false }: ActionRailProps) {
   const store = useReactions(reactions);
   const counts = useGameCounts(entry.id, countsProp ?? appCounts());
   const fromApp = useContext(CommentsContext);
@@ -97,6 +118,26 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
   const setNote = onNote ?? setOwnNote;
   const sharing = useRef(false);
   const context = { game: entry.id, template: entry.template };
+  // v2.0 step 24: More's sticker (Remix, Report).
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
+  const moreButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (quiet) setMoreOpen(false);
+  }, [quiet]);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      // Escape closes More, nothing else (the card's own Escape waits for the next one).
+      event.preventDefault();
+      setMoreOpen(false);
+      moreButton.current?.focus();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [moreOpen]);
 
   const react = (kind: ReactionKind) => {
     const change = reactions.toggle(kind, entry.id);
@@ -109,6 +150,7 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
     }
   };
 
+  /** Share's route (step 29): the game's link, when there is no score to challenge with. */
   const share = () => {
     if (sharing.current) return; // a sheet is already open for this card
     sharing.current = true;
@@ -125,137 +167,180 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
         sharing.current = false;
       });
   };
+  const challenge = () => {
+    if (sharing.current) return;
+    if (onChallenge?.()) return;
+    share();
+  };
 
-  return (
-    <>
-      <ul className="card__rail" aria-label="Actions">
-        {SIDE_ACTIONS.map(({ id, label, Icon }) => {
-          if (id === 'like' || id === 'save') {
-            const on = store.has(id, entry.id);
-            const shown = counts ? (id === 'like' ? counts.likes : counts.saves) : null;
-            const item = (
-              <li key={id}>
+  // v1.1 step 6: the real share count for a viewer of 16 and over, from 20 plays (on Challenge, Share's place).
+  const shares = comments ? (talk?.shares ?? null) : null;
+  const said = talk?.comments ?? null;
+  const items: Array<{ key: string; node: ReactNode }> = [];
+  for (const { id, label, Icon } of SIDE_ACTIONS) {
+    if (id === 'like' || id === 'save') {
+      const on = store.has(id, entry.id);
+      const shown = counts ? (id === 'like' ? counts.likes : counts.saves) : null;
+      items.push({
+        key: id,
+        node: (
+          <button
+            type="button"
+            className="rail__btn"
+            aria-pressed={on}
+            aria-label={shown === null ? label : `${label}, ${shown.toLocaleString('en-US')} ${id === 'like' ? 'likes' : 'saves'}`}
+            data-action={id}
+            data-count={shown === null ? undefined : shown}
+            onClick={() => react(id)}
+          >
+            <span className="rail__icon" key={pops[id]} data-pop={pops[id] > 0 && on ? 'true' : undefined}>
+              <Icon />
+              {id === 'like' && burst > 0 && on ? <HeartBurst key={burst} size="small" onDone={() => setBurst(0)} /> : null}
+            </span>
+            {shown === null ? null : (
+              <span className="rail__count" aria-hidden="true">
+                {formatCount(shown)}
+              </span>
+            )}
+          </button>
+        ),
+      });
+      // v1.1 step 6: Comment after Like, for a viewer of 16 and over, on a game whose comments are on.
+      if (id === 'like' && comments && talk?.open) {
+        items.push({
+          key: 'comment',
+          node: (
+            <button
+              type="button"
+              className="rail__btn"
+              aria-haspopup="dialog"
+              aria-label={said === null ? COMMENT_COPY.button : `${COMMENT_COPY.button}, ${said.toLocaleString('en-US')} ${said === 1 ? 'comment' : 'comments'}`}
+              data-action="comment"
+              data-count={said === null ? undefined : said}
+              data-testid="rail-comment"
+              onClick={() => comments.open(entry)}
+            >
+              <span className="rail__icon">
+                <CommentIcon />
+              </span>
+              {said === null ? null : (
+                <span className="rail__count" aria-hidden="true">
+                  {formatCount(said)}
+                </span>
+              )}
+            </button>
+          ),
+        });
+      }
+      continue;
+    }
+    if (id === 'challenge') {
+      items.push({
+        key: id,
+        node: (
+          <button
+            type="button"
+            className="rail__btn"
+            aria-label={shares === null ? label : `${label}, ${shares.toLocaleString('en-US')} ${shares === 1 ? 'share' : 'shares'}`}
+            data-action={id}
+            data-count={shares === null ? undefined : shares}
+            data-testid="rail-challenge"
+            onClick={challenge}
+          >
+            <span className="rail__icon">
+              <Icon />
+            </span>
+            {shares === null ? null : (
+              <span className="rail__count" aria-hidden="true">
+                {formatCount(shares)}
+              </span>
+            )}
+          </button>
+        ),
+      });
+      continue;
+    }
+    // More: Remix and Report on a small paper sticker beside the rail.
+    const closed = remixable === 'no';
+    items.push({
+      key: id,
+      node: (
+        <div className="rail__more">
+          <button
+            ref={moreButton}
+            type="button"
+            className="rail__btn rail__btn--more"
+            aria-label={RAIL_COPY.more}
+            aria-expanded={moreOpen}
+            aria-controls={moreOpen ? moreId : undefined}
+            data-action={id}
+            data-testid="rail-more"
+            onClick={() => setMoreOpen((was) => !was)}
+          >
+            <span className="rail__icon">
+              <Icon />
+            </span>
+          </button>
+          {moreOpen ? (
+            <div className="rail__menu diecut" id={moreId} role="group" aria-label={RAIL_COPY.moreFor(entry.title)} data-testid="rail-menu">
+              {remix && remixable !== null ? (
+                // v2.0 step 22: Studio opens on the remixer's own copy; a game whose maker said no says so.
                 <button
                   type="button"
-                  className="rail__btn"
-                  aria-pressed={on}
-                  aria-label={shown === null ? undefined : `${label}, ${shown.toLocaleString('en-US')} ${id === 'like' ? 'likes' : 'saves'}`}
-                  data-action={id}
-                  data-count={shown === null ? undefined : shown}
-                  onClick={() => react(id)}
-                >
-                  <span
-                    className="rail__icon"
-                    key={pops[id]}
-                    data-pop={pops[id] > 0 && on ? 'true' : undefined}
-                  >
-                    <Icon />
-                    {id === 'like' && burst > 0 && on ? <HeartBurst key={burst} size="small" onDone={() => setBurst(0)} /> : null}
-                  </span>
-                  <span className={shown === null ? undefined : 'rail__count'}>{shown === null ? label : formatCount(shown)}</span>
-                </button>
-              </li>
-            );
-            if (id !== 'like' || !comments || !talk?.open) return item;
-            // v1.1 step 6: Comment after Like, for a viewer of 16 and over, on a game whose comments are on.
-            const said = talk.comments;
-            return [
-              item,
-              <li key="comment">
-                <button
-                  type="button"
-                  className="rail__btn"
-                  aria-haspopup="dialog"
-                  aria-label={said === null ? undefined : `${COMMENT_COPY.button}, ${said.toLocaleString('en-US')} ${said === 1 ? 'comment' : 'comments'}`}
-                  data-action="comment"
-                  data-count={said === null ? undefined : said}
-                  data-testid="rail-comment"
-                  onClick={() => comments.open(entry)}
-                >
-                  <span className="rail__icon">
-                    <CommentIcon />
-                  </span>
-                  <span className={said === null ? undefined : 'rail__count'}>{said === null ? COMMENT_COPY.button : formatCount(said)}</span>
-                </button>
-              </li>,
-            ];
-          }
-          if (id === 'report' && onReport) {
-            return (
-              <li key={id}>
-                <button type="button" className="rail__btn" aria-haspopup="dialog" data-action={id} onClick={onReport}>
-                  <span className="rail__icon">
-                    <Icon />
-                  </span>
-                  <span>{label}</span>
-                </button>
-              </li>
-            );
-          }
-          if (id === 'share') {
-            // v1.1 step 6: the real share count for a viewer of 16 and over, from 20 plays.
-            const shares = comments ? (talk?.shares ?? null) : null;
-            const shareItem = (
-              <li key={id}>
-                <button
-                  type="button"
-                  className="rail__btn"
-                  aria-label={shares === null ? undefined : `${label}, ${shares.toLocaleString('en-US')} ${shares === 1 ? 'share' : 'shares'}`}
-                  data-action={id}
-                  data-count={shares === null ? undefined : shares}
-                  onClick={share}
-                >
-                  <span className="rail__icon">
-                    <Icon />
-                  </span>
-                  <span className={shares === null ? undefined : 'rail__count'}>{shares === null ? label : formatCount(shares)}</span>
-                </button>
-              </li>
-            );
-            if (!remix || remixable === null) return shareItem;
-            // v2.0 step 22: Remix after Share: Studio opens on the remixer's own copy; a game whose maker said no says so.
-            const closed = remixable === 'no';
-            return [
-              shareItem,
-              <li key="remix">
-                <button
-                  type="button"
-                  className="rail__btn"
+                  className="btn btn--ghost rail__item"
                   aria-disabled={closed ? 'true' : undefined}
                   aria-label={closed ? REMIX_DOOR_COPY.noLabel : undefined}
                   data-action="remix"
                   data-testid="rail-remix"
                   data-remix={remixable}
                   onClick={() => {
+                    setMoreOpen(false);
                     if (closed) setNote({ text: REMIX_DOOR_COPY.no, ms: REMIX_NOTE_MS });
                     else remix.open(entry as CatalogEntry);
                   }}
                 >
-                  <span className="rail__icon">
-                    <RemixIcon />
-                  </span>
+                  <RemixIcon width={20} height={20} />
                   <span>{REMIX_DOOR_COPY.label}</span>
                 </button>
-              </li>,
-            ];
-          }
-          return (
-            <li key={id}>
-              <button
-                type="button"
-                className="rail__btn"
-                aria-disabled="true"
-                aria-describedby={soonId}
-                data-action={id}
-              >
-                <span className="rail__icon">
-                  <Icon />
-                </span>
-                <span>{label}</span>
-              </button>
-            </li>
-          );
-        })}
+              ) : null}
+              {onReport ? (
+                <button
+                  type="button"
+                  className="btn btn--ghost rail__item"
+                  aria-haspopup="dialog"
+                  data-action="report"
+                  data-testid="rail-report"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    onReport();
+                  }}
+                >
+                  <FlagIcon width={20} height={20} />
+                  <span>{RAIL_COPY.report}</span>
+                </button>
+              ) : (
+                <button type="button" className="btn btn--ghost rail__item" aria-disabled="true" aria-describedby={soonId} data-action="report" data-testid="rail-report">
+                  <FlagIcon width={20} height={20} />
+                  <span>{RAIL_COPY.report}</span>
+                </button>
+              )}
+            </div>
+          ) : null}
+        </div>
+      ),
+    });
+  }
+
+  return (
+    <>
+      {moreOpen ? (
+        // A tap anywhere else closes More (and does nothing else: it never plays the game under it).
+        <div className="rail__scrim" aria-hidden="true" data-testid="rail-scrim" onClick={() => setMoreOpen(false)} />
+      ) : null}
+      <ul className="card__rail" aria-label="Actions" data-more={moreOpen ? 'open' : undefined}>
+        {items.map(({ key, node }) => (
+          <li key={key}>{node}</li>
+        ))}
       </ul>
       {onNote ? null : <ShareNoteRegion note={note} />}
     </>

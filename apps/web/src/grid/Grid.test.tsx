@@ -265,14 +265,14 @@ describe('Grid (step 18): playing a tile', () => {
     expect(document.querySelectorAll('[data-testid="game-card"]')).toHaveLength(1);
   });
 
-  it('the open game offers the feed’s rail (step 29: Like, Save, Share), so both arms of the test can react the same way', () => {
+  it('the open game offers the feed’s rail (step 29; v2.0 step 24: Like, Save, Challenge a friend, More), so both arms of the test can react the same way', () => {
     const { perf, events } = pipeline();
     const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
     render(<Grid games={CATALOG} order={PLAN} gamesOrigin={GAMES} perf={perf} events={events} reactions={reactions} />);
     act(() => screen.getAllByTestId('tile')[0]!.click());
     const rail = within(screen.getByTestId('grid-player')).getByRole('list', { name: 'Actions' });
-    expect(within(rail).getAllByRole('button').map((b) => b.textContent)).toEqual(['Like', 'Save', 'Share', 'Report']);
-    for (const name of ['Like', 'Save', 'Share']) expect(within(rail).getByRole('button', { name }).hasAttribute('aria-disabled')).toBe(false);
+    expect(within(rail).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Like', 'Save', 'Challenge a friend', 'More']);
+    for (const name of ['Like', 'Save', 'Challenge a friend', 'More']) expect(within(rail).getByRole('button', { name }).hasAttribute('aria-disabled')).toBe(false);
     act(() => within(rail).getByRole('button', { name: 'Save' }).click());
     expect(reactions.has('save', ORDERED[0]!.id)).toBe(true);
     expect(named(events.recent(), 'save')).toMatchObject([{ game: ORDERED[0]!.id, data: {} }]);

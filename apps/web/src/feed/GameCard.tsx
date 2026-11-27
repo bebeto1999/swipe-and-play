@@ -52,6 +52,13 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * same rail, so every way to a game offers the same actions. While playing the chrome fades out of the
  * way and is `inert`; when the game ends the result comes back as a paper sticker.
  *
+ * Card v2 (v2.0 step 24, `0o76bzy`, from the Engine UI/UX canvas's A4): the game's sticker sits at the TOP and holds only the
+ * game (the title, the length tag, a remix's credit line, the mood on its edge); under it the lime tags (a friend's target,
+ * the game's record: step 23's `RecordTag`). The creator (avatar, handle, Follow) is a paper pill at the foot left, so it is
+ * plain that a player made the game. The rail at the foot right is icon-only in TikTok's order (Like, Comment, Save,
+ * Challenge a friend in Share's place) with More (⋯) for Remix and Report (`ActionRail.tsx`). The first-games tip sits in
+ * the free space between the two. The tap layer, the double tap, the tips and the swipe are unchanged.
+ *
  * Tap to play (v2.0 step 10+, the owner's note): the Play pill is gone, so the preview has its room. A
  * transparent layer over the screen (`tapIntent.ts`) takes the taps while the card shows its preview and
  * again on its end state: one tap plays (in preview) or plays again (after a run, win or loss), a double
@@ -960,8 +967,26 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
       challenging.current = false;
     });
   };
+  /**
+   * v2.0 step 24: the rail's Challenge a friend (Share's place). On the result, this run's score; else the player's best on this
+   * game; handed on as a challenge link (Share's route). False when there is no score to beat yet: the rail shares the game.
+   */
+  const challengeFromRail = (): boolean => {
+    if (challenging.current) return true;
+    const scored = scoredLive.current || history.get(entry.id)?.scored === true;
+    const runScore = phase === 'over' && result ? result.score : undefined;
+    const bestScore = history.get(entry.id)?.best?.score;
+    const target = canChallenge(entry, runScore, scored) ? runScore : canChallenge(entry, bestScore, scored) ? bestScore : undefined;
+    if (target === undefined) return false;
+    challenging.current = true;
+    setNote(null);
+    void sendChallenge(entry, target, { env: share ?? browserShareEnv(), events, challenges, onNote: setNote }).finally(() => {
+      challenging.current = false;
+    });
+    return true;
+  };
   // Step 31: this run can be a challenge (a whole score, and a game that keeps score).
-  const offerChallenge = phase === 'over' && result !== null && canChallenge(entry, result.score, scoredLive.current || history.get(entry.id)?.scored === true);
+  const offerChallenge =phase === 'over' && result !== null && canChallenge(entry, result.score, scoredLive.current || history.get(entry.id)?.scored === true);
 
   // Step 34: the rewarded offer, once per run: the game declared `continue`, this game over can take it
   // (a finished run cannot), and the app's provider can show an ad now.
@@ -1167,7 +1192,6 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           // hidden from both; the card's quiet Play (and Play again, Next) are theirs.
           <div ref={tapLayer} className="card__tap" aria-hidden="true" data-testid="card-tap" data-on={onEnd ? 'over' : 'preview'} data-armed={tapLive ? 'true' : 'false'} onClick={onScreenTap} />
         ) : null}
-        {tip && tutorial ? <TutorialTip tip={tip} standalone={standalone} onSkip={() => tutorial.skip()} /> : null}
         {hearts.map((heart) => (
           // v1.1 step 6: the double tap's heart, where the second tap landed (drawn for the eye only).
           <HeartBurst key={heart.key} size="big" at={heart} onDone={() => setHearts((now) => now.filter((h) => h.key !== heart.key))} />
@@ -1211,41 +1235,48 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
       ) : null}
 
       <div className="card__chrome" inert={hidden || rewarding}>
-        {goal || (best.record?.score != null && phase !== 'over') ? (
-          // Step 31: a friend's challenge, a small lime sticker on the panel's shoulder; v2.0 step 23: the record's tag with it.
-          <div className="card__shoulder">
-            {goal ? (
-              <p className="tag card__target" data-testid="challenge-target">
-                {targetLabel(goal.target)}
-              </p>
-            ) : null}
-            {best.record?.score != null && phase !== 'over' ? <RecordTag record={best.record} onOpenHolder={openHolder} onArm={goal ? undefined : armRecord} onChallenge={challengeRecord} className="card__record-tag" /> : null}
-          </div>
-        ) : null}
-        <div className="card__panel diecut" data-testid="card-sticker">
-          {/* v1.1 step 4: one line, ellipsized; the whole title is still the card's name (aria-labelledby). */}
-          <h2 className="card__title" id={titleId}>
-            {entry.title}
-          </h2>
-          {mood ? (
-            // v1.1 step 4: the first mood only, a lime tag stuck on the sticker's top edge.
-            <p className="tag card__mood" data-testid="card-mood" data-tag={mood}>
-              <span className="visually-hidden">{MOOD_PREFIX}</span>
-              {moodLabel(mood)}
-            </p>
-          ) : null}
-          {/* v1.1 step 3: the creator line (avatar, handle, Follow) in place of the grey "by <creator>"; v1.1 step 4: the length ends it. */}
-          <CreatorLine
-            entry={entry}
-            trailing={
+        {/* v2.0 step 24 (`0o76bzy`, card v2): the game's sticker at the TOP, holding only the game (the title, its length, a
+            remix's credit, the mood on its edge), and under it the lime tags (a friend's target, the game's record). The
+            creator is a pill at the foot left, the rail at the foot right: the card says plainly who made the game. */}
+        <div className="card__top">
+          <div className="card__panel diecut" data-testid="card-sticker">
+            <div className="card__title-row">
+              {/* v1.1 step 4: one line, ellipsized; the whole title is still the card's name (aria-labelledby). */}
+              <h2 className="card__title" id={titleId}>
+                {entry.title}
+              </h2>
               <span className="card__length-tag" data-testid="card-length" data-length={entry.length}>
                 {LENGTH_TAG[entry.length]}
                 <span className="visually-hidden">{LENGTH_LABEL[entry.length].slice(LENGTH_TAG[entry.length].length)}</span>
               </span>
-            }
-          />
-          {/* v2.0 step 22: a remix's chain of credit (names only, as each game's own card shows them). */}
-          {entry.remix ? <RemixCredit remix={entry.remix} className="card__remix" /> : null}
+            </div>
+            {mood ? (
+              // v1.1 step 4: the first mood only, a lime tag stuck on the sticker's top edge.
+              <p className="tag card__mood" data-testid="card-mood" data-tag={mood}>
+                <span className="visually-hidden">{MOOD_PREFIX}</span>
+                {moodLabel(mood)}
+              </p>
+            ) : null}
+            {/* v2.0 step 22: a remix's chain of credit (names only, as each game's own card shows them). */}
+            {entry.remix ? <RemixCredit remix={entry.remix} className="card__remix" /> : null}
+          </div>
+          {goal || (best.record?.score != null && phase !== 'over') ? (
+            // Step 31: a friend's challenge, a small lime sticker under the game's sticker; v2.0 step 23: the record's tag beside it.
+            <div className="card__shoulder">
+              {goal ? (
+                <p className="tag card__target" data-testid="challenge-target">
+                  {targetLabel(goal.target)}
+                </p>
+              ) : null}
+              {best.record?.score != null && phase !== 'over' ? <RecordTag record={best.record} onOpenHolder={openHolder} onArm={goal ? undefined : armRecord} onChallenge={challengeRecord} className="card__record-tag" /> : null}
+            </div>
+          ) : null}
+        </div>
+        {/* v2.0 step 10+: the first-games tip, in the free space between the game's sticker and the foot (step 24). */}
+        {tip && tutorial ? <TutorialTip tip={tip} standalone={standalone} onSkip={() => tutorial.skip()} /> : null}
+        {/* v1.1 step 3: the creator line (avatar, handle, Follow); v2.0 step 24: a paper pill at the foot left, like Instagram. */}
+        <div className="card__creator" data-testid="card-creator">
+          <CreatorLine entry={entry} />
         </div>
 
         {/* v2.0 step 10+: nothing to show but the keyboard's quiet controls: the row costs the chrome no room. */}
@@ -1340,7 +1371,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           )}
         </div>
 
-        <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} onNote={setNote} onReport={openReport ? () => openReport(entry) : undefined} reducedMotion={env.reducedMotion} />
+        <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} onNote={setNote} onChallenge={challengeFromRail} onReport={openReport ? () => openReport(entry) : undefined} reducedMotion={env.reducedMotion} quiet={hidden || rewarding || !active} />
         <ShareNoteRegion note={note} />
         {/* Step 24: the gentle sign-in prompt, on the card whose best or save offered it (the app decides when). */}
         {signInOffer && signInOffer.game === entry.id && active && !hidden ? <SignInPrompt onSignIn={signInOffer.onSignIn} onDismiss={signInOffer.onDismiss} /> : null}

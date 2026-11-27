@@ -45,10 +45,10 @@
   padding-bottom: calc(var(--space-md) + var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
 }
 
-/* An opened game's own notes at the top (Link copied, the sign-in prompt) start under its corner row. */
-.card--standalone .card__chrome > .card__toast,
-.card--standalone .card__chrome > .card__prompt {
-  top: calc(var(--overlay-row) + var(--space-sm));
+/* An opened game's chrome starts under its corner row (the Back round): v2.0 step 24 put the game's sticker at the card's top,
+   and the card's own notes (Link copied, the sign-in prompt) follow under it. */
+.card--standalone .card__chrome {
+  padding-top: var(--overlay-row);
 }
 
 /* The ad card's sticker and pill stay clear of the bar over its foot. */

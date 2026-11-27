@@ -89,35 +89,41 @@ describe('GameCard: the chrome', () => {
     expect(within(line).getByRole('link', { name: 'Swipe And Play' }).getAttribute('href')).toBe('/?creator=swipeandplay');
     expect(line.querySelector('[data-avatar="mark"]')).not.toBeNull();
     expect(within(card).queryByText(/^by /)).toBeNull();
-    // v1.1 step 4: the first mood only (step 20: by its label), the length a small tag ending the creator line.
+    // v1.1 step 4: the first mood only (step 20: by its label); v2.0 step 24: the length a small tag in the game's sticker.
     const moods = card.querySelectorAll('[data-tag]');
     expect([...moods].map((m) => (m as HTMLElement).dataset.tag)).toEqual(['rhythm']);
     expect(moods[0]?.textContent).toBe(`${MOOD_PREFIX}Rhythm`);
-    expect(within(line).getByTestId('card-length').textContent).toBe(LENGTH_LABEL.short);
+    expect(within(within(card).getByTestId('card-sticker')).getByTestId('card-length').textContent).toBe(LENGTH_LABEL.short);
+    // v2.0 step 24: the creator line is the creator pill at the foot, out of the game's sticker.
+    expect(line.closest('[data-testid="card-creator"]')).not.toBeNull();
+    expect(line.closest('[data-testid="card-sticker"]')).toBeNull();
     const play = within(card).getByRole('button', { name: 'Play' });
     expect(play.className.split(' ')).toEqual(expect.arrayContaining(['btn', 'btn--primary']));
     expect(card.querySelectorAll('.btn--primary')).toHaveLength(1);
     expect(play.hasAttribute('disabled')).toBe(false);
   });
 
-  it('has a labelled rail: Like and Save toggles, Share, and Report a focusable placeholder (step 29)', () => {
+  it('has a labelled, icon-only rail: Like and Save toggles, Challenge a friend, More with Report a focusable placeholder (step 29; v2.0 step 24)', () => {
     const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
     const { card } = mount({ reactions });
     const rail = within(card).getByRole('list', { name: 'Actions' });
     const buttons = within(rail).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual(SIDE_ACTIONS.map((a) => a.label));
-    expect(SIDE_ACTIONS.map((a) => a.label)).toEqual(['Like', 'Save', 'Share', 'Report']);
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(SIDE_ACTIONS.map((a) => a.label));
+    expect(SIDE_ACTIONS.map((a) => a.label)).toEqual(['Like', 'Save', 'Challenge a friend', 'More']);
     for (const button of buttons) {
       expect(button.hasAttribute('disabled')).toBe(false); // focusable: visible focus is part of the step
       expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+      expect(button.textContent, 'icon-only').toBe('');
     }
-    const [like, save, share, report] = buttons;
+    const [like, save, challenge, more] = buttons;
     expect(like?.getAttribute('aria-pressed')).toBe('false');
     expect(save?.getAttribute('aria-pressed')).toBe('false');
-    expect(share?.hasAttribute('aria-pressed'), 'Share is an action, not a toggle').toBe(false);
-    for (const real of [like, save, share]) expect(real?.hasAttribute('aria-disabled')).toBe(false);
-    expect(report?.getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByText('Coming soon').id).toBe(report?.getAttribute('aria-describedby'));
+    expect(challenge?.hasAttribute('aria-pressed'), 'Challenge is an action, not a toggle').toBe(false);
+    for (const real of [like, save, challenge, more]) expect(real?.hasAttribute('aria-disabled')).toBe(false);
+    act(() => more!.click());
+    const report = within(rail).getByRole('button', { name: 'Report' });
+    expect(report.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('Coming soon').id).toBe(report.getAttribute('aria-describedby'));
     expect(within(rail).queryByText(/\d/), 'no counts on the rail').toBeNull();
   });
 
@@ -167,14 +173,15 @@ describe('GameCard: the lighter sticker (v1.1 step 4)', () => {
     expect(mood.dataset.tag).toBe(ENTRY.tags[0]);
     expect(within(card).queryByText('Quick reflexes')).toBeNull();
     expect(within(card).queryByRole('list', { name: 'Tags' }), 'no list of tags any more').toBeNull();
-    // In reading order: the title, the mood, the creator line.
-    expect([...sticker.children].map((el) => el.getAttribute('data-testid') ?? el.tagName.toLowerCase())).toEqual(['h2', 'card-mood', 'creator-line']);
+    // In reading order: the title (with its length), the mood; v2.0 step 24: the sticker holds only the game (no creator line).
+    expect([...sticker.children].map((el) => el.getAttribute('data-testid') ?? el.className)).toEqual(['card__title-row', 'card-mood']);
+    expect(within(sticker).queryByTestId('creator-line')).toBeNull();
     unmount();
     const bare = mount({ entry: { ...ENTRY, tags: [] } });
     expect(within(bare.card).queryByTestId('card-mood')).toBeNull();
   });
 
-  it('ends the creator line (avatar, handle, Follow) with the length as a small tag: the short word on screen, the whole label to a screen reader', () => {
+  it('ends the title row with the length as a small tag (v2.0 step 24; the creator line before): the short word on screen, the whole label to a screen reader; the creator pill holds avatar, handle and Follow', () => {
     const actions: CreatorActions = { follows: createFollowsStore({ storage: null, owner: () => 'acct-1' }), account: null, open: vi.fn(), signIn: vi.fn() };
     for (const length of ['short', 'medium'] as const) {
       const { unmount } = render(
@@ -182,16 +189,18 @@ describe('GameCard: the lighter sticker (v1.1 step 4)', () => {
           <GameCard entry={{ ...ENTRY, length }} gamesOrigin={GAMES} previewEnv={MOVING} />
         </CreatorContext.Provider>,
       );
-      const line = within(screen.getByTestId('game-card')).getByTestId('creator-line');
-      expect(line.closest('[data-testid="card-sticker"]')).not.toBeNull();
+      const card = screen.getByTestId('game-card');
+      const line = within(card).getByTestId('creator-line');
+      expect(line.closest('[data-testid="card-creator"]')).not.toBeNull();
       expect(line.querySelector('.avatar')).not.toBeNull();
-      const tag = within(line).getByTestId('card-length');
+      expect(line.lastElementChild, 'Follow ends the creator pill').toBe(within(line).getByTestId('follow'));
+      const row = within(card).getByRole('heading', { level: 2 }).parentElement!;
+      const tag = within(row).getByTestId('card-length');
       expect(tag.dataset.length).toBe(length);
       expect(tag.textContent).toBe(LENGTH_LABEL[length]);
       expect(tag.firstChild?.textContent, 'what the eye reads').toBe(LENGTH_TAG[length]);
       expect(tag.querySelector('.visually-hidden')?.textContent).toBe(' game');
-      expect(line.lastElementChild?.contains(tag)).toBe(true);
-      expect(line.lastElementChild?.previousElementSibling).toBe(within(line).getByTestId('follow'));
+      expect(row.lastElementChild).toBe(tag);
       unmount();
     }
   });
@@ -1547,14 +1556,16 @@ describe('GameCard: the play history and New best (step 30)', () => {
 });
 
 describe('GameCard: report, sound and play state for the app (step 32)', () => {
-  it('Report on the rail opens the app’s report sheet for this game (a real button once the app provides it)', () => {
+  it('Report under the rail’s More opens the app’s report sheet for this game (a real button once the app provides it; two taps since v2.0 step 24)', () => {
     const opened: CatalogEntry[] = [];
     render(
       <ReportContext.Provider value={(entry) => void opened.push(entry)}>
         <GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} reactions={createReactionsStore({ storage: null, owner: () => 'guest-1' })} />
       </ReportContext.Provider>,
     );
-    const report = within(screen.getByRole('list', { name: 'Actions' })).getByRole('button', { name: 'Report' });
+    const rail = screen.getByRole('list', { name: 'Actions' });
+    act(() => within(rail).getByRole('button', { name: 'More' }).click());
+    const report = within(rail).getByRole('button', { name: 'Report' });
     expect(report.hasAttribute('aria-disabled')).toBe(false);
     expect(report.getAttribute('aria-haspopup')).toBe('dialog');
     act(() => report.click());

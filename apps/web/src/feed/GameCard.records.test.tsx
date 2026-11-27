@@ -185,6 +185,31 @@ describe('GameCard: the record (v2.0 step 23)', () => {
     expect(copied[0]).toContain('c=v1.dune-dash.1340.');
   });
 
+  it('step 24 (the lead’s check of step 23): the leaderboard’s "N of M players beat this score" is left out when the record falls, kept when it stands', async () => {
+    // The server's answer for any score (a stand-in: its numbers are not the point, only whether the line is shown).
+    const social = { scoreRank: vi.fn(async () => ({ players: 25, beaten: 21, ladder: { top10: 980, top3: 1200, record: 1300 } })) } as unknown as SocialSource;
+    const fell = source(SAM);
+    const one = mount({ records: fell.src, social });
+    await within(one.card).findByTestId('record-tag-button');
+    one.start();
+    await one.over(1340);
+    await waitFor(() => expect(within(one.card).getByTestId('record-result').getAttribute('data-outcome')).toBe('fell'));
+    await waitFor(() => expect(social.scoreRank).toHaveBeenCalledWith('dune-dash', 1340));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(within(one.card).getByTestId('result-title').textContent).toBe('You did it!');
+    expect(within(one.card).queryByTestId('score-rank'), 'no contradiction under "New record"').toBeNull();
+    one.unmount();
+    const stands = source(SAM);
+    const two = mount({ records: stands.src, social });
+    await within(two.card).findByTestId('record-tag-button');
+    two.start();
+    await two.over(40);
+    expect((await within(two.card).findByTestId('score-rank')).textContent).toBe('21 of 25 players beat this score.');
+    expect(within(two.card).getByTestId('record-result').getAttribute('data-outcome')).toBe('stands');
+  });
+
   it('reads the record once the card is on screen (not while it waits off screen)', async () => {
     const { src } = source(SAM);
     mount({ records: src, active: false });
@@ -195,5 +220,5 @@ describe('GameCard: the record (v2.0 step 23)', () => {
   });
 });
 
-// A SocialSource is not needed here (`social={null}`); the type import keeps the props' shape honest.
+// The SocialSource type keeps the props' shape honest (most tests pass `social={null}`; the rank test a stand-in).
 export type { SocialSource };

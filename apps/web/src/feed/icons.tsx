@@ -2,7 +2,8 @@ import type { SVGProps } from 'react';
 
 /**
  * The feed's own icon set: four strokes for the side rail (like, save, share, report), 24px,
- * drawn in the current ink. Decorative (`aria-hidden`): the button's text is the label. No emoji,
+ * drawn in the current ink. Decorative (`aria-hidden`): the button's text (or, on the icon-only rail since v2.0
+ * step 24, its `aria-label`) is the label. No emoji,
  * no icon library (design.md, Floor 30a/30b).
  */
 type IconProps = Omit<SVGProps<SVGSVGElement>, 'children'>;
@@ -35,6 +36,25 @@ export function ShareIcon(props: IconProps) {
   return (
     <Icon {...props}>
       <path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6" />
+    </Icon>
+  );
+}
+
+/** v2.0 step 24: the rail's Challenge a friend (in Share's place): a cup, the score to beat. */
+export function ChallengeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
+      <path d="M8 6H5v1.5A3.5 3.5 0 0 0 8.5 11M16 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 13v4m-4 3h8" />
+    </Icon>
+  );
+}
+
+/** v2.0 step 24: the rail's More (three dots): Remix and Report wait behind it. */
+export function MoreIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" strokeWidth="3.4" />
     </Icon>
   );
 }

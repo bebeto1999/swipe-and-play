@@ -110,7 +110,7 @@ test('an account of 16 and over sees Comment with its count, opens the thread an
   const comment = card.getByTestId('rail-comment');
   await expect(comment).toHaveText('24');
   await expect(comment).toHaveAttribute('aria-label', 'Comment, 24 comments');
-  await expect(card.getByRole('button', { name: 'Share, 31 shares' })).toHaveText('31');
+  await expect(card.getByRole('button', { name: 'Challenge a friend, 31 shares' })).toHaveText('31');
   await tap(page, await centreOf(comment));
   const sheet = page.getByTestId('comment-sheet');
   await expect(sheet.getByRole('dialog', { name: 'Comments' })).toBeVisible();
@@ -142,7 +142,7 @@ for (const who of ['a teen account', 'a guest'] as const) {
     await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
     await page.waitForTimeout(500);
     await expect(card.getByTestId('rail-comment')).toHaveCount(0);
-    await expect(card.getByRole('button', { name: 'Share' })).toHaveText('Share');
+    await expect(card.getByRole('button', { name: 'Challenge a friend', exact: true }), 'no share count: the icon alone').toHaveText('');
     await expect(page.getByTestId('comment-sheet')).toHaveCount(0);
     expect(await calls(page)).toEqual([]);
   });

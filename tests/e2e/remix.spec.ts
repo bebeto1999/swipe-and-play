@@ -84,6 +84,8 @@ test('a catalog deck’s Remix door opens Studio on the remixer’s own credited
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ verdict: 'live', id: body.game?.id, creator: 'robin_r', publishedAt: '2026-11-27T12:00:00Z', poster: null }) });
   });
   const card = await openCard(page, 'glow-road');
+  // v2.0 step 24: the door waits under the rail's More.
+  await tapOn(page, card.getByTestId('rail-more'));
   const door = card.getByTestId('rail-remix');
   await expect(door).toHaveAttribute('data-remix', 'yes');
   await expect(door).toHaveText('Remix');
@@ -138,6 +140,7 @@ test('a published remix plays in the feed with its chain of credit; remixed agai
   await expect(card.getByTestId('game-host')).toHaveAttribute('data-inline', 'true');
   await shot(page, 'step22-credit-chain');
 
+  await tapOn(page, card.getByTestId('rail-more'));
   await tapOn(page, card.getByTestId('rail-remix'));
   await expect(page.getByTestId('studio-world')).toBeVisible({ timeout: READY_MS });
   await expect(page.getByTestId('studio-remix-credit')).toContainText('Remix of Moth Party by mira_m and 2 before');
@@ -146,6 +149,7 @@ test('a published remix plays in the feed with its chain of credit; remixed agai
 test('a game whose maker said no remix: the door stays, dimmed, and says why; nothing opens', async ({ page }) => {
   test.setTimeout(90_000);
   const card = await openCard(page, 's-nora000001');
+  await tapOn(page, card.getByTestId('rail-more'));
   const door = card.getByTestId('rail-remix');
   await expect(door).toHaveAttribute('data-remix', 'no');
   await expect(door).toHaveAttribute('aria-disabled', 'true');
@@ -160,6 +164,9 @@ test('with the gate off there is no Remix door and no published Studio game in t
   await page.goto('/?g=dune-dash&variant=swipe');
   await expect(page.locator('li[data-active="true"]')).toHaveAttribute('data-game', 'dune-dash', { timeout: READY_MS });
   await expect(activeCard(page).locator('.card__rail [data-action]')).toHaveCount(4);
+  await activeCard(page).getByTestId('rail-more').click();
+  await expect(activeCard(page).locator('.card__rail [data-action]')).toHaveCount(5);
+  await expect(activeCard(page).getByTestId('rail-report')).toBeVisible();
   await expect(page.getByTestId('rail-remix')).toHaveCount(0);
   await expect(page.locator('li[data-game="s-mira000001"]')).toHaveCount(0);
 });

@@ -15,13 +15,16 @@ function rail(entry: Record<string, unknown> = ENTRY, open = vi.fn(), given: boo
   const actions = given === false ? null : { open };
   const element = <ActionRail entry={entry as typeof ENTRY} reactions={reactions} events={testTracker()} shareEnv={{}} soonId="soon" {...(given === 'context' ? {} : { remix: actions })} />;
   render(given === 'context' ? <RemixContext.Provider value={actions}>{element}</RemixContext.Provider> : element);
+  // v2.0 step 24: the door lives under More (opened here, as a finger would).
+  const more = screen.getByRole('button', { name: 'More' });
+  act(() => more.click());
   return { open, list: () => within(screen.getByRole('list', { name: 'Actions' })).getAllByRole('button').map((b) => b.getAttribute('data-action')) };
 }
 
 describe('the card’s Remix door', () => {
-  it('after Share, from the app’s context: a tap opens Studio on the card’s game', () => {
+  it('under More (v2.0 step 24; after Share before), from the app’s context: a tap opens Studio on the card’s game', () => {
     const { open, list } = rail();
-    expect(list()).toEqual(['like', 'save', 'share', 'remix', 'report']);
+    expect(list()).toEqual(['like', 'save', 'challenge', 'more', 'remix', 'report']);
     act(() => screen.getByTestId('rail-remix').click());
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'glow-road' }));
   });

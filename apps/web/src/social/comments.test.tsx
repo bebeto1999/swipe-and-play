@@ -42,7 +42,7 @@ describe('who sees comments (v1.1 step 6)', () => {
     const { container } = rail(null);
     await act(async () => {});
     expect(screen.queryByTestId('rail-comment')).toBeNull();
-    expect(within(container).getAllByRole('button').map((b) => b.textContent)).toEqual(['Like', 'Save', 'Share', 'Report']);
+    expect(within(container).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Like', 'Save', 'Challenge a friend', 'More']);
     expect(from.counts).not.toHaveBeenCalled();
   });
 
@@ -53,9 +53,9 @@ describe('who sees comments (v1.1 step 6)', () => {
     const comment = await screen.findByTestId('rail-comment');
     expect(comment.textContent).toBe('24');
     expect(comment.getAttribute('aria-label')).toBe('Comment, 24 comments');
-    expect(screen.getByRole('button', { name: 'Share, 31 shares' }).textContent).toBe('31');
+    expect(screen.getByRole('button', { name: 'Challenge a friend, 31 shares' }).textContent).toBe('31');
     const names = screen.getAllByRole('button').map((b) => b.dataset.action);
-    expect(names).toEqual(['like', 'comment', 'save', 'share', 'report']);
+    expect(names, 'TikTok’s order (v2.0 step 24)').toEqual(['like', 'comment', 'save', 'challenge', 'more']);
     act(() => comment.click());
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'dune-dash', creatorHandle: 'swipeandplay' }));
     expect(from.counts).toHaveBeenCalledWith(['dune-dash']);
@@ -63,8 +63,10 @@ describe('who sees comments (v1.1 step 6)', () => {
 
   it('under 20 plays: the words, no numbers; comments off on the game (a creator under 16): no Comment at all', async () => {
     rail(actions(source({ open: true, comments: null, shares: null })));
-    expect((await screen.findByTestId('rail-comment')).textContent).toBe(COMMENT_COPY.button);
-    expect(screen.getByRole('button', { name: 'Share' }).textContent).toBe('Share');
+    const comment = await screen.findByTestId('rail-comment');
+    expect(comment.getAttribute('aria-label')).toBe(COMMENT_COPY.button);
+    expect(comment.textContent, 'the icon alone').toBe('');
+    expect(screen.getByRole('button', { name: 'Challenge a friend' }).textContent).toBe('');
   });
 
   it('comments off on the game: no Comment button for anyone', async () => {
