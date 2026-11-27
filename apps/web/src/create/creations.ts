@@ -536,6 +536,8 @@ export function creationEntry(creation: Creation): CatalogEntry | null {
     url: '',
     ...(preview ? { preview } : {}),
     game,
+    // v2.0 step 26: the day it was published on this device ("New this week" on Discover).
+    ...(typeof creation.publishedAt === 'number' && Number.isFinite(creation.publishedAt) ? { added: new Date(creation.publishedAt).toISOString().slice(0, 10) } : {}),
   };
 }
 

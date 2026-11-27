@@ -64,6 +64,8 @@ export interface CreatorGameRow {
   definition: Record<string, unknown>;
   /** v1.2 step 1: its media in the bucket (the poster from publish, the clips once recorded), checked; absent when none. */
   preview?: CreatorMedia;
+  /** v2.0 step 26: when it went live (`creator_games` has returned it since v1.1 step 3: `coalesce(published_at, updated_at)`), ISO. */
+  published_at?: string;
 }
 
 export type HandleCheck = HandleProblem | 'taken' | null;
@@ -145,6 +147,7 @@ export function parseCreatorGames(rows: unknown): CreatorGameRow[] {
         length: row.length === 'medium' ? 'medium' : 'short',
         definition: row.definition,
         ...((media) => (media ? { preview: media } : {}))(readCreatorMedia(row.preview, row.id)),
+        ...(typeof row.published_at === 'string' && Number.isFinite(Date.parse(row.published_at)) ? { published_at: row.published_at } : {}),
       },
     ];
   });

@@ -87,7 +87,9 @@ describe('remix across games, Studio’s side', () => {
   it('behind the catalog gate a published Studio game plays from the feed with its credit and its "no remix"; with the gate off it is dropped', () => {
     const remixed = { ...glow, id: 's-mira000001', creator: 'mira', noRemix: true, remix: { of: 'glow-road', chain: [{ id: 'glow-road', creator: 'Swipe And Play', title: 'Glow Road' }] } };
     resetCatalogV2Page(true);
-    const entry = checkCreatorGame(row(remixed, { id: 's-mira000001', creator: 'mira', creator_handle: 'mira_m' }));
+    const entry = checkCreatorGame(row(remixed, { id: 's-mira000001', creator: 'mira', creator_handle: 'mira_m', published_at: '2026-11-26T23:30:00+00:00' }));
+    // v2.0 step 26: a published Studio game is "Made in Studio" and came in on its publish day (UTC).
+    expect(entry).toMatchObject({ studio: true, added: '2026-11-26' });
     expect(entry).toMatchObject({ id: 's-mira000001', creator: 'mira', creatorHandle: 'mira_m', kinds: ['run'], noRemix: true, remix: { of: 'glow-road', chain: [{ id: 'glow-road', creator: 'Swipe And Play', title: 'Glow Road' }] } });
     expect(entry?.game).toMatchObject({ v: 2, id: 's-mira000001' });
     // A deck that would not play is dropped.

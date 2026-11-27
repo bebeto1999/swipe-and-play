@@ -20,6 +20,7 @@ import { useVisibleGames } from '../moderation/useReports';
 import { GamePlayer } from './GamePlayer';
 import { GameTile, tileHref } from './GameTile';
 import { useOpenGame } from './openGame';
+import { DiscoverShelves } from './DiscoverShelves';
 
 /**
  * Grid (step 18): the control arm of the swipe-versus-grid test, a portal-style home (Poki,
@@ -51,12 +52,14 @@ import { useOpenGame } from './openGame';
  */
 export const GRID_TITLE = 'Pick a game';
 /**
- * v2.0 step 20b, behind the catalog gate (`catalog/gate.ts`; never in the live Discover until the owner's switch): the
- * Classic shelf, a row of the first three templates' games (runners, beats, flicks) above the grid, from the gated index's
- * `classic` list (`CatalogEntry.classic`). A game retired by hold rate leaves the feed's deal but stays on the shelf.
+ * v2.0 step 26 (`jcj28me`): Discover as shelves. Above the grid, horizontal shelves of the same tiles (`DiscoverShelves.tsx`,
+ * `shelves.ts`): New this week, By mood (with a Change link), Made in Studio, Remixes of games you liked, then step 20b's
+ * Classic shelf (behind the catalog gate: the first three templates' games from the gated index's `classic` list; a game
+ * retired by hold rate stays on it), folded in as the last shelf with the others' look (its own line went). An empty shelf
+ * is not drawn, so with the gate off only the shelves with games show. The grid of every game stays under them ("All
+ * games"): the swipe-versus-grid test's impressions are its tiles'.
  */
-export const CLASSIC_TITLE = 'Classic';
-export const CLASSIC_LINE = 'The first games we made: runners, beats and flicks.';
+export const ALL_GAMES_TITLE = 'All games';
 export const BACK_TO_GRID = 'Back to the grid';
 /** A tile counts as seen once this share of it is in view. */
 export const IMPRESSION_RATIO = 0.5;
@@ -108,6 +111,8 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
   // v2.0 step 20b: the Classic shelf's games, in the catalog's hand order, only while the gate is on (folded away in production).
   const classicAll = useMemo(() => (CATALOG_V2_ALLOWED && catalogV2Page() && listed ? listed.filter((g) => g.classic) : null), [listed]);
   const classic = useVisibleGames(classicAll, reports ?? appReports());
+  // v2.0 step 26: the shelves' source: every game the app loaded (and this device's own creations), the reported ones out.
+  const shelfGames = useVisibleGames(useWithCreations(listed, creations ?? appCreations()), reports ?? appReports());
 
   useEffect(() => {
     if (games) {
@@ -140,7 +145,7 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
     );
   }
   if (!arranged || arranged.status !== 'ready' || !visible) return null;
-  return <GridList games={visible} classic={classic ?? undefined} feedOrder={arranged.feedOrder} slots={arranged.slots} more={arranged.more} onMore={arranged.onMore} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} ads={ads} />;
+  return <GridList games={visible} classic={classic ?? undefined} shelfGames={shelfGames ?? undefined} feedOrder={arranged.feedOrder} slots={arranged.slots} more={arranged.more} onMore={arranged.onMore} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} ads={ads} />;
 }
 
 export interface GridListProps {
@@ -148,6 +153,8 @@ export interface GridListProps {
   games: CatalogEntry[];
   /** v2.0 step 20b, behind the catalog gate: the Classic shelf's games (none: no shelf). */
   classic?: CatalogEntry[];
+  /** v2.0 step 26: the shelves' source (every game loaded); none: only the Classic shelf, when there is one. */
+  shelfGames?: CatalogEntry[];
   /** The order's record: tracked once per app open as `feed-order`, before the first impression. */
   feedOrder?: EventDataMap['feed-order'];
   debug?: boolean;
@@ -169,15 +176,16 @@ export interface GridListProps {
 }
 
 /** The grid over a loaded, ordered list, and the player over it when a tile is open. */
-export function GridList({ games, classic, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions, challenge, ads: adsProp, slots, more = false, onMore }: GridListProps) {
+export function GridList({ games, classic, shelfGames, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions, challenge, ads: adsProp, slots, more = false, onMore }: GridListProps) {
   const events = eventsProp ?? appEvents();
   const ads = useAds(adsProp);
   const titleId = useId();
   const scroller = useRef<HTMLElement>(null);
   // The open game: a history entry, focus to its Play and back to its tile (openGame.ts, shared with the Saved screen).
   const { openId, open: openTile, back } = useOpenGame(GRID_GAME_STATE, '[data-testid="grid-player"] .card__play');
-  const classicId = useId();
-  const open = openId === null ? null : (games.find((game) => game.id === openId) ?? classic?.find((game) => game.id === openId) ?? null);
+  const allId = useId();
+  const open = openId === null ? null : (games.find((game) => game.id === openId) ?? classic?.find((game) => game.id === openId) ?? shelfGames?.find((game) => game.id === openId) ?? null);
+  const shelved = useMemo(() => shelfGames ?? [], [shelfGames]);
   // Step 34: the open card's last phase, and the break shown on the way back from a run that reached game over.
   const lastPhase = useRef<CardPhase | null>(null);
   const shownGame = useRef<CatalogEntry | null>(null);
@@ -269,25 +277,16 @@ export function GridList({ games, classic, feedOrder, debug = false, gamesOrigin
           </h2>
           <p className="grid__line">{games.length === 1 ? 'One game.' : `${games.length} games.`} Tap one to play it.</p>
         </div>
-        {classic?.length ? (
-          <section className="grid__shelf" aria-labelledby={classicId} data-testid="classic-shelf">
-            <h3 className="grid__shelf-title" id={classicId}>
-              {CLASSIC_TITLE}
-            </h3>
-            <p className="grid__line">{CLASSIC_LINE}</p>
-            <ol className="grid__shelf-list" role="list" aria-labelledby={classicId}>
-              {classic.map((entry) => (
-                <li key={entry.id} className="grid__shelf-item" data-classic-game={entry.id}>
-                  <GameTile entry={entry} href={tileHref(entry.id)} onOpen={(game, tile) => openTile(game.id, tile)} />
-                </li>
-              ))}
-            </ol>
-          </section>
+        <DiscoverShelves games={shelved} classic={classic ?? null} reactions={reactions} onOpen={openTile} />
+        {shelved.length || classic?.length ? (
+          <h3 className="shelf__title grid__all" id={allId}>
+            {ALL_GAMES_TITLE}
+          </h3>
         ) : null}
         <ol className="grid__list" role="list" aria-label="Games">
           {games.map((entry, i) => (
             <li key={entry.id} className="grid__item" data-index={i} data-game={entry.id}>
-              <GameTile entry={entry} href={tileHref(entry.id)} eager={i < 6} onOpen={(game, tile) => openTile(game.id, tile)} />
+              <GameTile entry={entry} href={tileHref(entry.id)} eager={i < 6} studio={entry.studio === true} onOpen={(game, tile) => openTile(game.id, tile)} />
             </li>
           ))}
         </ol>

@@ -75,9 +75,9 @@ test('20b: Discover shows the Classic shelf of the first three templates’ game
   await page.goto('/?variant=grid&catalog=v2');
   const shelf = page.getByTestId('classic-shelf');
   await expect(shelf).toBeVisible();
-  await expect(shelf.locator('[data-classic-game]')).toHaveCount(classic.length);
-  expect(await shelf.locator('[data-classic-game]').evaluateAll((items) => items.map((li) => li.getAttribute('data-classic-game')))).toEqual(classic);
-  await shelf.locator(`[data-classic-game="${classic[0]}"] .tile`).click();
+  await expect(shelf.locator('[data-shelf-game]')).toHaveCount(classic.length);
+  expect(await shelf.locator('[data-shelf-game]').evaluateAll((items) => items.map((li) => li.getAttribute('data-shelf-game')))).toEqual(classic);
+  await shelf.locator(`[data-shelf-game="${classic[0]}"] .tile`).click();
   await expect(page.getByTestId('grid-player')).toBeVisible();
 
   await page.goto('/?variant=grid');

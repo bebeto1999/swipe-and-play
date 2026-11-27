@@ -42,7 +42,14 @@ export function checkCreatorGame(row: CreatorGameRow): CatalogEntry | null {
     // v1.2 step 1: poster first (made on the creator's device at publish), the recorded clip once it is there.
     ...((preview) => (preview ? { preview } : {}))(creatorPreview(row.preview)),
     game,
+    ...addedOf(row),
   };
+}
+
+/** v2.0 step 26: the UTC day a published game went live ("New this week" on Discover), when the server said. */
+function addedOf(row: CreatorGameRow): { added?: string } {
+  const at = row.published_at ? Date.parse(row.published_at) : NaN;
+  return Number.isFinite(at) ? { added: new Date(at).toISOString().slice(0, 10) } : {};
 }
 
 /** v2.0 step 22: a published Studio game's card (above), or null when its deck would not play. */
@@ -66,6 +73,9 @@ export function checkCreatorDeck(row: CreatorGameRow): CatalogEntry | null {
     ...((preview) => (preview ? { preview } : {}))(creatorPreview(row.preview)),
     game: deck as unknown as Record<string, unknown>,
     kinds,
+    // v2.0 step 26: a deck a player published from Studio ("Made in Studio", the lime tag on its tile) and its day.
+    studio: true,
+    ...addedOf(row),
     ...(deck.remix ? { remix: { of: deck.remix.of, chain: deck.remix.chain.map((c) => ({ id: c.id, creator: c.creator, ...(c.title ? { title: c.title } : {}) })) } } : {}),
     ...(deck.noRemix ? { noRemix: true } : {}),
   };

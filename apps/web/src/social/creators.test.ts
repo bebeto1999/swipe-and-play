@@ -81,6 +81,12 @@ describe('published creator games as the server sends them', () => {
       { id: 'c-2', template: 'runner', title: 'No definition' },
     ]);
     expect(rows).toEqual([{ id: 'c-1', template: 'runner', category: null, title: 'Run', creator: 'mia_plays', creator_handle: 'mia_plays', avatar: 'star-pink', moods: ['silly'], length: 'short', definition: { id: 'c-1' } }]);
+    // v2.0 step 26: when it went live, kept only when it reads as a time.
+    const timed = parseCreatorGames([
+      { id: 'c-3', template: 'runner', title: 'Run', definition: {}, published_at: '2026-11-26T09:00:00Z' },
+      { id: 'c-4', template: 'runner', title: 'Run', definition: {}, published_at: 'soon' },
+    ]);
+    expect(timed.map((r) => r.published_at)).toEqual(['2026-11-26T09:00:00Z', undefined]);
   });
 });
 

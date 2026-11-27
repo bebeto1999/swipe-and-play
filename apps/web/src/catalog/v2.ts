@@ -58,6 +58,8 @@ export function mergeCatalogV2(games: readonly CatalogEntry[], gated: CatalogV2I
       kinds: d.kinds,
       shelf: d.shelf,
       lite: d.lite,
+      // v2.0 step 26: the day it entered the catalog ("New this week" on Discover).
+      ...(/^\d{4}-\d{2}-\d{2}$/.test(d.entered) ? { added: d.entered } : {}),
       trial: true,
       ...(retired.has(d.id) ? { retired: true } : {}),
     }));

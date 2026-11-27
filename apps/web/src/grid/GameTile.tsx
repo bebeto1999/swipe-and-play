@@ -2,6 +2,7 @@ import { useState, type MouseEvent, type ReactNode } from 'react';
 import { previewUrl, type CatalogEntry } from '../catalog/catalog';
 import { mediaCrossOrigin } from '../media/media';
 import { GAME_PARAM } from '../feed/session';
+import { STUDIO_TAG } from './shelves';
 
 /**
  * A game tile (step 18, shared since step 29 by the grid and the Saved screen, and step 30 by the profile): a paper sticker with
@@ -19,6 +20,10 @@ export interface GameTileProps {
   onOpen: (entry: CatalogEntry, tile: HTMLAnchorElement) => void;
   /** Lines under the byline (step 30: the profile's best score and when it was set). */
   detail?: ReactNode;
+  /** v2.0 step 26: a published Studio game: the lime Studio tag on the poster's corner (Discover). */
+  studio?: boolean;
+  /** v2.0 step 26: the tile's test id (`tile` by default; a Discover shelf's tiles are `shelf-tile`, so the grid's count stays its own). */
+  testId?: string;
 }
 
 export const isPlainClick = (event: MouseEvent) =>
@@ -36,14 +41,15 @@ export function gameHref(id: string): string {
   return `/?${new URLSearchParams({ [GAME_PARAM]: id }).toString()}`;
 }
 
-export function GameTile({ entry, href, eager = false, onOpen, detail }: GameTileProps) {
+export function GameTile({ entry, href, eager = false, onOpen, detail, studio = false, testId = 'tile' }: GameTileProps) {
   const [posterFailed, setPosterFailed] = useState(false);
   const poster = posterFailed ? undefined : previewUrl(entry, entry.preview?.poster);
   return (
     <a
       className="tile"
       href={href}
-      data-testid="tile"
+      data-testid={testId}
+      data-studio={studio ? 'true' : undefined}
       onClick={(event) => {
         if (!isPlainClick(event)) return; // a new tab or window opens the link itself
         event.preventDefault();
@@ -64,6 +70,10 @@ export function GameTile({ entry, href, eager = false, onOpen, detail }: GameTil
       ) : (
         <span className="tile__poster tile__poster--none" aria-hidden="true" />
       )}
+      {studio ? (
+        // v2.0 step 26: made in Studio by a player (the lime tag; its words are part of the link's name).
+        <span className="tag tile__tag">{STUDIO_TAG}</span>
+      ) : null}
       <span className="tile__title">{entry.title}</span>
       <span className="tile__by">by {entry.creator}</span>
       {detail ? <span className="tile__detail">{detail}</span> : null}

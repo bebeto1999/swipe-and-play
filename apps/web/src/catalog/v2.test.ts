@@ -30,7 +30,7 @@ describe('the gated catalog over the published one (step 20)', () => {
     expect(mergeCatalogV2(games, gated, '2026-12-14').find((g) => g.id === 'snack-smarts')?.retired).toBeUndefined();
     const decks = merged.slice(games.length);
     expect(decks.map((d) => d.id)).toEqual(['glow-road', 'dumpling-drums', 'pearl-ricochet']);
-    expect(decks[0]).toMatchObject({ trial: true, source: 'engine', template: 'deck-run', creatorHandle: 'swipeandplay', url: '/catalog/v2/glow-road.json', kinds: ['run'], lite: ['speed'] });
+    expect(decks[0]).toMatchObject({ added: '2026-11-27', trial: true, source: 'engine', template: 'deck-run', creatorHandle: 'swipeandplay', url: '/catalog/v2/glow-road.json', kinds: ['run'], lite: ['speed'] });
   });
 
   it('the feed deals the decks into its exploration slots and leaves a retired game out; a deep link opens either first', () => {

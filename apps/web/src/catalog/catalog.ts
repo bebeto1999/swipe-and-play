@@ -92,6 +92,14 @@ export interface CatalogEntry {
    */
   remix?: { of: string; chain: Array<{ id: string; creator: string; title?: string }> };
   noRemix?: boolean;
+  /**
+   * v2.0 step 26 (`jcj28me`, Discover's shelves): the UTC day the game came in (`YYYY-MM-DD`): a gated deck's `entered`, a
+   * published creator game's publish day (`creator_games.published_at`), a creation's publish day on this device. Absent for
+   * the published v1 catalog (never "new this week"). And whether it is a published Studio game (a deck made in Studio by a
+   * player: "Made in Studio" and the lime Studio tag on its tile).
+   */
+  added?: string;
+  studio?: boolean;
 }
 
 /** Step 35: a game handed to the player as JSON (a creation on this device), not fetched from a URL. */

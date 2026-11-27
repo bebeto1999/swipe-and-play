@@ -2128,3 +2128,42 @@ tests and the `VITE_SAP_V2_CONVERTED` default unchanged. Nothing deployed, no mi
 - PROVISIONAL: the game's "New best!" (a progression best, the deck's own kept count) and the card's step 30 "New best" (the
   history's best score) are one tag; "Your best: 42" is the deck's kept count (its own words, which may be coins or metres, not
   the score).
+
+## What step 26 built: Discover as shelves (`grid/shelves.ts`, `grid/DiscoverShelves.tsx`, `grid/Grid.tsx`, `styles/grid.css`)
+
+Built on 2026-11-27 (box `jcj28me`, M21 "Board additions", added by the owner and built without a score, pre-approved), in one
+commit, after the fix after step 25. The box names the Engine UI/UX canvas's A3 board, which is not in this repository: the box's
+words are the spec, with `design.md`'s tokens ("Discover as shelves"). Built from what the client already reads: no query, no
+RPC, no migration, no server change. Nothing deployed. The catalog gate's mechanism and tests, the `VITE_SAP_V2_CONVERTED`
+default, the goldens, the runtime and the converter are unchanged. The shelves are NOT behind the catalog gate: with it off
+Discover shows whatever shelves have games (By mood over the published catalog; New this week once a creator publishes); with
+it on, all five.
+
+| Part | Where | What |
+|---|---|---|
+| The shelves as data | `apps/web/src/grid/shelves.ts` (`discoverShelves`, `isNewThisWeek`, `remixesLiked`, `moodsWithGames`, `startMood`, `SHELF_TITLES`, `moodShelfTitle`, `NEW_DAYS` 7, `SHELF_MAX` 12, `STUDIO_TAG`, `MOOD_CHANGE`, `MOOD_CHANGE_LABEL`, `DISCOVER_MOOD_KEY` `sap:discover-mood`, `readDiscoverMood`/`saveDiscoverMood` in a try, `utcToday`) | in the box's order, each only with games: New this week (a game whose `added` day is one of the last seven UTC days, newest first), By mood (the mood's games in the order loaded; it opens on the mood picked here before, else the mood card's first mood with games, else the mood with the most games), Made in Studio (`studio`, newest first), Remixes of games you liked (a remix whose `remix.of` or any credit in its chain was liked on this device, never a liked game itself), then Classic; a retired game is put forward on no shelf but Classic; twelve tiles a shelf, Classic all of its own |
+| What a game says about itself | `catalog/catalog.ts` (`CatalogEntry.added`, `.studio`), `catalog/v2.ts` (a gated deck's `entered`), `social/creators.ts` (`CreatorGameRow.published_at`: `public.creator_games` has returned it since v1.1 step 3; the client now reads it), `catalog/checkCreatorGame.ts` (`addedOf`; a published deck is `studio: true`), `create/creations.ts` (a creation's `publishedAt` on this device) | the day it came in and whether a player made it in Studio; the published v1 catalog has no day (never "new") |
+| The shelves drawn | `grid/DiscoverShelves.tsx` (`DiscoverShelves`, `ShelfRow`), `grid/GameTile.tsx` (`studio`, `testId`; the lime `.tile__tag`), `grid/Grid.tsx` (`shelfGames`: every game loaded plus this device's creations, the reported ones out; `ALL_GAMES_TITLE`), `styles/grid.css` (`.shelf*`, `.tile__tag`, `.grid__all`) | each shelf a head (`<id>-shelf`, `data-shelf`) over a row of the grid's tiles (`shelf-tile`, `data-shelf-game`, `data-moods`); By mood's "Change" (`aria-label` "Change the mood", `aria-expanded`) opens the moods with games as the mood card's chips (`shelf-moods`, "Pick a mood"); likes followed live (`useSyncExternalStore` on the reactions store); a tile opens the grid's own player (`useOpenGame`); the row snaps to a tile and runs to the screen's edges so the next tile peeks in; no scrollbar on a coarse pointer; then "All games" and the grid as before |
+| Classic folded in | `grid/Grid.tsx` (`CLASSIC_TITLE` and `CLASSIC_LINE` went; `SHELF_TITLES.classic`), `styles/grid.css` (`.grid__shelf*` went) | step 20b's Classic row is the last shelf, drawn like the others (one head; its line dropped), still only behind the gate, still keeping a retired game, all of its games, no impressions; `classic-shelf` kept as its test id |
+| Tests | web `grid/shelves.test.ts` 9, `grid/DiscoverShelves.test.tsx` 7, `catalog/v2.test.ts` (a deck's day), `social/creators.test.ts` (`published_at`), `studio/remix.test.ts` (a published deck is Studio with its day); e2e `discover-shelves.spec.ts` 6 (new), `catalog-v2.spec.ts` (Classic's attribute) | each shelf's rule, the mood it opens on and its keeping; the drawn shelves, the tag, a like followed live, Change, a tile opening, nothing to show; on the phone (today fixed by Playwright's clock): every shelf in order with the gate on, the lime tag, no pink, no sideways page; the swipe, the snap, no scrollbar, the edge peek; Change; a shelf tile in the same player and back; the gate off (By mood alone); an empty shelf hidden |
+
+`STEP26_SHOTS=<dir>` saves the e2e's screens (`step26-*`).
+
+### Decisions of step 26
+
+- The shelves sit ABOVE the grid, which stays under them as "All games": the box turns the grid into shelves, but with the gate
+  off (the live app until the deploy) only By mood has games, so the grid is how every game stays one tap away; it is also the
+  swipe-versus-grid test's arm (its impressions are the grid's tiles'; the shelves' tiles log none, as 20b's Classic did).
+- Built from what the client reads (the catalog, the gated index, `creator_games`, this device's creations and likes): no new
+  query or migration. "New this week" uses each game's own day; "Remixes of games you liked" reads the remix chains the app
+  already has for published Studio games (the newest 50 that `creator_games` returns).
+- Classic is folded in as the fifth and last shelf, drawn like the others ("one head, one line, nothing else new": the shelf's
+  own line went), behind the gate as before.
+- PROVISIONAL: "Made in Studio" is the games PLAYERS published from Studio (a published deck); the first-party catalog's decks are
+  hand-written JSON (step 20c's open question) and are not on it. With the gate off no Studio game reaches the app: no shelf.
+- PROVISIONAL: the Studio tag shows on a Studio game's tile anywhere in Discover (a shelf or the grid), not only on its shelf.
+- PROVISIONAL: "this week" is the last seven UTC days; By mood opens on the device's last pick, else the mood card's first mood
+  with games, else the mood with the most games; the pick is a device convenience (`sap:discover-mood`); twelve tiles a shelf.
+- PROVISIONAL: "liked" is a like (the heart), not a save; the shelf follows a like made in the player at once.
+- PROVISIONAL: a deck with no poster shows the tile's ink block (the decks' posters come with their clips, the owner's step at
+  the gated deploy: `npm run catalog:clips`).
