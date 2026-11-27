@@ -1750,3 +1750,38 @@ Decisions of part 21a:
 - PROVISIONAL: which catalog decks wear which stickers (above); the Pearl Ricochet starfish at a best of 10.
 - The things that can never wait: a card's player, a goal's thing (the card could not be won), a Dress card's thing or a row's,
   a thing a joint ties.
+
+### Part 21b: the Studio tier (2026-11-27)
+
+Every Studio game is made at the Studio tier, FREE for everyone during the beta: the tier is a field of the deck
+(`tier: 'studio'`, step 3), no payment code, no price, no store. What it lifts over a free (Lite) game is step 3's `CAPS`: 50
+cards (8), 200 things (60), the creator's own art, soft shadows under the lights (step 5); what every game keeps: 60 things on
+screen at once, 12 rule cards a card, 8 lights, a 6 MB game.
+
+| | What | Where |
+|---|---|---|
+| A Studio game is at the tier | a new Studio game (a starter, a catalog starter, a Lite game opened, a copy) is made at `tier: 'studio'`, and every draft already on the device is read at it (`atStudioTier`): Studio's edits are held to its caps (`tryEdit` reads the deck's tier: Add a card says "4 of 50 cards"), and its world and Play it cast soft shadows on a dark card with a light (the light pass reads the tier) | `apps/web/src/studio/tier.ts`, `drafts.ts` (`create`, `parseDrafts`) |
+| The Studio tier sheet | "This game" gains the door Studio tier: "Free for everyone during the beta.", a row a lift with what this game uses (Cards "4 of 50" with a bar and "A Lite game has room for 8.", Things "9 of 200" and 60, Your own art "Drawn by you" with this game's drawings or how to draw one, Soft shadows "On" with whether this game shows them or how to), and what every game keeps | `tier.ts` (`TIER_COPY`, `tierRows`, `shadowCards`), `GameSheets.tsx` (`TierSheet`), seed `&tier=seed`, lint page `STUDIO_TIER_URL` |
+| Studio's home | a line under the title: "Studio tier: free during the beta." | `Studio.tsx` (`StudioHome`) |
+| Publishing a game with progression | the SQL's check of a creator's deck takes `progress` (below) | `supabase/migrations/20261127010000_deck_progress.sql` |
+
+Proof: unit `apps/web/src/studio/tier.test.tsx` (3: a Studio game made at the tier and an old draft read at it; a ninth card a
+free game refuses is one edit at the tier; the sheet's rows and words, nothing to buy), the tier in `DeckSheets.test.tsx`
+("4 of 50 cards"), `shelf.test.tsx` and `shelfReport.test.tsx` (drafts at the tier), `packages/deck/src/creator.test.ts` (a
+deck with progression stickers publishes); e2e `studio-game.spec.ts` (the home's line, the sheet, Add a card's room; the
+catalog's Night Lantern as a Studio game casting soft shadows in its world).
+
+Decisions of part 21b:
+
+- The tier is FREE during the beta and has no switch: every Studio game is at it, Lite games stay free (v1 games, unchanged);
+  nothing to buy, so no payment code, price or store anywhere. Publish already checks a deck at the Studio tier (step 14d).
+- PROVISIONAL: "custom art" at the Studio tier is the creator's own pictures on any thing, mode and drawn thing (the Hero tray's
+  drawings, step 16, checked before they are shared from 13). Uploading pack-sized art of one's own (`?slot=<kind>`, step 6:
+  `CAPS.studio.uploads`) is not opened: the upload check is not deployed and the Pages Functions plan must allow its CPU first
+  (HANDOFF's owner items); the tier carries the flag for it.
+- The migration `20261127010000_deck_progress.sql` (with `supabase/tests/deck_progress.sql`, written and NOT applied: the
+  owner's apply list in HANDOFF, after `brick_reports` and the games-v2 seed) lets the SQL take a Studio game that wears 21a's
+  progression stickers (`progress` was not one of the fields `private.creator_deck_issue` allowed; the publish function's own
+  check, `validateCreatorDeck`, already took it). The tier needs no SQL change: `tier` was allowed since step 14d.
+- Soft shadows are not a switch: a Studio game casts them wherever a card is dark and has a light (step 5's numbers); the sheet
+  says when this game shows none and how to make it.

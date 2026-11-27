@@ -2,15 +2,17 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { unlockReads, type Deck } from '@sap/deck';
 import { CloseIcon } from '../feed/icons';
 import { PROGRESS_COPY, progressLines, progressRows, unlockThings, unlockWhens, type ProgressChoice } from './progress';
+import { TIER_COPY, tierRows } from './tier';
 
 /**
  * The game's own sheets on Studio's world (v2.0 step 21, `e2progr`; the look in `design.md` "Studio"): under the Bricks a
  * "This game" group whose doors open a sheet over the world, the tray's build (paper-3, LEVEL, not modal): Progress (the
- * progression stickers: Best run, Levels, a daily game, Unlocks).
+ * progression stickers: Best run, Levels, a daily game, Unlocks) and, since part 21b, Studio tier (what the tier lifts, with
+ * what this game uses; free during the beta).
  */
 export const GAME_COPY = {
   group: 'This game',
-  groupLine: 'What carries from one play to the next.',
+  groupLine: 'What it keeps from play to play, and how big it can grow.',
 } as const;
 
 const escapeCloses = (onClose: () => void) => (event: KeyboardEvent<HTMLElement>) => {
@@ -32,8 +34,8 @@ function SheetHead({ id, title, onClose, testId }: { id: string; title: string; 
   );
 }
 
-/** Under the Bricks: the game's own doors (Progress). */
-export function GameSection({ open, onProgress }: { open: string | null; onProgress: () => void }) {
+/** Under the Bricks: the game's own doors (Progress, Studio tier). */
+export function GameSection({ open, onProgress, onTier }: { open: string | null; onProgress: () => void; onTier: () => void }) {
   const id = useId();
   return (
     <div className="quick__group studio__game" role="group" aria-labelledby={id} data-testid="studio-game">
@@ -44,6 +46,9 @@ export function GameSection({ open, onProgress }: { open: string | null; onProgr
       <div className="studio__pair">
         <button type="button" className="btn btn--ghost" aria-expanded={open === 'progress'} data-testid="studio-progress" onClick={onProgress}>
           {PROGRESS_COPY.open}
+        </button>
+        <button type="button" className="btn btn--ghost" aria-expanded={open === 'tier'} data-testid="studio-tier" onClick={onTier}>
+          {TIER_COPY.open}
         </button>
       </div>
     </div>
@@ -130,6 +135,49 @@ export function ProgressSheet({ deck, refused, onPick, onClose }: { deck: Deck; 
       </p>
       <button type="button" className="btn btn--ghost studio__done" data-testid="progress-done" onClick={onClose}>
         {PROGRESS_COPY.done}
+      </button>
+    </section>
+  );
+}
+
+/**
+ * v2.0 step 21b: the Studio tier: free during the beta (no price, no payment, nothing to buy), what it lifts over a Lite game
+ * with what this game uses (cards and things with a bar, the creator's own art, soft shadows), and what every game keeps.
+ */
+export function TierSheet({ deck, onClose }: { deck: Deck; onClose: () => void }) {
+  const id = useId();
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    panel.current?.querySelector<HTMLElement>('[data-testid="tier-done"]')?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <section ref={panel} className="partsheet diecut studio-sheet" role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} data-testid="tier-sheet" onKeyDown={escapeCloses(onClose)}>
+      <SheetHead id={id} title={TIER_COPY.title} onClose={onClose} testId="tier-close" />
+      <p className="studio__tier-free" data-testid="tier-free">
+        {TIER_COPY.free}
+      </p>
+      <p className="create__hint">{TIER_COPY.line}</p>
+      <ul className="studio__tier" role="list">
+        {tierRows(deck).map((row) => (
+          <li key={row.key} className="studio__tier-row" data-testid="tier-row" data-row={row.key}>
+            <span className="studio__tier-name">{row.label}</span>
+            <span className="studio__tier-value" data-testid="tier-value">
+              {row.value}
+            </span>
+            {row.share !== undefined ? (
+              <span className="studio__tier-bar" aria-hidden="true">
+                <span className="studio__tier-fill" style={{ transform: `scaleX(${Math.max(0.02, Math.min(1, row.share))})` }} />
+              </span>
+            ) : null}
+            <span className="studio__tier-line">{row.line}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="create__hint" data-testid="tier-same">
+        {TIER_COPY.same}
+      </p>
+      <button type="button" className="btn btn--ghost studio__done" data-testid="tier-done" onClick={onClose}>
+        {TIER_COPY.done}
       </button>
     </section>
   );

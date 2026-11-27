@@ -474,7 +474,7 @@ test('the deck row: a card picked plays in the world, one added, moved and taken
   await page.getByTestId('deck-add').click();
   const add = page.getByTestId('add-sheet');
   await expect(add.getByTestId('add-kind')).toHaveCount(7);
-  await expect(page.getByTestId('add-room')).toHaveText('4 of 8 cards');
+  await expect(page.getByTestId('add-room')).toHaveText('4 of 50 cards');
   await shot(page, 'studio-14c-2-add-card');
   await add.locator('[data-kind="beat"]').click();
   await expect(add).toHaveCount(0);

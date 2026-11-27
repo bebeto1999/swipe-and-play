@@ -569,6 +569,62 @@
   gap: var(--space-2xs);
 }
 
+/* v2.0 step 21b: the Studio tier sheet: "Free for everyone during the beta.", then a row a lift (its name and what this game
+   uses on one line, a bar for the two with a cap, the line under). */
+.studio__tier-free {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--text-md);
+}
+
+.studio__tier {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio__tier-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-3xs) var(--space-sm);
+  align-items: baseline;
+}
+
+.studio__tier-name {
+  font-weight: 700;
+}
+
+.studio__tier-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio__tier-bar {
+  grid-column: 1 / -1;
+  display: block;
+  height: 10px;
+  border: var(--rule-bar) solid var(--color-ink);
+  border-radius: var(--radius-card);
+  overflow: clip;
+  background: var(--color-paper);
+}
+
+.studio__tier-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-accent-2);
+  transform-origin: left center;
+}
+
+.studio__tier-line {
+  grid-column: 1 / -1;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
 /* v2.0 step 21: an unlock's "When the star comes" under the things' chips on the Progress sheet. */
 .studio__unlock {
   display: grid;

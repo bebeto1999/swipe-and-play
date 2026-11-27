@@ -9,6 +9,7 @@ import { makeBrick } from './brick';
 import { createStudioDrafts, type StudioDrafts } from './drafts';
 import { SHELF_COPY, brickProblem, createBrickShelf, createBrickSync, flushShelf, parseShelf, publishBrick, readShelfRows, shelfKey, shelfLine, type BrickSync, type ShelfBrick } from './shelf';
 import { deckFromStarter, starterNamed } from './starters';
+import { atStudioTier } from './tier';
 
 /**
  * v2.0 step 15 (`e2brick`): the brick shelf as data (this device's bricks, the server's seam, a brick's trip to the shelf)
@@ -16,7 +17,8 @@ import { deckFromStarter, starterNamed } from './starters';
  * game; a brick from the shelf for everyone is credited.
  */
 const GAMES = 'http://games.test';
-const starter = (name: string, id: string): Deck => deckFromStarter(starterNamed(name)!, id, 'a guest');
+// (v2.0 step 21b: a Studio game is at the Studio tier, as the drafts keep it.)
+const starter = (name: string, id: string): Deck => atStudioTier(deckFromStarter(starterNamed(name)!, id, 'a guest'));
 const coinBrick = (id = 'b-coinrun001'): Brick => {
   const deck = starter('run-hop', 's-runhop0001');
   const made = makeBrick(deck, deck.cards[0]!, { things: ['coin'], moments: [] }, { id, title: 'Coin run', creator: 'Ana' });

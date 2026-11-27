@@ -3,7 +3,9 @@ import { GAMES_ORIGIN } from './playwright.config';
 import { skipWelcome } from './helpers/welcome';
 
 // v2.0 step 21 (`e2progr`), the game's own sheets on Studio's world, on a phone: Progress (the progression stickers as feel-word
-// pills, each one edit kept on the device, the reading under them). With `STEP21_SHOTS=<dir>` the screens are saved there.
+// pills, each one edit kept on the device, the reading under them) and, since 21b, the Studio tier (free during the beta: every
+// Studio game is at it, 50 cards and 200 things, the creator's own art, soft shadows on a dark card with a light). With
+// `STEP21_SHOTS=<dir>` the screens are saved there.
 
 const READY_MS = 20_000;
 const SHOTS = process.env.STEP21_SHOTS;
@@ -66,4 +68,38 @@ test('Progress: a best run, levels and an unlock, one edit each, read in plain w
   await page.getByTestId('progress-close').click();
   await page.getByTestId('studio-undo').click();
   expect((await storedDeck(page, id))?.progress).toEqual({ best: 'homework', levels: true });
+});
+
+test('the Studio tier: free during the beta, a Studio game at it, its caps and what this game uses', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/?create=1&studio=1&debug=1');
+  await expect(page.getByTestId('studio-home-tier')).toHaveText('Studio tier: free during the beta.', { timeout: READY_MS });
+  const id = await openStarter(page, 'mixed-frog');
+  expect((await storedDeck(page, id))?.tier).toBe('studio');
+  await page.getByTestId('studio-tier').click();
+  const sheet = page.getByTestId('tier-sheet');
+  await expect(sheet.getByTestId('tier-free')).toHaveText('Free for everyone during the beta.');
+  await expect(sheet.getByTestId('tier-value')).toHaveText(['4 of 50', /^\d+ of 200$/, 'Drawn by you', 'On']);
+  await expect(sheet).not.toContainText(/price|pay|buy/i);
+  await sheet.evaluate((el) => void (el.scrollTop = 0));
+  await shot(page, 'studio-tier');
+  await page.getByTestId('tier-done').click();
+  // Add a card says the tier's room.
+  await page.getByTestId('deck-add').click();
+  await expect(page.getByTestId('add-room')).toHaveText('4 of 50 cards');
+});
+
+test('the Studio tier casts soft shadows: the catalog’s Night Lantern as a Studio game, its world in the dark', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/?create=1&studio=1&start=catalog-night-lantern&catalog=v2&debug=1');
+  await expect(page.getByTestId('studio-world')).toBeVisible({ timeout: READY_MS });
+  await expect(page.locator('[data-testid="studio-preview"] [data-testid="game-host"]')).toHaveAttribute('data-state', 'paused', { timeout: READY_MS });
+  const frame = page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`));
+  if (!frame) throw new Error('no world frame');
+  await expect.poll(() => frame.evaluate(() => (window as unknown as { __sapRuntime?: () => Record<string, unknown> }).__sapRuntime?.().shadows)).toBe(true);
+  await page.getByTestId('studio-tier').click();
+  await expect(page.locator('[data-testid="tier-row"][data-row="shadows"]')).toContainText('Lights cast soft shadows on this game’s dark cards.');
+  await page.getByTestId('tier-done').click();
+  await page.getByTestId('studio-world').scrollIntoViewIfNeeded();
+  await shot(page, 'studio-tier-shadows');
 });

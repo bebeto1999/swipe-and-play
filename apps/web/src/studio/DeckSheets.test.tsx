@@ -73,7 +73,7 @@ describe('the deck row', () => {
     // Add a card after it: a Beat card, picked and shown.
     fireEvent.click(screen.getByTestId('deck-add'));
     const add = screen.getByTestId('add-sheet');
-    expect(screen.getByTestId('add-room').textContent).toBe('4 of 8 cards');
+    expect(screen.getByTestId('add-room').textContent).toBe('4 of 50 cards');
     expect(within(add).getAllByTestId('add-kind').map((b) => b.getAttribute('data-kind'))).toEqual(['run', 'arena', 'aim', 'beat', 'ask', 'tell', 'dress']);
     fireEvent.click(add.querySelector('[data-kind="beat"]')!);
     await waitFor(() => expect(saved()?.cards.map((c) => c.kind)).toEqual(['run', 'ask', 'arena', 'beat', 'tell']));

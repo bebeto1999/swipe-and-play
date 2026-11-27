@@ -10,6 +10,7 @@ import { makeBrick } from './brick';
 import { createStudioDrafts } from './drafts';
 import { REPORT_REFUSED_CODES, createBrickShelf, createBrickSync, flushShelf, parseShelf, parseShelfReports, reportBrick, reportedIds, shelfKey, type BrickSync, type ShelfBrick } from './shelf';
 import { deckFromStarter, starterNamed } from './starters';
+import { atStudioTier } from './tier';
 
 /**
  * v2.0 step 16: the brick shelf's report path (step 15 left none). A brick on the shelf for everyone that is not the
@@ -18,7 +19,8 @@ import { deckFromStarter, starterNamed } from './starters';
  * could not go waits and is sent again when Studio's home opens; one the server refuses for good is never retried.
  */
 const GAMES = 'http://games.test';
-const starter = (name: string, id: string): Deck => deckFromStarter(starterNamed(name)!, id, 'a guest');
+// (v2.0 step 21b: a Studio game is at the Studio tier, as the drafts keep it.)
+const starter = (name: string, id: string): Deck => atStudioTier(deckFromStarter(starterNamed(name)!, id, 'a guest'));
 const beeBrick = (id = 'b-beebrick01', title = 'Buzzing bee'): Brick => {
   const deck = starter('run-hop', 's-runhop0001');
   const made = makeBrick(deck, deck.cards[0]!, { things: ['coin'], moments: [] }, { id, title, creator: 'kofi' });

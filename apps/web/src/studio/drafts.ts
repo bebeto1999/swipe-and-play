@@ -1,6 +1,7 @@
 import { isDeckJson, type Deck } from '@sap/deck';
 import { isPublishReason, readCreatorMedia, type CreatorMedia, type PublishReason } from '@sap/shared';
 import { safeLocalStorage, who as currentWho, type KeyValueStore } from '../identity/guest';
+import { atStudioTier } from './tier';
 
 /**
  * Studio's drafts on this device (v2.0 step 14): one record per owner (the guest id, the account id) under
@@ -70,6 +71,8 @@ function readDraft(value: StudioDraft): StudioDraft {
   const kept = readCreatorMedia(media, rest.id);
   return {
     ...rest,
+    // v2.0 step 21b: every Studio game is at the Studio tier (free during the beta), a draft made before it too.
+    deck: atStudioTier(rest.deck),
     ...(read ? { submission: read } : {}),
     ...(isDeckJson(published) ? { published: published as Deck } : {}),
     ...(typeof poster === 'string' && /^data:image\/(?:webp|png);base64,/.test(poster) ? { poster } : {}),
@@ -143,7 +146,7 @@ export function createStudioDrafts(options: { storage?: KeyValueStore | null; ow
     get: (id) => read().find((d) => d.id === id),
     create(draft) {
       const at = now();
-      const made: StudioDraft = { ...draft, createdAt: at, updatedAt: at };
+      const made: StudioDraft = { ...draft, deck: atStudioTier(draft.deck), createdAt: at, updatedAt: at };
       write([made, ...read().filter((d) => d.id !== draft.id)]);
       return made;
     },

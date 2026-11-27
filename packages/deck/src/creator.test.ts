@@ -32,6 +32,9 @@ describe('validateCreatorDeck (v2.0 step 14d)', () => {
   it('takes a Studio deck on its pack, at the Studio tier', () => {
     expect(validateCreatorDeck(base(), options()).ok).toBe(true);
     expect(validateCreatorDeck({ ...base(), tier: 'studio' }, options()).ok).toBe(true);
+    // v2.0 step 21: with its progression stickers (a best run, a new game every day); a sticker that cannot work is refused.
+    expect(validateCreatorDeck({ ...base(), tier: 'studio', daily: true, progress: { best: 'coins', unlocks: [{ thing: 'coin', best: 5 }] } }, options()).ok).toBe(true);
+    expect(validateCreatorDeck({ ...base(), progress: { best: 'lives' } }, options()).ok).toBe(false);
   });
 
   it('refuses what a creator’s deck cannot carry yet, the size cap, another source, an unknown pack or slot', () => {
