@@ -25,7 +25,10 @@ export const CLIP_STILL_TYPE = 'image/webp';
 export const CLIP_STILL_BUDGET_BYTES = 100 * 1024;
 
 const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/, 'a SHA-256 in lower-case hex');
-const CatalogUrlSchema = z.string().regex(/^\/catalog\/assets\/[a-z0-9][a-z0-9-]*\/[^/?#]+$/, 'a file under /catalog/assets/<id>/');
+/** The deck media step: a gated catalog's assets too (`/catalog/<folder>/assets/<id>/`, matched by shape: no bundle names the gated folder). */
+const CatalogUrlSchema = z.string().regex(/^\/catalog\/(?:[a-z0-9]+\/)?assets\/[a-z0-9][a-z0-9-]*\/[^/?#]+$/, 'a file under /catalog/assets/<id>/');
+/** Where a catalog's games keep their files by default (each game's own folder under it). */
+export const CLIP_ASSETS_BASE = '/catalog/assets/';
 
 export const ClipFileSchema = z.strictObject({
   /** The full type with codecs (`@sap/shared` `clipType`), what the card's `<source type>` says. */
@@ -82,6 +85,8 @@ export interface ClipManifestOptions {
   ids?: ReadonlyArray<string>;
   /** The clip's frame rate, for the window check: `to - from` is `seconds` within one frame. */
   fps?: number;
+  /** The deck media step: the folder the games' own folders sit in (`CLIP_ASSETS_BASE` by default; the gated catalog's for the decks). */
+  assets?: string;
 }
 
 /**
@@ -103,7 +108,7 @@ export function validateClipManifest(input: unknown, options: ClipManifestOption
     const at = (key: string) => `clips[${i}].${key}`;
     if (seen.has(entry.id)) add(at('id'), `duplicate entry for "${entry.id}"`);
     seen.add(entry.id);
-    const folder = `/catalog/assets/${entry.id}/`;
+    const folder = `${options.assets ?? CLIP_ASSETS_BASE}${entry.id}/`;
     const formats = new Set<string>();
     entry.files.forEach((file, j) => {
       const fileAt = (key: string) => at(`files[${j}].${key}`);

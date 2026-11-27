@@ -10,7 +10,7 @@
  * card renders with its final URLs. Without a media base (unit tests, the design lint, the e2e's dev
  * servers, a dev build under automation, `VITE_MEDIA_OFF`) nothing is fetched and every URL stays local.
  */
-import { createMediaResolver, loadMediaResolver, mediaConfig, type MediaConfig, type MediaResolver } from '@sap/shared';
+import { createMediaResolver, loadMediaResolver, mediaConfig, type MediaConfig, type MediaManifest, type MediaResolver } from '@sap/shared';
 
 /** This build's media base, or null (the switch's rules: `@sap/shared` `mediaConfig`). */
 export function appMediaConfig(): MediaConfig | null {
@@ -55,6 +55,16 @@ export function mediaCrossOrigin(url: string | undefined): 'anonymous' | undefin
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The deck media step: add a gated catalog's media manifest to the page's resolver (`catalog/v2.ts`, only on a page whose gate
+ * is on, after the published manifest has loaded). Without a media base nothing changes.
+ */
+export function extendAppMedia(more: MediaManifest): MediaResolver {
+  current = appMedia().extend(more);
+  loading = Promise.resolve(current);
+  return current;
 }
 
 /** Tests only: use this resolver (or the default local one with null) and forget any load. */

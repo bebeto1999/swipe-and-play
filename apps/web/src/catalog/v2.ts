@@ -1,6 +1,8 @@
+import { fetchMediaManifest, type MediaManifest } from '@sap/shared';
 import { retiredIds, type CatalogV2Index } from '@sap/shared/catalog-v2';
+import { appMediaConfig, extendAppMedia, loadAppMedia } from '../media/media';
 import type { CatalogEntry, CatalogIndex } from './catalog';
-import { CATALOG_V2_INDEX_URL } from './gate';
+import { CATALOG_V2_INDEX_URL, CATALOG_V2_MEDIA_URL } from './gate';
 
 /**
  * v2.0 step 20 (`e2catlg`), the LAZY gated chunk: the rebuilt catalog over the published one, loaded only on a page whose
@@ -17,6 +19,8 @@ import { CATALOG_V2_INDEX_URL } from './gate';
  * A gated index that cannot be read leaves the published catalog as it is.
  */
 export async function withCatalogV2(index: CatalogIndex, signal?: AbortSignal, today: string = new Date().toISOString().slice(0, 10)): Promise<CatalogIndex> {
+  // The deck media step: the decks' media manifest, read beside the gated index (only with a media base, as the published one).
+  const media = catalogV2Media();
   let gated: CatalogV2Index;
   try {
     const response = await fetch(new URL(CATALOG_V2_INDEX_URL, window.location.href).toString(), { signal });
@@ -25,7 +29,23 @@ export async function withCatalogV2(index: CatalogIndex, signal?: AbortSignal, t
   } catch {
     return index;
   }
+  const manifest = await media;
+  if (manifest) {
+    // After the published manifest (the same memoised load `loadCatalogIndex` waits for), so neither replaces the other.
+    await loadAppMedia();
+    extendAppMedia(manifest);
+  }
   return { games: mergeCatalogV2(index.games, gated, today) };
+}
+
+/**
+ * The deck media step: the gated catalog's media manifest (`/catalog/v2/media.json`, written by `npm run media:upload` beside
+ * the decks: their posters, clips and stills in R2), or null: no request without a media base (tests, the lint, the e2e, a dev
+ * build under automation), and a manifest that cannot be read leaves the decks' media on the feed origin.
+ */
+export async function catalogV2Media(fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>): Promise<MediaManifest | null> {
+  if (!appMediaConfig()) return null;
+  return fetchMediaManifest(new URL(CATALOG_V2_MEDIA_URL, window.location.href).toString(), fetchImpl);
 }
 
 /** The published games with the gated index laid over them (pure; `withCatalogV2` fetches). */
@@ -58,6 +78,8 @@ export function mergeCatalogV2(games: readonly CatalogEntry[], gated: CatalogV2I
       kinds: d.kinds,
       shelf: d.shelf,
       lite: d.lite,
+      // The deck media step: its poster, clips and still (the gated media.json resolves them to R2, `withCatalogV2`).
+      ...(d.preview ? { preview: d.preview } : {}),
       // v2.0 step 26: the day it entered the catalog ("New this week" on Discover).
       ...(/^\d{4}-\d{2}-\d{2}$/.test(d.entered) ? { added: d.entered } : {}),
       trial: true,

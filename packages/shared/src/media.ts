@@ -35,6 +35,12 @@ export type MediaPrefix = (typeof MEDIA_PREFIXES)[number];
 export const MEDIA_OFF_MODES: readonly string[] = ['test', 'lint'];
 /** The local paths that are media (the manifest's keys start with one of them). */
 export const MEDIA_LOCAL_PREFIXES = ['/catalog/assets/', '/library/'] as const;
+/**
+ * The deck media step: a GATED catalog's preview files (`/catalog/<folder>/assets/<id>/...`, the decks behind the catalog
+ * gate, mapped by the gated folder's own `media.json`) are media too. Matched by shape, never by the folder's name: this module
+ * is in every bundle, and a build without the gate must name nothing of the gated catalog.
+ */
+const GATED_MEDIA_PATH = /^\/catalog\/[a-z0-9]+\/assets\//;
 
 export interface MediaManifest {
   version: typeof MEDIA_MANIFEST_VERSION;
@@ -100,9 +106,9 @@ export function isMediaKey(key: string): boolean {
   return key.split('/').every((segment) => segment !== '' && segment !== '.' && segment !== '..');
 }
 
-/** A local media path: root-relative, under `/catalog/assets/` or `/library/`, plain characters only. */
+/** A local media path: root-relative, under `/catalog/assets/` or `/library/` (or a gated catalog's assets), plain characters only. */
 export function isMediaPath(path: string): boolean {
-  return MEDIA_LOCAL_PREFIXES.some((prefix) => path.startsWith(prefix)) && /^\/[a-z0-9._/-]+$/i.test(path) && !path.includes('..');
+  return (MEDIA_LOCAL_PREFIXES.some((prefix) => path.startsWith(prefix)) || GATED_MEDIA_PATH.test(path)) && /^\/[a-z0-9._/-]+$/i.test(path) && !path.includes('..');
 }
 
 /** The manifest from parsed JSON, or null when it is not one (an unknown version, a bad path or key). */
@@ -131,6 +137,11 @@ export interface MediaResolver {
   resolve(href: string): string;
   /** The key of a local path, or null. */
   keyOf(path: string): string | null;
+  /**
+   * The deck media step: this resolver with another manifest's objects too (the gated catalog's `media.json`, read only on a
+   * page whose gate is on); the same base, origin and warnings. Without a base it stays local (no manifest makes it active).
+   */
+  extend(more: MediaManifest): MediaResolver;
 }
 
 export interface MediaResolverOptions {
@@ -153,10 +164,14 @@ export function createMediaResolver({ base = null, manifest = null, origin, warn
   }
   const warned = new Set<string>();
   const keyOf = (path: string): string | null => (manifest && Object.hasOwn(manifest.objects, path) ? (manifest.objects[path] ?? null) : null);
-  return {
+  const resolver: MediaResolver = {
     base: active ? base : null,
     active,
     keyOf,
+    extend(more) {
+      if (!base) return resolver;
+      return createMediaResolver({ base, manifest: { version: MEDIA_MANIFEST_VERSION, objects: { ...(manifest?.objects ?? {}), ...more.objects } }, origin, warn });
+    },
     resolve(href) {
       if (!base || !local) return href;
       let url: URL;
@@ -180,6 +195,7 @@ export function createMediaResolver({ base = null, manifest = null, origin, warn
       return href;
     },
   };
+  return resolver;
 }
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;

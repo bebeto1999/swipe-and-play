@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
@@ -93,8 +93,19 @@ function connectCsp(supabaseOrigin: string | null, gamesOrigin: string, mediaOri
  * files the catalog's CORS headers (the game origin's player reads the decks).
  */
 const CATALOG_V2_DIR = fileURLToPath(new URL('./catalog-v2', import.meta.url));
+/** The deck media step: the decks' media under `catalog-v2/assets/<id>/` and the types the dev server answers them with. */
+const CATALOG_V2_MEDIA_TYPES: Readonly<Record<string, string>> = { svg: 'image/svg+xml', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm' };
 function catalogV2(on: boolean): Plugin {
-  const files = () => (existsSync(CATALOG_V2_DIR) ? readdirSync(CATALOG_V2_DIR).filter((f) => f.endsWith('.json')) : []);
+  // The JSON at the top and (the deck media step) every deck's media under assets/<id>/, as paths under the folder.
+  const files = () => {
+    if (!existsSync(CATALOG_V2_DIR)) return [];
+    const top = readdirSync(CATALOG_V2_DIR).filter((f) => f.endsWith('.json'));
+    const assets = join(CATALOG_V2_DIR, 'assets');
+    const media = existsSync(assets)
+      ? readdirSync(assets).flatMap((id) => (statSync(join(assets, id)).isDirectory() ? readdirSync(join(assets, id)).filter((f) => (f.split('.').pop() ?? '') in CATALOG_V2_MEDIA_TYPES).map((f) => `assets/${id}/${f}`) : []))
+      : [];
+    return [...top, ...media];
+  };
   let outDir = 'dist';
   return {
     name: 'sap:catalog-v2',
@@ -104,14 +115,40 @@ function catalogV2(on: boolean): Plugin {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const match = /^\/catalog\/v2\/([a-z0-9-]+\.json)(?:\?.*)?$/.exec(req.url ?? '');
-        const file = match ? join(CATALOG_V2_DIR, match[1] ?? '') : null;
+        // The deck media step: a deck's poster, clips and still (byte ranges for the card's <video>, as the public folder's).
+        const media = /^\/catalog\/v2\/assets\/([a-z0-9-]+)\/([a-z0-9-]+)\.(svg|webp|mp4|webm)(?:\?.*)?$/.exec(req.url ?? '');
+        const file = match ? join(CATALOG_V2_DIR, match[1] ?? '') : media ? join(CATALOG_V2_DIR, 'assets', media[1] ?? '', `${media[2]}.${media[3]}`) : null;
         if (!file || !existsSync(file)) {
           next();
           return;
         }
-        res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
-        res.end(readFileSync(file));
+        if (!media) {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(readFileSync(file));
+          return;
+        }
+        const bytes = readFileSync(file);
+        res.setHeader('Content-Type', CATALOG_V2_MEDIA_TYPES[media[3] ?? ''] ?? 'application/octet-stream');
+        res.setHeader('Accept-Ranges', 'bytes');
+        const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+        if (range && (range[1] || range[2])) {
+          const start = range[1] ? Number(range[1]) : Math.max(0, bytes.length - Number(range[2]));
+          const end = range[1] && range[2] ? Math.min(Number(range[2]), bytes.length - 1) : bytes.length - 1;
+          if (start > end || start >= bytes.length) {
+            res.statusCode = 416;
+            res.setHeader('Content-Range', `bytes */${bytes.length}`);
+            res.end();
+            return;
+          }
+          res.statusCode = 206;
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${bytes.length}`);
+          res.setHeader('Content-Length', String(end - start + 1));
+          res.end(bytes.subarray(start, end + 1));
+          return;
+        }
+        res.setHeader('Content-Length', String(bytes.length));
+        res.end(bytes);
       });
     },
     generateBundle(_options, bundle) {

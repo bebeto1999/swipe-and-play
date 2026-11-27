@@ -1602,8 +1602,9 @@ Decisions of part 20a:
   (`converted`: all 25 engine games) and a gated page asks the game origin for `?v2=1`; no converted JSON is written.
 - Ids: a deck's catalog id is its fixture's name without the harness's prefix (`cards-`, `loop-`, `fixture-`); a starter takes a
   game's name (`bee-swarm`, `night-lantern`, `frog-goes-to-school`); no deck id is a v1 game's (the build refuses it).
-- No posters or clips for the decks yet: a deck's tile shows the blank poster and its card the live preview (the v2 player's
-  demo); clips are recorded by `npm run catalog:clips` once a deck is in the published catalog (the owner's step with the gate).
+- The decks' posters and clips (built after the v2.0 deploy, "The deck media step" at the end of this file): every deck has a
+  drawn `poster.svg` and a real-play clip and still under `catalog-v2/assets/<id>/`, named by its index line, listed in the gated
+  `clips.json` and, once uploaded, the gated `media.json`; until 2026-11-27 its tile was blank and its card showed the live preview.
 - PROVISIONAL: a deck is a trial game for the device's exploration slot for as long as the gate is on (no trial end on the
   device: there is no data there); the server ends a trial at 300 impressions as for any game.
 
@@ -2374,3 +2375,37 @@ the goldens are unchanged.
   says what the tier gives in plain words.
 - No notification switches: nothing in the app sends notifications today (the box's Creator group names three things; built as
   three).
+
+## The deck media step: posters and real-play clips for the catalog's decks (`tools/catalog-form` `deckPoster.ts`, `deckCatalog.ts`, `clips-cli.ts`, `media/`; `@sap/deck/poster`; web `catalog/v2.ts`, `media/media.ts`, `record/RecordPage.tsx`)
+
+Built on 2026-11-27, after the v2.0 deploy (found on the live site: the 32 decks' Discover tiles were blank, while the 26 v1
+games showed posters from R2 and played clips on their cards). Every deck of the gated catalog now has the media a v1 catalog
+game has, made the same honest way, and the tiles and the card use them:
+
+| | What | Where |
+|---|---|---|
+| Poster | Studio's deck poster (`@sap/deck/poster` `deckPosterPlan`, moved from `studio/deckPoster.ts`, which re-exports it) drawn as an SVG in Node (`deckPoster.ts` `posterSvg`): the sky, the pack's layers and the first card's things, each pack picture its atlas frame through a nested `viewBox`, the atlas WebP embedded once. `npm run catalog` writes it; `catalog:check` holds it byte for byte | `apps/web/catalog-v2/assets/<id>/poster.svg` |
+| Clip and still | `npm run catalog:clips [-- --decks]`: the same recorder and rules (fake clock, frame stepping, 20 s take, 7 s liveliest window, 600 KB budget, `from: 'real-play'`), the deck played by the v2 player from `/?record=<id>&catalog=v2` in the feed card's own frame (`hostResult`) | `assets/<id>/preview.mp4|webm|webp`, the gated `clips.json` |
+| Index | each deck's line names `preview: {poster, clips, still, seconds: 7}`; `mergeCatalogV2` carries it to the entry, so the card, the shelves, the grid and the profile and creator tiles read it through `previewUrl` / `mediaUrl` | `catalog-v2/index.json` (`CatalogV2Deck.preview`) |
+| R2 | `npm run media:upload` puts them in the bucket (`posters|clips|stills/<id>.<hash8>.<ext>`) and writes the GATED `media.json`; the gated chunk reads it beside the index (with a media base only) and lays it over the page's resolver (`MediaResolver.extend`, `extendAppMedia`) | `catalog-v2/media.json` (NOT written yet: the owner's upload) |
+| Check | `catalog:check` refuses a deck whose poster differs, whose clip or still is missing, empty, stale or over budget, a stray, or a file not in the gated `media.json` as on disk; `media:upload` refuses to run on a stale gated folder | `checkDeckCatalog`, `cli.ts` |
+
+Decisions (PROVISIONAL where marked):
+
+- The media sit in the gated folder (`apps/web/catalog-v2/assets/<id>/`, served at `/catalog/v2/assets/<id>/` by the dev server
+  with byte ranges, emitted only by a gated or lint build), as v1's sit in `public/catalog/assets/<id>/`: committed, the source
+  and the fallback. The gated `media.json` is the gated folder's own, so a build without the flag names nothing of the decks.
+  `@sap/shared` `isMediaPath` and the clip schema accept a gated catalog's assets by shape (`/catalog/<folder>/assets/`), never
+  by the folder's name: those modules ship in ungated bundles.
+- The poster is an SVG, not the canvas WebP Studio publishes, so the form can make it with no browser and check it byte for
+  byte. PROVISIONAL: it embeds each atlas it uses whole (25 to 110 KB a deck, ~77 KB on average, 2.46 MB for the 32) rather
+  than cropped frames (cropping needs a WebP decoder in the check).
+- A deck records in the card's frame (`host=card`: a game over in the demo loop draws the dim, as the card shows it); the v1
+  games' clips stay as recorded (the game's own paper). The demo is the deck's own preview run: some decks' demos lose often
+  (Puff Flyer's bird meets the first pillar), and the clip shows that, never staged.
+- What was recorded (2026-11-27, 908 s for the 32): every deck sent `first-frame`; clips 77 to 590 KB each (crf 24/33 for most,
+  27/37 for Glow Snake Arena), stills 7 to 54 KB, liveliness 0.03 (Lantern Path, a Tell card's reading) to 1.0 (Pearl Dive).
+  Bytes added to the repo: 21,513,917 under `catalog-v2/assets/` (posters 2.46 MB, clips and stills 19.0 MB) plus the gated
+  `clips.json`.
+- `games-v2.sql` keeps `preview: null` (the client reads a catalog game's media from the index, never from the games row), so
+  nothing on the server changes.

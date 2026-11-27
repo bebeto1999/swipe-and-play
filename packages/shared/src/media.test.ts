@@ -115,6 +115,33 @@ describe('the media resolver', () => {
   });
 });
 
+describe('a gated catalog’s media (the deck media step)', () => {
+  const gated = { version: 1 as const, objects: { '/catalog/v2/assets/puff-flyer/preview.mp4': 'clips/puff-flyer.99aabbcc.mp4', '/catalog/v2/assets/puff-flyer/poster.svg': 'posters/puff-flyer.12345678.svg' } };
+
+  it('a gated folder’s assets are media paths (by shape, never by the folder’s name); its manifest parses', () => {
+    expect(isMediaPath('/catalog/v2/assets/puff-flyer/preview.mp4')).toBe(true);
+    expect(isMediaPath('/catalog/v2/puff-flyer.json')).toBe(false);
+    expect(isMediaPath('/catalog/v2/assets/../index.json')).toBe(false);
+    expect(parseMediaManifest(gated)).toEqual(gated);
+  });
+
+  it('extends the page’s resolver with the gated manifest, keeping the published entries; without a base it stays local', () => {
+    const warn = vi.fn();
+    const media = createMediaResolver({ base: BASE, manifest, origin: WEB, warn }).extend(gated);
+    expect(media.active).toBe(true);
+    expect(media.resolve('/catalog/v2/assets/puff-flyer/preview.mp4')).toBe(`${BASE}/clips/puff-flyer.99aabbcc.mp4`);
+    expect(media.resolve(`${WEB}/catalog/v2/assets/puff-flyer/poster.svg`)).toBe(`${BASE}/posters/puff-flyer.12345678.svg`);
+    expect(media.resolve('/catalog/assets/dune-dash/preview.mp4')).toBe(`${BASE}/clips/dune-dash.0a1b2c3d.mp4`);
+    expect(media.resolve('/catalog/v2/assets/glow-road/preview.mp4')).toBe('/catalog/v2/assets/glow-road/preview.mp4');
+    expect(warn).toHaveBeenCalledTimes(1);
+    const local = createMediaResolver({ manifest, origin: WEB, warn }).extend(gated);
+    expect(local.active).toBe(false);
+    expect(local.resolve('/catalog/v2/assets/puff-flyer/preview.mp4')).toBe('/catalog/v2/assets/puff-flyer/preview.mp4');
+    // A published manifest that could not be read: the gated entries still resolve.
+    expect(createMediaResolver({ base: BASE, manifest: null, origin: WEB, warn }).extend(gated).resolve('/catalog/v2/assets/puff-flyer/poster.svg')).toBe(`${BASE}/posters/puff-flyer.12345678.svg`);
+  });
+});
+
 describe('loading the manifest', () => {
   const answer = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 

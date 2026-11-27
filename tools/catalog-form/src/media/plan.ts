@@ -88,7 +88,8 @@ export function mediaKey(role: MediaRole, path: string, sha256: string): string 
     if (!match) throw new Error(`media: ${path} is not a game's drawing (/catalog/assets/<id>/<slot>.png)`);
     key = `drawings/${match[1]}/${match[2]}.${hash}.png`;
   } else {
-    const match = /^\/catalog\/assets\/([^/]+)\/[^/]+$/.exec(path);
+    // The deck media step: a gated deck's preview files (`/catalog/v2/assets/<id>/<file>`) take the same keys (deck ids are never v1 ids).
+    const match = /^\/catalog\/(?:v2\/)?assets\/([^/]+)\/[^/]+$/.exec(path);
     if (!match) throw new Error(`media: ${path} is not a game's preview file (/catalog/assets/<id>/<file>)`);
     key = `${ROLE_PREFIX[role]}/${match[1]}.${hash}.${ext}`;
   }
@@ -120,15 +121,46 @@ export function mediaSources(entries: ReadonlyArray<GameEntry>, library: Library
   return sources;
 }
 
+/**
+ * The deck media step: every media file the gated catalog's decks name (`apps/web/catalog-v2`, `/catalog/v2/assets/<id>/`),
+ * per deck in catalog order its poster, its clip encodings (MP4 first) and its still. They go to the same bucket under the
+ * same kind of keys; their manifest is the gated folder's own `media.json`, so a build without the gate names none of them.
+ */
+export function deckMediaSources(entries: ReadonlyArray<Pick<GameEntry, 'id' | 'preview'>>): MediaSource[] {
+  const sources: MediaSource[] = [];
+  const seen = new Set<string>();
+  const add = (path: string | undefined, role: MediaRole) => {
+    if (!path || seen.has(path)) return;
+    if (!isMediaPath(path) || !path.startsWith(GATED_CATALOG_URL)) throw new Error(`media: ${path} is not under ${GATED_CATALOG_URL}assets/`);
+    seen.add(path);
+    sources.push({ path, role });
+  };
+  for (const entry of entries) {
+    add(entry.preview?.poster, 'poster');
+    for (const clip of previewClips(entry.preview)) add(clip, 'clip');
+    add(entry.preview?.still, 'still');
+  }
+  return sources;
+}
+
 export interface MediaDirs {
   /** `apps/web/public/catalog` (served at `/catalog`). */
   catalogDir: string;
   /** `apps/web/public/library` (served at `/library`). */
   libraryDir: string;
+  /** The deck media step: `apps/web/catalog-v2` (served at `/catalog/v2` behind the gate). */
+  gatedDir?: string;
 }
 
+/** The URL prefix of the gated catalog's folder. */
+export const GATED_CATALOG_URL = '/catalog/v2/';
+
 /** Where a local media path lives on disk. */
-export function diskPath(path: string, { catalogDir, libraryDir }: MediaDirs): string {
+export function diskPath(path: string, { catalogDir, libraryDir, gatedDir }: MediaDirs): string {
+  if (path.startsWith(GATED_CATALOG_URL)) {
+    if (!gatedDir) throw new Error(`media: ${path} is in the gated catalog, and no folder was given for it`);
+    return join(gatedDir, ...path.slice(GATED_CATALOG_URL.length).split('/'));
+  }
   if (path.startsWith('/catalog/')) return join(catalogDir, ...path.slice('/catalog/'.length).split('/'));
   if (path.startsWith(`${LIBRARY_URL_BASE}/`)) return join(libraryDir, ...path.slice(LIBRARY_URL_BASE.length + 1).split('/'));
   throw new Error(`media: ${path} is not under /catalog/ or ${LIBRARY_URL_BASE}/`);
@@ -145,7 +177,16 @@ export function readMediaFile(source: MediaSource, dirs: MediaDirs): MediaFile {
 }
 
 export function collectMedia(entries: ReadonlyArray<GameEntry>, library: Library, dirs: MediaDirs): MediaFile[] {
-  const files = mediaSources(entries, library).map((source) => readMediaFile(source, dirs));
+  return keyed(mediaSources(entries, library).map((source) => readMediaFile(source, dirs)));
+}
+
+/** The deck media step: the gated decks' media files read from disk (`deckMediaSources`). */
+export function collectDeckMedia(entries: ReadonlyArray<Pick<GameEntry, 'id' | 'preview'>>, dirs: MediaDirs): MediaFile[] {
+  return keyed(deckMediaSources(entries).map((source) => readMediaFile(source, dirs)));
+}
+
+/** The files, refused when two different files make one key. */
+function keyed(files: MediaFile[]): MediaFile[] {
   const byKey = new Map<string, MediaFile>();
   for (const file of files) {
     const other = byKey.get(file.key);

@@ -6,7 +6,9 @@ import { builtLibrary } from '@sap/assets';
 import { MEDIA_CACHE_CONTROL, isMediaKey, parseMediaManifest } from '@sap/shared';
 import { CATALOG_DEFINITIONS } from '../definitions';
 import { buildCatalog } from '../form';
-import { HASH_LENGTH, MEDIA_TYPES, buildMediaManifest, collectMedia, diskPath, mediaKey, mediaManifestText, mediaSources, mediaType, planUpload, putHeaders, readMediaFile, sha256Hex, type MediaFile, type Presence } from './plan';
+import { CATALOG_V2_DIR, buildDeckCatalog, sunsetsOnDisk } from '../deckCatalog';
+import { mediaProblems } from './check';
+import { HASH_LENGTH, MEDIA_TYPES, buildMediaManifest, collectDeckMedia, collectMedia, deckMediaSources, diskPath, mediaKey, mediaManifestText, mediaSources, mediaType, planUpload, putHeaders, readMediaFile, sha256Hex, type MediaFile, type Presence } from './plan';
 
 const SHA = 'fe8ed7f70b4a5572ff00d6fca9cfee052b19ecf4ccb0796d7208bfa5050ddcd5';
 const OTHER = '0'.repeat(64);
@@ -122,5 +124,46 @@ describe('the upload plan', () => {
     expect(manifest.objects[a.path]).toBe(a.key);
     expect(parseMediaManifest(JSON.parse(mediaManifestText(manifest)))).toEqual(manifest);
     expect(mediaManifestText(buildMediaManifest([a, b]))).toBe(mediaManifestText(manifest));
+  });
+});
+
+describe('the gated decks’ media (the deck media step)', () => {
+  const v1 = buildCatalog(CATALOG_DEFINITIONS);
+  const decks = buildDeckCatalog(v1.games, undefined, sunsetsOnDisk());
+
+  it('a deck’s poster, clips and still take the same kind of keys as a v1 game’s', () => {
+    expect(mediaKey('clip', '/catalog/v2/assets/puff-flyer/preview.mp4', SHA)).toBe('clips/puff-flyer.fe8ed7f7.mp4');
+    expect(mediaKey('still', '/catalog/v2/assets/puff-flyer/preview.webp', SHA)).toBe('stills/puff-flyer.fe8ed7f7.webp');
+    expect(mediaKey('poster', '/catalog/v2/assets/puff-flyer/poster.svg', SHA)).toBe('posters/puff-flyer.fe8ed7f7.svg');
+    expect(() => mediaKey('clip', '/catalog/v3/assets/puff-flyer/preview.mp4', SHA)).toThrow(/preview file/);
+  });
+
+  it('lists every deck’s poster, clips (MP4 first) and still, in catalog order, and maps them to the gated folder', () => {
+    const sources = deckMediaSources(decks.entries);
+    expect(sources).toHaveLength(decks.entries.length * 4);
+    const first = decks.entries[0]!.id;
+    expect(sources.slice(0, 4)).toEqual([
+      { path: `/catalog/v2/assets/${first}/poster.svg`, role: 'poster' },
+      { path: `/catalog/v2/assets/${first}/preview.mp4`, role: 'clip' },
+      { path: `/catalog/v2/assets/${first}/preview.webm`, role: 'clip' },
+      { path: `/catalog/v2/assets/${first}/preview.webp`, role: 'still' },
+    ]);
+    const dirs = { catalogDir: 'c', libraryDir: 'l', gatedDir: 'g' };
+    expect(diskPath(`/catalog/v2/assets/${first}/poster.svg`, dirs)).toBe(join('g', 'assets', first, 'poster.svg'));
+    expect(() => diskPath(`/catalog/v2/assets/${first}/poster.svg`, { catalogDir: 'c', libraryDir: 'l' })).toThrow(/gated/);
+    expect(() => deckMediaSources([{ id: 'x', preview: { poster: '/catalog/assets/x/poster.svg' } }])).toThrow(/not under/);
+  });
+
+  it('reads the real files into valid keys; a deck not in the gated media.json is refused as a v1 game’s file is', () => {
+    const files = collectDeckMedia(decks.entries, { catalogDir: 'unused', libraryDir: 'unused', gatedDir: CATALOG_V2_DIR });
+    expect(files.length).toBe(decks.entries.length * 4);
+    for (const file of files) expect(isMediaKey(file.key), file.key).toBe(true);
+    const manifest = buildMediaManifest(files);
+    expect(parseMediaManifest(JSON.parse(mediaManifestText(manifest)))).toEqual(manifest);
+    expect(mediaProblems(files, manifest, 'catalog-v2/media.json')).toEqual([]);
+    const { [files[1]!.path]: _dropped, ...rest } = manifest.objects;
+    expect(mediaProblems(files, { version: 1, objects: rest }, 'catalog-v2/media.json')).toEqual([`media: ${files[1]!.path} has no entry in catalog-v2/media.json: not in the bucket (npm run media:upload)`]);
+    expect(mediaProblems(files, { version: 1, objects: { ...manifest.objects, [files[0]!.path]: 'posters/x.00000000.svg' } }, 'catalog-v2/media.json')[0]).toMatch(/changed since its upload/);
+    expect(mediaProblems(files, null, 'catalog-v2/media.json')).toEqual(['missing: catalog-v2/media.json (npm run media:upload writes it)']);
   });
 });

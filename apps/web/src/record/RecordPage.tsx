@@ -65,6 +65,9 @@ export interface RecordPageProps {
  * `sap:mode preview`, the game's own self-running preview, and every `sap:event` it sends (`first-frame`,
  * `intro`) is logged with `performance.now()` so the recorder knows where gameplay starts and where the
  * title card is up. Nothing here edits, speeds up or overlays the game.
+ *
+ * The deck media step: opened with `&catalog=v2` (the dev server's gate), the catalog is the gated one and a first-party deck
+ * records through the v2 player as the feed frames it (`npm run catalog:clips` does this for the decks).
  */
 export function RecordPage({ id, games }: RecordPageProps) {
   const [entry, setEntry] = useState<CatalogEntry | null>(null);
@@ -113,6 +116,9 @@ export function RecordPage({ id, games }: RecordPageProps) {
           mode={mode}
           loading="eager"
           title={entry.title}
+          // The deck media step: a gated catalog deck is recorded in the feed card's own frame (`host=card`: a game over in the
+          // preview loop draws the card's dim only, never the game's paper), exactly as the card shows its live preview.
+          hostResult={entry.trial === true}
           className="record__host"
           onStateChange={(state) => {
             log.state = state;

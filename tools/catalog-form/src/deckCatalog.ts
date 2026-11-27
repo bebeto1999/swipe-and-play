@@ -1,12 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HOUSE_HANDLE, HOUSE_NAME, type MoodId } from '@sap/shared';
+import { CLIP_FORMATS, HOUSE_HANDLE, HOUSE_NAME, MEDIA_MANIFEST_FILE, type MoodId } from '@sap/shared';
 import { CLASSIC_TEMPLATES, RETIRE_RULES, type CatalogV2Deck, type CatalogV2Index, type Sunset } from '@sap/shared/catalog-v2';
 import { deckCategory, deckKinds, deckNameProblems, deckTemplateKey, describeIssues, validateDeck, type CardKind, type Deck, type Dial } from '@sap/deck';
 import { packSlotIds, validateAtlasManifest } from '@sap/deck/atlas';
 import { convertGame } from '@sap/deck/convert';
-import type { Game } from '@sap/templates';
+import { CLIP_MANIFEST_FILE, type Game, type GamePreview } from '@sap/templates';
+import { clipProblems, type ClipGame } from './clips/manifest';
+import { deckPosterSvg, diskPosterSources, type DeckPosterSources } from './deckPoster';
 import { DECK_DEFINITIONS, type DeckDefinition } from './decks';
 import type { CatalogFile } from './form';
 import { gamesSql, type MirrorRow } from './games-sql';
@@ -26,9 +28,36 @@ import { gamesSql, type MirrorRow } from './games-sql';
 export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const CATALOG_V2_DIR = join(REPO_ROOT, 'apps', 'web', 'catalog-v2');
 export const DECK_FIXTURES_DIR = join(REPO_ROOT, 'packages', 'deck', 'fixtures');
-export const PACKS_DIR = join(REPO_ROOT, 'apps', 'web', 'public', 'packs');
+export const PUBLIC_DIR = join(REPO_ROOT, 'apps', 'web', 'public');
+export const PACKS_DIR = join(PUBLIC_DIR, 'packs');
 export const CATALOG_V2_URL = '/catalog/v2';
 export const CATALOG_V2_INDEX = 'index.json';
+/** The URL prefix the gated folder is served at: its files' paths under it are their paths in `apps/web/catalog-v2/`. */
+export const CATALOG_V2_BASE = `${CATALOG_V2_URL}/`;
+
+/**
+ * The deck media step: every deck's media, as a v1 catalog game's (`docs/game-host.md` "Preview clips"), in the GATED folder so
+ * a build without the flag carries none: `assets/<id>/poster.svg` (the form's deterministic drawing, `deckPoster.ts`, written
+ * here and checked byte for byte), and `assets/<id>/preview.mp4|webm|webp` (recorded from real play by `npm run catalog:clips`,
+ * listed in the gated `clips.json`, put in R2 by `npm run media:upload`, which writes the gated `media.json`).
+ */
+export const DECK_POSTER_FILE = 'poster.svg';
+export const DECK_CLIP_STEM = 'preview';
+export const DECK_STILL_EXTENSION = 'webp';
+/** A deck's clip: 7 s, as the v1 catalog's. */
+export const DECK_CLIP_SECONDS = 7;
+
+/** A deck's preview files: the poster the form draws, the clips and still the recorder makes (root-relative URLs), and the recorded paths. */
+export function deckPreview(id: string): { preview: GamePreview; recorded: string[] } {
+  const rel = (file: string) => posix.join('assets', id, file);
+  const url = (file: string) => `${CATALOG_V2_BASE}${rel(file)}`;
+  const clips = CLIP_FORMATS.map((format) => `${DECK_CLIP_STEM}.${format.ext}`);
+  const still = `${DECK_CLIP_STEM}.${DECK_STILL_EXTENSION}`;
+  return {
+    preview: { poster: url(DECK_POSTER_FILE), clips: clips.map(url), still: url(still), seconds: DECK_CLIP_SECONDS },
+    recorded: [...clips, still].map(rel),
+  };
+}
 
 /** The dials a deck's Lite template shows, by its cards' kinds (the rest of the deck is Studio's). */
 const LITE_DIALS: Readonly<Record<CardKind, readonly Dial[]>> = {
@@ -86,13 +115,17 @@ export interface BuiltDeckCatalog {
   index: CatalogV2Index;
   decks: Deck[];
   files: CatalogFile[];
+  /** The deck media step: the decks as the clip tools read them (id and preview), in catalog order. */
+  entries: ClipGame[];
+  /** Files the gated catalog needs that the form does not write (the recorded clips, stills and `clips.json`). */
+  recorded: string[];
 }
 
 /**
  * The gated catalog from the definitions and the v1 catalog's engine games (`v1`, in hand order). Refuses (throws
  * `DeckCatalogError`) a deck that does not validate, an id twice or an id a v1 game has.
  */
-export function buildDeckCatalog(v1: readonly Game[], definitions: readonly DeckDefinition[] = DECK_DEFINITIONS, sunsets: readonly Sunset[] = [], read?: (from: string) => unknown): BuiltDeckCatalog {
+export function buildDeckCatalog(v1: readonly Game[], definitions: readonly DeckDefinition[] = DECK_DEFINITIONS, sunsets: readonly Sunset[] = [], read?: (from: string) => unknown, sources: DeckPosterSources = diskPosterSources(PUBLIC_DIR)): BuiltDeckCatalog {
   const problems: string[] = [];
   const taken = new Set(v1.map((g) => g.id));
   const seen = new Set<string>();
@@ -103,6 +136,13 @@ export function buildDeckCatalog(v1: readonly Game[], definitions: readonly Deck
   }
   if (problems.length) throw new DeckCatalogError(problems);
   const decks = definitions.map((def) => catalogDeck(def, read));
+  const media = decks.map((deck) => deckPreview(deck.id));
+  const posters = decks.map((deck) => {
+    const svg = deckPosterSvg(deck, sources);
+    if (svg === null) problems.push(`${deck.id}: no poster (its pack "${deck.pack ?? ''}" is not on disk)`);
+    return svg ?? '';
+  });
+  if (problems.length) throw new DeckCatalogError(problems);
   const games: CatalogV2Deck[] = decks.map((deck, i) => {
     const def = definitions[i] as DeckDefinition;
     const kinds = deckKinds(deck);
@@ -122,13 +162,20 @@ export function buildDeckCatalog(v1: readonly Game[], definitions: readonly Deck
       pack: deck.pack ?? '',
       entered: def.entered,
       lite: liteKnobs(kinds),
+      preview: media[i]?.preview ?? {},
     };
   });
   const converted = v1.filter((g) => convertGame(g as unknown).ok).map((g) => g.id);
   const classic = v1.filter((g) => (CLASSIC_TEMPLATES as readonly string[]).includes(g.template)).map((g) => g.id);
   const index: CatalogV2Index = { v: 2, gate: 'VITE_SAP_V2_CATALOG', games, converted, classic, retire: { rules: RETIRE_RULES, sunsets: [...sunsets] } };
-  const files: CatalogFile[] = [{ path: CATALOG_V2_INDEX, content: json(index) }, ...decks.map((deck) => ({ path: `${deck.id}.json`, content: json(deck) }))];
-  return { index, decks, files };
+  const files: CatalogFile[] = [
+    { path: CATALOG_V2_INDEX, content: json(index) },
+    ...decks.map((deck) => ({ path: `${deck.id}.json`, content: json(deck) })),
+    ...decks.map((deck, i) => ({ path: posix.join('assets', deck.id, DECK_POSTER_FILE), content: posters[i] ?? '' })),
+  ];
+  const entries = games.map((g) => ({ id: g.id, preview: g.preview }));
+  const recorded = [...media.flatMap((m) => m.recorded), ...(decks.length ? [CLIP_MANIFEST_FILE] : [])];
+  return { index, decks, files, entries, recorded };
 }
 
 /** The sunsets the index on disk carries (kept across a rewrite: the owner's retirement list is data, not a definition). */
@@ -143,9 +190,46 @@ export function sunsetsOnDisk(dir: string = CATALOG_V2_DIR): Sunset[] {
   }
 }
 
-/** Writes the gated catalog into `dir`, touching only changed files and removing strays. */
-export function writeDeckCatalog(dir: string, built: BuiltDeckCatalog): { written: string[]; unchanged: string[]; removed: string[] } {
-  const report = { written: [] as string[], unchanged: [] as string[], removed: [] as string[] };
+/** The recorded files (clips, stills, `clips.json`) the disk lacks, or holds empty. */
+export function missingDeckMedia(dir: string, built: Pick<BuiltDeckCatalog, 'recorded'>): string[] {
+  return built.recorded.filter((path) => {
+    const target = join(dir, path);
+    return !existsSync(target) || statSync(target).size === 0;
+  });
+}
+
+/**
+ * Files on disk that a build would not write and the recorder or the upload did not make: anything at the top but the
+ * written and recorded files, `media.json` (the upload's) and `assets/`; under `assets/`, anything but a deck's own files.
+ */
+export function deckStrays(dir: string, built: Pick<BuiltDeckCatalog, 'files' | 'recorded'>): string[] {
+  if (!existsSync(dir)) return [];
+  const wanted = new Set([...built.files.map((f) => f.path), ...built.recorded, MEDIA_MANIFEST_FILE]);
+  const stray: string[] = [];
+  for (const name of readdirSync(dir)) {
+    if (name === 'assets' && statSync(join(dir, name)).isDirectory()) continue;
+    if (!wanted.has(name)) stray.push(name);
+  }
+  const assets = join(dir, 'assets');
+  if (existsSync(assets) && statSync(assets).isDirectory()) {
+    for (const id of readdirSync(assets)) {
+      const folder = join(assets, id);
+      if (!statSync(folder).isDirectory()) {
+        stray.push(posix.join('assets', id));
+        continue;
+      }
+      for (const file of readdirSync(folder)) {
+        const rel = posix.join('assets', id, file);
+        if (!wanted.has(rel)) stray.push(rel);
+      }
+    }
+  }
+  return stray.sort();
+}
+
+/** Writes the gated catalog into `dir`, touching only changed files and removing strays; the recorded media are left alone. */
+export function writeDeckCatalog(dir: string, built: BuiltDeckCatalog): { written: string[]; unchanged: string[]; removed: string[]; missing: string[] } {
+  const report = { written: [] as string[], unchanged: [] as string[], removed: [] as string[], missing: [] as string[] };
   mkdirSync(dir, { recursive: true });
   for (const file of built.files) {
     const target = join(dir, file.path);
@@ -153,19 +237,30 @@ export function writeDeckCatalog(dir: string, built: BuiltDeckCatalog): { writte
       report.unchanged.push(file.path);
       continue;
     }
+    mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, file.content);
     report.written.push(file.path);
   }
-  const keep = new Set(built.files.map((f) => f.path));
-  for (const name of readdirSync(dir)) {
-    if (keep.has(name)) continue;
+  for (const name of deckStrays(dir, built)) {
     rmSync(join(dir, name), { recursive: true, force: true });
     report.removed.push(name);
   }
+  const assets = join(dir, 'assets');
+  if (existsSync(assets)) {
+    for (const id of readdirSync(assets)) {
+      const folder = join(assets, id);
+      if (statSync(folder).isDirectory() && readdirSync(folder).length === 0) rmSync(folder, { recursive: true, force: true });
+    }
+  }
+  report.missing = missingDeckMedia(dir, built);
   return report;
 }
 
-/** How `dir` differs from the build: one line per missing, changed or stray file. */
+/**
+ * How `dir` differs from the build: one line per missing, changed or stray file; since the deck media step also per recorded
+ * file missing or empty and per clip problem (`clips/manifest.ts` `clipProblems` over the gated `clips.json`: every deck's
+ * entry, within the budget, exactly the files it describes), as `checkCatalog` holds the v1 games.
+ */
 export function checkDeckCatalog(dir: string, built: BuiltDeckCatalog): string[] {
   const problems: string[] = [];
   for (const file of built.files) {
@@ -173,10 +268,9 @@ export function checkDeckCatalog(dir: string, built: BuiltDeckCatalog): string[]
     if (!existsSync(target)) problems.push(`missing: catalog-v2/${file.path}`);
     else if (readFileSync(target, 'utf8') !== file.content) problems.push(`differs: catalog-v2/${file.path}`);
   }
-  if (existsSync(dir)) {
-    const keep = new Set(built.files.map((f) => f.path));
-    for (const name of readdirSync(dir)) if (!keep.has(name)) problems.push(`stray: catalog-v2/${name}`);
-  }
+  for (const path of missingDeckMedia(dir, built)) problems.push(`missing: catalog-v2/${path} (recorded by npm run catalog:clips)`);
+  problems.push(...clipProblems(dir, built.entries, { base: CATALOG_V2_BASE }).map((p) => `catalog-v2: ${p}`));
+  for (const name of deckStrays(dir, built)) problems.push(`stray: catalog-v2/${name}`);
   return problems;
 }
 

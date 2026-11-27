@@ -34,27 +34,28 @@ const UPLOAD = 'npm run media:upload';
  * catalog no longer names. Empty when every published game's clip, still and poster and every library
  * file is in the bucket as it is on disk.
  */
-export function mediaProblems(files: ReadonlyArray<MediaFile>, json: unknown): string[] {
-  if (json === null) return [`missing: catalog/${MEDIA_MANIFEST_FILE} (${UPLOAD} writes it)`];
+export function mediaProblems(files: ReadonlyArray<MediaFile>, json: unknown, where: string = `catalog/${MEDIA_MANIFEST_FILE}`): string[] {
+  if (json === null) return [`missing: ${where} (${UPLOAD} writes it)`];
   const manifest = parseMediaManifest(json);
-  if (!manifest) return [`invalid: catalog/${MEDIA_MANIFEST_FILE} is not a version 1 media manifest (${UPLOAD} rewrites it)`];
+  if (!manifest) return [`invalid: ${where} is not a version 1 media manifest (${UPLOAD} rewrites it)`];
   const problems: string[] = [];
   const named = new Set<string>();
   for (const file of files) {
     named.add(file.path);
     const key = manifest.objects[file.path];
-    if (key === undefined) problems.push(`media: ${file.path} has no entry in ${MEDIA_MANIFEST_FILE}: not in the bucket (${UPLOAD})`);
-    else if (key !== file.key) problems.push(`media: ${file.path} changed since its upload (${MEDIA_MANIFEST_FILE} names ${key}, the file is ${file.key}; ${UPLOAD})`);
+    if (key === undefined) problems.push(`media: ${file.path} has no entry in ${where}: not in the bucket (${UPLOAD})`);
+    else if (key !== file.key) problems.push(`media: ${file.path} changed since its upload (${where} names ${key}, the file is ${file.key}; ${UPLOAD})`);
   }
   for (const path of Object.keys(manifest.objects)) {
-    if (!named.has(path)) problems.push(`media: ${MEDIA_MANIFEST_FILE} lists ${path}, which the catalog no longer names (${UPLOAD} rewrites it)`);
+    if (!named.has(path)) problems.push(`media: ${where} lists ${path}, which the catalog no longer names (${UPLOAD} rewrites it)`);
   }
   return problems;
 }
 
 /** The catalog check's line about the media (meaningful once `mediaProblems` is empty). */
-export function mediaSummary(files: ReadonlyArray<MediaFile>): string {
+export function mediaSummary(files: ReadonlyArray<MediaFile>, where: string = MEDIA_MANIFEST_FILE): string {
   const count = (role: MediaFile['role']) => files.filter((f) => f.role === role).length;
   const bytes = files.reduce((sum, f) => sum + f.bytes, 0);
-  return `media: ${files.length} files in ${MEDIA_MANIFEST_FILE}, all in the bucket as on disk (clips ${count('clip')}, stills ${count('still')}, posters ${count('poster')}, library ${count('library')}${count('drawing') ? `, drawings ${count('drawing')}` : ''}; ${sizeText(bytes)})`;
+  if (count('library') === 0 && count('drawing') === 0) return `media: ${files.length} files in ${where}, all in the bucket as on disk (clips ${count('clip')}, stills ${count('still')}, posters ${count('poster')}; ${sizeText(bytes)})`;
+  return `media: ${files.length} files in ${where}, all in the bucket as on disk (clips ${count('clip')}, stills ${count('still')}, posters ${count('poster')}, library ${count('library')}${count('drawing') ? `, drawings ${count('drawing')}` : ''}; ${sizeText(bytes)})`;
 }

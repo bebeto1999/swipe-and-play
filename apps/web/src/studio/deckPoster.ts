@@ -1,5 +1,6 @@
-import { POSTER_MAX_BYTES, POSTER_SIZE, isScreenedPhotoPath } from '@sap/shared';
-import { SIZE_UNITS, WORLD, dialsOf, isPackManifestData, packDir, packFrame, packManifestUrl, packSlotOf, type Card, type Deck, type PackManifestData, type Thing } from '@sap/deck';
+import { POSTER_MAX_BYTES } from '@sap/shared';
+import { isPackManifestData, packDir, packFrame, packManifestUrl, type Deck, type PackManifestData } from '@sap/deck';
+import { deckPosterPlan, type DeckPosterPlan } from '@sap/deck/poster';
 import { POSTER_QUALITIES, browserPosterDeps, dataUrlBytes, type PosterDeps, type PosterImage } from '../create/poster';
 
 /**
@@ -12,71 +13,12 @@ import { POSTER_QUALITIES, browserPosterDeps, dataUrlBytes, type PosterDeps, typ
  * this device's copy, `pictures`): the publish function screens a poster that shows one like a photo, and a picture still
  * on the device is never sent (Publish has it checked first).
  *
- * `deckPosterPlan` is pure (what goes where); `renderDeckPoster` draws it and encodes it like Lite's (WebP, PNG where the
+ * `deckPosterPlan` is pure (what goes where; since the deck media step it lives in `@sap/deck/poster`, which the catalog
+ * form also draws as each catalog deck's SVG poster); `renderDeckPoster` draws it and encodes it like Lite's (WebP, PNG where the
  * browser has none, under `POSTER_MAX_BYTES`), or answers null (no canvas, a pack or a picture that did not load, too big):
  * the game then goes live without a poster and the live preview shows from the start.
  */
-/** The runtime's skies (`@sap/runtime` render.ts `SKIES`): the poster is the game's picture, outside the app's tokens. */
-const SKIES: Readonly<Record<string, { top: string; bottom: string }>> = {
-  dawn: { top: '#F6C9A0', bottom: '#FBE7C6' },
-  day: { top: '#8ED3F5', bottom: '#DDF3FF' },
-  dusk: { top: '#6B5FA8', bottom: '#F28C6B' },
-  night: { top: '#141C3A', bottom: '#2B3566' },
-};
-
-export interface DeckPosterSprite {
-  /** Where its picture comes from: a pack slot (`slot`) or a same-origin URL (`url`). */
-  slot?: string;
-  url?: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  /** contain: the picture's whole frame in the box; tile: repeated across the box at its height (a ground strip). */
-  fit: 'contain' | 'tile' | 'layer';
-  /** v2.0 step 16: a drawing, scaled up without smoothing. */
-  crisp?: boolean;
-}
-
-export interface DeckPosterPlan {
-  width: number;
-  height: number;
-  top: string;
-  bottom: string;
-  pack: string | null;
-  sprites: DeckPosterSprite[];
-}
-
-/** A ground strip as the runtime lays it (step 4: a `still` box of size `huge`). */
-const isStrip = (thing: Thing) => thing.body.is === 'still' && thing.body.shape === 'box' && thing.look.size === 'huge';
-
-/** The poster's layout from the deck's first card (pure); `pictures` are this device's copies of checked own pictures (key to data URL). */
-export function deckPosterPlan(deck: Deck, pictures: Readonly<Record<string, string>> = {}): DeckPosterPlan {
-  const card: Card | undefined = deck.cards[0];
-  const sky = SKIES[dialsOf(deck, card).timeOfDay] ?? { top: '#8ED3F5', bottom: '#DDF3FF' };
-  const sprites: DeckPosterSprite[] = [];
-  const scale = POSTER_SIZE.width / WORLD.w;
-  if (deck.pack !== undefined && card?.backdrop !== 'none') {
-    for (const slot of ['layer-far', 'layer-mid', 'layer-near']) sprites.push({ slot, x: 0, y: 0, w: POSTER_SIZE.width, h: POSTER_SIZE.height, fit: 'layer' });
-  }
-  for (const p of card?.put ?? []) {
-    const thing = deck.things.find((t) => t.id === p.of);
-    if (!thing) continue;
-    const size = SIZE_UNITS[thing.look.size ?? 'medium'];
-    const strip = isStrip(thing);
-    const w = (strip ? WORLD.w * 2 : size) * scale;
-    const h = (strip ? 40 : size) * scale;
-    const x = p.x * scale;
-    const y = p.y * scale;
-    if (x >= POSTER_SIZE.width || y >= POSTER_SIZE.height || x + w <= 0 || y + h <= 0) continue;
-    const slot = packSlotOf(thing.look.art);
-    const sprite: DeckPosterSprite = { x, y, w, h, fit: strip ? 'tile' : 'contain' };
-    if (slot) sprites.push({ ...sprite, slot });
-    else if (thing.look.art.startsWith('/library/')) sprites.push({ ...sprite, url: thing.look.art });
-    else if (isScreenedPhotoPath(thing.look.art) && pictures[thing.look.art]) sprites.push({ ...sprite, url: pictures[thing.look.art] as string, crisp: true });
-  }
-  return { width: POSTER_SIZE.width, height: POSTER_SIZE.height, top: sky.top, bottom: sky.bottom, pack: deck.pack ?? null, sprites };
-}
+export { POSTER_SKIES, deckPosterPlan, type DeckPosterPlan, type DeckPosterSprite } from '@sap/deck/poster';
 
 /** The pack's manifest (same origin: `/packs/<id>/pack.json`), or null. */
 async function loadManifest(id: string, fetcher: typeof fetch): Promise<PackManifestData | null> {

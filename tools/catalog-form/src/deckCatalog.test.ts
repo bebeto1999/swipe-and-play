@@ -4,8 +4,10 @@ import { nameProblems } from '@sap/shared/names';
 import { CLASSIC_TEMPLATES } from '@sap/shared/catalog-v2';
 import { deckNameProblems, deckTexts } from '@sap/deck';
 import { CATALOG_DEFINITIONS } from './definitions';
-import { readFileSync } from 'node:fs';
-import { CATALOG_V2_DIR, DeckCatalogError, GAMES_V2_SQL_FILE, buildDeckCatalog, checkDeckCatalog, gamesV2Sql, liteKnobs, readFixture, sunsetsOnDisk } from './deckCatalog';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { CATALOG_V2_DIR, DECK_CLIP_SECONDS, DeckCatalogError, GAMES_V2_SQL_FILE, buildDeckCatalog, checkDeckCatalog, deckPreview, deckStrays, gamesV2Sql, liteKnobs, missingDeckMedia, readFixture, sunsetsOnDisk, writeDeckCatalog } from './deckCatalog';
 import { DECK_DEFINITIONS } from './decks';
 import { buildCatalog } from './form';
 
@@ -84,5 +86,56 @@ describe('the gated catalog (step 20)', () => {
     expect(sql).toContain('NOT APPLIED. Apply it ONLY with the gated deploy');
     for (const entry of built.index.games) expect(sql).toContain(`('${entry.id}', 'engine', '${entry.template}', `);
     expect(sql).toContain("on conflict (id) do update set");
+  });
+});
+
+describe('the decks’ media (the deck media step)', () => {
+  it('every deck’s line names its poster, its clips (MP4 first) and still under the gated folder, 7 s, as a v1 game’s', () => {
+    for (const entry of built.index.games) {
+      const at = `/catalog/v2/assets/${entry.id}/`;
+      expect(entry.preview, entry.id).toEqual({ poster: `${at}poster.svg`, clips: [`${at}preview.mp4`, `${at}preview.webm`], still: `${at}preview.webp`, seconds: DECK_CLIP_SECONDS });
+    }
+    expect(built.entries.map((e) => e.id)).toEqual(built.index.games.map((g) => g.id));
+    expect(built.recorded).toEqual([...built.index.games.flatMap((g) => deckPreview(g.id).recorded), 'clips.json']);
+  });
+
+  it('the poster is the form’s own file, written with the catalog and held byte for byte: the same deck gives the same bytes', () => {
+    const again = buildDeckCatalog(v1, DECK_DEFINITIONS, sunsetsOnDisk());
+    const posters = built.files.filter((f) => f.path.endsWith('/poster.svg'));
+    expect(posters.map((f) => f.path)).toEqual(built.index.games.map((g) => `assets/${g.id}/poster.svg`));
+    for (const file of posters) {
+      expect(again.files.find((f) => f.path === file.path)?.content, file.path).toBe(file.content);
+      expect(file.content).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="360" height="640"/);
+      expect(file.content).toContain('data:image/webp;base64,');
+    }
+  });
+
+  it('a recorded clip or still missing, an edited poster and a stray are each refused; the write leaves the recorded media alone', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sap-decks-'));
+    try {
+      const one = buildDeckCatalog(v1, [DECK_DEFINITIONS[0]!]);
+      const id = one.index.games[0]!.id;
+      writeDeckCatalog(dir, one);
+      expect(missingDeckMedia(dir, one)).toEqual([`assets/${id}/preview.mp4`, `assets/${id}/preview.webm`, `assets/${id}/preview.webp`, 'clips.json']);
+      expect(checkDeckCatalog(dir, one)).toContain(`missing: catalog-v2/assets/${id}/preview.mp4 (recorded by npm run catalog:clips)`);
+      for (const file of ['preview.mp4', 'preview.webm', 'preview.webp']) writeFileSync(join(dir, 'assets', id, file), 'x');
+      writeFileSync(join(dir, 'assets', id, 'poster.svg'), '<svg/>');
+      writeFileSync(join(dir, 'assets', id, 'other.png'), 'x');
+      mkdirSync(join(dir, 'assets', 'gone'));
+      writeFileSync(join(dir, 'assets', 'gone', 'poster.svg'), 'x');
+      writeFileSync(join(dir, 'media.json'), '{}');
+      expect(deckStrays(dir, one)).toEqual([`assets/${id}/other.png`, 'assets/gone/poster.svg'].sort());
+      const problems = checkDeckCatalog(dir, one);
+      expect(problems).toContain(`differs: catalog-v2/assets/${id}/poster.svg`);
+      expect(problems).toContain(`stray: catalog-v2/assets/${id}/other.png`);
+      const report = writeDeckCatalog(dir, one);
+      expect(report.written).toEqual([`assets/${id}/poster.svg`]);
+      expect(report.removed).toEqual([`assets/${id}/other.png`, 'assets/gone/poster.svg'].sort());
+      expect(report.missing).toEqual(['clips.json']);
+      expect(readFileSync(join(dir, 'assets', id, 'preview.mp4'), 'utf8')).toBe('x');
+      expect(readFileSync(join(dir, 'media.json'), 'utf8')).toBe('{}');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

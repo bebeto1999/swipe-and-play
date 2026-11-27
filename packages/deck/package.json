@@ -15,6 +15,7 @@
     "./remixWords": "./src/remixWords.ts",
     "./art": "./src/art/index.ts",
     "./atlas": "./src/atlas.ts",
+    "./poster": "./src/poster.ts",
     "./fixtures/*": "./fixtures/*",
     "./convert": "./convert/index.ts"
   },

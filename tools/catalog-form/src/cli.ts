@@ -3,12 +3,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clipSummary } from './clips/manifest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { MEDIA_MANIFEST_FILE } from '@sap/shared';
 import { CATALOG_V2_DIR, GAMES_V2_SQL_FILE, buildDeckCatalog, checkDeckCatalog, gamesV2Sql, sunsetsOnDisk, writeDeckCatalog } from './deckCatalog';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { buildCatalog, checkCatalog, writeCatalog } from './form';
 import { FloorError, gamesSqlUpToDate, writeGamesSql } from './games-sql';
 import { mediaProblems, mediaSummary, readMediaManifest } from './media/check';
-import { collectMedia } from './media/plan';
+import { collectDeckMedia, collectMedia } from './media/plan';
 
 // The internal catalog form's command line. `npm run catalog` (root) or `npm run write -w
 // @sap/catalog-form` writes apps/web/public/catalog from src/definitions.ts; `--check` only
@@ -43,12 +44,17 @@ if (check) {
   // Step 28: every clip, still, poster and library file is in the R2 bucket as it is on disk (media.json).
   const media = problems.length === 0 ? collectMedia(built.entries, library.library, { catalogDir: CATALOG_DIR, libraryDir: LIBRARY_DIR }) : [];
   if (problems.length === 0) problems.push(...mediaProblems(media, readMediaManifest(CATALOG_DIR)));
+  // The deck media step: the gated decks' poster, clips and still in the bucket as on disk too (the gated folder's media.json).
+  const deckMedia = problems.length === 0 ? collectDeckMedia(decks.entries, { catalogDir: CATALOG_DIR, libraryDir: LIBRARY_DIR, gatedDir: CATALOG_V2_DIR }) : [];
+  if (problems.length === 0) problems.push(...mediaProblems(deckMedia, readMediaManifest(CATALOG_V2_DIR), `catalog-v2/${MEDIA_MANIFEST_FILE}`));
   if (problems.length === 0) {
     console.log(`catalog up to date: ${built.index.games.length} games (${summary}), ${built.files.length} files`);
     // Step 22: every game's clip is there, within the budget, the files clips.json describes.
     console.log(clipSummary(CATALOG_DIR, built.entries));
     console.log(mediaSummary(media));
     console.log(`gated catalog up to date (behind VITE_SAP_V2_CATALOG): ${deckSummary}`);
+    console.log(`gated ${clipSummary(CATALOG_V2_DIR, decks.entries).replace(/ games /, ' decks ')}`);
+    console.log(`gated ${mediaSummary(deckMedia, `catalog-v2/${MEDIA_MANIFEST_FILE}`)}`);
   }
   else {
     console.error(`catalog out of date (${problems.length}):\n${problems.join('\n')}\nrun: npm run catalog`);
@@ -65,6 +71,8 @@ if (check) {
   const gated = writeDeckCatalog(CATALOG_V2_DIR, decks);
   if (!deckSqlCurrent) writeFileSync(GAMES_V2_SQL_FILE, deckSql);
   console.log(`gated catalog (behind VITE_SAP_V2_CATALOG): ${deckSummary} in ${CATALOG_V2_DIR}; written ${gated.written.length}, unchanged ${gated.unchanged.length}, removed ${gated.removed.length}`);
+  // The deck media step: the decks' clips and stills are recorded by npm run catalog:clips (their posters are written above).
+  if (gated.missing.length) console.log(`deck clips to record (${gated.missing.length} files), run: npm run catalog:clips -- --decks`);
   // Step 25: the games mirror's upsert (supabase/seed/games.sql), from the catalog just written. Step 33:
   // only once the catalog passes the check (the technical floor; a clip still to record holds it back).
   try {

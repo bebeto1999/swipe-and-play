@@ -3,9 +3,9 @@ import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:f
 import { dirname, join } from 'node:path';
 import type { Browser, BrowserContext } from '@playwright/test';
 import { CLIP_BUDGET_BYTES, CLIP_FROM, CLIP_SIZE, clipFormatOf, clipType, type ClipFormat } from '@sap/shared';
-import { CLIP_STILL_BUDGET_BYTES, CLIP_STILL_TYPE, PREVIEW_SECONDS, previewClips, type ClipEntry, type GameEntry } from '@sap/templates';
+import { CLIP_STILL_BUDGET_BYTES, CLIP_STILL_TYPE, PREVIEW_SECONDS, previewClips, type ClipEntry } from '@sap/templates';
 import { bestWindow, frameDifferences, introSpan, type Span } from './liveliness';
-import { catalogPath, sha256 } from './manifest';
+import { catalogPath, sha256, type ClipGame } from './manifest';
 
 /**
  * The recorder (step 22): one take of a catalog game's own preview, from real play, cut to its
@@ -38,7 +38,7 @@ export interface RecordOptions {
    * Step 40: another record page for a game (default `<web>/?record=<id>`): the developer checker's host
    * page records a build that is not in the catalog yet. It must offer the same `window.__sapRecord`.
    */
-  pageUrl?: (game: GameEntry) => string;
+  pageUrl?: (game: ClipGame) => string;
   /**
    * v1.2 step 1: prepares the take's browser context before the page opens (the creator clip recorder seeds
    * the creator game and its pictures with `context.addInitScript`: the dev record page reads no server).
@@ -46,6 +46,8 @@ export interface RecordOptions {
   setup?: (context: BrowserContext) => Promise<void>;
   /** The catalog folder the clips are written into (`apps/web/public/catalog`). */
   catalogDir: string;
+  /** The deck media step: the URL prefix `catalogDir` is served at (`/catalog/` by default; `/catalog/v2/` for the gated decks). */
+  base?: string;
   /** Scratch for the raw take (PNG frames), one folder per game, removed after encoding unless `keep`. */
   workDir: string;
   keep?: boolean;
@@ -122,7 +124,7 @@ function differences(options: RecordOptions, frames: string, count: number): num
 const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places;
 
 /** Records one game's take and writes its clips and still into the catalog; returns its manifest entry. */
-export async function recordGame(browser: Browser, game: GameEntry, options: RecordOptions): Promise<ClipEntry> {
+export async function recordGame(browser: Browser, game: ClipGame, options: RecordOptions): Promise<ClipEntry> {
   const { fps } = options;
   const seconds = game.preview?.seconds ?? PREVIEW_SECONDS.default;
   const length = Math.round(seconds * fps);
@@ -205,7 +207,7 @@ export async function recordGame(browser: Browser, game: GameEntry, options: Rec
   for (const url of previewClips(game.preview)) {
     const format = clipFormatOf(url);
     if (!format) throw new Error(`${game.id}: ${url} is not a clip format`);
-    const out = join(options.catalogDir, catalogPath(url));
+    const out = join(options.catalogDir, catalogPath(url, options.base));
     const encoded = encodeClip(options, frames, chosen, out, format);
     const content = readFileSync(out);
     files.push({ type: clipType(format), url, bytes: content.length, sha256: sha256(content) });
@@ -213,7 +215,7 @@ export async function recordGame(browser: Browser, game: GameEntry, options: Rec
   }
   const stillUrl = game.preview?.still;
   if (!stillUrl) throw new Error(`${game.id}: the catalog names no still for the clip`);
-  const stillOut = join(options.catalogDir, catalogPath(stillUrl));
+  const stillOut = join(options.catalogDir, catalogPath(stillUrl, options.base));
   encodeStill(options, frames, chosen.from, stillOut);
   const still = readFileSync(stillOut);
   if (!options.keep) rmSync(frames, { recursive: true, force: true });

@@ -6,6 +6,7 @@ import { validateDeckForPlay } from '@sap/deck';
 import { verifyRun } from '@sap/runtime/verify';
 import { tap } from './helpers/gestures';
 import { tapToPlay } from './helpers/card';
+import { livePreviews } from './helpers/clips';
 import { skipWelcome } from './helpers/welcome';
 import { GAMES_ORIGIN } from './playwright.config';
 
@@ -39,6 +40,9 @@ const SAM_1300: Row = { game: GAME, score: 1300, holder: { handle: 'sam', house:
 
 async function setUp(page: Page, records: Row[], options: { account?: boolean; rank?: Rank | null } = {}) {
   await skipWelcome(page);
+  // The deck media step: the catalog decks now have recorded clips; these proofs are about a run's end, written against the
+  // live preview (a deck stubbed to be won at once ends before a held frame's first play frame shows "playing").
+  await livePreviews(page);
   await page.addInitScript(
     ({ rows, account, rank }) => {
       if (location.port !== '5173') return;

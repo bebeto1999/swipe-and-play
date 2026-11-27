@@ -25,7 +25,16 @@
         "speed",
         "gravity",
         "timeOfDay"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/puff-flyer/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/puff-flyer/preview.mp4",
+          "/catalog/v2/assets/puff-flyer/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/puff-flyer/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "neon-rhythm-run",
@@ -51,7 +60,16 @@
         "speed",
         "gravity",
         "timeOfDay"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/neon-rhythm-run/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/neon-rhythm-run/preview.mp4",
+          "/catalog/v2/assets/neon-rhythm-run/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/neon-rhythm-run/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "glow-road",
@@ -77,7 +95,16 @@
         "speed",
         "gravity",
         "timeOfDay"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/glow-road/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/glow-road/preview.mp4",
+          "/catalog/v2/assets/glow-road/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/glow-road/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "glow-snake-arena",
@@ -103,7 +130,16 @@
         "speed",
         "chaos",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/glow-snake-arena/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/glow-snake-arena/preview.mp4",
+          "/catalog/v2/assets/glow-snake-arena/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/glow-snake-arena/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "bee-swarm",
@@ -129,7 +165,16 @@
         "speed",
         "chaos",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/bee-swarm/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/bee-swarm/preview.mp4",
+          "/catalog/v2/assets/bee-swarm/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/bee-swarm/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "night-lantern",
@@ -154,7 +199,16 @@
         "speed",
         "chaos",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/night-lantern/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/night-lantern/preview.mp4",
+          "/catalog/v2/assets/night-lantern/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/night-lantern/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "pearl-ricochet",
@@ -182,7 +236,16 @@
         "gravity",
         "bounce",
         "timeOfDay"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/pearl-ricochet/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/pearl-ricochet/preview.mp4",
+          "/catalog/v2/assets/pearl-ricochet/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/pearl-ricochet/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "ghost-knock",
@@ -210,7 +273,16 @@
         "gravity",
         "bounce",
         "timeOfDay"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/ghost-knock/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/ghost-knock/preview.mp4",
+          "/catalog/v2/assets/ghost-knock/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/ghost-knock/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "moon-putt",
@@ -238,7 +310,16 @@
         "gravity",
         "bounce",
         "timeOfDay"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/moon-putt/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/moon-putt/preview.mp4",
+          "/catalog/v2/assets/moon-putt/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/moon-putt/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "owlet-sling",
@@ -266,7 +347,16 @@
         "gravity",
         "bounce",
         "timeOfDay"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/owlet-sling/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/owlet-sling/preview.mp4",
+          "/catalog/v2/assets/owlet-sling/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/owlet-sling/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "dumpling-drums",
@@ -291,7 +381,16 @@
       "lite": [
         "timeOfDay",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/dumpling-drums/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/dumpling-drums/preview.mp4",
+          "/catalog/v2/assets/dumpling-drums/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/dumpling-drums/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "keep-the-fire",
@@ -315,7 +414,16 @@
       "lite": [
         "timeOfDay",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/keep-the-fire/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/keep-the-fire/preview.mp4",
+          "/catalog/v2/assets/keep-the-fire/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/keep-the-fire/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "rooftop-records",
@@ -341,7 +449,16 @@
       "lite": [
         "timeOfDay",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/rooftop-records/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/rooftop-records/preview.mp4",
+          "/catalog/v2/assets/rooftop-records/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/rooftop-records/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "dino-hop-quiz",
@@ -366,7 +483,16 @@
       "lite": [
         "timeOfDay",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/dino-hop-quiz/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/dino-hop-quiz/preview.mp4",
+          "/catalog/v2/assets/dino-hop-quiz/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/dino-hop-quiz/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "sun-riddles",
@@ -391,7 +517,16 @@
       "lite": [
         "timeOfDay",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/sun-riddles/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/sun-riddles/preview.mp4",
+          "/catalog/v2/assets/sun-riddles/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/sun-riddles/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "ice-quiz-slide",
@@ -420,7 +555,16 @@
         "darkness",
         "speed",
         "gravity"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/ice-quiz-slide/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/ice-quiz-slide/preview.mp4",
+          "/catalog/v2/assets/ice-quiz-slide/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/ice-quiz-slide/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "candy-clock",
@@ -445,7 +589,16 @@
       "lite": [
         "timeOfDay",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/candy-clock/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/candy-clock/preview.mp4",
+          "/catalog/v2/assets/candy-clock/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/candy-clock/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "lantern-path",
@@ -470,7 +623,16 @@
       "lite": [
         "timeOfDay",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/lantern-path/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/lantern-path/preview.mp4",
+          "/catalog/v2/assets/lantern-path/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/lantern-path/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "lost-kite",
@@ -501,7 +663,16 @@
         "speed",
         "gravity",
         "bounce"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/lost-kite/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/lost-kite/preview.mp4",
+          "/catalog/v2/assets/lost-kite/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/lost-kite/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "pollen-bug",
@@ -530,7 +701,16 @@
         "speed",
         "chaos",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/pollen-bug/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/pollen-bug/preview.mp4",
+          "/catalog/v2/assets/pollen-bug/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/pollen-bug/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "show-day",
@@ -559,7 +739,16 @@
         "speed",
         "gravity",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/show-day/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/show-day/preview.mp4",
+          "/catalog/v2/assets/show-day/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/show-day/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "beach-ball",
@@ -587,7 +776,16 @@
         "timeOfDay",
         "gravity",
         "bounce"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/beach-ball/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/beach-ball/preview.mp4",
+          "/catalog/v2/assets/beach-ball/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/beach-ball/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "hilltop-buggy",
@@ -614,7 +812,16 @@
         "timeOfDay",
         "speed",
         "gravity"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/hilltop-buggy/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/hilltop-buggy/preview.mp4",
+          "/catalog/v2/assets/hilltop-buggy/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/hilltop-buggy/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "frog-goes-to-school",
@@ -645,7 +852,16 @@
         "timeOfDay",
         "darkness",
         "chaos"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/frog-goes-to-school/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/frog-goes-to-school/preview.mp4",
+          "/catalog/v2/assets/frog-goes-to-school/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/frog-goes-to-school/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "driving-test",
@@ -673,7 +889,16 @@
         "darkness",
         "speed",
         "gravity"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/driving-test/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/driving-test/preview.mp4",
+          "/catalog/v2/assets/driving-test/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/driving-test/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "pearl-dive",
@@ -701,7 +926,16 @@
         "gravity",
         "timeOfDay",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/pearl-dive/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/pearl-dive/preview.mp4",
+          "/catalog/v2/assets/pearl-dive/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/pearl-dive/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "snack-shack",
@@ -729,7 +963,16 @@
         "darkness",
         "speed",
         "chaos"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/snack-shack/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/snack-shack/preview.mp4",
+          "/catalog/v2/assets/snack-shack/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/snack-shack/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "candy-parade",
@@ -757,7 +1000,16 @@
         "darkness",
         "speed",
         "gravity"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/candy-parade/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/candy-parade/preview.mp4",
+          "/catalog/v2/assets/candy-parade/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/candy-parade/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "moon-base",
@@ -785,7 +1037,16 @@
         "chaos",
         "darkness",
         "timeOfDay"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/moon-base/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/moon-base/preview.mp4",
+          "/catalog/v2/assets/moon-base/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/moon-base/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "ogre-gate",
@@ -817,7 +1078,16 @@
         "speed",
         "chaos",
         "gravity"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/ogre-gate/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/ogre-gate/preview.mp4",
+          "/catalog/v2/assets/ogre-gate/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/ogre-gate/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "hatchling-hike",
@@ -846,7 +1116,16 @@
         "timeOfDay",
         "chaos",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/hatchling-hike/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/hatchling-hike/preview.mp4",
+          "/catalog/v2/assets/hatchling-hike/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/hatchling-hike/preview.webp",
+        "seconds": 7
+      }
     },
     {
       "id": "two-pots",
@@ -877,7 +1156,16 @@
         "timeOfDay",
         "speed",
         "darkness"
-      ]
+      ],
+      "preview": {
+        "poster": "/catalog/v2/assets/two-pots/poster.svg",
+        "clips": [
+          "/catalog/v2/assets/two-pots/preview.mp4",
+          "/catalog/v2/assets/two-pots/preview.webm"
+        ],
+        "still": "/catalog/v2/assets/two-pots/preview.webp",
+        "seconds": 7
+      }
     }
   ],
   "converted": [

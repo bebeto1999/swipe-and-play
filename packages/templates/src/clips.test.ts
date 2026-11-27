@@ -77,3 +77,19 @@ describe('the clip manifest (step 22)', () => {
     expect(paths(manifest(entry('a'), entry('a')), { ids: ['a'] })).toEqual(['clips[1].id']);
   });
 });
+
+describe('a gated catalog’s clip manifest (the deck media step)', () => {
+  it('takes the decks’ files in their own folder under the gated assets, and nothing else', () => {
+    const at = (id: string) => `/catalog/v2/assets/${id}/`;
+    const deck = (id: string): ClipEntry => {
+      const base = entry(id);
+      return { ...base, files: base.files.map((f) => ({ ...f, url: f.url.replace('/catalog/assets/', '/catalog/v2/assets/') })), still: { ...base.still, url: `${at(id)}preview.webp` } };
+    };
+    expect(issues(manifest(deck('puff-flyer')), { ids: ['puff-flyer'], assets: '/catalog/v2/assets/' })).toEqual([]);
+    expect(paths(manifest(deck('puff-flyer')), { ids: ['puff-flyer'] })).toEqual(['clips[0].files[0].url', 'clips[0].files[1].url', 'clips[0].still.url']);
+    expect(paths(manifest(entry('puff-flyer')), { assets: '/catalog/v2/assets/' })).toEqual(['clips[0].files[0].url', 'clips[0].files[1].url', 'clips[0].still.url']);
+    const outside = deck('puff-flyer');
+    outside.still = { ...outside.still, url: '/catalog/v2/elsewhere/preview.webp' };
+    expect(paths(manifest(outside), { assets: '/catalog/v2/assets/' })).toContain('clips[0].still.url');
+  });
+});

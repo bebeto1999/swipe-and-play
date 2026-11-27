@@ -43,6 +43,12 @@ export interface CatalogV2Deck {
   entered: string;
   /** The Lite template's knobs: the dials Lite shows for it (the rest is Studio's). */
   lite: string[];
+  /**
+   * The deck media step: its media as a v1 game's index line names them (root-relative under the gated folder): the form's
+   * drawn poster, the clips recorded from real play (MP4 first) and their still, the clip's seconds. The card and the tiles
+   * read them through the media resolver (the gated `media.json` maps them to R2).
+   */
+  preview?: { poster?: string; clip?: string; clips?: string[]; still?: string; seconds?: number };
 }
 
 export interface Sunset {
