@@ -1,0 +1,490 @@
+{
+  "v": 2,
+  "id": "two-pots",
+  "source": "engine",
+  "title": "Two Pots Trail",
+  "creator": "Swipe And Play",
+  "tags": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "length": "short",
+  "pack": "desert",
+  "seed": 18,
+  "dials": {
+    "timeOfDay": "day"
+  },
+  "counts": [
+    {
+      "id": "score",
+      "label": "Coins",
+      "start": 0,
+      "role": "score"
+    },
+    {
+      "id": "lives",
+      "label": "Lives",
+      "start": 3,
+      "role": "lives"
+    },
+    {
+      "id": "right",
+      "label": "Right answers",
+      "start": 0,
+      "role": "own"
+    }
+  ],
+  "things": [
+    {
+      "id": "stone",
+      "name": "Sun Stone",
+      "look": {
+        "art": "pack:enemy-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "shape": "ball"
+      },
+      "control": [
+        {
+          "on": "hdrag",
+          "does": "aim"
+        }
+      ]
+    },
+    {
+      "id": "fox",
+      "name": "Desert Fox",
+      "look": {
+        "art": "pack:hero",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls"
+      },
+      "control": [
+        {
+          "on": "tap",
+          "does": "jump"
+        }
+      ],
+      "touch": [
+        {
+          "with": "coin",
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "other": "vanishes"
+        },
+        {
+          "with": "cactus",
+          "then": {
+            "do": "ouch"
+          }
+        }
+      ],
+      "counts": [
+        "score",
+        "lives"
+      ]
+    },
+    {
+      "id": "near-pot",
+      "name": "Near Pot",
+      "look": {
+        "art": "pack:prop-3",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "far-pot",
+      "name": "Far Pot",
+      "look": {
+        "art": "pack:prop-3",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "pillar",
+      "name": "Sandstone Pillar",
+      "look": {
+        "art": "pack:tile-2",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    },
+    {
+      "id": "cactus",
+      "name": "Cactus",
+      "look": {
+        "art": "pack:prop-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "elder",
+      "name": "Old Cactus",
+      "look": {
+        "art": "pack:enemy-3",
+        "size": "big"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "sprout",
+      "name": "Little Cactus",
+      "look": {
+        "art": "pack:hero-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "sun",
+      "name": "Sun",
+      "look": {
+        "art": "pack:enemy-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "coin",
+      "name": "Gold Coin",
+      "look": {
+        "art": "pack:prop-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "ghost"
+      }
+    },
+    {
+      "id": "sand",
+      "name": "Sand",
+      "look": {
+        "art": "pack:tile",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "fork",
+      "name": "The fork in the trail",
+      "put": [
+        {
+          "of": "stone",
+          "x": 100,
+          "y": 560
+        },
+        {
+          "of": "sand",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "near-pot",
+          "x": 190,
+          "y": 560
+        },
+        {
+          "of": "pillar",
+          "x": 288,
+          "y": 536
+        },
+        {
+          "of": "far-pot",
+          "x": 300,
+          "y": 496
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Near pot: dunes. Far pot: shortcut!"
+          }
+        },
+        {
+          "when": {
+            "on": "touch",
+            "a": "stone",
+            "b": "near-pot"
+          },
+          "then": {
+            "do": "go",
+            "card": "dunes"
+          }
+        },
+        {
+          "when": {
+            "on": "touch",
+            "a": "stone",
+            "b": "far-pot"
+          },
+          "then": {
+            "do": "go",
+            "card": "shortcut"
+          }
+        }
+      ],
+      "dials": {
+        "gravity": "floaty"
+      },
+      "limit": 40,
+      "kind": "aim",
+      "shots": 3,
+      "power": "mighty"
+    },
+    {
+      "id": "dunes",
+      "name": "The long dunes",
+      "put": [
+        {
+          "of": "fox",
+          "x": 60,
+          "y": 560
+        },
+        {
+          "of": "sand",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "sand",
+          "x": 720,
+          "y": 600
+        },
+        {
+          "of": "sand",
+          "x": 1440,
+          "y": 600
+        },
+        {
+          "of": "sand",
+          "x": 2160,
+          "y": 600
+        },
+        {
+          "of": "cactus",
+          "x": 440,
+          "y": 560
+        },
+        {
+          "of": "coin",
+          "x": 600,
+          "y": 530
+        },
+        {
+          "of": "cactus",
+          "x": 800,
+          "y": 560
+        },
+        {
+          "of": "cactus",
+          "x": 1160,
+          "y": 560
+        },
+        {
+          "of": "coin",
+          "x": 1320,
+          "y": 530
+        },
+        {
+          "of": "cactus",
+          "x": 1520,
+          "y": 560
+        },
+        {
+          "of": "cactus",
+          "x": 1880,
+          "y": 560
+        },
+        {
+          "of": "coin",
+          "x": 2060,
+          "y": 530
+        },
+        {
+          "of": "cactus",
+          "x": 2240,
+          "y": 560
+        },
+        {
+          "of": "cactus",
+          "x": 2560,
+          "y": 560
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "The long way! Tap to hop the cacti."
+          }
+        }
+      ],
+      "goal": {
+        "kind": "survive",
+        "seconds": 15
+      },
+      "next": "oasis",
+      "kind": "run",
+      "scroll": "right",
+      "screens": 8
+    },
+    {
+      "id": "shortcut",
+      "name": "The cactus shortcut",
+      "put": [
+        {
+          "of": "elder",
+          "x": 132,
+          "y": 504
+        },
+        {
+          "of": "fox",
+          "x": 40,
+          "y": 560
+        },
+        {
+          "of": "sprout",
+          "x": 280,
+          "y": 560
+        },
+        {
+          "of": "sand",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Answer three riddles to pass!"
+          }
+        }
+      ],
+      "next": "oasis",
+      "kind": "ask",
+      "questions": [
+        {
+          "text": "Who is hot and bright and rises in the east?",
+          "answers": [
+            "The sun",
+            "The fox",
+            "The pot"
+          ],
+          "right": 0,
+          "shows": [
+            "sun",
+            "fox",
+            "near-pot"
+          ]
+        },
+        {
+          "text": "Which one keeps water in the desert?",
+          "answers": [
+            "A coin",
+            "A clay pot"
+          ],
+          "right": 1,
+          "shows": [
+            "coin",
+            "near-pot"
+          ]
+        },
+        {
+          "text": "Who has big ears to keep cool?",
+          "answers": [
+            "The cactus",
+            "The fox"
+          ],
+          "right": 1,
+          "shows": [
+            "cactus",
+            "fox"
+          ]
+        },
+        {
+          "text": "What do you find at an oasis?",
+          "answers": [
+            "Snow",
+            "Water"
+          ],
+          "right": 1
+        }
+      ],
+      "style": "tap",
+      "timer": "calm",
+      "pass": 3,
+      "asker": "elder"
+    },
+    {
+      "id": "oasis",
+      "name": "The oasis",
+      "put": [
+        {
+          "of": "fox",
+          "x": 150,
+          "y": 560
+        },
+        {
+          "of": "sprout",
+          "x": 230,
+          "y": 560
+        },
+        {
+          "of": "sand",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "kind": "tell",
+      "pages": [
+        {
+          "id": "drink",
+          "text": "The fox reaches the oasis at last. Cool water, shady palms, and a little cactus waving hello.",
+          "who": "fox",
+          "ending": "good"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,537 @@
+{
+  "v": 2,
+  "id": "ogre-gate",
+  "source": "engine",
+  "title": "The Ogre's Gate",
+  "creator": "Swipe And Play",
+  "tags": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "pack": "stone-keep",
+  "seed": 16,
+  "dials": {
+    "timeOfDay": "day"
+  },
+  "counts": [
+    {
+      "id": "score",
+      "label": "Gems",
+      "start": 0,
+      "role": "score"
+    },
+    {
+      "id": "lives",
+      "label": "Lives",
+      "start": 3,
+      "role": "lives"
+    },
+    {
+      "id": "right",
+      "label": "Right answers",
+      "start": 0,
+      "role": "own"
+    }
+  ],
+  "things": [
+    {
+      "id": "knight",
+      "name": "Armadillo Knight",
+      "look": {
+        "art": "pack:hero",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls"
+      },
+      "control": [
+        {
+          "on": "tap",
+          "does": "jump"
+        },
+        {
+          "on": "hdrag",
+          "does": "steer"
+        }
+      ],
+      "touch": [
+        {
+          "with": "gem",
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "other": "vanishes"
+        },
+        {
+          "with": "barrel",
+          "then": {
+            "do": "count",
+            "count": "lives",
+            "by": -1
+          },
+          "other": "vanishes"
+        },
+        {
+          "with": "goblin",
+          "then": {
+            "do": "ouch"
+          }
+        }
+      ],
+      "counts": [
+        "score",
+        "lives"
+      ]
+    },
+    {
+      "id": "ogre",
+      "name": "Ogre King",
+      "look": {
+        "art": "pack:enemy-3",
+        "size": "big"
+      },
+      "body": {
+        "is": "ghost"
+      }
+    },
+    {
+      "id": "goblin",
+      "name": "Goblin",
+      "look": {
+        "art": "pack:enemy-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "troll",
+      "name": "Troll",
+      "look": {
+        "art": "pack:enemy-2",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "gem",
+      "name": "Red Gem",
+      "look": {
+        "art": "pack:prop-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "weight": "feather"
+      }
+    },
+    {
+      "id": "crown",
+      "name": "Crown",
+      "look": {
+        "art": "pack:prop-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "barrel",
+      "name": "Barrel",
+      "look": {
+        "art": "pack:prop-3",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "breaks": true
+      }
+    },
+    {
+      "id": "shield",
+      "name": "Shield",
+      "look": {
+        "art": "pack:prop-4",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "cart",
+      "name": "Cart",
+      "look": {
+        "art": "pack:prop-5",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "wheel",
+      "name": "Stone Wheel",
+      "look": {
+        "art": "pack:prop-6",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "wall",
+      "name": "Castle Wall",
+      "look": {
+        "art": "pack:tile",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    },
+    {
+      "id": "yard",
+      "name": "Courtyard",
+      "look": {
+        "art": "pack:tile-2",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "gate",
+      "name": "The gate",
+      "put": [
+        {
+          "of": "knight",
+          "x": 60,
+          "y": 560
+        },
+        {
+          "of": "ogre",
+          "x": 220,
+          "y": 504
+        },
+        {
+          "of": "yard",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "limit": 45,
+      "kind": "tell",
+      "pages": [
+        {
+          "id": "start",
+          "text": "The Ogre King sits in the castle gate and will not budge. The armadillo knight must get past him to reach the throne room.",
+          "who": "ogre",
+          "choices": [
+            {
+              "text": "Dodge his barrels",
+              "to": "fight"
+            },
+            {
+              "text": "Answer his riddles",
+              "to": "riddle"
+            },
+            {
+              "text": "Sneak along the wall",
+              "to": "sneak"
+            }
+          ]
+        },
+        {
+          "id": "fight",
+          "text": "The ogre laughs and starts throwing barrels into the yard. Dodge them and grab the gems they knock loose!",
+          "who": "ogre",
+          "go": "barrels"
+        },
+        {
+          "id": "riddle",
+          "text": "The ogre scratches his crown. Answer three of my riddles and you may pass.",
+          "who": "ogre",
+          "go": "riddles"
+        },
+        {
+          "id": "sneak",
+          "text": "The knight tiptoes up the stairs to the top of the wall. Goblins guard it. Hop over them!",
+          "who": "knight",
+          "go": "wall-top"
+        }
+      ]
+    },
+    {
+      "id": "barrels",
+      "name": "Barrels in the yard",
+      "put": [
+        {
+          "of": "knight",
+          "x": 160,
+          "y": 520
+        },
+        {
+          "of": "ogre",
+          "x": 132,
+          "y": 140
+        },
+        {
+          "of": "yard",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Grab gems, dodge the barrels!"
+          }
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "barrel"
+          },
+          "then": {
+            "do": "say",
+            "line": "Crash!"
+          }
+        }
+      ],
+      "spawners": [
+        {
+          "id": "gems",
+          "thing": "gem",
+          "from": "top",
+          "rhythm": "often",
+          "cap": 3
+        },
+        {
+          "id": "barrels",
+          "thing": "barrel",
+          "from": "top",
+          "rhythm": "now-and-then",
+          "cap": 2
+        }
+      ],
+      "goal": {
+        "kind": "collect",
+        "count": "score",
+        "to": 8
+      },
+      "limit": 40,
+      "next": "throne",
+      "kind": "arena",
+      "edges": "walls"
+    },
+    {
+      "id": "riddles",
+      "name": "The ogre's riddles",
+      "put": [
+        {
+          "of": "ogre",
+          "x": 132,
+          "y": 504
+        },
+        {
+          "of": "knight",
+          "x": 40,
+          "y": 560
+        },
+        {
+          "of": "yard",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "next": "throne",
+      "kind": "ask",
+      "questions": [
+        {
+          "text": "I sit on a king's head and shine. What am I?",
+          "answers": [
+            "A barrel",
+            "A crown",
+            "A wheel"
+          ],
+          "right": 1,
+          "shows": [
+            "barrel",
+            "crown",
+            "wheel"
+          ]
+        },
+        {
+          "text": "A knight holds me up to stop a blow. What am I?",
+          "answers": [
+            "A shield",
+            "A cart"
+          ],
+          "right": 0,
+          "shows": [
+            "shield",
+            "cart"
+          ]
+        },
+        {
+          "text": "I am round and made of stone, and I roll. What am I?",
+          "answers": [
+            "A gem",
+            "A shield",
+            "A wheel"
+          ],
+          "right": 2,
+          "shows": [
+            "gem",
+            "shield",
+            "wheel"
+          ]
+        },
+        {
+          "text": "I am small and green and I wear a round helmet. Who am I?",
+          "answers": [
+            "The goblin",
+            "The troll"
+          ],
+          "right": 0,
+          "shows": [
+            "goblin",
+            "troll"
+          ]
+        }
+      ],
+      "style": "tap",
+      "timer": "calm",
+      "pass": 3,
+      "asker": "ogre"
+    },
+    {
+      "id": "wall-top",
+      "name": "Along the wall",
+      "put": [
+        {
+          "of": "knight",
+          "x": 60,
+          "y": 560
+        },
+        {
+          "of": "wall",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "wall",
+          "x": 720,
+          "y": 600
+        },
+        {
+          "of": "wall",
+          "x": 1440,
+          "y": 600
+        },
+        {
+          "of": "goblin",
+          "x": 420,
+          "y": 560
+        },
+        {
+          "of": "goblin",
+          "x": 760,
+          "y": 560
+        },
+        {
+          "of": "goblin",
+          "x": 1100,
+          "y": 560
+        },
+        {
+          "of": "goblin",
+          "x": 1420,
+          "y": 560
+        },
+        {
+          "of": "goblin",
+          "x": 1720,
+          "y": 560
+        },
+        {
+          "of": "goblin",
+          "x": 1980,
+          "y": 560
+        },
+        {
+          "of": "crown",
+          "x": 2060,
+          "y": 520
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Tap to hop the goblins!"
+          }
+        }
+      ],
+      "goal": {
+        "kind": "survive",
+        "seconds": 11
+      },
+      "next": "throne",
+      "kind": "run",
+      "scroll": "right",
+      "screens": 6
+    },
+    {
+      "id": "throne",
+      "name": "The throne room",
+      "put": [
+        {
+          "of": "knight",
+          "x": 140,
+          "y": 560
+        },
+        {
+          "of": "crown",
+          "x": 160,
+          "y": 470
+        },
+        {
+          "of": "yard",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "kind": "tell",
+      "pages": [
+        {
+          "id": "inside",
+          "text": "The knight is through! In the throne room the old queen gives the armadillo a shiny crown of its own.",
+          "who": "knight",
+          "ending": "good"
+        }
+      ]
+    }
+  ]
+}

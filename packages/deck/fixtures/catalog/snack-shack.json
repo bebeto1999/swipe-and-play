@@ -1,0 +1,111 @@
+{
+  "v": 2,
+  "source": "engine",
+  "creator": "Swipe And Play",
+  "length": "short",
+  "id": "catalog-snack-shack",
+  "title": "Snack Shack",
+  "tags": ["silly","brainy"],
+  "pack": "snack-kitchen",
+  "seed": 13,
+  "dials": {"timeOfDay":"day"},
+  "counts": [
+    {"id":"score","label":"Snacks","start":0,"role":"score"},
+    {"id":"lives","label":"Lives","start":3,"role":"lives"},
+    {"id":"right","label":"Right orders","start":0,"role":"own"}
+  ],
+  "things": [
+    {
+      "id": "chef",
+      "name": "Dumpling Chef",
+      "look": {"art":"pack:hero","size":"small"},
+      "body": {"is":"falls"},
+      "control": [{"on":"hdrag","does":"steer"}],
+      "touch": [
+        {"with":"berry","then":{"do":"count","count":"score","by":1},"other":"vanishes"},
+        {"with":"cookie","then":{"do":"count","count":"score","by":1},"other":"vanishes"},
+        {"with":"fly","then":{"do":"count","count":"lives","by":-1},"other":"vanishes"}
+      ],
+      "counts": ["score","lives"],
+      "modes": [{"id":"giant","look":{"art":"pack:hero","size":"big"}}]
+    },
+    {"id":"riceball","name":"Rice Ball","look":{"art":"pack:hero-2","size":"medium"},"body":{"is":"still"}},
+    {
+      "id": "berry",
+      "name": "Strawberry",
+      "look": {"art":"pack:prop-1","size":"small"},
+      "body": {"is":"falls","weight":"feather"}
+    },
+    {"id":"cookie","name":"Cookie","look":{"art":"pack:prop-2","size":"small"},"body":{"is":"falls","weight":"feather"}},
+    {"id":"cheese","name":"Cheese","look":{"art":"pack:prop-4","size":"small"},"body":{"is":"still"}},
+    {"id":"cupcake","name":"Cupcake","look":{"art":"pack:prop-6","size":"small"},"body":{"is":"still"}},
+    {"id":"spoon","name":"Wooden Spoon","look":{"art":"pack:prop-5","size":"small"},"body":{"is":"still"}},
+    {"id":"fly","name":"Fly","look":{"art":"pack:enemy-1","size":"small"},"body":{"is":"falls","weight":"feather"}},
+    {"id":"pot","name":"Big Pot","look":{"art":"pack:enemy-3","size":"big"},"body":{"is":"still"}},
+    {"id":"counter","name":"Counter","look":{"art":"pack:tile-2","size":"huge"},"body":{"is":"still","shape":"box"}}
+  ],
+  "cards": [
+    {
+      "id": "orders",
+      "kind": "ask",
+      "name": "Taking orders",
+      "style": "tap",
+      "timer": "calm",
+      "pass": 0,
+      "asker": "riceball",
+      "put": [{"of":"riceball","x":40,"y":536},{"of":"chef","x":260,"y":560},{"of":"counter","x":0,"y":600}],
+      "questions": [
+        {
+          "text": "I am red with seeds on the outside. Which snack am I?",
+          "answers": ["The cookie","The strawberry","The cheese"],
+          "right": 1,
+          "shows": ["cookie","berry","cheese"]
+        },
+        {
+          "text": "Which one has frosting on top?",
+          "answers": ["The cupcake","The spoon"],
+          "right": 0,
+          "shows": ["cupcake","spoon"]
+        },
+        {
+          "text": "Which one do you stir the soup with?",
+          "answers": ["The cheese","The cookie","The spoon"],
+          "right": 2,
+          "shows": ["cheese","cookie","spoon"]
+        },
+        {
+          "text": "Which one is made from milk?",
+          "answers": ["The cheese","The strawberry"],
+          "right": 0,
+          "shows": ["cheese","berry"]
+        },
+        {
+          "text": "Which one should never land in the food?",
+          "answers": ["The cupcake","The fly"],
+          "right": 1,
+          "shows": ["cupcake","fly"]
+        }
+      ],
+      "moments": [
+        {"when":{"on":"start"},"then":{"do":"say","line":"Four right and the chef grows giant!"}},
+        {"when":{"on":"count","count":"right","reaches":4},"then":{"do":"mode","thing":"chef","mode":"giant"}}
+      ]
+    },
+    {
+      "id": "rush",
+      "kind": "arena",
+      "name": "The lunch rush",
+      "edges": "walls",
+      "limit": 25,
+      "put": [{"of":"chef","x":160,"y":520},{"of":"pot","x":0,"y":504},{"of":"counter","x":0,"y":600}],
+      "spawners": [
+        {"id":"berries","thing":"berry","from":"top","rhythm":"nonstop","cap":6},
+        {"id":"cookies","thing":"cookie","from":"top","rhythm":"often","cap":4},
+        {"id":"flies","thing":"fly","from":"top","rhythm":"rarely","cap":2}
+      ],
+      "goal": {"kind":"collect","count":"score","to":25},
+      "moments": [{"when":{"on":"start"},"then":{"do":"say","line":"Catch snacks, dodge the flies!"}}],
+      "reset": ["lives"]
+    }
+  ]
+}

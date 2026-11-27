@@ -151,7 +151,8 @@ function deckFixtures(): Plugin {
         // v2.0 step 10: the five proven loops live in `fixtures/loops/` (`/dev/decks/loops/<name>.json`).
         // v2.0 step 11: the Control swap's pair (the runner and the slingshot) in `fixtures/swap/`.
         // v2.0 step 18: the card kinds' decks (Aim, Beat, Ask, Tell, Dress) in `fixtures/cards/`.
-        const match = /^\/dev\/decks\/((?:(?:loops|swap|cards)\/)?[a-z][a-z0-9-]*)\.json(?:\?.*)?$/.exec(req.url ?? '');
+        // v2.0 step 20c: the catalog's mixed decks in `fixtures/catalog/`.
+        const match = /^\/dev\/decks\/((?:(?:loops|swap|cards|catalog)\/)?[a-z][a-z0-9-]*)\.json(?:\?.*)?$/.exec(req.url ?? '');
         const file = match ? resolve(DECK_FIXTURES_DIR, `${match[1]}.json`) : null;
         if (!file || !existsSync(file)) {
           next();

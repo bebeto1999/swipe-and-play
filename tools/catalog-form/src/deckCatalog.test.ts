@@ -54,6 +54,14 @@ describe('the gated catalog (step 20)', () => {
     expect(built.index.games.length).toBeGreaterThanOrEqual(24);
   });
 
+  it('20c: ten mixed decks, no pack twice among them, about thirty in all', () => {
+    const mixed = built.index.games.filter((g) => g.shelf === 'mixed');
+    expect(mixed).toHaveLength(10);
+    expect(new Set(mixed.map((g) => g.pack)).size).toBe(10);
+    expect(built.index.games.length).toBeGreaterThanOrEqual(30);
+    for (const entry of mixed) expect(entry.lite.length, entry.id).toBeGreaterThan(0);
+  });
+
   it('the v1 games keep their ids: every engine game converts, the first three templates’ games are the Classic shelf', () => {
     const ids = new Set(v1.map((g) => g.id));
     for (const entry of built.index.games) expect(ids.has(entry.id), entry.id).toBe(false);

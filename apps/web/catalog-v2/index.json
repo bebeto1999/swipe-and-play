@@ -646,6 +646,238 @@
         "darkness",
         "chaos"
       ]
+    },
+    {
+      "id": "driving-test",
+      "source": "engine",
+      "template": "deck-ask",
+      "category": "quiz",
+      "kinds": [
+        "ask",
+        "run"
+      ],
+      "shelf": "mixed",
+      "title": "Driving Test",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "short",
+      "url": "/catalog/v2/driving-test.json",
+      "pack": "hill-road",
+      "entered": "2026-11-27",
+      "lite": [
+        "timeOfDay",
+        "darkness",
+        "speed",
+        "gravity"
+      ]
+    },
+    {
+      "id": "pearl-dive",
+      "source": "engine",
+      "template": "deck-run",
+      "category": "runner",
+      "kinds": [
+        "run",
+        "ask"
+      ],
+      "shelf": "mixed",
+      "title": "Pearl Dive",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "short",
+      "url": "/catalog/v2/pearl-dive.json",
+      "pack": "reef",
+      "entered": "2026-11-27",
+      "lite": [
+        "speed",
+        "gravity",
+        "timeOfDay",
+        "darkness"
+      ]
+    },
+    {
+      "id": "snack-shack",
+      "source": "engine",
+      "template": "deck-ask",
+      "category": "quiz",
+      "kinds": [
+        "ask",
+        "arena"
+      ],
+      "shelf": "mixed",
+      "title": "Snack Shack",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "brainy"
+      ],
+      "length": "short",
+      "url": "/catalog/v2/snack-shack.json",
+      "pack": "snack-kitchen",
+      "entered": "2026-11-27",
+      "lite": [
+        "timeOfDay",
+        "darkness",
+        "speed",
+        "chaos"
+      ]
+    },
+    {
+      "id": "candy-parade",
+      "source": "engine",
+      "template": "deck-beat",
+      "category": "timing",
+      "kinds": [
+        "beat",
+        "run"
+      ],
+      "shelf": "mixed",
+      "title": "Candy Parade",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "silly"
+      ],
+      "length": "short",
+      "url": "/catalog/v2/candy-parade.json",
+      "pack": "candy",
+      "entered": "2026-11-27",
+      "lite": [
+        "timeOfDay",
+        "darkness",
+        "speed",
+        "gravity"
+      ]
+    },
+    {
+      "id": "moon-base",
+      "source": "engine",
+      "template": "deck-arena",
+      "category": "runner",
+      "kinds": [
+        "arena",
+        "tell"
+      ],
+      "shelf": "mixed",
+      "title": "Moon Base Lights",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "quick-reflex"
+      ],
+      "length": "short",
+      "url": "/catalog/v2/moon-base.json",
+      "pack": "moon-camp",
+      "entered": "2026-11-27",
+      "lite": [
+        "speed",
+        "chaos",
+        "darkness",
+        "timeOfDay"
+      ]
+    },
+    {
+      "id": "ogre-gate",
+      "source": "engine",
+      "template": "deck-tell",
+      "category": "story",
+      "kinds": [
+        "tell",
+        "arena",
+        "ask",
+        "run",
+        "tell"
+      ],
+      "shelf": "mixed",
+      "title": "The Ogre's Gate",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/v2/ogre-gate.json",
+      "pack": "stone-keep",
+      "entered": "2026-11-27",
+      "lite": [
+        "timeOfDay",
+        "darkness",
+        "speed",
+        "chaos",
+        "gravity"
+      ]
+    },
+    {
+      "id": "hatchling-hike",
+      "source": "engine",
+      "template": "deck-run",
+      "category": "runner",
+      "kinds": [
+        "run",
+        "arena"
+      ],
+      "shelf": "mixed",
+      "title": "Hatchling Hike",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "chill"
+      ],
+      "length": "short",
+      "url": "/catalog/v2/hatchling-hike.json",
+      "pack": "fern-valley",
+      "entered": "2026-11-27",
+      "lite": [
+        "speed",
+        "gravity",
+        "timeOfDay",
+        "chaos",
+        "darkness"
+      ]
+    },
+    {
+      "id": "two-pots",
+      "source": "engine",
+      "template": "deck-aim",
+      "category": "physics",
+      "kinds": [
+        "aim",
+        "run",
+        "ask",
+        "tell"
+      ],
+      "shelf": "mixed",
+      "title": "Two Pots Trail",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "short",
+      "url": "/catalog/v2/two-pots.json",
+      "pack": "desert",
+      "entered": "2026-11-27",
+      "lite": [
+        "gravity",
+        "bounce",
+        "timeOfDay",
+        "speed",
+        "darkness"
+      ]
     }
   ],
   "converted": [

@@ -1,0 +1,476 @@
+{
+  "v": 2,
+  "id": "pearl-dive",
+  "source": "engine",
+  "title": "Pearl Dive",
+  "creator": "Swipe And Play",
+  "tags": [
+    "chill",
+    "brainy"
+  ],
+  "length": "short",
+  "pack": "reef",
+  "seed": 12,
+  "dials": {
+    "gravity": "floaty",
+    "timeOfDay": "day"
+  },
+  "counts": [
+    {
+      "id": "pearls",
+      "label": "Pearls",
+      "start": 1,
+      "role": "lives",
+      "max": 7
+    },
+    {
+      "id": "right",
+      "label": "Right answers",
+      "start": 0,
+      "role": "own"
+    }
+  ],
+  "things": [
+    {
+      "id": "fish",
+      "name": "Yellow Fish",
+      "look": {
+        "art": "pack:hero",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "weight": "feather"
+      },
+      "control": [
+        {
+          "on": "tap",
+          "does": "flap"
+        }
+      ],
+      "touch": [
+        {
+          "with": "pearl",
+          "then": {
+            "do": "count",
+            "count": "pearls",
+            "by": 1
+          },
+          "other": "vanishes"
+        },
+        {
+          "with": "jelly",
+          "then": {
+            "do": "ouch"
+          }
+        }
+      ],
+      "counts": [
+        "pearls"
+      ]
+    },
+    {
+      "id": "pearl",
+      "name": "Pearl",
+      "look": {
+        "art": "pack:prop-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "ghost"
+      }
+    },
+    {
+      "id": "jelly",
+      "name": "Jellyfish",
+      "look": {
+        "art": "pack:enemy-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "floats"
+      },
+      "moves": {
+        "does": "patrols",
+        "path": "bob",
+        "play": "repeat"
+      }
+    },
+    {
+      "id": "puffer",
+      "name": "Pufferfish",
+      "look": {
+        "art": "pack:enemy-3",
+        "size": "big"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "crab",
+      "name": "Crab",
+      "look": {
+        "art": "pack:enemy-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "turtle",
+      "name": "Turtle",
+      "look": {
+        "art": "pack:hero-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "star",
+      "name": "Starfish",
+      "look": {
+        "art": "pack:prop-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "chest",
+      "name": "Treasure Chest",
+      "look": {
+        "art": "pack:prop-3",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "anchor",
+      "name": "Anchor",
+      "look": {
+        "art": "pack:prop-6",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "sand",
+      "name": "Sea Floor",
+      "look": {
+        "art": "pack:tile",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    }
+  ],
+  "paths": [
+    {
+      "id": "bob",
+      "points": [
+        {
+          "t": 0,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "t": 1200,
+          "dx": 0,
+          "dy": 70
+        },
+        {
+          "t": 2400,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "dive",
+      "name": "The dive",
+      "put": [
+        {
+          "of": "fish",
+          "x": 60,
+          "y": 300
+        },
+        {
+          "of": "sand",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "sand",
+          "x": 720,
+          "y": 600
+        },
+        {
+          "of": "sand",
+          "x": 1440,
+          "y": 600
+        },
+        {
+          "of": "sand",
+          "x": 2160,
+          "y": 600
+        },
+        {
+          "of": "pearl",
+          "x": 360,
+          "y": 300
+        },
+        {
+          "of": "jelly",
+          "x": 560,
+          "y": 60
+        },
+        {
+          "of": "jelly",
+          "x": 600,
+          "y": 440
+        },
+        {
+          "of": "pearl",
+          "x": 820,
+          "y": 260
+        },
+        {
+          "of": "jelly",
+          "x": 1060,
+          "y": 60
+        },
+        {
+          "of": "pearl",
+          "x": 1240,
+          "y": 340
+        },
+        {
+          "of": "jelly",
+          "x": 1440,
+          "y": 440
+        },
+        {
+          "of": "pearl",
+          "x": 1660,
+          "y": 280
+        },
+        {
+          "of": "jelly",
+          "x": 1880,
+          "y": 60
+        },
+        {
+          "of": "jelly",
+          "x": 1920,
+          "y": 440
+        },
+        {
+          "of": "pearl",
+          "x": 2120,
+          "y": 360
+        },
+        {
+          "of": "pearl",
+          "x": 2440,
+          "y": 300
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Tap to swim. Pearls are your lives!"
+          }
+        },
+        {
+          "when": {
+            "on": "time",
+            "seconds": 5
+          },
+          "then": {
+            "do": "darkness",
+            "to": "dim"
+          }
+        },
+        {
+          "when": {
+            "on": "time",
+            "seconds": 10
+          },
+          "then": {
+            "do": "darkness",
+            "to": "dark"
+          }
+        }
+      ],
+      "lights": [
+        {
+          "thing": "fish",
+          "kind": "glow",
+          "colour": "warm",
+          "reach": "mid"
+        },
+        {
+          "thing": "pearl",
+          "kind": "glow",
+          "colour": "cool",
+          "reach": "near"
+        }
+      ],
+      "goal": {
+        "kind": "survive",
+        "seconds": 15
+      },
+      "kind": "run",
+      "scroll": "right",
+      "screens": 8
+    },
+    {
+      "id": "riddles",
+      "name": "The pufferfish's riddles",
+      "put": [
+        {
+          "of": "puffer",
+          "x": 132,
+          "y": 504
+        },
+        {
+          "of": "chest",
+          "x": 260,
+          "y": 536
+        },
+        {
+          "of": "fish",
+          "x": 60,
+          "y": 520
+        },
+        {
+          "of": "sand",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "A wrong answer costs a pearl!"
+          }
+        }
+      ],
+      "lights": [
+        {
+          "thing": "fish",
+          "kind": "glow",
+          "colour": "warm",
+          "reach": "mid"
+        },
+        {
+          "thing": "chest",
+          "kind": "glow",
+          "colour": "warm",
+          "reach": "mid"
+        },
+        {
+          "thing": "puffer",
+          "kind": "glow",
+          "colour": "cool",
+          "reach": "near"
+        }
+      ],
+      "dials": {
+        "darkness": "dark"
+      },
+      "kind": "ask",
+      "questions": [
+        {
+          "text": "I walk sideways on the sand. Who am I?",
+          "answers": [
+            "The crab",
+            "The turtle",
+            "The starfish"
+          ],
+          "right": 0,
+          "shows": [
+            "crab",
+            "turtle",
+            "star"
+          ]
+        },
+        {
+          "text": "I have five arms and no legs. Who am I?",
+          "answers": [
+            "The turtle",
+            "The starfish"
+          ],
+          "right": 1,
+          "shows": [
+            "turtle",
+            "star"
+          ]
+        },
+        {
+          "text": "I carry my house on my back. Who am I?",
+          "answers": [
+            "The jellyfish",
+            "The crab",
+            "The turtle"
+          ],
+          "right": 2,
+          "shows": [
+            "jelly",
+            "crab",
+            "turtle"
+          ]
+        },
+        {
+          "text": "I am heavy and I keep a ship still. What am I?",
+          "answers": [
+            "An anchor",
+            "A pearl"
+          ],
+          "right": 0,
+          "shows": [
+            "anchor",
+            "pearl"
+          ]
+        },
+        {
+          "text": "I am soft and I sting. Who am I?",
+          "answers": [
+            "The jellyfish",
+            "The starfish"
+          ],
+          "right": 0,
+          "shows": [
+            "jelly",
+            "star"
+          ]
+        }
+      ],
+      "style": "tap",
+      "timer": "calm",
+      "pass": 4,
+      "asker": "puffer"
+    }
+  ]
+}

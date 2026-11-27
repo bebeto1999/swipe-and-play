@@ -191,3 +191,42 @@ heading ("Which bug?"; else "Pick a look"). Every Dress card has a clock (45 s) 
 - **The twist:** the ball's size is how it throws: the big shell never fits between the piers to the low castle; the small
   starfish does; the beach ball is in between.
 - **What to look for:** is the size difference read before the throw (the picture on the pill); is losing with the shell fair.
+
+## The catalog's mixed decks (step 20c)
+
+v2.0 step 20c (`e2catlg`, 2026-11-27): eight more hand-made decks, each two card kinds or more that make one game (what one
+card does carries into the next), in `packages/deck/fixtures/catalog/`, in the GATED catalog under the ids below (not public:
+the catalog gate). The feel check is the same, ten seconds each, at:
+
+| Deck | Cards | Pack | Dev URL |
+|---|---|---|---|
+| Driving Test | Ask → Run | `hill-road` | http://localhost:5174/play/?game=/dev/decks/catalog/driving-test.json&mode=play |
+| Pearl Dive | Run → Ask | `reef` | http://localhost:5174/play/?game=/dev/decks/catalog/pearl-dive.json&mode=play |
+| Snack Shack | Ask → Arena | `snack-kitchen` | http://localhost:5174/play/?game=/dev/decks/catalog/snack-shack.json&mode=play |
+| Candy Parade | Beat → Run | `candy` | http://localhost:5174/play/?game=/dev/decks/catalog/candy-parade.json&mode=play |
+| Moon Base Lights | Arena → Tell | `moon-camp` | http://localhost:5174/play/?game=/dev/decks/catalog/moon-base.json&mode=play |
+| The Ogre's Gate | Tell → Arena, Ask or Run → Tell | `stone-keep` | http://localhost:5174/play/?game=/dev/decks/catalog/ogre-gate.json&mode=play |
+| Hatchling Hike | Run → Arena | `fern-valley` | http://localhost:5174/play/?game=/dev/decks/catalog/hatchling-hike.json&mode=play |
+| Two Pots Trail | Aim → Run or Ask → Tell | `desert` | http://localhost:5174/play/?game=/dev/decks/catalog/two-pots.json&mode=play |
+
+- **Driving Test:** the theory test (five road questions, some with pictures) on a running engine: the Fuel gauge drains while
+  you think, each right answer adds 5; then the road test (tap to hop the cones, a bump spills fuel, fuel cans refill) to the
+  finish flag. Look for: is draining fuel in a quiz fair pressure for a kid; is the road too long for a slow reader.
+- **Pearl Dive:** tap to swim through the reef as it darkens, the glowing pearls are your lives (hearts); then the pufferfish's
+  picture riddles, four of five right, each wrong answer costing a pearl. Look for: does a kid see that pearls are lives.
+- **Snack Shack:** five picture orders; four right and the dumpling chef grows giant; then the lunch rush (drag sideways, catch
+  25 snacks in 25 s, dodge the flies). Look for: is the small chef's loss read as "get the orders right next time".
+- **Candy Parade:** learn the march on the drum (one lane of wrapped sweets on the candy loop), then march it: the cupcakes come
+  on the same beat; a missed note costs a life for the parade. Look for: does the parade feel like the song you just played.
+- **Moon Base Lights:** a pitch-black base; catch batteries (drag sideways), every three light a beacon and the dark lifts; the
+  blob aliens follow you; then a saucer lands and you choose. Look for: is pitch black too dark at the start.
+- **The Ogre's Gate:** three ways past the ogre king: dodge his barrels (catch 8 gems), answer three riddles, or sneak along the
+  wall hopping goblins. Look for: do the three feel equally fair.
+- **Hatchling Hike:** hop the rocks out of the rumbling volcano, then find five eggs in the valley (drag to walk, tap to jump to
+  the ledges); each egg follows you; a raptor paces the floor. Look for: do the eggs read as following (they keep their spot).
+- **Two Pots Trail:** pull back the sun stone and throw: the near pot takes the long dunes (a run over cacti), the far pot on its
+  pillar the cactus's riddle shortcut; both reach the oasis. Look for: is the choice by throw clear without the line.
+
+How they are proved: `packages/deck/src/catalogDecks.test.ts`, `packages/runtime/src/catalogDecks.test.ts` (a good player
+wins, an idle one loses, each twist changes the outcome, a run replays to the tick), `packages/packs/src/cardBeats.test.ts`
+(Candy Parade's notes), `apps/web/src/studio/cardDecks.test.ts` (Studio opens each), `tests/e2e/catalog-decks.spec.ts`.

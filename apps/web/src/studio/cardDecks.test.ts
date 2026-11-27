@@ -15,6 +15,14 @@ import pollenBug from '@sap/deck/fixtures/cards/pollen-bug.json';
 import rooftopRecords from '@sap/deck/fixtures/cards/rooftop-records.json';
 import showDay from '@sap/deck/fixtures/cards/show-day.json';
 import sunRiddles from '@sap/deck/fixtures/cards/sun-riddles.json';
+import catalogDrivingTest from '@sap/deck/fixtures/catalog/driving-test.json';
+import catalogPearlDive from '@sap/deck/fixtures/catalog/pearl-dive.json';
+import catalogSnackShack from '@sap/deck/fixtures/catalog/snack-shack.json';
+import catalogCandyParade from '@sap/deck/fixtures/catalog/candy-parade.json';
+import catalogMoonBase from '@sap/deck/fixtures/catalog/moon-base.json';
+import catalogOgreGate from '@sap/deck/fixtures/catalog/ogre-gate.json';
+import catalogHatchlingHike from '@sap/deck/fixtures/catalog/hatchling-hike.json';
+import catalogTwoPots from '@sap/deck/fixtures/catalog/two-pots.json';
 import { deckRow, renamed, takeOutCard, worldDeck } from './deckrow';
 import { timelineRows } from './moments';
 import { deckFromStarter } from './starters';
@@ -41,6 +49,15 @@ const DECKS: ReadonlyArray<[string, unknown]> = [
   ['pollen-bug', pollenBug],
   ['show-day', showDay],
   ['beach-ball', beachBall],
+  // v2.0 step 20c: the catalog's mixed decks (`fixtures/catalog/`).
+  ['driving-test', catalogDrivingTest],
+  ['pearl-dive', catalogPearlDive],
+  ['snack-shack', catalogSnackShack],
+  ['candy-parade', catalogCandyParade],
+  ['moon-base', catalogMoonBase],
+  ['ogre-gate', catalogOgreGate],
+  ['hatchling-hike', catalogHatchlingHike],
+  ['two-pots', catalogTwoPots],
 ];
 
 describe('Studio opens the card kinds’ decks (step 18)', () => {

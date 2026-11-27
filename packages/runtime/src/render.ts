@@ -1169,7 +1169,8 @@ export class Renderer {
       // (v2.0 step 10c: under the card's title while the title shows, never behind it.)
       const titled = snap.card.time < 2.2 && Boolean(snap.card.name || snap.card.goalText || snap.waiting || (snap.attempt ?? 1) > 1);
       // (v2.0 step 19: under a dated start's taller paper.)
-      const top = titled ? (this.day !== '' && (snap.attempt ?? 1) === 1 ? 160 : 142) : 96;
+      // (v2.0 step 20c: on an Ask card, under the question's paper, which hid it.)
+      const top = snap.ask ? 238 : titled ? (this.day !== '' && (snap.attempt ?? 1) === 1 ? 160 : 142) : 96;
       g.globalAlpha = Math.min(1, snap.say.left * 2);
       this.paper(g, 24, top, WORLD.w - 48, 56);
       text(g, snap.say.line, WORLD.w / 2, top + 28, 15, INK, 'center', 700, WORLD.w - 72);
@@ -1177,7 +1178,10 @@ export class Renderer {
     }
     if (snap.ask) {
       this.paper(g, 20, 110, WORLD.w - 40, 120);
-      text(g, `Question ${snap.ask.index + 1} of ${snap.ask.count}`, WORLD.w / 2, 134, 12, '#5c5a55', 'center', 600);
+      // (v2.0 step 20c: the card's name heads its first question's paper for its first seconds, where the name's own paper
+      // would cover this line.)
+      const named = snap.card.time < 2.2 && snap.ask.index === 0 && snap.card.name;
+      text(g, named ? (snap.card.name as string) : `Question ${snap.ask.index + 1} of ${snap.ask.count}`, WORLD.w / 2, 134, named ? 14 : 12, named ? INK : '#5c5a55', 'center', named ? 800 : 600, WORLD.w - 120);
       wrapped(g, snap.ask.text, WORLD.w / 2, 170, 17, INK, WORLD.w - 72, 3);
       if (snap.ask.timeLeft !== null) text(g, `${Math.ceil(snap.ask.timeLeft)} s`, WORLD.w - 40, 134, 12, PINK, 'right', 700);
       // v2.0 step 18: an answer that shows a thing wears its picture (above a platform's label, in a pill's left end).
@@ -1425,7 +1429,9 @@ export class Renderer {
     }
     // v2.0 step 10: a waiting card says how to start, and a retried card says which attempt it is (where the name was).
     const attempt = snap.attempt ?? 1;
-    if (snap.card.time < 2.2 && (snap.card.name || snap.card.goalText || snap.waiting || attempt > 1)) {
+    // (v2.0 step 20c: not on an Ask or a Tell card: the question's or the page's paper stands there (the Ask paper carries
+    // the name, the page its speaker's portrait), and the name's paper hid its top line.)
+    if (snap.card.time < 2.2 && !snap.ask && !snap.tell && (snap.card.name || snap.card.goalText || snap.waiting || attempt > 1)) {
       // The card's name and goal, in the sky under the counts, for the first two seconds: never over the action.
       const top = 76;
       g.globalAlpha = snap.waiting ? 1 : Math.max(0, Math.min(1, (2.2 - snap.card.time) / 0.5));
@@ -1445,7 +1451,8 @@ export class Renderer {
       this.box({ kind: 'text', id: 'title' }, 36, top, WORLD.w - 72, dated ? 72 : 54);
       g.globalAlpha = 1;
     } else if (snap.card.limit !== null) {
-      text(g, `${Math.max(0, Math.ceil(snap.card.limit - snap.card.time))} s`, WORLD.w / 2, 70, 13, INK, 'center', 700);
+      // (v2.0 step 20c: in paper's colour over a dark card, where ink was lost on the darkness.)
+      text(g, `${Math.max(0, Math.ceil(snap.card.limit - snap.card.time))} s`, WORLD.w / 2, 70, 13, snap.darkness === 'none' ? INK : PAPER, 'center', 700);
     }
   }
 

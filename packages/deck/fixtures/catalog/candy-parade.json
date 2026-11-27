@@ -1,0 +1,91 @@
+{
+  "v": 2,
+  "source": "engine",
+  "creator": "Swipe And Play",
+  "length": "short",
+  "id": "catalog-candy-parade",
+  "title": "Candy Parade",
+  "tags": ["rhythm","silly"],
+  "pack": "candy",
+  "seed": 14,
+  "dials": {"timeOfDay":"day"},
+  "counts": [
+    {"id":"score","label":"Score","start":0,"role":"score"},
+    {"id":"lives","label":"Lives","start":3,"role":"lives","max":3}
+  ],
+  "things": [
+    {
+      "id": "ginger",
+      "name": "Gingerbread",
+      "look": {"art":"pack:hero","size":"small"},
+      "body": {"is":"falls"},
+      "control": [{"on":"tap","does":"jump"}],
+      "touch": [{"with":"cupcake","then":{"do":"ouch"}}],
+      "counts": ["score","lives"]
+    },
+    {"id":"sweet","name":"Wrapped Sweet","look":{"art":"pack:prop-1","size":"small"},"body":{"is":"ghost"}},
+    {"id":"cupcake","name":"Cupcake","look":{"art":"pack:prop-2","size":"small"},"body":{"is":"still"}},
+    {"id":"jelly","name":"Jelly","look":{"art":"pack:enemy-3","size":"medium"},"body":{"is":"still"}},
+    {"id":"gumdrop","name":"Gumdrop","look":{"art":"pack:hero-2","size":"small"},"body":{"is":"still"}},
+    {"id":"floor","name":"Chocolate Road","look":{"art":"pack:tile","size":"huge"},"body":{"is":"still","shape":"box"}}
+  ],
+  "beats": [
+    {
+      "id": "march",
+      "taps": [
+        {"t":2750},
+        {"t":4000},
+        {"t":5500},
+        {"t":6750},
+        {"t":8000},
+        {"t":9500},
+        {"t":10750},
+        {"t":12000},
+        {"t":13500},
+        {"t":14750},
+        {"t":16000},
+        {"t":17500},
+        {"t":18750},
+        {"t":20000},
+        {"t":21500},
+        {"t":22750}
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "drum",
+      "kind": "beat",
+      "name": "Learn the march",
+      "beat": "march",
+      "lanes": 1,
+      "window": "normal",
+      "misses": 5,
+      "notes": ["sweet"],
+      "put": [
+        {"of":"ginger","x":160,"y":560},
+        {"of":"jelly","x":40,"y":536},
+        {"of":"gumdrop","x":280,"y":560},
+        {"of":"floor","x":0,"y":600}
+      ],
+      "moments": [
+        {"when":{"on":"start"},"then":{"do":"say","line":"Tap each sweet on the line!"}},
+        {"when":{"on":"miss","times":1},"then":{"do":"count","count":"lives","by":-1},"every":true}
+      ]
+    },
+    {
+      "id": "parade",
+      "kind": "run",
+      "name": "March in the parade",
+      "scroll": "right",
+      "screens": 2,
+      "put": [{"of":"ginger","x":60,"y":560},{"of":"floor","x":0,"y":600}],
+      "spawners": [{"id":"cupcakes","thing":"cupcake","from":"right","beat":"march","at":{"x":0,"y":560},"cap":8}],
+      "goal": {"kind":"survive","seconds":25},
+      "moments": [
+        {"when":{"on":"start"},"then":{"do":"say","line":"March it: hop on the same beat!"}},
+        {"when":{"on":"count","count":"lives","reaches":0},"then":{"do":"lose"}}
+      ]
+    }
+  ]
+}

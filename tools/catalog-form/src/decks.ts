@@ -63,4 +63,13 @@ export const DECK_DEFINITIONS: readonly DeckDefinition[] = [
   // Mixed: several kinds in one game.
   deck('hilltop-buggy', 'loops/hilltop-buggy', 'mixed'),
   deck('frog-goes-to-school', 'mixed-frog', 'mixed'),
+  // v2.0 step 20c: the hand-made mixed decks (`fixtures/catalog/`), a pack each no other mixed deck wears.
+  deck('driving-test', 'catalog/driving-test', 'mixed'),
+  deck('pearl-dive', 'catalog/pearl-dive', 'mixed'),
+  deck('snack-shack', 'catalog/snack-shack', 'mixed'),
+  deck('candy-parade', 'catalog/candy-parade', 'mixed'),
+  deck('moon-base', 'catalog/moon-base', 'mixed'),
+  deck('ogre-gate', 'catalog/ogre-gate', 'mixed'),
+  deck('hatchling-hike', 'catalog/hatchling-hike', 'mixed'),
+  deck('two-pots', 'catalog/two-pots', 'mixed'),
 ];

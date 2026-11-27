@@ -1629,3 +1629,75 @@ Decisions of part 20b:
   holds; a Lite form over a deck's knobs is later work (step 22's remix or a Lite step of its own).
 - "Use this one" (with the deck's name as its accessible name) in place of "Use <title>": a long deck title made the button
   wider than the sticker's text column on a 375-pixel phone.
+
+### Part 20c: the hand-made mixed decks, to ten mixed (2026-11-27)
+
+Eight decks made for the catalog, each two card kinds or more that make ONE game: what one card does is carried into the next
+(a count, a mode, a beat, a choice), never a row of unrelated cards. They live in `packages/deck/fixtures/catalog/` (ids
+`catalog-<name>`, dev URLs `/dev/decks/catalog/<name>.json`: `apps/games/vite.config.ts` `deckFixtures` serves the folder) and
+are written into the gated catalog by `npm run catalog` like the others (`tools/catalog-form/src/decks.ts`, shelf `mixed`,
+catalog id = the fixture's name), so each is also a Lite template ("New templates") and a Studio starter ("From the
+catalog") with no new code: 20b made both lists from the gated index. Existing packs only, a pack no other mixed deck wears;
+credited to the house account; nothing public (the gate).
+
+| Deck (catalog id) | Cards | Pack | The twist that makes it one game |
+|---|---|---|---|
+| Driving Test (`driving-test`) | Ask → Run | `hill-road` | the engine runs through the theory test: a `timer` count "Fuel" drains on both cards, each right answer adds 5, a cone bump spills 3, a fuel can adds 4; all wrong reaches the road with a few seconds of fuel and runs dry |
+| Pearl Dive (`pearl-dive`) | Run → Ask | `reef` | the pearls swum for ARE the lives (a `lives` count "Pearls", start 1) the pufferfish's riddles take on a wrong answer; the reef darkens as you dive (dim at 5 s, dark at 10 s), the fish and the pearls glow |
+| Snack Shack (`snack-shack`) | Ask → Arena | `snack-kitchen` | four right orders switch the chef to its `giant` mode (small 40 → big 96), worn into the lunch rush, where only a giant chef catches 25 snacks in 25 s |
+| Candy Parade (`candy-parade`) | Beat → Run | `candy` | the drum teaches the march (a Beat card on the beat `march`, its notes on the pack's loop), then the parade's cupcakes are LAID on the same beat (a Run card's beat spawner, step 10a's seam): hops on the beat clear them, late hops do not; every missed note costs a life the parade needs |
+| Moon Base Lights (`moon-base`) | Arena → Tell | `moon-camp` | a pitch-black base: every three batteries caught light a beacon and lift the dark (black, dark, dim), and the lit base calls the saucer the story is about |
+| The Ogre's Gate (`ogre-gate`) | Tell → Arena, Ask or Run → Tell | `stone-keep` | the story picks the game: dodge his barrels (an Arena catch, barrels that smash on the cobbles), answer his riddles (Ask) or sneak along the wall (a Run over goblins), each into the throne room |
+| Hatchling Hike (`hatchling-hike`) | Run → Arena | `fern-valley` | out of the rumbling volcano (a hectic Run at dusk) into the valley, where every egg found FOLLOWS the baby dino (a touch rule's `other: follows`) while a raptor paces the floor; the lives carry |
+| Two Pots Trail (`two-pots`) | Aim → Run or Ask → Tell | `desert` | the throw picks the path: the sun stone into the near pot goes into the long dunes (Run), into the far pot on its pillar the cactus shortcut (Ask, three of four riddles), both to the oasis |
+
+With Hilltop Buggy and Frog Goes to School the catalog has TEN mixed decks and 32 in all (the 22 others three or more a card
+kind); `deckCatalog.test.ts` holds ten mixed with no pack twice among them.
+
+Proof (as step 18 proved its decks): `packages/deck/src/catalogDecks.test.ts` (each valid with the names and its pack's slots,
+its kinds in order, its reading carrying its twist, no pack and no row of kinds twice, never a loop's pack);
+`packages/runtime/src/catalogDecks.test.ts` (each loads as the player loads it and a run replays to the tick, a scripted good
+player wins playing more than one kind of card, an idle one loses, and each twist above fires: the fuel at the road after
+right and after wrong answers, the same answers winning with pearls and losing without, the chef's width after four right and
+after three, late hops losing the parade, the beacons lit, the three ways past the ogre, the eggs keeping their place behind
+the dino, both pots' paths and three throws into neither losing); the thumbs in `src/test/cards.ts` (`catchThumb` takes the
+things to catch and dodge and `floor`, `onBeatThumb`, `chaseThumb`, `huntThumb`, `cardsThumb`'s `beat`);
+`packages/packs/src/cardBeats.test.ts` (Candy Parade's notes on its pack's loop); `apps/web/src/studio/cardDecks.test.ts`
+(Studio opens each); e2e `catalog-decks.spec.ts` (each boots on its pack on the phone and plays its first card to a real finger;
+the ogre's first choice goes into the yard; `CATALOG_SHOTS=<dir>` saves a screen of each).
+
+Three display fixes the screens of these decks showed (the renderer only: the simulation, every replay and every golden
+unchanged): a card's name paper is no longer drawn over an Ask card's question paper (it hid "Question 1 of 5"; for the first
+seconds the question's paper carries the card's name in that line) nor over a Tell card's page (it hid the speaker's
+portrait); a `say` line on an Ask card stands under the question's paper (it was drawn beneath it, unseen); a card's clock is
+drawn in paper's colour on a dark card (ink was lost on the darkness).
+
+Decisions of part 20c:
+
+- "Mixed" means kinds that make one game: every deck carries something from one card into the next (a count's value, a
+  mode, a beat, a choice of path), and its test proves that the carried thing changes the outcome, not only that the cards
+  follow one another.
+- Each mixed deck wears a pack no other mixed deck wears and, where the pack already has a kind deck, shows it in other kinds
+  (the reef's Aim deck is Pearl Ricochet, its mixed deck a dive and a quiz); the loops' derived packs are left to the loops.
+- No runtime seam was needed: every twist is data the runtime already plays (a `timer` count, a `lives` count by another
+  name, a mode, a beat shared by a Beat card and a Run card's spawner, a `light` effect on a count, a Tell page's `go`, a touch
+  moment's `go` on an Aim card, a touch rule's `follows`).
+- PROVISIONAL: Driving Test's fuel drains during the quiz too (a `timer` count ticks on every card): the quiz is answered
+  against the running engine, which is the twist; Snack Shack's lives start afresh at the rush (`reset`); Two Pots Trail's
+  fork has no goal (a pot's touch goes on; three throws into neither lose it); The Ogre's Gate's barrels break on landing
+  (`breaks`, so they never pile up) and its ogre is a ghost body (scenery the gems fall through); Hatchling Hike's eggs follow
+  at the spot they were touched (the runtime's `with-you`), not in a line.
+
+## Step 20 as built (parts 20a to 20c)
+
+Step 20 (`e2catlg`, box "Catalog rebuild") rebuilt the catalog for the new engine BEHIND ONE GATE, off in every production
+build (`VITE_SAP_V2_CATALOG=1`, the owner's switch after the five-teen Studio test; `?catalog=v2` on a dev or lint page).
+Behind it: 32 first-party decks credited to the house account (three or more a card kind: Run 3, Arena 3, Aim 4, Beat 3, Ask
+3, Tell 3, Dress 3; and ten mixed), each at once a game (dealt into the feed's exploration slots on the device and, once the
+owner applies `supabase/seed/games-v2.sql` with the gated deploy, by the server), a Lite template (Pick a template's "New
+templates", opening the creator's copy in Studio) and a Studio starter ("From the catalog"); the 25 old engine games played
+converted under their own ids (the game origin's own switch decides live); retirement by hold rate with a sunset date
+(`@sap/shared/catalog-v2`, `npm run catalog:retire`); a Classic shelf in Discover for the first three templates' games. The
+live feed, a production build, the v2 switch (`VITE_SAP_V2_CONVERTED`, `convertedOn`) and v1.1 are unchanged; the v1, v2 and
+converted goldens unchanged; no deploy, no migration, no database write, no credit, no new pack. What the owner does to turn
+it on is in HANDOFF.md's owner items (the gate, the games rows, the clips).

@@ -19,6 +19,20 @@ export const DRESS_DECKS = ['pollen-bug', 'show-day', 'beach-ball'] as const;
 export const CARD_DECK_NAMES = [...AIM_DECKS, ...BEAT_DECKS, ...ASK_DECKS, ...TELL_DECKS, ...DRESS_DECKS] as const;
 export type CardDeckName = (typeof CARD_DECK_NAMES)[number];
 
+/**
+ * v2.0 step 20c (`e2catlg`): the mixed decks made for the catalog (`packages/deck/fixtures/catalog/<name>.json`, ids
+ * `catalog-<name>`), each two or more card kinds that make one game, played by the same thumbs.
+ */
+const CATALOG = `${join(__dirname, '..', '..', '..', 'deck', 'fixtures', 'catalog')}/`;
+export const CATALOG_DECK_NAMES = ['driving-test', 'pearl-dive', 'snack-shack', 'candy-parade', 'moon-base', 'ogre-gate', 'hatchling-hike', 'two-pots'] as const;
+export type CatalogDeckName = (typeof CATALOG_DECK_NAMES)[number];
+export function catalogDeckJson(name: CatalogDeckName | string): unknown {
+  return JSON.parse(readFileSync(`${CATALOG}${name}.json`, 'utf8'));
+}
+export function catalogDeck(name: CatalogDeckName): Deck {
+  return checked(catalogDeckJson(name));
+}
+
 export function cardDeckJson(name: CardDeckName | string): unknown {
   return JSON.parse(readFileSync(`${CARDS}${name}.json`, 'utf8'));
 }
@@ -105,7 +119,7 @@ const centre = (box: { x: number; y: number; w: number; h: number }) => ({ x: bo
  * `every` frames at most), a Tell card's choices tapped by their words in order (a page that goes on or ends is tapped
  * through), a Run card's hero hopping what comes (`runThumb`), an Aim card by `aimThumb`'s pulls.
  */
-export function cardsThumb(options: { pick?: number; arena?: (sim: Sim, tick: number, queue: (input: SimInput) => void) => void; answer?: 'right' | 'wrong' | readonly ('right' | 'wrong')[]; choices?: readonly string[]; pace?: number; pulls?: Readonly<Record<string, ReadonlyArray<{ x: number; y: number }>>>; run?: (sim: Sim, tick: number, queue: (input: SimInput) => void) => void } = {}): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
+export function cardsThumb(options: { pick?: number; beat?: (sim: Sim, tick: number, queue: (input: SimInput) => void) => void; arena?: (sim: Sim, tick: number, queue: (input: SimInput) => void) => void; answer?: 'right' | 'wrong' | readonly ('right' | 'wrong')[]; choices?: readonly string[]; pace?: number; pulls?: Readonly<Record<string, ReadonlyArray<{ x: number; y: number }>>>; run?: (sim: Sim, tick: number, queue: (input: SimInput) => void) => void } = {}): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
   const aim = aimThumb(options.pulls ?? {});
   const choices = [...(options.choices ?? [])];
   let dragging = false;
@@ -121,6 +135,8 @@ export function cardsThumb(options: { pick?: number; arena?: (sim: Sim, tick: nu
     if (s.cardKind === 'aim') return aim(sim, tick, queue);
     if (s.cardKind === 'run') return options.run?.(sim, tick, queue);
     if (s.cardKind === 'arena') return options.arena?.(sim, tick, queue);
+    // v2.0 step 20c: a Beat card in a deck of mixed kinds, to its own thumb (`beatThumb`).
+    if (s.cardKind === 'beat') return options.beat?.(sim, tick, queue);
     // v2.0 step 18c: a Dress card: the `pick`th look of its (first) row, then its confirm pill when it has rows.
     if (s.cardKind === 'dress' && snap.dress && options.pick !== undefined) {
       const mine = snap.dress.options.find((o) => o.target.kind === 'part' && (o.target.id === `dress-${(options.pick ?? 0) + 1}` || o.target.id === `dress-r0-${options.pick}`));
@@ -199,18 +215,64 @@ export function hopThumb(flier: boolean, height = 300): (sim: Sim, tick: number,
   };
 }
 
-/** v2.0 step 18c: Pollen Bug's catcher: a sideways drag held under the lowest pollen, sliding away from a spider coming down on it. */
-export function catchThumb(): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
+/**
+ * v2.0 step 18c: Pollen Bug's catcher: a sideways drag held under the lowest pollen, sliding away from a spider coming down
+ * on it. v2.0 step 20c: any catch (`good` things caught, `bad` dodged); `floor` also walks to a good thing already lying on
+ * the ground and dodges a bad one there.
+ */
+export function catchThumb(good: readonly string[] = ['pollen'], bad: readonly string[] = ['spider'], floor = false): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
   let down = false;
   return (sim, tick, queue) => {
     const hero = sim.hero();
     if (!hero || tick % 3) return;
-    const live = (thing: string) => sim.bodies.filter((b) => !b.removed && b.thing === thing && b.y < hero.y);
-    const pollen = live('pollen').sort((a, b) => b.y - a.y)[0];
-    const spider = live('spider').find((b) => Math.abs(b.x - hero.x) < hero.w && hero.y - b.y < 220);
-    let to = pollen ? pollen.x : 180;
-    if (spider) to = spider.x < 180 ? spider.x + 140 : spider.x - 140;
+    const live = (things: readonly string[]) => sim.bodies.filter((b) => !b.removed && things.includes(b.thing) && (floor ? b.y <= hero.y + 4 : b.y < hero.y));
+    const food = live(good).sort((a, b) => b.y - a.y)[0];
+    const foe = live(bad).find((b) => Math.abs(b.x - hero.x) < hero.w && hero.y - b.y < 220);
+    let to = food ? food.x : 180;
+    if (foe) to = foe.x < 180 ? foe.x + 140 : foe.x - 140;
     const total = Math.max(-80, Math.min(80, (to - hero.x) * 2));
+    queue({ kind: 'hdrag', phase: down ? 'move' : 'start', x: 180 + total, y: 560, dx: 0, total });
+    down = true;
+  };
+}
+
+/**
+ * v2.0 step 20c: a Run card played on a beat of the deck: a tap when the card's clock reaches each of its taps (`offsetMs`
+ * late), the rhythm runner's thumb on the card's own clock (Candy Parade marches the beat its Beat card taught).
+ */
+export function onBeatThumb(beat: string, offsetMs = 0): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
+  return (sim, _tick, queue) => {
+    const taps = sim.deck.beats?.find((b) => b.id === beat)?.taps ?? [];
+    const at = Math.round(sim.cardTime * 60) + 1;
+    if (taps.some((t) => Math.round(((t.t + offsetMs) / 1000) * 60) === at)) queue({ kind: 'tap', x: 180, y: 320 });
+  };
+}
+
+/** v2.0 step 20c: a flier that flaps up to the next `thing` ahead (within 300 units), else keeps to `rest` (Pearl Dive's pearls). */
+export function chaseThumb(thing: string, rest = 340): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
+  return (sim, _tick, queue) => {
+    const hero = sim.hero();
+    if (!hero) return;
+    const next = sim.bodies.filter((b) => !b.removed && b.thing === thing && b.x + b.w / 2 > hero.x - hero.w / 2).sort((a, b) => a.x - b.x)[0];
+    const target = next && next.x - hero.x < 300 ? next.y + 8 : rest;
+    if (hero.y > target && hero.vy > -40) queue({ kind: 'tap', x: 180, y: 320 });
+  };
+}
+
+/**
+ * v2.0 step 20c: Hatchling Hike's hunter: walks (a sideways drag) to the nearest egg not yet following, jumps to one on a
+ * ledge above it and over a `foe` close by.
+ */
+export function huntThumb(thing: string, foe: string): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
+  let down = false;
+  return (sim, tick, queue) => {
+    const hero = sim.hero();
+    if (!hero || tick % 3) return;
+    const left = sim.bodies.filter((b) => !b.removed && b.thing === thing && b.move?.does !== 'with-you');
+    const target = left.sort((a, b) => Math.abs(a.x - hero.x) - Math.abs(b.x - hero.x))[0];
+    const near = sim.bodies.some((b) => !b.removed && b.thing === foe && Math.abs(b.x - hero.x) < 60 && Math.abs(b.y - hero.y) < 40);
+    if (hero.grounded && (near || (target && target.y < hero.y - 30 && Math.abs(target.x - hero.x) < 70))) queue({ kind: 'tap', x: 180, y: 300 });
+    const total = Math.max(-80, Math.min(80, ((target ? target.x : 180) - hero.x) * 2));
     queue({ kind: 'hdrag', phase: down ? 'move' : 'start', x: 180 + total, y: 560, dx: 0, total });
     down = true;
   };
