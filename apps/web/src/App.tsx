@@ -919,7 +919,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   else if (route.tab === 'create') {
     stage = (
       <Suspense fallback={<p className="feed__note">Opening the editor</p>}>
-        <CreatePage key={createKey} onPublished={showPublished} debug={debug} paused={held} seedAllowed={SEED_ALLOWED} accounts={accounts} />
+        <CreatePage key={createKey} onPublished={showPublished} debug={debug} paused={held} seedAllowed={SEED_ALLOWED} accounts={accounts} reactions={reactions} {...(catalog ? { games: catalog } : {})} />
       </Suspense>
     );
   } else if (route.sub === 'settings') stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} offline={offline} />;

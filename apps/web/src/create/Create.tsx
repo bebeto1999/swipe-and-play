@@ -4,7 +4,6 @@ import { MANIFESTS, getManifest, starterGame, validateCreatorGame, type Game, ty
 import type { CatalogEntry } from '../catalog/catalog';
 import { createMemoryStore } from '../events/store';
 import { createTracker } from '../events/track';
-import { PlusIcon } from '../feed/icons';
 import { GameHost } from '../game/GameHost';
 import { GamePlayer } from '../grid/GamePlayer';
 import { loadAppMedia } from '../media/media';
@@ -29,15 +28,17 @@ import { Editor } from './Editor';
 import { loadLibrary } from './library';
 import { appStatsSource } from './appStats';
 import { appPhotoCheck, type PhotoCheck } from './photoCheck';
-import { ChartIcon, UploadIcon } from './photoIcons';
 import { drawAccess, photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
 import type { PhotoStore } from './photos';
 import { CREATE_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, PHOTO_SEED_PARAM, PUBLISH_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
-import { STATS_ENTRY, Stats } from './Stats';
+import { Stats } from './Stats';
 import { Submit } from './Submit';
-import { SUBMIT_COPY, appSubmissionsApi, submitAccess, type SubmissionsApi, type SubmitAccess } from './submissions';
+import { appSubmissionsApi, submitAccess, type SubmissionsApi, type SubmitAccess } from './submissions';
 import type { StatsSource } from './gameStats';
 import { useCreations } from './useCreations';
+import { CreateRoot } from './CreateRoot';
+import { requestStudioOpen, type StudioGameRow } from './rootGames';
+import type { ReactionsStore } from '../social/reactions';
 import type { CatalogV2Deck } from '@sap/shared/catalog-v2';
 import { CATALOG_STARTER_PREFIX, catalogDecks, catalogStartersOn, kindsLine, knobsLine, requestCatalogStart } from '../studio/catalogStarters';
 import '../styles/create.css';
@@ -65,18 +66,11 @@ const Studio = lazy(() => import('../studio/Studio').then((module) => ({ default
  * where it came from (`sapCreateFrom`), so its Back pops the entry; on a page opened at that address it
  * replaces it instead.
  */
-export const CREATE_TITLE = 'Make a game';
-export const CREATE_LINE = 'Pick a template, swap the pictures and sounds, tune the rules. Your games stay on this device until you publish one.';
-export const NEW_GAME = 'New game';
-export const YOUR_GAMES = 'Your games';
-export const NO_GAMES = 'No games yet. Start one with New game: it plays in a minute.';
 export const PICK_TITLE = 'Pick a template';
 export const PICK_LINE = 'Each one is a game that already works. Make it yours.';
 export const BACK_TO_GAMES = 'Back to your games';
 export const BACK_TO_EDITOR = 'Back to the editor';
 export const MISSING_GAME = 'This game is not on this device any more.';
-/** v2.0 step 14: Your games' More door to Studio. */
-export const MORE_COPY = { title: 'More', line: 'Studio: build a game from things, stickers and cards, or open one of your games there card by card.', entry: 'Open Studio' } as const;
 
 /** Where a game stands, in a few words (the row's tag). v1.2 step 1: Checking, Live, Clip ready, Not published. */
 export const STATE_WORDS: Readonly<Record<'draft' | SubmissionState, string>> = {
@@ -163,9 +157,17 @@ export interface CreateProps {
   playSound?: (url: string) => void;
   /** v2.0 step 2, tests: the editor's Shuffle the look draws from it. */
   random?: () => number;
+  /** v2.0 step 27: the games the app loaded (the root's "Remix one you liked" finds the liked ones there). */
+  games?: readonly CatalogEntry[];
+  /** v2.0 step 27: this player's likes and saves (the app's store by default). */
+  reactions?: ReactionsStore;
+  /** v2.0 step 27, tests: Studio's games on this device (read from its record by default). */
+  studioGames?: () => StudioGameRow[];
+  /** v2.0 step 27, tests: the gated catalog's decks (the root's loop starters). */
+  decks?: () => Promise<readonly CatalogV2Deck[]>;
 }
 
-export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore, photoCheck: checkProp, statsSource: statsProp, submissions: submissionsProp, submitAccess: submitAccessProp, random }: CreateProps) {
+export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore, photoCheck: checkProp, statsSource: statsProp, submissions: submissionsProp, submitAccess: submitAccessProp, random, games, reactions, studioGames, decks }: CreateProps) {
   const store = useCreations(storeProp ?? appCreations());
   const [view, setView] = useState<CreateView>(() => createViewOf(window.location.search));
   const [library, setLibrary] = useState<Library | null>(libraryProp ?? null);
@@ -212,6 +214,8 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
     };
     return appStatsSource({ seedAllowed, titleOf });
   });
+  // v2.0 step 27: the root asks for every game's numbers for an account only (the server refuses a guest's ask).
+  const statsWanted = account.kind === 'account';
 
   // Step 41: the submissions function, and who may upload (the same rule as the photo tool's: an account of 16 and over).
   const [submissions] = useState<SubmissionsApi | null>(() => (submissionsProp === undefined ? appSubmissionsApi({ seedAllowed }) : submissionsProp));
@@ -299,7 +303,36 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
 
   return (
     <div className="create-home" data-testid="create-home" data-view={view.kind}>
-      {view.kind === 'home' ? <CreateHome store={store} backLabel={backLabel} onBack={onBack} onNew={() => go({ kind: 'pick' }, 'push')} onOpen={(id) => go({ kind: 'edit', id }, 'push')} onStats={(id) => go({ kind: 'stats', id }, 'push')} onSubmit={() => go({ kind: 'submit' }, 'push')} onStudio={() => go({ kind: 'studio' }, 'push')} now={now} /> : null}
+      {view.kind === 'home' ? (
+        <CreateRoot
+          store={store}
+          backLabel={backLabel ?? BACK_TO_GAMES}
+          {...(onBack ? { onBack } : {})}
+          onOpenLite={(id) => go({ kind: 'edit', id }, 'push')}
+          onOpenStudio={(id) => go({ kind: 'studio-edit', id }, 'push')}
+          onLiteToStudio={(id) => {
+            // v2.0 step 14a's decision kept: Studio opens a COPY of a Lite game (its home makes it, as its `&open=<id>` link does).
+            requestStudioOpen(id);
+            go({ kind: 'studio' }, 'push');
+          }}
+          onStats={(id) => go({ kind: 'stats', id }, 'push')}
+          // Lite's entry as it was (Pick a template). Step 28 (Lite as three questions) swaps this and `onStarter`.
+          onNew={() => go({ kind: 'pick' }, 'push')}
+          onStarter={(starter) => {
+            // PROVISIONAL until step 28: a starter deck opens the creator's copy in Studio's world (step 20b's way for a deck's Lite template).
+            requestCatalogStart(starter.name);
+            go({ kind: 'studio' }, 'push');
+          }}
+          onSubmit={() => go({ kind: 'submit' }, 'push')}
+          now={now}
+          {...(games ? { games } : {})}
+          {...(reactions ? { reactions } : {})}
+          stats={stats}
+          statsWanted={statsWanted}
+          {...(studioGames ? { studioGames } : {})}
+          {...(decks ? { decks } : {})}
+        />
+      ) : null}
       {view.kind === 'studio' || view.kind === 'studio-edit' || view.kind === 'studio-test' ? (
         <Suspense fallback={<p className="create__empty-line" role="status">Opening Studio</p>}>
           {/* v2.0 step 16: the Hero tray's drawings are checked as Lite's are (an account of 13 and over), kept in the same photo store. */}
@@ -378,146 +411,6 @@ function Missing({ onBack }: { onBack: () => void }) {
           <p className="create__empty diecut" role="alert" data-testid="create-missing">
             {MISSING_GAME}
           </p>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-/** A plain left click (not a new tab or window): the screens move in place. */
-const plainClick = (event: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-
-function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, onSubmit, onStudio, now }: { store: CreationsStore; backLabel?: string; onBack?: () => void; onNew: () => void; onOpen: (id: string) => void; onStats: (id: string) => void; onSubmit: () => void; onStudio: () => void; now: () => number }) {
-  const titleId = useId();
-  const listId = useId();
-  const submitId = useId();
-  const moreId = useId();
-  const games = store.list();
-  const today = now();
-  return (
-    <div className="create__screen">
-      {onBack ? <Bar label={backLabel ?? BACK_TO_GAMES} onBack={onBack} /> : null}
-      <section className="grid create" aria-labelledby={titleId} data-testid="create">
-        <div className="create__body">
-          <div className="grid__head">
-            <h2 className="grid__title" id={titleId} tabIndex={-1}>
-              {CREATE_TITLE}
-            </h2>
-            <p className="grid__line">{CREATE_LINE}</p>
-          </div>
-          <button type="button" className="btn btn--primary create__new" data-testid="create-new" onClick={onNew}>
-            <PlusIcon width={20} height={20} />
-            {NEW_GAME}
-          </button>
-          <section className="create__games" aria-labelledby={listId}>
-            <h3 className="create__section-title" id={listId}>
-              {YOUR_GAMES}
-            </h3>
-            {games.length ? (
-              <ol className="create__list" role="list" aria-labelledby={listId}>
-                {games.map((creation) => {
-                  const state = stateOf(creation);
-                  const title = typeof creation.draft.title === 'string' && creation.draft.title.trim() ? creation.draft.title : 'Untitled game';
-                  return (
-                    <li key={creation.id} className="create__item" data-creation={creation.id} data-state={state}>
-                      <a
-                        className="create__row"
-                        href={createUrl({ kind: 'edit', id: creation.id }, window.location.href).toString()}
-                        data-testid="creation-row"
-                        onClick={(event) => {
-                          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                          event.preventDefault();
-                          onOpen(creation.id);
-                        }}
-                      >
-                        <span className="create__row-title">{title}</span>
-                        <span className="create__row-line">{rowLine(creation, getManifest(creation.template), today)}</span>
-                        <span className={state === 'draft' ? 'create__state' : 'tag create__state'} data-testid="creation-state">
-                          {STATE_WORDS[state]}
-                        </span>
-                      </a>
-                      {/* v1.2 step 1: a game the checks did not publish: one tap to the editor, where the reason points at the field. */}
-                      {state === 'refused' && creation.submission?.reason !== 'removed' ? (
-                        <a
-                          className="btn btn--ghost create__fix"
-                          href={createUrl({ kind: 'edit', id: creation.id }, window.location.href).toString()}
-                          aria-label={`${FIX_ENTRY} ${title}`}
-                          data-testid="creation-fix"
-                          onClick={(event) => {
-                            if (!plainClick(event)) return;
-                            event.preventDefault();
-                            onOpen(creation.id);
-                          }}
-                        >
-                          {FIX_ENTRY}
-                        </a>
-                      ) : null}
-                      {/* Step 39: a published game's numbers (the server's, for its own creator). */}
-                      {state !== 'draft' && state !== 'refused' ? (
-                        <a
-                          className="btn btn--ghost create__stats"
-                          href={createUrl({ kind: 'stats', id: creation.id }, window.location.href).toString()}
-                          aria-label={`${STATS_ENTRY} for ${title}`}
-                          data-testid="creation-stats"
-                          onClick={(event) => {
-                            if (!plainClick(event)) return;
-                            event.preventDefault();
-                            onStats(creation.id);
-                          }}
-                        >
-                          <ChartIcon width={20} height={20} />
-                          <span className="create__stats-label">{STATS_ENTRY}</span>
-                        </a>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ol>
-            ) : (
-              <p className="create__empty-line" data-testid="create-empty">
-                {NO_GAMES}
-              </p>
-            )}
-          </section>
-          {/* v2.0 step 14: the More door. Studio, the engine from the ground up, waits behind it (the e2scope gate: a beginner meets Lite first). */}
-          <section className="create__section create__more" aria-labelledby={moreId}>
-            <h3 className="create__section-title" id={moreId}>
-              {MORE_COPY.title}
-            </h3>
-            <p className="create__hint">{MORE_COPY.line}</p>
-            <a
-              className="btn btn--ghost create__studio"
-              href={createUrl({ kind: 'studio' }, window.location.href).toString()}
-              data-testid="create-studio"
-              onClick={(event) => {
-                if (!plainClick(event)) return;
-                event.preventDefault();
-                onStudio();
-              }}
-            >
-              {MORE_COPY.entry}
-            </a>
-          </section>
-          {/* Step 41: a game made elsewhere (an HTML5 build) is uploaded from Submit a game, which also lists where every submission stands. */}
-          <section className="create__section create__elsewhere" aria-labelledby={submitId}>
-            <h3 className="create__section-title" id={submitId}>
-              {SUBMIT_COPY.entryTitle}
-            </h3>
-            <p className="create__hint">{SUBMIT_COPY.entryLine}</p>
-            <a
-              className="btn btn--ghost create__submit"
-              href={createUrl({ kind: 'submit' }, window.location.href).toString()}
-              data-testid="create-submit"
-              onClick={(event) => {
-                if (!plainClick(event)) return;
-                event.preventDefault();
-                onSubmit();
-              }}
-            >
-              <UploadIcon width={20} height={20} />
-              {SUBMIT_COPY.entry}
-            </a>
-          </section>
         </div>
       </section>
     </div>

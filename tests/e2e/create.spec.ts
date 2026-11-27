@@ -47,7 +47,9 @@ test('make a runner game: two pictures, a slider and a level changed with the pr
   // The Create place is the tab bar's + Create (v1.1 step 2; the profile's pill before).
   await page.getByTestId('tab-bar').getByRole('link', { name: 'Create', exact: true }).click(); // v1.1 step 2: the + Create tab
   await expect(page.getByTestId('create')).toBeVisible();
-  await expect(page.getByTestId('create-empty')).toBeVisible();
+  // v2.0 step 27: no games yet, so the root opens on the starters (no empty list); Lite's templates are New game under them.
+  await expect(page.getByTestId('create-starters')).toBeVisible();
+  await expect(page.getByTestId('create-yours')).toHaveCount(0);
   await page.getByTestId('create-new').click();
 
   // Five templates (v1.2 step 2 added quiz and story), each a live preview: the real player, playing its starter over the inline route.

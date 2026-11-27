@@ -121,12 +121,10 @@ test.beforeEach(async ({ page }) => {
   await skipWelcome(page);
 });
 
-test('Studio behind the More door: a starter card, tap the frog for its stickers, swap one, undo, the dials, play it on v2', async ({ page }) => {
+test('Studio’s home: a starter card, tap the frog for its stickers, swap one, undo, the dials, play it on v2', async ({ page }) => {
   test.setTimeout(150_000);
-  await page.goto('/?create=1&debug=1');
-  await page.getByTestId('create-studio').scrollIntoViewIfNeeded();
-  await shot(page, 'studio-0-more-door');
-  await page.getByTestId('create-studio').click();
+  // v2.0 step 27: no More door (Studio is one ⋯ away from a game on Create's root); its home keeps its address.
+  await page.goto('/?create=1&studio=1&debug=1');
   await expect(page.getByTestId('studio-home')).toBeVisible();
   await expect(page.getByTestId('studio-starter')).toHaveCount(8);
   await shot(page, 'studio-1-home');
@@ -202,9 +200,10 @@ test('a Lite runner opens in Studio as a copy with the converter’s notes', asy
   await worldFrame(page);
   await expect(page.locator('[data-testid="studio-thing"]').first()).toBeVisible();
   await shot(page, 'studio-6-lite');
-  // The Lite game is still in Your games, as it was.
+  // The Lite game is still in Your games, as it was, beside its Studio copy (v2.0 step 27: the world goes back to Create's root).
   await page.getByTestId('sub-back').first().click();
-  await expect(page.getByTestId('studio-row')).toHaveCount(1);
+  await expect(page.locator('[data-testid="creation-row"][data-kind="studio"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid="creation-row"][data-kind="lite"]')).toHaveCount(1);
 });
 
 test('pinch two things: two fingers on the frog and the ground make a rule, and the tray’s Touch "+" opens the same sheet', async ({ page }) => {

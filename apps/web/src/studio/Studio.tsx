@@ -47,6 +47,7 @@ import { beatCardOf, groundOf, lessonsFor, lineOf, pathFromDrag, pathIdFor, path
 import { REACTION_MS_MAX, emptyRecording, gestureOf, lastDrag, lift, liftAll, movesFromRecording, press, reactionResults, recordingSummary, rhythmFromRecording, slide, summaryWords, tapsOf, withSpawnRhythm, type Becomes, type RecordOptions, type Recording } from './record';
 import { REMIX_COPY, makeRemix, remixRequestFor, withNoRemix, type BrickRemixSource } from './remix';
 import { takeRemix } from '../create/remixStart';
+import { takeStudioOpen } from '../create/rootGames';
 import { ChartIcon } from '../create/photoIcons';
 import { STATS_ENTRY } from '../create/Stats';
 import { RemixCredit } from '../social/RemixCredit';
@@ -243,16 +244,17 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
   const query = new URLSearchParams(window.location.search);
   if (view.kind === 'studio') return <StudioHome drafts={drafts} creations={creations} sync={sync} shelf={shelf} brickSync={brickSync} onBack={() => back({ kind: 'home' })} onOpen={(id, how) => go({ kind: 'studio-edit', id }, how)} onStats={(id) => go({ kind: 'stats', id }, 'push')} random={random} />;
   const draft = drafts.get(view.id);
-  if (!draft) return <StudioMissing onBack={() => back({ kind: 'studio' })} />;
+  // v2.0 step 27: Studio is one ⋯ away from a game on Create's root, so its world goes back there (not to Studio's home).
+  if (!draft) return <StudioMissing onBack={() => back({ kind: 'home' })} />;
   if (view.kind === 'studio-test') return <StudioTest draft={draft} onBack={() => back({ kind: 'studio-edit', id: draft.id })} debug={debug} gamesOrigin={gamesOrigin} paused={paused} />;
   return (
     <StudioWorld
       key={draft.id}
       draft={draft}
       drafts={drafts}
-      onBack={() => back({ kind: 'studio' })}
+      onBack={() => back({ kind: 'home' })}
       onPlay={() => go({ kind: 'studio-test', id: draft.id }, 'push')}
-      onDeleted={() => back({ kind: 'studio' })}
+      onDeleted={() => back({ kind: 'home' })}
       onOpenGame={(id) => go({ kind: 'studio-edit', id }, 'push')}
       sync={sync}
       poster={poster}
@@ -333,7 +335,7 @@ function deckSeedOf(query: URLSearchParams): DeckSeed | null {
 function StudioMissing({ onBack }: { onBack: () => void }) {
   return (
     <div className="create__screen">
-      <SubBack label={STUDIO_COPY.backToStudio} onBack={onBack} name="Studio" />
+      <SubBack label={STUDIO_COPY.back} onBack={onBack} name="Studio" />
       <section className="grid create">
         <div className="create__body">
           <p className="create__empty diecut" role="alert" data-testid="studio-missing">
@@ -444,7 +446,8 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
     const query = new URLSearchParams(window.location.search);
     // v2.0 step 20b: Lite's Pick a template hands over a catalog deck (behind the gate) as the address's `start` would.
     const starter = query.get(STUDIO_START_PARAM) ?? takeCatalogStart();
-    const lite = query.get(STUDIO_OPEN_PARAM);
+    // v2.0 step 27: a Lite game's ⋯ on Create's root hands it over as the address's `open` would.
+    const lite = query.get(STUDIO_OPEN_PARAM) ?? takeStudioOpen();
     // v2.0 step 22: a card's Remix door (`&remix=<game id>`).
     const remixId = query.get(STUDIO_REMIX_PARAM);
     if (remixId) void remixGame(remixId);
@@ -1294,7 +1297,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
               ))}
             </div>
             <div className="world__back">
-              <SubBack label={STUDIO_COPY.backToStudio} onBack={onBack} name="Studio" />
+              <SubBack label={STUDIO_COPY.back} onBack={onBack} name="Studio" />
             </div>
             <p className="world__pill" aria-live="polite" data-testid="studio-pill" data-state={playable ? (teaching ? 'teaching' : trying ? 'trying' : 'paused') : 'stale'}>
               {pill}

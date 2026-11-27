@@ -154,8 +154,12 @@ describe('Your games and the stats screen say where publishing stands (v1.2 step
     expect(within(row('c-test1')).getByText(PUBLISH_REASON_LINES.title)).toBeTruthy();
     expect(within(row('c-live')).getByText(STATE_LINES.live!)).toBeTruthy();
     expect(within(row('c-test1')).getByTestId('creation-fix').textContent).toBe(FIX_ENTRY);
+    // v2.0 step 27: See its stats is under each row's ⋯.
+    for (const id of ['c-test1', 'c-check', 'c-live', 'c-clip']) fireEvent.click(within(row(id)).getByTestId('creation-more'));
     expect(within(row('c-test1')).queryByTestId('creation-stats')).toBeNull();
-    for (const id of ['c-check', 'c-live', 'c-clip']) expect(within(row(id)).getByTestId('creation-stats')).toBeTruthy();
+    expect(within(row('c-check')).queryByTestId('creation-stats')).toBeNull();
+    fireEvent.click(within(row('c-check')).getByTestId('creation-more'));
+    expect(within(row('c-check')).getByTestId('creation-stats')).toBeTruthy();
   });
 
   it('one tap on Fix opens the editor, which says the reason again', () => {

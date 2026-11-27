@@ -85,6 +85,8 @@ test('an account publishes from the editor: Checking while the server checks, th
   const row = page.locator(`[data-creation="${id}"]`);
   await expect(row).toHaveAttribute('data-state', 'live');
   await expect(row.getByTestId('creation-state')).toHaveText('Live');
+  // v2.0 step 27: See its stats sits under the row's ⋯.
+  await row.getByTestId('creation-more').click();
   await expect(row.getByTestId('creation-stats')).toBeVisible();
 });
 

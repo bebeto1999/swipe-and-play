@@ -176,18 +176,27 @@ describe('from Your games', () => {
     return store;
   }
 
-  it('a published game’s row has a Stats pill (a draft’s has none) that opens its stats; Back returns to the list', async () => {
+  it('a published game’s ⋯ has See its stats (a draft’s has none) that opens its stats; Back returns to the list', async () => {
     window.history.replaceState(null, '', '/?create=1');
     const source = sourceOf(() => weekAndMonth());
     render(<Create backLabel="Back to your profile" onBack={() => undefined} onPublished={() => undefined} store={storeWith()} library={LIBRARY} statsSource={source} />);
+    await act(async () => {});
+    // v2.0 step 27: the stats moved under each row's ⋯ (the row shows its plays and hold rate itself).
+    const more = (id: string) => document.querySelector(`li[data-creation="${id}"] [data-testid="creation-more"]`) as HTMLElement;
+    fireEvent.click(more('c-draft00001'));
+    expect(screen.getByTestId('creation-menu')).toBeTruthy();
+    expect(screen.queryByTestId('creation-stats')).toBeNull();
+    fireEvent.click(more(ID));
+    expect(screen.getAllByTestId('creation-menu')).toHaveLength(1);
     const pills = screen.getAllByTestId('creation-stats');
     expect(pills).toHaveLength(1);
-    expect(pills[0]?.getAttribute('aria-label')).toBe('Stats for Dune Dash');
+    expect(pills[0]?.getAttribute('aria-label')).toBe('See its stats: Dune Dash');
     expect(new URL(pills[0]?.getAttribute('href') ?? '', window.location.href).search).toBe(`?create=1&stats=${ID}`);
     fireEvent.click(pills[0] as HTMLElement);
     expect(window.location.search).toBe(`?create=1&stats=${ID}`);
     await act(async () => {});
     expect(screen.getByTestId('stats').getAttribute('data-view')).toBe('numbers');
+    // A guest's root asks for no figures (v2.0 step 27: an account's does); the screen for its game.
     expect(source.calls).toEqual([`my_game_stats:${ID}`]);
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
     fireEvent.click(screen.getByRole('button', { name: /Back to your games/ }));

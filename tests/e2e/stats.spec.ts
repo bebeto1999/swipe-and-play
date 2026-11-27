@@ -108,14 +108,18 @@ test('a creator opens a published game’s stats from Your games: the funnel, wh
 
   const item = page.locator(`li[data-creation="${GAME}"]`);
   await expect(item.getByTestId('creation-state')).toHaveText('In review');
+  // v2.0 step 27: See its stats sits under the row's ⋯ (a guest's row shows no figures: `create-root.spec.ts` has an account's).
+  await expect(item.getByTestId('creation-figures')).toHaveCount(0);
+  await item.getByTestId('creation-more').click();
   const pill = item.getByTestId('creation-stats');
-  await expect(pill).toHaveAccessibleName('Stats for Dune Dash');
+  await expect(pill).toHaveAccessibleName('See its stats: Dune Dash');
   await pill.click();
   await expect(page).toHaveURL(new RegExp(`[?&]stats=${GAME}`));
 
   const stats = page.getByTestId('stats');
   await expect(stats).toHaveAttribute('data-view', 'numbers');
-  // Only my_game_stats for this game (React's development StrictMode asks twice on mount; the first answer is dropped).
+  // Only my_game_stats for this game (React's development StrictMode asks twice on mount; the first answer is dropped; a
+  // guest's root asks for no figures: v2.0 step 27).
   expect(new Set((await page.evaluate(() => window.__statsCalls ?? [])).map((c) => JSON.stringify(c)))).toEqual(new Set([JSON.stringify({ fn: 'my_game_stats', args: { p_id: GAME } })]));
   await expect(page.getByTestId('stats-game')).toHaveText('Dune Dash. Published for everyone.');
 

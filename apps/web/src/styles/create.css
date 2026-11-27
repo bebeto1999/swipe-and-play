@@ -54,11 +54,11 @@
   margin-inline: auto;
 }
 
-/* Your games. */
+/* Your games. v2.0 step 27: New game is a ghost under the starters (the root has no pink; the tab's plus is ink there). */
 .create__new {
+  justify-self: start;
   gap: var(--space-xs);
-  margin-bottom: var(--space-xl);
-  padding: 0 var(--space-xl) 0 var(--space-lg);
+  padding: 0 var(--space-lg) 0 var(--space-md);
 }
 
 .create__games {
@@ -93,7 +93,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "title state"
-    "line state";
+    "line state"
+    "figures state";
   align-items: center;
   gap: 0 var(--space-sm);
   padding: var(--space-sm) var(--space-2xs);
@@ -146,6 +147,16 @@
   grid-area: line;
   color: var(--color-ink-2);
   font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+/* v2.0 step 27: a game's plays and hold rate from creator stats, under its line. */
+.create__row-figures {
+  grid-area: figures;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1.45;
 }
 
@@ -2037,15 +2048,122 @@
   }
 }
 
-/* v2.0 step 14: the More door (Studio behind it): a ghost pill like Submit a game's, its own width. */
-.create__section.create__more {
-  justify-items: start;
+/* v2.0 step 27: the Create tab's root. Your games' rows wrap so a row's ⋯ opens its band under it; the ⋯ is the round
+   ghost of the way back (44px, a 2px inset ink ring); its band is paper-2 at 12px, Report a brick's build. */
+/* (`.create__item` is also the text templates' content card, a grid with padding, later in this file: the root's rows say flex again.) */
+.create__root .create__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-xs);
+  padding: 0;
 }
 
-.create__studio {
-  justify-self: start;
+/* The row takes the line beside its Fix and ⋯ (a basis of 0, so it never wraps under them); the band wraps under all three. */
+.create__root .create__item > .create__row {
+  flex: 1 1 0;
+}
+
+.create__more-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: translate var(--dur-micro) var(--ease-out);
+}
+
+.create__more-btn:hover:not(:disabled) {
+  translate: 0 -1px;
+}
+
+.create__more-btn:active:not(:disabled) {
+  translate: 0 1px;
+  background: var(--color-paper-2);
+}
+
+.create__more-btn[aria-expanded="true"] {
+  background: var(--color-paper-2);
+  box-shadow: inset 0 0 0 3px var(--color-ink);
+}
+
+.create__more-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.create__more-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.create__menu {
+  flex: 1 0 100%;
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: 12px;
+  background: var(--color-paper-2);
+}
+
+.create__menu-line {
+  max-width: 52ch;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.create__menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.create__menu-btn {
+  gap: var(--space-2xs);
   padding: 0 var(--space-md);
   text-decoration: none;
+}
+
+.create__menu-btn.create__stats {
+  width: auto;
+  padding: 0 var(--space-md) 0 var(--space-sm);
+}
+
+/* The starters: after Your games under the list's own last dashed rule (no second rule); first (a child with no games) with none. */
+.create__section.create__starters {
+  justify-items: stretch;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.create__starters--first {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.create__remix-word {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.create__root > .create__games + .create__section,
+.create__root > .create__section {
+  margin-top: var(--space-lg);
 }
 
 /* v2.0 step 20b, behind the catalog gate: Pick a template's new templates, one a first-party deck, under the five. */

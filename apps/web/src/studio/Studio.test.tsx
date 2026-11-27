@@ -4,7 +4,7 @@ import { runner, starterGame } from '@sap/templates';
 import type { Deck } from '@sap/deck';
 import { INLINE_WANTED_EVENT } from '@sap/engine/bridge';
 import { memoryKeyValue } from '../test/supabase';
-import { Create, MORE_COPY } from '../create/Create';
+import { Create } from '../create/Create';
 import { createCreationsStore, type GameJson } from '../create/creations';
 import { STUDIO_COPY, STUDIO_PACE } from './Studio';
 import { appStudioDrafts } from './drafts';
@@ -58,16 +58,14 @@ afterEach(() => {
 });
 
 describe('Studio', () => {
-  it('opens behind the More door, starts from a card, and edits the paused world', async () => {
+  it('starts from the Run starter on Create’s root (v2.0 step 27: no More door), and edits the paused world', async () => {
     window.history.replaceState(null, '', '/?create=1');
     const store = storeWithLite();
     render(<Create onPublished={() => undefined} store={store} gamesOrigin={GAMES} random={() => 0.5} />);
-    expect(screen.getByText(MORE_COPY.title)).toBeTruthy();
-    fireEvent.click(screen.getByTestId('create-studio'));
-    await screen.findByTestId('studio-home');
-    expect(window.location.search).toContain('studio=1');
-    fireEvent.click(document.querySelector('[data-testid="studio-starter"][data-starter="run-hop"]')!);
+    expect(screen.queryByTestId('create-studio')).toBeNull();
+    fireEvent.click(document.querySelector('[data-testid="root-starter"][data-starter="run-hop"]')!);
     await screen.findByTestId('studio-world');
+    expect(window.location.search).toContain('studio=1');
     expect(screen.getByTestId('studio-pill').textContent).toBe(STUDIO_COPY.paused);
 
     const view = frame();
@@ -127,9 +125,27 @@ describe('Studio', () => {
     expect(screen.getByRole('heading', { name: 'Sky Run' })).toBeTruthy();
     // The Lite game stays as it was.
     expect(store.get('c-lite000001')?.draft.template).toBe('runner');
+    // v2.0 step 27: the world's way back is Your games on Create's root, which lists the copy beside the Lite game.
     fireEvent.click(screen.getByTestId('sub-back'));
-    await screen.findByTestId('studio-home');
-    expect(screen.getAllByTestId('studio-row').map((row) => row.textContent)).toEqual([expect.stringContaining('Sky Run')]);
+    await screen.findByTestId('create-yours');
+    expect(screen.getAllByTestId('creation-row').map((row) => [row.getAttribute('data-kind'), row.querySelector('.create__row-title')?.textContent])).toEqual([
+      ['studio', 'Sky Run'],
+      ['lite', 'Sky Run'],
+    ]);
+  });
+
+  it('opens a Lite game in Studio from its ⋯ on Create’s root, as a copy (the Lite game stays as it is)', async () => {
+    window.history.replaceState(null, '', '/?create=1');
+    const store = storeWithLite();
+    render(<Create onPublished={() => undefined} store={store} gamesOrigin={GAMES} random={() => 0.75} />);
+    fireEvent.click(screen.getByTestId('creation-more'));
+    expect(screen.getByTestId('creation-menu').textContent).toContain('Studio opens a copy of it');
+    fireEvent.click(screen.getByTestId('creation-studio'));
+    await screen.findByTestId('studio-world');
+    const view = frame();
+    await waitFor(() => expect(view.decks().at(-1)?.lite?.template).toBe('runner'));
+    expect(store.get('c-lite000001')?.draft.template).toBe('runner');
+    expect(window.location.search).toMatch(/studio=1&deck=s-/);
   });
 
   it('opens the hero’s tray or the dials from the lint’s seeds', async () => {

@@ -1273,7 +1273,7 @@ list, Try it, Stick it on). Every edit is one patch step held to the player's ch
 holds the pink Play it (the game full-screen on the v2 runtime) beside the cream Publish (names on the phone, the poster of
 the first card, the publish function's deck branch, Checking, Live or a calm refusal with Fix it). Not yet: remix (step 22) and
 the feed playing published decks (step 20); drawing a thing's own picture came in step 16 and recording a reaction in step 17.
-Since step 15 (below): Brick Maker and the brick shelf (a "Bricks" group under the world). Since step 16 (below): the Hero tray (a thing's or a mode's picture, drawn with v1.2's pixel tool or picked from the pack; "Draw a thing") and a Report button on the brick shelf. Since step 17 (below): Record a reaction, the teach sheet's fifth lesson (the game plays while the finger taps, holds and drags; the recording becomes the thing's moves, the game's beat or when copies of the thing come), with every finger lesson read from one recorder of strokes.
+Since step 15 (below): Brick Maker and the brick shelf (a "Bricks" group under the world). Since step 16 (below): the Hero tray (a thing's or a mode's picture, drawn with v1.2's pixel tool or picked from the pack; "Draw a thing") and a Report button on the brick shelf. Since step 17 (below): Record a reaction, the teach sheet's fifth lesson (the game plays while the finger taps, holds and drags; the recording becomes the thing's moves, the game's beat or when copies of the thing come), with every finger lesson read from one recorder of strokes. Since step 27 ("What step 27 built"): no More door; Studio is one ⋯ away from a game on the Create tab's root, and its world goes back there.
 
 ## What step 15 built: Brick Maker and the brick shelf (`apps/web/src/studio`, `apps/api`, `@sap/deck`)
 
@@ -2167,3 +2167,42 @@ it on, all five.
 - PROVISIONAL: "liked" is a like (the heart), not a save; the shelf follows a like made in the player at once.
 - PROVISIONAL: a deck with no poster shows the tile's ink block (the decks' posters come with their clips, the owner's step at
   the gated deploy: `npm run catalog:clips`).
+
+## What step 27 built: the Create tab's root (`create/CreateRoot.tsx`, `create/rootGames.ts`, `create/Create.tsx`, `styles/create.css`)
+
+Built on 2026-11-27 (box `nurvkrq`, M21 "Board additions", added by the owner and built without a score, pre-approved), in one
+commit. The box names the Engine UI/UX canvas's A1 board, which is not in this repository: the box's words are the spec, with
+`design.md`'s tokens ("Create tab root"). No query, RPC or migration (the figures are step 39's `my_games_stats`, the remix door
+step 22's, the liked set step 26's); nothing deployed. The catalog gate's mechanism and tests, the `VITE_SAP_V2_CONVERTED`
+default, the goldens, the runtime, the converter and Lite's editor are unchanged.
+
+| Part | Where | What |
+|---|---|---|
+| The model | `apps/web/src/create/rootGames.ts` (`ROOT_COPY`, `readStudioGames`, `STUDIO_RECORD_PREFIX`/`_VERSION`, `STUDIO_STATE_WORDS`, `kindsOf`, `yourGames`, `figuresLine`, `RUN_STARTER`, `LOOP_STARTERS`, `rootStarters`, `REMIX_PICKS`, `remixPicks`, `requestStudioOpen`/`takeStudioOpen`) | Studio's games READ from the device's record (`sap:studio:<owner>`, `studio/drafts.ts`'s) with no `@sap/deck` (only Studio's chunk carries its zod; the test holds the key, version and state words equal to Studio's); Lite and Studio games in one list, the newest edited first; a row's figures from creator stats (28 days); the starters (the Run fixture, then the five loops the gated catalog holds); two liked, then saved, games that may be remixed (`remixableOf`), never one's own, a retired one or a submitted build; the hand-over of a Lite game to Studio (named `rootGames.ts`, not `createRoot.ts`: Windows folds `./CreateRoot` onto it) |
+| The page | `apps/web/src/create/CreateRoot.tsx` (`CreateRoot`, `GameRow`; testids `create[data-games]`, `create-yours`, `li[data-creation][data-kind][data-state]`, `creation-row[data-kind]`, `creation-state`, `creation-figures`, `creation-fix`, `creation-more[aria-expanded]`, `creation-menu[data-kind]`, `creation-studio`, `creation-stats`, `create-starters`, `root-starter[data-starter]`, `create-new`, `create-remix[data-picks]`, `remix-pick[data-game]`, `create-submit`) | the head; Your games (only with games); Start from a game with New game (Lite's template pick) under it; Remix one you liked (only where the app gives `RemixContext`: the catalog gate); Submit a game. The ⋯ opens a paper-2 band under its row: what Studio does with this game, "Open in Studio", and for a published game "See its stats" (step 39's pill moved here). Figures are asked once (`StatsSource.all()`) for an account only (the server refuses a guest's ask); a guest with a published game reads where the numbers come from. The liked games are the app's loaded games, else the catalog index read once (only behind the gate and with a like or a save) |
+| Wiring | `create/Create.tsx` (`CreateHome`, `MORE_COPY` and the copy constants went; props `games`, `reactions`, `studioGames`, `decks`), `App.tsx` (Create gets the app's reactions and, when loaded, its catalog), `studio/Studio.tsx` (Studio's home takes a handed-over Lite game as its `&open` would; the world's and a missing game's way back is Your games, "Back to your games") | a Lite row opens Lite's editor, a Studio row Studio's world (`studio-edit`, pushed: its Back pops to the root); a Lite game's ⋯ hands it to Studio's home, which makes the copy and replaces itself with the world (step 14a's "a Lite game opened as a copy", unchanged); a starter hands its name over as step 20b's deck templates do (`requestCatalogStart`); New game is Pick a template, unchanged |
+| The look | `styles/create.css` (`.create__root .create__item`, `.create__row-figures`, `.create__more-btn`, `.create__menu*`, `.create__starters*`, `.create__remix-word`; `.create__new` a ghost; `.create__more`/`.create__studio` went) | the Your games rows' build, compact (the later `.create__item` content-card rule is overridden on the root), the ⋯ the way back's round ghost, no pink |
+| Tests | web `create/rootGames.test.ts` 6, `create/CreateRoot.test.tsx` 4, `studio/Studio.test.tsx` (the root's starter and ⋯ into Studio, Back to the root), `create/Stats.test.tsx`, `create/Create.publish.test.tsx` (Stats under the ⋯); e2e `create-root.spec.ts` 5 (new; `STEP27_SHOTS=<dir>`), `create.spec.ts`, `publish.spec.ts`, `stats.spec.ts`, `studio.spec.ts` (no More door: Studio's home by its address); `lint:design` +1 page (`CREATE_GATED_URL`) | the record read without `@sap/deck`; the order, words and figures; the ⋯'s words and doors; a child's first screen; a guest's line; the gate's starters and the liked games (live, two, never one's own or a no-remix one) |
+
+### Decisions of step 27
+
+- Studio is never a door of its own: the More door went. Studio's home stays at its address (`&studio=1`: the remix door, the
+  `&start`/`&open` links and old bookmarks land there) and makes what it is handed; the world's way back is Your games.
+- The ⋯ opens a band under the row (a disclosure), not a floating menu: no layer over the list, the keyboard order is the
+  page's, and the band can say in one line what Studio will do with the game.
+- A Lite game's ⋯ opens a COPY in Studio (step 14a's decision kept, the box's "the same game" read through it): the line under
+  the ⋯ says so before the tap. A game the converter refuses still says why on Studio's home (step 14a's line).
+- The figures are creator stats' own (step 39: `plays` and `hold_rate`, the last 28 days, the small numbers rule), asked once
+  for every game, only for an account; no new server work.
+- PROVISIONAL: a Studio game's row opens Studio's world (the box says each row opens in Lite; Lite cannot edit a deck until
+  step 28), and its ⋯ opens the same world.
+- PROVISIONAL: a starter deck (the Run fixture, the loops) opens the creator's copy in Studio's world, as step 20b's deck
+  templates do, until step 28's Lite takes decks; New game (Lite's template pick) stays as it was. The two are the seams step 28
+  swaps (`CreateRoot`'s `onStarter` and `onNew`, set in `Create.tsx`).
+- PROVISIONAL: the loops are starters only behind the catalog gate (they are public only there, step 20a); with the gate off the
+  Run fixture is the one starter.
+- PROVISIONAL: "remix one you liked" lists liked games first, then saved ones (the box says "two saved games", the step's title
+  "one you liked"), at most two, behind the catalog gate like every remix door (step 22).
+- PROVISIONAL: a guest's rows show no figures (none exist: a guest's games are not public) and one line says why; a published
+  Lite game's "See its stats" moved from the row into the ⋯.
+- PROVISIONAL: a remix not yet published reads "Remix" (muted) where a draft reads "Draft", as Studio's home does.
