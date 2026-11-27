@@ -68,6 +68,7 @@ import {
   PATHS_MAX,
   POSITION,
   POWER_WORDS,
+  RELOAD_WORDS,
   REACH_WORDS,
   REACHES,
   REMIX_CHAIN_MAX,
@@ -461,6 +462,8 @@ export const AimCardSchema = z.strictObject({
   kind: z.literal('aim'),
   shots: Int.min(1).max(AIM_SHOTS_MAX),
   power: oneOf(POWER_WORDS, 'a pull').optional(),
+  /** v2.0 step 18: where the next shot waits: at the start (absent) or where the last one came to rest (play it where it lies). */
+  reload: oneOf(RELOAD_WORDS, 'start or rest').optional(),
   /** v2.0 step 10c: `frame`: the view fits the card's placed things, zoomed in with the ground at the foot (absent: the whole screen). */
   camera: oneOf(CAMERA_WORDS, 'scroll or frame').optional(),
 });
@@ -473,6 +476,8 @@ export const BeatCardSchema = z.strictObject({
   window: oneOf(WINDOW_WORDS, 'a timing window').optional(),
   /** Misses before the card is lost (absent: 3). */
   misses: Int.min(1).max(BEAT_MISSES_MAX).optional(),
+  /** v2.0 step 18: the things the notes wear, one a lane (the last for the lanes after it; absent: plain discs). */
+  notes: z.array(LocalIdSchema).min(1).max(BEAT_LANES_MAX).optional(),
 });
 export const AskQuestionSchema = z.strictObject({
   text: z.string().min(1).max(ASK_QUESTION_MAX_CHARS),

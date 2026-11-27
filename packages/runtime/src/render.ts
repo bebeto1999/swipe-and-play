@@ -44,6 +44,11 @@ export const AIR_TURN_SECONDS = SPIN_RULES.air.seconds;
 /** v2.0 step 10: the get-ready hover of a `begin: tap` card, its height (units) and its period (ticks). */
 export const HOVER_UNITS = 6;
 const HOVER_TICKS = 50;
+/** v2.0 step 18: a Beat card's note worn as a thing's picture is this big (stage units); its dancer hops this high on a hit, for this long. */
+export const NOTE_ART_UNITS = 40;
+export const BEAT_HOP_UNITS = 14;
+export const BEAT_HOP_SECONDS = 0.22;
+const BEAT_HOP_EARLY = 0.06;
 
 /**
  * The hero's pose from a body's state (display only: the simulation never reads it). v2.0 step 10: a flier (a hero
@@ -268,6 +273,41 @@ export class Renderer {
     const found = this.pack?.manifest.slots.find((s) => s.id === slot);
     if (!found) return [];
     return found.frames.map((f) => this.frame(slot, f.pose)).filter((f): f is AtlasFrame => f !== null);
+  }
+
+  /**
+   * v2.0 step 18: a thing's picture as it is worn now (its Dress pick or its look), for an overlay that shows a thing out of
+   * the world (a Beat card's notes): its pack frame, or its own picture, or null while neither is there.
+   */
+  private thingArt(thing: string): { img: CanvasImageSource; sx: number; sy: number; sw: number; sh: number } | null {
+    const def = this.deck.things.find((t) => t.id === thing);
+    const ref = (this.looks.get(thing) ?? def?.look)?.art;
+    const slot = ref ? packSlotOf(ref) : null;
+    if (slot) return this.frame(slot);
+    const img = this.picture(thing);
+    return img && img.width > 0 && img.height > 0 ? { img, sx: 0, sy: 0, sw: img.width, sh: img.height } : null;
+  }
+
+  /** v2.0 step 18: draws `art` centred on `x, y` within a `size` square (kept to its own shape). */
+  private drawArt(g: CanvasRenderingContext2D, art: { img: CanvasImageSource; sx: number; sy: number; sw: number; sh: number }, x: number, y: number, size: number): void {
+    const k = Math.min(size / art.sw, size / art.sh);
+    g.drawImage(art.img, art.sx, art.sy, art.sw, art.sh, x - (art.sw * k) / 2, y - (art.sh * k) / 2, art.sw * k, art.sh * k);
+  }
+
+  /**
+   * v2.0 step 18: a Beat card's dancer (its first placed thing) hops on every note hit: how high now, 0 to 1, from the hit
+   * notes' times (display only: the simulation never moves it).
+   */
+  private beatHop(snap: Snapshot, thing: string): number {
+    const card = this.deck.cards[snap.card.index];
+    if (!snap.beat || card?.kind !== 'beat' || card.put[0]?.of !== thing) return 0;
+    let hop = 0;
+    for (const n of snap.beat.notes) {
+      if (n.state !== 'hit') continue;
+      const since = snap.card.time - n.t;
+      if (since >= -BEAT_HOP_EARLY && since < BEAT_HOP_SECONDS) hop = Math.max(hop, Math.sin(((since + BEAT_HOP_EARLY) / (BEAT_HOP_SECONDS + BEAT_HOP_EARLY)) * Math.PI));
+    }
+    return hop;
   }
 
   get stage(): StageTransform {
@@ -521,7 +561,8 @@ export class Renderer {
     const x = b.px + (b.x - b.px) * alpha;
     // v2.0 step 10: the hero hovers while a card waits for its first tap (display only).
     const hover = snap.waiting && b.hero ? Math.sin(((snap.tick + alpha) * Math.PI * 2) / HOVER_TICKS) * HOVER_UNITS : 0;
-    const y = b.py + (b.y - b.py) * alpha + hover;
+    const hop = snap.beat ? this.beatHop(snap, b.thing) : 0;
+    const y = b.py + (b.y - b.py) * alpha + hover - hop * BEAT_HOP_UNITS;
     // v2.0 step 10c: a snake is its body along its path and its head; on a followed arena what is out of view is not drawn.
     if (b.kind === 'slithers') {
       this.drawSnake(g, b, alpha, snap);
@@ -533,8 +574,9 @@ export class Renderer {
     if (b.safe > 0 && snap.tick % 6 < 3 && b.hero) g.globalAlpha = 0.45;
     g.save();
     g.translate(x, y);
-    const sx = 1 + Math.max(0, b.squash) * 0.25 - Math.max(0, -b.squash) * 0.15;
-    const sy = 1 - Math.max(0, b.squash) * 0.25 + Math.max(0, -b.squash) * 0.2;
+    const squash = hop > 0 ? -hop * 0.6 : b.squash;
+    const sx = 1 + Math.max(0, squash) * 0.25 - Math.max(0, -squash) * 0.15;
+    const sy = 1 - Math.max(0, squash) * 0.25 + Math.max(0, -squash) * 0.2;
     g.scale(sx * b.facing, sy);
     // v2.0 step 10: a pair's top column hangs from above, its picture upside down.
     if (b.pair === 'top') g.scale(1, -1);
@@ -911,15 +953,27 @@ export class Renderer {
       // fourth tick for a second, smaller as it goes, until it meets the ground line.
       const gravity = snap.gravity ?? 1400;
       const dt = 1 / 60;
-      let x = pull.x1;
-      let y = pull.y1;
+      let x = pull.from?.x ?? pull.x1;
+      let y = pull.from?.y ?? pull.y1;
       let vx = launch.vx;
       let vy = launch.vy;
+      // (v2.0 step 18: the path also ends where it meets a traced ground, the putting green's line.)
+      const lines = snap.bodies.flatMap((b) => (!b.removed && b.outline?.length ? b.outline : []));
+      const groundAt = (px: number) => {
+        let best = Number.POSITIVE_INFINITY;
+        for (const l of lines) {
+          const lo = Math.min(l.x1, l.x2);
+          const hi = Math.max(l.x1, l.x2);
+          if (px < lo || px > hi || hi === lo) continue;
+          best = Math.min(best, l.y1 + ((px - l.x1) / (l.x2 - l.x1)) * (l.y2 - l.y1));
+        }
+        return best;
+      };
       for (let i = 1; i <= 60; i += 1) {
         vy += gravity * dt;
         x += vx * dt;
         y += vy * dt;
-        if (y > WORLD.h - 30) break;
+        if (y > WORLD.h - 30 || (lines.length && i > 2 && y > groundAt(x))) break;
         if (i % 4 !== 0) continue;
         const r = 3.6 - (i / 60) * 1.8;
         g.fillStyle = INK;
@@ -1144,6 +1198,7 @@ export class Renderer {
       for (const o of snap.dress.options) this.pill(g, o, 14);
     }
     if (snap.beat) {
+      const beatCard = this.deck.cards[snap.card.index];
       const laneW = WORLD.w / snap.beat.lanes;
       g.strokeStyle = 'rgba(20,20,19,0.35)';
       g.lineWidth = 1;
@@ -1168,6 +1223,20 @@ export class Renderer {
         if (n.hold > 0) {
           roundRect(g, x - 14, y - (n.hold / 2) * (snap.beat.hitLineY - 120), 28, (n.hold / 2) * (snap.beat.hitLineY - 120), 12);
           g.fill();
+        }
+        // v2.0 step 18: a card's notes may wear things (one a lane): the picture on a ring that turns lime on a hit, pink on a miss.
+        const worn = beatCard?.kind === 'beat' && beatCard.notes?.length ? beatCard.notes[Math.min(n.lane, beatCard.notes.length - 1)] : undefined;
+        const art = worn ? this.thingArt(worn) : null;
+        if (art) {
+          if (n.state !== 'coming') {
+            g.beginPath();
+            g.arc(x, y, NOTE_ART_UNITS / 2 + 2, 0, Math.PI * 2);
+            g.fill();
+          }
+          g.globalAlpha = n.state === 'missed' ? 0.45 : 1;
+          this.drawArt(g, art, x, y, n.state === 'hit' ? NOTE_ART_UNITS * 1.2 : NOTE_ART_UNITS);
+          g.globalAlpha = 1;
+          continue;
         }
         g.beginPath();
         g.arc(x, y, 16, 0, Math.PI * 2);

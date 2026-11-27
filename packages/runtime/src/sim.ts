@@ -2110,6 +2110,9 @@ export class Sim {
         this.aim.pull.x = e.x;
         this.aim.pull.y = e.y;
         const whole = this.pullOf(this.aim.pull);
+        // v2.0 step 18: a shot that lies where the last one stopped stays put while the finger pulls (a putt: the ball is
+        // never pulled back into the ground it lies on); the dotted path shows the shot.
+        if (this.card.kind === 'aim' && this.card.reload === 'rest') return;
         // v2.0 step 10b: a shot in a sling is held back a share of the pull (it stays in view; the launch takes the whole pull).
         const pull = this.sling ? { x: whole.x * SLING_HOLD, y: whole.y * SLING_HOLD } : whole;
         // The ball is held back along the pull, kept on the screen (the launch still takes the whole pull).
@@ -2270,7 +2273,7 @@ export class Sim {
           b.y = b.homeY;
           b.vx = 0;
           b.vy = 0;
-        } else if (this.aim && this.aim.loaded === b.id) this.shotOver();
+        } else if (this.aim && this.aim.loaded === b.id) this.shotOver(true);
         else this.remove(b);
       }
     }
@@ -2330,7 +2333,9 @@ export class Sim {
       return;
     }
     // v2.0 step 10b: a shot in a sling sits in it, still, until the pull (which holds it itself) or the launch.
-    if (!a.flight && !a.pull && this.sling && !this.sling.removed) {
+    // (v2.0 step 18: so does a shot that waits where the last one lay: it never rolls off down a slope before the pull.)
+    const lies = this.card.kind === 'aim' && this.card.reload === 'rest';
+    if (!a.flight && !a.pull && ((this.sling && !this.sling.removed) || lies)) {
       ball.x = ball.homeX;
       ball.y = ball.homeY;
       ball.vx = 0;
@@ -2345,8 +2350,11 @@ export class Sim {
     }
   }
 
-  /** A shot ends: the next one is loaded, or the card is lost when the goal was not met. */
-  private shotOver(): void {
+  /**
+   * A shot ends: the next one is loaded, or the card is lost when the goal was not met. (v2.0 step 18: on a card that
+   * reloads where the shot came to rest, the next one waits there, unless it left the world: then where the last one waited.)
+   */
+  private shotOver(out = false): void {
     const a = this.aim as AimState;
     if (!a.flight) return;
     a.flight = null;
@@ -2361,6 +2369,10 @@ export class Sim {
       return;
     }
     if (ball) {
+      if (this.card.kind === 'aim' && this.card.reload === 'rest' && !out && !ball.removed) {
+        ball.homeX = ball.x;
+        ball.homeY = ball.y;
+      }
       ball.removed = false;
       ball.x = ball.homeX;
       ball.y = ball.homeY;
@@ -3482,7 +3494,12 @@ export class Sim {
       aim: this.aim
         ? {
             shots: this.aim.shots,
-            pull: pull && loaded ? { x0: loaded.homeX, y0: loaded.homeY, x1: loaded.x, y1: loaded.y } : null,
+            pull:
+              pull && loaded
+                ? this.card.kind === 'aim' && this.card.reload === 'rest'
+                  ? { x0: loaded.homeX, y0: loaded.homeY, x1: loaded.homeX - pull.x, y1: loaded.homeY - pull.y, from: { x: loaded.x, y: loaded.y } }
+                  : { x0: loaded.homeX, y0: loaded.homeY, x1: loaded.x, y1: loaded.y }
+                : null,
             launch: pull ? { vx: pull.x * this.aim.power, vy: pull.y * this.aim.power } : null,
           }
         : null,

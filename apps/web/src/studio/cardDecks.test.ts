@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { deckReading, validateDeckForPlay, type Deck } from '@sap/deck';
+import dumplingDrums from '@sap/deck/fixtures/cards/dumpling-drums.json';
+import ghostKnock from '@sap/deck/fixtures/cards/ghost-knock.json';
+import keepTheFire from '@sap/deck/fixtures/cards/keep-the-fire.json';
+import moonPutt from '@sap/deck/fixtures/cards/moon-putt.json';
+import pearlRicochet from '@sap/deck/fixtures/cards/pearl-ricochet.json';
+import rooftopRecords from '@sap/deck/fixtures/cards/rooftop-records.json';
+import { deckRow, renamed, takeOutCard, worldDeck } from './deckrow';
+import { timelineRows } from './moments';
+import { deckFromStarter } from './starters';
+import { lessonsFor } from './teach';
+import { dialRows, setCardDial, thingTray, tryEdit } from './tray';
+
+// v2.0 step 18 (`crtmpl2`): Studio opens the card kinds' decks as it opens a starter (a copy under a new id): the deck row,
+// every card's world, every thing's tray and lessons, every card's rule cards and dials, an edit held to the player's
+// check, a card taken out with what only it used (a Beat card's note things go with it).
+
+const DECKS: ReadonlyArray<[string, unknown]> = [
+  ['pearl-ricochet', pearlRicochet],
+  ['ghost-knock', ghostKnock],
+  ['moon-putt', moonPutt],
+  ['dumpling-drums', dumplingDrums],
+  ['keep-the-fire', keepTheFire],
+  ['rooftop-records', rooftopRecords],
+];
+
+describe('Studio opens the card kinds’ decks (step 18)', () => {
+  for (const [name, json] of DECKS) {
+    it(`${name}: the row, every card’s world, every thing’s tray, rule cards and dials; an edit plays`, () => {
+      const deck = deckFromStarter({ name, kind: (json as Deck).cards[0]!.kind, deck: json as Deck }, 's-cards', 'a guest');
+      expect(validateDeckForPlay(deck).ok).toBe(true);
+      const row = deckRow(deck);
+      expect(row.map((c) => c.kind)).toEqual(deck.cards.map((c) => c.kind));
+      expect(deckReading(deck).cards).toHaveLength(deck.cards.length);
+      for (const card of deck.cards) {
+        expect(validateDeckForPlay(worldDeck(deck, card.id)).ok, card.id).toBe(true);
+        expect(Array.isArray(timelineRows(deck, card))).toBe(true);
+        expect(dialRows(deck, card.id).length).toBeGreaterThan(0);
+        const edit = tryEdit(deck, (d) => setCardDial(d, card.id, 'timeOfDay', 'dusk'));
+        expect(edit.ok, card.id).toBe(true);
+      }
+      for (const thing of deck.things) {
+        expect(thingTray(deck, thing.id).length, thing.id).toBeGreaterThan(0);
+        expect(Array.isArray(lessonsFor(deck, thing.id, deck.cards[0]!.id))).toBe(true);
+      }
+    });
+  }
+
+  it('a Beat card’s note things are its own: renamed with the thing, gone with the card that alone used them', () => {
+    const deck = deckFromStarter({ name: 'rooftop-records', kind: 'beat', deck: rooftopRecords as Deck }, 's-cards', 'a guest');
+    const moved = renamed(deck.cards[1]!, { things: new Map([['moon-cat', 'moon-cat-2']]), counts: new Map(), paths: new Map(), beats: new Map() });
+    expect(moved.kind === 'beat' && moved.notes).toEqual(['record', 'star', 'moon-cat-2']);
+    const out = takeOutCard(deck, 'chorus');
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    expect(out.deck.things.map((t) => t.id)).not.toContain('moon-cat');
+    expect(out.deck.things.map((t) => t.id)).toContain('record');
+    expect(validateDeckForPlay(out.deck).ok).toBe(true);
+  });
+});

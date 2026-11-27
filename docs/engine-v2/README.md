@@ -1405,3 +1405,50 @@ a spawner's `beat`), so the runtime needed no seam and every replay is the same.
   of playing a path (repeat, once, near) is kept, else Repeat it.
 - The Hero tray's line was step 16's wording bug: drawing is for everyone (on the device), sharing one is 13 and over after
   the picture check (v1.2's rule, `docs/safety.md` "Drawings"); the line says so in a sentence.
+
+## What step 18 built: the card kinds' decks, Aim and Beat first (`fixtures/cards/`, part 18a)
+
+Built on 2026-11-26 (box `crtmpl2`, part 1 of 3; 18b Ask and Tell, 18c Dress and the rest of the write-up follow). Three
+hand-made decks a card kind beyond Run and Arena, written as step 10 wrote its loops, in `packages/deck/fixtures/cards/`,
+served in dev only at `/dev/decks/cards/<name>.json` (`apps/games/vite.config.ts` `deckFixtures`), never in the catalog until
+step 20 (the owner's decision: the new-engine games go public after the five-teen Studio test). The short form for the
+owner's feel check is [`cards.md`](cards.md). The v1, v2 and converted goldens are unchanged (every seam is new data, a
+branch only new data takes, or the display).
+
+| Deck | Kind | Pack | Twist |
+|---|---|---|---|
+| `pearl-ricochet.json` "Pearl Ricochet" | Aim, 3 rooms | `reef` | no gravity: straight bank shots off coral walls to the pearls behind rocks |
+| `ghost-knock.json` "Ghost Knock" | Aim, 3 rooms | `creaky-manor` | the dark manor lit by the kid's lantern (it flies with the shot), candles and the drifting ghosts' glow |
+| `moon-putt.json` "Moon Putt" | Aim, 3 holes | `moon-camp` | play it where it lies on a traced crater course, low gravity |
+| `dumpling-drums.json` "Dumpling Drums" | Beat, 3 lanes | `snack-kitchen` | snacks as notes; every 8 hits cupcakes drop and pile on the counter |
+| `keep-the-fire.json` "Keep the Fire" | Beat, 2 lanes | `ember` | every second miss puts a flame out (the fire goes dark); hits light them again |
+| `rooftop-records.json` "Rooftop Records" | Beat, verse then chorus | `night-city` | a song in two parts: the chorus adds a lane and turns strict |
+
+| Seam | Where | What |
+|---|---|---|
+| `reload: start \| rest` | Aim card (`RELOAD_WORDS`, `RELOAD_FEEL` "Where it lies") | `rest`: when a shot ends in the world the next waits where it came to rest (off the world: where the last waited); the waiting shot is held still (never rolls off a slope) and is NOT pulled back by the finger (it would sink into the ground it lies on): the snapshot's `aim.pull` is then a club's line from the shot and the dotted path starts at the shot (`from`) |
+| the dotted path ends on a traced ground | `render.ts` `drawAim` | the preview stops where it meets an outline (it stopped only at the world's foot) |
+| `notes: [thing…]` | Beat card (`CARD_STICKERS.notes` "the notes are …") | the notes wear things of the deck, one a lane (the last for the lanes after it; at most the lanes): their picture in place of the disc, a ring lime on a hit and pink on a miss (`render.ts` `thingArt`, `NOTE_ART_UNITS` 40); validated (a thing of the game, no more than the lanes); Studio's `refsOf` and `renamed` walk the list (a card taken out takes its note things) |
+| the dancer | `render.ts` `beatHop` | a Beat card's first placed thing hops `BEAT_HOP_UNITS` 14 for 0.22 s on every hit (display only: the simulation never moves it) |
+| beats on the music | the decks' `beats` | every note lands on a note of the pack's synth loop (`loopNotes(pack)`, 120 a minute, 4 s): a tap at `t` reaches the line at `t + 2 s` and the loop starts with the card, so `(t + 2000) mod 4000` is a loop note's onset (`packages/packs/src/cardBeats.test.ts`) |
+| the harness | `random.ts` `randomCardDeck` | an Aim card's `reload` from the shots drawn and a Beat card's `notes` from the lanes drawn, no draw of their own (every seed's deck otherwise as before) |
+
+### Decisions of step 18 (part 18a)
+
+- The decks are fixtures, not catalog games: dev URLs only, ids `cards-<file>`, `source: 'engine'`, the creator "Swipe And
+  Play"; no pack twice among a kind and never a loop's or a starter's pack (the test holds it), so the three of a kind look
+  apart before a line is read.
+- Aim decks are designed by playing: a search over a pull's angle (every 5 to 8 degrees) and length (every 10 units) plays each
+  card from its start and keeps the pull that wins or scores most (or, on a putting course, ends nearest the flag); the pulls
+  it found are the good player of the tests (`GOOD_PULLS`), played by a thumb on the card's own clock (`aimThumb`) so a card
+  plays the same alone or in its deck. Every card has a clock (60 or 90 s) so an idle player loses.
+- Gravity is the Aim decks' big difference: none (Pearl Ricochet: the fish flies straight and banks), floaty (Ghost Knock's
+  haunted lob, Moon Putt's moon); normal gravity with a mighty pull only lifts a shot 185 units, too low for a portrait room
+  without a frame (Owlet Sling frames and zooms its keeps).
+- A shot that waits where it lies is held still and not pulled back: pulled, a ball on a slope sank under the traced ground and
+  launched from below it. The club's line and the dotted path say where it goes.
+- Beat decks play on their pack's own loop: the tracks were written on the loop's note onsets (a quarter-note pulse, eighths,
+  hold notes for the stirs), not recorded; no new music. Misses are generous for a made song (6 to 8), the chorus strict.
+- The Beat card's dancer and the note pictures are display only, so the beat fixture's golden is untouched.
+- PROVISIONAL: Ghost Knock's score is the ghosts knocked (its counts' label "Ghosts"), each card's goal the running total
+  (3, 7, 11), since a goal clears one thing and the ghosts are two (hovering and swaying).

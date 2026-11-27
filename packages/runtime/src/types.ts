@@ -205,7 +205,11 @@ export interface Snapshot {
   shake: number;
   hitStop: number;
   /** An Aim card: the loaded ball's pull (both ends in world units) and the shots left. */
-  aim: { shots: number; pull: { x0: number; y0: number; x1: number; y1: number } | null; launch: { vx: number; vy: number } | null } | null;
+  /**
+   * An Aim card: the shots left, the pull's line (from the shot's spot to where the finger holds it back; v2.0 step 18: on a
+   * card where the shot lies still, to where it WOULD be held back: a club's line) and the launch, the dotted path from `from`.
+   */
+  aim: { shots: number; pull: { x0: number; y0: number; x1: number; y1: number; from?: { x: number; y: number } } | null; launch: { vx: number; vy: number } | null } | null;
   /** An Ask card's question, its answers (pills or platforms) and the clock. */
   ask: { index: number; count: number; text: string; answers: OverlayBox[]; timeLeft: number | null; asker: string | null } | null;
   tell: { index: number; text: string; who: string | null; choices: OverlayBox[]; ending: string | null } | null;

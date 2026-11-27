@@ -100,4 +100,43 @@ describe('the renderer', () => {
     expect(seen).toContainEqual([256, true]);
     expect(g.imageSmoothingEnabled).toBe(true);
   });
+
+  it('v2.0 step 18: a Beat card’s notes wear their lane’s thing (its picture, never a disc); its first placed thing hops on a hit', async () => {
+    const base = fixture('beat-tap');
+    const deck = structuredClone(base);
+    deck.things.push({ id: 'berry', name: 'Berry', look: { art: 'berry.png', size: 'small' }, body: { is: 'still' } });
+    const card = deck.cards[0];
+    if (card?.kind !== 'beat') throw new Error('no beat');
+    card.notes = ['berry'];
+    const berry = { width: 40, height: 40 };
+    const sim = started(deck);
+    const r = new Renderer({ deck, loadImage: (url) => Promise.resolve((url === 'berry.png' ? berry : null) as unknown as HTMLImageElement), resolveArt: (ref) => ref });
+    const g = canvas();
+    let berries = 0;
+    const draw = g.drawImage.bind(g) as (...args: unknown[]) => void;
+    g.drawImage = ((...args: unknown[]) => {
+      if (args[0] === berry) berries += 1;
+      else draw(...args);
+    }) as typeof g.drawImage;
+    // The first note (at 0.5 s of the beat) comes into view: the picture is asked for, then drawn as the note.
+    run(sim, 30);
+    r.draw(g, sim.snapshot(), 0, 360, 640);
+    await Promise.resolve();
+    await Promise.resolve();
+    r.draw(g, sim.snapshot(), 0, 360, 640);
+    expect(berries).toBeGreaterThan(0);
+    // The drum stands still until a note is hit on the line, then hops (display only: the simulation never moves it).
+    const drumY = () => r.all().find((p) => p.target.kind === 'part' && p.target.id === 'drum')?.box.y ?? NaN;
+    const still = drumY();
+    const hitAt = Math.round((0.5 + 2) * 60);
+    run(sim, hitAt - sim.tick - 1);
+    sim.input({ kind: 'tap', x: 180, y: 500 });
+    run(sim, 4);
+    expect(sim.inspect()['count:score']).toBe(1);
+    r.draw(g, sim.snapshot(), 0, 360, 640);
+    expect(drumY()).toBeLessThan(still - 4);
+    run(sim, 40);
+    r.draw(g, sim.snapshot(), 0, 360, 640);
+    expect(drumY()).toBeCloseTo(still, 5);
+  });
 });

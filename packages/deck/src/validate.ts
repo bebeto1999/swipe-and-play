@@ -408,6 +408,11 @@ function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) 
       return;
     case 'beat':
       if (!world.beats.has(card.beat)) add(`${at}.beat`, `no beat "${card.beat}" in this game`);
+      // v2.0 step 18: the notes wear things of the game, one a lane.
+      card.notes?.forEach((id, i) => {
+        if (!world.things.has(id)) add(`${at}.notes[${i}]`, `no thing "${id}" in this game`);
+      });
+      if (card.notes && card.notes.length > (card.lanes ?? 1)) add(`${at}.notes`, `one note thing a lane: this card has ${plural(card.lanes ?? 1, 'lane')}`);
       return;
     case 'ask':
       card.questions.forEach((q, i) => {

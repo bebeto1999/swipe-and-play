@@ -23,6 +23,7 @@ import {
   GRAVITY_WORDS,
   MISS_CARDS,
   POWER_WORDS,
+  RELOAD_WORDS,
   RHYTHM_WORDS,
   SCROLLS,
   SPAWN_FROM,
@@ -40,6 +41,7 @@ import {
   type EffectKind,
   type GoalKind,
   type PowerWord,
+  type ReloadWord,
   type RhythmWord,
   type Scroll,
   type SpawnFrom,
@@ -76,6 +78,8 @@ export const SCROLL_FEEL: Readonly<Record<Scroll, Feel>> = { right: feel('Runs r
 export const EDGE_FEEL: Readonly<Record<EdgeWord, Feel>> = { walls: feel('Walls', ''), wrap: feel('Wraps round', 'wraps round at the edges'), open: feel('Open edges', 'open at the edges') };
 /** An Aim card's pull. */
 export const POWER_FEEL: Readonly<Record<PowerWord, Feel>> = { gentle: feel('Gentle pull', 'a gentle pull'), normal: feel('Normal pull', ''), mighty: feel('Mighty pull', 'a mighty pull') };
+/** v2.0 step 18: where an Aim card's next shot waits (the start, the default, reads nothing). */
+export const RELOAD_FEEL: Readonly<Record<ReloadWord, Feel>> = { start: feel('From the start', ''), rest: feel('Where it lies', 'each shot from where the last one stopped') };
 /** A Beat card's window. */
 export const WINDOW_FEEL: Readonly<Record<WindowWord, Feel>> = { forgiving: feel('Forgiving', 'a forgiving beat'), normal: feel('Normal', ''), strict: feel('Strict', 'a strict beat') };
 /** An Ask card's clock per question. */
@@ -99,6 +103,7 @@ export const CARD_WORDS: ReadonlyArray<CardPart> = [
   { part: 'camera', kinds: ['run', 'arena', 'aim'], words: CAMERA_WORDS, feel: CAMERA_FEEL },
   { part: 'edges', kinds: ['arena'], words: EDGE_WORDS, feel: EDGE_FEEL },
   { part: 'power', kinds: ['aim'], words: POWER_WORDS, feel: POWER_FEEL },
+  { part: 'reload', kinds: ['aim'], words: RELOAD_WORDS, feel: RELOAD_FEEL },
   { part: 'window', kinds: ['beat'], words: WINDOW_WORDS, feel: WINDOW_FEEL },
   { part: 'style', kinds: ['ask'], words: ASK_STYLES, feel: ASK_STYLE_FEEL },
   { part: 'timer', kinds: ['ask'], words: TIMER_WORDS, feel: TIMER_FEEL },
@@ -118,6 +123,7 @@ export const CARD_STICKERS = {
   shots: { kinds: ['aim'], feel: feel('Shots', '{n} shots') },
   lanes: { kinds: ['beat'], feel: feel('Lanes', '{n} lanes') },
   misses: { kinds: ['beat'], feel: feel('Misses', 'lost at {n} misses') },
+  notes: { kinds: ['beat'], feel: feel('Notes', 'the notes are {things}') },
   pass: { kinds: ['ask'], feel: feel('Right to pass', '{n} right to pass') },
   asker: { kinds: ['ask'], feel: feel('Asked by', 'asked by {thing}') },
   limit: { kinds: EVERY_CARD, feel: feel('Clock', 'lost after {n} s') },
@@ -667,12 +673,14 @@ function kindWords(card: Card, at: At): string[] {
     case 'aim':
       add(nReads(CARD_STICKERS.shots.feel.reads, card.shots));
       add(POWER_FEEL[card.power ?? 'normal'].reads);
+      add(RELOAD_FEEL[card.reload ?? 'start'].reads);
       if (card.camera === 'frame') add('framed close');
       break;
     case 'beat':
       if ((card.lanes ?? 1) > 1) add(nReads(CARD_STICKERS.lanes.feel.reads, card.lanes ?? 1));
       add(WINDOW_FEEL[card.window ?? 'normal'].reads);
       add(nReads(CARD_STICKERS.misses.feel.reads, card.misses ?? BEAT_MISSES_DEFAULT));
+      if (card.notes?.length) add(fillReads(CARD_STICKERS.notes.feel.reads, { things: andList(card.notes.map((id) => at.r.many(id))) }));
       break;
     case 'ask':
       add(many(card.questions.length, 'questions'));

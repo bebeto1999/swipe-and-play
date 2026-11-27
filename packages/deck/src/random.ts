@@ -921,10 +921,16 @@ export function randomCardDeck(seed: number): Deck {
         const follow = chance(r, 0.3);
         return tidy({ ...base, kind, edges: maybe(r, 0.7, () => pick(r, EDGE_WORDS)), camera: follow ? ('follow' as const) : undefined, screens: follow ? 2 : undefined });
       }
-      case 'aim':
-        return tidy({ ...base, kind, shots: int(r, 1, 4), power: maybe(r, 0.7, () => pick(r, POWER_WORDS)), camera: maybe(r, 0.4, () => pick(r, ['scroll', 'frame'] as const)) });
-      case 'beat':
-        return tidy({ ...base, kind, beat: 'beat-1', lanes: maybe(r, 0.7, () => int(r, 1, 3)), window: maybe(r, 0.7, () => pick(r, WINDOW_WORDS)), misses: 10 });
+      case 'aim': {
+        // (v2.0 step 18: `reload` from the shots drawn, no draw of its own: every seed's deck stays as it was.)
+        const shots = int(r, 1, 4);
+        return tidy({ ...base, kind, shots, power: maybe(r, 0.7, () => pick(r, POWER_WORDS)), camera: maybe(r, 0.4, () => pick(r, ['scroll', 'frame'] as const)), reload: shots === 4 ? ('rest' as const) : shots === 1 ? ('start' as const) : undefined });
+      }
+      case 'beat': {
+        // (v2.0 step 18: the notes' things from the lanes drawn, no draw of their own.)
+        const lanes = maybe(r, 0.7, () => int(r, 1, 3));
+        return tidy({ ...base, kind, beat: 'beat-1', lanes, window: maybe(r, 0.7, () => pick(r, WINDOW_WORDS)), misses: 10, notes: lanes === 2 ? ['hero', 'boss'] : undefined });
+      }
       case 'ask': {
         const questions: AskQuestion[] = Array.from({ length: int(r, 2, 4) }, (_, q) => ({ text: `${words(r, 50)}?`, answers: [`${words(r, 16)} a`, `${words(r, 16)} b`, `${words(r, 16)} c`].slice(0, 2 + (q % 2)), right: q % 2 }));
         return tidy({ ...base, kind, questions, style: maybe(r, 0.7, () => pick(r, ASK_STYLES)), timer: maybe(r, 0.7, () => pick(r, TIMER_WORDS)), pass: maybe(r, 0.5, () => int(r, 1, questions.length)), asker: maybe(r, 0.4, () => 'hero') });

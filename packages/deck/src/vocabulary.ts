@@ -73,6 +73,12 @@ export type EdgeWord = (typeof EDGE_WORDS)[number];
 export const POWER_WORDS = ['gentle', 'normal', 'mighty'] as const;
 export type PowerWord = (typeof POWER_WORDS)[number];
 export const AIM_SHOTS_MAX = 10;
+/**
+ * v2.0 step 18: where an Aim card's next shot waits: back at the start (absent: `start`, the slingshot's) or where the last
+ * one came to rest (`rest`: play it where it lies, a golf course's).
+ */
+export const RELOAD_WORDS = ['start', 'rest'] as const;
+export type ReloadWord = (typeof RELOAD_WORDS)[number];
 /** v2.0 step 11: the shots a card that turns into an Aim card starts with (`swapControl`: a runner becomes a slingshot). */
 export const AIM_SHOTS_DEFAULT = 3;
 /** A Beat card's timing window. */

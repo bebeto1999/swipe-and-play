@@ -1,0 +1,102 @@
+# The card kinds' decks: Aim, Beat, Ask, Tell and Dress (step 18)
+
+v2.0 step 18 (`crtmpl2`, milestone M19), built in parts from 2026-11-26. The card kinds beyond Run and Arena, three
+hand-made JSON v2 decks a kind, each visibly its own (a different pack, layout, feel and twist: never a reskin), written
+like step 10's loops (`loops.md`) and Glow Road. They live in `packages/deck/fixtures/cards/` and play only on the dev
+servers at `/dev/decks/cards/<name>.json`: NOT public (the owner's decision: the new-engine games go public at step 20,
+after the five-teen Studio test), not in the catalog, the feed or `catalog:check`'s list. Studio opens any of them as it
+opens a starter (a copy under a new id; `apps/web/src/studio/cardDecks.test.ts`). Every seam they needed, every number and
+reason is in `README.md` ("What step 18 built" and its decisions); this page is the short form the owner's feel check reads.
+
+Art: the existing packs only (no credit spent). Sounds: the packs' own (the loops are the packs' synth loops at 120 a minute).
+Taps count when the finger lifts (the input rule); an Aim pull starts as a sideways drag (the input rule's claim) and then
+reads the finger's whole offset; a vertical swipe is always the feed's.
+
+Part 18a (2026-11-26): Aim and Beat. Ask, Tell (18b) and Dress (18c) follow.
+
+## How to run the feel check
+
+The same as the loops' (`loops.md` "How to run the feel check"): `npm.cmd run dev` in `C:\SwipeAndPlay`, then each URL
+below on this PC (a phone-shaped window) or on a phone on the same Wi-Fi (`npm.cmd run dev -w @sap/games -- --host`, then
+the PC's address in place of `localhost`). Ten seconds each, then one line: does it feel like a game of its kind within ten
+seconds (yes or no), and what felt off (the controls, the speed, the difficulty, the look). Add `&debug=1` to read the run's
+numbers (`__sapRuntime()` in the console). On its own page a lost game plays again on a tap.
+
+| Deck | Kind | Pack | Dev URL |
+|---|---|---|---|
+| Pearl Ricochet | Aim | `reef` | http://localhost:5174/play/?game=/dev/decks/cards/pearl-ricochet.json&mode=play |
+| Ghost Knock | Aim | `creaky-manor` | http://localhost:5174/play/?game=/dev/decks/cards/ghost-knock.json&mode=play |
+| Moon Putt | Aim | `moon-camp` | http://localhost:5174/play/?game=/dev/decks/cards/moon-putt.json&mode=play |
+| Dumpling Drums | Beat | `snack-kitchen` | http://localhost:5174/play/?game=/dev/decks/cards/dumpling-drums.json&mode=play |
+| Keep the Fire | Beat | `ember` | http://localhost:5174/play/?game=/dev/decks/cards/keep-the-fire.json&mode=play |
+| Rooftop Records | Beat | `night-city` | http://localhost:5174/play/?game=/dev/decks/cards/rooftop-records.json&mode=play |
+
+How they are proved (as step 10 proved its loops): `packages/deck/src/cardDecks.test.ts` (each valid with the names, every
+pack slot in its pack, its reading, no pack twice in a kind), `packages/runtime/src/cardDecks.test.ts` (loads for play,
+replays to the tick, a scripted good player wins, an idle one loses, the twist fires), `packages/packs/src/cardBeats.test.ts`
+(every Beat note lands on a note of its pack's music), `apps/web/src/studio/cardDecks.test.ts` (Studio opens each),
+`tests/e2e/cards.spec.ts` (a sample on the phone: Moon Putt, Keep the Fire). An Aim deck's good player is the pulls a search
+over a pull's angle and length found, card by card (kept in the test as the deck's proof: `GOOD_PULLS`).
+
+## Aim: pull and release
+
+Three decks of three cards (rooms, keeps, holes): a sideways drag from anywhere pulls the shot back, the dotted path shows
+where it goes, letting go launches it. Each card has its shots and a clock (an idle player loses to it).
+
+### Pearl Ricochet (`reef`)
+- **Deck:** `pearl-ricochet.json` (`cards-pearl-ricochet`): the lagoon (2 shots), the cave (2), the wreck (3); 60 s a card.
+- **The loop:** a yellow fish in a box of coral walls; clear every pearl; a starfish is a bonus (25); jellyfish bob or drift as
+  moving bumpers.
+- **The twist:** no gravity: the fish flies dead straight and banks off the walls (Gravity none, a `bounces` fish), so a pearl
+  behind a rock is a bank shot; one good shot can sweep a room.
+- **Feel numbers:** a mighty pull (720 a second at a full pull, 120 units); the bounce keeps about 0.7 of the speed a wall.
+- **What to look for:** does a straight bank shot read from the dotted path (it shows the first second only); is two shots a
+  room fair.
+
+### Ghost Knock (`creaky-manor`)
+- **Deck:** `ghost-knock.json` (`cards-ghost-knock`): the hall (4 shots), the library (4), the attic (5, pitch black); 60 s a card.
+- **The loop:** the lantern kid is the shot; ghosts drift on their paths (a hover, a sway); bats flit as bumpers; candles on
+  ledges; knock every ghost (the score counts ghosts: 3, then 7, then 11 in all).
+- **The twist:** the dark: the manor is dark (the attic black), lit only by the kid's warm lantern (it flies with the shot), the
+  candles and the ghosts' own cool glow, so the ghosts are glimpsed, not seen.
+- **Feel numbers:** floaty gravity (620) and a mighty pull: a high lob over a ledge; the ghosts move 40 to 70 units over 1.5 to 2 s.
+- **What to look for:** is the dark fun or frustrating; is floaty right for a haunted house.
+
+### Moon Putt (`moon-camp`)
+- **Deck:** `moon-putt.json` (`cards-moon-putt`): three holes, 4 shots each, 90 s a hole.
+- **The loop:** the orange rover is the ball on a traced crater course; reach the flag in its dip; a crystal is a bonus.
+- **The twist:** play it where it lies (the new `reload: rest`): each shot goes from where the last one stopped; the rover stays
+  put while you pull (a club's line shows the pull) and the dotted path ends on the ground; low moon gravity.
+- **Feel numbers:** floaty gravity; holes 1 and 2 a gentle pull (360 a second at most), hole 3 a normal one (540) over the ridge.
+- **What to look for:** is a putt's strength easy to judge; is a hole in one too easy on holes 2 and 3 (the search finds a few).
+- **Open feel questions:** the course is drawn in the stand-in ground's colours (green over brown), not grey moon rock.
+
+## Beat: timing to music
+
+Each Beat deck's notes are on its pack's music: a note reaches the line two seconds after its tap time, the loop starts with
+the card, and every note lands on a note of the loop (`cardBeats.test.ts`). The notes wear things of the pack (the new
+`notes`: one thing a lane), and the card's first placed thing hops on every hit. Tap in the note's lane as it reaches the
+line; a hold note is held.
+
+### Dumpling Drums (`snack-kitchen`)
+- **Deck:** `dumpling-drums.json` (`cards-dumpling-drums`): one card, 59 notes over 36 s, lost at 8 misses.
+- **The loop:** three lanes of snacks (strawberries, cookies, cheese) fall to the counter between two big pots; the dumpling chef
+  hops on every hit; the long notes are held (stirring).
+- **The twist:** the kitchen fills: every 8 snacks a cupcake (then two, then three) drops onto the counter and they pile up.
+- **What to look for:** are three lanes readable on a phone; is 8 misses fair.
+
+### Keep the Fire (`ember`)
+- **Deck:** `keep-the-fire.json` (`cards-keep-the-fire`): one card, 51 notes, lost at 6 misses; night, dark.
+- **The loop:** two lanes (fireballs, lava rocks) down to a little dragon between three glowing flames.
+- **The twist:** every second miss puts a flame's light out (the fire goes darker); at 16 and 32 hits a flame lights again.
+- **What to look for:** does the darkness read as the score of your mistakes.
+
+### Rooftop Records (`night-city`)
+- **Deck:** `rooftop-records.json` (`cards-rooftop-records`): the verse (2 lanes, forgiving, 20 notes) then the chorus (3 lanes,
+  strict, 41 notes), the score carried.
+- **The loop:** records and stars (then cats) to the night runner on a rooftop; the roof cat dances the chorus.
+- **The twist:** a song in two parts: the chorus adds a lane and a stricter window (70 ms against 180).
+- **What to look for:** is the jump to strict too steep.
+
+The open questions of the kind: the Beat card's reading still says "tap on the rhythm you tapped" (a starter's words) for a
+made song; the notes come straight down every lane at one speed.

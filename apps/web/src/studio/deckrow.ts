@@ -82,6 +82,8 @@ export const cardPlace = (deck: Deck, id: string) => `Card ${deck.cards.findInde
 const THING_KEYS = new Set(['of', 'with', 'a', 'b', 'thing', 'gate', 'asker', 'who']);
 const COUNT_KEYS = new Set(['count']);
 const COUNT_LISTS = new Set(['counts', 'reset']);
+/** v2.0 step 18: the lists of thing ids (a Beat card's `notes`). */
+const THING_LISTS = new Set(['notes']);
 const PATH_KEYS = new Set(['path', 'outline']);
 const BEAT_KEYS = new Set(['beat']);
 /** (v2.0 step 14d: `copy.ts` renames a copied thing's ids with these too.) */
@@ -100,6 +102,8 @@ export function refsOf(value: unknown, refs: Refs): Refs {
         else if (BEAT_KEYS.has(key)) refs.beats.add(v);
       } else if (COUNT_LISTS.has(key) && Array.isArray(v)) {
         for (const id of v) if (typeof id === 'string') refs.counts.add(id);
+      } else if (THING_LISTS.has(key) && Array.isArray(v)) {
+        for (const id of v) if (typeof id === 'string') refs.things.add(id);
       } else refsOf(v, refs);
     }
   }
@@ -118,6 +122,7 @@ export function renamed<T>(value: T, maps: Maps): T {
         const map = THING_KEYS.has(key) ? maps.things : COUNT_KEYS.has(key) ? maps.counts : PATH_KEYS.has(key) ? maps.paths : BEAT_KEYS.has(key) ? maps.beats : null;
         out[key] = map?.get(x) ?? x;
       } else if (COUNT_LISTS.has(key) && Array.isArray(x)) out[key] = x.map((id) => (typeof id === 'string' ? (maps.counts.get(id) ?? id) : id));
+      else if (THING_LISTS.has(key) && Array.isArray(x)) out[key] = x.map((id) => (typeof id === 'string' ? (maps.things.get(id) ?? id) : id));
       else out[key] = walk(x);
     }
     return out;
