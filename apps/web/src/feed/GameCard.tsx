@@ -22,6 +22,7 @@ import { appSocial, formatCount, type ScoreRank, type SocialSource } from '../so
 import { useShareNote } from '../social/useShareNote';
 import { HeartBurst, likeBuzz } from '../social/HeartBurst';
 import { ReportContext } from '../moderation/useReports';
+import { RemixCredit } from '../social/RemixCredit';
 import { SignInPromptContext } from '../identity/prompt';
 import { SignInPrompt } from '../identity/SignInPrompt';
 import { appReducesMotion } from '../settings/motion';
@@ -1193,6 +1194,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               </span>
             }
           />
+          {/* v2.0 step 22: a remix's chain of credit (names only, as each game's own card shows them). */}
+          {entry.remix ? <RemixCredit remix={entry.remix} className="card__remix" /> : null}
         </div>
 
         {/* v2.0 step 10+: nothing to show but the keyboard's quiet controls: the row costs the chrome no room. */}

@@ -137,8 +137,8 @@ const refused = (reason: PublishReason): Response => json(200, { verdict: 'refus
 /** A refusal of `open_publish` or `close_publish` as the creator reads it. */
 export function refusalReason(refusal: RpcRefusal): PublishReason {
   if (refusal.code === '23514') return 'limit';
-  const lead = /: (account|game|picture|owner|removed|paused):/.exec(refusal.message)?.[1];
-  if (lead === 'game' || lead === 'picture' || lead === 'owner' || lead === 'removed' || lead === 'paused') return lead;
+  const lead = /: (account|game|picture|owner|removed|paused|remix):/.exec(refusal.message)?.[1];
+  if (lead === 'game' || lead === 'picture' || lead === 'owner' || lead === 'removed' || lead === 'paused' || lead === 'remix') return lead;
   if (refusal.code === '22023') return /picture/.test(refusal.message) ? 'picture' : 'game';
   return 'account';
 }

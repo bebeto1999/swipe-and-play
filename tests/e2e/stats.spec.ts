@@ -75,6 +75,8 @@ async function seed(page: Page, state: string, answer: unknown[] | 'fail') {
         window.localStorage.setItem(`sap:creations:${guest}`, JSON.stringify({ v: 1, games: [{ id: game, template: 'runner', category: 'runner', draft, createdAt: now, updatedAt: now, published: draft, publishedAt: now, submission: { state, at: now } }] }));
         window.__statsCalls = [];
         window.__sapStatsRpc = async (fn: string, args?: Record<string, unknown>) => {
+          // v2.0 step 22: the remix counts are their own call (none here: no Remixes section; `remix.spec.ts` covers it).
+          if (fn === 'my_game_remixes') return null;
           window.__statsCalls?.push({ fn, args: args as StatsCall['args'] });
           if (answer === 'fail') throw new Error('offline');
           return answer;

@@ -3,6 +3,7 @@ import { deckArtRefs } from './art/weight';
 import type { Brick, Deck } from './schema';
 import { slotKindOf } from './art/spec';
 import { validateBrickForPlay, validateDeckForPlay } from './validate';
+import { remixProblems } from './remix';
 import { fail, type Issue, type Validation } from './validation';
 import { DECK_ID_PATTERN, artKind, type Tier } from './vocabulary';
 
@@ -17,8 +18,9 @@ import { DECK_ID_PATTERN, artKind, type Tier } from './vocabulary';
  *    input rule), with the pack's slots (`pack:` art outside them refused) and the game's weight (`checkDeckWeight`: the
  *    JSON, the pack and the creator's own pictures under 6 MB; a part that cannot be weighed is an issue);
  * 3. the creator rules: an id of the games table's rule, an engine game, no preview (the clip and the poster are the
- *    server's), no remix chain yet (step 22 brings it with its own check; since step 15 a deck may credit the bricks it took
- *    parts from, `bricks`: the SQL holds each credit to a brick on the shelf), and every picture one of
+ *    server's), a remix's chain of credit only in its shape (v2.0 step 22: it ends with the game it remixed and never names
+ *    the remix itself; the SQL holds it to the parent's own published row and its "no remix"; since step 15 a deck may credit
+ *    the bricks it took parts from, `bricks`: the SQL holds each credit to a brick on the shelf), and every picture one of
  *    three: the deck's pack's slot, a checked picture's key (`photos/<user>/<sha256>.<png|webp>`, only when `photos`), or a
  *    library picture the library knows (`/library/<template>/<slot>/<look>.svg`, how a Lite game opened in Studio keeps
  *    its art). A picture still on the device (`photo:`) is refused at its path (the caller reads it as `picture`).
@@ -51,8 +53,8 @@ export interface CreatorDeckOptions {
   readonly tier?: Tier;
 }
 
-/** The fields a creator's deck may not carry yet: the server's media, a remix chain (v2.0 step 15 lifted `bricks`). */
-const NOT_YET = ['preview', 'remix'] as const;
+/** The fields a creator's deck may not carry: the server's media (v2.0 step 15 lifted `bricks`, step 22 `remix`). */
+const NOT_YET = ['preview'] as const;
 /** Why an issue is about a picture (the caller's `picture` reason, else `game`). */
 export const PICTURE_ISSUE = 'a picture';
 
@@ -112,6 +114,8 @@ export function validateCreatorDeck(input: unknown, options: CreatorDeckOptions)
   if (issues.length) return fail(issues);
 
   if (!DECK_ID_PATTERN.test(deck.id)) add('id', 'an id is lower-case letters, digits and dashes, starting with a letter');
+  // v2.0 step 22: a remix's credit, in its shape (the SQL checks it against the parent's row).
+  for (const problem of remixProblems(deck.remix, deck.id)) add(problem.path, problem.message);
   if (deck.source !== undefined && deck.source !== 'engine') add('source', 'a game made in Studio is an engine game');
   if (deck.pack !== undefined && !options.packs.has(deck.pack)) add('pack', `"${deck.pack}" is not one of the packs`);
   if (issues.length) return fail(issues);
@@ -226,5 +230,8 @@ export function validateCreatorBrick(input: unknown, options: CreatorBrickOption
   }
   if (issues.length) return fail(issues);
   if (!DECK_ID_PATTERN.test(brick.brick)) return fail([{ path: 'brick', message: 'an id is lower-case letters, digits and dashes, starting with a letter' }]);
+  // v2.0 step 22: a remixed brick's credit, in its shape (the SQL checks it against the parent brick on the shelf).
+  const remix = remixProblems(brick.remix, brick.brick);
+  if (remix.length) return fail(remix);
   return { ok: true, deck: brick };
 }

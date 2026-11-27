@@ -12,6 +12,8 @@
 
 export const MY_GAME_STATS_RPC = 'my_game_stats';
 export const MY_GAMES_STATS_RPC = 'my_games_stats';
+/** v2.0 step 22: how many published games remix one of the caller's games (`public.my_game_remixes`, `20261127020000_remix.sql`). */
+export const MY_GAME_REMIXES_RPC = 'my_game_remixes';
 
 /** The two windows the server counts: the last 7 and 28 UTC days, today included. */
 export const STATS_WINDOWS = [7, 28] as const;
@@ -152,6 +154,41 @@ export interface StatsSource {
   game(id: string): Promise<GameStats[]>;
   /** Every game of the caller. */
   all(): Promise<GameStats[]>;
+  /** v2.0 step 22: how many published games remix one of the caller's games (null: not the caller's, or none to say). */
+  remixes?(id: string): Promise<RemixCounts | null>;
+}
+
+/**
+ * v2.0 step 22 (`e2remix`): a game's remixes in its creator's stats: how many published games carry it in their chain of credit
+ * (`remixes`: remixes of remixes too) and how many were made straight from it (`direct`). Only its creator reads them (a
+ * teen's counts are never shown to anyone else); no small-numbers rule (they are games, not players).
+ */
+export interface RemixCounts {
+  game: string;
+  remixes: number;
+  direct: number;
+}
+
+const wholeCount = (value: unknown): number | null => (typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null);
+
+/** `my_game_remixes`'s answer, or null when it does not read. */
+export function parseRemixCounts(data: unknown): RemixCounts | null {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return null;
+  const v = data as Record<string, unknown>;
+  const remixes = wholeCount(v.remixes);
+  const direct = wholeCount(v.direct);
+  if (typeof v.game !== 'string' || remixes === null || direct === null || direct > remixes) return null;
+  return { game: v.game, remixes, direct };
+}
+
+export const REMIXES_TITLE = 'Remixes';
+/** "No one has remixed it yet.", "1 game remixes it, made straight from it.", "5 games remix it, 3 of them straight from it." */
+export function remixesLine(counts: RemixCounts): string {
+  if (counts.remixes === 0) return 'No one has remixed it yet. A remix carries your name on its card.';
+  const games = counts.remixes === 1 ? '1 game remixes it' : `${figure(counts.remixes)} games remix it`;
+  if (counts.direct === counts.remixes) return counts.remixes === 1 ? `${games}, made straight from it.` : `${games}, every one straight from it.`;
+  if (counts.direct === 0) return `${games}, each a remix of a remix.`;
+  return `${games}, ${figure(counts.direct)} of them straight from it.`;
 }
 
 /** An RPC call (`client.rpc` behind the session, or the e2e's stand-in): resolves with the data, rejects on failure. */
@@ -161,6 +198,10 @@ export function createRpcStatsSource(rpc: StatsRpc): StatsSource {
   return {
     game: async (id) => parseGameStats(await rpc(MY_GAME_STATS_RPC, { p_id: id })).filter((row) => row.game === id),
     all: async () => parseGameStats(await rpc(MY_GAMES_STATS_RPC)),
+    remixes: async (id) => {
+      const counts = parseRemixCounts(await rpc(MY_GAME_REMIXES_RPC, { p_id: id }));
+      return counts && counts.game === id ? counts : null;
+    },
   };
 }
 
@@ -366,6 +407,8 @@ export function seedStatsSource(titleOf: (id: string) => string): StatsSource {
   return createRpcStatsSource(async (fn, args) => {
     const id = typeof args?.p_id === 'string' ? args.p_id : null;
     if (fn === MY_GAME_STATS_RPC && id?.startsWith('seed-')) return seedStatsRows(id, titleOf(id));
+    // v2.0 step 22: a seeded game is remixed five times, three straight from it.
+    if (fn === MY_GAME_REMIXES_RPC) return id?.startsWith('seed-') ? { game: id, remixes: 5, direct: 3 } : null;
     return [];
   });
 }

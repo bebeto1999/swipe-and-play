@@ -136,4 +136,29 @@ describe('POST /api/games/publish, the brick branch (v2.0 step 15: the brick she
     const named = { ...studioDeck(), bricks: [{ id: 'b-coinrun001', title: 'Tetris', creator: 'kofi' }] };
     expect((await read(await publish({ game: named }))).body).toMatchObject({ verdict: 'refused', reason: 'words' });
   });
+
+  describe('v2.0 step 22: a remixed brick, every check again', () => {
+    const KOFI: ShelfFake = { owner: OTHER, status: 'published', creator: 'kofi', definition: { ...brick({ brick: 'b-kofi000001', title: 'Coin rush', creator: 'kofi' }) } };
+    const remixed = (over: Record<string, unknown> = {}) => brick({ remix: { of: 'b-kofi000001', chain: [{ id: 'b-kofi000001', creator: 'kofi', title: 'Coin rush' }] }, ...over });
+
+    it('goes on the shelf credited to the brick it remixes, with its own "no remix"', async () => {
+      const { supabase, publish } = setup([ACCOUNT], { shelf: { 'b-kofi000001': KOFI } });
+      expect((await read(await publish({ brick: remixed({ noRemix: true }) }))).body).toMatchObject({ verdict: 'live', id: 'b-coinrun001' });
+      expect(supabase.shelf['b-coinrun001']?.definition).toMatchObject({ noRemix: true, remix: { of: 'b-kofi000001' } });
+    });
+
+    it('refused as a remix when the parent says no remix, is off the shelf or the chain is not its own; names run again', async () => {
+      for (const [why, parent, sent] of [
+        ['no remix', { ...KOFI, definition: { ...KOFI.definition, noRemix: true } }, remixed()],
+        ['off the shelf', { ...KOFI, status: 'hidden' as const }, remixed()],
+        ['another name', KOFI, remixed({ remix: { of: 'b-kofi000001', chain: [{ id: 'b-kofi000001', creator: 'someone', title: 'Coin rush' }] } })],
+      ] as Array<[string, ShelfFake, Record<string, unknown>]>) {
+        const { supabase, publish } = setup([ACCOUNT], { shelf: { 'b-kofi000001': parent } });
+        expect((await read(await publish({ brick: sent }))).body, why).toEqual({ verdict: 'refused', reason: 'remix' });
+        expect(rpcs(supabase), why).toEqual(['/rest/v1/rpc/open_brick_publish']);
+      }
+      const { publish } = setup([ACCOUNT], { shelf: { 'b-kofi000001': KOFI } });
+      expect((await read(await publish({ brick: remixed({ title: 'Flappy Bird coins' }) }))).body).toMatchObject({ verdict: 'refused', reason: 'title' });
+    });
+  });
 });

@@ -351,3 +351,8 @@
 .stats__table thead th + th {
   text-align: end;
 }
+
+/* v2.0 step 22: the Remixes section keeps its gap under the numbers or under an empty state's tilted sticker. */
+.stats__section.stats__remixes {
+  margin-top: var(--space-xl);
+}

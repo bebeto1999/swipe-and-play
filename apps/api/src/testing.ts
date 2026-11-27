@@ -142,6 +142,27 @@ export interface PublishedFake {
   status?: 'published' | 'review' | 'hidden';
   reported?: boolean;
   poster?: string | null;
+  /** v2.0 step 22: what a remix of it is checked against (the row's creator and title, and its stored definition). */
+  creator?: string;
+  title?: string;
+  definition?: Record<string, unknown>;
+}
+
+/**
+ * v2.0 step 22: the migration's `private.remix_issue`, as the fakes run it: the parent up (with its creator, title and
+ * definition), not saying no remix, and the chain the parent's chain then the parent (a chain shorter than the cap).
+ */
+export function fakeRemixIssue(remix: unknown, own: string, parent: { status?: string; creator?: string; title?: string; definition?: Record<string, unknown> } | undefined, noun: 'game' | 'brick'): string | null {
+  if (remix === undefined) return null;
+  const r = remix as { of?: unknown; chain?: unknown };
+  if (typeof r.of !== 'string' || r.of === own || !Array.isArray(r.chain) || r.chain.length < 1) return `remix.of: the ${noun} it remixes, by its id`;
+  if (!parent || (parent.status ?? 'published') !== 'published' || !parent.definition || !parent.creator || !parent.title) return `remix: the ${noun} it remixes is not up any more`;
+  if (parent.definition.noRemix === true) return `remix: the ${noun} it remixes says no remix`;
+  const before = ((parent.definition.remix as { chain?: unknown[] } | undefined)?.chain ?? []) as unknown[];
+  const expected = [...before, { id: r.of, creator: parent.creator, title: parent.title }];
+  const same = (a: unknown, b: unknown) => JSON.stringify(Object.entries(a as object).sort()) === JSON.stringify(Object.entries(b as object).sort());
+  if (expected.length !== r.chain.length || !expected.every((e, i) => same(e, (r.chain as unknown[])[i]))) return `remix: the chain of credit is not the remixed ${noun}'s`;
+  return null;
 }
 
 /** v2.0 step 15: a brick the fake shelf already has (its owner and status; once published, its stored definition). */
@@ -282,6 +303,11 @@ export function fakeSupabase(
         }
         if (!rows.some((row) => row.user === user.id && row.key === path && row.verdict === 'approved')) return { code: '22023', message: `open_publish: picture: assets.${slot} has no approved check` };
       }
+      // v2.0 step 22: a remix's credit (the migration's remix_issue over the games).
+      if (game.v === 2 && game.remix !== undefined) {
+        const remix = fakeRemixIssue(game.remix, String(game.id), published[String((game.remix as { of?: unknown }).of)], 'game');
+        if (remix) return { code: '42501', message: `open_publish: ${remix.startsWith('remix:') ? remix : `remix: ${remix}`}` };
+      }
       const known = published[String(game.id)];
       if (known && known.owner !== user.id) return { code: '42501', message: `open_publish: owner: the game ${String(game.id)} belongs to another player` };
       if (known?.status === 'hidden') return { code: '42501', message: `open_publish: removed: the game ${String(game.id)} was taken down by the review` };
@@ -321,6 +347,13 @@ export function fakeSupabase(
     const brickIssue = (brick: Record<string, unknown>): { code: string; message: string } | null => {
       if (user.anonymous || user.deleted) return { code: '42501', message: 'open_brick_publish: account: the shelf is for signed-in accounts' };
       if (JSON.stringify(brick).includes('"photos/')) return { code: '22023', message: 'open_brick_publish: picture: a brick takes pack and library pictures only' };
+      // v2.0 step 22: a remixed brick's credit (remix_issue over the shelf).
+      if (brick.remix !== undefined) {
+        const of = String((brick.remix as { of?: unknown }).of);
+        const parent = shelf[of];
+        const remix = fakeRemixIssue(brick.remix, String(brick.brick), parent ? { status: parent.status, ...(parent.creator ? { creator: parent.creator } : {}), ...(typeof parent.definition?.title === 'string' ? { title: parent.definition.title } : {}), ...(parent.definition ? { definition: parent.definition } : {}) } : undefined, 'brick');
+        if (remix) return { code: '42501', message: `open_brick_publish: ${remix.startsWith('remix:') ? remix : `remix: ${remix}`}` };
+      }
       const known = shelf[String(brick.brick)];
       if (known && known.owner !== user.id) return { code: '42501', message: `open_brick_publish: owner: the brick ${String(brick.brick)} belongs to another player` };
       if (known?.status === 'hidden') return { code: '42501', message: `open_brick_publish: removed: the brick ${String(brick.brick)} was taken off the shelf` };

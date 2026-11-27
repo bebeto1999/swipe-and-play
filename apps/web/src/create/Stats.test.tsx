@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LibrarySchema, runner, starterGame, type Library } from '@sap/templates';
 import { memoryKeyValue } from '../test/supabase';
 import { statsRow } from '../test/stats';
 import { Create } from './Create';
 import { createCreationsStore, type Creation, type CreationsStore, type GameJson } from './creations';
-import { ADVICE, EMPTY_COPY, NOT_ENOUGH, STATS_COUNTED_NOTE, STATUS_LINES, createRpcStatsSource, type StatsSource } from './gameStats';
+import { ADVICE, EMPTY_COPY, NOT_ENOUGH, STATS_COUNTED_NOTE, STATUS_LINES, MY_GAME_REMIXES_RPC, createRpcStatsSource, remixesLine, type StatsSource } from './gameStats';
 import { STATS_FAILED, STATS_TITLE, Stats } from './Stats';
 
 // The stats screen in jsdom: the server is a fake stats source answering as my_game_stats would.
@@ -19,6 +19,8 @@ const weekAndMonth = (over: Record<string, unknown> = {}, exits: Array<[number, 
 function sourceOf(answer: () => unknown[] | Promise<unknown[]>): StatsSource & { calls: string[] } {
   const calls: string[] = [];
   const source = createRpcStatsSource(async (fn, args) => {
+    // v2.0 step 22: the remix counts are their own call (none here: the screen shows no Remixes section).
+    if (fn === MY_GAME_REMIXES_RPC) return null;
     calls.push(`${fn}:${String(args?.p_id ?? '')}`);
     return answer();
   });
@@ -200,5 +202,36 @@ describe('from Your games', () => {
     expect(screen.getByTestId('stats-game').textContent).toBe(`From my phone. ${STATUS_LINES.published}`);
     fireEvent.click(screen.getByRole('button', { name: /Back to your games/ }));
     expect(window.location.search).toBe('?create=1');
+  });
+});
+
+describe('v2.0 step 22: remixes in the creator’s stats', () => {
+  it('counts the games that remix this one, from the server’s own call; nothing while it cannot say', async () => {
+    const calls: string[] = [];
+    const source = createRpcStatsSource(async (fn, args) => {
+      calls.push(fn);
+      if (fn === MY_GAME_REMIXES_RPC) return { game: args?.p_id, remixes: 5, direct: 3 };
+      return weekAndMonth();
+    });
+    await openStats(source);
+    expect(calls).toContain(MY_GAME_REMIXES_RPC);
+    const section = screen.getByTestId('stats-remixes');
+    expect(section.getAttribute('data-remixes')).toBe('5');
+    expect(screen.getByTestId('stats-remixes-line').textContent).toBe('5 games remix it, 3 of them straight from it.');
+    cleanup();
+    // Another game's answer, an unreadable one, or a refusal: no section.
+    for (const answer of [{ game: 'someone-else', remixes: 2, direct: 2 }, { game: ID, remixes: 1, direct: 2 }, null]) {
+      await openStats(createRpcStatsSource(async (fn) => (fn === MY_GAME_REMIXES_RPC ? answer : weekAndMonth())));
+      expect(screen.queryByTestId('stats-remixes')).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('the line in words', () => {
+    expect(remixesLine({ game: 'g', remixes: 0, direct: 0 })).toBe('No one has remixed it yet. A remix carries your name on its card.');
+    expect(remixesLine({ game: 'g', remixes: 1, direct: 1 })).toBe('1 game remixes it, made straight from it.');
+    expect(remixesLine({ game: 'g', remixes: 4, direct: 4 })).toBe('4 games remix it, every one straight from it.');
+    expect(remixesLine({ game: 'g', remixes: 2, direct: 0 })).toBe('2 games remix it, each a remix of a remix.');
+    expect(remixesLine({ game: 'g', remixes: 1200, direct: 3 })).toBe('1,200 games remix it, 3 of them straight from it.');
   });
 });

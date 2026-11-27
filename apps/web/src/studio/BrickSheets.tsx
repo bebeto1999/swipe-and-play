@@ -4,6 +4,8 @@ import { REPORT_REASONS, type ReportReason } from '@sap/shared';
 import { CloseIcon } from '../feed/icons';
 import { BRICK_WORDS, brickChoices, brickSentence, brickTitleOf, creditLine, makeBrick, type BrickCredit } from './brick';
 import { SHELF_COPY, brickProblem, newBrickId, publishBrick, reportBrick, reportedIds, shelfLine, type BrickShelf, type BrickSync, type ShelfBrick, type ShelfEntry } from './shelf';
+import { REMIX_COPY, asBrickRemix, type BrickRemixSource } from './remix';
+import { RemixCredit } from '../social/RemixCredit';
 
 /**
  * Brick Maker and the brick shelf on Studio's world (v2.0 step 15, `e2brick`; the look in `design.md` "Studio"): under the
@@ -62,6 +64,12 @@ export const BRICK_COPY = {
   reportPick: 'Pick what’s wrong first.',
   reported: (title: string) => `Thanks. ${title} is off the shelf while it’s looked at.`,
   reportWaiting: (title: string) => `Thanks. ${title} is off your shelf. The report goes when you’re online and open Studio again.`,
+  // v2.0 step 22: remixing a brick from the shelf.
+  remix: 'Remix',
+  remixName: (title: string) => `Remix ${title}`,
+  remixNo: (title: string) => `Its maker keeps ${title} as it is: it can’t be remixed. You can still drop it in.`,
+  remixing: (title: string, creator: string) => `Remixing ${title} by ${creator}: it’s in this game now. Change it, then Make a brick to put your version on the shelf.`,
+  remixMakeLine: 'Your version goes on the shelf with their name on it.',
 } as const;
 
 /** v2.0 step 16: the report sheet's reasons in a brick's words (a brick is not a game: "Copies someone else’s work"). */
@@ -94,7 +102,7 @@ function SheetHead({ id, title, onClose, testId }: { id: string; title: string; 
 }
 
 /** Under the world's chips: Make a brick · Drop in a brick, and the game's credits for the bricks it took parts from. */
-export function BricksSection({ deck, open, onMake, onDrop }: { deck: Deck; open: string | null; onMake: () => void; onDrop: () => void }) {
+export function BricksSection({ deck, open, onMake, onDrop, remixing = null }: { deck: Deck; open: string | null; onMake: () => void; onDrop: () => void; remixing?: BrickRemixSource | null }) {
   const id = useId();
   const credits = creditLine(deck);
   return (
@@ -116,6 +124,12 @@ export function BricksSection({ deck, open, onMake, onDrop }: { deck: Deck; open
           {BRICK_COPY.credits(credits)}
         </p>
       ) : null}
+      {remixing ? (
+        // v2.0 step 22: a shelf brick being remixed in this game (until its remix goes on the shelf).
+        <p className="create__hint" data-testid="brick-remixing" data-brick={remixing.id}>
+          {BRICK_COPY.remixing(remixing.title, remixing.creator)}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -124,7 +138,7 @@ export function BricksSection({ deck, open, onMake, onDrop }: { deck: Deck; open
  * Make a brick: pick things and rule cards on the card the world shows, name it, put it on the shelf. `start` is what is
  * picked when it opens (the dev and lint seed).
  */
-export function BrickSheet({ deck, card, shelf, sync, creator, start, random, onSeeShelf, onClose }: { deck: Deck; card: Card; shelf: BrickShelf; sync: BrickSync | null; creator: string; start?: { things: string[]; moments: number[] }; random?: () => number; onSeeShelf: () => void; onClose: () => void }) {
+export function BrickSheet({ deck, card, shelf, sync, creator, start, random, onSeeShelf, onClose, remixOf = null, onMade }: { deck: Deck; card: Card; shelf: BrickShelf; sync: BrickSync | null; creator: string; start?: { things: string[]; moments: number[] }; random?: () => number; onSeeShelf: () => void; onClose: () => void; remixOf?: BrickRemixSource | null; onMade?: (brick: Brick) => void }) {
   const id = useId();
   const nameId = useId();
   const panel = useRef<HTMLElement>(null);
@@ -136,6 +150,8 @@ export function BrickSheet({ deck, card, shelf, sync, creator, start, random, on
   const [refused, setRefused] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [made, setMade] = useState<ShelfEntry | null>(null);
+  // v2.0 step 22: the brick's own "no remix" (open by default).
+  const [noRemix, setNoRemix] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -155,18 +171,22 @@ export function BrickSheet({ deck, card, shelf, sync, creator, start, random, on
     if (checking) return;
     const result = makeBrick(deck, card, { things, moments }, { id: newBrickId(random), title: name, creator });
     if (!result.ok) return setRefused(result.message);
+    // v2.0 step 22: a remix of a shelf brick is credited to it; the maker's own "no remix" goes with it.
+    const credited = remixOf ? asBrickRemix(result.brick, remixOf) : result.brick;
+    const brick: Brick = noRemix ? { ...credited, noRemix: true } : credited;
     // On the phone first (nothing kept or sent on a refusal): another game's name, the brick's whole check.
-    const problem = brickProblem(result.brick);
+    const problem = brickProblem(brick);
     if (problem) {
       setRefused(problem.message);
       if (problem.reason === 'title') nameInput.current?.focus({ preventScroll: true });
       return;
     }
     setRefused(null);
-    shelf.add(result.brick);
+    shelf.add(brick);
+    onMade?.(brick);
     setChecking(true);
-    setMade(shelf.get(result.brick.brick) ?? null);
-    const done = await publishBrick(shelf, result.brick.brick, sync);
+    setMade(shelf.get(brick.brick) ?? null);
+    const done = await publishBrick(shelf, brick.brick, sync);
     if (!mounted.current) return;
     setChecking(false);
     setMade(done ?? null);
@@ -176,6 +196,12 @@ export function BrickSheet({ deck, card, shelf, sync, creator, start, random, on
     <section ref={panel} className="partsheet diecut studio-sheet" role="dialog" aria-modal="false" aria-labelledby={`${id}-title`} data-testid="brick-sheet" data-card={card.id} onKeyDown={escapeCloses(onClose)}>
       <SheetHead id={id} title={BRICK_COPY.make} onClose={onClose} testId="brick-close" />
       <p className="create__hint">{BRICK_COPY.makeLine}</p>
+      {remixOf ? (
+        <div className="studio__remix" data-testid="brick-remix-of">
+          <RemixCredit remix={{ of: remixOf.id, chain: [...(remixOf.remix?.chain ?? []), { id: remixOf.id, creator: remixOf.creator, title: remixOf.title }] }} noun="brick" testId="brick-remix-credit" />
+          <p className="create__hint">{BRICK_COPY.remixMakeLine}</p>
+        </div>
+      ) : null}
       <div className="tray__row" role="group" aria-labelledby={`${id}-things`}>
         <span className="quick__feel-name" id={`${id}-things`}>
           {BRICK_COPY.things}
@@ -236,6 +262,19 @@ export function BrickSheet({ deck, card, shelf, sync, creator, start, random, on
       <p className="studio__reads" data-testid="brick-reads">
         <span className="studio__reads-label">{BRICK_COPY.readsAs}</span> {draft?.ok ? `${brickSentence(draft.brick)}.` : BRICK_WORDS.pickOne}
       </p>
+      <div className="quick__feel" role="group" aria-labelledby={`${id}-remix`} data-testid="brick-remix-flag" data-no={noRemix ? 'true' : 'false'}>
+        <span className="quick__feel-name" id={`${id}-remix`}>
+          {REMIX_COPY.flag}
+        </span>
+        <div className="quick__row quick__row--wrap">
+          <button type="button" className="mood" aria-pressed={!noRemix} data-key="open" onClick={() => pick(() => setNoRemix(false))}>
+            {REMIX_COPY.flagOpen}
+          </button>
+          <button type="button" className="mood" aria-pressed={noRemix} data-key="no" onClick={() => pick(() => setNoRemix(true))}>
+            {REMIX_COPY.flagNo}
+          </button>
+        </div>
+      </div>
       {refused ? (
         <p className="create__hint studio__refused" role="status" data-testid="studio-refused">
           {refused}
@@ -268,7 +307,7 @@ export function BrickSheet({ deck, card, shelf, sync, creator, start, random, on
 type Everyone = { state: 'looking' } | { state: 'ready'; bricks: ShelfBrick[] } | { state: 'closed' } | { state: 'offline' };
 
 /** Drop in a brick: this device's bricks, then the shelf for everyone; a pick drops it on the card the world shows. */
-export function ShelfSheet({ cardName, shelf, sync, me, refused, dropped, onDrop, onClose, seedReport }: { cardName: string; shelf: BrickShelf; sync: BrickSync | null; me?: string; refused: string | null; dropped: { title: string } | null; onDrop: (brick: Brick, credit: BrickCredit | null) => void; onClose: () => void; seedReport?: boolean }) {
+export function ShelfSheet({ cardName, shelf, sync, me, refused, dropped, onDrop, onClose, seedReport, onRemix }: { cardName: string; shelf: BrickShelf; sync: BrickSync | null; me?: string; refused: string | null; dropped: { title: string } | null; onDrop: (brick: Brick, credit: BrickCredit | null) => void; onClose: () => void; seedReport?: boolean; onRemix?: (row: ShelfBrick) => void }) {
   const id = useId();
   const panel = useRef<HTMLElement>(null);
   const yours = shelf.list();
@@ -276,6 +315,8 @@ export function ShelfSheet({ cardName, shelf, sync, me, refused, dropped, onDrop
   const [reporting, setReporting] = useState<{ id: string; reason: ReportReason | null; ask: boolean } | null>(null);
   const [reported, setReported] = useState<{ title: string; state: 'sent' | 'waiting' } | null>(null);
   const [hidden, setHidden] = useState(() => reportedIds(shelf));
+  // v2.0 step 22: a brick whose maker said no remix, tapped: why (nothing opens).
+  const [noRemix, setNoRemix] = useState<string | null>(null);
   const [everyone, setEveryone] = useState<Everyone>(() => (sync ? { state: 'looking' } : { state: 'closed' }));
   useEffect(() => {
     if (!sync) return;
@@ -350,12 +391,32 @@ export function ShelfSheet({ cardName, shelf, sync, me, refused, dropped, onDrop
                         {brickSentence(row.brick)} · {BRICK_COPY.by(row.creator)}
                       </span>
                     </button>
+                    {onRemix && row.creator !== me ? (
+                      <button
+                        type="button"
+                        className="btn btn--ghost shelf__report"
+                        aria-label={BRICK_COPY.remixName(row.brick.title)}
+                        aria-disabled={row.brick.noRemix ? 'true' : undefined}
+                        data-testid="shelf-remix"
+                        data-brick={row.brick.brick}
+                        data-remix={row.brick.noRemix ? 'no' : 'yes'}
+                        onClick={() => (row.brick.noRemix ? setNoRemix(row.brick.brick) : onRemix(row))}
+                      >
+                        {BRICK_COPY.remix}
+                      </button>
+                    ) : null}
                     {canReport(row) ? (
                       <button type="button" className="btn btn--ghost shelf__report" aria-label={BRICK_COPY.reportName(row.brick.title)} aria-expanded={!!open} data-testid="shelf-report" data-brick={row.brick.brick} onClick={() => setReporting((was) => (was?.id === row.brick.brick ? null : { id: row.brick.brick, reason: null, ask: false }))}>
                         {BRICK_COPY.report}
                       </button>
                     ) : null}
                   </div>
+                  {row.brick.remix ? <RemixCredit remix={row.brick.remix} noun="brick" testId="shelf-remix-credit" /> : null}
+                  {noRemix === row.brick.brick ? (
+                    <p className="create__hint" role="status" data-testid="shelf-remix-no">
+                      {BRICK_COPY.remixNo(row.brick.title)}
+                    </p>
+                  ) : null}
                   {open ? (
                     <div className="shelf__report-box" role="group" aria-labelledby={`${id}-report`} data-testid="shelf-report-box" data-brick={row.brick.brick}>
                       <p className="shelf__report-title" id={`${id}-report`}>

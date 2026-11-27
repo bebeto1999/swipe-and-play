@@ -39,6 +39,15 @@ export function ShareIcon(props: IconProps) {
   );
 }
 
+/** v2.0 step 22: Remix (two arrows going round: the game made again, by you). */
+export function RemixIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" />
+    </Icon>
+  );
+}
+
 export function FlagIcon(props: IconProps) {
   return (
     <Icon {...props}>

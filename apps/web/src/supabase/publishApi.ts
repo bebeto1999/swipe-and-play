@@ -27,6 +27,8 @@ export const PUBLISH_REASON_LINES: Readonly<Record<PublishReason, string>> = {
   removed: 'This game was taken down after a review, so it can’t be published again.',
   owner: 'This game was published from another account, so it can’t be published from here.',
   account: 'Sign in on your profile to publish it for everyone.',
+  // v2.0 step 22: a remix the server would not take (its parent went down, said no remix, or changed its credit).
+  remix: 'The game you remixed changed or isn’t up any more, so this remix can’t be published. Open it again from its card.',
 };
 
 /** The line a guest's game carries: it is in its own feed, and an account publishes for everyone. */

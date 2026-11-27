@@ -85,6 +85,13 @@ export interface CatalogEntry {
   kinds?: string[];
   shelf?: string;
   lite?: string[];
+  /**
+   * v2.0 step 22 (`e2remix`): a remix's credit (the game it opened and the chain of credit, oldest first, ending with that
+   * game; each credit's name and title as the server reads them today), shown on the card under the creator line; and the
+   * maker's "no remix" (the card's Remix door says so). Set from a published deck's JSON (`checkCreatorGame`).
+   */
+  remix?: { of: string; chain: Array<{ id: string; creator: string; title?: string }> };
+  noRemix?: boolean;
 }
 
 /** Step 35: a game handed to the player as JSON (a creation on this device), not fetched from a URL. */

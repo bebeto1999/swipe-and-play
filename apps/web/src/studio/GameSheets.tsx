@@ -5,6 +5,7 @@ import { PROGRESS_COPY, progressLines, progressRows, unlockThings, unlockWhens, 
 import { TIER_COPY, tierRows } from './tier';
 import { EXPORT_COPY, sizeWords, type ExportResult } from './export';
 import { exportPictureRefs } from '@sap/runtime/export';
+import { REMIX_COPY } from './remix';
 
 /**
  * The game's own sheets on Studio's world (v2.0 step 21, `e2progr`; the look in `design.md` "Studio"): under the Bricks a
@@ -14,7 +15,7 @@ import { exportPictureRefs } from '@sap/runtime/export';
  */
 export const GAME_COPY = {
   group: 'This game',
-  groupLine: 'What it keeps from play to play, how big it can grow, and a copy to play anywhere.',
+  groupLine: 'What it keeps from play to play, how big it can grow, a copy to play anywhere, and who may remix it.',
 } as const;
 
 const escapeCloses = (onClose: () => void) => (event: KeyboardEvent<HTMLElement>) => {
@@ -37,7 +38,7 @@ function SheetHead({ id, title, onClose, testId }: { id: string; title: string; 
 }
 
 /** Under the Bricks: the game's own doors (Progress, Studio tier; since 21c Export as HTML5). */
-export function GameSection({ open, onProgress, onTier, onExport }: { open: string | null; onProgress: () => void; onTier: () => void; onExport: () => void }) {
+export function GameSection({ open, onProgress, onTier, onExport, noRemix = false, onRemixFlag }: { open: string | null; onProgress: () => void; onTier: () => void; onExport: () => void; noRemix?: boolean; onRemixFlag?: (no: boolean) => void }) {
   const id = useId();
   return (
     <div className="quick__group studio__game" role="group" aria-labelledby={id} data-testid="studio-game">
@@ -56,6 +57,25 @@ export function GameSection({ open, onProgress, onTier, onExport }: { open: stri
           {EXPORT_COPY.open}
         </button>
       </div>
+      {onRemixFlag ? (
+        // v2.0 step 22: the "no remix" flag (one edit; Undo walks it back): open by default, a remix's too.
+        <div className="quick__feel studio__remix-flag" role="group" aria-labelledby={`${id}-remix`} data-testid="studio-remix-flag" data-no={noRemix ? 'true' : 'false'}>
+          <span className="quick__feel-name" id={`${id}-remix`}>
+            {REMIX_COPY.flag}
+          </span>
+          <div className="quick__row quick__row--wrap">
+            <button type="button" className="mood" aria-pressed={!noRemix} data-testid="remix-flag" data-key="open" onClick={() => onRemixFlag(false)}>
+              {REMIX_COPY.flagOpen}
+            </button>
+            <button type="button" className="mood" aria-pressed={noRemix} data-testid="remix-flag" data-key="no" onClick={() => onRemixFlag(true)}>
+              {REMIX_COPY.flagNo}
+            </button>
+          </div>
+          <p className="create__hint" data-testid="studio-remix-flag-line">
+            {noRemix ? REMIX_COPY.flagNoLine : REMIX_COPY.flagOpenLine}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

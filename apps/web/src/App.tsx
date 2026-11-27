@@ -6,7 +6,9 @@ import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { AdsContext, appAds, type Ads } from './ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
 import { CreatorPage } from './creator/CreatorPage';
-import { publishedNote, type PublishedInfo } from './create/route';
+import { STUDIO_PARAM, publishedNote, type PublishedInfo } from './create/route';
+import { RemixContext, STUDIO_REMIX_PARAM, remixRequestOf, requestRemix, type RemixActions } from './create/remixStart';
+import { CATALOG_V2_ALLOWED, catalogV2Page } from './catalog/gate';
 import { PHOTOS_DB_NAME } from './create/photoRefs';
 import { appEvents, exposeEvents } from './events/app';
 import type { Tracker } from './events/track';
@@ -756,6 +758,35 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     [follows, signedIn, ownHandle, openCreator],
   );
 
+  // v2.0 step 22 (`e2remix`): the card's Remix door, BEHIND THE CATALOG GATE (Studio games open to players with the rebuilt
+  // catalog; folded away in a production build without the flag): Studio opens on a remix of the card's game, at
+  // `/?create=1&studio=1&remix=<id>` one entry above the tab level, as a tab move from deeper first goes back to it.
+  const openRemix = useRef<(entry: CatalogEntry) => void>(() => undefined);
+  openRemix.current = (entry) => {
+    if (held) return;
+    requestRemix(remixRequestOf(entry));
+    const target: TabRoute = { tab: 'create', sub: null };
+    const url = tabUrl(target, window.location.href, home);
+    url.searchParams.set(STUDIO_PARAM, '1');
+    url.searchParams.set(STUDIO_REMIX_PARAM, entry.id);
+    const depth = depthOf(window.history.state);
+    setCreateKey((key) => key + 1);
+    if (depth > 1) {
+      pending.current = { route: target, depth: 1, url: url.toString() };
+      window.history.go(1 - depth);
+      return;
+    }
+    if (depth < 1) {
+      window.history.pushState(stateAt(1), '', url);
+      settingsPushed.current = false;
+      setCreator(null);
+      setRoute(target);
+      return;
+    }
+    settle(target, url.toString());
+  };
+  const [remixActions] = useState<RemixActions | null>(() => (CATALOG_V2_ALLOWED && catalogV2Page() ? { open: (entry) => openRemix.current(entry) } : null));
+
   // v1.1 step 6 (`soctap`): comments, only for a signed-in account of 16 and over (for anyone else the
   // context is null: no Comment button, no count, no sheet, nothing asked). `?comments=seed` (dev and lint
   // builds) is an in-memory thread that opens over the `g` game's card at load.
@@ -929,7 +960,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
                 <ReportContext.Provider value={devRoute ? null : openReport}>
                   <SignInPromptContext.Provider value={promptOffer}>
                     <CreatorContext.Provider value={devRoute ? null : creatorActions}>
-                      <CommentsContext.Provider value={commentActions}>{stage}</CommentsContext.Provider>
+                      <CommentsContext.Provider value={commentActions}>
+                        <RemixContext.Provider value={devRoute ? null : remixActions}>{stage}</RemixContext.Provider>
+                      </CommentsContext.Provider>
                     </CreatorContext.Provider>
                   </SignInPromptContext.Provider>
                 </ReportContext.Provider>

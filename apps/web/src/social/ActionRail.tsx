@@ -2,7 +2,8 @@ import { useContext, useRef, useState, type ComponentType } from 'react';
 import { flag } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { Tracker } from '../events/track';
-import { CommentIcon, FlagIcon, HeartIcon, SaveIcon, ShareIcon } from '../feed/icons';
+import { CommentIcon, FlagIcon, HeartIcon, RemixIcon, SaveIcon, ShareIcon } from '../feed/icons';
+import { REMIX_DOOR_COPY, RemixContext, remixableOf, type RemixActions } from '../create/remixStart';
 import { appReducesMotion, systemReducesMotion } from '../settings/motion';
 import { COMMENT_COPY, CommentsContext, type CommentCounts, type CommentsActions } from './comments';
 import { HeartBurst, likeBuzz } from './HeartBurst';
@@ -46,7 +47,7 @@ export const SIDE_ACTIONS: readonly SideAction[] = [
 ];
 
 export interface ActionRailProps {
-  entry: Pick<CatalogEntry, 'id' | 'title' | 'template'> & { creatorHandle?: string | undefined };
+  entry: Pick<CatalogEntry, 'id' | 'title' | 'template'> & Partial<Pick<CatalogEntry, 'source' | 'noRemix' | 'creator' | 'url' | 'game'>> & { creatorHandle?: string | undefined };
   reactions: ReactionsStore;
   events: Tracker;
   /** The browser's share and copy abilities; the page's own by default (tests pass fakes). */
@@ -66,16 +67,27 @@ export interface ActionRailProps {
   reducedMotion?: boolean;
   /** v1.1 step 6: comments for a viewer of 16 and over (the app's context by default; null: none, the rail as for a guest). */
   comments?: CommentsActions | null;
+  /**
+   * v2.0 step 22: the Remix door (the app's `RemixContext` by default, given only behind the catalog gate; null: no door, the
+   * rail as before). After Share on an engine game; on a game whose maker said no remix it stays, dimmed, and a tap says why.
+   */
+  remix?: RemixActions | null;
 }
 
 type Pops = Record<ReactionKind, number>;
 
-export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, onReport, counts: countsProp, reducedMotion, comments: commentsProp }: ActionRailProps) {
+/** v2.0 step 22: how long the "can't be remixed" note stays (as long as a share note's longest). */
+const REMIX_NOTE_MS = 4000;
+
+export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, onReport, counts: countsProp, reducedMotion, comments: commentsProp, remix: remixProp }: ActionRailProps) {
   const store = useReactions(reactions);
   const counts = useGameCounts(entry.id, countsProp ?? appCounts());
   const fromApp = useContext(CommentsContext);
   const comments = commentsProp === undefined ? fromApp : commentsProp;
   const talk = useCommentCounts(entry.id, comments);
+  const remixFromApp = useContext(RemixContext);
+  const remix = remixProp === undefined ? remixFromApp : remixProp;
+  const remixable = remix ? remixableOf(entry) : null;
   // A like that lands: the ring around the icon (re-keyed per like) and a short buzz.
   const [burst, setBurst] = useState(0);
   // Bumped when a reaction turns on: the icon re-mounts and pops once (never on mount).
@@ -183,7 +195,7 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
           if (id === 'share') {
             // v1.1 step 6: the real share count for a viewer of 16 and over, from 20 plays.
             const shares = comments ? (talk?.shares ?? null) : null;
-            return (
+            const shareItem = (
               <li key={id}>
                 <button
                   type="button"
@@ -200,6 +212,32 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
                 </button>
               </li>
             );
+            if (!remix || remixable === null) return shareItem;
+            // v2.0 step 22: Remix after Share: Studio opens on the remixer's own copy; a game whose maker said no says so.
+            const closed = remixable === 'no';
+            return [
+              shareItem,
+              <li key="remix">
+                <button
+                  type="button"
+                  className="rail__btn"
+                  aria-disabled={closed ? 'true' : undefined}
+                  aria-label={closed ? REMIX_DOOR_COPY.noLabel : undefined}
+                  data-action="remix"
+                  data-testid="rail-remix"
+                  data-remix={remixable}
+                  onClick={() => {
+                    if (closed) setNote({ text: REMIX_DOOR_COPY.no, ms: REMIX_NOTE_MS });
+                    else remix.open(entry as CatalogEntry);
+                  }}
+                >
+                  <span className="rail__icon">
+                    <RemixIcon />
+                  </span>
+                  <span>{REMIX_DOOR_COPY.label}</span>
+                </button>
+              </li>,
+            ];
           }
           return (
             <li key={id}>

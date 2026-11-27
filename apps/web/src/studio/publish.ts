@@ -3,6 +3,7 @@ import type { PublishReason } from '@sap/shared';
 import { creatorName, type CreationsSync, type SubmitAnswer } from '../create/creations';
 import { PUBLISH_REASON_LINES } from '../supabase/publishApi';
 import type { StudioDraft, StudioDrafts, StudioSubmission } from './drafts';
+import { CATALOG_V2_ALLOWED, catalogV2Page } from '../catalog/gate';
 
 /**
  * Studio's Publish (v2.0 step 14d, `e2studi`): the first client to send a DECK to the publish function (`POST
@@ -31,6 +32,9 @@ export const STUDIO_PUBLISH_COPY = {
   // step (PLAN step 20), so it passed the checks and waits there; it is not "live for everyone" yet.
   live: (title: string) => `${title} passed the checks. It’s saved for when Studio games open to players.`,
   liveLine: 'Passed the checks. Saved for when Studio games open to players.',
+  // v2.0 step 22: behind the catalog gate Studio games open to players (the feed plays published decks): the true words there.
+  liveOpen: (title: string) => `${title} is live. Players find it in their feed.`,
+  liveLineOpen: 'Live: players find it in their feed.',
   changed: 'Passed the checks. Publish again to send your changes.',
   waiting: 'Not sent yet: it goes when you are online and open Studio again.',
   broken: 'This game can’t play like this. Undo the last change, then publish.',
@@ -86,11 +90,17 @@ export function refusalOf(submission: StudioSubmission | undefined, deck: Deck):
   return { reason, message: submission.message ?? PUBLISH_REASON_LINES[reason], ...(submission.name ? { name: submission.name } : {}), fix: named ? fixOf(named.path, deck) : reason === 'title' ? { kind: 'title' } : null };
 }
 
+/** v2.0 step 22: whether the feed plays published Studio games (behind the catalog gate; folded away in production without the flag). */
+export const studioGamesOpen = (): boolean => CATALOG_V2_ALLOWED && catalogV2Page();
+
+/** The bar's line once a game is live (the true words with the gate on or off). */
+export const liveWords = (title: string): string => (studioGamesOpen() ? STUDIO_PUBLISH_COPY.liveOpen(title) : STUDIO_PUBLISH_COPY.live(title));
+
 /** The line under Publish for a draft's state (none for a draft never published or a refusal: the bar shows that one). */
 export function publishLine(draft: Pick<StudioDraft, 'submission' | 'published' | 'deck'>): string | null {
   const s = draft.submission;
   if (!s) return null;
-  if (s.state === 'live') return JSON.stringify(draft.published) === JSON.stringify(deckForPublish(draft.deck, draft.published?.creator)) ? STUDIO_PUBLISH_COPY.liveLine : STUDIO_PUBLISH_COPY.changed;
+  if (s.state === 'live') return JSON.stringify(draft.published) === JSON.stringify(deckForPublish(draft.deck, draft.published?.creator)) ? (studioGamesOpen() ? STUDIO_PUBLISH_COPY.liveLineOpen : STUDIO_PUBLISH_COPY.liveLine) : STUDIO_PUBLISH_COPY.changed;
   if (s.state === 'waiting') return STUDIO_PUBLISH_COPY.waiting;
   if (s.state === 'local') return s.message ?? PUBLISH_REASON_LINES.account;
   if (s.state === 'checking') return STUDIO_PUBLISH_COPY.checkingLine;

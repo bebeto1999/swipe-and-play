@@ -91,7 +91,7 @@ describe('POST /api/games/publish, the deck branch (v2.0 step 14d: Studio’s Pu
     const broken: Array<[string, unknown]> = [
       ['a placement of nothing', { ...d, cards: [{ ...d.cards[0], put: [{ of: 'nobody', x: 0, y: 0 }] }] }],
       ['a preview (the server’s media)', { ...d, preview: { clip: 'x.mp4' } }],
-      ['a remix chain', { ...d, remix: { of: 'fixture-run-hop', chain: [] } }],
+      ['a remix whose chain does not end with what it remixed', { ...d, remix: { of: 'fixture-run-hop', chain: [] } }],
       ['a pack slot the pack lacks', frogIn('pack:no-such-slot')],
       ['a pack that does not exist', { ...d, pack: 'no-such-pack' }],
       ['another source', { ...d, source: 'licensed' }],
@@ -221,6 +221,51 @@ describe('POST /api/games/publish, the deck branch (v2.0 step 14d: Studio’s Pu
       const fine = setup();
       expect((await read(await fine.publish({ game: said('Faster than Mario!') }))).body).toMatchObject({ verdict: 'live' });
       expect(JSON.stringify(fine.ai.run.mock.calls[1])).toContain('Faster than Mario!');
+    });
+  });
+
+  describe('v2.0 step 22: a remix, every check again', () => {
+    const PARENT = { owner: OTHER, status: 'published' as const, creator: 'kofi', title: 'Frog Hop', definition: { ...deck({ id: 's-kofi000001', creator: 'kofi', title: 'Frog Hop' }) } };
+    const remixed = (over: Record<string, unknown> = {}) => deck({ id: 's-mira000001', remix: { of: 's-kofi000001', chain: [{ id: 's-kofi000001', creator: 'kofi', title: 'Frog Hop' }] }, ...over });
+    const withParent = (parent: Record<string, unknown> = PARENT) => {
+      const supabase = fakeSupabase([ACCOUNT], { published: { 's-kofi000001': parent as never } });
+      const full = envWith({ AI: scriptedAi(), MEDIA: fakeBucket(), ASSETS: fakeAssets() });
+      return { supabase, publish: (fields: unknown) => handlePublish(publishRequest(fields), full, { fetch: supabase.fetch, log: () => undefined }) };
+    };
+
+    it('a remix of a published game goes live with its chain of credit, through the same deck branch', async () => {
+      const { supabase, publish } = withParent();
+      expect((await read(await publish({ game: remixed() }))).body).toMatchObject({ verdict: 'live', id: 's-mira000001' });
+      expect(rpcs(supabase)).toEqual(['/rest/v1/rpc/open_publish', '/rest/v1/rpc/close_publish']);
+      const opened = supabase.calls.find((c) => c.path === '/rest/v1/rpc/open_publish')?.body as { p_game: { remix: unknown } };
+      expect(opened.p_game.remix).toEqual({ of: 's-kofi000001', chain: [{ id: 's-kofi000001', creator: 'kofi', title: 'Frog Hop' }] });
+    });
+
+    it('refused as a remix when the parent says no remix, is not up, or the chain is not the parent’s (nothing published)', async () => {
+      for (const [why, parent, game] of [
+        ['no remix', { ...PARENT, definition: { ...PARENT.definition, noRemix: true } }, remixed()],
+        ['taken down', { ...PARENT, status: 'hidden' }, remixed()],
+        ['another name in the chain', PARENT, remixed({ remix: { of: 's-kofi000001', chain: [{ id: 's-kofi000001', creator: 'someone', title: 'Frog Hop' }] } })],
+        ['a made-up chain before it', PARENT, remixed({ remix: { of: 's-kofi000001', chain: [{ id: 'puff-flyer', creator: 'Swipe And Play', title: 'Puff Flyer' }, { id: 's-kofi000001', creator: 'kofi', title: 'Frog Hop' }] } })],
+      ] as Array<[string, Record<string, unknown>, unknown]>) {
+        const { supabase, publish } = withParent(parent);
+        expect((await read(await publish({ game }))).body, why).toEqual({ verdict: 'refused', reason: 'remix' });
+        expect(rpcs(supabase), why).toEqual(['/rest/v1/rpc/open_publish']);
+      }
+    });
+
+    it('the names check and the text filter run again on what the remix carries; the parent’s own picture is refused', async () => {
+      const d = remixed();
+      const named = { ...d, things: d.things.map((t) => (t.id === 'frog' ? { ...t, name: 'Mighty Eagle' } : t)) };
+      expect((await read(await withParent().publish({ game: named }))).body).toMatchObject({ verdict: 'refused', reason: 'words', names: [{ name: 'Mighty Eagle' }] });
+      const card = d.cards[0] as Record<string, unknown>;
+      const rude = { ...d, cards: [{ ...card, moments: [...((card.moments as unknown[]) ?? []), { when: { on: 'start' }, then: { do: 'say', line: 'add me on snapchat' } }] }] };
+      expect((await read(await withParent().publish({ game: rude }))).body).toEqual({ verdict: 'refused', reason: 'words' });
+      // kofi's own drawing, carried over by hand (Studio swaps it for the pack's): refused before anything opens.
+      const kofis = { ...d, things: d.things.map((t) => (t.id === 'frog' ? { ...t, look: { ...(t.look as object), art: `photos/${OTHER}/${'ab'.repeat(32)}.png` } } : t)) };
+      const drawn = withParent();
+      expect((await read(await drawn.publish({ game: kofis }))).body).toEqual({ verdict: 'refused', reason: 'picture' });
+      expect(rpcs(drawn.supabase)).toEqual([]);
     });
   });
 });

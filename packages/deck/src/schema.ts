@@ -552,10 +552,20 @@ export const DeckPreviewSchema = z.strictObject({
   seconds: z.number().min(1).max(30).optional(),
 });
 
-/** Where a remix came from: the deck it opened, and the chain of credit (oldest first). */
+/**
+ * One game (or brick) in a remix's chain of credit: its id, its creator's name as its card shows it, and since v2.0 step 22
+ * its title (optional: step 3's chains carried none).
+ */
+export const RemixCreditSchema = z.strictObject({
+  id: DeckIdSchema,
+  creator: z.string().min(1).max(CREATOR_MAX_CHARS),
+  title: z.string().min(1).max(TITLE_MAX_CHARS).optional(),
+});
+
+/** Where a remix came from: the deck it opened, and the chain of credit (oldest first, ending with the one it opened). */
 export const RemixSchema = z.strictObject({
   of: DeckIdSchema,
-  chain: z.array(z.strictObject({ id: DeckIdSchema, creator: z.string().min(1).max(CREATOR_MAX_CHARS) })).max(REMIX_CHAIN_MAX),
+  chain: z.array(RemixCreditSchema).max(REMIX_CHAIN_MAX),
 });
 
 /** A brick the deck took parts from (step 15): credit on the card. */
@@ -629,6 +639,10 @@ export const BrickSchema = z.strictObject({
   moments: z.array(MomentSchema).max(CAPS_MAX.moments).optional(),
   /** v2.0 step 15: where its things stood on the card it was made from (a placement of one of its own things), so a brick dropped into a deck lands as it was. */
   put: z.array(PlacementSchema).max(CAPS_MAX.onScreen).optional(),
+  /** v2.0 step 22: a brick remixed from a brick on the shelf (`of`, and the chain of bricks it came through). */
+  remix: RemixSchema.optional(),
+  /** v2.0 step 22: "Let others remix this" off. */
+  noRemix: z.boolean().optional(),
 });
 
 export type Look = z.infer<typeof LookSchema>;
@@ -666,6 +680,8 @@ export type DressRow = z.infer<typeof DressRowSchema>;
 export type Deck = z.infer<typeof DeckSchema>;
 export type DeckPreview = z.infer<typeof DeckPreviewSchema>;
 export type Brick = z.infer<typeof BrickSchema>;
+export type Remix = z.infer<typeof RemixSchema>;
+export type RemixCredit = z.infer<typeof RemixCreditSchema>;
 /** v2.0 step 21: the progression stickers and one unlock. */
 export type Progress = z.infer<typeof ProgressSchema>;
 export type Unlock = z.infer<typeof UnlockSchema>;

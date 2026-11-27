@@ -677,7 +677,9 @@
 
 .shelf__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
   align-items: center;
   gap: var(--space-xs);
 }
@@ -790,4 +792,26 @@
 .studio__draw-thing {
   border: 2px dashed var(--color-ink);
   box-shadow: none;
+}
+
+/* v2.0 step 22: a remix in Studio: its chain of credit over the deck row, the home's line while one is made, the "no remix"
+   flag under This game. */
+.studio__remix {
+  display: grid;
+  gap: var(--space-3xs);
+  padding-inline-start: var(--space-sm);
+  box-shadow: inset 3px 0 0 var(--color-muted);
+}
+
+.studio__remix-status {
+  margin: 0;
+}
+
+.studio__remix-status--failed {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.studio__remix-flag {
+  margin-top: var(--space-2xs);
 }

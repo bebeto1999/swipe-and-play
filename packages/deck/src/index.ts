@@ -27,3 +27,5 @@ export * from './art';
 export * from './creator';
 // v2.0 step 21: the progression stickers (best run, levels, unlocks, a new game every day): their feel words, readings and edits.
 export * from './progress';
+// v2.0 step 22: remix across games (a remix's copy and its chain of credit, the "no remix" flag, the credit's words).
+export * from './remix';

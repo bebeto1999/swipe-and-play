@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORIES, EVENT_NAMES, FEED_SLOTS, GAME_LENGTHS, GAME_SOURCES, MOODS, REPORT_REASONS, VARIANT_ARMS } from '@sap/shared';
 import { MANIFESTS, templateShape } from '@sap/templates';
 import { AGE_BANDS } from '../identity/age';
-import { EXIT_BUCKETS, STATS_MIN_SAMPLE } from '../create/gameStats';
+import { EXIT_BUCKETS, MY_GAME_REMIXES_RPC, STATS_MIN_SAMPLE } from '../create/gameStats';
 import { SUBMIT_LIMIT_CONSTRAINT } from './gamesSync';
 import { SUBMISSIONS_PER_DAY, SUBMISSION_STATUSES } from '@sap/shared';
 import { AVATARS, COUNTS_MIN, HANDLE_BLOCKED_SEGMENTS, HANDLE_BLOCKED_WORDS, HANDLE_MAX, HANDLE_MIN, HANDLE_PATTERN, HANDLE_PLATFORM_WORDS, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, RESERVED_HANDLES } from '@sap/shared';
@@ -70,7 +70,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
     // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's; step 37: the picture recorder (secret-gated).
@@ -480,6 +480,26 @@ describe('v1.2 step 3: template variants on the server', () => {
     const last = sql.slice(sql.lastIndexOf('create or replace function public.delete_my_data()'));
     expect(last).toContain('update public.brick_reports set reporter = null where reporter = v_user;');
     expect(last).toContain('delete from public.bricks where submitted_by = v_user;');
+  });
+
+  it('v2.0 step 22: a remix is checked by remix_issue (the parent up, no "no remix", the chain the parent’s as it reads today); every player reads chains as they read today; a game’s remixes only for its creator', () => {
+    const file = readFileSync(join(DIR, '20261127020000_remix.sql'), 'utf8');
+    for (const fn of ['private.remix_chain_now(jsonb, boolean)', 'private.remix_issue(jsonb, text, boolean)', 'private.game_remix_counts(text)', 'private.publish_issue(uuid, boolean, jsonb)', 'private.brick_publish_issue(uuid, boolean, jsonb)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
+    }
+    expect(file).toContain('revoke all on function public.my_game_remixes(text) from public, anon;');
+    expect(file).toContain(`grant execute on function public.my_game_remixes(text) to authenticated;`);
+    expect(file).toContain(MY_GAME_REMIXES_RPC);
+    // The last publish_issue, brick_publish_issue, creator_games and shelf_bricks are this file's.
+    const last = (marker: string) => sql.slice(sql.lastIndexOf(marker));
+    expect(last('create or replace function private.publish_issue(')).toContain("private.creator_deck_issue(p_game - 'remix')");
+    expect(last('create or replace function private.publish_issue(')).toContain("private.remix_issue(p_game -> 'remix', p_game ->> 'id', false)");
+    expect(last('create or replace function private.brick_publish_issue(')).toContain("private.remix_issue(p_brick -> 'remix', p_brick ->> 'brick', true)");
+    expect(last('create or replace function public.creator_games(')).toContain("private.remix_chain_now(g.definition #> '{remix,chain}', false)");
+    expect(last('create or replace function public.shelf_bricks(')).toContain("private.remix_chain_now(b.definition #> '{remix,chain}', true)");
+    // A creator's deck alone still refuses a remix field (studio_decks.sql's test holds): the publish strips it first.
+    expect(/v_allowed constant text\[\] := array\[([^\]]*)\]/.exec(last('create or replace function private.creator_deck_issue('))?.[1]).not.toMatch(/'remix'/);
+    expect(file).toMatch(/remix: the %s it remixes says no remix/);
   });
 
   it('generates games.variant from each row’s definition through private.game_variant (the shape’s variants, in order); not granted to clients', () => {

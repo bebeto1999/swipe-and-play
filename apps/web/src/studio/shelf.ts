@@ -355,6 +355,8 @@ export const SHELF_COPY = {
     removed: 'This brick was taken off the shelf after a review.',
     owner: 'This brick was put on the shelf from another account.',
     account: 'Sign in on your profile to put it on the shelf for everyone.',
+    // v2.0 step 22: a remixed brick the server would not take.
+    remix: 'The brick you remixed changed or is off the shelf, so this remix can’t go on it. Open it again from the shelf.',
   } as Record<PublishReason, string>,
 } as const;
 

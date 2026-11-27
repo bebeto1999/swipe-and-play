@@ -10,6 +10,7 @@ import {
   STATS_WINDOWS,
   STATUS_LINES,
   WINDOW_LABELS,
+  REMIXES_TITLE,
   adviceFor,
   chartOf,
   chartSummary,
@@ -18,8 +19,10 @@ import {
   funnelOf,
   hasNumbers,
   otherNumbers,
+  remixesLine,
   statsFor,
   type GameStats,
+  type RemixCounts,
   type StatsEmpty,
   type StatsSource,
   type StatsWindow,
@@ -88,6 +91,22 @@ export function Stats({ id, creation, source, backLabel = STATS_BACK, onBack, in
   const [load, setLoad] = useState<LoadState>(() => (source ? { status: 'loading' } : { status: 'ready', rows: [] }));
   const [attempt, setAttempt] = useState(0);
   const [days, setDays] = useState<StatsWindow>(initialWindow);
+  // v2.0 step 22: how many games remix this one (the server's count; nothing shown until it answers, or if it cannot).
+  const [remixes, setRemixes] = useState<RemixCounts | null>(null);
+  const remixesId = useId();
+  useEffect(() => {
+    if (!source?.remixes) return;
+    let live = true;
+    source.remixes(id).then(
+      (counts) => {
+        if (live) setRemixes(counts);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [source, id, attempt]);
 
   useEffect(() => {
     if (!source) return;
@@ -161,6 +180,16 @@ export function Stats({ id, creation, source, backLabel = STATS_BACK, onBack, in
             </div>
           ) : null}
           {view === 'numbers' && stats ? <Numbers stats={stats} days={days} onDays={setDays} /> : null}
+          {remixes ? (
+            <section className="stats__section stats__remixes" aria-labelledby={remixesId} data-testid="stats-remixes" data-remixes={remixes.remixes} data-direct={remixes.direct}>
+              <h3 className="create__section-title stats__section-title" id={remixesId}>
+                {REMIXES_TITLE}
+              </h3>
+              <p className="stats__advice" data-testid="stats-remixes-line">
+                {remixesLine(remixes)}
+              </p>
+            </section>
+          ) : null}
         </div>
       </section>
     </div>

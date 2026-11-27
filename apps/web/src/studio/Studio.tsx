@@ -16,7 +16,7 @@ import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
 import { UndoIcon } from '../create/paintIcons';
 import { appPublishSync, creatorName, type CreationsStore, type CreationsSync } from '../create/creations';
-import { BRICK_SEED_PARAM, COPY_SEED_PARAM, DECK_SEED_PARAM, PICTURE_SEED_PARAM, PROGRESS_SEED_PARAM, TIER_SEED_PARAM, EXPORT_SEED_PARAM, SHELF_REPORT_SEED_PARAM, SHELF_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
+import { BRICK_SEED_PARAM, COPY_SEED_PARAM, DECK_SEED_PARAM, PICTURE_SEED_PARAM, PROGRESS_SEED_PARAM, TIER_SEED_PARAM, EXPORT_SEED_PARAM, SHELF_REPORT_SEED_PARAM, SHELF_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, STUDIO_REMIX_PARAM, REMIX_SEED_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
 import { DrawSheet, seedDrawing } from '../create/DrawSheet';
 import type { PhotoCheck } from '../create/photoCheck';
 import { DRAW_COPY } from '../create/photoRules';
@@ -41,10 +41,16 @@ import { appExportSources, makeExport } from './export';
 import { TIER_COPY } from './tier';
 import { dropBrick, makeBrick } from './brick';
 import { appBrickShelf, appBrickSync, flushShelf, type BrickShelf, type BrickSync, type ShelfBrick } from './shelf';
-import { STUDIO_PUBLISH_COPY, flushStudio, publishDraft, publishLine, publishProblem, refusalOf, type PublishFix, type PublishRefusal } from './publish';
+import { STUDIO_PUBLISH_COPY, flushStudio, liveWords, publishDraft, publishLine, publishProblem, refusalOf, type PublishFix, type PublishRefusal } from './publish';
 import { FATE_CHOICES, RULE_GRID, RULE_MORE, effectLabel, fateTitle, pairOf, ruleEffects, ruleReads, ruleStart, ruleTitle, ruleValues, sameEffect, withRule, type RuleDraft, type RulePair } from './rule';
 import { beatCardOf, groundOf, lessonsFor, lineOf, pathFromDrag, pathIdFor, pathSeconds, stageScale, traceFromDrag, withBeat, withGround, withLine, withPath, worldMapOf, type Lesson, type PartBox } from './teach';
 import { REACTION_MS_MAX, emptyRecording, gestureOf, lastDrag, lift, liftAll, movesFromRecording, press, reactionResults, recordingSummary, rhythmFromRecording, slide, summaryWords, tapsOf, withSpawnRhythm, type Becomes, type RecordOptions, type Recording } from './record';
+import { REMIX_COPY, makeRemix, remixRequestFor, withNoRemix, type BrickRemixSource } from './remix';
+import { takeRemix } from '../create/remixStart';
+import { ChartIcon } from '../create/photoIcons';
+import { STATS_ENTRY } from '../create/Stats';
+import { RemixCredit } from '../social/RemixCredit';
+import { remixDeck } from '@sap/deck';
 import '../styles/studio.css';
 
 /**
@@ -95,6 +101,8 @@ export const STUDIO_COPY = {
   things: 'Everything you can tap',
   kept: 'Kept on this device as you go.',
   fromLite: 'Opened from your game in Create. What changed:',
+  /** v2.0 step 22: a remix's notes (someone's own pictures stayed theirs; a v1 game's converter notes). */
+  fromRemix: 'About this remix:',
   play: 'Play it',
   stickers: (name: string) => `${name}’s stickers`,
   stickersLine: 'Tap a pill to swap it.',
@@ -208,7 +216,7 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
   const [brickSync] = useState<BrickSync | null>(() => {
     const real = brickSyncProp === undefined ? appBrickSync() : brickSyncProp;
     if (!seedAllowed || new URLSearchParams(window.location.search).get(SHELF_SEED_PARAM) !== 'seed') return real;
-    const seeded = seedShelf();
+    const seeded = seedShelf(new URLSearchParams(window.location.search).get(REMIX_SEED_PARAM) === 'brick');
     if (seeded.own && !shelf.get(seeded.own.brick)) shelf.add(seeded.own);
     return real ?? { submit: async () => ({ ok: true, state: 'local' }), shelf: async () => seeded.everyone, report: async () => 'sent' as const };
   });
@@ -228,10 +236,12 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
     const other = starterNamed(starter?.name === 'run-hop' ? 'arena-swarm' : 'run-hop');
     const otherId = `seed-${other?.name ?? ''}`;
     if (other && new URLSearchParams(window.location.search).get(COPY_SEED_PARAM) === 'seed' && !drafts.get(otherId)) drafts.create({ id: otherId, deck: deckFromStarter(other, otherId, 'a guest'), from: { kind: 'starter', id: other.name } });
+    // v2.0 step 22: `&remixseed=game` on `seed-remix`: a remix of kofi's remix of the catalog's Frog Goes to School.
+    if (view.id === REMIX_SEED_ID && new URLSearchParams(window.location.search).get(REMIX_SEED_PARAM) === 'game' && !drafts.get(view.id)) drafts.create(seedRemixDraft(view.id));
     return null;
   });
   const query = new URLSearchParams(window.location.search);
-  if (view.kind === 'studio') return <StudioHome drafts={drafts} creations={creations} sync={sync} shelf={shelf} brickSync={brickSync} onBack={() => back({ kind: 'home' })} onOpen={(id, how) => go({ kind: 'studio-edit', id }, how)} random={random} />;
+  if (view.kind === 'studio') return <StudioHome drafts={drafts} creations={creations} sync={sync} shelf={shelf} brickSync={brickSync} onBack={() => back({ kind: 'home' })} onOpen={(id, how) => go({ kind: 'studio-edit', id }, how)} onStats={(id) => go({ kind: 'stats', id }, 'push')} random={random} />;
   const draft = drafts.get(view.id);
   if (!draft) return <StudioMissing onBack={() => back({ kind: 'studio' })} />;
   if (view.kind === 'studio-test') return <StudioTest draft={draft} onBack={() => back({ kind: 'studio-edit', id: draft.id })} debug={debug} gamesOrigin={gamesOrigin} paused={paused} />;
@@ -271,14 +281,34 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
   );
 }
 
+/** v2.0 step 22: the remix seed's game id (dev and lint builds). */
+export const REMIX_SEED_ID = 'seed-remix';
+
+/** v2.0 step 22: the remix seed: the mixed starter as kofi's remix of the catalog's Frog Goes to School, remixed again here. */
+function seedRemixDraft(id: string): Omit<StudioDraft, 'createdAt' | 'updatedAt'> {
+  const mixed = starterNamed('mixed-frog') ?? STARTERS[0];
+  const kofis = deckFromStarter(mixed as Starter, 's-kofi000001', 'kofi');
+  // kofi drew the frog (a checked drawing of kofi's): it stays kofi's, the pack's hero stands in.
+  const parent: Deck = { ...kofis, things: kofis.things.map((t) => (t.id === 'frog' ? { ...t, look: { ...t.look, art: `photos/0f8c2d3e-1a2b-4c5d-8e9f-0123456789ab/${'ab'.repeat(32)}.png` } } : t)) };
+  const made = remixDeck(parent, { id: 's-kofi000001', creator: 'kofi', title: 'Frog Goes to Space', remix: { of: 'frog-goes-to-school', chain: [{ id: 'frog-goes-to-school', creator: 'Swipe And Play', title: 'Frog Goes to School' }] } }, { id, creator: 'a guest' });
+  return { id, deck: made.deck, from: { kind: 'remix', id: 's-kofi000001' }, ...(made.swapped ? { notes: [REMIX_COPY.swapped(made.swapped)] } : {}) };
+}
+
 /**
  * v2.0 step 15: the shelf seed's bricks: the creator's own (the run starter's coin) and someone else's on the shelf for
  * everyone (the arena starter's first thing that is not its hero, by "kofi").
  */
-function seedShelf(): { own: ReturnType<typeof brickOf>; everyone: ShelfBrick[] } {
+function seedShelf(remix = false): { own: ReturnType<typeof brickOf>; everyone: ShelfBrick[] } {
   const own = brickOf('run-hop', 'b-seedcoins01', 'Coin run', (id) => id === 'coin');
   const theirs = brickOf('arena-swarm', 'b-seedswarm01', 'Buzzing bee', (id, hero) => id !== hero);
-  return { own, everyone: theirs ? [{ brick: { ...theirs, creator: 'kofi' }, creator: 'kofi', publishedAt: '2026-11-26T09:00:00.000Z' }] : [] };
+  const everyone: ShelfBrick[] = theirs ? [{ brick: { ...theirs, creator: 'kofi' }, creator: 'kofi', publishedAt: '2026-11-26T09:00:00.000Z' }] : [];
+  // v2.0 step 22 (`&remixseed=brick`): ada's remix of kofi's bee on the shelf too, and nora's coin that says no remix.
+  const lucky = brickOf('run-hop', 'b-seednora01', 'Lucky coin', (id) => id === 'coin');
+  if (remix && theirs && lucky) {
+    everyone.unshift({ brick: { ...theirs, brick: 'b-seedada001', title: 'Bee party', creator: 'ada', remix: { of: 'b-seedswarm01', chain: [{ id: 'b-seedswarm01', creator: 'kofi', title: 'Buzzing bee' }] } }, creator: 'ada', publishedAt: '2026-11-27T09:00:00.000Z' });
+    everyone.push({ brick: { ...lucky, creator: 'nora', noRemix: true }, creator: 'nora', publishedAt: '2026-11-25T09:00:00.000Z' });
+  }
+  return { own, everyone };
 }
 function brickOf(starter: string, id: string, title: string, take: (id: string, hero: string | undefined) => boolean) {
   const s = starterNamed(starter);
@@ -352,7 +382,7 @@ const titleOf = (deck: Deck) => deck.title.trim() || 'Untitled game';
 /** "Run → Ask, edited today". */
 const rowLine = (draft: StudioDraft, now: number) => `${deckReading(draft.deck).row}, edited ${dayLabel(draft.updatedAt, now).toLowerCase()}`;
 
-function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen, random }: { drafts: StudioDrafts; creations: CreationsStore; sync: CreationsSync | null; shelf: BrickShelf; brickSync: BrickSync | null; onBack: () => void; onOpen: (id: string, how: 'push' | 'replace') => void; random?: () => number }) {
+function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen, onStats, random }: { drafts: StudioDrafts; creations: CreationsStore; sync: CreationsSync | null; shelf: BrickShelf; brickSync: BrickSync | null; onBack: () => void; onOpen: (id: string, how: 'push' | 'replace') => void; onStats?: (id: string) => void; random?: () => number }) {
   const titleId = useId();
   // v2.0 step 14d: a Studio game whose Publish waited (offline, a server failure) goes again when Studio opens.
   const [, setFlushed] = useState(0);
@@ -367,6 +397,8 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
   const startId = useId();
   const liteId = useId();
   const [problem, setProblem] = useState<{ id: string; message: string } | null>(null);
+  // v2.0 step 22: a remix being made from a card's game (`&remix=<id>`), or why it could not be.
+  const [remixing, setRemixing] = useState<{ message: string; failed: boolean } | null>(null);
   const games = drafts.list();
   const lite = creations.list();
   const now = Date.now();
@@ -394,6 +426,16 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
     drafts.create({ id, deck: made.deck, from: { kind: 'lite', id: creationId }, notes: made.notes });
     onOpen(id, how);
   };
+  const remixGame = async (gameId: string) => {
+    setRemixing({ message: REMIX_COPY.making, failed: false });
+    const request = takeRemix(gameId) ?? (await remixRequestFor(gameId));
+    if (!request) return setRemixing({ message: REMIX_COPY.missing, failed: true });
+    const id = newStudioId(random);
+    const made = await makeRemix(request, { id, creator: creatorName() });
+    if (!made.ok) return setRemixing({ message: made.message, failed: true });
+    drafts.create({ id, deck: made.deck, from: { kind: 'remix', id: request.id }, ...(made.notes.length ? { notes: made.notes } : {}) });
+    onOpen(id, 'replace');
+  };
   // A row is a link (`&start=<starter>`, `&open=<game>`): opened at that address, it makes the game in place, once.
   const asked = useRef(false);
   useEffect(() => {
@@ -403,7 +445,10 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
     // v2.0 step 20b: Lite's Pick a template hands over a catalog deck (behind the gate) as the address's `start` would.
     const starter = query.get(STUDIO_START_PARAM) ?? takeCatalogStart();
     const lite = query.get(STUDIO_OPEN_PARAM);
-    if (starter) start(starter, 'replace');
+    // v2.0 step 22: a card's Remix door (`&remix=<game id>`).
+    const remixId = query.get(STUDIO_REMIX_PARAM);
+    if (remixId) void remixGame(remixId);
+    else if (starter) start(starter, 'replace');
     else if (lite) open(lite, 'replace');
   }, []);
   const studioHref = (param: string, value: string) => {
@@ -433,6 +478,11 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
             <p className="grid__line studio__home-tier" data-testid="studio-home-tier">
               {TIER_COPY.home}
             </p>
+            {remixing ? (
+              <p className={remixing.failed ? 'create__hint studio__remix-status studio__remix-status--failed' : 'create__hint studio__remix-status'} role={remixing.failed ? 'alert' : 'status'} data-testid="studio-remix-status" data-failed={remixing.failed ? 'true' : 'false'}>
+                {remixing.message}
+              </p>
+            ) : null}
           </div>
           <section className="create__games" aria-labelledby={yoursId}>
             <h3 className="create__section-title" id={yoursId}>
@@ -447,9 +497,22 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
                       <span className="create__row-line">{draft.submission?.state === 'refused' ? (refusalOf(draft.submission, draft.deck)?.message ?? rowLine(draft, now)) : rowLine(draft, now)}</span>
                       {/* v2.0 step 14d: where Publish stands, Lite's lime tag (Draft in muted 600 until it was published). */}
                       <span className={draft.submission ? 'tag create__state' : 'create__state'} data-testid="studio-row-state">
-                        {draft.submission ? STUDIO_PUBLISH_COPY.states[draft.submission.state] : 'Draft'}
+                        {draft.submission ? STUDIO_PUBLISH_COPY.states[draft.submission.state] : draft.deck.remix ? REMIX_COPY.tag : 'Draft'}
                       </span>
                     </a>
+                    {/* v2.0 step 22: a published Studio game's numbers and its remixes (Create's stats screen, the server's). */}
+                    {onStats && draft.submission?.state === 'live' ? (
+                      <a
+                        className="btn btn--ghost create__stats"
+                        href={createUrl({ kind: 'stats', id: draft.id }, window.location.href).toString()}
+                        aria-label={`${STATS_ENTRY} for ${titleOf(draft.deck)}`}
+                        data-testid="studio-row-stats"
+                        onClick={(event) => inPlace(event, () => onStats(draft.id))}
+                      >
+                        <ChartIcon width={20} height={20} />
+                        <span className="create__stats-label">{STATS_ENTRY}</span>
+                      </a>
+                    ) : null}
                   </li>
                 ))}
               </ol>
@@ -1099,7 +1162,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
       requestAnimationFrame(() => fixPublish(next.fix));
       return;
     }
-    if (done?.submission?.state === 'live') setLiveNote(STUDIO_PUBLISH_COPY.live(titleOf(deck)));
+    if (done?.submission?.state === 'live') setLiveNote(liveWords(titleOf(deck)));
   };
   const standingLine = refusal || checking ? null : publishLine({ ...standing, deck });
 
@@ -1117,12 +1180,36 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
   // v2.0 step 15: a brick dropped into this game on the card the world shows (one edit; a shelf brick credited).
   const [dropped, setDropped] = useState<{ title: string } | null>(null);
   const cardName = deck.cards.length > 1 ? `card ${deck.cards.indexOf(pickedCard) + 1}` : 'its card';
+  // v2.0 step 22 (part 22b): a shelf brick being remixed in this game: dropped in, its things picked when Make a brick opens,
+  // its credit on the brick made (kept on the draft until the remix is made, so it survives closing the sheet and editing).
+  const [benchRemix, setBenchRemix] = useState<(BrickRemixSource & { things: readonly string[] }) | null>(() => draft.brickRemix ?? null);
+  const remixBrickIn = (row: ShelfBrick) => {
+    const result = dropBrick(deck, row.brick, pickedCard.id, { id: row.brick.brick, title: row.brick.title, creator: row.creator });
+    if (!editWith(result)) return setDropped(null);
+    const source = { id: row.brick.brick, title: row.brick.title, creator: row.creator, ...(row.brick.remix ? { remix: row.brick.remix } : {}), things: result.ok ? result.ids : [] };
+    drafts.mark(draft.id, (d) => ({ ...d, brickRemix: source }));
+    setBenchRemix(source);
+    setDropped(null);
+    setRefused(null);
+    setSheet({ kind: 'brick' });
+  };
+  const brickRemixMade = () => {
+    drafts.mark(draft.id, (d) => {
+      const { brickRemix: _made, ...rest } = d;
+      return rest;
+    });
+    setBenchRemix(null);
+  };
   const brickStart = useMemo(() => {
+    if (benchRemix) {
+      const here = benchRemix.things.filter((t) => deck.things.some((x) => x.id === t));
+      if (here.length) return { things: [...here], moments: [] };
+    }
     if (!seedBrick) return undefined;
     const hero = heroOf(draft.deck);
     const other = draft.deck.things.find((t) => t.id !== hero && t.body.is !== 'still')?.id;
     return { things: [hero, other].filter((t): t is string => !!t), moments: [] };
-  }, []);
+  }, [benchRemix, deck.things]);
   const dropIn = (brick: Parameters<typeof dropBrick>[1], credit: Parameters<typeof dropBrick>[3]) => {
     const result = dropBrick(deck, brick, pickedCard.id, credit);
     if (!editWith(result)) return setDropped(null);
@@ -1245,6 +1332,13 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
                 {reading.row}. {STUDIO_COPY.kept}
               </p>
             </div>
+            {/* v2.0 step 22: a remix's chain of credit, and that the copy is the remixer's own. */}
+            {deck.remix ? (
+              <div className="studio__remix" data-testid="studio-remix">
+                <RemixCredit remix={deck.remix} testId="studio-remix-credit" />
+                <p className="create__hint">{REMIX_COPY.yours}</p>
+              </div>
+            ) : null}
             <DeckRow
               deck={deck}
               picked={pickedCard}
@@ -1290,6 +1384,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
             <BricksSection
               deck={deck}
               open={sheet?.kind ?? null}
+              remixing={benchRemix}
               onMake={() => {
                 setRefused(null);
                 setSheet((was) => (was?.kind === 'brick' ? null : { kind: 'brick' }));
@@ -1303,6 +1398,11 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
             {/* v2.0 step 21: the game's own doors (Progress). */}
             <GameSection
               open={sheet?.kind ?? null}
+              noRemix={deck.noRemix === true}
+              onRemixFlag={(no) => {
+                setRefused(null);
+                void edit((d) => withNoRemix(d, no));
+              }}
               onProgress={() => {
                 setRefused(null);
                 setSheet((was) => (was?.kind === 'progress' ? null : { kind: 'progress' }));
@@ -1330,7 +1430,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
             </div>
             {draft.notes?.length ? (
               <div className="studio__notes" data-testid="studio-notes">
-                <p className="create__hint">{STUDIO_COPY.fromLite}</p>
+                <p className="create__hint">{draft.from?.kind === 'remix' ? STUDIO_COPY.fromRemix : STUDIO_COPY.fromLite}</p>
                 <ul className="studio__note-list">
                   {draft.notes.map((note) => (
                     <li key={note}>{note}</li>
@@ -1480,6 +1580,8 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
           creator={creatorName()}
           start={brickStart}
           random={random}
+          remixOf={benchRemix}
+          onMade={() => (benchRemix ? brickRemixMade() : undefined)}
           onSeeShelf={() => {
             setRefused(null);
             setDropped(null);
@@ -1498,6 +1600,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
           refused={refused}
           dropped={dropped}
           onDrop={dropIn}
+          onRemix={remixBrickIn}
           onClose={() => {
             setDropped(null);
             closeSheet();

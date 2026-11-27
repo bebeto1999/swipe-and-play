@@ -21,8 +21,14 @@ export interface StudioDraft {
   readonly deck: Deck;
   readonly createdAt: number;
   readonly updatedAt: number;
-  /** Where it started: a starter deck (`starter`, its name) or a Lite game (`lite`, the creation's id). */
-  readonly from?: { readonly kind: 'starter' | 'lite'; readonly id: string };
+  /**
+   * Where it started: a starter deck (`starter`, its name) or a Lite game (`lite`, the creation's id); v2.0 step 22: a remix
+   * of a public game (`remix`, that game's id; the deck's `remix` carries the credit) or a bench for a shelf brick's remix
+   * (`brick`, that brick's id; `brickRemix` the credit its brick will carry).
+   */
+  readonly from?: { readonly kind: 'starter' | 'lite' | 'remix' | 'brick'; readonly id: string };
+  /** v2.0 step 22 (part 22b): on a bench game, the shelf brick a brick made here remixes. */
+  readonly brickRemix?: { readonly id: string; readonly title: string; readonly creator: string; readonly things: readonly string[]; readonly remix?: { readonly of: string; readonly chain: ReadonlyArray<{ readonly id: string; readonly creator: string; readonly title?: string }> } };
   /** A Lite game's converter notes, in plain words. */
   readonly notes?: readonly string[];
   /** v2.0 step 14d: where Publish stands (`studio/publish.ts`); absent: a draft never published. */

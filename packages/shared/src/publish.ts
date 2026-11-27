@@ -18,9 +18,10 @@ export const PUBLISH_LIMIT_CONSTRAINT = 'games_publish_daily_limit';
  * `title` and `words` (the text filter), `picture` (a picture not approved, or a picture for a creator who
  * may not use one), `game` (the template's rules: the editor never sends such a game), `limit` (the daily
  * limit), `paused` (a report on the game or its creator waits for the review), `removed` (taken down by the
- * review), `owner` (the id is another player's), `account` (guests cannot publish for everyone).
+ * review), `owner` (the id is another player's), `account` (guests cannot publish for everyone); v2.0 step 22: `remix` (a
+ * remix whose parent is not up any more, says no remix, or whose credit is not the parent's as it reads today).
  */
-export const PUBLISH_REASONS = ['title', 'words', 'picture', 'game', 'limit', 'paused', 'removed', 'owner', 'account'] as const;
+export const PUBLISH_REASONS = ['title', 'words', 'picture', 'game', 'limit', 'paused', 'removed', 'owner', 'account', 'remix'] as const;
 export type PublishReason = (typeof PUBLISH_REASONS)[number];
 export const isPublishReason = (value: unknown): value is PublishReason => typeof value === 'string' && (PUBLISH_REASONS as readonly string[]).includes(value);
 /** The reasons the SQL records on a refused attempt (the text filter's and the checks'). */

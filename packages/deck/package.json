@@ -11,6 +11,8 @@
     "./vocabulary": "./src/vocabulary.ts",
     "./trays": "./src/trays.ts",
     "./cards": "./src/cards.ts",
+    "./remix": "./src/remix.ts",
+    "./remixWords": "./src/remixWords.ts",
     "./art": "./src/art/index.ts",
     "./atlas": "./src/atlas.ts",
     "./fixtures/*": "./fixtures/*",

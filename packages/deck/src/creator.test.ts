@@ -43,7 +43,10 @@ describe('validateCreatorDeck (v2.0 step 14d)', () => {
       return checked.ok ? null : checked.issues.map((i) => i.path);
     };
     expect(refused({ ...base(), preview: { poster: 'p.webp' } })).toEqual(['preview']);
-    expect(refused({ ...base(), remix: { of: 'fixture-run-hop', chain: [] } })).toEqual(['remix']);
+    // v2.0 step 22: a remix's credit is allowed in its shape: the chain ends with the game it remixed, never itself.
+    expect(refused({ ...base(), remix: { of: 'fixture-run-hop', chain: [] } })).toEqual(['remix.chain']);
+    expect(refused({ ...base(), remix: { of: 'fixture-run-hop', chain: [{ id: 'fixture-run-hop', creator: 'kofi', title: 'Frog Hop' }] } })).toBeNull();
+    expect(refused({ ...base(), remix: { of: 'b', chain: [{ id: base().id, creator: 'kofi' }, { id: 'b', creator: 'ada' }] } })).toEqual(['remix.chain']);
     expect(refused({ ...base(), source: 'licensed' })).not.toBeNull();
     expect(refused({ ...base(), pack: 'no-such-pack' })).toEqual(['pack']);
     expect(refused(withFrogArt('pack:no-such-slot'))).not.toBeNull();
@@ -133,7 +136,7 @@ describe('validateCreatorBrick (v2.0 step 15: the brick shelf)', () => {
     expect(deckNameProblems(named)[0]).toMatchObject({ name: 'Flappy Bird', field: 'title' });
   });
 
-  it('a creator’s deck may credit bricks now (step 14d refused them); remix still waits', () => {
+  it('a creator’s deck may credit bricks now (step 14d refused them)', () => {
     expect(validateCreatorDeck({ ...base(), bricks: [{ id: 'b-coinrun001', title: 'Coin run', creator: 'kofi' }] }, options()).ok).toBe(true);
   });
 });

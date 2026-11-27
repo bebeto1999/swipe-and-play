@@ -1853,3 +1853,68 @@ soft shadows; the tier sheet; no payment code anywhere), and HTML5 export of a S
 that passes the submission rules' own checker and plays from its unzipped folder). The live feed, v1 games, a production
 build's gate, `convertedOn` and the `VITE_SAP_V2_CONVERTED` default are unchanged; the v1, v2 and converted goldens
 unchanged; no deploy, no database write; one migration written and NOT applied (`20261127010000_deck_progress.sql`).
+
+## What step 22 built: remix across games (`@sap/deck` `remix.ts`, `apps/web/src/studio/remix.ts`, the card's Remix door, `20261127020000_remix.sql`)
+
+Built on 2026-11-27 (box `e2remix`, group 8, the last v2.0 plan line), in one commit (the games part and the bricks part built
+and proved together). Built and tested LOCALLY: nothing deployed, no database write, the migration written and left for the
+owner. The runtime, the converter, the goldens (v1, v2, converted), the loop and catalog decks, Lite, the catalog gate's
+mechanism and the `VITE_SAP_V2_CONVERTED` default are unchanged. Everything a player sees of it is BEHIND THE CATALOG GATE (the
+owner turns the gate on at the deploy): a production build without the flag shows the v1.2 feed exactly (no Remix door, no
+published Studio game in the feed).
+
+| Part | Where | What |
+|---|---|---|
+| The remix as data | `packages/deck/src/remix.ts` (`remixDeck`, `remixBrick`, `remixOf`, `remixChainOf`, `canRemix`, `remixProblems`, `REMIX_FALLBACK_PACK`), `remixWords.ts` (`remixLine`, `remixChainWords`, `remixEarlier`, `earlierWords`: no imports, the main bundle's door `@sap/deck/remixWords`), `schema.ts` (`RemixCreditSchema` with an optional `title`; `BrickSchema.remix`, `.noRemix`) | the remixer's OWN copy under a new id and their name: `remix.of` the game it opened, `remix.chain` the chain of credit (step 3's shape: oldest first, ending with that game), each credit `{id, creator, title}` as the parent's card shows it (the server's name and title, not the JSON's); past 16 the original stays and the oldest after it go; the parent's `preview` and `noRemix` stay behind, everything else comes along (cards, things, rules, counts, bricks' credits, progression stickers, the Lite template); a picture of someone's OWN (a checked `photos/` key, a `photo:` on a device) stays with its account: the pack's picture of the same part stands in (`pack:hero` for a thing the player controls, `pack:prop-1` otherwise; a segment or lit picture dropped; a Dress option left out while two stay; a deck with no pack takes `jungle` for them) |
+| The publish check | `packages/deck/src/creator.ts` | `validateCreatorDeck` takes `remix` now (only `preview` is refused): its shape by `remixProblems` (it ends with the game it remixed, never names the remix itself); `validateCreatorBrick` the same for a brick |
+| The card's Remix door | `apps/web/src/create/remixStart.ts` (`RemixContext`, `remixableOf`, `remixRequestOf`, `requestRemix`/`takeRemix`, `REMIX_DOOR_COPY`; plain TS in the main bundle), `social/ActionRail.tsx` (Remix after Share, `rail-remix`), `feed/icons.tsx` (`RemixIcon`), `App.tsx` (the context, given only with the gate on; `openRemix` opens `/?create=1&studio=1&remix=<id>` at the tab level), `create/route.ts` (`STUDIO_REMIX_PARAM`, `REMIX_SEED_PARAM`) | on every engine game's card (a catalog deck, a v1 game, a creator's published game; never a submitted build): a tap hands the game to Studio and opens it; a game whose maker said no remix keeps the door, dimmed (`aria-disabled`), and a tap says "Its maker keeps this game as it is: it can’t be remixed. You can still play it." in the card's note |
+| Studio's side | `apps/web/src/studio/remix.ts` (`makeRemix`, `remixRequestFor`, `withNoRemix`, `REMIX_COPY`, `asBrickRemix`), `Studio.tsx` (Studio's home makes the remix from the hand-over or, opened at that address in a new tab, from the catalog the app loads; "Making your remix…" or a calm reason; the world's credit box over the deck row; the home's Remix tag; a live game's Stats pill; seed `&remixseed=game` on `seed-remix`), `drafts.ts` (`from.kind` `remix` and `brick`, `brickRemix`) | a deck as it is, a v1 game through step 13's converter (its notes kept), `noRemix` refused; the copy is a Studio game like any other (the Studio tier, undo, Publish) |
+| The "no remix" flag | `GameSheets.tsx` (`GameSection`'s Remixes row: Others may remix it · No remix, and its line), `BrickSheets.tsx` (Make a brick's same row) | open by default (a remix's too: the remixer decides for their own); one edit (Undo walks it back); the deck's `noRemix` (allowed in SQL since step 14d), a brick's new `noRemix` |
+| Published Studio games in the feed | `apps/web/src/catalog/checkCreatorGame.ts` (`checkCreatorDeck`) | behind the gate a published deck from `creator_games` is a card: checked by the player's own check at the Studio tier, played inline on the v2 runtime, with its kinds, its remix credit and its `noRemix`; with the gate off a deck is dropped as before. Studio's live words follow (`publish.ts` `studioGamesOpen`, `liveWords`: "is live. Players find it in their feed." with the gate on; step 15's "saved for when Studio games open to players" with it off) |
+| The credit on the card | `apps/web/src/social/RemixCredit.tsx`, `feed/GameCard.tsx`, `styles/creators.css` (`.remix-credit`) | one quiet line under the creator line: the arrows, "Remix of Moth Road by kofi", "and 1 before" in the muted ink, ellipsized; the whole chain for a screen reader ("A remix: Glow Road by Swipe And Play, then Moth Road by kofi."). Names only: no link, no avatar, no count |
+| Remixes in the creator's stats | `create/gameStats.ts` (`MY_GAME_REMIXES_RPC`, `RemixCounts`, `parseRemixCounts`, `remixesLine`, `StatsSource.remixes`), `Stats.tsx` (the Remixes section), `styles/stats.css` | "5 games remix it, 3 of them straight from it." (remixes of remixes counted too), for the game's own creator only; Studio's home gives a live Studio game a Stats pill to the same screen |
+| A brick remixed | `BrickSheets.tsx` (`ShelfSheet`'s Remix beside Report, dimmed with a line for one that says no; a remixed brick's credit under its row; `BrickSheet`'s credit box and Remixes row; `BricksSection`'s "Remixing … by …" line), `Studio.tsx` (`remixBrickIn`: the shelf brick dropped into the game on the card shown, credited as any drop; its things picked when Make a brick opens; the credit kept on the draft until the remix is made; seed `&remixseed=brick` with `&shelf=seed`) | Remix on someone's brick opens it in the game the creator is in; they change it in the world, then Make a brick puts their version on the shelf with `remix` (the chain of bricks) and their own `noRemix` |
+| The publish function | `apps/api/src/publish.ts` (`refusalReason` reads `remix:`), `@sap/shared` `PUBLISH_REASONS` (`remix`), `supabase/publishApi.ts` and `studio/shelf.ts` (their calm lines), `testing.ts` (`fakeRemixIssue`, `PublishedFake.creator/title/definition`) | a remix goes through the same deck (or brick) branch: the account, `validateCreatorDeck` (a parent's own picture carried over by hand is refused as `picture`, as any picture of another account), the SQL, other games' names, the text filter, the poster, `close_publish`; a refusal of the credit reads `remix` |
+| The SQL | `supabase/migrations/20261127020000_remix.sql` (NOT applied), `supabase/tests/remix.sql` (not run) | `private.remix_chain_now` (a chain as it reads today: each credit's name and title from its own row while it is up, "a player" with no title once it is not), `private.remix_issue` (the shape; the parent up; not saying no remix; the chain the parent's chain as it reads today, then the parent as its card shows it); `private.publish_issue` re-made (a deck without its `remix` to `creator_deck_issue`, unchanged, then `remix_issue`), `private.brick_publish_issue` re-made (`remix` and `noRemix` on a brick); `public.creator_games` and `public.shelf_bricks` re-made (chains as they read today); `private.game_remix_counts`, `public.my_game_remixes` (the caller's own game only) |
+| Tests | deck `remix.test.ts` 6, `creator.test.ts` (a remix's shape); api `publishDeck.test.ts` +3, `publishBrick.test.ts` +2; web `studio/remix.test.ts` 7, `studio/remixSheets.test.tsx` 2, `social/remix.test.tsx` 5, `create/Stats.test.tsx` +2, `supabase/schema.test.ts` +1; e2e `remix.spec.ts` 4, `remix-brick.spec.ts` 1; `lint:design` +2 pages | the chain and its cap; a catalog deck's, a v1 game's (the converter) and a remix's remix; someone's own pictures swapped; a brick's; the words; on the api's fakes a remix goes live, a parent that says no, is down or whose chain differs is refused as `remix`, and the names, the text filter and the picture rule run again; on the phone: a catalog deck's door, Studio's credited copy, Publish with its chain, the flag, the Stats' remixes; a published remix's card with its chain, remixed again; a game that says no; the gate off; a shelf brick remixed and put back on the shelf with its chain and its own "no remix" |
+
+`STEP22_SHOTS=<dir>` saves the e2e's screens.
+
+### Decisions of step 22
+
+- ONE path for every check: a remix is published through Studio's Publish and the publish function's deck branch like any
+  Studio game, so the deck validation, the names check, the text filter and the drawing and picture checks all run again on
+  it. The SQL is the one place that knows the parent's row, so it holds the credit (the parent up, not saying no, the chain
+  exactly the parent's as it reads today). The client builds the chain and the server only checks it (the pattern of the
+  bricks' credits, step 15).
+- Kids' safety: a remix never shows a creator more than their own card does. The chain carries names only, as each card shows
+  them (no link, no avatar, no counts); every player reads a chain AS IT READS TODAY (`remix_chain_now` in `creator_games` and
+  `shelf_bricks`): a credit whose game is taken down, held with its creator, or deleted with the account's data reads "a
+  player" with no title. Remix counts are the creator's own (Stats), never on a card (a teen's counts are never shown to anyone
+  else). A picture of someone's own (a teen's checked drawing, an adult's photo) stays with its account: the remix wears the
+  pack's picture there, and the server refuses another account's key as before.
+- The first-party catalog (the house account) is remixable: its decks and v1 games carry no "no remix" and are credited to
+  "Swipe And Play".
+- PROVISIONAL: everything a player sees of remix (the door, published Studio games in the feed, their cards' credit) is behind
+  the catalog gate, which the owner turns on at the deploy; the live v1.2 feed is unchanged until then.
+- PROVISIONAL: the chain keeps the original and the last 15 past 16 credits; the title is kept (the remixer renames it in Name
+  it); a remix's own "no remix" starts open whatever the parent's was (a parent that said no cannot be remixed at all).
+- PROVISIONAL: a game published before step 22 (a Lite game, a Studio game) is remixable unless its maker turns "no remix" on
+  (Studio's flag; Lite has none: a Lite game opened in Studio becomes a deck). Whether older games should start closed is the
+  owner's call.
+- PROVISIONAL: a brick is remixed IN the game the creator has open (dropped on the card shown, credited there as any shelf
+  brick), its things picked when Make a brick opens; the credit waits on the draft until the remix is made. A remixed brick
+  keeps no own picture (step 15's shelf rule, unchanged).
+- PROVISIONAL: a refused credit reads one calm reason, `remix` ("The game you remixed changed or isn’t up any more, so this
+  remix can’t be published. Open it again from its card."), never which of the three it was.
+- PROVISIONAL: Studio's home tag for a live game stays "Ready" (step 15); only the bar's line says "is live" with the gate on.
+
+## Step 22 as built
+
+Step 22 (`e2remix`, box "Remix across games") lets anyone open any public game (a catalog deck, a converted v1 game, a
+creator's published Studio game) or a brick on the shelf in Studio as their own credited copy, change it and publish it, with
+the chain of credit on the feed card ("Remix of … by …, and N before") and counted in the creator's stats; a "no remix" flag on
+games and bricks; and every check run again on every remix (the deck's validation, other games' names, the text filter, the
+picture and drawing rules, and in SQL the credit against the parent's own row). The player-facing parts are behind the catalog
+gate; one migration written and NOT applied (`20261127020000_remix.sql`); the goldens unchanged. With it, the v2.0 plan is
+built.
