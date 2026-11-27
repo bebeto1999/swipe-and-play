@@ -107,10 +107,10 @@ export function entryProblems(dir: string, game: ClipGame, entry: ClipEntry, { b
  * The catalog check's line about the clips: how many games have theirs, the formats and the size range
  * against the budget (only meaningful once `clipProblems` is empty).
  */
-export function clipSummary(dir: string, entries: ReadonlyArray<ClipGame>): string {
+export function clipSummary(dir: string, entries: ReadonlyArray<ClipGame>, { base = CATALOG_BASE }: ClipCatalog = {}): string {
   const games = clipGames(entries);
   if (games.length === 0) return 'clips: none named';
-  const checked = validateClipManifest(readClipManifest(dir));
+  const checked = validateClipManifest(readClipManifest(dir), { assets: `${base}assets/` });
   if (!checked.ok) return 'clips: clips.json does not validate';
   const files = checked.value.clips.flatMap((c) => c.files);
   const kb = (bytes: number) => `${Math.round(bytes / 1024)} KB`;

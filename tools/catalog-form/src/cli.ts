@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { clipSummary } from './clips/manifest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { MEDIA_MANIFEST_FILE } from '@sap/shared';
-import { CATALOG_V2_DIR, GAMES_V2_SQL_FILE, buildDeckCatalog, checkDeckCatalog, gamesV2Sql, sunsetsOnDisk, writeDeckCatalog } from './deckCatalog';
+import { CATALOG_V2_BASE, CATALOG_V2_DIR, GAMES_V2_SQL_FILE, buildDeckCatalog, checkDeckCatalog, gamesV2Sql, sunsetsOnDisk, writeDeckCatalog } from './deckCatalog';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { buildCatalog, checkCatalog, writeCatalog } from './form';
 import { FloorError, gamesSqlUpToDate, writeGamesSql } from './games-sql';
@@ -53,7 +53,7 @@ if (check) {
     console.log(clipSummary(CATALOG_DIR, built.entries));
     console.log(mediaSummary(media));
     console.log(`gated catalog up to date (behind VITE_SAP_V2_CATALOG): ${deckSummary}`);
-    console.log(`gated ${clipSummary(CATALOG_V2_DIR, decks.entries).replace(/ games /, ' decks ')}`);
+    console.log(`gated ${clipSummary(CATALOG_V2_DIR, decks.entries, { base: CATALOG_V2_BASE }).replace(/ games /, ' decks ')}`);
     console.log(`gated ${mediaSummary(deckMedia, `catalog-v2/${MEDIA_MANIFEST_FILE}`)}`);
   }
   else {
