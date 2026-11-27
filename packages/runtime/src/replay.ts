@@ -1,4 +1,5 @@
 import type { Deck } from '@sap/deck';
+import type { RunProgress } from './progress';
 import { Sim } from './sim';
 import type { SimEvent, SimInput } from './types';
 
@@ -18,6 +19,8 @@ export interface Replay {
   seed: number;
   ticks: number;
   log: LoggedInput[];
+  /** v2.0 step 21: the player's progress the run started from (absent: none, every run before step 21). */
+  progress?: RunProgress;
 }
 
 export interface ReplayResult {
@@ -30,7 +33,7 @@ export interface ReplayResult {
 
 /** Plays `replay` on `deck` and returns the hash after every tick (the log's inputs queued before their tick). */
 export function replay(deck: Deck, run: Replay): ReplayResult {
-  const sim = new Sim(deck, { seed: run.seed });
+  const sim = new Sim(deck, { seed: run.seed, ...(run.progress ? { progress: run.progress } : {}) });
   sim.start();
   const hashes: string[] = [];
   const events: SimEvent[] = [];
@@ -51,12 +54,15 @@ export function replay(deck: Deck, run: Replay): ReplayResult {
 /** The input log of a run as it happens: the player feeds it every input it hands the simulation. */
 export class Recorder {
   readonly log: LoggedInput[] = [];
-  constructor(readonly seed: number) {}
+  constructor(
+    readonly seed: number,
+    readonly progress?: RunProgress,
+  ) {}
   add(tick: number, input: SimInput): void {
     this.log.push({ tick, input });
   }
   replay(ticks: number): Replay {
-    return { seed: this.seed, ticks, log: this.log.map((e) => ({ tick: e.tick, input: e.input })) };
+    return { seed: this.seed, ticks, log: this.log.map((e) => ({ tick: e.tick, input: e.input })), ...(this.progress ? { progress: this.progress } : {}) };
   }
 }
 

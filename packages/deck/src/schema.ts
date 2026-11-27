@@ -20,6 +20,8 @@ import {
   BOUNCE_WORDS,
   BRICKS_MAX,
   CAMERA_WORDS,
+  UNLOCK_BEST_MAX,
+  UNLOCKS_MAX,
   CAPS_MAX,
   CARD_SECONDS,
   CHAOS_WORDS,
@@ -559,6 +561,27 @@ export const RemixSchema = z.strictObject({
 /** A brick the deck took parts from (step 15): credit on the card. */
 export const BrickCreditSchema = z.strictObject({ id: DeckIdSchema, title: z.string().min(1).max(TITLE_MAX_CHARS), creator: z.string().min(1).max(CREATOR_MAX_CHARS) });
 
+/**
+ * v2.0 step 21 (`e2progr`): an unlock: a thing that is not in the game until the player's best run reaches `best` (of the kept
+ * count, `progress.best`) or the player has reached level `level` (a card's number, with `progress.levels`). Exactly one of the
+ * two; `validateDeck` says which things may wait (never a card's player, a goal's thing, a Dress card's thing or a joint's).
+ */
+export const UnlockSchema = z
+  .strictObject({ thing: LocalIdSchema, best: Int.min(1).max(UNLOCK_BEST_MAX).optional(), level: Int.min(2).max(CAPS_MAX.cards).optional() })
+  .refine((u) => (u.best === undefined) !== (u.level === undefined), { message: 'an unlock waits for a best or a level, one of the two' });
+
+/**
+ * v2.0 step 21: the progression stickers (`PROGRESS_STICKERS`; the fourth, a new game every day, is the header's `daily`): the
+ * count whose best run the player's device keeps and shows (`best`), every card a level (`levels`: a run goes on from the level
+ * the last one reached), and the things that come later (`unlocks`). The player's progress is kept on the device that plays
+ * (the runtime's `ProgressStore`); a deck without these plays exactly as before.
+ */
+export const ProgressSchema = z.strictObject({
+  best: LocalIdSchema.optional(),
+  levels: z.boolean().optional(),
+  unlocks: z.array(UnlockSchema).max(UNLOCKS_MAX, { message: atMost('unlocks in a game', UNLOCKS_MAX) }).optional(),
+});
+
 export const DeckSchema = z.strictObject({
   v: z.literal(DECK_VERSION, { error: () => `a deck says v: ${DECK_VERSION}` }),
   /** The same id as the v1 game it replaces, else a new one (`DECK_ID_RULE`). */
@@ -589,6 +612,8 @@ export const DeckSchema = z.strictObject({
   beats: z.array(BeatSchema).max(BEATS_MAX).optional(),
   cards: z.array(CardSchema).min(1, { message: 'a game has at least one card' }).max(CAPS_MAX.cards, { message: atMost('cards in a game', CAPS_MAX.cards) }),
   bricks: z.array(BrickCreditSchema).max(BRICKS_MAX).optional(),
+  /** v2.0 step 21: the progression stickers (best run, levels, unlocks; `daily` above is the fourth). */
+  progress: ProgressSchema.optional(),
 });
 
 /** A brick (step 15): a fragment that drops into any deck, with its own credit. Its things, counts, paths and beats join the deck's; its moments join the card it lands on. */
@@ -641,4 +666,7 @@ export type DressRow = z.infer<typeof DressRowSchema>;
 export type Deck = z.infer<typeof DeckSchema>;
 export type DeckPreview = z.infer<typeof DeckPreviewSchema>;
 export type Brick = z.infer<typeof BrickSchema>;
+/** v2.0 step 21: the progression stickers and one unlock. */
+export type Progress = z.infer<typeof ProgressSchema>;
+export type Unlock = z.infer<typeof UnlockSchema>;
 

@@ -459,5 +459,9 @@
       "power": "normal",
       "reload": "rest"
     }
-  ]
+  ],
+  "progress": {
+    "best": "score",
+    "levels": true
+  }
 }

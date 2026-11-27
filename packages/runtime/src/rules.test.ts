@@ -2,6 +2,7 @@ import type { Card, Effect, Thing } from '@sap/deck';
 import { EFFECT_KINDS, TRIGGER_KINDS } from '@sap/deck/vocabulary';
 import { describe, expect, it } from 'vitest';
 import { EFFECT_STATUS, TRIGGER_STATUS } from './stickers';
+import { Sim } from './sim';
 import { body, deck, drag, fixture, heroOf, run, started, tap } from './test/decks';
 
 const COIN: Thing = { id: 'coin', name: 'Coin', look: { art: 'pack:prop-1', size: 'small' }, body: { is: 'ghost' } };
@@ -149,11 +150,24 @@ describe('every trigger kind fires', () => {
     expect(sim.counts.get('score')).toBe(2);
     expect(sim.drain().some((e) => e.kind === 'touch')).toBe(true);
   });
-  it('light fires from the light model; best is deferred to step 21 and never fires', () => {
+  it('light fires from the light model; best (step 21) fires when the count passes the best kept before the run, never without one', () => {
     expect(TRIGGER_STATUS.light).toBe('runs');
+    expect(TRIGGER_STATUS.best).toBe('runs');
     const sim = started(deck({ card: { moments: [{ when: { on: 'best', count: 'score' }, then: { do: 'lose' } }] } }));
     run(sim, 60);
     expect(sim.state).toBe('playing');
+    // A coin a touch: the score reaches 2 against a best of 1, so the rule card fires once it passes 1.
+    const moments = [{ when: { on: 'touch' as const, a: 'coin', b: 'hero' }, then: { do: 'count' as const, count: 'score', by: 2 }, every: true }, { when: { on: 'best' as const, count: 'score' }, then: { do: 'win' as const } }];
+    const d = deck({ hero: dashHero, things: [COIN, BLOCK, LAMP], counts: COUNTS, card: { put: PUT, moments } });
+    const beaten = new Sim(d, { progress: { bests: { score: 1 } } });
+    beaten.start();
+    run(beaten, 60, { 10: tap() });
+    expect(beaten.state).toBe('over');
+    expect(beaten.won).toBe(true);
+    const held = new Sim(d, { progress: { bests: { score: 5 } } });
+    held.start();
+    run(held, 60, { 10: tap() });
+    expect(held.state).toBe('playing');
   });
 });
 

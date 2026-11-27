@@ -1701,3 +1701,52 @@ converted under their own ids (the game origin's own switch decides live); retir
 live feed, a production build, the v2 switch (`VITE_SAP_V2_CONVERTED`, `convertedOn`) and v1.1 are unchanged; the v1, v2 and
 converted goldens unchanged; no deploy, no migration, no database write, no credit, no new pack. What the owner does to turn
 it on is in HANDOFF.md's owner items (the gate, the games rows, the clips).
+
+## What step 21 built: progression stickers, the Studio tier and HTML5 export (`@sap/deck` `progress.ts`, `@sap/runtime` `progress.ts` and `export/`, `apps/web/src/studio`)
+
+Built on 2026-11-27 (box `e2progr`, group 7; built despite a weak review, approved in the planning chat), in parts.
+
+### Part 21a: the progression stickers (2026-11-27)
+
+Four stickers a deck may wear, the last three new: a new game every day (step 19's `daily`), Best run, Levels and Unlocks
+(`deck.progress`, `ProgressSchema`: `best` names a count, `levels: true`, `unlocks: [{thing, best | level}]`, at most
+`UNLOCKS_MAX` 8). A deck without them plays exactly as before; every golden is unchanged.
+
+| | What | Where |
+|---|---|---|
+| The stickers | `PROGRESS_STICKERS`, `PROGRESS_FEEL`, the schema and its check (`progressProblems` in `validateDeck`: a kept count of the deck and of a role that grows, an unlock only on a thing that may wait, by a best only with Best run on, by a level only with Levels on and within the deck), the reading ("Keeps your best score.", "Every card is a level (4 in all), and you go on from the one you reached.", "The hat comes when your best score reaches 20.", "A new game every day, the same for everyone."), the pure edits (`withBest`, `withLevels`, `withDaily`, `withUnlock`, `withoutUnlock`) | `packages/deck/src/progress.ts`, `schema.ts`, `vocabulary.ts`, `validate.ts` |
+| The player's progress | a run of play starts from a `RunProgress` (the bests before it, the all-time top of the kept count, the furthest card ever entered, the level it starts on) and ends as a `RunEnd` (each kept count's highest value, the furthest card, the card it ended on, won); the device keeps a `StoredProgress` per game (`progressAfter`); a daily game's bests and level are that day's (`day`), its unlocks are not | `packages/runtime/src/progress.ts` |
+| The simulation | `SimOptions.progress`: with Levels the run starts on the level reached; a thing whose unlock is not met is never made (not placed, spawned or dropped); the `best` trigger RUNS (step 3's seam): it fires when a count passes the best kept before the run (never on a first run: there is none to beat); `runEnd()`; the snapshot's `progress` (the chip's and the game over's words); `inspect()` `best`, `level`, `locked` | `sim.ts`, `types.ts`, `stickers.ts` (`TRIGGER_STATUS.best: 'runs'`) |
+| The replay | `Replay.progress`: a run is its seed, its input log and the progress it started from (`Recorder(seed, progress)`) | `replay.ts` |
+| The player | `RuntimePlayerOptions.progress` (a `ProgressStore`): a run of PLAY of a deck that wears a sticker reads it at its start and writes it at its game over, before `sap:over`; a preview never touches it; `inspect()` `progress`, `progressRuns` | `player.ts` |
+| The page | the game origin keeps it in its own storage under `sap:progress:<deck id>` (`storageProgress`: read and written in a try; a page whose storage throws keeps it in memory for its life) | `apps/games/src/play.ts` |
+| The look | under the score sticker a chip, "Level 2 of 4 · Best 42" ("Today's best 30 m" on a daily game; the card's clock steps under it, a Beat card's misses chip a step lower); the game over's second paper: "New best!" or "Your best: 42", "You unlocked the star and the gem!", "Next time: level 2" or "All 3 levels done!" | `render.ts` (`progressLine`, `overNews`, `PROGRESS_CHIP_Y`) |
+| Studio's Progress sheet | a "This game" group under the Bricks with the door Progress: Best run (Off or a count that grows), Levels (Off · Every card a level; a one-card game says to add a card), Daily game (Off · A new one every day), Unlocks (a thing's chip, then When it comes: From the start, Best 5 to 250, Level 2 to the deck's last), each pick one edit held to `tryEdit` (Undo walks it back), "Reads as" the deck's progression | `apps/web/src/studio/progress.ts`, `GameSheets.tsx` (`GameSection`, `ProgressSheet`), `Studio.tsx`; seed `&progress=seed`; lint page `STUDIO_PROGRESS_URL` |
+| The catalog | behind the catalog gate only (the progression is laid over the fixtures by `tools/catalog-form/src/decks.ts` `kept`, so the fixtures, their tests and the goldens are unchanged): a best run on Puff Flyer, Neon Rhythm Run, Glow Road (the day's), Glow Snake Arena and Hilltop Buggy; Levels and a best run on the four Aim decks (Pearl Ricochet, Ghost Knock, Moon Putt, Owlet Sling); Pearl Ricochet's starfish (a bonus) comes once a best reaches 10 | `apps/web/catalog-v2/*.json`, `supabase/seed/games-v2.sql` (rewritten, NOT applied) |
+
+Proof: unit `packages/deck/src/progress.test.ts` (6), `packages/runtime/src/progress.test.ts` (9: the first run and what it keeps, the
+next run on its level with its unlocks, a won game back to level 1, the daily day, unlocks by top and furthest, a hand-edited
+store, the replay with its progress, the page store, the player writing at play's end and never a preview),
+`rules.test.ts` (the `best` trigger fires against a kept best, not without one), `apps/web/src/studio/progress.test.tsx` (3);
+the test deck `packages/deck/fixtures/progress/coin-levels.json` (dev URL `/dev/decks/progress/coin-levels.json`); e2e
+`progress.spec.ts` (3: levels, unlocks and a best kept on the game origin's storage across a play again; a daily game's day and
+the day's best; a deck without a sticker keeps nothing) and `studio-game.spec.ts` (the Progress sheet). `STEP21_SHOTS=<dir>`
+saves the screens.
+
+Decisions of part 21a:
+
+- The progress is the PLAYER'S DEVICE'S, kept by the page that plays (the game origin's storage, an exported game's own page),
+  not the account's: nothing is sent, no migration, and the profile's bests (the host's, from `sap:over`) are untouched. Its
+  key is the deck's id, so a game keeps its progress across versions; a level past an edited deck is clamped.
+- A preview and Studio's paused world hold EVERY thing (unlocks wait only in a run of play), so a creator always sees and taps
+  what an unlock holds back, and the feed's preview shows the whole game.
+- The `best` trigger fires when the count passes the best kept BEFORE this run, once a run (rule cards fire once unless
+  `every`), never on a first run (as the profile's history never calls a first score a new best).
+- PROVISIONAL: Levels means every card is a level; a run lost on a card starts there next time, a game won begins again at level
+  1; the cards before the level are not played (a Dress card there is skipped: the thing wears its own look).
+- PROVISIONAL: an unlock by best waits for the kept count's ALL-TIME best (a daily game's day best starts again each day; what
+  it unlocked stays unlocked); an unlock by level waits for the furthest card ever entered.
+- PROVISIONAL: a daily game's best and level are that day's ("Today's best").
+- PROVISIONAL: which catalog decks wear which stickers (above); the Pearl Ricochet starfish at a best of 10.
+- The things that can never wait: a card's player, a goal's thing (the card could not be won), a Dress card's thing or a row's,
+  a thing a joint ties.

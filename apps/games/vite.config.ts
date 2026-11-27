@@ -152,7 +152,8 @@ function deckFixtures(): Plugin {
         // v2.0 step 11: the Control swap's pair (the runner and the slingshot) in `fixtures/swap/`.
         // v2.0 step 18: the card kinds' decks (Aim, Beat, Ask, Tell, Dress) in `fixtures/cards/`.
         // v2.0 step 20c: the catalog's mixed decks in `fixtures/catalog/`.
-        const match = /^\/dev\/decks\/((?:(?:loops|swap|cards|catalog)\/)?[a-z][a-z0-9-]*)\.json(?:\?.*)?$/.exec(req.url ?? '');
+        // v2.0 step 21: the progression stickers' test deck in `fixtures/progress/`.
+        const match = /^\/dev\/decks\/((?:(?:loops|swap|cards|catalog|progress)\/)?[a-z][a-z0-9-]*)\.json(?:\?.*)?$/.exec(req.url ?? '');
         const file = match ? resolve(DECK_FIXTURES_DIR, `${match[1]}.json`) : null;
         if (!file || !existsSync(file)) {
           next();

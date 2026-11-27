@@ -664,5 +664,9 @@
       "shots": 5,
       "power": "mighty"
     }
-  ]
+  ],
+  "progress": {
+    "best": "score",
+    "levels": true
+  }
 }

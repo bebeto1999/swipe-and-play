@@ -1292,9 +1292,11 @@ export class Renderer {
       // world's foot, over the hero and the floor, where it could not be read); pink once one more miss loses the card.
       const misses = `misses ${snap.beat.misses} of ${snap.beat.missesMax}`;
       const chipW = Math.max(108, misses.length * 8 + 24);
-      this.paper(g, WORLD.w / 2 - chipW / 2, BEAT_MISSES_Y - 12, chipW, 24);
+      // (v2.0 step 21: a step lower when the progress chip stands under the score.)
+      const missesY = BEAT_MISSES_Y + (progressLine(snap) ? PROGRESS_CHIP_LIFT : 0);
+      this.paper(g, WORLD.w / 2 - chipW / 2, missesY - 12, chipW, 24);
       const close = snap.beat.missesMax > 0 && snap.beat.misses >= snap.beat.missesMax - 1;
-      text(g, misses, WORLD.w / 2, BEAT_MISSES_Y + 1, 13, close ? PINK : INK, 'center', 800);
+      text(g, misses, WORLD.w / 2, missesY + 1, 13, close ? PINK : INK, 'center', 800);
     }
   }
 
@@ -1379,6 +1381,18 @@ export class Renderer {
       text(g, label, 0, 1, 22, INK, 'center', 900);
       g.restore();
     }
+    // v2.0 step 21: the progression under the score ("Level 2 of 4 · Best 42"), a run of play's only.
+    const line = progressLine(snap);
+    if (line) {
+      const w = Math.max(84, line.length * 7 + 22);
+      g.fillStyle = 'rgba(255,253,248,0.92)';
+      roundRect(g, WORLD.w / 2 - w / 2, PROGRESS_CHIP_Y - 10, w, 20, 10);
+      g.fill();
+      g.lineWidth = 1.5;
+      g.strokeStyle = INK;
+      g.stroke();
+      text(g, line, WORLD.w / 2, PROGRESS_CHIP_Y + 1, 11, INK, 'center', 800);
+    }
     if (lives) {
       const total = Math.max(lives.max ?? lives.value, lives.value);
       // Step 7: the pack's heart for each life (a spent one dimmed), else the pink dots.
@@ -1452,7 +1466,8 @@ export class Renderer {
       g.globalAlpha = 1;
     } else if (snap.card.limit !== null) {
       // (v2.0 step 20c: in paper's colour over a dark card, where ink was lost on the darkness.)
-      text(g, `${Math.max(0, Math.ceil(snap.card.limit - snap.card.time))} s`, WORLD.w / 2, 70, 13, snap.darkness === 'none' ? INK : PAPER, 'center', 700);
+      // (v2.0 step 21: under the progress chip when it stands there.)
+      text(g, `${Math.max(0, Math.ceil(snap.card.limit - snap.card.time))} s`, WORLD.w / 2, line ? PROGRESS_CHIP_Y + 22 : 70, 13, snap.darkness === 'none' ? INK : PAPER, 'center', 700);
     }
   }
 
@@ -1488,6 +1503,13 @@ export class Renderer {
     if (!snap.over) return;
     g.fillStyle = 'rgba(20,20,19,0.35)';
     g.fillRect(0, 0, WORLD.w, WORLD.h);
+    // v2.0 step 21: what the run did for the player's progress, under the paper (a new best, an unlock, the level next time).
+    const news = overNews(snap);
+    if (news.length) {
+      const top = WORLD.h / 2 + 70;
+      this.paper(g, 40, top, WORLD.w - 80, 16 + news.length * 22);
+      news.forEach((n, i) => text(g, n.text, WORLD.w / 2, top + 19 + i * 22, 14, n.loud ? PINK : INK, 'center', n.loud ? 900 : 700, WORLD.w - 100));
+    }
     this.paper(g, 40, WORLD.h / 2 - 60, WORLD.w - 80, 120);
     text(g, snap.over.won ? 'You did it!' : 'Game over', WORLD.w / 2, WORLD.h / 2 - 20, 24, snap.over.won ? '#2a6a1a' : PINK, 'center', 900);
     // (v2.0 step 10b: a distance score reads in metres.)
@@ -1497,6 +1519,41 @@ export class Renderer {
     if (this.overHint) text(g, this.overHint, WORLD.w / 2, WORLD.h / 2 + 38, 13, PINK, 'center', 800);
   }
 }
+
+/** v2.0 step 21: the progress chip's middle (under the score sticker) and how far the Beat card's misses chip steps down for it. */
+export const PROGRESS_CHIP_Y = 62;
+export const PROGRESS_CHIP_LIFT = 14;
+
+/** v2.0 step 21: the progress chip's words ("Level 2 of 4 · Best 42", "Today's best 30 m"), empty without progression. */
+export function progressLine(snap: Snapshot): string {
+  const p = snap.progress;
+  if (!p) return '';
+  const parts: string[] = [];
+  if (p.level !== null) parts.push(`Level ${p.level + 1} of ${p.levels}`);
+  if (p.best !== null) {
+    const metres = !snap.counts.some((c) => c.role === 'score') && snap.counts.some((c) => c.role === 'distance');
+    parts.push(`${p.daily ? "Today's best" : 'Best'} ${p.best}${metres ? ' m' : ''}`);
+  }
+  return parts.join(' · ');
+}
+
+/** v2.0 step 21: the game over's progress lines: a new best (loud), what this run unlocked (loud), the level the next run starts on. */
+export function overNews(snap: Snapshot): Array<{ text: string; loud: boolean }> {
+  const p = snap.progress;
+  if (!p || !snap.over) return [];
+  const out: Array<{ text: string; loud: boolean }> = [];
+  if (p.newBest) out.push({ text: 'New best!', loud: true });
+  else if (p.best !== null) out.push({ text: `${p.daily ? "Today's best" : 'Your best'}: ${p.best}`, loud: false });
+  if (p.unlocked.length) out.push({ text: `You unlocked ${p.unlocked.map((n) => `the ${lowerWords(n)}`).join(' and ')}!`, loud: true });
+  if (p.level !== null) out.push({ text: snap.over.won ? `All ${p.levels} levels done!` : `Next time: level ${p.level + 1}`, loud: false });
+  return out;
+}
+
+const lowerWords = (name: string) =>
+  name
+    .split(' ')
+    .map((w) => (/^[A-Z][a-z'’-]*$/.test(w) ? w.toLowerCase() : w))
+    .join(' ');
 
 /** Draw order: a pair's columns under the ground (v2.0 step 10: planted in it), the ground and still things, ghosts (coins, signs) next, the cast, the hero last. */
 function layer(b: Body): number {

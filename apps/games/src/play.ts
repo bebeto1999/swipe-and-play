@@ -3,7 +3,7 @@ import { convertGame, isConvertible } from '@sap/deck/convert';
 import { isPackManifestData, packDir, packManifestUrl } from '@sap/deck/art';
 import { artKind } from '@sap/deck/vocabulary';
 import { GameBridge, GameLoadError, HIT_EVENT, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, Player, getTemplate, resolveGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
-import { DeckLoadError, RuntimePlayer, loadDeck, type PackArt, type Replay } from '@sap/runtime';
+import { DeckLoadError, RuntimePlayer, loadDeck, storageProgress, type PackArt, type Replay } from '@sap/runtime';
 import { PARTS_MAX, readPhotoData } from '@sap/shared';
 import { DEV_ORIGINS, loadMediaResolver, mediaConfig, type MediaResolver } from '@sap/shared';
 import { describeIssues, type Game, type TemplateManifest } from '@sap/templates';
@@ -59,6 +59,10 @@ import { pageSwitch } from './runtimeSwitch';
 // the same id) and played on the v2 runtime; a game the converter refuses plays on v1. `body[data-runtime]` says which
 // runtime plays (v1 | v2) and `data-converted` marks a converted game; with `debug=1`, `window.__sapConverted()` lists
 // what did not carry across. The inline route (Lite) stays on v1.
+// v2.0 step 21 (`e2progr`): a deck that wears a progression sticker (best run, levels, unlocks, a new game every day) keeps the
+// player's progress on this origin's storage (`sap:progress:<deck id>`, read and written in a try: a page whose storage
+// throws keeps it for its life); a run of play starts from it, a preview never touches it. A v1 game, and a deck without a
+// progression sticker, play exactly as before.
 
 declare global {
   interface Window {
@@ -240,6 +244,7 @@ function startRuntime(deck: Deck, base: string, media: MediaResolver | null, pho
     lightPath: lightChoice,
     day: dayChoice,
     pack,
+    progress: storageProgress(deck.id, () => window.localStorage),
     // v2.0 step 10: a page opened on its own (a dev URL, no host to offer Play again) plays a lost game again on a tap.
     retryOnTap: window.parent === window,
     audio: debug ? { onPlay: (slot, played) => window.__sapSound?.log.push({ slot, played }) } : undefined,

@@ -1,4 +1,4 @@
-import type { CardKind } from '@sap/deck';
+import type { CardKind, Progress } from '@sap/deck';
 
 /**
  * v2.0 step 20 (`e2catlg`): the first-party decks of the rebuilt catalog, BEHIND THE GATE (`docs/engine-v2/README.md`
@@ -24,27 +24,36 @@ export interface DeckDefinition {
   entered: string;
   /** A catalog title in place of the fixture's (a starter's harness name). */
   title?: string;
+  /**
+   * v2.0 step 21 (`e2progr`): the progression stickers the catalog's copy wears (best run, levels, unlocks), laid over the
+   * fixture's: the fixtures, their tests and the goldens stay as they were, and the progression is only in the gated catalog.
+   */
+  progress?: Progress;
 }
 
 /** The day step 20 built the catalog; every first deck enters on it. */
 export const CATALOG_V2_DAY = '2026-11-27';
 
 const deck = (id: string, from: string, shelf: DeckShelf, title?: string): DeckDefinition => ({ id, from, shelf, entered: CATALOG_V2_DAY, ...(title ? { title } : {}) });
+/** v2.0 step 21: a deck with its progression stickers (PROVISIONAL: which decks wear which is the owner's to change). */
+const kept = (d: DeckDefinition, progress: Progress): DeckDefinition => ({ ...d, progress });
 
 export const DECK_DEFINITIONS: readonly DeckDefinition[] = [
   // Run: the one-tap flyer, the rhythm runner, the lighting showcase.
-  deck('puff-flyer', 'loops/puff-flyer', 'run'),
-  deck('neon-rhythm-run', 'loops/neon-rhythm-run', 'run'),
-  deck('glow-road', 'loops/glow-road', 'run'),
+  // (v2.0 step 21: a best run on the endless ones; Glow Road's is the day's, its road a new one every day.)
+  kept(deck('puff-flyer', 'loops/puff-flyer', 'run'), { best: 'feathers' }),
+  kept(deck('neon-rhythm-run', 'loops/neon-rhythm-run', 'run'), { best: 'progress' }),
+  kept(deck('glow-road', 'loops/glow-road', 'run'), { best: 'metres' }),
   // Arena: the snake arena, and two starters that already play as games.
-  deck('glow-snake-arena', 'loops/glow-snake-arena', 'arena'),
+  kept(deck('glow-snake-arena', 'loops/glow-snake-arena', 'arena'), { best: 'length' }),
   deck('bee-swarm', 'arena-swarm', 'arena'),
   deck('night-lantern', 'glow-night', 'arena'),
-  // Aim: step 18a's three and the slingshot loop.
-  deck('pearl-ricochet', 'cards/pearl-ricochet', 'aim'),
-  deck('ghost-knock', 'cards/ghost-knock', 'aim'),
-  deck('moon-putt', 'cards/moon-putt', 'aim'),
-  deck('owlet-sling', 'loops/owlet-sling', 'aim'),
+  // Aim: step 18a's three and the slingshot loop (v2.0 step 21: their three rooms, keeps and craters are levels; the
+  // starfish, a bonus, comes once a best reaches 10).
+  kept(deck('pearl-ricochet', 'cards/pearl-ricochet', 'aim'), { best: 'score', levels: true, unlocks: [{ thing: 'star', best: 10 }] }),
+  kept(deck('ghost-knock', 'cards/ghost-knock', 'aim'), { best: 'score', levels: true }),
+  kept(deck('moon-putt', 'cards/moon-putt', 'aim'), { best: 'score', levels: true }),
+  kept(deck('owlet-sling', 'loops/owlet-sling', 'aim'), { best: 'score', levels: true }),
   // Beat: step 18a's three.
   deck('dumpling-drums', 'cards/dumpling-drums', 'beat'),
   deck('keep-the-fire', 'cards/keep-the-fire', 'beat'),
@@ -61,7 +70,7 @@ export const DECK_DEFINITIONS: readonly DeckDefinition[] = [
   deck('show-day', 'cards/show-day', 'dress'),
   deck('beach-ball', 'cards/beach-ball', 'dress'),
   // Mixed: several kinds in one game.
-  deck('hilltop-buggy', 'loops/hilltop-buggy', 'mixed'),
+  kept(deck('hilltop-buggy', 'loops/hilltop-buggy', 'mixed'), { best: 'distance' }),
   deck('frog-goes-to-school', 'mixed-frog', 'mixed'),
   // v2.0 step 20c: the hand-made mixed decks (`fixtures/catalog/`), a pack each no other mixed deck wears.
   deck('driving-test', 'catalog/driving-test', 'mixed'),

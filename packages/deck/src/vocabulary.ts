@@ -423,6 +423,23 @@ export const REMIX_CHAIN_MAX = 16;
 export const BRICKS_MAX = 16;
 
 // ---------------------------------------------------------------------------------------------
+// Progression (v2.0 step 21, `e2progr`): the deck's progression stickers
+// ---------------------------------------------------------------------------------------------
+/**
+ * The four progression stickers a deck may wear (`deck.progress`, plus the header's `daily`): the best run of a count kept on
+ * the player's device and shown, every card a level (a run goes on from the level reached), things that come once a best or a
+ * level is reached, and a new game every day (the day's seed, shared by everyone: step 19's `daily`).
+ */
+export const PROGRESS_STICKERS = ['best', 'levels', 'unlocks', 'daily'] as const;
+export type ProgressSticker = (typeof PROGRESS_STICKERS)[number];
+/** At most this many unlocks a deck. */
+export const UNLOCKS_MAX = 8;
+/** The bests an unlock may wait for in Studio's sheet (a deck may name any whole number from 1). */
+export const UNLOCK_BESTS = [5, 10, 25, 50, 100, 250] as const;
+/** The largest best an unlock may name. */
+export const UNLOCK_BEST_MAX = 1_000_000;
+
+// ---------------------------------------------------------------------------------------------
 // Tiers and caps
 // ---------------------------------------------------------------------------------------------
 export const TIERS = ['free', 'studio'] as const;

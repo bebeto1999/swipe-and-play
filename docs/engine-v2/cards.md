@@ -211,7 +211,10 @@ the catalog gate). The feel check is the same, ten seconds each, at:
 
 - **Driving Test:** the theory test (five road questions, some with pictures) on a running engine: the Fuel gauge drains while
   you think, each right answer adds 5; then the road test (tap to hop the cones, a bump spills fuel, fuel cans refill) to the
-  finish flag. Look for: is draining fuel in a quiz fair pressure for a kid; is the road too long for a slow reader.
+  finish flag. Look for: is draining fuel in a quiz fair pressure for a kid; is the road too long for a slow reader; (added
+  2026-11-27, the lead's feel note) the Fuel bar STARTS nearly empty on the quiz card (8 of 40, a fifth of the gauge, and pink
+  under a quarter): does a child read it as "about to lose" before the first question, rather than "answer to fill it up"?
+  Not redesigned: the owner's call (a fuller start, a gauge that is not pink at the start, or a line under it).
 - **Pearl Dive:** tap to swim through the reef as it darkens, the glowing pearls are your lives (hearts); then the pufferfish's
   picture riddles, four of five right, each wrong answer costing a pearl. Look for: does a kid see that pearls are lives.
 - **Snack Shack:** five picture orders; four right and the dumpling chef grows giant; then the lunch rush (drag sideways, catch

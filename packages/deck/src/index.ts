@@ -25,3 +25,5 @@ export * from './beats';
 export * from './art';
 // v2.0 step 14d: a creator's deck as the publish function takes it (the deck branch of the creator check).
 export * from './creator';
+// v2.0 step 21: the progression stickers (best run, levels, unlocks, a new game every day): their feel words, readings and edits.
+export * from './progress';

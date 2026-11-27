@@ -16,7 +16,7 @@ import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
 import { UndoIcon } from '../create/paintIcons';
 import { appPublishSync, creatorName, type CreationsStore, type CreationsSync } from '../create/creations';
-import { BRICK_SEED_PARAM, COPY_SEED_PARAM, DECK_SEED_PARAM, PICTURE_SEED_PARAM, SHELF_REPORT_SEED_PARAM, SHELF_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
+import { BRICK_SEED_PARAM, COPY_SEED_PARAM, DECK_SEED_PARAM, PICTURE_SEED_PARAM, PROGRESS_SEED_PARAM, SHELF_REPORT_SEED_PARAM, SHELF_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
 import { DrawSheet, seedDrawing } from '../create/DrawSheet';
 import type { PhotoCheck } from '../create/photoCheck';
 import { DRAW_COPY } from '../create/photoRules';
@@ -36,6 +36,7 @@ import { modesOf, modesSection, removeMode } from './modes';
 import { COPY_COPY, copyThingInto } from './copy';
 import { makeDeckPoster } from './deckPoster';
 import { BrickSheet, BricksSection, ShelfSheet } from './BrickSheets';
+import { GameSection, ProgressSheet } from './GameSheets';
 import { dropBrick, makeBrick } from './brick';
 import { appBrickShelf, appBrickSync, flushShelf, type BrickShelf, type BrickSync, type ShelfBrick } from './shelf';
 import { STUDIO_PUBLISH_COPY, flushStudio, publishDraft, publishLine, publishProblem, refusalOf, type PublishFix, type PublishRefusal } from './publish';
@@ -259,6 +260,7 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
       seedShelf={seedAllowed && query.get(SHELF_SEED_PARAM) === 'seed'}
       seedShelfReport={seedAllowed && query.get(SHELF_REPORT_SEED_PARAM) === 'seed'}
       seedPicture={seedAllowed && query.get(PICTURE_SEED_PARAM) === 'seed'}
+      seedProgress={seedAllowed && query.get(PROGRESS_SEED_PARAM) === 'seed'}
       drawCheck={drawCheck}
       photoStore={photoStore}
     />
@@ -516,6 +518,8 @@ type Sheet =
   | { kind: 'shelf' }
   // v2.0 step 16: the Hero tray (a thing's picture, or a mode's).
   | { kind: 'picture'; thing: string; mode?: string }
+  // v2.0 step 21: the game's own sheets (Progress).
+  | { kind: 'progress' }
   | null;
 
 /**
@@ -544,7 +548,7 @@ const recordOptions = (lesson: Exclude<Lesson, 'say'>): RecordOptions =>
 const PINCH_CLICK_MS = 800;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, shelf, brickSync, random, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy, seedBrick, seedShelf, seedShelfReport, seedPicture, drawCheck, photoStore }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck, pictures?: Readonly<Record<string, string>>) => Promise<string | null>; shelf: BrickShelf; brickSync: BrickSync | null; random?: () => number; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: 'seed' | 'react' | null; seedDeck?: DeckSeed | null; seedCopy?: boolean; seedBrick?: boolean; seedShelf?: boolean; seedShelfReport?: boolean; seedPicture?: boolean; drawCheck: PhotoCheck | null; photoStore: PhotoStore }) {
+function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, shelf, brickSync, random, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy, seedBrick, seedShelf, seedShelfReport, seedPicture, seedProgress, drawCheck, photoStore }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck, pictures?: Readonly<Record<string, string>>) => Promise<string | null>; shelf: BrickShelf; brickSync: BrickSync | null; random?: () => number; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: 'seed' | 'react' | null; seedDeck?: DeckSeed | null; seedCopy?: boolean; seedBrick?: boolean; seedShelf?: boolean; seedShelfReport?: boolean; seedPicture?: boolean; seedProgress?: boolean; drawCheck: PhotoCheck | null; photoStore: PhotoStore }) {
   const titleId = useId();
   const nameId = useId();
   const confirmId = useId();
@@ -567,6 +571,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     if (seedCopy && hero) return { kind: 'copy', thing: hero };
     if (seedBrick) return { kind: 'brick' };
     if (seedShelf) return { kind: 'shelf' };
+    if (seedProgress) return { kind: 'progress' };
     if (seedPicture && hero) return { kind: 'picture', thing: hero };
     const other = draft.deck.things.find((t) => t.id !== hero)?.id;
     if (seedRule && hero && other) return { kind: 'rule', ...pairOf(draft.deck, hero, other) };
@@ -1283,6 +1288,14 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
                 setSheet((was) => (was?.kind === 'shelf' ? null : { kind: 'shelf' }));
               }}
             />
+            {/* v2.0 step 21: the game's own doors (Progress). */}
+            <GameSection
+              open={sheet?.kind ?? null}
+              onProgress={() => {
+                setRefused(null);
+                setSheet((was) => (was?.kind === 'progress' ? null : { kind: 'progress' }));
+              }}
+            />
             {/* v2.0 step 14d: the game's name, the editor's field build (Publish's Fix it lands here for a title). */}
             <div className="create__field create__field--text studio__name" data-testid="field" data-field="title">
               <label className="create__label" htmlFor={nameId}>
@@ -1434,6 +1447,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
           }}
         />
       ) : null}
+      {sheet?.kind === 'progress' ? <ProgressSheet deck={deck} refused={refused} onPick={(c) => void edit(c.apply)} onClose={closeSheet} /> : null}
       {sheet?.kind === 'brick' ? (
         <BrickSheet
           key={pickedCard.id}

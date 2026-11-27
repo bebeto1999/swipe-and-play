@@ -3066,5 +3066,8 @@
       "screens": 48,
       "camera": "follow"
     }
-  ]
+  ],
+  "progress": {
+    "best": "distance"
+  }
 }

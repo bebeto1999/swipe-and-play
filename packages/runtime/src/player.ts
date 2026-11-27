@@ -1,4 +1,4 @@
-import type { Deck } from '@sap/deck';
+import { isProgressive, type Deck } from '@sap/deck';
 import type { InputKind } from '@sap/shared';
 import { Demo } from './demo';
 import { HOLD_MS, attachInput, type PointerInput } from './input';
@@ -11,6 +11,7 @@ import { HOLD_START_MS } from './stickers';
 import type { SimInput } from './types';
 import { TICK_HZ, TICK_MS, type HitBox, type HitTarget } from './words';
 import { seedOf, utcDay } from './random';
+import { parseProgress, progressAfter, runProgressOf, type ProgressStore, type RunProgress, type StoredProgress } from './progress';
 
 /**
  * The canvas player of a deck (v2.0 step 4): the v2 twin of `@sap/engine`'s `Player`, behind the SAME bridge
@@ -60,6 +61,12 @@ export interface RuntimePlayerOptions {
    * end card).
    */
   retryOnTap?: boolean;
+  /**
+   * v2.0 step 21: where the player's progress in this game is kept (the page's: the game origin's storage, an exported game's
+   * own page). A run of play of a deck that wears a progression sticker starts from it and writes it at its game over; a
+   * preview never reads or writes it. Absent: no progress (the run plays as before step 21).
+   */
+  progress?: ProgressStore | null;
 }
 
 /** v2.0 step 10: a tap this soon after a game over is not yet a "play again". */
@@ -149,6 +156,10 @@ export class RuntimePlayer {
   private holdMs = HOLD_MS;
   /** v2.0 step 19: a `daily` deck's UTC day (read once here: its seed, and the date on its start), else an empty string. */
   readonly day: string;
+  /** v2.0 step 21: the progress store (null without one, or for a deck with no progression sticker) and what this run started from. */
+  private readonly progressStore: ProgressStore | null;
+  private storedProgress: StoredProgress | null = null;
+  private runProgress: RunProgress | undefined;
 
   constructor(options: RuntimePlayerOptions) {
     this.canvas = options.canvas;
@@ -172,6 +183,7 @@ export class RuntimePlayer {
     }
     this.renderer = new Renderer({ deck: options.deck, loadImage: options.loadImage ?? defaultLoadImage, resolveArt: options.resolveArt, lightPath: options.lightPath, createCanvas: options.createCanvas, pack: options.pack ?? null, day: this.day });
     this.retryOnTap = options.retryOnTap === true;
+    this.progressStore = options.progress && isProgressive(options.deck) ? options.progress : null;
     this.renderer.overHint = this.retryOnTap ? 'Tap to play again' : null;
     // v2.0 step 10: the loop follows the card's clock (a late start joins it in step; a new card or attempt starts it again).
     this.sounds = new Sounds({ muted: options.muted, ...options.audio, bank: options.pack ? { base: options.pack.base, sounds: options.pack.manifest.sounds ?? [] } : null, musicClock: () => this.sim.cardTime });
@@ -224,8 +236,11 @@ export class RuntimePlayer {
     this.acc = 0;
     this.loopWait = 0;
     this.firstFramePending = true;
-    this.sim = new Sim(this.deck, { seed: this.seed });
-    this.recorder = new Recorder(this.seed);
+    // v2.0 step 21: a run of play starts from the player's progress (read again each time: the last game over wrote it).
+    this.storedProgress = mode === 'play' && this.progressStore ? parseProgress(this.progressStore.read()) : null;
+    this.runProgress = mode === 'play' && this.progressStore ? runProgressOf(this.deck, this.storedProgress, this.day) : undefined;
+    this.sim = new Sim(this.deck, { seed: this.seed, ...(this.runProgress ? { progress: this.runProgress } : {}) });
+    this.recorder = new Recorder(this.seed, this.runProgress);
     this.demo = mode === 'preview' ? new Demo(this.seed) : null;
     this.sim.start();
     this.sim.drain();
@@ -297,6 +312,9 @@ export class RuntimePlayer {
       day: this.day,
       // v2.0 step 16: the things' own pictures loaded (a drawing, a library picture), ready to draw.
       pictures: this.renderer.picturesLoaded,
+      // v2.0 step 21: the player keeps progress for this game (a store, a progression sticker), and the runs it kept.
+      progress: this.progressStore !== null,
+      progressRuns: this.storedProgress?.runs ?? 0,
     };
   }
 
@@ -475,6 +493,14 @@ export class RuntimePlayer {
     this.stopLoop();
     this.sounds.music(false);
     this.sounds.play('over');
+    // v2.0 step 21: the run's progress kept (the bests, the level reached, the furthest card) before the host hears the end.
+    if (this.progressStore && this.runProgress) {
+      try {
+        this.progressStore.write(progressAfter(this.deck, this.storedProgress, this.sim.runEnd(), this.day));
+      } catch (error) {
+        console.warn(`The progress of "${this.deck.id}" could not be kept (${error instanceof Error ? error.message : String(error)}).`);
+      }
+    }
     this.overAt = nowMs();
     this.setState('over');
     this.send({ type: 'sap:over', score, seconds: Math.round((this.sim.tick / TICK_HZ) * 10) / 10 });

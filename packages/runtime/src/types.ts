@@ -244,4 +244,10 @@ export interface Snapshot {
   backdrop?: 'clear' | 'hazy' | 'none';
   /** v2.0 step 19: the beam's trail: where its aim was (world units) and the tick, oldest first (display only). */
   beamTrail?: ReadonlyArray<{ x: number; y: number; tick: number }>;
+  /**
+   * v2.0 step 21: a run of play's progression (absent in a preview): the kept count's best before the run (null without one)
+   * and its label, whether the run beat it, the card's level (null without Levels) of `levels`, the things this run unlocked
+   * (names, at the game over), and whether the game is a new one every day.
+   */
+  progress?: { best: number | null; keeps: string | null; newBest: boolean; level: number | null; levels: number; unlocked: string[]; daily: boolean };
 }

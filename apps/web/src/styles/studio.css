@@ -563,9 +563,17 @@
 /* v2.0 step 15: Brick Maker and the brick shelf. Under the world's chips the "Bricks" group (its name, one line, Make a
    brick · Drop in a brick as two ghosts, the game's credits in ink-2); a rule card picked for a brick is lime, as a chosen
    lesson is. */
-.studio__bricks {
+.studio__bricks,
+.studio__game {
   display: grid;
   gap: var(--space-2xs);
+}
+
+/* v2.0 step 21: an unlock's "When the star comes" under the things' chips on the Progress sheet. */
+.studio__unlock {
+  display: grid;
+  gap: var(--space-2xs);
+  margin-top: var(--space-xs);
 }
 
 .studio__credits {

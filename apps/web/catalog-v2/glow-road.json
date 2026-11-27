@@ -337,5 +337,8 @@
       "scroll": "right",
       "screens": 64
     }
-  ]
+  ],
+  "progress": {
+    "best": "metres"
+  }
 }

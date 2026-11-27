@@ -771,5 +771,15 @@
       "shots": 3,
       "power": "mighty"
     }
-  ]
+  ],
+  "progress": {
+    "best": "score",
+    "levels": true,
+    "unlocks": [
+      {
+        "thing": "star",
+        "best": 10
+      }
+    ]
+  }
 }

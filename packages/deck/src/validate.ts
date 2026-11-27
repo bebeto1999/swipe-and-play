@@ -3,6 +3,7 @@ import { BrickSchema, DeckSchema, type Body, type Brick, type Card, type Control
 import { checkDeckWeight, type DeckWeights } from './art/weight';
 import { cardHeroOf } from './deck';
 import { deckNameIssues } from './names';
+import { progressProblems } from './progress';
 import { TRIGGER_FEEL, effectFitsTrigger, triggerFits, triggerLabel, triggerReads } from './cards';
 import { BODY_FEEL, BODY_STICKERS, BREAK_BODIES, CARD_VERBS, EFFECT_FEEL, MOVE_BODIES, MOVE_FEEL, OUTLINE_BODIES, SPIN_BODIES, SPIN_FEEL, VERB_BODIES, VERB_FEEL, VERB_HOME, bodiesWords, cardPlays, controlLabel, orList } from './trays';
 import { fail, issuesOf, type Issue, type Validation } from './validation';
@@ -176,6 +177,8 @@ export function deckIssues(deck: Deck, options: ValidateDeckOptions = {}): Issue
     card.options.forEach((o, j) => artIssue(o.look.art, `cards[${i}].options[${j}].look.art`, deck.pack ?? null, packSlots, add));
     card.more?.forEach((row, r) => row.options.forEach((o, j) => artIssue(o.look.art, `cards[${i}].more[${r}].options[${j}].look.art`, deck.pack ?? null, packSlots, add)));
   });
+  // v2.0 step 21: the progression stickers (a kept count of the deck, unlocks on things that may wait, a level within it).
+  for (const p of progressProblems(deck)) add(p.path, p.message);
   if (options.weights) issues.push(...checkDeckWeight(deck, options.weights).issues);
   return issues;
 }

@@ -610,5 +610,9 @@
       "power": "mighty",
       "camera": "frame"
     }
-  ]
+  ],
+  "progress": {
+    "best": "score",
+    "levels": true
+  }
 }

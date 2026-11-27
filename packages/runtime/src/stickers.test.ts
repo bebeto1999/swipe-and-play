@@ -55,7 +55,8 @@ describe('the sticker tables cover the vocabulary', () => {
     covers(TRIGGER_STATUS, COVERED.triggers, 'triggers');
     for (const kind of EFFECT_KINDS) expect(EFFECT_STATUS[kind]).toMatch(/^(runs|deferred:step \d+)/);
     for (const kind of TRIGGER_KINDS) expect(TRIGGER_STATUS[kind]).toMatch(/^(runs|deferred:step \d+)/);
-    expect(TRIGGER_STATUS.best).toContain('step 21');
+    expect(TRIGGER_STATUS.best).toBe('runs');
+    expect(Object.values(TRIGGER_STATUS).filter((s) => s === 'runs')).toHaveLength(TRIGGER_KINDS.length);
     expect(Object.values(EFFECT_STATUS).filter((s) => s === 'runs')).toHaveLength(EFFECT_KINDS.length);
   });
   it('every dial word and the spawner, joint, power, timer, window and reach words', () => {

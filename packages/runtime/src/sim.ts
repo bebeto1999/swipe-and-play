@@ -1,5 +1,6 @@
 import type { Card, Count, Deck, Effect, Light, Look, Moment, Path, Thing } from '@sap/deck';
-import { dialsOf, nextCardOf } from '@sap/deck';
+import { bestCountsOf, dialsOf, keptCountOf, nextCardOf } from '@sap/deck';
+import { lockedThings, unlockMet, type RunEnd, type RunProgress } from './progress';
 import { aimPoint, shapeOf, shinesOn, type LightShape, type LightSource } from './light';
 import { collide, integrate, solidNow, solveJoints, touches, type Gravity, type JointLink } from './physics';
 import { Random, fnv, hex, seedOf } from './random';
@@ -147,6 +148,11 @@ export interface SimOptions {
   seed?: number;
   /** The UTC day for a `daily` deck (`utcDay(new Date())` read once by the player; absent: the deck's seed). */
   day?: string;
+  /**
+   * v2.0 step 21: the player's progress the run starts from (the bests before it, the furthest level reached, the level it
+   * starts on); absent: none (a preview, a test, every replay before step 21), and the run plays exactly as before.
+   */
+  progress?: RunProgress;
 }
 
 export type SimState = 'ready' | 'playing' | 'over';
@@ -290,6 +296,15 @@ export class Sim {
   readonly outbox: SimEvent[] = [];
   private readonly inputs: SimInput[] = [];
 
+  // v2.0 step 21: the progress the run started from, the kept bests, the things still waiting for an unlock, and what this
+  // run reached (each kept count's highest value, the furthest card entered).
+  private readonly progress: RunProgress | undefined;
+  private readonly bests = new Map<string, number>();
+  private readonly locked: ReadonlySet<string>;
+  private readonly bestIds: ReadonlySet<string>;
+  private readonly peaks = new Map<string, number>();
+  private furthestRun = 0;
+
   // The card.
   cardIndex = 0;
   card: Card;
@@ -379,6 +394,11 @@ export class Sim {
     this.seed = options.seed ?? seedOf(deck, options.day);
     this.rng = new Random(this.seed);
     this.countDefs = deck.counts ?? [];
+    this.progress = options.progress;
+    for (const [id, n] of Object.entries(options.progress?.bests ?? {})) this.bests.set(id, n);
+    // (A run without progress, a preview and Studio's world, holds everything: only a run of play waits for its unlocks.)
+    this.locked = options.progress ? lockedThings(deck, options.progress) : new Set();
+    this.bestIds = new Set(bestCountsOf(deck));
     for (const t of deck.things) this.things.set(t.id, t);
     for (const p of deck.paths ?? []) this.paths.set(p.id, p);
     // v2.0 step 10c: a thing's food: the things a touch rule of its own counts up from (a forager turns toward them).
@@ -417,7 +437,41 @@ export class Sim {
     this.batteryFraction = 0;
     for (const c of this.countDefs) this.counts.set(c.id, c.start);
     this.visit = 0;
-    this.loadCard(0);
+    // v2.0 step 21: the peaks of the kept counts start at their start; with Levels the run starts on the level reached.
+    this.peaks.clear();
+    for (const id of this.bestIds) this.peaks.set(id, this.counts.get(id) ?? 0);
+    this.furthestRun = 0;
+    const level = this.deck.progress?.levels ? Math.max(0, Math.min(this.deck.cards.length - 1, this.progress?.level ?? 0)) : 0;
+    this.loadCard(level);
+  }
+
+  /**
+   * v2.0 step 21: the progression a run of play shows: the kept count's best before this run, whether this run beat it, the
+   * level and the levels (with Levels on), and at the game over the things this run unlocked (their names).
+   */
+  private progressSnap(): NonNullable<Snapshot['progress']> {
+    const kept = keptCountOf(this.deck);
+    const best = kept ? (this.bests.get(kept.id) ?? null) : null;
+    const peak = kept ? (this.peaks.get(kept.id) ?? 0) : 0;
+    const unlocked: string[] = [];
+    if (this.state === 'over') {
+      const after = { top: Math.max(this.progress?.top ?? 0, peak), furthest: Math.max(this.progress?.furthest ?? 0, this.furthestRun) };
+      for (const u of this.deck.progress?.unlocks ?? []) if (this.locked.has(u.thing) && unlockMet(u, after)) unlocked.push(this.things.get(u.thing)?.name ?? u.thing);
+    }
+    return {
+      best: kept ? best : null,
+      keeps: kept ? kept.label : null,
+      newBest: best !== null && peak > best,
+      level: this.deck.progress?.levels ? this.cardIndex : null,
+      levels: this.deck.cards.length,
+      unlocked,
+      daily: this.deck.daily === true,
+    };
+  }
+
+  /** v2.0 step 21: the run's end as progress sees it (each kept count's highest value, the furthest card entered, the card now, won). */
+  runEnd(): RunEnd {
+    return { peaks: Object.fromEntries(this.peaks), furthest: this.furthestRun, card: this.cardIndex, won: this.won };
   }
 
   /** The score count's value (v2.0 step 10: without one, the progress count's; v2.0 step 10b: then the distance count's; 0 without any). */
@@ -452,6 +506,7 @@ export class Sim {
     this.cardIndex = index;
     this.card = card;
     this.cardTime = 0;
+    this.furthestRun = Math.max(this.furthestRun, index);
     this.visit += 1;
     this.tally.cards += 1;
     this.firedVisit.clear();
@@ -662,6 +717,8 @@ export class Sim {
 
   /** A live copy of a thing with its top-left at (x, y). Null when the thing is unknown or the on-screen cap is full. */
   makeBody(thingId: string, x: number, y: number, put: number, lap: number, flip = false): Body | null {
+    // v2.0 step 21: a thing still waiting for its unlock is not in the game (not placed, spawned or dropped).
+    if (this.locked.has(thingId)) return null;
     const trays = this.traysOf(thingId);
     if (!trays) return null;
     const { look, body, moves } = trays;
@@ -2756,6 +2813,15 @@ export class Sim {
       const crossed = value === r || (before < r && value > r) || (before > r && value < r);
       if (crossed) this.fireMoment(m, i, {});
     });
+    // v2.0 step 21: the run's highest value of a kept count, and "beats your best": the count passes the best kept before this
+    // run (a game with no best yet has none to beat: the first run never beats it).
+    if (this.bestIds.has(id) && value > (this.peaks.get(id) ?? -Infinity)) this.peaks.set(id, value);
+    const best = this.bests.get(id);
+    if (best !== undefined && before <= best && value > best) {
+      (this.card.moments ?? []).forEach((m, i) => {
+        if (m.when.on === 'best' && m.when.count === id) this.fireMoment(m, i, {});
+      });
+    }
     if (this.state !== 'playing') return;
     if (ROLE_RULES[def.role].losesAtZero && value <= 0) this.finishCard(false);
   }
@@ -3373,6 +3439,13 @@ export class Sim {
       cuts: this.tally.cuts,
       hash: this.hash(),
     };
+    // v2.0 step 21: the progress the run started from (the e2e reads it): the kept best (-1 without), the level, what still waits.
+    if (this.progress) {
+      const kept = keptCountOf(this.deck);
+      out.best = kept ? (this.bests.get(kept.id) ?? -1) : -1;
+      out.level = this.deck.progress?.levels ? this.cardIndex : -1;
+      out.locked = [...this.locked].join(',');
+    }
     // v2.0 step 19 (Glow Road): the beam (shining now), the battery, the hops and what the hero last hopped off, the things
     // solid while lit that are solid now, the refills, the trail's points (the e2e and the proof read them).
     if (this.shiners.size) {
@@ -3531,6 +3604,8 @@ export class Sim {
       attempt: this.attempt,
       // v2.0 step 19: the beam's trail (display only).
       beamTrail: this.beamTrail.length ? this.beamTrail.map((p) => ({ ...p })) : undefined,
+      // v2.0 step 21: what a run of play started from progress shows (a preview has none).
+      ...(this.progress ? { progress: this.progressSnap() } : {}),
       // v2.0 step 10b.
       looks: this.looks.size ? Object.fromEntries(this.looks) : undefined,
       joints: this.joints.filter((j) => !j.a.removed && !j.b.removed && j.b !== loaded && j.a !== loaded).map((j) => ({ kind: j.kind, x1: j.a.x, y1: j.a.y, x2: j.b.x, y2: j.b.y })),

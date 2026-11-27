@@ -434,5 +434,8 @@
       "camera": "follow",
       "screens": 2
     }
-  ]
+  ],
+  "progress": {
+    "best": "length"
+  }
 }

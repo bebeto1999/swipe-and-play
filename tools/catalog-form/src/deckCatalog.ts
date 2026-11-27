@@ -68,7 +68,7 @@ export class DeckCatalogError extends Error {
 export function catalogDeck(def: DeckDefinition, read: (from: string) => unknown = readFixture): Deck {
   const fixture = read(def.from) as Record<string, unknown>;
   const { preview: _preview, remix: _remix, bricks: _bricks, ...rest } = fixture;
-  const candidate = { ...rest, id: def.id, source: 'engine', creator: HOUSE_NAME, ...(def.title ? { title: def.title } : {}) };
+  const candidate = { ...rest, id: def.id, source: 'engine', creator: HOUSE_NAME, ...(def.title ? { title: def.title } : {}), ...(def.progress ? { progress: def.progress } : {}) };
   const pack = typeof fixture.pack === 'string' ? fixture.pack : '';
   const v = validateDeck(candidate, { packSlots: slotsOf(pack) });
   if (!v.ok) {

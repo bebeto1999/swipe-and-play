@@ -417,7 +417,7 @@ export const TRIGGER_STATUS: Readonly<Record<TriggerKind, Status>> = {
   // Fires from the light model's `light` events: a `light` effect, or (step 5) a light-up lit or put out by a glow or a beam (the finger's).
   light: 'runs',
   // Progression (step 21): the runtime has no record of a player's best; the trigger never fires until then.
-  best: 'deferred:step 21 (progression, e2progr)',
+  best: 'runs',
   // v2.0 step 10b: a copy of a thing that `breaks` was hit harder than its weight takes.
   break: 'runs',
   // v2.0 step 12: the player's misses on the card reach the number (a Beat card's notes and stray taps, an Ask card's wrong answers).

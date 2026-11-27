@@ -259,5 +259,8 @@
       "scroll": "right",
       "screens": 2
     }
-  ]
+  ],
+  "progress": {
+    "best": "progress"
+  }
 }

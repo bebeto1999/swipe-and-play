@@ -17,3 +17,5 @@ export * from './light';
 export * from './lightpass';
 export * from './render';
 export * from './player';
+// v2.0 step 21: the player's progress in a game (the bests, the levels, the unlocks) and the page's store for it.
+export * from './progress';
