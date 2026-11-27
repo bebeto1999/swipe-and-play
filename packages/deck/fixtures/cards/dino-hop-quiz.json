@@ -1,0 +1,53 @@
+{
+  "v": 2,
+  "source": "engine",
+  "creator": "Swipe And Play",
+  "length": "short",
+  "id": "cards-dino-hop-quiz",
+  "title": "Dino Hop Quiz",
+  "tags": ["brainy", "silly"],
+  "pack": "fern-valley",
+  "seed": 8,
+  "dials": {"gravity": "floaty", "timeOfDay": "day"},
+  "counts": [{"id": "right", "label": "Right answers", "start": 0, "role": "score"}, {"id": "lives", "label": "Eggs", "start": 3, "role": "lives"}],
+  "things": [
+    {
+      "id": "dino",
+      "name": "Little Dino",
+      "look": {"art": "pack:hero", "size": "small"},
+      "body": {"is": "falls"},
+      "control": [{"on": "tap", "does": "jump"}, {"on": "hdrag", "does": "steer"}],
+      "counts": ["right", "lives"]
+    },
+    {"id": "raptor", "name": "Raptor", "look": {"art": "pack:enemy-1", "size": "small"}, "body": {"is": "still"}},
+    {"id": "ptero", "name": "Pterosaur", "look": {"art": "pack:enemy-2", "size": "small"}, "body": {"is": "still"}},
+    {"id": "horns", "name": "Three Horns", "look": {"art": "pack:enemy-3", "size": "small"}, "body": {"is": "still"}},
+    {"id": "egg", "name": "Egg", "look": {"art": "pack:prop-1", "size": "small"}, "body": {"is": "still"}},
+    {"id": "bone", "name": "Bone", "look": {"art": "pack:prop-2", "size": "small"}, "body": {"is": "still"}},
+    {"id": "leaf", "name": "Leaf", "look": {"art": "pack:prop-5", "size": "small"}, "body": {"is": "still"}},
+    {"id": "berries", "name": "Berries", "look": {"art": "pack:prop-4", "size": "small"}, "body": {"is": "still"}},
+    {"id": "fossil", "name": "Fossil", "look": {"art": "pack:prop-6", "size": "small"}, "body": {"is": "still"}},
+    {"id": "ground", "name": "Valley Floor", "look": {"art": "pack:tile", "size": "huge"}, "body": {"is": "still", "shape": "box"}}
+  ],
+  "cards": [
+    {
+      "id": "quiz",
+      "kind": "ask",
+      "name": "The valley quiz",
+      "style": "jump",
+      "platforms": "through",
+      "timer": "calm",
+      "pass": 4,
+      "asker": "dino",
+      "put": [{"of": "dino", "x": 160, "y": 556}, {"of": "ground", "x": 0, "y": 600}],
+      "questions": [
+        {"text": "Which one can fly?", "answers": ["Raptor", "Pterosaur", "Three Horns"], "right": 1, "shows": ["raptor", "ptero", "horns"]},
+        {"text": "What do baby dinos hatch from?", "answers": ["A leaf", "An egg", "A bone"], "right": 1, "shows": ["leaf", "egg", "bone"]},
+        {"text": "Which one has three horns?", "answers": ["Three Horns", "Raptor"], "right": 0, "shows": ["horns", "raptor"]},
+        {"text": "Which one is a fossil?", "answers": ["Berries", "A shell in stone"], "right": 1, "shows": ["berries", "fossil"]},
+        {"text": "Which one runs fastest?", "answers": ["Three Horns", "Raptor", "An egg"], "right": 1, "shows": ["horns", "raptor", "egg"]}
+      ],
+      "moments": [{"when": {"on": "start"}, "then": {"do": "say", "line": "Drag sideways to move, tap to jump onto the right answer."}}]
+    }
+  ]
+}

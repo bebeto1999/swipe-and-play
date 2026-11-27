@@ -139,4 +139,37 @@ describe('the renderer', () => {
     r.draw(g, sim.snapshot(), 0, 360, 640);
     expect(drumY()).toBeCloseTo(still, 5);
   });
+
+  it('v2.0 step 18b: an Ask answer that shows a thing wears its picture; a Tell page’s speaker is drawn as a portrait', async () => {
+    const picture = { width: 40, height: 40 };
+    const drawn = (deck: ReturnType<typeof fixture>) => {
+      const sim = started(deck);
+      run(sim, 2);
+      const r = new Renderer({ deck, loadImage: (url) => Promise.resolve((url === 'pic.png' ? picture : null) as unknown as HTMLImageElement), resolveArt: (ref) => ref });
+      const g = canvas();
+      let n = 0;
+      const draw = g.drawImage.bind(g) as (...args: unknown[]) => void;
+      g.drawImage = ((...args: unknown[]) => {
+        if (args[0] === picture) n += 1;
+        else draw(...args);
+      }) as typeof g.drawImage;
+      return async () => {
+        r.draw(g, sim.snapshot(), 0, 360, 640);
+        await Promise.resolve();
+        await Promise.resolve();
+        r.draw(g, sim.snapshot(), 0, 360, 640);
+        return n;
+      };
+    };
+    const quiz = structuredClone(fixture('ask-jump'));
+    quiz.things.push({ id: 'pic', name: 'Picture', look: { art: 'pic.png', size: 'small' }, body: { is: 'still' } });
+    const ask = quiz.cards[0];
+    if (ask?.kind !== 'ask') throw new Error('no ask');
+    ask.questions[0]!.shows = ['pic', 'pic', 'pic'];
+    expect(await drawn(quiz)()).toBeGreaterThanOrEqual(3);
+    const story = structuredClone(fixture('tell-fork'));
+    story.things[0] = { ...story.things[0]!, look: { art: 'pic.png' } };
+    // The frog itself (in the world) and its portrait on the page.
+    expect(await drawn(story)()).toBeGreaterThanOrEqual(2);
+  });
 });

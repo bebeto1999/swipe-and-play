@@ -488,6 +488,7 @@ export class Sim {
     this.held.clear();
     this.aim = null;
     this.ask = null;
+    this.through = false;
     this.tell = null;
     this.dress = null;
     this.beat = null;
@@ -559,11 +560,12 @@ export class Sim {
         break;
       }
       case 'ask':
+        this.through = card.platforms === 'through';
         this.ask = { index: 0, rights: 0, timeLeft: null, reveal: null, platforms: [], style: card.style ?? 'tap', pass: card.pass ?? card.questions.length, timer: TIMER_SECONDS[card.timer ?? 'none'] };
         this.askQuestion(0);
         break;
       case 'tell':
-        this.tell = { page: card.pages[0]?.id ?? '', endingLeft: card.pages[0]?.ending ? ENDING_SECONDS : null };
+        this.tell = { page: card.pages[0]?.id ?? '', endingLeft: card.pages[0]?.ending || card.pages[0]?.go ? ENDING_SECONDS : null };
         break;
       case 'dress': {
         // v2.0 step 10b: a card with rows dresses each row's thing, starting on its first option; it ends on the confirm pill.
@@ -784,7 +786,10 @@ export class Sim {
   }
 
   /** Whether a joint of the card ties the two things (by thing, so the pair stays clear of each other once a shot cuts the rope). */
-  private readonly jointed = (a: Body, b: Body): boolean => this.jointDefs.some((j) => (j.a === a.thing && j.b === b.thing) || (j.a === b.thing && j.b === a.thing));
+  /** v2.0 step 18: the Ask card's answer platforms are `through` (jumped up through, landed on). */
+  private through = false;
+  private readonly jointed = (a: Body, b: Body): boolean =>
+    this.jointDefs.some((j) => (j.a === a.thing && j.b === b.thing) || (j.a === b.thing && j.b === a.thing)) || (this.through && (passesUp(a, b) || passesUp(b, a)));
 
   private tieJoints(): void {
     this.joints = [];
@@ -2191,7 +2196,7 @@ export class Sim {
       if (hit && hit.target.kind === 'scene' && hit.target.choice !== undefined) {
         const to = page?.choices?.[hit.target.choice]?.to;
         if (to) this.turnPage(to);
-      } else if (page?.ending && this.tell.endingLeft !== null) this.tell.endingLeft = 0;
+      } else if ((page?.ending || page?.go) && this.tell.endingLeft !== null) this.tell.endingLeft = 0;
       else if (page && !page.choices?.length && !page.ending) this.finishCard(true);
       return true;
     }
@@ -2314,7 +2319,9 @@ export class Sim {
     if (this.ask) this.askTick(dt);
     if (this.tell && this.tell.endingLeft !== null) {
       this.tell.endingLeft -= dt;
-      if (this.tell.endingLeft <= 0) this.finishCard(this.tellPage()?.ending === 'good');
+      // (v2.0 step 18: a page that goes into play wins the story and goes to its card.)
+      const page = this.tellPage();
+      if (this.tell.endingLeft <= 0) this.finishCard(page?.ending === 'good' || page?.go !== undefined, page?.go ? (this.deck.cards.find((c) => c.id === page.go) ?? null) : undefined);
     }
     if (this.dress && (this.dress.picked !== null || this.dress.confirmed)) {
       this.dress.left -= dt;
@@ -2559,7 +2566,7 @@ export class Sim {
     const t = this.tell as TellState;
     t.page = to;
     const page = this.tellPage();
-    t.endingLeft = page?.ending ? ENDING_SECONDS : null;
+    t.endingLeft = page?.ending || page?.go ? ENDING_SECONDS : null;
     this.sound('blip');
   }
 
@@ -3545,6 +3552,17 @@ export class Sim {
 }
 
 /** v2.0 step 10: a laid beat's cycle, seconds: its last tap plus its mean step (a single tap: a second more). */
+/**
+ * v2.0 step 18: an Ask card's answer platform is one you jump ONTO: a body going up, or one whose foot was under the
+ * platform's top a tick ago, passes through it (the platforms stand side by side closer than a hero is wide, so from below
+ * every jump met one's underside and none could be reached).
+ */
+function passesUp(mover: Body, platform: Body): boolean {
+  // (Only on a card whose platforms are `through`: step 4's solid platforms stay as they were, the golden with them.)
+  if (platform.thing !== ANSWER_THING || mover.thing === ANSWER_THING) return false;
+  return mover.vy < 0 || mover.py + mover.h / 2 > platform.y - platform.h / 2 + 2;
+}
+
 export function beatCycle(taps: ReadonlyArray<{ t: number }>): number {
   const first = (taps[0]?.t ?? 0) / 1000;
   const last = (taps[taps.length - 1]?.t ?? 0) / 1000;

@@ -13,7 +13,9 @@ import { checked } from './decks';
 const CARDS = `${join(__dirname, '..', '..', '..', 'deck', 'fixtures', 'cards')}/`;
 export const AIM_DECKS = ['pearl-ricochet', 'ghost-knock', 'moon-putt'] as const;
 export const BEAT_DECKS = ['dumpling-drums', 'keep-the-fire', 'rooftop-records'] as const;
-export const CARD_DECK_NAMES = [...AIM_DECKS, ...BEAT_DECKS] as const;
+export const ASK_DECKS = ['dino-hop-quiz', 'ice-quiz-slide', 'sun-riddles'] as const;
+export const TELL_DECKS = ['lost-kite', 'candy-clock', 'lantern-path'] as const;
+export const CARD_DECK_NAMES = [...AIM_DECKS, ...BEAT_DECKS, ...ASK_DECKS, ...TELL_DECKS] as const;
 export type CardDeckName = (typeof CARD_DECK_NAMES)[number];
 
 export function cardDeckJson(name: CardDeckName | string): unknown {
@@ -91,5 +93,96 @@ export function aimThumb(pulls: Readonly<Record<string, ReadonlyArray<{ x: numbe
       from = null;
       shot += 1;
     }
+  };
+}
+
+const centre = (box: { x: number; y: number; w: number; h: number }) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
+
+/**
+ * v2.0 step 18b: the cards a deck of mixed kinds holds, each to its own thumb: an Ask card answered (`right`: a pill tapped,
+ * or the hero steered under the platform with a sideways drag and jumped onto it; `wrong` the first wrong answer; every
+ * `every` frames at most), a Tell card's choices tapped by their words in order (a page that goes on or ends is tapped
+ * through), a Run card's hero hopping what comes (`runThumb`), an Aim card by `aimThumb`'s pulls.
+ */
+export function cardsThumb(options: { answer?: 'right' | 'wrong' | readonly ('right' | 'wrong')[]; choices?: readonly string[]; pace?: number; pulls?: Readonly<Record<string, ReadonlyArray<{ x: number; y: number }>>>; run?: (sim: Sim, tick: number, queue: (input: SimInput) => void) => void } = {}): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
+  const aim = aimThumb(options.pulls ?? {});
+  const choices = [...(options.choices ?? [])];
+  let dragging = false;
+  let wait = 0;
+  let answered = 0;
+  return (sim, tick, queue) => {
+    const s = sim.inspect();
+    const snap = sim.snapshot();
+    if (wait > 0) {
+      wait -= 1;
+      return;
+    }
+    if (s.cardKind === 'aim') return aim(sim, tick, queue);
+    if (s.cardKind === 'run') return options.run?.(sim, tick, queue);
+    if (s.cardKind === 'tell' && snap.tell) {
+      const want = choices[0];
+      const pick = snap.tell.choices.find((c) => c.text === want);
+      if (pick) {
+        choices.shift();
+        queue({ kind: 'tap', ...centre(pick.box) });
+        wait = options.pace ?? 20;
+      } else if (!snap.tell.choices.length) {
+        queue({ kind: 'tap', x: 180, y: 500 });
+        wait = 30;
+      }
+      return;
+    }
+    if (s.cardKind === 'ask' && snap.ask && options.answer) {
+      const card = sim.deck.cards.find((c) => c.id === s.card);
+      const q = card?.kind === 'ask' ? card.questions[snap.ask.index] : undefined;
+      if (!q || snap.ask.answers.some((a) => a.state !== 'plain')) return;
+      const policy = typeof options.answer === 'string' ? options.answer : (options.answer[answered] ?? 'right');
+      const want = policy === 'right' ? q.right : q.right === 0 ? 1 : 0;
+      const box = snap.ask.answers.find((a) => a.target.kind === 'question' && a.target.answer === want)?.box;
+      if (!box) return;
+      if (box.h > 24) {
+        queue({ kind: 'tap', ...centre(box) });
+        answered += 1;
+        wait = 20;
+        return;
+      }
+      // A platform (solid from below too): run to beside it, jump, and steer over it on the way up.
+      const hero = sim.hero();
+      if (!hero) return;
+      const middle = box.x + box.w / 2;
+      const side = middle < 180 ? 1 : -1;
+      const spot = middle + side * (box.w / 2 + hero.w / 2 + 6);
+      const steer = (to: number) => {
+        const total = Math.max(-80, Math.min(80, (to - hero.x) * 2));
+        queue({ kind: 'hdrag', phase: dragging ? 'move' : 'start', x: 180 + total, y: 560, dx: 0, total });
+        dragging = true;
+      };
+      if (hero.grounded && hero.y > box.y) {
+        if (Math.abs(spot - hero.x) > 6) return steer(spot);
+        if (dragging) {
+          queue({ kind: 'hdrag', phase: 'end', x: 180, y: 560, dx: 0, total: 0 });
+          dragging = false;
+          return;
+        }
+        queue({ kind: 'tap', x: 180, y: 560 });
+        answered += 1;
+        return;
+      }
+      if (!hero.grounded && hero.y + hero.h / 2 < box.y) steer(middle);
+    }
+  };
+}
+
+/** v2.0 step 18b: a Run card's hero kept in the air by flaps (a flier) or hopping what comes along the ground (a jumper). */
+export function hopThumb(flier: boolean, height = 300): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
+  return (sim, _tick, queue) => {
+    const hero = sim.hero();
+    if (!hero) return;
+    if (flier) {
+      if (hero.y > height && hero.vy > -40) queue({ kind: 'tap', x: 180, y: 320 });
+      return;
+    }
+    const ahead = sim.bodies.some((b) => !b.removed && b !== hero && b.kind === 'still' && b.w < 100 && b.x > hero.x && b.x - hero.x < 70 && Math.abs(b.y - hero.y) < 40);
+    if (ahead && hero.grounded) queue({ kind: 'tap', x: 180, y: 320 });
   };
 }

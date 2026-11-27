@@ -93,6 +93,12 @@ export const TIMER_WORDS = ['none', 'calm', 'quick'] as const;
 export type TimerWord = (typeof TIMER_WORDS)[number];
 /** An Ask card's answers: pills you tap, or platforms you jump onto (the canvas's screen F). */
 export const ASK_STYLES = ['tap', 'jump'] as const;
+/**
+ * v2.0 step 18: an Ask card's answer platforms (jump style): `solid` (absent: step 4's, a jump from below meets their
+ * underside) or `through` (jumped up through and landed on: the platforms stand closer than a hero is wide).
+ */
+export const PLATFORM_WORDS = ['solid', 'through'] as const;
+export type PlatformWord = (typeof PLATFORM_WORDS)[number];
 export type AskStyle = (typeof ASK_STYLES)[number];
 export const ASK_QUESTIONS_MAX = 20;
 export const ASK_ANSWERS = { min: 2, max: 4 } as const;

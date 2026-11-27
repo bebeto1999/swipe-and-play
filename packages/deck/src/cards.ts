@@ -22,6 +22,7 @@ import {
   GOAL_KINDS,
   GRAVITY_WORDS,
   MISS_CARDS,
+  PLATFORM_WORDS,
   POWER_WORDS,
   RELOAD_WORDS,
   RHYTHM_WORDS,
@@ -40,6 +41,7 @@ import {
   type EdgeWord,
   type EffectKind,
   type GoalKind,
+  type PlatformWord,
   type PowerWord,
   type ReloadWord,
   type RhythmWord,
@@ -86,6 +88,8 @@ export const WINDOW_FEEL: Readonly<Record<WindowWord, Feel>> = { forgiving: feel
 export const TIMER_FEEL: Readonly<Record<TimerWord, Feel>> = { none: feel('No clock', ''), calm: feel('Calm clock', 'a calm clock'), quick: feel('Quick clock', 'a quick clock') };
 /** An Ask card's answers: pills, or platforms you jump onto (the canvas's screen F). */
 export const ASK_STYLE_FEEL: Readonly<Record<AskStyle, Feel>> = { tap: feel('Tap the answer', 'answers you tap'), jump: feel('Jump on it', 'answers you jump onto') };
+/** v2.0 step 18: an Ask card's platforms (solid, the default, reads nothing). */
+export const PLATFORM_FEEL: Readonly<Record<PlatformWord, Feel>> = { solid: feel('Solid', ''), through: feel('Jump up through', 'jump up through the answers and land on one') };
 /** How a card is won (the canvas's screen 2 Goal row: Survive, Collect, Reach; Clear for "boss down"). */
 export const GOAL_FEEL: Readonly<Record<GoalKind, Feel>> = { survive: feel('Survive', 'survive {seconds} s'), collect: feel('Collect', 'bring {count} to {to}'), reach: feel('Reach', 'reach {thing}'), clear: feel('Clear', 'clear every {thing}') };
 
@@ -107,6 +111,7 @@ export const CARD_WORDS: ReadonlyArray<CardPart> = [
   { part: 'window', kinds: ['beat'], words: WINDOW_WORDS, feel: WINDOW_FEEL },
   { part: 'style', kinds: ['ask'], words: ASK_STYLES, feel: ASK_STYLE_FEEL },
   { part: 'timer', kinds: ['ask'], words: TIMER_WORDS, feel: TIMER_FEEL },
+  { part: 'platforms', kinds: ['ask'], words: PLATFORM_WORDS, feel: PLATFORM_FEEL },
   { part: 'begin', kinds: EVERY_CARD, words: BEGIN_WORDS, feel: BEGIN_FEEL },
   { part: 'backdrop', kinds: EVERY_CARD, words: BACKDROP_WORDS, feel: BACKDROP_FEEL },
   { part: 'goal', kinds: EVERY_CARD, words: GOAL_KINDS, feel: GOAL_FEEL },
@@ -626,7 +631,13 @@ export function cardExits(card: Card, deck: FullDeck): CardExit[] {
       exits.push({ when: 'every note played', to: following });
       break;
     case 'tell':
-      exits.push({ when: 'a good ending', to: following });
+      // v2.0 step 18: a page that goes into play is a way out to its card.
+      for (const p of card.pages) {
+        if (!p.go) continue;
+        const by = card.pages.flatMap((q) => q.choices ?? []).find((c) => c.to === p.id);
+        exits.push({ when: by ? `“${by.text}”` : 'the story', to: p.go });
+      }
+      if (card.pages.some((p) => p.ending === 'good')) exits.push({ when: 'a good ending', to: following });
       break;
     case 'dress':
       exits.push({ when: card.more?.length ? `“${card.confirm ?? 'Ready'}” tapped` : 'a look picked', to: following });
@@ -685,6 +696,9 @@ function kindWords(card: Card, at: At): string[] {
     case 'ask':
       add(many(card.questions.length, 'questions'));
       add(ASK_STYLE_FEEL[card.style ?? 'tap'].reads);
+      if (card.style === 'jump') add(PLATFORM_FEEL[card.platforms ?? 'solid'].reads);
+      // v2.0 step 18: answers with pictures.
+      if (card.questions.some((q) => q.shows?.length)) add('answers with pictures');
       add(TIMER_FEEL[card.timer ?? 'none'].reads);
       if (card.pass === 0) add(PLAY_THROUGH_READS);
       else if (card.pass !== undefined && card.pass < card.questions.length) add(nReads(CARD_STICKERS.pass.feel.reads, card.pass));
@@ -693,6 +707,9 @@ function kindWords(card: Card, at: At): string[] {
     case 'tell': {
       const endings = card.pages.filter((p) => p.ending).length;
       add(`${many(card.pages.length, 'pages')}, ${many(endings, 'endings')}`);
+      // v2.0 step 18: the pages that go into play.
+      const into = [...new Set(card.pages.flatMap((p) => (p.go ? [p.go] : [])))];
+      if (into.length) add(`the story goes into ${andList(into.map((id) => cardRef(at, id)))}`);
       break;
     }
     case 'dress': {
@@ -854,6 +871,8 @@ export function addCard(deck: Deck, card: Card, at: number = deck.cards.length):
 export function removeCard(deck: Deck, id: string): DeckEdit {
   if (!deck.cards.some((c) => c.id === id)) return { ok: false, message: `no card "${id}" in this game` };
   if (deck.cards.length === 1) return { ok: false, message: 'a game has at least one card' };
+  // v2.0 step 18: a story's page that goes into this card keeps it (the story would lose its way out).
+  if (deck.cards.some((c) => c.kind === 'tell' && c.id !== id && c.pages.some((p) => p.go === id))) return { ok: false, message: 'a story goes into this card: change that page first' };
   const next = structuredClone(deck);
   next.cards = next.cards
     .filter((c) => c.id !== id)

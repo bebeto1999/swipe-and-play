@@ -1406,7 +1406,7 @@ a spawner's `beat`), so the runtime needed no seam and every replay is the same.
 - The Hero tray's line was step 16's wording bug: drawing is for everyone (on the device), sharing one is 13 and over after
   the picture check (v1.2's rule, `docs/safety.md` "Drawings"); the line says so in a sentence.
 
-## What step 18 built: the card kinds' decks, Aim and Beat first (`fixtures/cards/`, part 18a)
+## What step 18 built: the card kinds' decks (`fixtures/cards/`, parts 18a Aim and Beat, 18b Ask and Tell)
 
 Built on 2026-11-26 (box `crtmpl2`, part 1 of 3; 18b Ask and Tell, 18c Dress and the rest of the write-up follow). Three
 hand-made decks a card kind beyond Run and Arena, written as step 10 wrote its loops, in `packages/deck/fixtures/cards/`,
@@ -1452,3 +1452,38 @@ branch only new data takes, or the display).
 - The Beat card's dancer and the note pictures are display only, so the beat fixture's golden is untouched.
 - PROVISIONAL: Ghost Knock's score is the ghosts knocked (its counts' label "Ghosts"), each card's goal the running total
   (3, 7, 11), since a goal clears one thing and the ghosts are two (hovering and swaying).
+
+### Part 18b: Ask and Tell (2026-11-27)
+
+| Deck | Cards | Pack | Twist |
+|---|---|---|---|
+| `dino-hop-quiz.json` "Dino Hop Quiz" | Ask (jump) | `fern-valley` | picture answers on platforms the dino jumps up through and lands on |
+| `ice-quiz-slide.json` "Ice Quiz Slide" | Ask, Run, Ask | `ice` | a quick quiz and a slide in turn: the lives a wrong answer costs are missing on the slide |
+| `sun-riddles.json` "Sun Riddles" | Ask (tap) | `desert` | picture riddles; every right answer moves the sun (dawn, day, dusk, night) |
+| `lost-kite.json` "The Lost Kite" | Tell, Run, Aim, Tell | `sky-islands` | the story goes into play: one choice into a chase, one into a throw |
+| `candy-clock.json` "Candy Clock" | Tell | `candy` | a story against a melting 40-second clock, characters speaking in turn |
+| `lantern-path.json` "Lantern Path" | Tell | `creaky-manor` | night falls while you choose; dawdling darkens the path, at 38 s it is lost |
+
+| Seam | Where | What |
+|---|---|---|
+| `shows: [thing…]` | Ask question | one thing an answer (validated: as many as the answers, things of the game): its picture on a pill's left end or above a platform's label (`render.ts`, `ANSWER_ART_UNITS` 44); read "answers with pictures"; Studio's `refsOf`/`renamed` walk the list (`THING_LISTS`) |
+| `platforms: solid \| through` | Ask card (`PLATFORM_WORDS`, `PLATFORM_FEEL` "Jump up through") | `through`: a body going up, or one whose foot was under a platform's top a tick ago, passes through the answer platforms (`sim.ts` `passesUp` in the joint skip), so a jump from below lands on one; absent (`solid`) is step 4's, the `ask-jump` starter's golden unchanged |
+| `go: <card>` | Tell page | the story goes into play: a page with `go` (no choices, no ending) shows "Tap to go!" and after `ENDING_SECONDS` or a tap wins the Tell card and goes to that card (`finishCard(true, card)`); validated (a card of the game, not its own, no choices or ending); counts as an ending for the story's graph; the card's exits name the choice that leads there; `removeCard` refuses a card a story goes into ("a story goes into this card: change that page first") |
+| the speaker's portrait | `render.ts` (`PORTRAIT_UNITS` 48) | a Tell page's `who` drawn in a disc on the paper's top corner with its name (display only) |
+| the harness | `random.ts` | a jump-style Ask card's `platforms` from its timer drawn, no draw of its own |
+
+### Decisions of step 18 (part 18b)
+
+- Ask and Tell decks are proved like 18a's: a good player (`cardsThumb`: the right answers, a platform reached from beside,
+  the story's choices by their words; a Run card's hops) wins, an idle one loses (every Ask card has a clock; a Tell card a
+  `limit`, a `timer` count or a `lose` moment), each twist fires; the Lost Kite's throw by the pull the search found.
+- The jump-style Ask card could not be played as step 4 built it: the platforms (a row at 440, 24 apart) are solid from below
+  and closer than a hero is wide, and a normal jump from the floor tops out under them. `through` fixes it for new data only;
+  making it the default would change the `ask-jump` golden (the owner's call, recorded below). Dino Hop Quiz also uses floaty
+  gravity so a jump from the floor clears the platforms' line.
+- A Tell page that goes into play is the smallest seam that lets a story branch into games (a page's own `go`, the Tell card
+  won); returning into the middle of a story is a second Tell card (The Lost Kite's "home"), not a resume.
+- Names in readings take "the" (the reading's rule), so characters with a name and no common noun read oddly ("the pip"):
+  the decks name them by what they are (Bluebird, Gingerbread, Old Cat) or a short name the reading carries (Wren, Donut).
+- PROVISIONAL: `platforms: through` is not the default (the starter's golden); whether every jump-style card should jump
+  through is the owner's.

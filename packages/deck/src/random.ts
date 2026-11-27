@@ -933,7 +933,12 @@ export function randomCardDeck(seed: number): Deck {
       }
       case 'ask': {
         const questions: AskQuestion[] = Array.from({ length: int(r, 2, 4) }, (_, q) => ({ text: `${words(r, 50)}?`, answers: [`${words(r, 16)} a`, `${words(r, 16)} b`, `${words(r, 16)} c`].slice(0, 2 + (q % 2)), right: q % 2 }));
-        return tidy({ ...base, kind, questions, style: maybe(r, 0.7, () => pick(r, ASK_STYLES)), timer: maybe(r, 0.7, () => pick(r, TIMER_WORDS)), pass: maybe(r, 0.5, () => int(r, 1, questions.length)), asker: maybe(r, 0.4, () => 'hero') });
+        const style = maybe(r, 0.7, () => pick(r, ASK_STYLES));
+        const timer = maybe(r, 0.7, () => pick(r, TIMER_WORDS));
+        const pass = maybe(r, 0.5, () => int(r, 1, questions.length));
+        // (v2.0 step 18: the platforms from what was drawn, no draw of their own.)
+        const platforms = style === 'jump' ? (timer === 'quick' ? ('through' as const) : timer === 'calm' ? ('solid' as const) : undefined) : undefined;
+        return tidy({ ...base, kind, questions, style, timer, pass, asker: maybe(r, 0.4, () => 'hero'), platforms });
       }
       case 'tell':
         return { ...base, kind, pages: randomPages(r, ['hero', 'boss']) };

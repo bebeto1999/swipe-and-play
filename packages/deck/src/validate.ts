@@ -417,6 +417,11 @@ function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) 
     case 'ask':
       card.questions.forEach((q, i) => {
         if (q.right >= q.answers.length) add(`${at}.questions[${i}].right`, `the right answer is number ${q.right + 1}, the question has ${plural(q.answers.length, 'answer')}`);
+        // v2.0 step 18: a picture for every answer, each a thing of the game.
+        if (q.shows && q.shows.length !== q.answers.length) add(`${at}.questions[${i}].shows`, `one picture an answer: ${plural(q.answers.length, 'answer')}, ${plural(q.shows.length, 'picture')}`);
+        q.shows?.forEach((id, j) => {
+          if (!world.things.has(id)) add(`${at}.questions[${i}].shows[${j}]`, `no thing "${id}" in this game`);
+        });
         const seen = new Set<string>();
         q.answers.forEach((a, j) => {
           const key = a.trim().toLowerCase();
@@ -428,7 +433,7 @@ function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) 
       if (card.asker !== undefined && !placed.has(card.asker)) add(`${at}.asker`, `"${card.asker}" is not placed on this card`);
       return;
     case 'tell':
-      tellIssues(card.pages, `${at}.pages`, world, add);
+      tellIssues(card.pages, `${at}.pages`, world, add, card.id);
       return;
     case 'dress': {
       if (!world.things.has(card.thing)) add(`${at}.thing`, `no thing "${card.thing}" in this game`);
@@ -447,15 +452,22 @@ function cardIssues(card: Card, at: string, world: World, caps: Caps, add: Add) 
 }
 
 /** A Tell card's graph: every choice leads to a page, every page is reached from the first, every page still reaches an ending, one ending is good. */
-function tellIssues(pages: ReadonlyArray<{ id: string; who?: string; choices?: ReadonlyArray<{ to: string }>; ending?: string }>, at: string, world: World, add: Add) {
+function tellIssues(pages: ReadonlyArray<{ id: string; who?: string; choices?: ReadonlyArray<{ to: string }>; ending?: string; go?: string }>, at: string, world: World, add: Add, cardId?: string) {
   unique(pages, at, add);
   const index = new Map<string, number>();
   pages.forEach((p, i) => {
     if (!index.has(p.id)) index.set(p.id, i);
   });
-  const next = pages.map((p) => (p.ending ? [] : (p.choices ?? []).map((c) => index.get(c.to)).filter((i): i is number => i !== undefined)));
+  const next = pages.map((p) => (p.ending || p.go ? [] : (p.choices ?? []).map((c) => index.get(c.to)).filter((i): i is number => i !== undefined)));
   pages.forEach((p, i) => {
     if (p.who !== undefined && !world.things.has(p.who)) add(`${at}[${i}].who`, `no thing "${p.who}" in this game`);
+    // v2.0 step 18: a page that goes into play ends the story there (the card is won): no choices, no ending, a card of the game.
+    if (p.go !== undefined) {
+      if (!world.cards.has(p.go)) add(`${at}[${i}].go`, `no card "${p.go}" in this game`);
+      else if (p.go === cardId) add(`${at}[${i}].go`, 'a story cannot go into its own card');
+      if (p.choices?.length || p.ending) add(`${at}[${i}].go`, 'a page that goes into play has no choices and is not an ending');
+      return;
+    }
     if (p.ending) {
       if (p.choices?.length) add(`${at}[${i}].choices`, 'an ending has no choices');
       return;
@@ -479,7 +491,7 @@ function tellIssues(pages: ReadonlyArray<{ id: string; who?: string; choices?: R
       }
     }
   }
-  const toEnding = pages.map((p) => p.ending !== undefined);
+  const toEnding = pages.map((p) => p.ending !== undefined || p.go !== undefined);
   let grew = true;
   while (grew) {
     grew = false;
@@ -494,7 +506,7 @@ function tellIssues(pages: ReadonlyArray<{ id: string; who?: string; choices?: R
     if ((depth[i] ?? -1) < 0) add(`${at}[${i}]`, 'no choice leads to this page from the first');
     else if (!toEnding[i]) add(`${at}[${i}]`, 'this page never leads to an ending');
   });
-  const endings = pages.filter((p) => p.ending !== undefined);
+  const endings = pages.filter((p) => p.ending !== undefined || p.go !== undefined);
   if (endings.length === 0) add(at, 'a story needs an ending');
-  else if (!endings.some((p) => p.ending === 'good')) add(at, 'no ending is marked good');
+  else if (!endings.some((p) => p.ending === 'good' || p.go !== undefined)) add(at, 'no ending is marked good');
 }

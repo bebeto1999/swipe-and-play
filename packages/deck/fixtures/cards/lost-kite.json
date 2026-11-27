@@ -1,0 +1,127 @@
+{
+  "v": 2,
+  "source": "engine",
+  "creator": "Swipe And Play",
+  "length": "short",
+  "id": "cards-lost-kite",
+  "title": "The Lost Kite",
+  "tags": ["chill", "silly"],
+  "pack": "sky-islands",
+  "seed": 6,
+  "counts": [{"id": "score", "label": "Feathers", "start": 0, "role": "score"}, {"id": "lives", "label": "Lives", "start": 3, "role": "lives"}],
+  "things": [
+    {
+      "id": "pip",
+      "name": "Bluebird",
+      "look": {"art": "pack:hero", "size": "small"},
+      "body": {"is": "falls"},
+      "control": [{"on": "tap", "does": "flap"}],
+      "touch": [
+        {"with": "feather", "then": {"do": "count", "count": "score", "by": 1}, "other": "vanishes"},
+        {"with": "storm", "then": {"do": "ouch"}}
+      ],
+      "counts": ["score", "lives"]
+    },
+    {
+      "id": "plane",
+      "name": "Paper Plane",
+      "look": {"art": "pack:hero-2", "size": "small"},
+      "body": {"is": "falls"},
+      "control": [{"on": "hdrag", "does": "aim"}],
+      "touch": [{"with": "kite", "then": {"do": "count", "count": "score", "by": 5}, "other": "vanishes"}]
+    },
+    {"id": "kite", "name": "Kite", "look": {"art": "pack:prop-4", "size": "small"}, "body": {"is": "ghost"}},
+    {"id": "feather", "name": "Golden Feather", "look": {"art": "pack:prop-1", "size": "small"}, "body": {"is": "ghost"}},
+    {
+      "id": "storm",
+      "name": "Storm Cloud",
+      "look": {"art": "pack:enemy-1", "size": "medium"},
+      "body": {"is": "floats"},
+      "moves": {"does": "patrols", "path": "bob", "play": "repeat"}
+    },
+    {"id": "cloud", "name": "Cloud Block", "look": {"art": "pack:tile-2", "size": "medium"}, "body": {"is": "still"}},
+    {"id": "island", "name": "Island", "look": {"art": "pack:tile", "size": "huge"}, "body": {"is": "still"}}
+  ],
+  "paths": [{"id": "bob", "points": [{"t": 0, "dx": 0, "dy": 0}, {"t": 1400, "dx": 0, "dy": 80}, {"t": 2800, "dx": 0, "dy": 0}]}],
+  "cards": [
+    {
+      "id": "gust",
+      "kind": "tell",
+      "name": "The gust",
+      "limit": 60,
+      "put": [{"of": "pip", "x": 150, "y": 520}, {"of": "island", "x": 0, "y": 600}],
+      "pages": [
+        {
+          "id": "start",
+          "text": "A gust tugs the kite string out of the bluebird's beak! The kite drifts off toward the storm clouds.",
+          "who": "pip",
+          "choices": [{"text": "Fly after it", "to": "fly"}, {"text": "Ask the paper plane", "to": "plane"}, {"text": "Let it go", "to": "gone"}]
+        },
+        {
+          "id": "fly",
+          "text": "The bluebird flaps hard into the wind. Through the clouds, grab the feathers, catch that kite!",
+          "who": "pip",
+          "go": "chase"
+        },
+        {"id": "plane", "text": "The paper plane spots the kite snagged on a cloud. One good throw could knock it free.", "go": "throw"},
+        {"id": "gone", "text": "The kite floats away over the islands. Maybe the wind will bring it back tomorrow.", "who": "pip", "ending": "other"}
+      ]
+    },
+    {
+      "id": "chase",
+      "kind": "run",
+      "name": "The chase",
+      "screens": 5,
+      "next": "home",
+      "put": [
+        {"of": "pip", "x": 60, "y": 300},
+        {"of": "island", "x": 0, "y": 600},
+        {"of": "island", "x": 720, "y": 600},
+        {"of": "island", "x": 1440, "y": 600},
+        {"of": "feather", "x": 300, "y": 260},
+        {"of": "feather", "x": 520, "y": 340},
+        {"of": "feather", "x": 820, "y": 220},
+        {"of": "feather", "x": 1100, "y": 300},
+        {"of": "feather", "x": 1400, "y": 260},
+        {"of": "storm", "x": 640, "y": 180},
+        {"of": "storm", "x": 1000, "y": 380},
+        {"of": "storm", "x": 1300, "y": 150},
+        {"of": "kite", "x": 1700, "y": 280}
+      ],
+      "goal": {"kind": "reach", "thing": "kite"},
+      "moments": [{"when": {"on": "start"}, "then": {"do": "say", "line": "Tap to flap. Dodge the storm clouds!"}}]
+    },
+    {
+      "id": "throw",
+      "kind": "aim",
+      "name": "The throw",
+      "shots": 3,
+      "power": "mighty",
+      "next": "home",
+      "limit": 45,
+      "put": [
+        {"of": "island", "x": 0, "y": 600},
+        {"of": "plane", "x": 40, "y": 556},
+        {"of": "cloud", "x": 220, "y": 300},
+        {"of": "cloud", "x": 284, "y": 300},
+        {"of": "kite", "x": 250, "y": 260}
+      ],
+      "goal": {"kind": "clear", "thing": "kite"},
+      "dials": {"gravity": "floaty"}
+    },
+    {
+      "id": "home",
+      "kind": "tell",
+      "name": "Home",
+      "put": [{"of": "pip", "x": 150, "y": 520}, {"of": "kite", "x": 220, "y": 420}, {"of": "island", "x": 0, "y": 600}],
+      "pages": [
+        {
+          "id": "back",
+          "text": "The bluebird has the kite back! They fly it together over the islands until the sun goes down.",
+          "who": "pip",
+          "ending": "good"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fingerPath, swipe, type Point } from './helpers/gestures';
+import { fingerPath, swipe, tap, type Point } from './helpers/gestures';
 import { GAMES_ORIGIN } from './playwright.config';
 
 // v2.0 step 18 (`crtmpl2`): the card kinds' decks at their dev URLs (`/dev/decks/cards/<name>.json`), a sample of them on the
@@ -87,4 +87,44 @@ test('Keep the Fire (Beat): the notes come down the two lanes to the pack’s mu
   // Hands off: two misses put the left flame out, the card is lost at six.
   await expect.poll(async () => String((await runtime(page)).litThings), { timeout: 15_000 }).not.toContain('flame-a');
   await expect(page.locator('body')).toHaveAttribute('data-state', 'over', { timeout: 30_000 });
+});
+
+// Stage units (the world's 360 by 640, letterboxed in the stage) to the page's pixels.
+async function stagePoint(page: Page, x: number, y: number): Promise<Point> {
+  const b = await page.getByTestId('stage').boundingBox();
+  if (!b) throw new Error('the stage has no box');
+  const k = Math.min(b.width / 360, b.height / 640);
+  return { x: Math.round(b.x + (b.width - 360 * k) / 2 + x * k), y: Math.round(b.y + (b.height - 640 * k) / 2 + y * k) };
+}
+
+test('Sun Riddles (Ask): a tap on the right picture answer scores and moves the sun; a wrong one costs a life', async ({ page }) => {
+  await page.goto(playUrl('sun-riddles'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveTitle('Sun Riddles · Swipe And Play');
+  await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
+  // The first riddle's answers are pills from 300 down, 60 apart: "The sun" is the first.
+  await tap(page, await stagePoint(page, 180, 324));
+  await expect.poll(async () => Number((await runtime(page))['count:right'])).toBe(1);
+  expect((await runtime(page)).sky).toBe('day');
+  // The second riddle (after the reveal): "A pot" is wrong (a cactus is right).
+  await expect.poll(async () => Number((await runtime(page)).question), { timeout: 5000 }).toBe(1);
+  await tap(page, await stagePoint(page, 180, 324));
+  await expect.poll(async () => Number((await runtime(page))['count:lives'])).toBe(2);
+});
+
+test('The Lost Kite (Tell): the story’s choice leads into play: “Fly after it”, a tap, and the chase (a Run card) begins', async ({ page }) => {
+  await page.goto(playUrl('lost-kite'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveTitle('The Lost Kite · Swipe And Play');
+  await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
+  expect(await runtime(page)).toMatchObject({ card: 'gust', cardKind: 'tell' });
+  // Three choices: the first pill's middle is 424 down.
+  await tap(page, await stagePoint(page, 180, 424));
+  await tap(page, await stagePoint(page, 180, 300));
+  await expect.poll(async () => (await runtime(page)).card, { timeout: 5000 }).toBe('chase');
+  expect((await runtime(page)).cardKind).toBe('run');
+  // A tap flaps the bluebird.
+  const before = Number((await runtime(page)).verbs);
+  await tap(page, await stagePoint(page, 180, 300));
+  await expect.poll(async () => Number((await runtime(page)).verbs)).toBeGreaterThan(before);
 });

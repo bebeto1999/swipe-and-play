@@ -46,6 +46,9 @@ export const HOVER_UNITS = 6;
 const HOVER_TICKS = 50;
 /** v2.0 step 18: a Beat card's note worn as a thing's picture is this big (stage units); its dancer hops this high on a hit, for this long. */
 export const NOTE_ART_UNITS = 40;
+/** v2.0 step 18: an Ask answer's picture and a Tell page's speaker portrait (stage units). */
+export const ANSWER_ART_UNITS = 44;
+export const PORTRAIT_UNITS = 48;
 export const BEAT_HOP_UNITS = 14;
 export const BEAT_HOP_SECONDS = 0.22;
 const BEAT_HOP_EARLY = 0.06;
@@ -1175,13 +1178,22 @@ export class Renderer {
       text(g, `Question ${snap.ask.index + 1} of ${snap.ask.count}`, WORLD.w / 2, 134, 12, '#5c5a55', 'center', 600);
       wrapped(g, snap.ask.text, WORLD.w / 2, 170, 17, INK, WORLD.w - 72, 3);
       if (snap.ask.timeLeft !== null) text(g, `${Math.ceil(snap.ask.timeLeft)} s`, WORLD.w - 40, 134, 12, PINK, 'right', 700);
+      // v2.0 step 18: an answer that shows a thing wears its picture (above a platform's label, in a pill's left end).
+      const askCard = this.deck.cards[snap.card.index];
+      const shows = askCard?.kind === 'ask' ? askCard.questions[snap.ask.index]?.shows : undefined;
       for (const a of snap.ask.answers) {
         if (a.box.w === 0) continue;
+        const shown = a.target.kind === 'question' && a.target.answer !== undefined ? shows?.[a.target.answer] : undefined;
+        const art = shown ? this.thingArt(shown) : null;
         if (a.box.h <= 24) {
-          // A platform: its label floats above it.
+          // A platform: its label floats above it (and its picture above the label).
           text(g, a.text, a.box.x + a.box.w / 2, a.box.y - 14, 13, a.state === 'right' ? '#2a6a1a' : a.state === 'wrong' ? PINK : INK, 'center', 700, a.box.w + 20);
-          this.box(a.target, a.box.x, a.box.y - 24, a.box.w, a.box.h + 24);
-        } else this.pill(g, a, 15);
+          if (art) this.drawArt(g, art, a.box.x + a.box.w / 2, a.box.y - 30 - ANSWER_ART_UNITS / 2, ANSWER_ART_UNITS);
+          this.box(a.target, a.box.x, a.box.y - 24 - (art ? ANSWER_ART_UNITS + 6 : 0), a.box.w, a.box.h + 24 + (art ? ANSWER_ART_UNITS + 6 : 0));
+        } else {
+          this.pill(g, a, 15);
+          if (art) this.drawArt(g, art, a.box.x + a.box.h / 2 + 4, a.box.y + a.box.h / 2, a.box.h - 8);
+        }
       }
     }
     if (snap.tell) {
@@ -1189,7 +1201,24 @@ export class Renderer {
       const boxH = 150;
       this.paper(g, 20, 120, WORLD.w - 40, boxH);
       wrapped(g, snap.tell.text, WORLD.w / 2, 150, 16, INK, WORLD.w - 76, 6);
+      // v2.0 step 18: the page's speaker (`who`) as a portrait on the paper's top corner, its name beside it.
+      const who = snap.tell.who ? this.thingArt(snap.tell.who) : null;
+      if (who && snap.tell.who) {
+        g.fillStyle = CARD;
+        g.beginPath();
+        g.arc(52, 112, PORTRAIT_UNITS / 2 + 4, 0, Math.PI * 2);
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeStyle = INK;
+        g.stroke();
+        this.drawArt(g, who, 52, 112, PORTRAIT_UNITS);
+        const name = this.deck.things.find((t) => t.id === snap.tell?.who)?.name ?? '';
+        text(g, name, 52 + PORTRAIT_UNITS / 2 + 12, 106, 13, INK, 'left', 800);
+      }
       for (const c of choices) this.pill(g, c, 14);
+      const tellCard = this.deck.cards[snap.card.index];
+      const goes = tellCard?.kind === 'tell' ? tellCard.pages[snap.tell.index]?.go : undefined;
+      if (goes) text(g, 'Tap to go!', WORLD.w / 2, WORLD.h - 90, 16, '#2a6a1a', 'center', 800);
       if (snap.tell.ending) text(g, snap.tell.ending === 'good' ? 'The end. Well done!' : 'The end.', WORLD.w / 2, WORLD.h - 90, 16, snap.tell.ending === 'good' ? '#2a6a1a' : PINK, 'center', 800);
     }
     if (snap.dress?.rows) this.drawDressRows(g, snap);

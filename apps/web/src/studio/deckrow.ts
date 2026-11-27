@@ -82,8 +82,8 @@ export const cardPlace = (deck: Deck, id: string) => `Card ${deck.cards.findInde
 const THING_KEYS = new Set(['of', 'with', 'a', 'b', 'thing', 'gate', 'asker', 'who']);
 const COUNT_KEYS = new Set(['count']);
 const COUNT_LISTS = new Set(['counts', 'reset']);
-/** v2.0 step 18: the lists of thing ids (a Beat card's `notes`). */
-const THING_LISTS = new Set(['notes']);
+/** v2.0 step 18: the lists of thing ids (a Beat card's `notes`, an Ask question's `shows`). */
+const THING_LISTS = new Set(['notes', 'shows']);
 const PATH_KEYS = new Set(['path', 'outline']);
 const BEAT_KEYS = new Set(['beat']);
 /** (v2.0 step 14d: `copy.ts` renames a copied thing's ids with these too.) */

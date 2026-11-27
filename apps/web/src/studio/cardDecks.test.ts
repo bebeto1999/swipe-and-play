@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { deckReading, validateDeckForPlay, type Deck } from '@sap/deck';
+import candyClock from '@sap/deck/fixtures/cards/candy-clock.json';
+import dinoHopQuiz from '@sap/deck/fixtures/cards/dino-hop-quiz.json';
 import dumplingDrums from '@sap/deck/fixtures/cards/dumpling-drums.json';
 import ghostKnock from '@sap/deck/fixtures/cards/ghost-knock.json';
+import iceQuizSlide from '@sap/deck/fixtures/cards/ice-quiz-slide.json';
 import keepTheFire from '@sap/deck/fixtures/cards/keep-the-fire.json';
+import lanternPath from '@sap/deck/fixtures/cards/lantern-path.json';
+import lostKite from '@sap/deck/fixtures/cards/lost-kite.json';
 import moonPutt from '@sap/deck/fixtures/cards/moon-putt.json';
 import pearlRicochet from '@sap/deck/fixtures/cards/pearl-ricochet.json';
 import rooftopRecords from '@sap/deck/fixtures/cards/rooftop-records.json';
+import sunRiddles from '@sap/deck/fixtures/cards/sun-riddles.json';
 import { deckRow, renamed, takeOutCard, worldDeck } from './deckrow';
 import { timelineRows } from './moments';
 import { deckFromStarter } from './starters';
@@ -23,6 +29,12 @@ const DECKS: ReadonlyArray<[string, unknown]> = [
   ['dumpling-drums', dumplingDrums],
   ['keep-the-fire', keepTheFire],
   ['rooftop-records', rooftopRecords],
+  ['dino-hop-quiz', dinoHopQuiz],
+  ['ice-quiz-slide', iceQuizSlide],
+  ['sun-riddles', sunRiddles],
+  ['lost-kite', lostKite],
+  ['candy-clock', candyClock],
+  ['lantern-path', lanternPath],
 ];
 
 describe('Studio opens the card kinds’ decks (step 18)', () => {
@@ -57,5 +69,17 @@ describe('Studio opens the card kinds’ decks (step 18)', () => {
     expect(out.deck.things.map((t) => t.id)).not.toContain('moon-cat');
     expect(out.deck.things.map((t) => t.id)).toContain('record');
     expect(validateDeckForPlay(out.deck).ok).toBe(true);
+  });
+
+  it('18b: an answer’s pictures are its own things (renamed with them); a card a story goes into is kept, the story’s other cards can go', () => {
+    const quiz = deckFromStarter({ name: 'dino-hop-quiz', kind: 'ask', deck: dinoHopQuiz as Deck }, 's-cards', 'a guest');
+    const moved = renamed(quiz.cards[0]!, { things: new Map([['raptor', 'raptor-2']]), counts: new Map(), paths: new Map(), beats: new Map() });
+    expect(moved.kind === 'ask' && moved.questions[0]?.shows).toEqual(['raptor-2', 'ptero', 'horns']);
+    const kite = deckFromStarter({ name: 'lost-kite', kind: 'tell', deck: lostKite as Deck }, 's-cards', 'a guest');
+    expect(takeOutCard(kite, 'chase')).toEqual({ ok: false, message: 'a story goes into this card: change that page first' });
+    const out = takeOutCard(kite, 'home');
+    expect(out.ok).toBe(true);
+    if (out.ok) expect(validateDeckForPlay(out.deck).ok).toBe(true);
+    expect(deckRow(kite).map((c) => c.kind)).toEqual(['tell', 'run', 'aim', 'tell']);
   });
 });

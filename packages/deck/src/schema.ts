@@ -67,6 +67,7 @@ import {
   PATH_POINTS,
   PATHS_MAX,
   POSITION,
+  PLATFORM_WORDS,
   POWER_WORDS,
   RELOAD_WORDS,
   REACH_WORDS,
@@ -484,12 +485,16 @@ export const AskQuestionSchema = z.strictObject({
   answers: z.array(z.string().min(1).max(ASK_ANSWER_MAX_CHARS)).min(ASK_ANSWERS.min).max(ASK_ANSWERS.max),
   /** The right answer's index. */
   right: Int.min(0).max(ASK_ANSWERS.max - 1),
+  /** v2.0 step 18: the thing each answer shows (its picture on the pill or the platform), one an answer. */
+  shows: z.array(LocalIdSchema).min(ASK_ANSWERS.min).max(ASK_ANSWERS.max).optional(),
 });
 export const AskCardSchema = z.strictObject({
   ...CardBase,
   kind: z.literal('ask'),
   questions: z.array(AskQuestionSchema).min(1).max(ASK_QUESTIONS_MAX),
   style: oneOf(ASK_STYLES, 'tap or jump').optional(),
+  /** v2.0 step 18: a jump style's platforms: solid (absent) or jumped up through and landed on. */
+  platforms: oneOf(PLATFORM_WORDS, 'solid or through').optional(),
   timer: oneOf(TIMER_WORDS, 'a question clock').optional(),
   /** Right answers needed to win the card (absent: all of them; v2.0 step 13: 0, every question is played and the card is won at its end, a v1 quiz). */
   pass: Int.min(0).max(ASK_QUESTIONS_MAX).optional(),
@@ -504,6 +509,8 @@ export const TellPageSchema = z.strictObject({
   who: LocalIdSchema.optional(),
   choices: z.array(TellChoiceSchema).min(TELL_CHOICES.min).max(TELL_CHOICES.max).optional(),
   ending: oneOf(ENDINGS, 'an ending').optional(),
+  /** v2.0 step 18: the story goes into play: this page leads to that card (the Tell card is won), in place of choices or an ending. */
+  go: LocalIdSchema.optional(),
 });
 export const TellCardSchema = z.strictObject({ ...CardBase, kind: z.literal('tell'), pages: z.array(TellPageSchema).min(1).max(TELL_PAGES_MAX) });
 export const DressOptionSchema = z.strictObject({ label: Name, look: LookSchema });

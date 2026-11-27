@@ -12,7 +12,7 @@ Art: the existing packs only (no credit spent). Sounds: the packs' own (the loop
 Taps count when the finger lifts (the input rule); an Aim pull starts as a sideways drag (the input rule's claim) and then
 reads the finger's whole offset; a vertical swipe is always the feed's.
 
-Part 18a (2026-11-26): Aim and Beat. Ask, Tell (18b) and Dress (18c) follow.
+Part 18a (2026-11-26): Aim and Beat. Part 18b (2026-11-27): Ask and Tell. Dress (18c) follows.
 
 ## How to run the feel check
 
@@ -30,12 +30,18 @@ numbers (`__sapRuntime()` in the console). On its own page a lost game plays aga
 | Dumpling Drums | Beat | `snack-kitchen` | http://localhost:5174/play/?game=/dev/decks/cards/dumpling-drums.json&mode=play |
 | Keep the Fire | Beat | `ember` | http://localhost:5174/play/?game=/dev/decks/cards/keep-the-fire.json&mode=play |
 | Rooftop Records | Beat | `night-city` | http://localhost:5174/play/?game=/dev/decks/cards/rooftop-records.json&mode=play |
+| Dino Hop Quiz | Ask | `fern-valley` | http://localhost:5174/play/?game=/dev/decks/cards/dino-hop-quiz.json&mode=play |
+| Ice Quiz Slide | Ask, Run | `ice` | http://localhost:5174/play/?game=/dev/decks/cards/ice-quiz-slide.json&mode=play |
+| Sun Riddles | Ask | `desert` | http://localhost:5174/play/?game=/dev/decks/cards/sun-riddles.json&mode=play |
+| The Lost Kite | Tell, Run, Aim | `sky-islands` | http://localhost:5174/play/?game=/dev/decks/cards/lost-kite.json&mode=play |
+| Candy Clock | Tell | `candy` | http://localhost:5174/play/?game=/dev/decks/cards/candy-clock.json&mode=play |
+| Lantern Path | Tell | `creaky-manor` | http://localhost:5174/play/?game=/dev/decks/cards/lantern-path.json&mode=play |
 
 How they are proved (as step 10 proved its loops): `packages/deck/src/cardDecks.test.ts` (each valid with the names, every
 pack slot in its pack, its reading, no pack twice in a kind), `packages/runtime/src/cardDecks.test.ts` (loads for play,
 replays to the tick, a scripted good player wins, an idle one loses, the twist fires), `packages/packs/src/cardBeats.test.ts`
 (every Beat note lands on a note of its pack's music), `apps/web/src/studio/cardDecks.test.ts` (Studio opens each),
-`tests/e2e/cards.spec.ts` (a sample on the phone: Moon Putt, Keep the Fire). An Aim deck's good player is the pulls a search
+`tests/e2e/cards.spec.ts` (a sample on the phone: Moon Putt, Keep the Fire, Sun Riddles, The Lost Kite). An Aim deck's good player is the pulls a search
 over a pull's angle and length found, card by card (kept in the test as the deck's proof: `GOOD_PULLS`).
 
 ## Aim: pull and release
@@ -100,3 +106,57 @@ line; a hold note is held.
 
 The open questions of the kind: the Beat card's reading still says "tap on the rhythm you tapped" (a starter's words) for a
 made song; the notes come straight down every lane at one speed.
+
+## Ask: answers you tap or jump onto
+
+The question on a paper card, the answers as pills you tap or as platforms you jump onto; a clock answers wrong when it runs
+out; a wrong answer costs a life. New in 18b: an answer may SHOW a thing (`shows`: its picture on the pill's left end or above
+the platform), and a jump card's platforms may be `through` (jumped up through from below and landed on: step 4's platforms
+stand closer than a hero is wide, so a jump from below met one's underside and none could be reached; `solid` stays the
+default so the starter and its golden are unchanged).
+
+### Dino Hop Quiz (`fern-valley`)
+- **Deck:** `dino-hop-quiz.json` (`cards-dino-hop-quiz`): one card, five questions, four right to pass, a calm clock, three eggs.
+- **The loop:** the little dino runs (a sideways drag) and jumps (a tap) up through the answer platforms and lands on one; a
+  wrong one crumbles.
+- **The twist:** picture answers you jump onto: "Which one can fly?" over a raptor, a pterosaur and a three-horned dino.
+- **Feel numbers:** floaty gravity (620), so a jump clears the platforms' line (440) from the valley floor.
+- **What to look for:** is steering under the right answer and jumping natural; are the pictures readable above their labels.
+
+### Ice Quiz Slide (`ice`)
+- **Deck:** `ice-quiz-slide.json` (`cards-ice-quiz-slide`): a quick quiz (three questions, two right), a 14-second slide (a Run
+  card, hectic), a last quick quiz; three lives travel.
+- **The twist:** the quiz and the slide alternate: a wrong answer's life is missing on the slide, where pucks cost lives and
+  snowflakes score.
+- **What to look for:** is the quick clock (6 s) fair for a kid; does the jump from quiz to slide surprise in a good way.
+
+### Sun Riddles (`desert`)
+- **Deck:** `sun-riddles.json` (`cards-sun-riddles`): six picture riddles, every one played (`pass: 0`), a calm clock, three lives.
+- **The twist:** a day in the desert: the sun moves with the right answers (dawn; one right, day; three, dusk; five, night and
+  the fox's warm light).
+- **What to look for:** do the pictures help a young reader; does the sky's change read as the score.
+
+## Tell: a choice story
+
+A page of story on a paper card, two or three choice pills; an ending ends it (a good one wins the card, another ends the
+game). New in 18b: the page's speaker (`who`) is drawn as a portrait on the paper's corner with its name, and a page may GO
+into play (`go: <card>`: "Tap to go!", then that card; the story's way out into a Run or an Aim card).
+
+### The Lost Kite (`sky-islands`)
+- **Deck:** `lost-kite.json` (`cards-lost-kite`): the gust (Tell, 60 s), the chase (Run), the throw (Aim), home (Tell).
+- **The twist:** the story branches into play: "Fly after it" goes into the chase (flap through storm clouds to the kite),
+  "Ask the paper plane" into the throw (knock the kite off a cloud), "Let it go" is an ending; both games lead home.
+- **What to look for:** does going from a page into a game feel like one story; is the chase too short or too hard.
+
+### Candy Clock (`candy`)
+- **Deck:** `candy-clock.json` (`cards-candy-clock`): eight pages, three endings, a 40-second `timer` count ("Melting in").
+- **The twist:** race the clock: Gingerbread melts at zero (the game is lost); "Ten seconds! Hurry!" at ten; the characters
+  speak in turn (Donut, Swirl, Jelly), each with its portrait.
+- **What to look for:** is 40 seconds the right pressure for reading.
+
+### Lantern Path (`creaky-manor`)
+- **Deck:** `lantern-path.json` (`cards-lantern-path`): seven pages, two endings, a walk home past the old house.
+- **The twist:** night falls while you choose: dusk at 8 s, dim and Wren's lantern at 14, night at 20, dark at 26, a warning
+  at 32, lost at 38: dawdling (resting on the wall) is a choice the sky answers.
+- **What to look for:** does the dark make the choices feel urgent without words.
+

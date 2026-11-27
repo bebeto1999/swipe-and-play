@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { loadDeck } from './load';
 import { record, replay } from './replay';
 import { BEAT_LEAD_SECONDS, Sim } from './sim';
-import { aimThumb, beatThumb, cardDeck, cardDeckJson, CARD_DECK_NAMES, type CardDeckName } from './test/cards';
+import { aimThumb, beatThumb, cardDeck, cardDeckJson, cardsThumb, CARD_DECK_NAMES, hopThumb, type CardDeckName } from './test/cards';
 import { checked } from './test/decks';
 import type { SimEvent } from './types';
 
 /**
  * v2.0 step 18 (`crtmpl2`): the card kinds' decks played on the runtime, as step 10 proved its loops: a scripted good
  * player wins (an Aim deck with the pulls a search over a pull's angle and length found, card by card; a Beat deck with a
- * tap on every note), an idle one loses, the twist fires, and a run replays to the tick. Part 18a: Aim and Beat.
+ * tap on every note), an idle one loses, the twist fires, and a run replays to the tick. Part 18a: Aim and Beat; 18b: Ask and Tell.
  */
 type Pulls = Record<string, Array<{ x: number; y: number }>>;
 const events = <K extends SimEvent['kind']>(list: readonly SimEvent[], kind: K) => list.filter((e): e is Extract<SimEvent, { kind: K }> => e.kind === kind);
@@ -26,12 +26,22 @@ export const GOOD_PULLS: Readonly<Record<'pearl-ricochet' | 'ghost-knock' | 'moo
   'moon-putt': { 'hole-1': [{ x: -84, y: 84 }, { x: -73, y: 104 }], 'hole-2': [{ x: -111, y: 69 }], 'hole-3': [{ x: -98, y: 85 }] },
 };
 
+/** v2.0 step 18b: the good players of the Ask and Tell decks (the right answers; the story's choices; a Run card's hops). */
+const GOOD = {
+  'dino-hop-quiz': { answer: 'right' },
+  'ice-quiz-slide': { answer: 'right', run: hopThumb(false) },
+  'sun-riddles': { answer: 'right' },
+  'lost-kite': { choices: ['Fly after it'], run: hopThumb(true) },
+  'candy-clock': { choices: ['Run past the oven', 'Hop in', 'Ask Jelly to open it'] },
+  'lantern-path': { choices: ['Ask the old cat', 'Go through the gate', 'Follow the pumpkins'] },
+} as const satisfies Record<string, Parameters<typeof cardsThumb>[0]>;
+
 describe('the card kinds’ decks load for play and replay to the tick (step 18)', () => {
   for (const name of CARD_DECK_NAMES) {
     it(`${name} loads as the player loads it and a run of it replays to the tick`, () => {
       expect(loadDeck(cardDeckJson(name)).id).toBe(`cards-${name}`);
       const deck = cardDeck(name);
-      const thumb = name in GOOD_PULLS ? aimThumb(GOOD_PULLS[name as keyof typeof GOOD_PULLS]) : beatThumb(30, 7);
+      const thumb = name in GOOD_PULLS ? aimThumb(GOOD_PULLS[name as keyof typeof GOOD_PULLS]) : name in GOOD ? cardsThumb(GOOD[name as keyof typeof GOOD]) : beatThumb(30, 7);
       const first = record(deck, 2, 60 * 25, thumb);
       expect(replay(deck, first.replay).hashes).toEqual(first.result.hashes);
     });
@@ -167,5 +177,112 @@ describe('Beat: timing to music', () => {
     expect(late.result.won).toBe(false);
     const verseNotes = deck.beats?.find((b) => b.id === 'verse')?.taps.length ?? 0;
     expect(late.result.score).toBe(verseNotes);
+  });
+});
+
+describe('Ask: answers you tap or jump onto', () => {
+  for (const name of ['dino-hop-quiz', 'ice-quiz-slide', 'sun-riddles'] as const) {
+    it(`${name}: the right answers win every card; an idle player loses to the clock`, () => {
+      const deck = cardDeck(name);
+      const good = record(deck, 1, 60 * 120, cardsThumb(GOOD[name]));
+      expect(good.result).toMatchObject({ state: 'over', won: true });
+      expect(cardsOf(good.result.events)).toEqual(deck.cards.map((c) => c.id));
+      const idle = record(deck, 1, 60 * 120, cardsThumb({}));
+      expect(idle.result).toMatchObject({ state: 'over', won: false });
+    });
+  }
+
+  it('Dino Hop Quiz’s twist: the answers show pictures and are platforms the dino jumps up through and lands on', () => {
+    const deck = cardDeck('dino-hop-quiz');
+    const card = deck.cards[0];
+    expect(card?.kind === 'ask' && card.platforms).toBe('through');
+    expect(card?.kind === 'ask' && card.questions.every((q) => q.shows?.length === q.answers.length)).toBe(true);
+    const sim = new Sim(deck);
+    sim.start();
+    const thumb = cardsThumb({ answer: 'right' });
+    let landed = false;
+    for (let t = 1; t <= 60 * 6 && Number(sim.inspect()['count:right']) === 0; t += 1) {
+      thumb(sim, t, (i) => sim.input(i));
+      sim.step();
+      const hero = sim.hero()!;
+      landed ||= hero.grounded && hero.y < 440;
+    }
+    expect(landed).toBe(true);
+    expect(Number(sim.inspect()['count:right'])).toBe(1);
+    // A wrong answer crumbles its platform and costs an egg.
+    const wrong = record(deck, 1, 60 * 10, cardsThumb({ answer: 'wrong' }));
+    expect(events(wrong.result.events, 'count').some((e) => e.id === 'lives' && e.value === 2)).toBe(true);
+  });
+
+  it('Ice Quiz Slide’s twist: a quiz, a slide, a quiz, and the lives a wrong answer costs are missing on the slide', () => {
+    const { result } = record(cardDeck('ice-quiz-slide'), 1, 60 * 120, cardsThumb({ answer: ['wrong', 'right', 'right'], run: hopThumb(false) }));
+    expect(cardsOf(result.events)).toEqual(['quiz-1', 'slide', 'quiz-2']);
+    const lives = events(result.events, 'count').filter((e) => e.id === 'lives');
+    expect(lives[0]?.value).toBe(2);
+    expect(result.won).toBe(true);
+  });
+
+  it('Sun Riddles’ twist: every right answer moves the sun: dawn, day, dusk, night, and the fox’s light comes on', () => {
+    const sim = new Sim(cardDeck('sun-riddles'));
+    sim.start();
+    const thumb = cardsThumb({ answer: 'right' });
+    const skies: string[] = [sim.snapshot().sky];
+    for (let t = 1; t <= 60 * 20 && sim.state === 'playing'; t += 1) {
+      thumb(sim, t, (i) => sim.input(i));
+      sim.step();
+      if (skies.at(-1) !== sim.snapshot().sky) skies.push(sim.snapshot().sky);
+    }
+    expect(skies).toEqual(['dawn', 'day', 'dusk', 'night']);
+    expect(sim.litLights().map((l) => l.thing)).toContain('fox');
+  });
+});
+
+describe('Tell: a choice story', () => {
+  for (const name of ['lost-kite', 'candy-clock', 'lantern-path'] as const) {
+    it(`${name}: the good choices reach the good ending; an idle reader loses`, () => {
+      const deck = cardDeck(name);
+      const good = record(deck, 1, 60 * 120, cardsThumb(GOOD[name]));
+      expect(good.result).toMatchObject({ state: 'over', won: true });
+      const idle = record(deck, 1, 60 * 120, cardsThumb({}));
+      expect(idle.result).toMatchObject({ state: 'over', won: false });
+    });
+  }
+
+  it('The Lost Kite’s twist: the story goes into play: one choice into the chase (Run), another into the throw (Aim), both home', () => {
+    const deck = cardDeck('lost-kite');
+    const fly = record(deck, 1, 60 * 120, cardsThumb(GOOD['lost-kite']));
+    expect(cardsOf(fly.result.events)).toEqual(['gust', 'chase', 'home']);
+    const plane = record(deck, 1, 60 * 120, cardsThumb({ choices: ['Ask the paper plane'], pulls: { throw: [{ x: -54, y: 113 }, { x: -54, y: 113 }, { x: -54, y: 113 }] } }));
+    expect(cardsOf(plane.result.events)).toEqual(['gust', 'throw', 'home']);
+    expect(plane.result.won).toBe(true);
+    const gone = record(deck, 1, 60 * 30, cardsThumb({ choices: ['Let it go'] }));
+    expect(cardsOf(gone.result.events)).toEqual(['gust']);
+    expect(gone.result).toMatchObject({ state: 'over', won: false });
+  });
+
+  it('Candy Clock’s twist: the story races a melting clock: ten seconds left it says hurry, at none it is lost', () => {
+    const { result } = record(cardDeck('candy-clock'), 1, 60 * 60, cardsThumb({}));
+    const melt = events(result.events, 'count').filter((e) => e.id === 'melt');
+    expect(melt.at(-1)?.value).toBe(0);
+    expect(events(result.events, 'say').some((e) => /Ten seconds/.test(e.line))).toBe(true);
+    expect(result.hashes.length).toBeLessThanOrEqual(60 * 41);
+  });
+
+  it('Lantern Path’s twist: night falls while you choose: a slow reader sees dusk, the dark and the lantern, and still gets home', () => {
+    const sim = new Sim(cardDeck('lantern-path'));
+    sim.start();
+    const thumb = cardsThumb({ choices: ['Ask the old cat', 'Go through the gate', 'Rest on the wall', 'Get up and go'], pace: 60 * 8 });
+    const skies = new Set<string>();
+    let lantern = false;
+    for (let t = 1; t <= 60 * 40 && sim.state === 'playing'; t += 1) {
+      thumb(sim, t, (i) => sim.input(i));
+      sim.step();
+      skies.add(sim.snapshot().sky);
+      lantern ||= sim.litLights().some((l) => l.thing === 'wren');
+    }
+    expect([...skies]).toEqual(expect.arrayContaining(['day', 'dusk', 'night']));
+    expect(lantern).toBe(true);
+    expect(sim.state).toBe('over');
+    expect(sim.won).toBe(true);
   });
 });

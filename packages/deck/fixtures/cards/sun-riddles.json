@@ -1,0 +1,69 @@
+{
+  "v": 2,
+  "source": "engine",
+  "creator": "Swipe And Play",
+  "length": "short",
+  "id": "cards-sun-riddles",
+  "title": "Sun Riddles",
+  "tags": ["brainy", "chill"],
+  "pack": "desert",
+  "seed": 12,
+  "dials": {"timeOfDay": "dawn"},
+  "counts": [{"id": "right", "label": "Right answers", "start": 0, "role": "score"}, {"id": "lives", "label": "Lives", "start": 3, "role": "lives"}],
+  "things": [
+    {"id": "fox", "name": "Desert Fox", "look": {"art": "pack:hero", "size": "big"}, "body": {"is": "still"}},
+    {"id": "sun", "name": "Sun", "look": {"art": "pack:enemy-2", "size": "small"}, "body": {"is": "still"}},
+    {"id": "cactus", "name": "Cactus", "look": {"art": "pack:enemy-3", "size": "small"}, "body": {"is": "still"}},
+    {"id": "coin", "name": "Gold Coin", "look": {"art": "pack:prop-1", "size": "small"}, "body": {"is": "still"}},
+    {"id": "pot", "name": "Clay Pot", "look": {"art": "pack:prop-3", "size": "small"}, "body": {"is": "still"}},
+    {"id": "sand", "name": "Dunes", "look": {"art": "pack:tile", "size": "huge"}, "body": {"is": "still", "shape": "box"}}
+  ],
+  "cards": [
+    {
+      "id": "riddles",
+      "kind": "ask",
+      "name": "From dawn to night",
+      "style": "tap",
+      "timer": "calm",
+      "pass": 0,
+      "asker": "fox",
+      "put": [{"of": "fox", "x": 24, "y": 504}, {"of": "sand", "x": 0, "y": 600}],
+      "lights": [{"thing": "fox", "kind": "glow", "colour": "warm", "reach": "mid", "lit": false}],
+      "questions": [
+        {
+          "text": "I rise in the morning and set at night. What am I?",
+          "answers": ["The sun", "A cactus", "A coin"],
+          "right": 0,
+          "shows": ["sun", "cactus", "coin"]
+        },
+        {
+          "text": "I am green and prickly and I drink very little. What am I?",
+          "answers": ["A pot", "A cactus"],
+          "right": 1,
+          "shows": ["pot", "cactus"]
+        },
+        {
+          "text": "I hold water and I am made of clay. What am I?",
+          "answers": ["A pot", "The sun", "A coin"],
+          "right": 0,
+          "shows": ["pot", "sun", "coin"]
+        },
+        {"text": "I am round and gold and you can spend me. What am I?", "answers": ["A cactus", "A coin"], "right": 1, "shows": ["cactus", "coin"]},
+        {"text": "I have big ears and I sleep in the day. Who am I?", "answers": ["The fox", "The sun"], "right": 0, "shows": ["fox", "sun"]},
+        {
+          "text": "I give shade at noon but I am not a tree. What am I?",
+          "answers": ["A coin", "A tall cactus", "The sun"],
+          "right": 1,
+          "shows": ["coin", "cactus", "sun"]
+        }
+      ],
+      "moments": [
+        {"when": {"on": "count", "count": "right", "reaches": 1}, "then": {"do": "sky", "to": "day"}},
+        {"when": {"on": "count", "count": "right", "reaches": 3}, "then": {"do": "sky", "to": "dusk"}},
+        {"when": {"on": "count", "count": "right", "reaches": 5}, "then": {"do": "sky", "to": "night"}},
+        {"when": {"on": "count", "count": "right", "reaches": 5}, "then": {"do": "light", "thing": "fox", "set": "on"}},
+        {"when": {"on": "count", "count": "right", "reaches": 6}, "then": {"do": "say", "line": "Every riddle solved, from dawn to night!"}}
+      ]
+    }
+  ]
+}
