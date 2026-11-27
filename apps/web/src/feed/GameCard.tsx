@@ -1,6 +1,6 @@
 import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
-import { NEW_RECORD, RECORD_FELL_TITLE, challengeOutcome, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type RewardKind } from '@sap/shared';
+import { GAME_WON_LINE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
 import { AdBreak } from '../ads/AdBreak';
 import { trackAd, useAds, type Ads } from '../ads/ads';
 import type { AdResult } from '../ads/provider';
@@ -174,6 +174,19 @@ export const PAUSE_LABEL = 'Pause the game';
 export const PAUSED_CUE = 'Paused, swipe back to resume';
 /** The result sticker's tag when the run beat the player's best on this game (step 30). */
 export const NEW_BEST = 'New best';
+
+/**
+ * The fix after v2.0 step 25: the result sticker's lines for what the game's own over paper said, now that a card's game draws
+ * none (`GameHost` `hostResult`): the deck's (or v1 template's) win first ("You finished the game!"), then the progress news in
+ * the paper's order (the best that stands, an unlock, the level next time). A new best is the head's tag, not a line.
+ */
+export function overResultLines(words: OverWords | null): Array<{ kind: string; text: string; loud: boolean }> {
+  if (!words) return [];
+  const lines: Array<{ kind: string; text: string; loud: boolean }> = [];
+  if (words.won) lines.push({ kind: 'won', text: GAME_WON_LINE, loud: true });
+  for (const line of words.lines) if (line.kind !== 'new-best') lines.push(line);
+  return lines;
+}
 
 /** v1.1 step 3: the result sticker's line on how many other players beat the score (the server's numbers). */
 export function rankLine({ players, beaten }: ScoreRank): string {
@@ -490,6 +503,9 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const continued = useRef(false);
   // The run that just ended beat the player's best on this game (step 30): the best it beat, for the result sticker.
   const [beaten, setBeaten] = useState<number | null>(null);
+  // The fix after v2.0 step 25: the game's over paper's words (its win, step 21's progress news), which the card's frame no longer
+  // draws (`hostResult`): this sticker carries them.
+  const [overWords, setOverWords] = useState<OverWords | null>(null);
   const [error, setError] = useState<GameHostError | null>(null);
   // The game frame has drawn (first-frame, or the fallback): it may show over the poster.
   const [revealed, setRevealed] = useState(false);
@@ -548,6 +564,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setScore(null);
     setResult(null);
     setBeaten(null);
+    setOverWords(null);
     setChallengeResult(null);
     best.reset();
     setError(null);
@@ -843,6 +860,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     if (pendingExit.current) finish(pendingExit.current, { replayed: true });
     setResult(null);
     setBeaten(null);
+    setOverWords(null);
     setChallengeResult(null);
     best.reset();
     setScore(0);
@@ -963,6 +981,10 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     });
   };
   const recordFell = best.outcome?.kind === 'fell' && best.outcome.claim !== 'refused';
+  // The fix after v2.0 step 25: the game's paper's words on the sticker. Its "New best!" is the head's tag (said once, never
+  // under New record); the deck's win reads as a line ("You did it!" stays the record's: step 23's box).
+  const progressBest = !recordFell && overWords?.lines.some((l) => l.kind === 'new-best') === true;
+  const newsLines = overResultLines(overWords);
   const challengeFriend = () => {
     if (!result || challenging.current || !isChallengeTarget(result.score)) return;
     challenging.current = true;
@@ -1054,6 +1076,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     trackAd(events, ads.provider, 'rewarded', 'granted', entry);
     setResult(null);
     setBeaten(null);
+    setOverWords(null);
     setChallengeResult(null);
     best.reset();
   };
@@ -1097,6 +1120,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             title={entry.title}
             debug={debug}
             gamesOrigin={gamesOrigin}
+            // The fix after v2.0 step 25: this card's result sticker says how a run ended, so the game draws no over paper.
+            hostResult
             onStateChange={(next) => {
               setHostState(next);
               if (next !== 'error') setError(null);
@@ -1143,7 +1168,10 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             onEvent={(name, data) => {
               // v2.0 step 23: the run's recording, sent just before its over (a record's claim carries it).
               if (mode === 'play') best.onEvent(name, data);
-              if (name === 'first-frame') {
+              // The fix after step 25: the over paper's words, sent just before the over, for this sticker.
+              if (name === OVER_WORDS_EVENT) {
+                if (mode === 'play') setOverWords(parseOverWords(data));
+              } else if (name === 'first-frame') {
                 perf.firstFrame(entry.id, (data as { mode?: unknown } | undefined)?.mode);
                 setRevealed(true);
               } else if (name === 'finger') {
@@ -1327,9 +1355,10 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                   <p className="tag card__best" data-testid="new-record">
                     {NEW_RECORD}
                   </p>
-                ) : beaten !== null ? (
-                  // Step 30: the run beat the player's own best on this game (never on a first score).
-                  <p className="tag card__best" data-testid="new-best">
+                ) : beaten !== null || progressBest ? (
+                  // Step 30: the run beat the player's own best on this game (never on a first score). The fix after step 25:
+                  // or the game's own progression best (its paper's "New best!"), said once.
+                  <p className="tag card__best" data-testid="new-best" data-from={beaten !== null ? undefined : 'game'}>
                     {NEW_BEST}
                   </p>
                 ) : null}
@@ -1337,6 +1366,16 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               <p className="card__result-line">
                 <strong className="card__figure">{result.score}</strong> points in {result.seconds} s
               </p>
+              {newsLines.length ? (
+                // The fix after step 25: what the game's paper said, here instead (the deck's win, step 21's progress news).
+                <ul className="card__news" data-testid="over-news">
+                  {newsLines.map((line) => (
+                    <li key={line.kind} className={line.loud ? 'card__news-line card__news-line--loud' : 'card__news-line'} data-line={line.kind}>
+                      {line.text}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {rank && rank.score === result.score && !best.outcome ? (
                 // v1.1 step 3: how many other players beat this score (the server's count, from 20 players). v2.0 step 25: only
                 // on a result without the record's lines: where a record stands its next rung (from the same leaderboard) is

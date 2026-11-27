@@ -936,9 +936,10 @@ export const runner: Template = {
         ctx.g.globalAlpha = 0.4;
         rect(ctx, 0, 0, w, h, NIGHT);
         ctx.g.restore();
-        toast(ctx, gameOverText, h * 0.38, 34 * u, INK);
+        // The fix after v2.0 step 25: in the feed card (`hostResult`) the result sticker says it; the dim stays.
+        if (!ctx.hostResult) toast(ctx, gameOverText, h * 0.38, 34 * u, INK);
       }
-      if (ending === 'won') toast(ctx, 'Finish!', h * 0.38, 34 * u, '#b6f542');
+      if (ending === 'won' && !ctx.hostResult) toast(ctx, 'Finish!', h * 0.38, 34 * u, '#b6f542');
       hud(ctx, { score, note: level.index > 0 ? `level ${level.index + 1}` : '', accent: '#f7c873' });
       if (levelToast > 0) toast(ctx, `Level ${level.index + 1}`, h * 0.3, 28 * u, INK, levelToast);
       if (reviveToast > 0 && ending === 'none') toast(ctx, 'Extra life', h * 0.38, 30 * u, '#b6f542', reviveToast);
@@ -984,12 +985,12 @@ export const runner: Template = {
       tick(dt, elapsed) {
         advance(dt, elapsed);
         draw();
-        if (ending !== 'none') ctx.emit.over(score);
+        if (ending !== 'none') ctx.emit.over(score, { won: ending === 'won' });
       },
       // v1.2 step 4: the editor's seek (see the module comment).
       step(dt, elapsed) {
         advance(dt, elapsed);
-        if (ending !== 'none') ctx.emit.over(score);
+        if (ending !== 'none') ctx.emit.over(score, { won: ending === 'won' });
       },
       ghost(on) {
         ghosting = on;

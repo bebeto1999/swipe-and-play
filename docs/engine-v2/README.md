@@ -2093,3 +2093,38 @@ tappable tag) or the record is beaten ("You did it!" in the engine's win green w
 its reason on a no-remix game); the game's HUD steps aside at game over so the card's sticker never lies on it. Tap to play
 again, the double-tap like and the swipe unchanged; no Play again or Next on screen. No data, server or migration change;
 nothing deployed.
+
+## Fix after step 25: the feed card's game draws no over paper (`?host=card`, `@sap/shared` `overWords.ts`)
+
+Built on 2026-11-27, in one commit before step 26 (the owner's question 3 of step 25, answered by the driving chat). Step 25 made
+the card's result sticker the place that says how a run ended, but the game's canvas still drew its own over paper mid-screen
+("Game over" or "You did it!", the score, step 21's progress news): on a phone the paper lay partly under the creator pill and the
+sticker, and a piece of pink "Game over" peeked out between them while the sticker said "You did it!" (`step25-falls.png`). A
+child saw two verdicts. Now the card is the one verdict: its game draws only the dim at game over, and the sticker carries what
+the paper said. Drawing only: the simulation, the replays and every golden (v1, v2, converted) unchanged; the catalog gate, its
+tests and the `VITE_SAP_V2_CONVERTED` default unchanged. Nothing deployed, no migration.
+
+| Part | Where | What |
+|---|---|---|
+| The host mode | `@sap/shared` `overWords.ts` (`HOST_PARAM`, `CARD_HOST`, `isCardHost`), `game/GameHost.tsx` (`hostResult`; `playPageUrl`/`inlinePlayPageUrl`/`hostPage` add `host=card`), `feed/GameCard.tsx` (passes it), `apps/games/src/play.ts` (`isCardHost(query)`, `body[data-host=card]`, both players' option) | the feed card (the same card on every surface: the feed, Discover's player, Saved, the profile, Activity) frames the player page with `host=card`, on the URL and the inline route alike; nothing else does, so Studio's world and Try it, Lite's preview, the clip recorder (`RecordPage`), HostDemo, the dev play page and an HTML5 export keep the paper (they have no sticker). A page query, not a bridge message: it is known before the first frame and needs no new message type |
+| The runtime | `packages/runtime/src/render.ts` (`Renderer.overPaper`, `overPapers`; `overNews` lines carry their `kind`), `player.ts` (`RuntimePlayerOptions.hostResult`; `inspect()` `hostResult`, `overPapers`) | at a card host `drawOver` lays the dim (`rgba(20,20,19,0.35)`) and stops: no paper, no head, no score, no news (a preview's loop too); in a run of play the paper's words go to the host as `sap:event over-words` `{won, lines}` just before the record's `run` and `sap:over` |
+| The v1 engine | `packages/engine/src/template.ts` (`TemplateContext.hostResult`, `emit.over(score, {won})`), `player.ts` (`PlayerOptions.hostResult`, the same `over-words` with no lines), `templates/runner.ts`, `flick.ts`, `tap-timing.ts` | at a card host the end toasts are not drawn ("Game over"/the game's own words, "Finish!", "Out of lives", "Cleared!", "Out of shots", "Time!", "All cleared!"); the runner keeps its crash dim; each template says whether the run was won. The quiz's tally card and the story's ending banner are the game's own last screen (its questions' tally, the story's page), not a toast: unchanged |
+| The sticker | `feed/GameCard.tsx` (`overWords`, `overResultLines`, `progressBest`), `styles/records.css` (`.card__news`) | under the score, one line each in the paper's order: the game's own win "You finished the game!" (`@sap/shared` `GAME_WON_LINE`: "You did it!" stays the record's, step 23's box), then "Your best: 42" / "Today's best: 30", "You unlocked the star and the gem!", "Next time: level 2" / "All 4 levels done!"; the loud ones in ink 800 (never pink); the game's "New best!" becomes the head's lime "New best" (`data-from=game`), said once and never beside "New record"; a game that sends no words (a build, the v1 engine before this fix) shows the sticker as before; each new run forgets the last run's words |
+| Tests | shared `overWords.test.ts` 4; runtime `hostResult.test.ts` 5, `progress.test.ts` (the kinds); engine `templates/hostResult.test.ts` 4 (and `test/harness.ts` `hostResult`, `wins`); web `GameCard.overWords.test.tsx` 7, `GameHost.test.tsx` (the URL); e2e `fix25.spec.ts` 5 | the dim without the paper and the papers counted; the words before the run and the over; the progress news; every other host keeps its paper and hears nothing; the v1 toasts only off a card host; on the phone: the record falls and stands with `overPapers` 0 in the card's frame, the progress news on the sticker (an unlock and the level, then the best that stands), a v1 game in the feed framed as the card's, the dev play page still drawing its paper |
+
+`FIX25_SHOTS=<dir>` saves the e2e's screens (`fix25-record-falls`, `fix25-record-stands`, `fix25-progress-news`, `fix25-progress-best`).
+
+### Decisions of the fix
+
+- The host mode is the player page's query (`host=card`), read once by the page and handed to whichever player plays (the v2
+  runtime's `hostResult`, the v1 engine's `hostResult`): every route the card frames (a URL, the inline route of a published
+  Studio game) carries it, and the page knows before it draws anything. Every other host is unchanged by construction.
+- The canvas keeps its dim: the run is visibly over under the sticker, and a game's last frame stays its own picture.
+- A preview at a card host loops with the dim only (the card shows no result in preview; a "Game over" paper over a demo said
+  nothing a player needed).
+- PROVISIONAL: the game's own win (the deck's last card won, a v1 finish or clear) reads as a line under the score, "You finished
+  the game!", and the head stays "Game over" unless the record fell: step 23's box keeps "You did it!" for the record. The owner
+  may prefer the head to say the game's win too.
+- PROVISIONAL: the game's "New best!" (a progression best, the deck's own kept count) and the card's step 30 "New best" (the
+  history's best score) are one tag; "Your best: 42" is the deck's kept count (its own words, which may be coins or metres, not
+  the score).

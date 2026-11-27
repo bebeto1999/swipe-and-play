@@ -21,6 +21,8 @@ export * from './drawing';
 export * from './fold';
 // v2.0 step 23: the replay-verified record per game (its words, its limits, its codecs).
 export * from './records';
+// The fix after v2.0 step 25: the feed card's host mode (`?host=card`) and the over paper's words for its result sticker.
+export * from './overWords';
 // v2.0 step 9: the trademark-name check is its own door, `@sap/shared/names` (names.ts with names-list.ts and
 // names-allow.ts), never this index: the main bundle and the player must not host the list.
 

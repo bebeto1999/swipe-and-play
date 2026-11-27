@@ -85,6 +85,27 @@ button.record-tag__tag:focus-visible {
   cursor: not-allowed;
 }
 
+/* The fix after v2.0 step 25: what the game's own over paper said (its win, the progress news), under the score. Ink, never
+   pink (the paper's loud pink lines are the strong ink here: one pink on the screen). */
+.card__news {
+  display: grid;
+  gap: var(--space-3xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card__news-line {
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card__news-line--loud {
+  color: var(--color-ink);
+  font-weight: 800;
+}
+
 /* The result sticker's lines on the record, under the score; the tag after them. */
 .card__record {
   display: grid;

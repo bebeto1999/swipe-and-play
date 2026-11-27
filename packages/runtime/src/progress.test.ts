@@ -50,8 +50,8 @@ describe('progress kept by the player (v2.0 step 21)', () => {
     run(sim, 6 * SECONDS);
     expect(sim.state).toBe('over');
     expect(overNews(sim.snapshot())).toEqual([
-      { text: 'Your best: 1', loud: false },
-      { text: 'Next time: level 2', loud: false },
+      { kind: 'best', text: 'Your best: 1', loud: false },
+      { kind: 'level', text: 'Next time: level 2', loud: false },
     ]);
   });
 

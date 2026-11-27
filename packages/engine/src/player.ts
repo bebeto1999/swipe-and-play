@@ -1,6 +1,7 @@
 import type { Game, TemplateManifest } from '@sap/templates';
 import { SoundBank, type SoundBankOptions } from './audio';
 import { PACE_MIN, type GameMessage, type HitBox, type HitTarget, type Mode, type RewardKind } from './bridge';
+import { OVER_WORDS_EVENT, type OverWords } from '@sap/shared';
 import { crispImage } from './crisp';
 import { attachInput } from './input';
 import type { GameInput, Template, TemplateContext, TemplateInstance } from './template';
@@ -37,6 +38,12 @@ export interface PlayerOptions {
   muted?: boolean;
   /** Audio, injectable for tests: the context maker, the file loader, the gesture target and a debug hook. */
   audio?: Pick<SoundBankOptions, 'createContext' | 'load' | 'gestureTarget' | 'onPlay' | 'volume'>;
+  /**
+   * The fix after v2.0 step 25: the host shows the result (the feed card; the page's `?host=card`): the template draws no
+   * game-over toast (`TemplateContext.hostResult`), and a run of play's end sends `sap:event over-words` (`OverWords`: the
+   * template's win, no progress lines) just before `sap:over`. Absent: the toast, as before.
+   */
+  hostResult?: boolean;
 }
 
 /** Seconds between the last effect and the game-over sting, so a crash and the sting do not pile up. */
@@ -106,6 +113,8 @@ export class Player {
   private firstFramePending = false;
   /** The run opens on the title card: a run the host started, not a preview's silent loop (step 22). */
   private introOn = true;
+  /** The fix after v2.0 step 25: the host shows the result (no end toast; the win goes to it as `over-words`). */
+  readonly hostResult: boolean;
   /** What the template can grant for a rewarded ad (step 34), declared in `sap:ready`. */
   private readonly declaredRewards: RewardKind[];
   /** v1.2 step 4: a seek is fast-forwarding (nothing is sent or heard), where a preview loops back to, the sound look a card chose. */
@@ -120,6 +129,7 @@ export class Player {
     this.game = options.game;
     this.manifest = options.manifest;
     this.send = options.send ?? (() => undefined);
+    this.hostResult = options.hostResult === true;
     this.observe = options.onInput ?? null;
     this.observeFrame = options.onFrame ?? null;
     this.raf = options.raf ?? defaultRaf;
@@ -167,7 +177,7 @@ export class Player {
       text: (id) => game.texts[id] ?? '',
       emit: {
         score: (score) => this.onScore(score),
-        over: (score) => this.onOver(score),
+        over: (score, how) => this.onOver(score, how?.won === true),
         event: (name, data) => {
           if (!this.seeking) this.send({ type: 'sap:event', name, data });
         },
@@ -191,6 +201,7 @@ export class Player {
         },
       },
       intro: () => this.introOn,
+      hostResult: this.hostResult,
     };
     this.instance = options.template.create(ctx);
     this.declaredRewards = [...new Set(options.template.rewards ?? [])];
@@ -412,7 +423,7 @@ export class Player {
     if (this._mode === 'play') this.send({ type: 'sap:score', score });
   }
 
-  private onOver(score: number): void {
+  private onOver(score: number, won = false): void {
     if (this.seeking || this._state !== 'playing') return;
     this._score = score;
     if (this._mode === 'preview') {
@@ -432,6 +443,11 @@ export class Player {
     this.stopLoop();
     this.sounds.play(this.soundKey(OVER_SOUND_SLOT), OVER_STING_DELAY);
     this.setState('over');
+    // The fix after v2.0 step 25: a card host shows the result: the template's win goes to it (the toast is not drawn there).
+    if (this.hostResult) {
+      const words: OverWords = { won, lines: [] };
+      this.send({ type: 'sap:event', name: OVER_WORDS_EVENT, data: words });
+    }
     // Step 34: a template with rewards says which this game over can still take (none after a finish).
     const rewards = this.declaredRewards.length ? { rewards: (this.instance.rewards?.() ?? this.declaredRewards).filter((kind) => this.declaredRewards.includes(kind)) } : {};
     this.send({ type: 'sap:over', score, seconds: Math.round(this.elapsed * 10) / 10, ...rewards });

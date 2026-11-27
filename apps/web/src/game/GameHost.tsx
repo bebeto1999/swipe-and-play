@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { CATALOG_V2_ALLOWED, catalogV2Page } from '../catalog/gate';
 import { HIT_EVENT, HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, isHitAnswer, isPartsAnswer, type GameMessage, type HitAnswer, type Mode, type PartBox } from '@sap/engine/bridge';
-import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isPhotoPath, isScreenedPhotoPath, isThirdPartySource, ownPicturePathsOf, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
+import { BUILD_PATH_RULE, CARD_HOST, ENGINE_SOURCE, HOST_PARAM, isBuildPath, isPhotoPath, isScreenedPhotoPath, isThirdPartySource, ownPicturePathsOf, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { loadDevicePhotos, type PhotoLoader } from '../create/photoRefs';
 import { GAMES_ORIGIN } from './origin';
 
@@ -171,6 +171,13 @@ export interface GameHostProps {
   title?: string;
   /** Adds `debug=1` to the player page (`window.__sapInputs` for tests). */
   debug?: boolean;
+  /**
+   * The fix after v2.0 step 25 (engine games): the host shows the result on its own sticker (the feed card), so the player page is
+   * framed with `host=card`: its game draws only a dim at game over, no paper or toast, and in a run of play sends the paper's
+   * words (`sap:event over-words`, `@sap/shared` `OverWords`) before `sap:over`. Off by default: Studio's world and Try it,
+   * Lite's preview and the clip recorder keep the game's own paper.
+   */
+  hostResult?: boolean;
   className?: string;
   ref?: Ref<GameHostHandle>;
   onStateChange?: (state: GameHostState) => void;
@@ -202,11 +209,13 @@ export function sandboxFor(source: GameSource | undefined): string {
 export const ENGINE_ALLOW = 'accelerometer; gyroscope; autoplay';
 
 /** The player page URL for a game: `<games origin>/play/?game=<absolute game URL>[&debug=1]`. */
-export function playPageUrl(gamesOrigin: string, gameUrl: string, options: { debug?: boolean } = {}): string {
+export function playPageUrl(gamesOrigin: string, gameUrl: string, options: { debug?: boolean; hostResult?: boolean } = {}): string {
   const absolute = new URL(gameUrl, window.location.href).toString();
   const url = new URL('/play/', gamesOrigin);
   url.searchParams.set('game', absolute);
   if (options.debug) url.searchParams.set('debug', '1');
+  // The fix after v2.0 step 25: the feed card shows the result, so its game draws no over paper.
+  if (options.hostResult) url.searchParams.set(HOST_PARAM, CARD_HOST);
   // v2.0 step 20, only while the catalog gate is on (folded away in production): the existing games play converted on the
   // v2 runtime under their own ids (the game origin's `?v2=1`, a dev page's switch; a deck plays on v2 anyway and a game the
   // converter refuses plays on v1). Live, the game origin's own switch decides (`VITE_SAP_V2_CONVERTED`, the owner's).
@@ -215,10 +224,11 @@ export function playPageUrl(gamesOrigin: string, gameUrl: string, options: { deb
 }
 
 /** Step 35: the player page for a game handed over the bridge: `<games origin>/play/?game=inline[&debug=1]`. */
-export function inlinePlayPageUrl(gamesOrigin: string, options: { debug?: boolean } = {}): string {
+export function inlinePlayPageUrl(gamesOrigin: string, options: { debug?: boolean; hostResult?: boolean } = {}): string {
   const url = new URL('/play/', gamesOrigin);
   url.searchParams.set('game', INLINE_GAME);
   if (options.debug) url.searchParams.set('debug', '1');
+  if (options.hostResult) url.searchParams.set(HOST_PARAM, CARD_HOST);
   return url.toString();
 }
 
@@ -269,10 +279,11 @@ export function deckPicturePaths(game: unknown): string[] {
   return found;
 }
 
-export function hostPage(options:{ gamesOrigin: string; gameUrl: string; source?: GameSource; build?: string; debug?: boolean; inline?: boolean }): HostPage {
+export function hostPage(options:{ gamesOrigin: string; gameUrl: string; source?: GameSource; build?: string; debug?: boolean; inline?: boolean; hostResult?: boolean }): HostPage {
   const source = options.source ?? ENGINE_SOURCE;
-  if (!isThirdPartySource(source) && options.inline) return { source, src: inlinePlayPageUrl(options.gamesOrigin, { debug: options.debug }), sandbox: ENGINE_SANDBOX, opaque: false, inline: true };
-  if (!isThirdPartySource(source)) return { source, src: playPageUrl(options.gamesOrigin, options.gameUrl, { debug: options.debug }), sandbox: ENGINE_SANDBOX, opaque: false };
+  const page = { debug: options.debug, hostResult: options.hostResult };
+  if (!isThirdPartySource(source) && options.inline) return { source, src: inlinePlayPageUrl(options.gamesOrigin, page), sandbox: ENGINE_SANDBOX, opaque: false, inline: true };
+  if (!isThirdPartySource(source)) return { source, src: playPageUrl(options.gamesOrigin, options.gameUrl, page), sandbox: ENGINE_SANDBOX, opaque: false };
   const src = buildPageUrl(options.gamesOrigin, options.build);
   return src
     ? { source, src, sandbox: THIRD_PARTY_SANDBOX, opaque: true }
@@ -292,6 +303,7 @@ export function GameHost(props: GameHostProps) {
     readyTimeoutMs = DEFAULT_READY_TIMEOUT_MS,
     title = 'Game',
     debug = false,
+    hostResult = false,
     className,
     ref,
   } = props;
@@ -326,7 +338,7 @@ export function GameHost(props: GameHostProps) {
 
   // Step 35: a game handed over as JSON frames the inline page (whatever `gameUrl` says).
   const inline = props.game !== undefined;
-  const page = useMemo(() => hostPage({ gamesOrigin, gameUrl, source, build, debug, inline }), [gamesOrigin, gameUrl, source, build, debug, inline]);
+  const page = useMemo(() => hostPage({ gamesOrigin, gameUrl, source, build, debug, inline, hostResult }), [gamesOrigin, gameUrl, source, build, debug, inline, hostResult]);
   const { src, opaque } = page;
   // The game object the frame was last handed (the inline route).
   const sentGameRef = useRef<Record<string, unknown> | null>(null);

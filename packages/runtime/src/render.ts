@@ -1,4 +1,5 @@
 import type { Deck, Look } from '@sap/deck';
+import type { OverLine } from '@sap/shared';
 import { packFrame, packSlotOf, type HeroPose, type PackManifestData } from '@sap/deck/art';
 import { DRAWING_MAX_PX, FRAME_ZOOM_MAX, artKind } from '@sap/deck/vocabulary';
 import { LIGHT_RGB } from './light';
@@ -203,6 +204,14 @@ export class Renderer {
   private readonly airborne = new Map<number, number>();
   /** v2.0 step 10: the line under a lost game's result when the page restarts it on a tap (`RuntimePlayer` `retryOnTap`). */
   overHint: string | null = null;
+  /**
+   * The fix after v2.0 step 25: false when the host shows the result (the feed card's result sticker, `RuntimePlayer`
+   * `hostResult`): at game over the canvas draws only its dim, never the paper ("Game over" or "You did it!", the score, the
+   * progress news), whose words go to the card instead. True (the paper) on every other page.
+   */
+  overPaper = true;
+  /** How many frames drew the over paper (`inspect().overPapers`): the e2e's proof that a card's game drew none. */
+  overPapers = 0;
   /**
    * v2.0 step 10c: the world's view inside the stage: zoomed `z` from (x, y) (an Aim card's `frame`; 1, 0, 0 otherwise), each
    * framed card's view kept once worked out, and the light colour of each thing with a glow (its light trail's colour).
@@ -1505,6 +1514,9 @@ export class Renderer {
     if (!snap.over) return;
     g.fillStyle = 'rgba(20,20,19,0.35)';
     g.fillRect(0, 0, WORLD.w, WORLD.h);
+    // The fix after v2.0 step 25: the feed card's result sticker carries the paper's words; the canvas keeps only its dim.
+    if (!this.overPaper) return;
+    this.overPapers += 1;
     // v2.0 step 21: what the run did for the player's progress, under the paper (a new best, an unlock, the level next time).
     const news = overNews(snap);
     if (news.length) {
@@ -1539,15 +1551,18 @@ export function progressLine(snap: Snapshot): string {
   return parts.join(' · ');
 }
 
-/** v2.0 step 21: the game over's progress lines: a new best (loud), what this run unlocked (loud), the level the next run starts on. */
-export function overNews(snap: Snapshot): Array<{ text: string; loud: boolean }> {
+/**
+ * v2.0 step 21: the game over's progress lines: a new best (loud), what this run unlocked (loud), the level the next run starts on.
+ * Since the fix after step 25 each line says its kind: a card host shows them on its result sticker (`over-words`).
+ */
+export function overNews(snap: Snapshot): OverLine[] {
   const p = snap.progress;
   if (!p || !snap.over) return [];
-  const out: Array<{ text: string; loud: boolean }> = [];
-  if (p.newBest) out.push({ text: 'New best!', loud: true });
-  else if (p.best !== null) out.push({ text: `${p.daily ? "Today's best" : 'Your best'}: ${p.best}`, loud: false });
-  if (p.unlocked.length) out.push({ text: `You unlocked ${p.unlocked.map((n) => `the ${lowerWords(n)}`).join(' and ')}!`, loud: true });
-  if (p.level !== null) out.push({ text: snap.over.won ? `All ${p.levels} levels done!` : `Next time: level ${p.level + 1}`, loud: false });
+  const out: OverLine[] = [];
+  if (p.newBest) out.push({ kind: 'new-best', text: 'New best!', loud: true });
+  else if (p.best !== null) out.push({ kind: 'best', text: `${p.daily ? "Today's best" : 'Your best'}: ${p.best}`, loud: false });
+  if (p.unlocked.length) out.push({ kind: 'unlock', text: `You unlocked ${p.unlocked.map((n) => `the ${lowerWords(n)}`).join(' and ')}!`, loud: true });
+  if (p.level !== null) out.push({ kind: 'level', text: snap.over.won ? `All ${p.levels} levels done!` : `Next time: level ${p.level + 1}`, loud: false });
   return out;
 }
 

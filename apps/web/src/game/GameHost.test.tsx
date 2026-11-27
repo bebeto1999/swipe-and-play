@@ -55,6 +55,11 @@ describe('playPageUrl', () => {
     expect(playPageUrl(GAMES, GAME)).toBe(`${GAMES}/play/?game=${encodeURIComponent(GAME)}`);
     expect(playPageUrl(GAMES, '/catalog/x.json')).toBe(`${GAMES}/play/?game=${encodeURIComponent(new URL('/catalog/x.json', window.location.href).toString())}`);
     expect(playPageUrl(GAMES, GAME, { debug: true })).toContain('&debug=1');
+    // The fix after v2.0 step 25: the feed card's frame names its host (the game draws no over paper there); no other host does.
+    expect(new URL(playPageUrl(GAMES, GAME, { hostResult: true })).searchParams.get('host')).toBe('card');
+    expect(new URL(playPageUrl(GAMES, GAME)).searchParams.has('host')).toBe(false);
+    expect(new URL(hostPage({ gamesOrigin: GAMES, gameUrl: GAME, inline: true, hostResult: true }).src ?? '').searchParams.get('host')).toBe('card');
+    expect(new URL(hostPage({ gamesOrigin: GAMES, gameUrl: GAME, inline: true }).src ?? '').searchParams.has('host')).toBe(false);
   });
 });
 

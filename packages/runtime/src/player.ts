@@ -1,9 +1,9 @@
 import { isProgressive, type Deck } from '@sap/deck';
-import { RECORD_RUN_EVENT, RECORD_RUN_MAX_BYTES, type InputKind } from '@sap/shared';
+import { OVER_WORDS_EVENT, RECORD_RUN_EVENT, RECORD_RUN_MAX_BYTES, type InputKind, type OverWords } from '@sap/shared';
 import { Demo } from './demo';
 import { HOLD_MS, attachInput, type PointerInput } from './input';
 import type { LightPathChoice } from './lightpass';
-import { Renderer, toStage, type PackArt } from './render';
+import { Renderer, overNews, toStage, type PackArt } from './render';
 import { Recorder, type Replay } from './replay';
 import { Sim } from './sim';
 import { Sounds, type SoundsOptions } from './sounds';
@@ -68,6 +68,13 @@ export interface RuntimePlayerOptions {
    * preview never reads or writes it. Absent: no progress (the run plays as before step 21).
    */
   progress?: ProgressStore | null;
+  /**
+   * The fix after v2.0 step 25: the host shows the result (the feed card's result sticker; the page's `?host=card`). At game
+   * over the canvas draws only its dim, not the over paper, and in a run of play the paper's words (the deck's win, step 21's
+   * progress news) go to the host as `sap:event over-words` (`OverWords`) just before the record's run and `sap:over`. Absent
+   * or false (Studio, Lite, the clip recorder, the dev play page, an exported game): the paper, as before.
+   */
+  hostResult?: boolean;
 }
 
 /** v2.0 step 10: a tap this soon after a game over is not yet a "play again". */
@@ -162,6 +169,8 @@ export class RuntimePlayer {
   /** v2.0 step 21: the progress store (null without one, or for a deck with no progression sticker) and what this run started from. */
   private readonly progressStore: ProgressStore | null;
   private storedProgress: StoredProgress | null = null;
+  /** The fix after step 25: the host shows the result (no over paper; the paper's words go to it). */
+  readonly hostResult: boolean;
   private runProgress: RunProgress | undefined;
 
   constructor(options: RuntimePlayerOptions) {
@@ -189,6 +198,8 @@ export class RuntimePlayer {
     this.progressStore = options.progress && isProgressive(options.deck) ? options.progress : null;
     this.recordable = recordable(options.deck);
     this.renderer.overHint = this.retryOnTap ? 'Tap to play again' : null;
+    this.hostResult = options.hostResult === true;
+    this.renderer.overPaper = !this.hostResult;
     // v2.0 step 10: the loop follows the card's clock (a late start joins it in step; a new card or attempt starts it again).
     this.sounds = new Sounds({ muted: options.muted, ...options.audio, bank: options.pack ? { base: options.pack.base, sounds: options.pack.manifest.sounds ?? [] } : null, musicClock: () => this.sim.cardTime });
     this.sim = new Sim(options.deck, { seed: this.seed });
@@ -319,6 +330,9 @@ export class RuntimePlayer {
       // v2.0 step 21: the player keeps progress for this game (a store, a progression sticker), and the runs it kept.
       progress: this.progressStore !== null,
       progressRuns: this.storedProgress?.runs ?? 0,
+      // The fix after step 25: the host shows the result (the feed card), and the frames that drew the over paper (none there).
+      hostResult: this.hostResult,
+      overPapers: this.renderer.overPapers,
     };
   }
 
@@ -507,6 +521,12 @@ export class RuntimePlayer {
     }
     this.overAt = nowMs();
     this.setState('over');
+    // The fix after step 25: a card host shows the result, so the paper's words (the deck's verdict, the progress news) go to it.
+    if (this.hostResult) {
+      const snap = this.sim.snapshot();
+      const words: OverWords = { won: snap.over?.won === true, lines: overNews(snap) };
+      this.send({ type: 'sap:event', name: OVER_WORDS_EVENT, data: words });
+    }
     // v2.0 step 23: a finished run of a game that can keep a record goes to the host BEFORE its over (the record's claim
     // carries it; the server replays it): the seed, the ticks and the input log, at most `RECORD_RUN_MAX_BYTES` of JSON.
     if (this.recordable) {

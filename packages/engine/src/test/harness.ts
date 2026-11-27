@@ -12,6 +12,8 @@ export interface Harness {
   game: Game;
   scores: number[];
   overs: number[];
+  /** The fix after v2.0 step 25: each over's `won` (the template's own verdict), in order. */
+  wins: boolean[];
   events: Array<{ name: string; data: unknown }>;
   /** Sound slots the template asked to play (step 19), in order; nothing once the run ended. */
   sounds: string[];
@@ -40,6 +42,8 @@ export interface HarnessOptions {
   calls?: Array<{ name: string; args: unknown[] }>;
   /** v1.2 step 3: with `calls`, property writes too (`fillStyle`, `globalAlpha`...) as `{name: '=<key>', args: [value]}`. */
   writes?: boolean;
+  /** The fix after v2.0 step 25: the host shows the result (`TemplateContext.hostResult`): no end toast. */
+  hostResult?: boolean;
 }
 
 export function harness(template: Template, options: HarnessOptions = {}): Harness {
@@ -72,6 +76,7 @@ export function harness(template: Template, options: HarnessOptions = {}): Harne
     : raw;
   const scores: number[] = [];
   const overs: number[] = [];
+  const wins: boolean[] = [];
   const events: Array<{ name: string; data: unknown }> = [];
   const sounds: string[] = [];
   let mode: 'play' | 'preview' = 'play';
@@ -98,9 +103,10 @@ export function harness(template: Template, options: HarnessOptions = {}): Harne
       score: (s) => {
         if (!ended) scores.push(s);
       },
-      over: (s) => {
+      over: (s, how) => {
         if (ended) return;
         overs.push(s);
+        wins.push(how?.won === true);
         if (mode === 'preview') {
           t = 0;
           instance?.start('preview');
@@ -114,6 +120,7 @@ export function harness(template: Template, options: HarnessOptions = {}): Harne
         if (!ended) sounds.push(slot);
       },
     },
+    hostResult: options.hostResult,
   };
   const made = template.create(ctx);
   instance = made;
@@ -128,6 +135,7 @@ export function harness(template: Template, options: HarnessOptions = {}): Harne
     game,
     scores,
     overs,
+    wins,
     events,
     sounds,
     get t() {

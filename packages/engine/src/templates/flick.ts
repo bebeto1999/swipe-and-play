@@ -658,9 +658,10 @@ export const flick: Template = {
       if (hasCards && cardToast > 0 && ending === 'none') toast(ctx, cardText, h * 0.22, 26 * u, '#b6f542', cardToast);
       const card = titleCard(ctx, title, t, preview);
       if (card) hits.add({ kind: 'text', id: 'title' }, card.x, card.y, card.w, card.h);
-      if (ending === 'lost-shots') toast(ctx, 'Out of shots', h * 0.4, 30 * u, INK);
-      if (ending === 'lost-time') toast(ctx, 'Time!', h * 0.4, 30 * u, INK);
-      if (ending === 'won') toast(ctx, 'All cleared!', h * 0.4, 30 * u, '#b6f542');
+      // The fix after v2.0 step 25: in the feed card (`hostResult`) the result sticker says how it ended.
+      if (ending === 'lost-shots' && !ctx.hostResult) toast(ctx, 'Out of shots', h * 0.4, 30 * u, INK);
+      if (ending === 'lost-time' && !ctx.hostResult) toast(ctx, 'Time!', h * 0.4, 30 * u, INK);
+      if (ending === 'won' && !ctx.hostResult) toast(ctx, 'All cleared!', h * 0.4, 30 * u, '#b6f542');
       if (phase === 'ready' && !preview && t > 2.6) {
         const k = 0.5 + 0.5 * Math.sin(t * 4);
         rect(ctx, l.x - 70 * u + 40 * u * (k - 0.5), l.y - 46 * u, 60 * u, 3, `rgba(244,241,234,${0.4 + 0.4 * k})`, 2);
@@ -712,7 +713,7 @@ export const flick: Template = {
           if (hasCards && ending === 'none') for (const card of cards.check({ time: t, score, coins: 0, level: level.index + 1 })) applyCard(card);
         }
         draw();
-        if (ending !== 'none') ctx.emit.over(score);
+        if (ending !== 'none') ctx.emit.over(score, { won: ending === 'won' });
       },
       input(event: GameInput) {
         if (event.kind === 'hdrag') {

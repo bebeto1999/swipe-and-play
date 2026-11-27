@@ -25,7 +25,11 @@ export interface TemplateContext {
   text(id: string): string;
   emit: {
     score(score: number): void;
-    over(score: number): void;
+    /**
+     * The run ended. `how.won` (the fix after v2.0 step 25) says it was won (a finish, every level cleared): a card host shows
+     * the result and says so on its sticker, since the template draws no end toast there (`hostResult`). Optional.
+     */
+    over(score: number, how?: { won?: boolean }): void;
     event(name: string, data?: unknown): void;
   };
   assets: {
@@ -54,6 +58,12 @@ export interface TemplateContext {
    * contexts: absent means true.
    */
   intro?(): boolean;
+  /**
+   * The fix after v2.0 step 25: the host shows the result (the feed card's result sticker; the player page's `?host=card`), so
+   * a template draws no game-over toast ("Game over", "Finish!", "Out of lives", "Cleared!", "Out of shots", "Time!", "All
+   * cleared!"), only its dim. Absent or false (Lite's preview, the clip recorder, the dev page): the toast, as before.
+   */
+  hostResult?: boolean;
 }
 
 export interface TemplateInstance {

@@ -549,8 +549,9 @@ export const tapTiming: Template = {
       if (hasCards && cardToast > 0 && ending === 'none') toast(ctx, cardText, h * 0.22, 26 * u, colors.zone, cardToast);
       const card = titleCard(ctx, title, t, preview);
       if (card) hits.add({ kind: 'text', id: 'title' }, card.x, card.y, card.w, card.h);
-      if (ending === 'lost') toast(ctx, 'Out of lives', h * 0.4, 30 * u, INK);
-      if (ending === 'won') toast(ctx, 'Cleared!', h * 0.4, 30 * u, colors.zone);
+      // The fix after v2.0 step 25: in the feed card (`hostResult`) the result sticker says how it ended.
+      if (ending === 'lost' && !ctx.hostResult) toast(ctx, 'Out of lives', h * 0.4, 30 * u, INK);
+      if (ending === 'won' && !ctx.hostResult) toast(ctx, 'Cleared!', h * 0.4, 30 * u, colors.zone);
       // Level progress along the bottom.
       rect(ctx, 0, h - 4 * u, w * progress(), 4 * u, colors.zone);
     };
@@ -603,12 +604,12 @@ export const tapTiming: Template = {
       tick(dt, elapsed) {
         advance(dt, elapsed);
         draw();
-        if (ending !== 'none') ctx.emit.over(score);
+        if (ending !== 'none') ctx.emit.over(score, { won: ending === 'won' });
       },
       // v1.2 step 4: the editor's seek.
       step(dt, elapsed) {
         advance(dt, elapsed);
-        if (ending !== 'none') ctx.emit.over(score);
+        if (ending !== 'none') ctx.emit.over(score, { won: ending === 'won' });
       },
       ghost(on) {
         ghosting = on;

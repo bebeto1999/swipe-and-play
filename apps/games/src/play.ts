@@ -4,7 +4,7 @@ import { isPackManifestData, packDir, packManifestUrl } from '@sap/deck/art';
 import { artKind } from '@sap/deck/vocabulary';
 import { GameBridge, GameLoadError, HIT_EVENT, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, Player, getTemplate, resolveGame, resolveInlineGame, withResolvedMedia, type GameInput, type Mode, type PlayerState } from '@sap/engine';
 import { DeckLoadError, RuntimePlayer, loadDeck, storageProgress, type PackArt, type Replay } from '@sap/runtime';
-import { PARTS_MAX, readPhotoData } from '@sap/shared';
+import { PARTS_MAX, isCardHost, readPhotoData } from '@sap/shared';
 import { DEV_ORIGINS, loadMediaResolver, mediaConfig, type MediaResolver } from '@sap/shared';
 import { describeIssues, type Game, type TemplateManifest } from '@sap/templates';
 import { pageSwitch } from './runtimeSwitch';
@@ -63,6 +63,10 @@ import { pageSwitch } from './runtimeSwitch';
 // player's progress on this origin's storage (`sap:progress:<deck id>`, read and written in a try: a page whose storage
 // throws keeps it for its life); a run of play starts from it, a preview never touches it. A v1 game, and a deck without a
 // progression sticker, play exactly as before.
+// The fix after v2.0 step 25: `?host=card` (the feed card's frame, `@sap/shared` `isCardHost`): the card's result sticker says how
+// a run ended, so the runtime draws only its dim at game over (no over paper) and the v1 templates no end toast; in a run of play
+// the paper's words (the win, step 21's progress news) go to the card as `sap:event over-words` before `sap:over`.
+// `body[data-host=card]`; `__sapRuntime()` reports `hostResult` and `overPapers`. Every other page keeps its paper.
 
 declare global {
   interface Window {
@@ -103,6 +107,10 @@ const debug = query.get('debug') === '1';
 // v2.0 step 13: the v2 switch, read once (off in a production build unless the build turns it on).
 const v2Switch = pageSwitch(query);
 const muted = query.get('sound') === 'off';
+// The fix after v2.0 step 25: `host=card` (the feed card frames the page so): the card's result sticker says how a run ended, so
+// neither player draws its game-over paper or toast (only the dim) and the paper's words go to the card (`sap:event over-words`).
+const hostResult = isCardHost(query);
+if (hostResult) document.body.dataset.host = 'card';
 // v2.0 step 5: with debug=1, `light=2d` or `light=webgl` picks the light pass's path for a proof (absent: WebGL, else the 2D fallback).
 const lightChoice = debug && (query.get('light') === '2d' || query.get('light') === 'webgl') ? (query.get('light') as '2d' | 'webgl') : 'auto';
 // v2.0 step 19: with debug=1, `day=YYYY-MM-DD` plays a daily deck's road of that day (a proof's fixed level; absent: today, UTC).
@@ -177,6 +185,7 @@ function startPlayer(game: Game, manifest: TemplateManifest): Player | null {
     template,
     send: (message) => bridge.send(message),
     muted: soundOff,
+    hostResult,
     audio: debug ? { onPlay: (slot, played) => window.__sapSound?.log.push({ slot, played }) } : undefined,
     onInput: debug ? (event) => window.__sapInputs?.push(event) : undefined,
     onFrame: debug
@@ -247,6 +256,7 @@ function startRuntime(deck: Deck, base: string, media: MediaResolver | null, pho
     progress: storageProgress(deck.id, () => window.localStorage),
     // v2.0 step 10: a page opened on its own (a dev URL, no host to offer Play again) plays a lost game again on a tap.
     retryOnTap: window.parent === window,
+    hostResult,
     audio: debug ? { onPlay: (slot, played) => window.__sapSound?.log.push({ slot, played }) } : undefined,
     onInput: debug ? (event) => window.__sapInputs?.push(event) : undefined,
     onFrame: debug

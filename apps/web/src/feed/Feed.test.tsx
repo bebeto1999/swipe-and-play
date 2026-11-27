@@ -1045,7 +1045,7 @@ describe('Feed (step 35): the creator’s games published on this device join it
     expect(within(card).getByText('a guest')).toBeTruthy();
     const host = within(card).getByTestId('game-host');
     expect(host.getAttribute('data-inline')).toBe('true');
-    expect(host.querySelector('iframe')?.getAttribute('src')).toBe(`${GAMES}/play/?game=inline`);
+    expect(host.querySelector('iframe')?.getAttribute('src')).toBe(`${GAMES}/play/?game=inline&host=card`);
     expect(card.getAttribute('data-preview')).toBe('live');
   });
 
