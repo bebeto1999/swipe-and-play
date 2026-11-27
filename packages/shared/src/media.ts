@@ -203,7 +203,8 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 /** The media manifest at `url`, or null (network failure, not JSON, not a manifest). Never rejects. */
 export async function fetchMediaManifest(url: string, fetchImpl: FetchLike = (input, init) => fetch(input, init)): Promise<MediaManifest | null> {
   try {
-    const response = await fetchImpl(url, { credentials: 'omit' });
+    // The deck media fix: revalidated every time (a stale manifest names keys an upload has since replaced).
+    const response = await fetchImpl(url, { credentials: 'omit', cache: 'no-cache' });
     if (!response.ok) return null;
     return parseMediaManifest(await response.json());
   } catch {

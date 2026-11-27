@@ -23,7 +23,8 @@ export async function withCatalogV2(index: CatalogIndex, signal?: AbortSignal, t
   const media = catalogV2Media();
   let gated: CatalogV2Index;
   try {
-    const response = await fetch(new URL(CATALOG_V2_INDEX_URL, window.location.href).toString(), { signal });
+    // The deck media fix: the gated index fresh (a stale one, from before the decks had media, left their tiles blank).
+    const response = await fetch(new URL(CATALOG_V2_INDEX_URL, window.location.href).toString(), { signal, cache: 'no-cache' });
     if (!response.ok) return index;
     gated = (await response.json()) as CatalogV2Index;
   } catch {

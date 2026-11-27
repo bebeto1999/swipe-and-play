@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { supabaseConfig } from './src/supabase/client';
 import { ASSETS_CACHE_CONTROL, catalogHeaders, feedHeadersFile, isSharedData, metaCsp } from './src/hosting/headers';
-import { mediaRuntimeCaching } from './src/hosting/sw';
+import { catalogRuntimeCaching, mediaRuntimeCaching } from './src/hosting/sw';
 import { CATALOG_V2_BASE, catalogV2Build } from './src/catalog/gateRules';
 // By relative path: a config cannot load a workspace package's TypeScript (`@sap/shared` stays external).
 import { mediaConfig } from '../../packages/shared/src/media';
@@ -253,13 +253,9 @@ export default defineConfig(({ mode }) => {
           // requests come from the game origin and never pass through this worker; they rely on the
           // HTTP cache the prefetch fills.
           runtimeCaching: [
-            {
-              // Inline on purpose: Workbox copies this function's source into sw.js, so it may not
-              // reference anything outside itself (SHARED_DATA_PATHS spelled out).
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && (url.pathname.startsWith('/catalog/') || url.pathname.startsWith('/library/') || url.pathname.startsWith('/packs/')),
-              handler: 'StaleWhileRevalidate',
-              options: { cacheName: 'sap-catalog', expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600 } },
-            },
+            // The catalog's manifests NetworkFirst (the deck media fix: a stale index hid the decks' previews), the rest of
+            // its data stale-while-revalidate (src/hosting/sw.ts `catalogRuntimeCaching`).
+            ...catalogRuntimeCaching(),
             // Step 28: the media bucket (clips, stills, posters, library files under content-hashed keys):
             // CacheFirst in `sap-media`, capped, whole files kept so a clip's ranges come from the cache
             // (src/hosting/sw.ts). None when the build reads media locally.

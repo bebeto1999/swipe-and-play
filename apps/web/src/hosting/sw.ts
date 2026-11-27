@@ -75,3 +75,40 @@ export function mediaRuntimeCaching(mediaOrigin: string | null): MediaRuntimeCac
     },
   ];
 }
+
+/**
+ * The feed origin's own catalog data (`/catalog/*`, `/library/*`, `/packs/*`), first the catalog's MANIFESTS: the index, the
+ * media manifest and the clip manifest of the published catalog and of a gated one (`/catalog/<folder>/index.json`, matched by
+ * shape). The deck media fix (2026-11-27, found live): these were stale-while-revalidate like the rest, so a returning player's
+ * first visit after a deploy read the PREVIOUS index from `sap-catalog` (the gated index without the decks' previews: blank
+ * tiles until the next visit). They are now NetworkFirst (the cached copy only offline or after `networkTimeoutSeconds`), and
+ * the app asks for them with `cache: 'no-cache'` (`catalog/catalog.ts`, `catalog/v2.ts`, `@sap/shared` `fetchMediaManifest`),
+ * so neither this worker nor the HTTP cache (`max-age=300, stale-while-revalidate`) hands out a stale one. Everything else of
+ * the catalog (game JSON, pictures, sounds, packs) stays stale-while-revalidate: it is named by the manifests that are fresh.
+ * Workbox copies each `urlPattern` function's source into `sw.js`: it may not reference anything outside itself.
+ */
+export const CATALOG_CACHE_NAME = 'sap-catalog';
+/** How long the worker waits for the network before it answers a manifest from its cache (offline or a very slow line). */
+export const CATALOG_MANIFEST_TIMEOUT_SECONDS = 4;
+
+export interface CatalogRuntimeCaching {
+  urlPattern: (options: { url: URL; sameOrigin: boolean }) => boolean;
+  handler: 'NetworkFirst' | 'StaleWhileRevalidate';
+  options: { cacheName: string; networkTimeoutSeconds?: number; expiration: { maxEntries: number; maxAgeSeconds: number } };
+}
+
+export function catalogRuntimeCaching(): CatalogRuntimeCaching[] {
+  return [
+    {
+      urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/catalog\/(?:[a-z0-9-]+\/)?(?:index|media|clips)\.json$/.test(url.pathname),
+      handler: 'NetworkFirst',
+      options: { cacheName: CATALOG_CACHE_NAME, networkTimeoutSeconds: CATALOG_MANIFEST_TIMEOUT_SECONDS, expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600 } },
+    },
+    {
+      // SHARED_DATA_PATHS spelled out (see above).
+      urlPattern: ({ url, sameOrigin }) => sameOrigin && (url.pathname.startsWith('/catalog/') || url.pathname.startsWith('/library/') || url.pathname.startsWith('/packs/')),
+      handler: 'StaleWhileRevalidate',
+      options: { cacheName: CATALOG_CACHE_NAME, expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600 } },
+    },
+  ];
+}

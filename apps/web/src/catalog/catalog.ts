@@ -132,7 +132,8 @@ export async function loadCatalogIndex(signal?: AbortSignal): Promise<CatalogInd
   const media = loadAppMedia();
   // v1.1 step 3: the published creator games join the catalog (`creatorGames.ts`; none without a server).
   const creators = creatorEntriesWithin();
-  const response = await fetch(new URL(CATALOG_INDEX_URL, window.location.href).toString(), { signal });
+  // The deck media fix: never a stale index from the HTTP cache (`no-cache` revalidates: a 304 when it has not changed).
+  const response = await fetch(new URL(CATALOG_INDEX_URL, window.location.href).toString(), { signal, cache: 'no-cache' });
   if (!response.ok) throw new Error(`The catalog index answered ${response.status}`);
   let index = (await response.json()) as CatalogIndex;
   // v2.0 step 20: the gated catalog over the published one, on a page whose gate is on (folded away in production).

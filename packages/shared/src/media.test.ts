@@ -148,7 +148,7 @@ describe('loading the manifest', () => {
   it('fetches /catalog/media.json from the local origin without credentials', async () => {
     const fetchImpl = vi.fn((_url: string, _init?: RequestInit) => answer(manifest));
     const media = await loadMediaResolver({ config: { base: BASE, origin: BASE }, origin: WEB, fetchImpl, warn: vi.fn() });
-    expect(fetchImpl).toHaveBeenCalledWith(`${WEB}${MEDIA_MANIFEST_URL}`, { credentials: 'omit' });
+    expect(fetchImpl).toHaveBeenCalledWith(`${WEB}${MEDIA_MANIFEST_URL}`, { credentials: 'omit', cache: 'no-cache' });
     expect(media.resolve('/library/runner/hero/neon.svg')).toBe(`${BASE}/library/runner/hero/neon.deadbeef.svg`);
   });
 

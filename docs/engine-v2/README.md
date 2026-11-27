@@ -2409,3 +2409,17 @@ Decisions (PROVISIONAL where marked):
   `clips.json`.
 - `games-v2.sql` keeps `preview: null` (the client reads a catalog game's media from the index, never from the games row), so
   nothing on the server changes.
+
+### Fix after the deck media step: the catalog's manifests never read stale (`hosting/sw.ts`, `catalog/catalog.ts`, `catalog/v2.ts`, `@sap/shared` `media.ts`)
+
+Found live (2026-11-27) after the upload and the gated redeploy: the decks' tiles stayed blank for the conductor's browser.
+Not the Supabase path (a fresh browser profile on the live site, Supabase answered by stand-ins with the ranked deal of ten,
+showed every deck's R2 poster; `creator_games` returns no first-party deck, `submitted_by` is null, and the catalog's entry wins
+an id anyway): a RETURNING player's first visit read the gated `index.json` from before the decks had a `preview`, served by the
+service worker's stale-while-revalidate `sap-catalog` cache (and allowed by the header's `stale-while-revalidate=86400`).
+Reproduced on a gated production build (visit 1 served the old index, visit 2 blank, visit 3 posters); after the fix visit 2
+shows the posters. The catalog's manifests (`/catalog/[<folder>/]index.json|media.json|clips.json`) are NetworkFirst in the
+worker (`catalogRuntimeCaching`, 4 s before the cache answers) and fetched `cache: 'no-cache'` by the app; the rest of the
+catalog's data stays stale-while-revalidate. Held by `catalog/fresh.test.ts` (both indexes asked `no-cache`, a deck keeps the
+fresh index's preview; the worker's routes per path) and `@sap/shared` `media.test.ts`. A browser still on the previous worker
+gets the new one on the first visit after the deploy, which that worker still answers from its cache once.
