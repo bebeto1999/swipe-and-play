@@ -12,7 +12,7 @@ function memory(): KeyValueStore & { data: Map<string, string> } {
 describe('settings (step 32): the store', () => {
   it('starts on the defaults: personalized (everything stays on the device), sound on, motion as the device says', () => {
     expect(PERSONALIZED_DEFAULT).toBe(true);
-    expect(DEFAULT_SETTINGS).toEqual({ personalized: true, sound: true, reduceMotion: false });
+    expect(DEFAULT_SETTINGS).toEqual({ personalized: true, sound: true, reduceMotion: false, remixOpen: true, openInStudio: false });
     expect(createSettingsStore({ storage: memory() }).get()).toEqual(DEFAULT_SETTINGS);
   });
 
@@ -27,9 +27,9 @@ describe('settings (step 32): the store', () => {
     expect(store.set('reduceMotion', true)).toBe(true);
     expect(heard).toHaveBeenCalledTimes(3);
     expect(store.version()).toBe(3);
-    expect(JSON.parse(storage.data.get(SETTINGS_KEY) ?? '{}')).toEqual({ v: 1, personalized: false, sound: false, reduceMotion: true });
+    expect(JSON.parse(storage.data.get(SETTINGS_KEY) ?? '{}')).toEqual({ v: 1, personalized: false, sound: false, reduceMotion: true, remixOpen: true, openInStudio: false });
     const nextLoad = createSettingsStore({ storage });
-    expect(nextLoad.get()).toEqual({ personalized: false, sound: false, reduceMotion: true });
+    expect(nextLoad.get()).toEqual({ personalized: false, sound: false, reduceMotion: true, remixOpen: true, openInStudio: false });
     expect(nextLoad.persisted()).toBe(true);
   });
 

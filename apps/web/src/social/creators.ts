@@ -31,6 +31,11 @@ export interface CreatorPageData {
   /** Total plays and followers, or null: under `COUNTS_MIN`, a teen creator, or nothing known. */
   plays: number | null;
   followers: number | null;
+  /**
+   * v2.0 step 30: the published games that remix one of theirs (anywhere in the chain of credit), or null: the creator's
+   * plays under `COUNTS_MIN`, a teen creator, or an older server (`20261127040000_creator_activity.sql` not applied).
+   */
+  remixes: number | null;
   /** Whether the viewer follows (the server's word; the device's follows store is what the pill shows). */
   following: boolean;
 }
@@ -68,6 +73,16 @@ export interface CreatorGameRow {
   published_at?: string;
 }
 
+/**
+ * v2.0 step 30 (`kq0kpj0`): what happened to the signed-in creator's own published games, as `public.my_creator_activity`
+ * tells it (the migration `20261127040000_creator_activity.sql`): a published remix of one of them (the remixer as the
+ * remix's own card names them: a handle, else the name on the card) or a record taken on one of them by someone else (the
+ * holder's handle only with a public creator page, else null, "a player"; a teen's game keeps no record, so none comes).
+ */
+export type CreatorActivityRow =
+  | { kind: 'remix'; game: string; title: string; remix: string; remixTitle: string; byHandle: string | null; byName: string; at: number }
+  | { kind: 'record'; game: string; title: string; byHandle: string | null; score: number; at: number };
+
 export type HandleCheck = HandleProblem | 'taken' | null;
 
 export type IdentityResult = { ok: true; handle: string; avatar: string } | { ok: false; problem: HandleProblem | 'taken' | 'account' | 'failed' };
@@ -81,6 +96,8 @@ export interface SocialSource {
   setIdentity(handle: string, avatar: string): Promise<IdentityResult>;
   /** The signed-in account's handle and avatar as the server keeps them (null: none picked yet). */
   myIdentity(): Promise<{ handle: string; avatar: string } | null>;
+  /** v2.0 step 30: the caller's creator activity (remixes of and records on their games), newest first; absent on an older stand-in. */
+  creatorActivity?(): Promise<CreatorActivityRow[]>;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -102,8 +119,37 @@ export function parseCreatorPage(json: unknown): CreatorPageData | null {
     games,
     plays: count(json.plays),
     followers: count(json.followers),
+    // v2.0 step 30: the server gates it (the plays gate, never a teen); here any whole number reads, none for an older server.
+    remixes: typeof json.remixes === 'number' && Number.isFinite(json.remixes) && json.remixes >= 0 ? Math.floor(json.remixes) : null,
     following: json.following === true,
   };
+}
+
+/** v2.0 step 30: `public.my_creator_activity`'s rows, the ones that read (a row of another shape is left out), newest first. */
+export function parseCreatorActivity(json: unknown): CreatorActivityRow[] {
+  if (!Array.isArray(json)) return [];
+  const when = (value: unknown): number | null => {
+    if (typeof value !== 'string') return null;
+    const at = Date.parse(value);
+    return Number.isFinite(at) ? at : null;
+  };
+  const handle = (value: unknown): string | null => (isHandle(value) ? value : null);
+  return json
+    .flatMap((row): CreatorActivityRow[] => {
+      if (!isRecord(row) || typeof row.game !== 'string' || typeof row.title !== 'string') return [];
+      const at = when(row.at);
+      if (at === null) return [];
+      if (row.kind === 'remix' && typeof row.remix === 'string') {
+        const byName = typeof row.by_name === 'string' && row.by_name.trim() ? row.by_name : handle(row.by_handle);
+        if (!byName) return [];
+        return [{ kind: 'remix', game: row.game, title: row.title, remix: row.remix, remixTitle: typeof row.remix_title === 'string' ? row.remix_title : row.title, byHandle: handle(row.by_handle), byName, at }];
+      }
+      if (row.kind === 'record' && typeof row.score === 'number' && Number.isFinite(row.score)) {
+        return [{ kind: 'record', game: row.game, title: row.title, byHandle: handle(row.by_handle), score: row.score, at }];
+      }
+      return [];
+    })
+    .sort((a, b) => b.at - a.at);
 }
 
 /** Counts rows, kept only from the threshold (the server's rule, held on the device too). */
@@ -163,6 +209,7 @@ export function houseCreatorPage(games: readonly CatalogEntry[]): CreatorPageDat
     games: games.filter((game) => game.creatorHandle === HOUSE_HANDLE).map((game) => ({ id: game.id, title: game.title, ...(game.source ? { source: game.source } : {}), template: game.template })),
     plays: null,
     followers: null,
+    remixes: null,
     following: false,
   };
 }
@@ -181,6 +228,7 @@ export function localCreatorPage(handle: string, games: readonly CatalogEntry[])
     games: theirs.map((game) => ({ id: game.id, title: game.title, template: game.template })),
     plays: null,
     followers: null,
+    remixes: null,
     following: false,
   };
 }

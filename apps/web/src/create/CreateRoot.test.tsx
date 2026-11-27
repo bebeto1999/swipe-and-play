@@ -179,6 +179,19 @@ describe('Create’s root (v2.0 step 27)', () => {
     expect(props.onOpenLiteDeck).toHaveBeenCalledTimes(1);
   });
 
+  it('v2.0 step 30: with Settings’ "Open my games in Studio" on, a Lite game’s row opens Studio’s world on the same game', async () => {
+    const rows: StudioGameRow[] = [{ id: 's-lite000001', title: 'Moth Road', kinds: 'Run', updatedAt: 1_699_999_000_000, state: 'draft', lite: true }, ...studioRows];
+    const { props } = show({ studioGames: () => rows, openInStudio: true });
+    await act(async () => {});
+    const lite = row('s-lite000001');
+    expect(lite.getAttribute('data-lite')).toBeNull();
+    expect(lite.textContent).toContain('Lite: Run, edited');
+    expect(within(lite).getByTestId('creation-row').getAttribute('href')).toContain('deck=s-lite000001');
+    fireEvent.click(within(lite).getByTestId('creation-row'));
+    expect(props.onOpenStudio).toHaveBeenCalledWith('s-lite000001');
+    expect(props.onOpenLiteDeck).not.toHaveBeenCalled();
+  });
+
   it('with the catalog gate on, the five loops join the starters and the liked games to remix', async () => {
     // (Each like a second apart: the newest like first is a time order, and two in one millisecond tied before.)
     let clock = NOW;

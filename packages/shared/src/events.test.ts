@@ -216,7 +216,7 @@ describe('events: the schema (step 16)', () => {
 
   it('settings (step 32): the changed key and its value, app-level, nothing personal, far under the budget', () => {
     for (const key of SETTING_KEYS) for (const value of ['on', 'off'] as const) expect(issuesOf(event('settings', { key, value })), `${key} ${value}`).toEqual([]);
-    expect(issuesOf(event('settings', { key: 'volume', value: 'on' } as never))).toEqual(['data.key: one of personalized, sound, reduce-motion']);
+    expect(issuesOf(event('settings', { key: 'volume', value: 'on' } as never))).toEqual(['data.key: one of personalized, sound, reduce-motion, remix-open, open-in-studio']);
     expect(issuesOf(event('settings', { key: 'sound', value: true } as never))).toEqual(['data.value: one of on, off']);
     expect(issuesOf(event('settings', { key: 'sound', value: 'off', all: { sound: false } } as never))).toEqual(['data.all: not a field of settings']);
     expect(eventBytes(event('settings')), 'the largest settings').toBeLessThanOrEqual(EVENT_MAX_BYTES - 100);

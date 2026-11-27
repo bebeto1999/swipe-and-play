@@ -1,11 +1,11 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { APP_NAME, createChallenge, isHandle, tasteSteers, type ReportReason } from '@sap/shared';
-import { Activity } from './activity/Activity';
+import { ACTIVITY_MINE_SEED_PARAM, Activity } from './activity/Activity';
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { AdsContext, appAds, type Ads } from './ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
-import { CreatorPage } from './creator/CreatorPage';
+import { CREATOR_SEED_PARAM, CreatorPage } from './creator/CreatorPage';
 import { STUDIO_PARAM, publishedNote, type PublishedInfo } from './create/route';
 import { RemixContext, STUDIO_REMIX_PARAM, remixRequestOf, requestRemix, type RemixActions } from './create/remixStart';
 import { CATALOG_V2_ALLOWED, catalogV2Page } from './catalog/gate';
@@ -915,7 +915,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     );
   } else if (hostDemo) stage = <HostDemo search={search} />;
   else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} />;
-  else if (creator) stage = <CreatorPage key={creator} handle={creator} games={catalog} actions={creatorActions} onBack={leaveCreator} onReport={setReportingCreator} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
+  else if (creator) stage = <CreatorPage key={creator} handle={creator} games={catalog} actions={creatorActions} onBack={leaveCreator} onReport={setReportingCreator} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} seed={SEED_ALLOWED && !devRoute && query.get(CREATOR_SEED_PARAM) === 'seed'} />;
   else if (route.tab === 'create') {
     stage = (
       <Suspense fallback={<p className="feed__note">Opening the editor</p>}>
@@ -925,7 +925,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   } else if (route.sub === 'settings') stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} offline={offline} />;
   else if (route.sub === 'saved') stage = <Saved games={catalog} strip={profileStrip} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
   else if (route.tab === 'profile') stage = <Profile games={catalog} strip={profileStrip} onSignIn={() => setSignIn(true)} onSettings={openSettings} onMoods={openMoods} onIdentity={() => setIdentityOpen(true)} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
-  else if (route.tab === 'activity') stage = <Activity games={catalog} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} />;
+  else if (route.tab === 'activity') stage = <Activity games={catalog} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} account={view} seedMine={SEED_ALLOWED && !devRoute && query.get(ACTIVITY_MINE_SEED_PARAM) === 'seed'} />;
   else if (route.tab === 'discover') stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
   else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} seed={feedSeed} moodCard={moodCard} />;
 

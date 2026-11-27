@@ -25,6 +25,9 @@ import { useSettings } from './useSettings';
  * - Hidden games: the games reported on this device, each with Unhide (its report stays queued);
  * - Your data: "Clear everything on this device", asked first (a tilted paper sticker, Keep it focused);
  * then a short plain-language note on privacy.
+ * v2.0 step 30 (`kq0kpj0`): a Creator group FIRST: "Let others remix my new games" (the remix default of a new
+ * game's deck), "Open my games in Studio" (a Lite game's row on Create's root), and the Studio tier line (free
+ * for everyone during the beta; `docs/engine-v2/README.md` step 21b). Kept on this device like the rest.
  * Each change is tracked as `settings {key, value}`, nothing else. No pink: nothing here is the one action.
  */
 export const SETTINGS_PARAM = 'settings';
@@ -42,7 +45,14 @@ export const SETTING_TEXT: Readonly<Record<SettingName, { group: string; name: s
   personalized: { group: 'Feed', name: 'Personalized feed', line: 'Uses your mood picks and the games you’ve seen on this device. Off, you get the same shuffle as everyone.' },
   sound: { group: 'Sound', name: 'Game sound', line: 'Sound effects in every game. Off, games play silently.' },
   reduceMotion: { group: 'Motion', name: 'Reduce motion', line: 'Stops the app’s own animations and smooth scrolling.' },
+  // v2.0 step 30: the Creator group.
+  remixOpen: { group: 'Creator', name: 'Let others remix my new games', line: 'A new game you make can be remixed by other players once it’s live. Off, each new game starts with “No remix”; Studio’s This game changes it per game.' },
+  openInStudio: { group: 'Creator', name: 'Open my games in Studio', line: 'A game made with Lite’s three questions opens in Studio from Create. Off, it opens in Lite; its ⋯ still offers Studio.' },
 };
+/** v2.0 step 30: the Creator group's head and its tier line (the Studio tier is free for everyone during the beta). */
+export const CREATOR_GROUP = 'Creator';
+export const STUDIO_TIER_LINE = 'Studio tier: free for everyone during the beta.';
+export const STUDIO_TIER_NOTE = 'Every creator gets the whole of Studio: soft shadows, more things and cards, your own drawings. Nothing to buy.';
 /** The Motion switch's line when the device already asks for less motion. */
 export const SYSTEM_MOTION_LINE = 'Your device already asks for less motion, so it stays reduced.';
 
@@ -101,6 +111,7 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
   const dataId = useId();
   const privacyId = useId();
   const offlineId = useId();
+  const creatorId = useId();
   const offlineFound = useOfflineReady(false);
   const offline = offlineProp ?? offlineFound;
   const confirmId = useId();
@@ -191,6 +202,18 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
               <p className="grid__line">{SETTINGS_LINE}</p>
             </div>
 
+            {/* v2.0 step 30: the Creator group first: the remix default, Open my games in Studio, the tier line. */}
+            <section className="settings__group" aria-labelledby={creatorId} data-testid="settings-creator">
+              <h3 className="settings__group-title" id={creatorId}>
+                {CREATOR_GROUP}
+              </h3>
+              <SettingSwitch name="remixOpen" on={current.remixOpen} onFlip={() => flip('remixOpen')} />
+              <SettingSwitch name="openInStudio" on={current.openInStudio} onFlip={() => flip('openInStudio')} />
+              <p className="settings__status" data-testid="settings-tier">
+                {STUDIO_TIER_LINE}
+              </p>
+              <p className="settings__line">{STUDIO_TIER_NOTE}</p>
+            </section>
             <SettingGroup title={SETTING_TEXT.personalized.group}>
               <SettingSwitch name="personalized" on={current.personalized} onFlip={() => flip('personalized')} />
             </SettingGroup>

@@ -2329,3 +2329,48 @@ function's SQL are unchanged.
   replaced the word before; the hash carries the share only while one is in play, so every recorded run replays as before.
 - The converter, the catalog decks and the fixtures write no numbers; the publish function's SQL (`v_allowed` keys) is untouched
   (the numbers live inside `dials`).
+
+## What step 30 built: the creator page, Activity and Settings for v2.0 (`creator/CreatorPage.tsx`, `activity/yourGames.ts`, `settings/Settings.tsx`, `20261127040000_creator_activity.sql`)
+
+Built on 2026-11-27 (box `kq0kpj0`, M21 "Board additions", added by the owner and built without a score, pre-approved), in one
+commit after step 29. The box names the Engine UI/UX canvas's A5 to A7, which are not in this repository: the box's words are
+the spec, with `design.md`'s tokens ("Creators", the tab bar's Activity, "Settings"). One addition per screen, everything else
+as built, no pink on any of them. ONE migration written and NOT applied (`20261127040000_creator_activity.sql`, after
+`20261127030000_records.sql`; its dry run `supabase/tests/creator_activity.sql`); the client copes without it (no third figure,
+no server rows, no error). Nothing deployed; the catalog gate's mechanism and tests, the `VITE_SAP_V2_CONVERTED` default and
+the goldens are unchanged.
+
+| Part | Where | What |
+|---|---|---|
+| The creator page | `creator/CreatorPage.tsx` (`remixesLabel`, `RemixDetail`, `creator-tile-remix`, `creator-stats[data-stats]`, `CREATOR_SEED_PARAM`), `social/creators.ts` (`CreatorPageData.remixes`), `styles/creators.css` | the scorecard's THIRD figure, "remixes" (the published games that remix one of the creator's anywhere in their chain of credit), under the same gates as plays and followers (the server shows it once the creator's plays pass `counts_min`, never for a teen; an older server sends none and the page shows two figures as before); three figures a row, a size down; the lime "Studio" tag on a published Studio game's tile (step 26's tag, step 22's `studio` flag from `checkCreatorDeck`); under a remixed game's tile its credit line in the card's own words ("Remix of Puff Flyer by Swipe And Play", `remixLine`) |
+| Activity's "Your games" | `activity/yourGames.ts` (`liveRows`, `serverRows`, `yourGameRows`, `deviceEntries`, `studioEntry`, `liveLine`, `remixedLine`, `recordLine`, `ACTIVITY_YOUR_GAMES`, `YOUR_GAMES_NOTE`), `activity/Activity.tsx` (`activity-mine`, `activity-mine-row[data-kind]`, `activity-mine-note`, `ACTIVITY_MINE_SEED_PARAM`), `create/rootGames.ts` (`StudioGameRow.liveAt`, `.deck`) | a group ABOVE Challenges, the same plain rows: "<title> is live." from the device (a v1 creation's `publishedAt`, a Studio deck whose submission the publish function marked live); for an account, from the server, "@sam remixed <title>." (the remixer as the remix's own card names them: the handle, else the name) and "@sam took the record on <title> with 1,240." (the holder named only with a public creator page, else "A player"); newest first, each happening once; a row opens the game in the usual player (a live Studio deck from the device's copy). Kids' rules: a row names only what the card shows; a game by a creator under 16 keeps no record (the server's `record_gate`), and the device drops a record row for any account whose band is not adult besides. A guest's Activity asks the server nothing |
+| The server | `supabase/migrations/20261127040000_creator_activity.sql` (`public.creator_page` re-made with `remixes`; `public.my_creator_activity(limit)`), `supabase/tests/creator_activity.sql`, `supabase/socialSource.ts` (`creatorActivity` → `my_creator_activity`), `social/creators.ts` (`CreatorActivityRow`, `parseCreatorActivity`, `SocialSource.creatorActivity?`) | `creator_page` adds the count of published engine games (not the creator's own) whose `remix.chain` holds one of the creator's published games, gated as plays; `my_creator_activity` returns, for the caller's published games, each published remix straight from one (`remix.of`, not the caller's own) with its creator's handle and name and its publish time, and each `game_records` row on one of them held by someone else past `record_gate`, with `record_handle` (null without a public creator page); newest first, at most 100; 42501 without a session. The SQL test: Ana's page reads plays 25, followers none, remixes 1; a teen's and an under-the-gate creator's read none; Ana's activity Ben's remix then Ben's record, Ben by handle; Tia's (a teen) the remix and no record; Ben's and Cal's empty; the limit; 42501; Ben's games hidden: the holder unnamed, the remix not counted |
+| Settings' Creator group | `settings/prefs.ts` (`remixOpen` on, `openInStudio` off; `SETTING_EVENT_KEYS`), `settings/Settings.tsx` (`CREATOR_GROUP`, `STUDIO_TIER_LINE`, `STUDIO_TIER_NOTE`, `settings-creator`, `setting-remixOpen`, `setting-openInStudio`, `settings-tier`), `@sap/shared` `moderation.ts` (`SETTING_KEYS` + `remix-open`, `open-in-studio`), `studio/starters.ts` (`withNewGameDefaults`), `lite/Lite.tsx` and `studio/Studio.tsx` (a new game from a starter), `create/CreateRoot.tsx` (`openInStudio`), `create/Create.tsx` | the FIRST group: "Let others remix my new games" (on by default: off, a game made from a starter in Lite or Studio starts with `noRemix` on its deck; Studio's This game and Lite's publish screen still change it per game), "Open my games in Studio" (off by default: on, a Lite game's row on Create's root opens Studio's world on the same game, its link the Studio address), and the Studio tier line ("Studio tier: free for everyone during the beta.", one line on what that means). Each flip tracked as `settings {key, value}` like the others; kept on this device |
+| Tests | shared `moderation.test.ts`; web `settings/prefs.test.ts`, `settings/Settings.test.tsx` (+1), `social/creators.test.ts` (+ the parse), `creator/CreatorPage.test.tsx` (+1), `create/rootGames.test.ts` (+ liveAt, deck), `create/CreateRoot.test.tsx` (+1), `activity/Activity.test.tsx` (+3: the lines and the order, a guest's live row and its player, an account's server rows, a teen's, an older server); e2e `creator-v2.spec.ts` 4 (new; `STEP30_SHOTS=<dir>`); `lint:design` +2 pages (`ACTIVITY_MINE_URL`, `CREATOR_V2_URL`); SQL `supabase/tests/creator_activity.sql` (written, not run) | |
+
+### Decisions of step 30
+
+- The remix count is the SERVER's (a migration), not a count over the newest 50 creator games the app loads (step 26's way for
+  "Remixes of games you liked"): a page's figure must be whole. PROVISIONAL: it counts remixes anywhere in the chain (a remix of a
+  remix counts for the first creator too, as step 22's stats do), never the creator's own remixes of their own games.
+- PROVISIONAL: "the same 20-play gate" reads as the creator's PLAYS gate (the figure shows once their games have `counts_min`
+  plays), not a gate on the number of remixes itself (followers hide under 20 followers; remixes would almost never show).
+  The figure may read 0. A teen's page shows no figure at all, as before.
+- Activity's rows come from TWO places on purpose: "is live" from the device (it knows the moment the function answered, with no
+  server round trip, for a guest too), remixes and records from the server for an account (`my_creator_activity`). A server
+  without the migration, or offline, gives no row and no error; the group shows only when it has rows.
+- PROVISIONAL: a "remixed your game" row is about DIRECT remixes (`remix.of`), while the page's count takes the whole chain: a
+  row names who did something to your game; a count says how far it went.
+- The record row (step 23's open item, "feeds Activity") is built here; the creator stats' record line is not (the stats screen
+  is v1.1's, out of the box's three screens).
+- PROVISIONAL: the device drops a record row for an account whose band is not adult besides the server's gate (one rule in two
+  places, cheap); a remix row names the remixer as the remix's own card does (its handle, else its name), never more.
+- PROVISIONAL: the remix default lands on a game MADE FROM A STARTER (Lite's New game and starters, Studio's starters), not on a
+  remix's copy (a remix's "no remix" stays open by default, step 22) nor a bench for a brick; `withNewGameDefaults` is the one
+  place.
+- PROVISIONAL: "Open my games in Studio" changes the ROW and its link; the ⋯ keeps offering Studio (harmless) and Lite is one
+  switch away. Nothing else reads the setting (Studio's ⋯ in Lite still opens Studio either way).
+- The Studio tier line is a STATE line, not a switch (step 21b: free with no switch; a paid tier would be a new step); its note
+  says what the tier gives in plain words.
+- No notification switches: nothing in the app sends notifications today (the box's Creator group names three things; built as
+  three).

@@ -34,6 +34,11 @@ describe('Create’s root (v2.0 step 27): the model', () => {
     ]);
     expect(rows[0]?.remix).toBe('Remix of Frog Hop by kofi');
     expect(rows[1]?.message).toBe('Some of the words can’t be used.');
+    // v2.0 step 30: a row carries its deck; a live one the time the function marked it live.
+    expect(rows[0]?.deck?.id).toBe('s-remix00001');
+    expect(rows[0]?.liveAt).toBeUndefined();
+    drafts.mark('s-remix00001', (d) => ({ ...d, submission: { state: 'live', at: 1_700_000_000_000 } }));
+    expect(readStudioGames(storage, 'guest-1')[0]).toMatchObject({ id: 's-remix00001', state: 'live', liveAt: 1_700_000_000_000 });
     expect(kindsOf(mixed.deck.cards)).toMatch(/^Run → /);
     // Another owner, a broken record, a record of another version: nothing.
     expect(readStudioGames(storage, 'guest-2')).toEqual([]);

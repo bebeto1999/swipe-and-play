@@ -100,3 +100,5 @@
 .activity__empty + .activity__section {
   margin-top: var(--space-xl);
 }
+
+/* v2.0 step 30 (`kq0kpj0`): "Your games" above Challenges, the same plain rows and the same note style; no new rule. */

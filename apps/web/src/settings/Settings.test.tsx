@@ -5,7 +5,7 @@ import { createReportsStore } from '../moderation/reports';
 import { named, testTracker } from '../test/events';
 import { OFFLINE_READY_LINE, OFFLINE_WAITING_LINE } from '../shell/offline';
 import { createSettingsStore } from './prefs';
-import { CLEAR_EVERYTHING, CLEAR_EVERYTHING_CONFIRM, HIDDEN_EMPTY, PRIVACY_LINES, SETTINGS_TITLE, SYSTEM_MOTION_LINE, Settings, settingsWanted, unhiddenNote } from './Settings';
+import { CLEAR_EVERYTHING, CLEAR_EVERYTHING_CONFIRM, CREATOR_GROUP, HIDDEN_EMPTY, PRIVACY_LINES, SETTINGS_TITLE, STUDIO_TIER_LINE, STUDIO_TIER_NOTE, SYSTEM_MOTION_LINE, Settings, settingsWanted, unhiddenNote } from './Settings';
 
 const game = (id: string, title: string): CatalogEntry => ({ id, template: 'runner', title, creator: 'Studio SAP', tags: [], length: 'short', url: `/catalog/${id}.json` });
 const GAMES = [game('dune-dash', 'Dune Dash'), game('moon-hop', 'Moon Hop')];
@@ -41,6 +41,24 @@ describe('Settings (step 32)', () => {
     expect(privacy.textContent).toMatch(/Your email is never shown/);
   });
 
+  it('v2.0 step 30: a Creator group first: the remix default (on), Open my games in Studio (off), the Studio tier line; each flip kept and tracked', () => {
+    const { settings, events, toggle } = mount();
+    const groups = screen.getAllByRole('heading', { level: 3 });
+    expect(groups[0]?.textContent).toBe(CREATOR_GROUP);
+    const group = screen.getByTestId('settings-creator');
+    expect(within(group).getByRole('switch', { name: 'Let others remix my new games' }).getAttribute('aria-checked')).toBe('true');
+    expect(within(group).getByRole('switch', { name: 'Open my games in Studio' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByTestId('settings-tier').textContent).toBe(STUDIO_TIER_LINE);
+    expect(group.textContent).toContain(STUDIO_TIER_NOTE);
+    act(() => toggle('remixOpen').click());
+    act(() => toggle('openInStudio').click());
+    expect(settings.get()).toMatchObject({ remixOpen: false, openInStudio: true });
+    expect(named(events.recent(), 'settings').map((e) => e.data)).toEqual([
+      { key: 'remix-open', value: 'off' },
+      { key: 'open-in-studio', value: 'on' },
+    ]);
+  });
+
   it('v1.1 step 1: an Offline group says whether the app works offline here (the one-time note’s lasting line)', () => {
     const view = mount({ offline: true });
     const group = screen.getByTestId('settings-offline');
@@ -64,7 +82,7 @@ describe('Settings (step 32)', () => {
     act(() => toggle('personalized').click());
     act(() => toggle('sound').click());
     act(() => toggle('reduceMotion').click());
-    expect(settings.get()).toEqual({ personalized: false, sound: false, reduceMotion: true });
+    expect(settings.get()).toEqual({ personalized: false, sound: false, reduceMotion: true, remixOpen: true, openInStudio: false });
     expect(toggle('sound').getAttribute('aria-checked')).toBe('false');
     act(() => toggle('sound').click());
     expect(named(events.recent(), 'settings').map((e) => e.data)).toEqual([

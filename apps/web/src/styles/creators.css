@@ -536,3 +536,26 @@ a.creator-line__who:active {
 .profile__creator-link:active {
   translate: 0 1px;
 }
+
+/* v2.0 step 30 (`kq0kpj0`): the scorecard's third figure (remixes) beside followers and plays, three a row; the figures
+   step down a size so three fit a phone. Under a remixed game's tile its credit line, as the card's own words. */
+.creator__stats[data-stats="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 28rem;
+}
+
+.creator__stats[data-stats="3"] .creator__stat {
+  padding-inline: var(--space-xs);
+}
+
+.creator__stats[data-stats="3"] .creator__stat dd {
+  font-size: var(--text-xl);
+}
+
+.creator__remix {
+  display: block;
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.3;
+}

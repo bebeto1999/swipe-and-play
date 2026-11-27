@@ -46,6 +46,15 @@ export function starterLine(starter: Starter): string {
 }
 
 /** A starter as the creator's own game: a copy under `id`, by `creator`, its seed kept (the same world every time). */
+/**
+ * v2.0 step 30 (`kq0kpj0`): a NEW game's defaults from Settings' Creator group: with "Let others remix my new games" off,
+ * the deck starts with `noRemix` (Studio's This game and Lite's publish screen still change it per game). A remix's copy and
+ * a starter's seed are not touched here: only a game a creator makes from a starter.
+ */
+export function withNewGameDefaults(deck: Deck, settings: { readonly remixOpen: boolean }): Deck {
+  return settings.remixOpen ? deck : { ...deck, noRemix: true };
+}
+
 export function deckFromStarter(starter: Starter, id: string, creator: string): Deck {
   const deck = structuredClone(starter.deck);
   // v2.0 step 14d: what a starter shows off but is not the creator's stays behind, so the game can be published: a sample

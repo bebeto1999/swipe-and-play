@@ -28,7 +28,8 @@ import { PICTURE_COPY, localPictureRefs, packTiles, pictureOf, tileCrop, withPic
 import { fetchPackManifest, type Drawn } from '../studio/PictureSheet';
 import { STUDIO_PUBLISH_COPY, liveWords, publishDraft, publishLine, publishProblem, refusalOf, type PublishFix, type PublishRefusal } from '../studio/publish';
 import { REMIX_COPY, withNoRemix } from '../studio/remix';
-import { deckFromStarter, starterNamed, type Starter } from '../studio/starters';
+import { deckFromStarter, starterNamed, withNewGameDefaults, type Starter } from '../studio/starters';
+import { appSettings } from '../settings/prefs';
 import { dialRows, tryEdit } from '../studio/tray';
 import { LITE_COPY, LITE_KINDS, LITE_KNOBS, heroOf, kindLock, kindOf, liteLooks, liteMark, nameProblem, shuffledLook, swapKind, withPack, type LiteLook } from './liteDeck';
 // Studio's look (the tiles, the lesson rows, the tray rows) and Lite's own build on top.
@@ -91,7 +92,7 @@ export function Lite({ view, go, back, drafts: draftsProp, debug, gamesOrigin, p
     let live = true;
     const make = (starter: Starter) => {
       const id = newStudioId(random);
-      drafts.create({ id, deck: deckFromStarter(starter, id, creatorName()), from: { kind: 'starter', id: starter.name }, lite: liteMark(starter.name) });
+      drafts.create({ id, deck: withNewGameDefaults(deckFromStarter(starter, id, creatorName()), appSettings().get()), from: { kind: 'starter', id: starter.name }, lite: liteMark(starter.name) });
       go({ kind: 'lite', id, step: 'hero' }, 'replace');
     };
     if (!name) back({ kind: 'home' });

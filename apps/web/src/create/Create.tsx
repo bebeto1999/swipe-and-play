@@ -38,6 +38,8 @@ import type { StatsSource } from './gameStats';
 import { useCreations } from './useCreations';
 import { CreateRoot } from './CreateRoot';
 import { RUN_STARTER, requestLiteStart, requestStudioOpen, type StudioGameRow } from './rootGames';
+import { appSettings } from '../settings/prefs';
+import { useSettings } from '../settings/useSettings';
 import type { ReactionsStore } from '../social/reactions';
 import type { CatalogV2Deck } from '@sap/shared/catalog-v2';
 import { CATALOG_STARTER_PREFIX, catalogDecks, catalogStartersOn, kindsLine, knobsLine, requestCatalogStart } from '../studio/catalogStarters';
@@ -175,6 +177,8 @@ export interface CreateProps {
 
 export function Create({ backLabel, onBack, onPublished, store: storeProp, library: libraryProp, debug, gamesOrigin, paused, seedAllowed = false, now = Date.now, playSound, accounts: accountsProp, photoAccess: accessProp, photoStore, photoCheck: checkProp, statsSource: statsProp, submissions: submissionsProp, submitAccess: submitAccessProp, random, games, reactions, studioGames, decks }: CreateProps) {
   const store = useCreations(storeProp ?? appCreations());
+  // v2.0 step 30: Settings' Creator group ("Open my games in Studio" reads here; the remix default where a game is made).
+  const settings = useSettings(appSettings());
   const [view, setView] = useState<CreateView>(() => createViewOf(window.location.search));
   const [library, setLibrary] = useState<Library | null>(libraryProp ?? null);
 
@@ -316,6 +320,7 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
           {...(onBack ? { onBack } : {})}
           onOpenLite={(id) => go({ kind: 'edit', id }, 'push')}
           onOpenLiteDeck={(id) => go({ kind: 'lite', id, step: 'hero' }, 'push')}
+          openInStudio={settings.openInStudio}
           onOpenStudio={(id) => go({ kind: 'studio-edit', id }, 'push')}
           onLiteToStudio={(id) => {
             // v2.0 step 14a's decision kept: Studio opens a COPY of a Lite game (its home makes it, as its `&open=<id>` link does).

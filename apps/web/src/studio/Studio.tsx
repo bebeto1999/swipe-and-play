@@ -26,7 +26,8 @@ import { checkDrawings as checkDrawingsOf } from './drawings';
 import { PictureSheet, type Drawn } from './PictureSheet';
 import { appStudioDrafts, newStudioId, type StudioDraft, type StudioDrafts } from './drafts';
 import { canRedo, canUndo, emptyHistory, record, redo as redoStep, undo as undoStep, type PatchHistory } from './patch';
-import { STARTERS, deckFromLite, deckFromStarter, starterLine, starterNamed, type Starter } from './starters';
+import { STARTERS, deckFromLite, deckFromStarter, starterLine, starterNamed, withNewGameDefaults, type Starter } from './starters';
+import { appSettings } from '../settings/prefs';
 import { CATALOG_STARTER_PREFIX, catalogDecks, catalogStarter, catalogStartersOn, isCatalogStarter, kindsLine, knobsLine, takeCatalogStart } from './catalogStarters';
 import type { CatalogV2Deck } from '@sap/shared/catalog-v2';
 import { dialRows, setDialCustom, thingTray, tryEdit, type TrayChoice, type TrayRow } from './tray';
@@ -415,7 +416,7 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
   const now = Date.now();
   const make = (starter: Starter, how: 'push' | 'replace') => {
     const id = newStudioId(random);
-    drafts.create({ id, deck: deckFromStarter(starter, id, creatorName()), from: { kind: 'starter', id: starter.name } });
+    drafts.create({ id, deck: withNewGameDefaults(deckFromStarter(starter, id, creatorName()), appSettings().get()), from: { kind: 'starter', id: starter.name } });
     onOpen(id, how);
   };
   const start = (name: string, how: 'push' | 'replace' = 'push') => {

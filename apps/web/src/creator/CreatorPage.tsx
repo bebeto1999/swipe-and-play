@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { HOUSE_HANDLE } from '@sap/shared';
+import { remixLine } from '@sap/deck/remixWords';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { checkCreatorRows } from '../catalog/creatorGames';
 import { appEvents } from '../events/app';
@@ -35,11 +36,15 @@ export const CREATOR_REPORT = 'Report';
 export const CREATOR_MISSING = { title: 'No creator here', line: 'This page isn’t there, or it’s waiting for a review.' } as const;
 export const CREATOR_HIDDEN = { title: 'Hidden on this device', line: 'You reported this creator. Settings can show them again.' } as const;
 export const CREATOR_FINDING = 'Finding the creator';
+/** v2.0 step 30, dev and design-lint builds only: `?creator=<handle>&creatorseed=seed` gives the device's page three figures, a Studio tag and a remix line (the lint renders them). */
+export const CREATOR_SEED_PARAM = 'creatorseed';
 
 export const creatorLine = (page: Pick<CreatorPageData, 'house' | 'handle' | 'games'>): string =>
   page.house ? CREATOR_HOUSE_LINE : `${page.games.length === 1 ? 'One game' : `${page.games.length} games`} by @${page.handle}.`;
 export const followersLabel = (n: number): string => (n === 1 ? 'follower' : 'followers');
 export const playsLabel = (n: number): string => (n === 1 ? 'play' : 'plays');
+/** v2.0 step 30: the scorecard's third figure (the server shows it under the plays gate, never for a teen). */
+export const remixesLabel = (n: number): string => (n === 1 ? 'remix' : 'remixes');
 
 export interface CreatorPageProps {
   handle: string;
@@ -60,11 +65,24 @@ export interface CreatorPageProps {
   debug?: boolean;
   gamesOrigin?: string;
   paused?: boolean;
+  /** v2.0 step 30: the lint's seed (above). */
+  seed?: boolean;
 }
 
 type PageState = { status: 'finding' } | { status: 'missing' } | { status: 'shown'; page: CreatorPageData; games: CatalogEntry[] };
 
-export function CreatorPage({ handle, games: given, actions = null, social: socialProp, onBack, backLabel = BACK_FROM_CREATOR, onReport, reports: reportsProp, reactions: reactionsProp, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false }: CreatorPageProps) {
+/** v2.0 step 30: the remix line under a remixed game's tile ("Remix of Puff Flyer by Swipe And Play"), the card's own words. */
+function RemixDetail({ remix }: { remix: NonNullable<CatalogEntry['remix']> }) {
+  const line = remixLine(remix);
+  if (!line) return null;
+  return (
+    <span className="creator__remix" data-testid="creator-tile-remix">
+      {line}
+    </span>
+  );
+}
+
+export function CreatorPage({ handle, games: given, actions = null, social: socialProp, onBack, backLabel = BACK_FROM_CREATOR, onReport, reports: reportsProp, reactions: reactionsProp, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, seed = false }: CreatorPageProps) {
   const social = socialProp === undefined ? appSocial() : socialProp;
   const reports = useReports(reportsProp ?? appReports());
   const reactions = reactionsProp ?? appReactions();
@@ -122,6 +140,12 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
         const entry = byId.get(game.id);
         return entry ? [entry] : [];
       });
+      if (seed) {
+        // The lint's seed: three figures, the first tile a Studio game, the second a remix of it.
+        const [first, second] = entries;
+        const shown = entries.map((entry, i) => (i === 0 ? { ...entry, studio: true } : i === 1 && first ? { ...entry, studio: true, remix: { of: first.id, chain: [{ id: first.id, creator: page!.name, title: first.title }] } } : entry));
+        return { status: 'shown', page: { ...page, plays: 1240, followers: 31, remixes: 3 }, games: second ? shown : entries };
+      }
       return { status: 'shown', page, games: entries };
     };
     setState({ status: 'finding' });
@@ -131,7 +155,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
     return () => {
       live = false;
     };
-  }, [catalog, handle, social]);
+  }, [catalog, handle, social, seed]);
 
   const shownGames = state.status === 'shown' ? state.games : null;
   const visible = useVisibleGames(shownGames, reports) ?? [];
@@ -154,7 +178,10 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
   const page = state.status === 'shown' ? state.page : null;
   const house = handle === HOUSE_HANDLE;
   const own = actions?.account?.handle === handle;
-  const counts = page && (page.followers !== null || page.plays !== null);
+  // (v2.0 step 30: `remixes` may be missing from a page an older stand-in or server shaped: none then.)
+  const remixes = page?.remixes ?? null;
+  const counts = page && (page.followers !== null || page.plays !== null || remixes !== null);
+  const figures = page ? [page.followers, page.plays, remixes].filter((n) => n !== null).length : 0;
 
   return (
     <div className="creator-home" data-testid="creator-home" data-open={opened ? 'true' : undefined}>
@@ -185,7 +212,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
               </div>
             ) : null}
             {page && counts && !hiddenHere ? (
-              <dl className="creator__stats diecut" data-testid="creator-stats">
+              <dl className="creator__stats diecut" data-testid="creator-stats" data-stats={figures}>
                 {page.followers !== null ? (
                   <div className="creator__stat" data-stat="followers">
                     <dt>{followersLabel(page.followers)}</dt>
@@ -196,6 +223,13 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
                   <div className="creator__stat" data-stat="plays">
                     <dt>{playsLabel(page.plays)}</dt>
                     <dd>{formatCount(page.plays)}</dd>
+                  </div>
+                ) : null}
+                {/* v2.0 step 30: the published games that remix one of theirs. */}
+                {remixes !== null ? (
+                  <div className="creator__stat" data-stat="remixes">
+                    <dt>{remixesLabel(remixes)}</dt>
+                    <dd>{formatCount(remixes)}</dd>
                   </div>
                 ) : null}
               </dl>
@@ -211,7 +245,8 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
                 <ol className="grid__list" role="list" aria-label={`${CREATOR_GAMES_TITLE} by ${creatorLabel(handle)}`} data-testid="creator-games">
                   {visible.map((entry, i) => (
                     <li key={entry.id} className="grid__item" data-index={i} data-game={entry.id}>
-                      <GameTile entry={entry} href={gameHref(entry.id)} eager={i < 6} onOpen={(game, tile) => open(game.id, tile)} />
+                      {/* v2.0 step 30: the lime Studio tag on a Studio game's tile, a remix's credit line under a remixed game. */}
+                      <GameTile entry={entry} href={gameHref(entry.id)} eager={i < 6} studio={entry.studio === true} detail={entry.remix ? <RemixDetail remix={entry.remix} /> : undefined} onOpen={(game, tile) => open(game.id, tile)} />
                     </li>
                   ))}
                 </ol>

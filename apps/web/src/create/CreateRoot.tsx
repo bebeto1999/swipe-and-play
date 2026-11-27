@@ -29,6 +29,8 @@ export interface CreateRootProps {
   onOpenLite: (id: string) => void;
   /** v2.0 step 28: a Lite game on a deck (a Studio draft marked `lite`): its three questions. */
   onOpenLiteDeck: (id: string) => void;
+  /** v2.0 step 30: Settings' "Open my games in Studio": a Lite game's row opens Studio's world on the same game instead. */
+  openInStudio?: boolean;
   /** A Studio game's row and ⋯: that game in Studio's world. */
   onOpenStudio: (id: string) => void;
   /** A Lite game's ⋯: Studio opens a copy of it (v2.0 step 14a: the Lite game stays as it is). */
@@ -81,7 +83,7 @@ const studioHref = (param: string, value: string): string => {
   return url.toString();
 };
 
-export function CreateRoot({ backLabel, onBack, store, onOpenLite, onOpenLiteDeck, onOpenStudio, onLiteToStudio, onStats, onNew, onClassic, onStarter, onSubmit, now, games: gamesProp, loadGames = loadCatalogGames, reactions, stats, statsWanted = false, studioGames = readStudioGames, decks = catalogDecks }: CreateRootProps) {
+export function CreateRoot({ backLabel, onBack, store, onOpenLite, onOpenLiteDeck, openInStudio = false, onOpenStudio, onLiteToStudio, onStats, onNew, onClassic, onStarter, onSubmit, now, games: gamesProp, loadGames = loadCatalogGames, reactions, stats, statsWanted = false, studioGames = readStudioGames, decks = catalogDecks }: CreateRootProps) {
   const titleId = useId();
   const yoursId = useId();
   const startId = useId();
@@ -144,7 +146,7 @@ export function CreateRoot({ backLabel, onBack, store, onOpenLite, onOpenLiteDec
       </h3>
       <ol className="create__list" role="list" aria-labelledby={yoursId}>
         {mine.map((game) => (
-          <GameRow key={game.id} game={game} today={today} stats={figures.get(game.id)} open={menu === game.id} onMenu={(on) => setMenu(on ? game.id : null)} onOpenLite={onOpenLite} onOpenLiteDeck={onOpenLiteDeck} onOpenStudio={onOpenStudio} onLiteToStudio={onLiteToStudio} onStats={onStats} />
+          <GameRow key={game.id} game={game} today={today} stats={figures.get(game.id)} open={menu === game.id} onMenu={(on) => setMenu(on ? game.id : null)} onOpenLite={onOpenLite} onOpenLiteDeck={onOpenLiteDeck} openInStudio={openInStudio} onOpenStudio={onOpenStudio} onLiteToStudio={onLiteToStudio} onStats={onStats} />
         ))}
       </ol>
       {!statsWanted && mine.some((g) => (g.kind === 'lite' ? stateOf(g.creation) !== 'draft' : g.studio.state !== 'draft')) ? <p className="create__hint">{ROOT_COPY.guestFigures}</p> : null}
@@ -238,17 +240,19 @@ interface GameRowProps {
   onMenu: (open: boolean) => void;
   onOpenLite: (id: string) => void;
   onOpenLiteDeck: (id: string) => void;
+  openInStudio: boolean;
   onOpenStudio: (id: string) => void;
   onLiteToStudio: (id: string) => void;
   onStats: (id: string) => void;
 }
 
 /** One of Your games: the row (the game's editor), a refused game's Fix, and the ⋯ with Open in Studio and, once published, its stats. */
-function GameRow({ game, today, stats, open, onMenu, onOpenLite, onOpenLiteDeck, onOpenStudio, onLiteToStudio, onStats }: GameRowProps) {
+function GameRow({ game, today, stats, open, onMenu, onOpenLite, onOpenLiteDeck, openInStudio, onOpenStudio, onLiteToStudio, onStats }: GameRowProps) {
   const menuId = useId();
   const isLite = game.kind === 'lite';
   // v2.0 step 28: a Lite game on a deck: its row opens Lite's three questions; its ⋯ the same deck in Studio.
-  const liteDeck = game.kind === 'studio' && game.studio.lite === true;
+  // (v2.0 step 30: with Settings' "Open my games in Studio" on, the row opens Studio's world on the same game.)
+  const liteDeck = game.kind === 'studio' && game.studio.lite === true && !openInStudio;
   const title = isLite ? (typeof game.creation.draft.title === 'string' && game.creation.draft.title.trim() ? game.creation.draft.title : 'Untitled game') : game.studio.title;
   const state = isLite ? stateOf(game.creation) : game.studio.state;
   const word = isLite ? STATE_WORDS[stateOf(game.creation)] : game.studio.remix && game.studio.state === 'draft' ? 'Remix' : STUDIO_STATE_WORDS[game.studio.state];

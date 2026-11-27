@@ -9,7 +9,12 @@ import type { CreatorActions } from '../social/CreatorLine';
 import type { CreatorPageData, SocialSource } from '../social/creators';
 import { createReactionsStore } from '../social/reactions';
 import { testTracker } from '../test/events';
-import { CREATOR_HOUSE_LINE, CREATOR_MISSING, CreatorPage } from './CreatorPage';
+import { CREATOR_HOUSE_LINE, CREATOR_MISSING, CreatorPage, remixesLabel } from './CreatorPage';
+import { STARTERS } from '../studio/starters';
+import { resetCatalogV2Page } from '../catalog/gate';
+
+/** v2.0 step 30: a valid deck (the Run starter's) for a Studio game the server sends. */
+const fixtureDeck = () => structuredClone(STARTERS.find((s) => s.name === 'run-hop')!.deck) as unknown as Record<string, unknown>;
 
 // v1.1 step 3: a creator's page: the house account's from the catalog, a player's from the server with
 // real counts (none under 20, none for a teen), Follow, Report, and the games playable in the usual player.
@@ -61,7 +66,7 @@ describe('the creator page', () => {
   it('a player from the server: the handle and avatar, the real counts (followers, plays), Follow and Report', async () => {
     const game = { ...starterGame(runner, { id: 'c-mia1', creator: 'mia_plays', title: 'Mia Run' }) } as unknown as Record<string, unknown>;
     const server = social(
-      { handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'c-mia1', title: 'Mia Run' }], plays: 1240, followers: 31, following: false },
+      { handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'c-mia1', title: 'Mia Run' }], plays: 1240, followers: 31, remixes: null, following: false },
       { creatorGames: vi.fn(async () => [{ id: 'c-mia1', template: 'runner', category: 'runner', title: 'Mia Run', creator: 'mia_plays', creator_handle: 'mia_plays', avatar: 'star-pink', moods: [], length: 'short', definition: game }]) },
     );
     const onReport = vi.fn();
@@ -82,8 +87,36 @@ describe('the creator page', () => {
     expect(onReport).toHaveBeenCalledWith('mia_plays');
   });
 
+  it('v2.0 step 30: the scorecard’s third figure (remixes), the lime Studio tag on a Studio game’s tile and the remix line under a remixed one', async () => {
+    // A published Studio game is a deck, which the app plays behind the catalog gate (`checkCreatorGame`): the gate is on here.
+    resetCatalogV2Page(true);
+    const deck = fixtureDeck();
+    const parent = { ...deck, id: 'c-mia-run', title: 'Mia Run', creator: 'mia_plays' } as Record<string, unknown>;
+    const remix = { ...deck, id: 'c-mia-remix', title: 'Mia Run Again', creator: 'mia_plays', remix: { of: 'puff-flyer', chain: [{ id: 'puff-flyer', creator: 'Swipe And Play', title: 'Puff Flyer' }] } } as Record<string, unknown>;
+    const row = (id: string, title: string, definition: Record<string, unknown>) => ({ id, template: 'deck-run', category: 'runner', title, creator: 'mia_plays', creator_handle: 'mia_plays', avatar: 'star-pink', moods: [], length: 'short', definition });
+    const server = social(
+      { handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'c-mia-remix', title: 'Mia Run Again' }, { id: 'c-mia-run', title: 'Mia Run' }], plays: 1240, followers: 31, remixes: 3, following: false },
+      { creatorGames: vi.fn(async () => [row('c-mia-remix', 'Mia Run Again', remix), row('c-mia-run', 'Mia Run', parent)]) },
+    );
+    mount('mia_plays', server);
+    const page = await screen.findByTestId('creator-page');
+    await within(page).findByTestId('creator-games');
+    const stats = within(page).getByTestId('creator-stats');
+    expect(stats.getAttribute('data-stats')).toBe('3');
+    expect(stats.querySelector('[data-stat="remixes"] dd')?.textContent).toBe('3');
+    expect(stats.querySelector('[data-stat="remixes"] dt')?.textContent).toBe('remixes');
+    const tiles = within(page).getAllByTestId('tile');
+    expect(tiles.map((t) => t.getAttribute('data-studio'))).toEqual(['true', 'true']);
+    expect(tiles.map((t) => t.textContent)).toEqual([expect.stringContaining('Studio'), expect.stringContaining('Studio')]);
+    expect(within(tiles[0]!).getByTestId('creator-tile-remix').textContent).toBe('Remix of Puff Flyer by Swipe And Play');
+    expect(within(tiles[1]!).queryByTestId('creator-tile-remix')).toBeNull();
+    // One remix reads singular; a server without the figure (an older one) shows the two figures as before.
+    expect(remixesLabel(1)).toBe('remix');
+    resetCatalogV2Page(null);
+  });
+
   it('a teen creator (the server sends no counts): the handle, the avatar and the games only', async () => {
-    mount('tia_t', social({ handle: 'tia_t', name: 'tia_t', avatar: 'heart-ink', house: false, games: [{ id: 'dune-dash', title: 'Dune Dash' }], plays: null, followers: null, following: false }));
+    mount('tia_t', social({ handle: 'tia_t', name: 'tia_t', avatar: 'heart-ink', house: false, games: [{ id: 'dune-dash', title: 'Dune Dash' }], plays: null, followers: null, remixes: null, following: false }));
     const page = await screen.findByTestId('creator-page');
     await within(page).findByTestId('creator-games');
     expect(within(page).queryByTestId('creator-stats')).toBeNull();
@@ -99,7 +132,7 @@ describe('the creator page', () => {
   it('a creator reported on this device: hidden here, games and all', async () => {
     const reports = createReportsStore({ storage: null, owner: () => 'guest-1' });
     reports.report(creatorReportTarget('mia_plays'), 'other');
-    mount('mia_plays', social({ handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'dune-dash', title: 'Dune Dash' }], plays: null, followers: null, following: false }), { reports });
+    mount('mia_plays', social({ handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'dune-dash', title: 'Dune Dash' }], plays: null, followers: null, remixes: null, following: false }), { reports });
     const page = await screen.findByTestId('creator-page');
     await act(async () => {});
     expect(page.getAttribute('data-view')).toBe('hidden');

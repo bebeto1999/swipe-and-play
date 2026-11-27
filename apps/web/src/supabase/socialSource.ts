@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { HANDLE_PROBLEMS, type HandleProblem } from '@sap/shared';
-import { parseCounts, parseCreatorGames, parseCreatorPage, parseScoreRank, type HandleCheck, type IdentityResult, type SocialSource } from '../social/creators';
+import { parseCounts, parseCreatorActivity, parseCreatorGames, parseCreatorPage, parseScoreRank, type HandleCheck, type IdentityResult, type SocialSource } from '../social/creators';
 import { cloudError, type CloudUser } from './session';
 
 /**
@@ -63,6 +63,10 @@ export function createSupabaseSocial(options: SupabaseSocialOptions): SocialSour
       } catch {
         return { ok: false, problem: 'failed' };
       }
+    },
+    // v2.0 step 30: the caller's creator activity (a server without the migration answers with an error: the screen shows no rows).
+    async creatorActivity() {
+      return parseCreatorActivity(await rpc('my_creator_activity', { p_limit: 50 }));
     },
     async myIdentity() {
       const user = await options.ready();

@@ -38,7 +38,8 @@ export function reportNote(text: string | null | undefined): string | undefined 
  * (the feed may use the player's picks and play history on this device), `sound` (game sound) and
  * `reduce-motion` (the app's own animations end at once). Append only.
  */
-export const SETTING_KEYS = ['personalized', 'sound', 'reduce-motion'] as const;
+// v2.0 step 30: `remix-open` (new games may be remixed) and `open-in-studio` (a Lite game's row opens Studio), the Creator group.
+export const SETTING_KEYS = ['personalized', 'sound', 'reduce-motion', 'remix-open', 'open-in-studio'] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 /** A setting's new value in the `settings` event. */
 export const SETTING_VALUES = ['on', 'off'] as const;

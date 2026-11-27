@@ -75,6 +75,10 @@ export interface StudioGameRow {
   readonly message?: string;
   /** v2.0 step 28: made by Lite's three questions (the draft's `lite` mark): its row opens Lite, not Studio's world. */
   readonly lite?: boolean;
+  /** v2.0 step 30: when the publish function marked it live (the submission's time), for Activity's "is live" row. */
+  readonly liveAt?: number;
+  /** v2.0 step 30: the deck as the device keeps it (Activity plays a live one from here, as Studio's Play it does); absent on a row a test writes by hand. */
+  readonly deck?: Record<string, unknown>;
 }
 
 const STATES = new Set<string>(['checking', 'live', 'refused', 'waiting', 'local']);
@@ -108,6 +112,8 @@ function studioRowOf(value: unknown): StudioGameRow | null {
     kinds: kindsOf(deck.cards),
     updatedAt: value.updatedAt,
     state,
+    ...(state === 'live' && submission && typeof submission.at === 'number' && Number.isFinite(submission.at) ? { liveAt: submission.at } : {}),
+    deck,
     ...(remix ? { remix } : {}),
     ...(state === 'refused' && submission && typeof submission.message === 'string' ? { message: submission.message.slice(0, 300) } : {}),
   };

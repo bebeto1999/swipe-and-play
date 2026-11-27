@@ -18,6 +18,10 @@ import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
  * - `reduceMotion`: the app's own animations end at once (the `reduce-motion` class on the root, read
  *   by the same CSS that follows the system's `prefers-reduced-motion`). The system's setting always
  *   applies; this one adds to it.
+ * - v2.0 step 30 (`kq0kpj0`), the Creator group: `remixOpen` (on by default: a NEW game made from a starter
+ *   may be remixed by other players; off, each new game starts with "No remix" on its deck, which Studio's
+ *   This game can still change per game) and `openInStudio` (off by default: a game made by Lite's three
+ *   questions opens in Lite from Create's root; on, its row opens Studio's world on the same game).
  */
 export const SETTINGS_KEY = 'sap:settings';
 export const SETTINGS_VERSION = 1;
@@ -28,14 +32,16 @@ export interface Settings {
   personalized: boolean;
   sound: boolean;
   reduceMotion: boolean;
+  remixOpen: boolean;
+  openInStudio: boolean;
 }
 
 export type SettingName = keyof Settings;
 
-export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({ personalized: PERSONALIZED_DEFAULT, sound: true, reduceMotion: false });
+export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({ personalized: PERSONALIZED_DEFAULT, sound: true, reduceMotion: false, remixOpen: true, openInStudio: false });
 
 /** How the `settings` event names each setting. */
-export const SETTING_EVENT_KEYS: Readonly<Record<SettingName, SettingKey>> = { personalized: 'personalized', sound: 'sound', reduceMotion: 'reduce-motion' };
+export const SETTING_EVENT_KEYS: Readonly<Record<SettingName, SettingKey>> = { personalized: 'personalized', sound: 'sound', reduceMotion: 'reduce-motion', remixOpen: 'remix-open', openInStudio: 'open-in-studio' };
 
 /** The `settings` event's data for a change: the key and its new value, nothing else. */
 export const settingsEventData = (name: SettingName, on: boolean): EventDataMap['settings'] => ({ key: SETTING_EVENT_KEYS[name], value: settingValue(on) });

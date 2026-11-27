@@ -13,7 +13,11 @@ const game = (id: string, creatorHandle?: string): CatalogEntry => ({ id, templa
 describe('creator pages', () => {
   it('reads the server’s page; a count under the threshold reads as none', () => {
     const page = parseCreatorPage({ handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'c-1', title: 'Run', source: 'engine', template: 'runner' }, { nope: 1 }], plays: 120, followers: COUNTS_MIN - 1, following: true });
-    expect(page).toEqual({ handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'c-1', title: 'Run', source: 'engine', template: 'runner' }], plays: 120, followers: null, following: true });
+    expect(page).toEqual({ handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'c-1', title: 'Run', source: 'engine', template: 'runner' }], plays: 120, followers: null, remixes: null, following: true });
+    // v2.0 step 30: the third figure as the server gates it (any whole number reads; an older server sends none).
+    expect(parseCreatorPage({ handle: 'mia_plays', avatar: 'star-pink', games: [], plays: 120, followers: 40, remixes: 3 })?.remixes).toBe(3);
+    expect(parseCreatorPage({ handle: 'mia_plays', avatar: 'star-pink', games: [], plays: 120, remixes: 0 })?.remixes).toBe(0);
+    expect(parseCreatorPage({ handle: 'mia_plays', avatar: 'star-pink', games: [], plays: 120, remixes: 'many' })?.remixes).toBeNull();
     expect(parseCreatorPage(null)).toBeNull();
     expect(parseCreatorPage({ handle: 'Not A Handle', avatar: 'x', games: [] })).toBeNull();
   });
