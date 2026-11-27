@@ -16,7 +16,7 @@ import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore } from '../social/reactions';
 import { UndoIcon } from '../create/paintIcons';
 import { appPublishSync, creatorName, type CreationsStore, type CreationsSync } from '../create/creations';
-import { BRICK_SEED_PARAM, COPY_SEED_PARAM, DECK_SEED_PARAM, PICTURE_SEED_PARAM, PROGRESS_SEED_PARAM, TIER_SEED_PARAM, SHELF_REPORT_SEED_PARAM, SHELF_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
+import { BRICK_SEED_PARAM, COPY_SEED_PARAM, DECK_SEED_PARAM, PICTURE_SEED_PARAM, PROGRESS_SEED_PARAM, TIER_SEED_PARAM, EXPORT_SEED_PARAM, SHELF_REPORT_SEED_PARAM, SHELF_SEED_PARAM, RULE_SEED_PARAM, STUDIO_OPEN_PARAM, STUDIO_START_PARAM, TEACH_SEED_PARAM, createUrl, type CreateView } from '../create/route';
 import { DrawSheet, seedDrawing } from '../create/DrawSheet';
 import type { PhotoCheck } from '../create/photoCheck';
 import { DRAW_COPY } from '../create/photoRules';
@@ -36,7 +36,8 @@ import { modesOf, modesSection, removeMode } from './modes';
 import { COPY_COPY, copyThingInto } from './copy';
 import { makeDeckPoster } from './deckPoster';
 import { BrickSheet, BricksSection, ShelfSheet } from './BrickSheets';
-import { GameSection, ProgressSheet, TierSheet } from './GameSheets';
+import { ExportSheet, GameSection, ProgressSheet, TierSheet } from './GameSheets';
+import { appExportSources, makeExport } from './export';
 import { TIER_COPY } from './tier';
 import { dropBrick, makeBrick } from './brick';
 import { appBrickShelf, appBrickSync, flushShelf, type BrickShelf, type BrickSync, type ShelfBrick } from './shelf';
@@ -263,6 +264,7 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
       seedPicture={seedAllowed && query.get(PICTURE_SEED_PARAM) === 'seed'}
       seedProgress={seedAllowed && query.get(PROGRESS_SEED_PARAM) === 'seed'}
       seedTier={seedAllowed && query.get(TIER_SEED_PARAM) === 'seed'}
+      seedExport={seedAllowed && query.get(EXPORT_SEED_PARAM) === 'seed'}
       drawCheck={drawCheck}
       photoStore={photoStore}
     />
@@ -527,6 +529,7 @@ type Sheet =
   // v2.0 step 21: the game's own sheets (Progress; since 21b the Studio tier).
   | { kind: 'progress' }
   | { kind: 'tier' }
+  | { kind: 'export' }
   | null;
 
 /**
@@ -555,7 +558,7 @@ const recordOptions = (lesson: Exclude<Lesson, 'say'>): RecordOptions =>
 const PINCH_CLICK_MS = 800;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, shelf, brickSync, random, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy, seedBrick, seedShelf, seedShelfReport, seedPicture, seedProgress, seedTier, drawCheck, photoStore }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck, pictures?: Readonly<Record<string, string>>) => Promise<string | null>; shelf: BrickShelf; brickSync: BrickSync | null; random?: () => number; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: 'seed' | 'react' | null; seedDeck?: DeckSeed | null; seedCopy?: boolean; seedBrick?: boolean; seedShelf?: boolean; seedShelfReport?: boolean; seedPicture?: boolean; seedProgress?: boolean; seedTier?: boolean; drawCheck: PhotoCheck | null; photoStore: PhotoStore }) {
+function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, shelf, brickSync, random, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy, seedBrick, seedShelf, seedShelfReport, seedPicture, seedProgress, seedTier, seedExport, drawCheck, photoStore }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck, pictures?: Readonly<Record<string, string>>) => Promise<string | null>; shelf: BrickShelf; brickSync: BrickSync | null; random?: () => number; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: 'seed' | 'react' | null; seedDeck?: DeckSeed | null; seedCopy?: boolean; seedBrick?: boolean; seedShelf?: boolean; seedShelfReport?: boolean; seedPicture?: boolean; seedProgress?: boolean; seedTier?: boolean; seedExport?: boolean; drawCheck: PhotoCheck | null; photoStore: PhotoStore }) {
   const titleId = useId();
   const nameId = useId();
   const confirmId = useId();
@@ -580,6 +583,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     if (seedShelf) return { kind: 'shelf' };
     if (seedProgress) return { kind: 'progress' };
     if (seedTier) return { kind: 'tier' };
+    if (seedExport) return { kind: 'export' };
     if (seedPicture && hero) return { kind: 'picture', thing: hero };
     const other = draft.deck.things.find((t) => t.id !== hero)?.id;
     if (seedRule && hero && other) return { kind: 'rule', ...pairOf(draft.deck, hero, other) };
@@ -1307,6 +1311,10 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
                 setRefused(null);
                 setSheet((was) => (was?.kind === 'tier' ? null : { kind: 'tier' }));
               }}
+              onExport={() => {
+                setRefused(null);
+                setSheet((was) => (was?.kind === 'export' ? null : { kind: 'export' }));
+              }}
             />
             {/* v2.0 step 14d: the game's name, the editor's field build (Publish's Fix it lands here for a title). */}
             <div className="create__field create__field--text studio__name" data-testid="field" data-field="title">
@@ -1461,6 +1469,7 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
       ) : null}
       {sheet?.kind === 'progress' ? <ProgressSheet deck={deck} refused={refused} onPick={(c) => void edit(c.apply)} onClose={closeSheet} /> : null}
       {sheet?.kind === 'tier' ? <TierSheet deck={deck} onClose={closeSheet} /> : null}
+      {sheet?.kind === 'export' ? <ExportSheet deck={deck} make={() => makeExport(deck, appExportSources((refs) => photoStore.dataUrls(refs)))} onClose={closeSheet} /> : null}
       {sheet?.kind === 'brick' ? (
         <BrickSheet
           key={pickedCard.id}

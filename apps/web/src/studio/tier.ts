@@ -23,7 +23,7 @@ export const TIER_COPY = {
   artWords: 'Drawn by you',
   shadowsOn: 'On',
   shadowsShow: 'Lights cast soft shadows on this game’s dark cards.',
-  shadowsDark: 'They show on a dark card with a light: set Feel’s Darkness, then give a thing a glow.',
+  shadowsDark: 'They show on a card that is dark and has a light, as the catalog’s night games have.',
   same: 'The same in every game: 60 things on screen at once, 12 rule cards a card, 8 lights, 6 MB a game.',
   home: 'Studio tier: free during the beta.',
   done: 'Done',

@@ -10,6 +10,8 @@ import { mediaRuntimeCaching } from './src/hosting/sw';
 import { CATALOG_V2_BASE, catalogV2Build } from './src/catalog/gateRules';
 // By relative path: a config cannot load a workspace package's TypeScript (`@sap/shared` stays external).
 import { mediaConfig } from '../../packages/shared/src/media';
+// v2.0 step 21c: the exported game's player, bundled by esbuild (node only).
+import { buildExportPlayer } from '../../packages/runtime/src/export/build';
 
 /**
  * The catalog (`/catalog/*`: game JSON, index and assets) is public data read by the game
@@ -130,6 +132,41 @@ function catalogV2(on: boolean): Plugin {
   };
 }
 
+/**
+ * v2.0 step 21c (`e2progr`): the exported game's player (`@sap/runtime` `export/standalone.ts` bundled into one classic script by
+ * esbuild, `export/build.ts`) at `/export/sap-player.js`, where Studio's Export as HTML5 reads it to put in the zip: built on
+ * request by the dev server (so it is always the runtime as it is now), emitted into every build. Not precached by the service
+ * worker (`globIgnores`): only an export reads it.
+ */
+const EXPORT_PLAYER_PATH = '/export/sap-player.js';
+function exportPlayer(): Plugin {
+  return {
+    name: 'sap:export-player',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if ((req.url ?? '').split('?')[0] !== EXPORT_PLAYER_PATH) {
+          next();
+          return;
+        }
+        buildExportPlayer({ minify: false }).then(
+          (text) => {
+            res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(text);
+          },
+          (error: unknown) => {
+            res.statusCode = 500;
+            res.end(String(error));
+          },
+        );
+      });
+    },
+    async generateBundle() {
+      this.emitFile({ type: 'asset', fileName: EXPORT_PLAYER_PATH.slice(1), source: await buildExportPlayer() });
+    },
+  };
+}
+
 const WEB_DIR = fileURLToPath(new URL('.', import.meta.url));
 
 // The feed PWA. The game origin (apps/games) runs on 5174 so iframes stay cross-origin.
@@ -144,6 +181,7 @@ export default defineConfig(({ mode }) => {
       connectCsp(supabaseConfig({ ...env, MODE: mode })?.url ?? null, gamesOrigin, mediaOrigin),
       catalogCors(),
       catalogV2(catalogV2Build(env.VITE_SAP_V2_CATALOG, mode)),
+      exportPlayer(),
       react(),
       VitePWA({
         registerType: 'autoUpdate',
@@ -169,7 +207,7 @@ export default defineConfig(({ mode }) => {
           globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
           // The catalog (game JSON and stand-in assets) is game data, fetched by the game origin's
           // player: not part of the shell, not precached (the feed will cache what it prefetches).
-          globIgnores: ['**/node_modules/**', 'catalog/**', 'library/**', 'packs/**', 'sdk/**'],
+          globIgnores: ['**/node_modules/**', 'catalog/**', 'library/**', 'packs/**', 'sdk/**', 'export/**'],
           navigateFallback: '/index.html',
           // Games live on another origin and are never cached by the shell's service worker.
           navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/library\//, /^\/packs\//],

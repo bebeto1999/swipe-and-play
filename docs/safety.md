@@ -236,6 +236,17 @@ On 2026-11-19 the owner allowed WebAssembly for submitted games, limited to thei
 
 The checker serves builds with the same rules (`headersFor`), so Unity WebGL and Godot (single-threaded) web exports can pass; its `wasm` fixture (a module script compiling a WebAssembly file) passes, and fails without the change.
 
+## HTML5 export of a Studio game (v2.0 step 21): a copy on the device, nothing sent
+
+Studio's Export as HTML5 makes a zip ON THE PHONE (`apps/web/src/studio/export.ts`, `@sap/runtime/export`): the game, the
+runtime, the pack's art and sounds and the creator's own drawings from this device. Nothing is uploaded or published, and the
+zip follows the rules uploaded games follow (`docs/sdk.md`; the e2e runs `sap:check` on it): the page asks for nothing from
+another site (no fetch at all, no font, analytics, ad or tracking code; the player bundle names no address of its own), no
+inline script, no sound before Play, the vertical swipe left to the feed, storage only in a try. The credit lines stay with
+the game: `CREDITS.txt` (the maker, a remix chain, bricks, the pack's licences and sources, the drawings) and "Made in Swipe
+And Play Studio" on the start sticker. A drawing still on the device (a guest's, a child's) goes into the creator's OWN copy:
+it was never shared, and it is checked only if it is ever published. Anyone may export (PROVISIONAL: the owner may limit it).
+
 ## Creators and their pages (v1.1 step 3)
 
 Creators are people: an account's handle and avatar on its published games (the card's creator line), a creator page with its games, Follow. What holds:

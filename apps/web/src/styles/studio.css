@@ -625,6 +625,30 @@
   line-height: 1.45;
 }
 
+/* v2.0 step 21c: Export as HTML5: the door takes the row's width under the other two; what goes in the zip as a list. */
+.studio__export-door {
+  grid-column: 1 / -1;
+}
+
+.studio__export-list {
+  display: grid;
+  gap: var(--space-3xs);
+  margin: 0;
+  padding-left: var(--space-md);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.studio__export-made {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+/* Save the zip is a download link worn as the sheet's ghost pill: no link underline. */
+.studio__export-save {
+  text-decoration: none;
+}
+
 /* v2.0 step 21: an unlock's "When the star comes" under the things' chips on the Progress sheet. */
 .studio__unlock {
   display: grid;

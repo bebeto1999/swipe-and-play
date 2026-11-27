@@ -1785,3 +1785,71 @@ Decisions of part 21b:
   check, `validateCreatorDeck`, already took it). The tier needs no SQL change: `tier` was allowed since step 14d.
 - Soft shadows are not a switch: a Studio game casts them wherever a card is dark and has a light (step 5's numbers); the sheet
   says when this game shows none and how to make it.
+
+### Part 21c: HTML5 export of a Studio game (2026-11-27)
+
+"This game" gains a third door, Export as HTML5: a zipped, self-contained copy of the game that plays in any browser, offline,
+and follows the submission rules (`docs/sdk.md`, checked by `tools/sap-check`). It is made on the phone; nothing is sent and
+nothing is published.
+
+| | What | Where |
+|---|---|---|
+| The zip | ONE folder named after the game (`<id>/`, the rules' "index.html inside one folder"): `index.html` (no inline script or style, nothing from another site), `style.css` (the canvas full-window with `touch-action: pan-y pinch-zoom`; the start sticker), `game.js` (`window.SAP_GAME`: the deck, the pack's manifest, its sounds as base64, the pictures' files), `player.js` (the runtime, one classic script), `CREDITS.txt` (the maker, a remix chain and bricks, the pack's licences and sources, the pictures), `pack/<atlas>.webp`, `pictures/<n>.png`; stored (no compression), the same game giving the same zip | `packages/runtime/src/export/files.ts` (`exportFiles`, `exportIndexHtml`, `EXPORT_CSS`, `exportGameScript`, `exportCredits`, `exportPictureRefs`, `exportZipName`), `@sap/shared` `storedZip` |
+| The player | `standalone.ts`: the same `RuntimePlayer` as the game origin; no request at all (the sounds decoded from `game.js`, the atlases and pictures loaded as images from the files beside it, so it plays from a folder opened on the device, `file://` included); framed, it speaks the bridge directly (`sap:ready` without vertical input, `sap:score`, `sap:over`, `sap:event first-frame` and `finger`; `sap:mode`, `pause`, `resume`, `restart`, `sound` from the parent only); on its own, the preview plays under a "Tap to play" sticker with the title, the maker and the credit line, a tap (on release) plays, a tap on the result plays again; its progress in the page's storage in a try (an opaque origin's throws: memory) | `packages/runtime/src/export/standalone.ts` |
+| Building the player | esbuild (the copy Vite already brings, now named in the root dev dependencies at the same 0.25.12: nothing new downloaded) bundles `standalone.ts` into an IIFE; the web app serves it at `/export/sap-player.js` (built on request in dev, emitted into every build; kept out of the service worker's precache) | `packages/runtime/src/export/build.ts` (`buildExportPlayer`), `apps/web/vite.config.ts` (`exportPlayer`) |
+| Studio's Export sheet | what goes in the zip (the page and the player, the cards, the pack's art and sounds, the drawings, the credits), the rules line, Make the zip ("Making the zip…"), then the zip's name and size, Save the zip (a download on this device) and "Unzip it and open index.html to play."; a picture not on this device is left out and said | `apps/web/src/studio/export.ts` (`EXPORT_COPY`, `makeExport`, `appExportSources`, `sizeWords`), `GameSheets.tsx` (`ExportSheet`), seed `&export=seed`, lint page `STUDIO_EXPORT_URL` |
+
+Proof: unit `packages/runtime/src/export/files.test.ts` (the folder, the rules on the page, the game as a plain script, the
+credits, the player one classic script), `apps/web/src/studio/export.test.ts` (the gathering with fakes: a drawing from the
+device, a picture left out, the zip through `inspectZip`); e2e `studio-export.spec.ts`: Studio's Export makes and saves the zip,
+`npm run sap:check` on it passes every rule (sandbox, portrait, touch, load time, size, network, audio, vertical swipe,
+preview, messages, pause), and the folder unzipped and opened from the disk plays.
+
+The zip of the Run starter, as Studio made it in the e2e: `s-<id>/index.html`, `style.css`, `game.js`, `player.js`, `CREDITS.txt`,
+`pack/` (four WebP atlases), 1.3 MB with the dev server's unminified player (a production build serves it minified, about
+630 KB).
+
+The submission rules, as the repo writes them (`docs/sdk.md` "The sandbox and the game origin's rules" and "What the checker
+checks", `docs/submissions.md`, `@sap/shared` `inspectZip`): a zip of at most 15 MB with `index.html` at the top or inside one
+folder, no path that climbs out; the platform's bridge (the SDK or spoken directly: "Without the SDK"); a preview that plays
+itself, never scores or ends; no sound before Play; the input rule (a vertical swipe is the feed's: the canvas
+`touch-action: pan-y pinch-zoom`, nothing prevented, a tap on release); nothing from another origin (no CDN, font, analytics or
+ad: `docs/safety.md`); no inline script or style, no `eval`; an opaque origin (storage throws: kept in memory); portrait.
+The export follows every one; the checker (`npm run sap:check`, the deployed game origin's headers, sandboxed, Pixel 7) passed
+all eleven of its checks on a Studio game's zip in the e2e (sandbox, portrait, touch, load time 154 ms, size 1.3 MB in 8 files,
+network: every request the build's own, audio: silent until Play, vertical swipe: the feed scrolled and nothing claimed it,
+preview, messages, pause).
+
+Decisions of part 21c:
+
+- The zip is made ON THE PHONE from what the web app already serves (the player at `/export/sap-player.js`, `/packs/<id>/`,
+  `/library/`) and this device's photo store: nothing is uploaded, nothing is published, no server function. A picture this
+  device does not have (a checked picture made on another device) is left out and said ("shows as a shape").
+- One folder named after the game's id, so the zip unpacks tidily and passes the rules' "index.html inside one folder".
+- No request at all from the exported page: the sounds ride in `game.js` as base64 (a few hundred KB at most), the atlases and
+  pictures load as images; so the same zip plays sandboxed on the game origin and from a folder opened on the device
+  (`file://`), where fetch is refused.
+- The player speaks the bridge directly (`docs/sdk.md` "Without the SDK") rather than carrying `sap-sdk.js`: the runtime
+  already sends exactly the SDK's messages; the checker reports no SDK version for it.
+- Stored, not deflated (`storedZip`, already in `@sap/shared`; no zip library): the atlases are WebP already; a deflate
+  through `CompressionStream` is a later saving.
+- esbuild (0.25.12, the copy Vite brings) is now named in the root `devDependencies` (the lockfile gains one line; nothing
+  is downloaded). No other new dependency.
+- PROVISIONAL: anyone may export (a guest, a child): the file stays on their device and nothing is shared; the credit lines
+  and the "Made in Swipe And Play Studio" line on the start sticker go with it. A game published elsewhere from the zip is the
+  creator's own act (the owner's call whether the page should say more).
+- PROVISIONAL: the player is the whole runtime (about 630 KB minified, 1.3 MB unminified from the dev server): zod comes along
+  with `@sap/deck`'s index; a lighter player (the deck's zod-free doors only) is later work.
+- PROVISIONAL: an exported game keeps its progress in its own page's storage (opened from a folder: that browser's; framed
+  sandboxed: memory only).
+
+## Step 21 as built (parts 21a to 21c)
+
+Step 21 (`e2progr`, box "Progression, Studio tier, export"; built despite a weak review, approved in the planning chat) gave
+decks the progression stickers (a best run, levels, unlocks, a new game every day: `deck.progress` and `daily`, the player's
+progress kept on the device that plays, the `best` trigger running, Studio's Progress sheet, nine catalog decks behind the
+catalog gate), made every Studio game a Studio-tier game, FREE during the beta (50 cards, 200 things, the creator's own art,
+soft shadows; the tier sheet; no payment code anywhere), and HTML5 export of a Studio game (a zipped, self-contained copy
+that passes the submission rules' own checker and plays from its unzipped folder). The live feed, v1 games, a production
+build's gate, `convertedOn` and the `VITE_SAP_V2_CONVERTED` default are unchanged; the v1, v2 and converted goldens
+unchanged; no deploy, no database write; one migration written and NOT applied (`20261127010000_deck_progress.sql`).

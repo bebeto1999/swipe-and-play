@@ -41,3 +41,27 @@ export function storedZip(files: ReadonlyArray<readonly [string, string]>): Buff
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...locals, directory, end]);
 }
+
+/** v2.0 step 21c: the files of a stored (uncompressed) zip, as Studio's Export as HTML5 writes it (folders skipped). */
+export function readStoredZip(bytes: Buffer): Array<{ name: string; data: Buffer }> {
+  const end = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (end < 0) throw new Error('not a zip');
+  const count = bytes.readUInt16LE(end + 10);
+  let at = bytes.readUInt32LE(end + 16);
+  const files: Array<{ name: string; data: Buffer }> = [];
+  for (let i = 0; i < count; i += 1) {
+    if (bytes.readUInt32LE(at) !== 0x02014b50) throw new Error('a damaged zip');
+    const method = bytes.readUInt16LE(at + 10);
+    const size = bytes.readUInt32LE(at + 20);
+    const nameLength = bytes.readUInt16LE(at + 28);
+    const extra = bytes.readUInt16LE(at + 30);
+    const comment = bytes.readUInt16LE(at + 32);
+    const local = bytes.readUInt32LE(at + 42);
+    const name = bytes.subarray(at + 46, at + 46 + nameLength).toString('utf8');
+    if (method !== 0) throw new Error(`${name} is compressed: a stored zip was expected`);
+    const start = local + 30 + bytes.readUInt16LE(local + 26) + bytes.readUInt16LE(local + 28);
+    if (!name.endsWith('/')) files.push({ name, data: bytes.subarray(start, start + size) });
+    at += 46 + nameLength + extra + comment;
+  }
+  return files;
+}
