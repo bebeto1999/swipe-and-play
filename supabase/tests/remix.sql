@@ -34,7 +34,7 @@ begin
   if v_issue is distinct from 'remix: the game it remixes is not up any more' then
     raise exception 'FAIL 1: a parent that is not up gave %', coalesce(v_issue, 'nothing');
   end if;
-  passed := passed || 'a parent not up is refused';
+  passed := passed || 'a parent not up is refused'::text;
 
   -- 2. The parent up: the credit as its card shows it passes; each wrong one refused in its words.
   insert into public.games (id, source, template, title, creator, category, moods, length, definition, status, submitted_by)
@@ -55,7 +55,7 @@ begin
       raise exception 'FAIL 2: % should be refused with "%...", got %', v_case.name, v_case.want, coalesce(v_issue, 'nothing');
     end if;
   end loop;
-  passed := passed || 'a credit as the card shows it passes; 7 wrong ones refused in words';
+  passed := passed || 'a credit as the card shows it passes; 7 wrong ones refused in words'::text;
 
   -- 3. A remix of a remix: the chain as it reads today; the counts; every player's read.
   insert into public.games (id, source, template, title, creator, category, moods, length, definition, status, submitted_by)
@@ -66,7 +66,7 @@ begin
   if (v_counts ->> 'remixes')::int <> 1 or (v_counts ->> 'direct')::int <> 1 then raise exception 'FAIL 3: the counts %', v_counts; end if;
   select c.definition -> 'remix' into v_read from public.creator_games(array['s-sqlremix02']) c;
   if v_read is distinct from v_credit then raise exception 'FAIL 3: creator_games read the chain as %', v_read; end if;
-  passed := passed || 'a remix of a remix passes; counted; read as it is today';
+  passed := passed || 'a remix of a remix passes; counted; read as it is today'::text;
 
   -- 4. The first parent taken down: its credit reads "a player"; the parent of a new remix is no longer up.
   update public.games g set status = 'hidden' where g.id = 's-sqlremix01';
@@ -77,13 +77,13 @@ begin
   if v_read is distinct from '"a player"'::jsonb then raise exception 'FAIL 4: creator_games read %', v_read; end if;
   v_issue := private.remix_issue('{"of":"s-sqlremix02","chain":[{"id":"s-sqlremix01","creator":"a player"},{"id":"s-sqlremix02","creator":"mira","title":"Pond Hop Two"}]}', 's-sqlremix03', false);
   if v_issue is not null then raise exception 'FAIL 4: a chain as it reads today gave %', v_issue; end if;
-  passed := passed || 'a game that is down reads "a player"';
+  passed := passed || 'a game that is down reads "a player"'::text;
 
   -- 5. No remix.
   update public.games g set definition = g.definition || '{"noRemix":true}' where g.id = 's-sqlremix02';
   v_issue := private.remix_issue('{"of":"s-sqlremix02","chain":[{"id":"s-sqlremix01","creator":"a player"},{"id":"s-sqlremix02","creator":"mira","title":"Pond Hop Two"}]}', 's-sqlremix03', false);
   if v_issue is distinct from 'remix: the game it remixes says no remix' then raise exception 'FAIL 5: no remix gave %', coalesce(v_issue, 'nothing'); end if;
-  passed := passed || 'no remix is refused';
+  passed := passed || 'no remix is refused'::text;
 
   -- 6. A brick's remix over the shelf, the same rules.
   insert into public.bricks (id, title, creator, definition, status, submitted_by) values ('b-sqlremix01', 'Coin run', 'kofi', v_brick, 'published', v_owner);
@@ -95,7 +95,7 @@ begin
   if private.creator_brick_issue(v_brick || '{"remix":{"of":"x","chain":[]}}') is null then
     raise exception 'FAIL 6: creator_brick_issue alone should still refuse a remix field (brick_publish_issue takes it off first)';
   end if;
-  passed := passed || 'a brick''s remix over the shelf';
+  passed := passed || 'a brick''s remix over the shelf'::text;
 
   raise exception 'PASS remix: % (nothing kept)', array_to_string(passed, '; ');
 end;

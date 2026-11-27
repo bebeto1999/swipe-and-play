@@ -25,7 +25,7 @@ begin
   if v_issue is not null then raise exception 'FAIL 1: an unlock by a best: %', v_issue; end if;
   v_issue := private.creator_deck_issue(v_deck);
   if v_issue is not null then raise exception 'FAIL 1: a deck without stickers: %', v_issue; end if;
-  passed := passed || 'stickers pass';
+  passed := passed || 'stickers pass'::text;
 
   -- 2. What SQL can see wrong, refused in its words.
   for v_bad in
@@ -51,14 +51,14 @@ begin
       raise exception 'FAIL 2: % gave %, not %', v_bad.extra, coalesce(v_issue, 'nothing'), v_bad.words;
     end if;
   end loop;
-  passed := passed || 'refusals in words';
+  passed := passed || 'refusals in words'::text;
 
   -- 3. Every rule of before still holds: a picture from elsewhere.
   v_issue := private.creator_deck_issue(jsonb_set(v_deck, '{things,1,look,art}', '"https://example.com/star.png"'));
   if v_issue is distinct from 'pictures: a picture is the pack''s, a checked one or the library''s' then
     raise exception 'FAIL 3: a picture from elsewhere gave %', coalesce(v_issue, 'nothing');
   end if;
-  passed := passed || 'the old rules';
+  passed := passed || 'the old rules'::text;
 
   raise exception 'PASS deck_progress: % (nothing kept)', array_to_string(passed, ', ');
 end;

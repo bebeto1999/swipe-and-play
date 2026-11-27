@@ -62,7 +62,7 @@ begin
   update public.profiles set handle = 'sqlact_ana', avatar = 'star-pink' where id = a;
   update public.profiles set handle = 'sqlact_ben', avatar = 'bolt-lime' where id = b;
   update public.profiles set handle = 'sqlact_tia', avatar = 'leaf-lime' where id = t;
-  update public.profiles set handle = 'sqlact_cal', avatar = 'moon-ink' where id = c;
+  update public.profiles set handle = 'sqlact_cal', avatar = 'moon-paper' where id = c;
 
   -- Ana's game (past the plays gate), Tia's (a teen's, past the gate too), and Ben's remixes of both (a remix of Tia's a
   -- day older than the one of Ana's, Ana's the newest), his own game beside them.
@@ -100,7 +100,7 @@ begin
   if v_result -> 'remixes' is distinct from 'null'::jsonb or jsonb_array_length(v_result -> 'games') <> 2 then
     raise exception 'FAIL 1: Ben''s page read %', v_result;
   end if;
-  passed := passed || 'creator_page: remixes beside plays, under the plays gate, never a teen''s';
+  passed := passed || 'creator_page: remixes beside plays, under the plays gate, never a teen''s'::text;
 
   -- 2. Ana's activity: Ben's remix (newest), then Ben's record; Ben named by his handle (a public creator page).
   v_result := pg_temp.call(v_admin, a, 'select public.my_creator_activity(50)');
@@ -112,14 +112,14 @@ begin
   if v_result -> 1 ->> 'kind' is distinct from 'record' or v_result -> 1 ->> 'game' is distinct from 'sqlact-ana' or v_result -> 1 ->> 'by_handle' is distinct from 'sqlact_ben' or v_result -> 1 -> 'score' is distinct from '120'::jsonb then
     raise exception 'FAIL 2: the record row read %', v_result -> 1;
   end if;
-  passed := passed || 'my_creator_activity: a remix row and a record row, newest first, the handle named';
+  passed := passed || 'my_creator_activity: a remix row and a record row, newest first, the handle named'::text;
 
   -- 3. Tia's activity: the remix of her game, never a record row (a teen's game keeps no record).
   v_result := pg_temp.call(v_admin, t, 'select public.my_creator_activity(50)');
   if jsonb_array_length(v_result) <> 1 or v_result -> 0 ->> 'kind' is distinct from 'remix' or v_result -> 0 ->> 'game' is distinct from 'sqlact-tia' then
     raise exception 'FAIL 3: Tia''s activity read %', v_result;
   end if;
-  passed := passed || 'a teen''s rows: the remix, no record';
+  passed := passed || 'a teen''s rows: the remix, no record'::text;
 
   -- 4. Ben's and Cal's: nothing happened to their games; a remix is not a remix of itself. The limit holds. No session: 42501.
   v_result := pg_temp.call(v_admin, b, 'select public.my_creator_activity(50)');
@@ -130,7 +130,7 @@ begin
   if jsonb_array_length(v_result) <> 1 or v_result -> 0 ->> 'kind' is distinct from 'remix' then raise exception 'FAIL 4: the limit read %', v_result; end if;
   v_result := pg_temp.anon(v_admin, 'select public.my_creator_activity(50)');
   if v_result ->> 'code' is distinct from '42501' then raise exception 'FAIL 4: without a session %', v_result; end if;
-  passed := passed || 'empty for the others, the limit, 42501 without a session';
+  passed := passed || 'empty for the others, the limit, 42501 without a session'::text;
 
   -- 5. The holder unnamed without a public creator page: Ben's games hidden, his handle leaves the record row.
   update public.games set status = 'hidden' where submitted_by = b;
@@ -140,7 +140,7 @@ begin
   end if;
   v_result := pg_temp.anon(v_admin, 'select public.creator_page(''sqlact_ana'')');
   if v_result -> 'remixes' is distinct from '0'::jsonb then raise exception 'FAIL 5: Ana''s remixes with Ben''s games hidden read %', v_result -> 'remixes'; end if;
-  passed := passed || 'a holder without a public page is unnamed; a hidden remix is not counted';
+  passed := passed || 'a holder without a public page is unnamed; a hidden remix is not counted'::text;
 
   raise exception 'PASS creator_activity: % (nothing kept)', array_to_string(passed, '; ');
 end $test$;

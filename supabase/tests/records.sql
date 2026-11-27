@@ -86,7 +86,7 @@ begin
   if v_result is distinct from '[{"game":"sqlrec-open","score":null,"handle":null,"house":false,"mine":false}]'::jsonb then
     raise exception 'FAIL 1: a guest without a session read %', v_result;
   end if;
-  passed := passed || 'the gate: 20 plays, never a teen''s game; an open record reads a null score';
+  passed := passed || 'the gate: 20 plays, never a teen''s game; an open record reads a null score'::text;
 
   -- 2. Who may claim, and what.
   v_result := pg_temp.call(v_admin, b, false, 'select public.open_record_claim(''not-the-secret-0123456789abcdef0123'', ''sqlrec-open'', 5)');
@@ -98,7 +98,7 @@ begin
   end loop;
   v_result := pg_temp.call(v_admin, b, false, format('select public.open_record_claim(%L, ''sqlrec-open'', 0)', v_secret));
   if v_result ->> 'message' is distinct from 'record: not-a-record' then raise exception 'FAIL 2: a 0 on an open record gave %', v_result; end if;
-  passed := passed || 'the secret, an account, the gate, above 0';
+  passed := passed || 'the secret, an account, the gate, above 0'::text;
 
   -- 3. Ben's verified claim is the record; he reads "mine", the others "a player" (Ben has no published game).
   v_result := pg_temp.call(v_admin, b, false, format('select public.open_record_claim(%L, ''sqlrec-open'', 120)', v_secret));
@@ -113,7 +113,7 @@ begin
   if v_result is distinct from '{"game":"sqlrec-open","score":120,"handle":null,"house":false,"mine":false}'::jsonb then raise exception 'FAIL 3: Ana read %', v_result; end if;
   v_result := pg_temp.call(v_admin, b, false, 'select to_jsonb(r) from public.records_for(array[''sqlrec-open'']) r');
   if (v_result ->> 'mine')::boolean is distinct from true then raise exception 'FAIL 3: Ben read %', v_result; end if;
-  passed := passed || 'a verified claim is the record with its run; mine for the holder; no page, no name';
+  passed := passed || 'a verified claim is the record with its run; mine for the holder; no page, no name'::text;
 
   -- 4. Not a record: equal or lower; a refused claim keeps its word; a race lost reads beaten.
   v_result := pg_temp.call(v_admin, a, false, format('select public.open_record_claim(%L, ''sqlrec-open'', 120)', v_secret));
@@ -135,7 +135,7 @@ begin
   if v_result is distinct from '{"verdict":"beaten"}'::jsonb or (select r.score from public.game_records r where r.game = 'sqlrec-open') <> 150 then
     raise exception 'FAIL 4: the race gave %', v_result;
   end if;
-  passed := passed || 'equal is no record; refused changes nothing; a race lost reads beaten';
+  passed := passed || 'equal is no record; refused changes nothing; a race lost reads beaten'::text;
 
   -- 5. Ana takes it: she has a public creator page, so her handle shows.
   v_id := (pg_temp.call(v_admin, a, false, format('select public.open_record_claim(%L, ''sqlrec-open'', 300)', v_secret)) ->> 'id')::bigint;
@@ -143,7 +143,7 @@ begin
   if v_result #>> '{record,handle}' is distinct from 'sqlrec_ana' then raise exception 'FAIL 5: Ana''s record gave %', v_result; end if;
   v_result := pg_temp.anon(v_admin, 'select to_jsonb(r) from public.records_for(array[''sqlrec-open'']) r');
   if v_result is distinct from '{"game":"sqlrec-open","score":300,"handle":"sqlrec_ana","house":false,"mine":false}'::jsonb then raise exception 'FAIL 5: a guest read %', v_result; end if;
-  passed := passed || 'a holder with a creator page is named by handle';
+  passed := passed || 'a holder with a creator page is named by handle'::text;
 
   -- 6. score_rank's rungs: only at or under the record (a best above it is no rung).
   insert into public.game_bests (game, user_id, best, at) select 'sqlrec-open', gen_random_uuid(), x * 10, now() from generate_series(1, 24) as x;
@@ -152,7 +152,7 @@ begin
   if (v_result ->> 'record')::numeric <> 300 or (v_result ->> 'top3')::numeric <> 220 or (v_result ->> 'top10')::numeric <> 150 or (v_result ->> 'players')::int <> 25 then
     raise exception 'FAIL 6: score_rank gave %', v_result;
   end if;
-  passed := passed || 'the rungs: the 3rd and 10th best under the record';
+  passed := passed || 'the rungs: the 3rd and 10th best under the record'::text;
 
   -- 7. The daily limit: 20 claims a day per player (Ben has made 2; 18 more open, the 21st is refused).
   for i in 1 .. 18 loop
@@ -161,7 +161,7 @@ begin
   end loop;
   v_result := pg_temp.call(v_admin, b, false, format('select public.open_record_claim(%L, ''sqlrec-open'', 5000)', v_secret));
   if v_result ->> 'code' is distinct from '23514' then raise exception 'FAIL 7: the 21st claim gave %', v_result; end if;
-  passed := passed || 'the 21st claim of a day is refused (23514)';
+  passed := passed || 'the 21st claim of a day is refused (23514)'::text;
 
   -- 8. No client reads the tables or reaches the owner's function.
   if pg_temp.call(v_admin, a, false, 'select to_jsonb(count(*)) from public.game_records') ->> 'code' is distinct from '42501'
@@ -174,7 +174,7 @@ begin
     raise exception 'FAIL 8: remove_record without a reason';
   exception when sqlstate '22023' then null;
   end;
-  passed := passed || 'no client reads the tables; remove_record wants a reason';
+  passed := passed || 'no client reads the tables; remove_record wants a reason'::text;
 
   -- 9. Delete my data takes Ana's record (the game's record is open again) and her claims.
   v_result := pg_temp.call(v_admin, a, false, 'select public.delete_my_data()');
@@ -183,7 +183,7 @@ begin
   end if;
   v_result := pg_temp.anon(v_admin, 'select to_jsonb(r) from public.records_for(array[''sqlrec-open'']) r');
   if v_result ->> 'score' is not null then raise exception 'FAIL 9: the record still reads %', v_result; end if;
-  passed := passed || 'delete_my_data takes the record and the claims';
+  passed := passed || 'delete_my_data takes the record and the claims'::text;
 
   raise exception 'PASS: %', array_to_string(passed, '; ');
 end
