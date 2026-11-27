@@ -8,5 +8,5 @@
     "types": ["node"]
   },
   "include": ["src"],
-  "references": [{ "path": "../../packages/shared" }, { "path": "../../packages/templates" }, { "path": "../../packages/assets" }]
+  "references": [{ "path": "../../packages/shared" }, { "path": "../../packages/templates" }, { "path": "../../packages/assets" }, { "path": "../../packages/deck" }, { "path": "../../packages/deck/convert" }]
 }

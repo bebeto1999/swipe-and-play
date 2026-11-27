@@ -1,0 +1,298 @@
+{
+  "v": 2,
+  "id": "beach-ball",
+  "source": "engine",
+  "title": "Beach Ball",
+  "creator": "Swipe And Play",
+  "tags": [
+    "aim",
+    "chill"
+  ],
+  "length": "short",
+  "pack": "beach",
+  "seed": 29,
+  "dials": {
+    "gravity": "floaty"
+  },
+  "counts": [
+    {
+      "id": "score",
+      "label": "Score",
+      "start": 0,
+      "role": "score"
+    }
+  ],
+  "things": [
+    {
+      "id": "ball",
+      "name": "Ball",
+      "look": {
+        "art": "pack:enemy-1",
+        "size": "medium"
+      },
+      "body": {
+        "is": "bounces",
+        "shape": "ball"
+      },
+      "control": [
+        {
+          "on": "hdrag",
+          "does": "aim"
+        }
+      ],
+      "touch": [
+        {
+          "with": "bucket",
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 10
+          }
+        },
+        {
+          "with": "castle",
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 5
+          },
+          "other": "vanishes"
+        }
+      ],
+      "counts": [
+        "score"
+      ]
+    },
+    {
+      "id": "bucket",
+      "name": "Bucket",
+      "look": {
+        "art": "pack:prop-3",
+        "size": "medium"
+      },
+      "body": {
+        "is": "ghost"
+      }
+    },
+    {
+      "id": "castle",
+      "name": "Sandcastle",
+      "look": {
+        "art": "pack:prop-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls"
+      }
+    },
+    {
+      "id": "crab",
+      "name": "Crab",
+      "look": {
+        "art": "pack:enemy-3",
+        "size": "small"
+      },
+      "body": {
+        "is": "floats"
+      },
+      "moves": {
+        "does": "patrols",
+        "path": "scuttle",
+        "play": "repeat"
+      }
+    },
+    {
+      "id": "pier",
+      "name": "Pier Plank",
+      "look": {
+        "art": "pack:tile-2",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "sand",
+      "name": "Sand",
+      "look": {
+        "art": "pack:tile",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still"
+      }
+    }
+  ],
+  "paths": [
+    {
+      "id": "scuttle",
+      "points": [
+        {
+          "t": 0,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "t": 1500,
+          "dx": -80,
+          "dy": 0
+        },
+        {
+          "t": 3000,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "pick",
+      "name": "Pick a ball",
+      "put": [
+        {
+          "of": "sand",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "limit": 45,
+      "kind": "dress",
+      "thing": "ball",
+      "options": [
+        {
+          "label": "Beach ball",
+          "look": {
+            "art": "pack:enemy-1",
+            "size": "medium"
+          }
+        },
+        {
+          "label": "Starfish",
+          "look": {
+            "art": "pack:enemy-2",
+            "size": "small"
+          }
+        },
+        {
+          "label": "Big shell",
+          "look": {
+            "art": "pack:prop-1",
+            "size": "big"
+          }
+        }
+      ],
+      "label": "Which ball?"
+    },
+    {
+      "id": "bucket",
+      "name": "Into the bucket",
+      "put": [
+        {
+          "of": "sand",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "ball",
+          "x": 30,
+          "y": 536
+        },
+        {
+          "of": "pier",
+          "x": 230,
+          "y": 536
+        },
+        {
+          "of": "pier",
+          "x": 230,
+          "y": 472
+        },
+        {
+          "of": "bucket",
+          "x": 290,
+          "y": 536
+        },
+        {
+          "of": "crab",
+          "x": 180,
+          "y": 560
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Your ball: a big one hits more, a small one fits through."
+          }
+        }
+      ],
+      "goal": {
+        "kind": "reach",
+        "thing": "bucket"
+      },
+      "limit": 60,
+      "kind": "aim",
+      "shots": 4,
+      "power": "normal"
+    },
+    {
+      "id": "castles",
+      "name": "Sandcastle smash",
+      "put": [
+        {
+          "of": "sand",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "ball",
+          "x": 30,
+          "y": 536
+        },
+        {
+          "of": "pier",
+          "x": 150,
+          "y": 536
+        },
+        {
+          "of": "castle",
+          "x": 162,
+          "y": 496
+        },
+        {
+          "of": "pier",
+          "x": 260,
+          "y": 536
+        },
+        {
+          "of": "castle",
+          "x": 272,
+          "y": 496
+        },
+        {
+          "of": "castle",
+          "x": 220,
+          "y": 560
+        },
+        {
+          "of": "crab",
+          "x": 300,
+          "y": 560
+        }
+      ],
+      "goal": {
+        "kind": "clear",
+        "thing": "castle"
+      },
+      "limit": 60,
+      "kind": "aim",
+      "shots": 4,
+      "power": "normal"
+    }
+  ]
+}

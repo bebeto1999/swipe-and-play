@@ -1,0 +1,220 @@
+{
+  "v": 2,
+  "id": "night-lantern",
+  "source": "engine",
+  "title": "Night Lantern",
+  "creator": "Swipe And Play",
+  "tags": [
+    "chill"
+  ],
+  "length": "short",
+  "pack": "neon",
+  "seed": 11,
+  "counts": [
+    {
+      "id": "score",
+      "label": "Fireflies",
+      "start": 0,
+      "role": "score"
+    }
+  ],
+  "things": [
+    {
+      "id": "kid",
+      "name": "Lantern Kid",
+      "look": {
+        "art": "pack:hero"
+      },
+      "body": {
+        "is": "falls"
+      },
+      "control": [
+        {
+          "on": "tap",
+          "does": "jump"
+        },
+        {
+          "on": "hdrag",
+          "does": "steer"
+        }
+      ],
+      "touch": [
+        {
+          "with": "firefly",
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "other": "vanishes"
+        }
+      ]
+    },
+    {
+      "id": "lamp",
+      "name": "Lamp",
+      "look": {
+        "art": "pack:prop-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "firefly",
+      "name": "Firefly",
+      "look": {
+        "art": "pack:prop-2",
+        "size": "tiny"
+      },
+      "body": {
+        "is": "floats",
+        "weight": "feather"
+      },
+      "moves": {
+        "does": "wanders",
+        "pace": "slow"
+      }
+    },
+    {
+      "id": "stone",
+      "name": "Glow Stone",
+      "look": {
+        "art": "pack:prop-3",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "crate",
+      "name": "Crate",
+      "look": {
+        "art": "pack:tile"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    },
+    {
+      "id": "ground",
+      "name": "Ground",
+      "look": {
+        "art": "pack:tile",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "night",
+      "name": "Night walk",
+      "put": [
+        {
+          "of": "kid",
+          "x": 190,
+          "y": 480
+        },
+        {
+          "of": "ground",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "lamp",
+          "x": 296,
+          "y": 96,
+          "flip": true
+        },
+        {
+          "of": "stone",
+          "x": 20,
+          "y": 560
+        },
+        {
+          "of": "crate",
+          "x": 290,
+          "y": 536
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "light",
+            "thing": "stone",
+            "is": "lit"
+          },
+          "then": {
+            "do": "say",
+            "line": "The stone wakes up!"
+          }
+        },
+        {
+          "when": {
+            "on": "count",
+            "count": "score",
+            "reaches": 5
+          },
+          "then": {
+            "do": "light",
+            "thing": "stone",
+            "set": "on"
+          }
+        }
+      ],
+      "spawners": [
+        {
+          "id": "flies",
+          "thing": "firefly",
+          "from": "anywhere",
+          "rhythm": "now-and-then",
+          "cap": 5
+        }
+      ],
+      "lights": [
+        {
+          "thing": "kid",
+          "kind": "glow",
+          "colour": "warm",
+          "reach": "mid"
+        },
+        {
+          "thing": "lamp",
+          "kind": "beam",
+          "colour": "cool",
+          "reach": "far",
+          "aim": "finger"
+        },
+        {
+          "thing": "firefly",
+          "kind": "light-up",
+          "colour": "lime",
+          "reach": "near"
+        },
+        {
+          "thing": "stone",
+          "kind": "light-up",
+          "colour": "pink",
+          "reach": "mid",
+          "lit": false
+        }
+      ],
+      "dials": {
+        "timeOfDay": "night",
+        "darkness": "dark"
+      },
+      "goal": {
+        "kind": "survive",
+        "seconds": 120
+      },
+      "kind": "arena",
+      "edges": "walls"
+    }
+  ]
+}

@@ -46,6 +46,8 @@ export const HOVER_UNITS = 6;
 const HOVER_TICKS = 50;
 /** v2.0 step 18: a Beat card's note worn as a thing's picture is this big (stage units); its dancer hops this high on a hit, for this long. */
 export const NOTE_ART_UNITS = 40;
+/** v2.0 step 20: a Beat card's misses chip: its middle line, under the score sticker (34) and above where the notes come in (120). Display only. */
+export const BEAT_MISSES_Y = 78;
 /** v2.0 step 18: an Ask answer's picture and a Tell page's speaker portrait (stage units). */
 export const ANSWER_ART_UNITS = 44;
 export const PORTRAIT_UNITS = 48;
@@ -1282,7 +1284,13 @@ export class Renderer {
         g.strokeStyle = INK;
         g.stroke();
       }
-      text(g, `misses ${snap.beat.misses} of ${snap.beat.missesMax}`, WORLD.w / 2, WORLD.h - 40, 13, INK, 'center', 700);
+      // v2.0 step 20: the misses on a paper chip under the score sticker, above where the notes come in (it was drawn at the
+      // world's foot, over the hero and the floor, where it could not be read); pink once one more miss loses the card.
+      const misses = `misses ${snap.beat.misses} of ${snap.beat.missesMax}`;
+      const chipW = Math.max(108, misses.length * 8 + 24);
+      this.paper(g, WORLD.w / 2 - chipW / 2, BEAT_MISSES_Y - 12, chipW, 24);
+      const close = snap.beat.missesMax > 0 && snap.beat.misses >= snap.beat.missesMax - 1;
+      text(g, misses, WORLD.w / 2, BEAT_MISSES_Y + 1, 13, close ? PINK : INK, 'center', 800);
     }
   }
 

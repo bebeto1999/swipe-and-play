@@ -1,0 +1,264 @@
+{
+  "v": 2,
+  "id": "pollen-bug",
+  "source": "engine",
+  "title": "Pollen Bug",
+  "creator": "Swipe And Play",
+  "tags": [
+    "chill",
+    "quick-reflex"
+  ],
+  "length": "short",
+  "pack": "bug-garden",
+  "seed": 17,
+  "counts": [
+    {
+      "id": "score",
+      "label": "Pollen",
+      "start": 0,
+      "role": "score"
+    },
+    {
+      "id": "lives",
+      "label": "Lives",
+      "start": 3,
+      "role": "lives"
+    }
+  ],
+  "things": [
+    {
+      "id": "bug",
+      "name": "Garden Bug",
+      "look": {
+        "art": "pack:hero",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls"
+      },
+      "control": [
+        {
+          "on": "hdrag",
+          "does": "steer"
+        }
+      ],
+      "touch": [
+        {
+          "with": "pollen",
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "other": "vanishes"
+        },
+        {
+          "with": "spider",
+          "then": {
+            "do": "count",
+            "count": "lives",
+            "by": -1
+          },
+          "other": "vanishes"
+        }
+      ],
+      "counts": [
+        "score",
+        "lives"
+      ]
+    },
+    {
+      "id": "pollen",
+      "name": "Pollen",
+      "look": {
+        "art": "pack:ui-coin",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "weight": "feather"
+      }
+    },
+    {
+      "id": "spider",
+      "name": "Spider",
+      "look": {
+        "art": "pack:enemy-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls"
+      }
+    },
+    {
+      "id": "daisy",
+      "name": "Daisy",
+      "look": {
+        "art": "pack:prop-1",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "grass",
+      "name": "Grass",
+      "look": {
+        "art": "pack:tile",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "pick",
+      "name": "Pick your bug",
+      "put": [
+        {
+          "of": "grass",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "limit": 45,
+      "kind": "dress",
+      "thing": "bug",
+      "options": [
+        {
+          "label": "Ladybug",
+          "look": {
+            "art": "pack:hero",
+            "size": "small"
+          }
+        },
+        {
+          "label": "Bee",
+          "look": {
+            "art": "pack:hero-2",
+            "size": "small"
+          }
+        },
+        {
+          "label": "Big Beetle",
+          "look": {
+            "art": "pack:enemy-3",
+            "size": "big"
+          }
+        }
+      ],
+      "label": "Which bug?"
+    },
+    {
+      "id": "catch",
+      "name": "The pollen rain",
+      "put": [
+        {
+          "of": "bug",
+          "x": 160,
+          "y": 500
+        },
+        {
+          "of": "grass",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Drag sideways: catch the pollen, dodge the spiders."
+          }
+        }
+      ],
+      "spawners": [
+        {
+          "id": "pollen",
+          "thing": "pollen",
+          "from": "top",
+          "rhythm": "often",
+          "cap": 6
+        },
+        {
+          "id": "spiders",
+          "thing": "spider",
+          "from": "top",
+          "rhythm": "rarely",
+          "cap": 3
+        }
+      ],
+      "goal": {
+        "kind": "collect",
+        "count": "score",
+        "to": 10
+      },
+      "limit": 40,
+      "kind": "arena",
+      "edges": "walls"
+    },
+    {
+      "id": "party",
+      "name": "The garden party",
+      "put": [
+        {
+          "of": "grass",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "bug",
+          "x": 150,
+          "y": 520
+        },
+        {
+          "of": "daisy",
+          "x": 40,
+          "y": 536
+        },
+        {
+          "of": "daisy",
+          "x": 260,
+          "y": 536
+        }
+      ],
+      "limit": 60,
+      "kind": "tell",
+      "pages": [
+        {
+          "id": "start",
+          "text": "Your bug flies home with the pollen. The daisies are waiting.",
+          "who": "bug",
+          "choices": [
+            {
+              "text": "Share it with every flower",
+              "to": "bloom"
+            },
+            {
+              "text": "Keep it all for yourself",
+              "to": "alone"
+            }
+          ]
+        },
+        {
+          "id": "bloom",
+          "text": "Every flower blooms! The whole garden throws a party for you.",
+          "who": "bug",
+          "ending": "good"
+        },
+        {
+          "id": "alone",
+          "text": "A big pile of pollen and nobody to share it with.",
+          "who": "bug",
+          "ending": "other"
+        }
+      ]
+    }
+  ]
+}

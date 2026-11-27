@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -5,6 +7,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { supabaseConfig } from './src/supabase/client';
 import { ASSETS_CACHE_CONTROL, catalogHeaders, feedHeadersFile, isSharedData, metaCsp } from './src/hosting/headers';
 import { mediaRuntimeCaching } from './src/hosting/sw';
+import { CATALOG_V2_BASE, catalogV2Build } from './src/catalog/gateRules';
 // By relative path: a config cannot load a workspace package's TypeScript (`@sap/shared` stays external).
 import { mediaConfig } from '../../packages/shared/src/media';
 
@@ -78,6 +81,55 @@ function connectCsp(supabaseOrigin: string | null, gamesOrigin: string, mediaOri
   };
 }
 
+
+/**
+ * v2.0 step 20 (`e2catlg`): the gated catalog's files (`apps/web/catalog-v2/`, written by `npm run catalog`) at
+ * `/catalog/v2/*`. The DEV server always answers them (the app reads them only on a page with `?catalog=v2`:
+ * `src/catalog/gate.ts`); a BUILD carries them only with `VITE_SAP_V2_CATALOG=1` or in the design lint's build. A build
+ * without the flag refuses to finish if anything of the gated catalog reached its output: a file under `catalog/v2/`, or a
+ * chunk naming it (the gated code is folded away there, so its URL must not be in any chunk). `catalogCors()` gives the
+ * files the catalog's CORS headers (the game origin's player reads the decks).
+ */
+const CATALOG_V2_DIR = fileURLToPath(new URL('./catalog-v2', import.meta.url));
+function catalogV2(on: boolean): Plugin {
+  const files = () => (existsSync(CATALOG_V2_DIR) ? readdirSync(CATALOG_V2_DIR).filter((f) => f.endsWith('.json')) : []);
+  let outDir = 'dist';
+  return {
+    name: 'sap:catalog-v2',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const match = /^\/catalog\/v2\/([a-z0-9-]+\.json)(?:\?.*)?$/.exec(req.url ?? '');
+        const file = match ? join(CATALOG_V2_DIR, match[1] ?? '') : null;
+        if (!file || !existsSync(file)) {
+          next();
+          return;
+        }
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(readFileSync(file));
+      });
+    },
+    generateBundle(_options, bundle) {
+      if (on) {
+        for (const name of files()) this.emitFile({ type: 'asset', fileName: `${CATALOG_V2_BASE.slice(1)}${name}`, source: readFileSync(join(CATALOG_V2_DIR, name)) });
+        return;
+      }
+      for (const [name, chunk] of Object.entries(bundle)) {
+        const text = chunk.type === 'chunk' ? chunk.code : typeof chunk.source === 'string' ? chunk.source : '';
+        if (name.startsWith('catalog/v2/') || text.includes(CATALOG_V2_BASE)) this.error(`the gated catalog reached a build without VITE_SAP_V2_CATALOG=1: ${name}`);
+      }
+    },
+    closeBundle() {
+      if (on) return;
+      const gated = join(outDir, 'catalog', 'v2');
+      if (existsSync(gated)) throw new Error(`the gated catalog reached a build without VITE_SAP_V2_CATALOG=1: ${relative(process.cwd(), gated).split(sep).join('/')}`);
+    },
+  };
+}
+
 const WEB_DIR = fileURLToPath(new URL('.', import.meta.url));
 
 // The feed PWA. The game origin (apps/games) runs on 5174 so iframes stay cross-origin.
@@ -91,6 +143,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       connectCsp(supabaseConfig({ ...env, MODE: mode })?.url ?? null, gamesOrigin, mediaOrigin),
       catalogCors(),
+      catalogV2(catalogV2Build(env.VITE_SAP_V2_CATALOG, mode)),
       react(),
       VitePWA({
         registerType: 'autoUpdate',

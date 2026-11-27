@@ -53,3 +53,17 @@ export function nextCardOf(deck: Pick<Deck, 'cards'>, card: Card): Card | null {
   const at = deck.cards.indexOf(card);
   return deck.cards[at + 1] ?? null;
 }
+
+/**
+ * v2.0 step 14d's rule, here since step 20 (the gated catalog's index): a deck's category for the games table and the feed,
+ * from its first card that is not a Dress card (run and arena runner, aim physics, beat timing, ask quiz, tell story; a deck
+ * of Dress cards alone story), as `private.deck_category` of `20261126010000_studio_decks.sql` says it.
+ */
+export function deckCategory(deck: Pick<Deck, 'cards'>): 'runner' | 'physics' | 'timing' | 'quiz' | 'story' {
+  const kind = deck.cards.find((c) => c.kind !== 'dress')?.kind;
+  if (kind === 'run' || kind === 'arena') return 'runner';
+  if (kind === 'aim') return 'physics';
+  if (kind === 'beat') return 'timing';
+  if (kind === 'ask') return 'quiz';
+  return 'story';
+}

@@ -1,0 +1,152 @@
+{
+  "v": 2,
+  "id": "bee-swarm",
+  "source": "engine",
+  "title": "Bee Swarm",
+  "creator": "Swipe And Play",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "short",
+  "pack": "jungle",
+  "seed": 3,
+  "dials": {
+    "gravity": "none",
+    "chaos": "some"
+  },
+  "counts": [
+    {
+      "id": "score",
+      "label": "Score",
+      "start": 0,
+      "role": "score"
+    },
+    {
+      "id": "lives",
+      "label": "Lives",
+      "start": 3,
+      "role": "lives"
+    }
+  ],
+  "things": [
+    {
+      "id": "frog",
+      "name": "Frog",
+      "look": {
+        "art": "pack:hero"
+      },
+      "body": {
+        "is": "floats"
+      },
+      "control": [
+        {
+          "on": "hdrag",
+          "does": "steer"
+        }
+      ],
+      "touch": [
+        {
+          "with": "bee",
+          "then": {
+            "do": "ouch"
+          },
+          "other": "vanishes"
+        },
+        {
+          "with": "honey",
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "other": "vanishes"
+        }
+      ]
+    },
+    {
+      "id": "bee",
+      "name": "Bee",
+      "look": {
+        "art": "pack:enemy-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "floats",
+        "weight": "feather"
+      },
+      "moves": {
+        "does": "follows",
+        "pace": "slow"
+      }
+    },
+    {
+      "id": "honey",
+      "name": "Honey",
+      "look": {
+        "art": "pack:prop-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "ghost"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "arena",
+      "put": [
+        {
+          "of": "frog",
+          "x": 180,
+          "y": 500
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "time",
+            "seconds": 15
+          },
+          "then": {
+            "do": "spawner",
+            "spawner": "bees",
+            "set": "on"
+          }
+        },
+        {
+          "when": {
+            "on": "count",
+            "count": "lives",
+            "reaches": 0
+          },
+          "then": {
+            "do": "lose"
+          }
+        }
+      ],
+      "spawners": [
+        {
+          "id": "bees",
+          "thing": "bee",
+          "from": "top",
+          "rhythm": "now-and-then",
+          "cap": 12
+        },
+        {
+          "id": "honey",
+          "thing": "honey",
+          "from": "anywhere",
+          "rhythm": "rarely",
+          "cap": 4
+        }
+      ],
+      "goal": {
+        "kind": "survive",
+        "seconds": 30
+      },
+      "kind": "arena",
+      "edges": "walls"
+    }
+  ]
+}

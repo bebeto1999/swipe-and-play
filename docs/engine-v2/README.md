@@ -1513,3 +1513,92 @@ branch only new data takes, or the display).
 - Step 18 in all: fifteen decks, three a kind, no pack twice among a kind; seams `reload: rest`, `notes`, the dancer, the dotted
   path on a traced ground, `shows`, `platforms: through`, a page's `go`, the portrait, the one-row Dress pictures; the v1, v2
   and converted goldens unchanged; nothing public until step 20.
+
+## What step 20 built: the catalog rebuild, behind the gate (`apps/web/catalog-v2/`, `@sap/shared/catalog-v2`, `catalog/gate.ts`)
+
+Built on 2026-11-27 (box `e2catlg`, group 6), in parts. The owner decided that the new-engine games go public only after the
+owner's five-teen Studio test (`e2scope`), so THE WHOLE CATALOG IS BUILT BEHIND ONE GATE, OFF in every production build: the
+live feed, a production build and every page without the gate show the published catalog of v1.2 exactly (no deck, no
+Classic shelf, no retirement, no conversion change). The converter's own switch (`VITE_SAP_V2_CONVERTED`, `convertedOn`) is
+untouched.
+
+### The gate
+
+| | |
+|---|---|
+| On | a build with `VITE_SAP_V2_CATALOG=1` (the owner's switch); a page of the DEV server or of the design lint's build opened with `?catalog=v2` |
+| Off | everything else: a production build without the flag, even with `?catalog=v2` |
+| Where | `apps/web/src/catalog/gateRules.ts` (`catalogV2On`, `catalogV2Build`, node-safe) and `gate.ts` (`CATALOG_V2_ALLOWED`, folded by Vite: `false` in a production build, so every gated branch and the lazy `catalog/v2.ts` chunk drop out; `catalogV2Page()`, read once a page) |
+| Held by | `gate.test.ts` (off on a production page whatever the query; no committed env file, build or deploy script sets the flag; the v2 switch's code unchanged; each gated branch asks the folded constant first), the build itself (`vite.config.ts` `catalogV2`: without the flag a build REFUSES to finish when a chunk names `/catalog/v2/` or `catalog/v2/` reaches its output; with it the files are emitted), and `catalog-v2.spec.ts` (the dev feed without the query deals the published catalog and never asks for `/catalog/v2/`) |
+| What it changes | `loadCatalogIndex` lays `/catalog/v2/index.json` over the published index (`v2.ts` `mergeCatalogV2`); `applyPlan` deals the trial decks into the exploration slots and drops a retired game (`feed/session.ts`); the player page of an engine game gets `?v2=1` (`GameHost` `playPageUrl`: on a dev page the game origin converts it; LIVE the game origin's own `VITE_SAP_V2_CONVERTED` decides) |
+
+How the owner turns it on, after the five-teen Studio test: build the web app with `VITE_SAP_V2_CATALOG=1` (and, for the old
+games to play converted, the game origin with `VITE_SAP_V2_CONVERTED=1`, HANDOFF's v2 switch item), deploy. To look first:
+`npm run dev`, then http://localhost:5173/?catalog=v2.
+
+### Part 20a: the decks, the gated index, the exploration slot, the Beat label (2026-11-27)
+
+`npm run catalog` now also writes `apps/web/catalog-v2/` (outside `public/`, so no build copies it by itself) from
+`tools/catalog-form/src/decks.ts` (`deckCatalog.ts`): one deck JSON a definition (the fixture under its catalog id, credited to
+the house account `Swipe And Play` / `swipeandplay`, without a harness's preview, remix chain or bricks, valid with its pack's
+slots and the names check, which `validateDeck` runs last) and `index.json` (`CatalogV2Index`: the decks' lines with their
+kinds, shelf, pack, the day they entered and their Lite knobs; the v1 engine games that convert; the Classic shelf; the
+retirement list). `npm run catalog:check` fails while the folder differs (`checkDeckCatalog`). A deck's category mirrors the
+SQL's `private.deck_category` (`@sap/deck` `deckCategory`).
+
+| Deck (catalog id) | Shelf | Cards | Pack | From |
+|---|---|---|---|---|
+| Puff Flyer (`puff-flyer`) | Run | run | `puff-sky` | loop 10a |
+| Neon Rhythm Run (`neon-rhythm-run`) | Run | run | `neon-pulse` | loop 10a |
+| Glow Road (`glow-road`) | Run | run | `night-road` | step 19 |
+| Glow Snake Arena (`glow-snake-arena`) | Arena | arena | `glow-coils` | loop 10c |
+| Bee Swarm (`bee-swarm`) | Arena | arena | `jungle` | starter `arena-swarm` |
+| Night Lantern (`night-lantern`) | Arena | arena | `neon` | step 5's fixture `glow-night` |
+| Pearl Ricochet (`pearl-ricochet`) | Aim | aim x3 | `reef` | 18a |
+| Ghost Knock (`ghost-knock`) | Aim | aim x3 | `creaky-manor` | 18a |
+| Moon Putt (`moon-putt`) | Aim | aim x3 | `moon-camp` | 18a |
+| Owlet Sling (`owlet-sling`) | Aim | aim x3 | `owlet-keep` | loop 10b |
+| Dumpling Drums (`dumpling-drums`) | Beat | beat | `snack-kitchen` | 18a |
+| Keep the Fire (`keep-the-fire`) | Beat | beat | `ember` | 18a |
+| Rooftop Records (`rooftop-records`) | Beat | beat x2 | `night-city` | 18a |
+| Dino Hop Quiz (`dino-hop-quiz`) | Ask | ask | `fern-valley` | 18b |
+| Sun Riddles (`sun-riddles`) | Ask | ask | `desert` | 18b |
+| Ice Quiz Slide (`ice-quiz-slide`) | Ask | ask, run, ask | `ice` | 18b |
+| Candy Clock (`candy-clock`) | Tell | tell | `candy` | 18b |
+| Lantern Path (`lantern-path`) | Tell | tell | `creaky-manor` | 18b |
+| The Lost Kite (`lost-kite`) | Tell | tell, run, aim, tell | `sky-islands` | 18b |
+| Pollen Bug (`pollen-bug`) | Dress | dress, arena, tell | `bug-garden` | 18c |
+| Show Day (`show-day`) | Dress | dress, run, ask | `sunny-farm` | 18c |
+| Beach Ball (`beach-ball`) | Dress | dress, aim, aim | `beach` | 18c |
+| Hilltop Buggy (`hilltop-buggy`) | Mixed | dress, run | `buggy-hills` | loop 10b |
+| Frog Goes to School (`frog-goes-to-school`) | Mixed | run, ask, arena, tell | `jungle` | the mixed starter |
+
+The exploration slot on the device (`@sap/shared/catalog-v2`, its own door, never the index): with the gate on, the decks are
+TRIAL games; the feed's order (step 17's shuffle, or the hand order) is made without them, then `dealExplore` puts one into
+each exploration slot, the first 5 to 8 cards after the opening's start (never inside the opening of five) and then every
+5th to 8th card, as the server's `feed_next` deals trial games (`explore_gap_min`/`max`); the slots come from the session's
+seed (a hash of its own: the server's `hashtextextended` is not mirrored), and once the published games run out the decks
+left follow. A deep link (`?g=<deck>`) puts its deck first. On a ranked feed (Supabase configured) the server deals: a deck
+there must be a games row with no score yet, which the exploration slot already deals first.
+
+The Beat label: a Beat card's "misses N of 8" was drawn at the world's foot over the hero and the checkered floor; it is now a
+paper chip under the score sticker (`render.ts` `BEAT_MISSES_Y` 78, above where the notes come in), its words pink when one
+more miss loses the card. Display only: every golden is unchanged.
+
+Retirement by hold rate with a sunset date (the mechanism; no live data feeds it yet): `@sap/shared/catalog-v2` `nextSunsets` (200 plays before a verdict, a hold rate under 25 % sets a sunset 14 days ahead, a deck has 28 days of grace after it enters, a game back over the bar before its day loses its sunset, a retired game stays retired), `sunsetState`, `retiredIds`; the owner's run is `npm run catalog:retire -- <stats.json> [--today YYYY-MM-DD] [--dry-run]` (`tools/catalog-form/src/retire-cli.ts`; the stats from `public.game_scores` by the query in its comment) which writes the sunsets into the gated index, where `npm run catalog` keeps them; on a gated page a game past its sunset leaves the feed's deal (a link, Saved and the Classic shelf still open it).
+
+The games mirror: `npm run catalog` also writes `supabase/seed/games-v2.sql` (`gamesV2Sql`, the same upsert as `games.sql`, checked by `catalog:check`), the decks' rows, NOT applied: the owner applies it only with the gated deploy, after which the server's exploration slot deals each deck (a published row with no score yet).
+
+Decisions of part 20a:
+
+- The gated files live OUTSIDE `public/` (`apps/web/catalog-v2/`), so no build or upload can carry them by accident; the dev
+  server serves them, a build only with the flag (or the lint build), and a build without the flag refuses an output naming
+  them. The R2 media upload and the games mirror never see them.
+- Existing games convert AS THEY LOAD, as step 13 decided (nothing stored changes): the gated index lists which ones
+  (`converted`: all 25 engine games) and a gated page asks the game origin for `?v2=1`; no converted JSON is written.
+- Ids: a deck's catalog id is its fixture's name without the harness's prefix (`cards-`, `loop-`, `fixture-`); a starter takes a
+  game's name (`bee-swarm`, `night-lantern`, `frog-goes-to-school`); no deck id is a v1 game's (the build refuses it).
+- No posters or clips for the decks yet: a deck's tile shows the blank poster and its card the live preview (the v2 player's
+  demo); clips are recorded by `npm run catalog:clips` once a deck is in the published catalog (the owner's step with the gate).
+- PROVISIONAL: a deck is a trial game for the device's exploration slot for as long as the gate is on (no trial end on the
+  device: there is no data there); the server ends a trial at 300 impressions as for any game.

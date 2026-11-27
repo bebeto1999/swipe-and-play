@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import { CATALOG_V2_ALLOWED, catalogV2Page } from '../catalog/gate';
 import { HIT_EVENT, HostBridge, INLINE_GAME, INLINE_WANTED_EVENT, PARTS_EVENT, isHitAnswer, isPartsAnswer, type GameMessage, type HitAnswer, type Mode, type PartBox } from '@sap/engine/bridge';
 import { BUILD_PATH_RULE, ENGINE_SOURCE, isBuildPath, isPhotoPath, isScreenedPhotoPath, isThirdPartySource, ownPicturePathsOf, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { loadDevicePhotos, type PhotoLoader } from '../create/photoRefs';
@@ -206,6 +207,10 @@ export function playPageUrl(gamesOrigin: string, gameUrl: string, options: { deb
   const url = new URL('/play/', gamesOrigin);
   url.searchParams.set('game', absolute);
   if (options.debug) url.searchParams.set('debug', '1');
+  // v2.0 step 20, only while the catalog gate is on (folded away in production): the existing games play converted on the
+  // v2 runtime under their own ids (the game origin's `?v2=1`, a dev page's switch; a deck plays on v2 anyway and a game the
+  // converter refuses plays on v1). Live, the game origin's own switch decides (`VITE_SAP_V2_CONVERTED`, the owner's).
+  if (CATALOG_V2_ALLOWED && catalogV2Page()) url.searchParams.set('v2', '1');
   return url.toString();
 }
 

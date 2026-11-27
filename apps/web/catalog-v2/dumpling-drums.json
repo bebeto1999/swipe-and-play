@@ -1,0 +1,455 @@
+{
+  "v": 2,
+  "id": "dumpling-drums",
+  "source": "engine",
+  "title": "Dumpling Drums",
+  "creator": "Swipe And Play",
+  "tags": [
+    "rhythm",
+    "silly"
+  ],
+  "length": "short",
+  "pack": "snack-kitchen",
+  "seed": 21,
+  "dials": {
+    "timeOfDay": "day"
+  },
+  "counts": [
+    {
+      "id": "score",
+      "label": "Score",
+      "start": 0,
+      "role": "score"
+    }
+  ],
+  "things": [
+    {
+      "id": "chef",
+      "name": "Dumpling Chef",
+      "look": {
+        "art": "pack:hero",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "pot",
+      "name": "Big Pot",
+      "look": {
+        "art": "pack:enemy-3",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "counter",
+      "name": "Counter",
+      "look": {
+        "art": "pack:tile-2",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    },
+    {
+      "id": "strawberry",
+      "name": "Strawberry",
+      "look": {
+        "art": "pack:prop-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "cookie",
+      "name": "Cookie",
+      "look": {
+        "art": "pack:prop-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "cheese",
+      "name": "Cheese",
+      "look": {
+        "art": "pack:prop-4",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "cupcake",
+      "name": "Cupcake",
+      "look": {
+        "art": "pack:prop-6",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls"
+      }
+    }
+  ],
+  "beats": [
+    {
+      "id": "kitchen",
+      "taps": [
+        {
+          "t": 2000,
+          "lane": 1
+        },
+        {
+          "t": 3000
+        },
+        {
+          "t": 4000,
+          "lane": 2
+        },
+        {
+          "t": 5000,
+          "lane": 1
+        },
+        {
+          "t": 6000,
+          "lane": 1
+        },
+        {
+          "t": 7000
+        },
+        {
+          "t": 8000,
+          "lane": 2
+        },
+        {
+          "t": 9000,
+          "lane": 1
+        },
+        {
+          "t": 10000,
+          "lane": 1
+        },
+        {
+          "t": 10750
+        },
+        {
+          "t": 11000,
+          "lane": 1
+        },
+        {
+          "t": 11750,
+          "lane": 2
+        },
+        {
+          "t": 12000,
+          "lane": 2
+        },
+        {
+          "t": 12750,
+          "lane": 1
+        },
+        {
+          "t": 13000
+        },
+        {
+          "t": 13750,
+          "lane": 1
+        },
+        {
+          "t": 14000,
+          "lane": 1
+        },
+        {
+          "t": 14750
+        },
+        {
+          "t": 15000,
+          "lane": 1
+        },
+        {
+          "t": 15750,
+          "lane": 2
+        },
+        {
+          "t": 16000,
+          "lane": 2
+        },
+        {
+          "t": 16750,
+          "lane": 1
+        },
+        {
+          "t": 17000
+        },
+        {
+          "t": 17750,
+          "lane": 1
+        },
+        {
+          "t": 18000,
+          "lane": 1,
+          "hold": 750
+        },
+        {
+          "t": 19000
+        },
+        {
+          "t": 19250,
+          "lane": 2
+        },
+        {
+          "t": 20000,
+          "lane": 1,
+          "hold": 750
+        },
+        {
+          "t": 21000,
+          "lane": 2
+        },
+        {
+          "t": 21500
+        },
+        {
+          "t": 22000,
+          "lane": 1,
+          "hold": 750
+        },
+        {
+          "t": 23000
+        },
+        {
+          "t": 23250,
+          "lane": 2
+        },
+        {
+          "t": 24000,
+          "lane": 1,
+          "hold": 750
+        },
+        {
+          "t": 25000,
+          "lane": 2
+        },
+        {
+          "t": 25500
+        },
+        {
+          "t": 26000
+        },
+        {
+          "t": 26750,
+          "lane": 1
+        },
+        {
+          "t": 27000,
+          "lane": 2
+        },
+        {
+          "t": 27500,
+          "lane": 1
+        },
+        {
+          "t": 27750
+        },
+        {
+          "t": 28000,
+          "lane": 2
+        },
+        {
+          "t": 28500,
+          "lane": 1
+        },
+        {
+          "t": 28750
+        },
+        {
+          "t": 29000,
+          "lane": 2
+        },
+        {
+          "t": 29500,
+          "lane": 1
+        },
+        {
+          "t": 29750
+        },
+        {
+          "t": 30000,
+          "lane": 1
+        },
+        {
+          "t": 30750,
+          "lane": 2
+        },
+        {
+          "t": 31000,
+          "lane": 1
+        },
+        {
+          "t": 31500
+        },
+        {
+          "t": 31750,
+          "lane": 2
+        },
+        {
+          "t": 32000,
+          "lane": 1
+        },
+        {
+          "t": 32500
+        },
+        {
+          "t": 32750,
+          "lane": 2
+        },
+        {
+          "t": 33000,
+          "lane": 1
+        },
+        {
+          "t": 33500
+        },
+        {
+          "t": 33750,
+          "lane": 1
+        },
+        {
+          "t": 34000,
+          "lane": 1,
+          "hold": 1000
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "cook",
+      "name": "The kitchen",
+      "put": [
+        {
+          "of": "chef",
+          "x": 148,
+          "y": 536
+        },
+        {
+          "of": "pot",
+          "x": 28,
+          "y": 536
+        },
+        {
+          "of": "pot",
+          "x": 268,
+          "y": 536
+        },
+        {
+          "of": "counter",
+          "x": 0,
+          "y": 600
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Tap each lane as its snack lands on the line. Hold the long ones to stir."
+          }
+        },
+        {
+          "when": {
+            "on": "count",
+            "count": "score",
+            "reaches": 8
+          },
+          "then": {
+            "do": "spawn",
+            "thing": "cupcake"
+          }
+        },
+        {
+          "when": {
+            "on": "count",
+            "count": "score",
+            "reaches": 16
+          },
+          "then": {
+            "do": "spawn",
+            "thing": "cupcake"
+          }
+        },
+        {
+          "when": {
+            "on": "count",
+            "count": "score",
+            "reaches": 24
+          },
+          "then": {
+            "do": "spawn",
+            "thing": "cupcake",
+            "count": 2
+          }
+        },
+        {
+          "when": {
+            "on": "count",
+            "count": "score",
+            "reaches": 32
+          },
+          "then": {
+            "do": "spawn",
+            "thing": "cupcake",
+            "count": 2
+          }
+        },
+        {
+          "when": {
+            "on": "count",
+            "count": "score",
+            "reaches": 40
+          },
+          "then": {
+            "do": "spawn",
+            "thing": "cupcake",
+            "count": 3
+          }
+        },
+        {
+          "when": {
+            "on": "count",
+            "count": "score",
+            "reaches": 50
+          },
+          "then": {
+            "do": "spawn",
+            "thing": "cupcake",
+            "count": 3
+          }
+        }
+      ],
+      "kind": "beat",
+      "beat": "kitchen",
+      "lanes": 3,
+      "window": "normal",
+      "misses": 8,
+      "notes": [
+        "strawberry",
+        "cookie",
+        "cheese"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,463 @@
+{
+  "v": 2,
+  "id": "moon-putt",
+  "source": "engine",
+  "title": "Moon Putt",
+  "creator": "Swipe And Play",
+  "tags": [
+    "aim",
+    "chill"
+  ],
+  "length": "short",
+  "pack": "moon-camp",
+  "seed": 3,
+  "dials": {
+    "gravity": "floaty",
+    "timeOfDay": "night",
+    "bounce": "none"
+  },
+  "counts": [
+    {
+      "id": "score",
+      "label": "Score",
+      "start": 0,
+      "role": "score"
+    }
+  ],
+  "things": [
+    {
+      "id": "rover",
+      "name": "Rover Ball",
+      "look": {
+        "art": "pack:hero-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "shape": "ball"
+      },
+      "control": [
+        {
+          "on": "hdrag",
+          "does": "aim"
+        }
+      ],
+      "touch": [
+        {
+          "with": "flag",
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 10
+          }
+        },
+        {
+          "with": "crystal",
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 5
+          },
+          "other": "vanishes"
+        }
+      ],
+      "counts": [
+        "score"
+      ]
+    },
+    {
+      "id": "flag",
+      "name": "Flag",
+      "look": {
+        "art": "pack:prop-3",
+        "size": "small"
+      },
+      "body": {
+        "is": "ghost"
+      }
+    },
+    {
+      "id": "crystal",
+      "name": "Crystal",
+      "look": {
+        "art": "pack:prop-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "ghost"
+      }
+    },
+    {
+      "id": "crater-1",
+      "name": "First Crater",
+      "look": {
+        "art": "pack:tile",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still",
+        "outline": "hole-1"
+      }
+    },
+    {
+      "id": "crater-2",
+      "name": "Twin Craters",
+      "look": {
+        "art": "pack:tile",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still",
+        "outline": "hole-2"
+      }
+    },
+    {
+      "id": "crater-3",
+      "name": "Ridge Crater",
+      "look": {
+        "art": "pack:tile",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still",
+        "outline": "hole-3"
+      }
+    }
+  ],
+  "paths": [
+    {
+      "id": "hole-1",
+      "points": [
+        {
+          "t": 0,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "t": 100,
+          "dx": 100,
+          "dy": 0
+        },
+        {
+          "t": 200,
+          "dx": 150,
+          "dy": 20
+        },
+        {
+          "t": 300,
+          "dx": 190,
+          "dy": 55
+        },
+        {
+          "t": 400,
+          "dx": 230,
+          "dy": 35
+        },
+        {
+          "t": 500,
+          "dx": 270,
+          "dy": -10
+        },
+        {
+          "t": 600,
+          "dx": 295,
+          "dy": 0
+        },
+        {
+          "t": 700,
+          "dx": 320,
+          "dy": 35
+        },
+        {
+          "t": 800,
+          "dx": 335,
+          "dy": 42
+        },
+        {
+          "t": 900,
+          "dx": 350,
+          "dy": 35
+        },
+        {
+          "t": 1000,
+          "dx": 370,
+          "dy": -10
+        },
+        {
+          "t": 1100,
+          "dx": 400,
+          "dy": -60
+        }
+      ]
+    },
+    {
+      "id": "hole-2",
+      "points": [
+        {
+          "t": 0,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "t": 100,
+          "dx": 80,
+          "dy": 0
+        },
+        {
+          "t": 200,
+          "dx": 120,
+          "dy": 20
+        },
+        {
+          "t": 300,
+          "dx": 160,
+          "dy": 100
+        },
+        {
+          "t": 400,
+          "dx": 200,
+          "dy": 140
+        },
+        {
+          "t": 500,
+          "dx": 240,
+          "dy": 100
+        },
+        {
+          "t": 600,
+          "dx": 260,
+          "dy": 70
+        },
+        {
+          "t": 700,
+          "dx": 280,
+          "dy": 50
+        },
+        {
+          "t": 800,
+          "dx": 300,
+          "dy": 70
+        },
+        {
+          "t": 900,
+          "dx": 320,
+          "dy": 120
+        },
+        {
+          "t": 1000,
+          "dx": 340,
+          "dy": 130
+        },
+        {
+          "t": 1100,
+          "dx": 360,
+          "dy": 120
+        },
+        {
+          "t": 1200,
+          "dx": 380,
+          "dy": 60
+        },
+        {
+          "t": 1300,
+          "dx": 400,
+          "dy": -20
+        }
+      ]
+    },
+    {
+      "id": "hole-3",
+      "points": [
+        {
+          "t": 0,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "t": 100,
+          "dx": 90,
+          "dy": 0
+        },
+        {
+          "t": 200,
+          "dx": 130,
+          "dy": -20
+        },
+        {
+          "t": 300,
+          "dx": 170,
+          "dy": -80
+        },
+        {
+          "t": 400,
+          "dx": 210,
+          "dy": -130
+        },
+        {
+          "t": 500,
+          "dx": 230,
+          "dy": -130
+        },
+        {
+          "t": 600,
+          "dx": 250,
+          "dy": -90
+        },
+        {
+          "t": 700,
+          "dx": 280,
+          "dy": -30
+        },
+        {
+          "t": 800,
+          "dx": 310,
+          "dy": 20
+        },
+        {
+          "t": 900,
+          "dx": 330,
+          "dy": 28
+        },
+        {
+          "t": 1000,
+          "dx": 350,
+          "dy": 20
+        },
+        {
+          "t": 1100,
+          "dx": 370,
+          "dy": -40
+        },
+        {
+          "t": 1200,
+          "dx": 400,
+          "dy": -120
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "hole-1",
+      "name": "Hole 1",
+      "put": [
+        {
+          "of": "crater-1",
+          "x": -20,
+          "y": 480
+        },
+        {
+          "of": "rover",
+          "x": 30,
+          "y": 440
+        },
+        {
+          "of": "flag",
+          "x": 295,
+          "y": 478
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Putt to the flag. Each shot goes from where the last one stopped."
+          }
+        }
+      ],
+      "goal": {
+        "kind": "reach",
+        "thing": "flag"
+      },
+      "limit": 90,
+      "kind": "aim",
+      "shots": 4,
+      "power": "gentle",
+      "reload": "rest"
+    },
+    {
+      "id": "hole-2",
+      "name": "Hole 2",
+      "put": [
+        {
+          "of": "crater-2",
+          "x": -20,
+          "y": 420
+        },
+        {
+          "of": "rover",
+          "x": 20,
+          "y": 380
+        },
+        {
+          "of": "flag",
+          "x": 300,
+          "y": 506
+        },
+        {
+          "of": "crystal",
+          "x": 250,
+          "y": 340
+        }
+      ],
+      "goal": {
+        "kind": "reach",
+        "thing": "flag"
+      },
+      "limit": 90,
+      "kind": "aim",
+      "shots": 4,
+      "power": "gentle",
+      "reload": "rest"
+    },
+    {
+      "id": "hole-3",
+      "name": "Hole 3",
+      "put": [
+        {
+          "of": "crater-3",
+          "x": -20,
+          "y": 500
+        },
+        {
+          "of": "rover",
+          "x": 30,
+          "y": 460
+        },
+        {
+          "of": "flag",
+          "x": 290,
+          "y": 484
+        },
+        {
+          "of": "crystal",
+          "x": 180,
+          "y": 290
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Over the ridge. Lob it, then putt it in."
+          }
+        }
+      ],
+      "goal": {
+        "kind": "reach",
+        "thing": "flag"
+      },
+      "limit": 90,
+      "kind": "aim",
+      "shots": 4,
+      "power": "normal",
+      "reload": "rest"
+    }
+  ]
+}

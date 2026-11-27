@@ -17,11 +17,13 @@
     "clips": "vite-node src/clips-cli.ts --",
     "games-sql": "vite-node src/games-sql-cli.ts --",
     "media": "vite-node src/media-cli.ts --",
-    "clips-watch": "vite-node src/creator-clips-cli.ts --"
+    "clips-watch": "vite-node src/creator-clips-cli.ts --",
+    "retire": "vite-node src/retire-cli.ts --"
   },
   "dependencies": {
     "@sap/assets": "*",
     "@sap/shared": "*",
-    "@sap/templates": "*"
+    "@sap/templates": "*",
+    "@sap/deck": "*"
   }
 }

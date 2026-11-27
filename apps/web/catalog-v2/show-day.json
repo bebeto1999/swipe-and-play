@@ -1,0 +1,342 @@
+{
+  "v": 2,
+  "id": "show-day",
+  "source": "engine",
+  "title": "Show Day",
+  "creator": "Swipe And Play",
+  "tags": [
+    "silly",
+    "brainy"
+  ],
+  "length": "short",
+  "pack": "sunny-farm",
+  "seed": 23,
+  "counts": [
+    {
+      "id": "score",
+      "label": "Score",
+      "start": 0,
+      "role": "score"
+    },
+    {
+      "id": "lives",
+      "label": "Lives",
+      "start": 3,
+      "role": "lives"
+    }
+  ],
+  "things": [
+    {
+      "id": "pet",
+      "name": "Show Animal",
+      "look": {
+        "art": "pack:hero",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls"
+      },
+      "control": [
+        {
+          "on": "tap",
+          "does": "jump"
+        }
+      ],
+      "touch": [
+        {
+          "with": "corn",
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "other": "vanishes"
+        },
+        {
+          "with": "bale",
+          "then": {
+            "do": "ouch"
+          }
+        }
+      ],
+      "counts": [
+        "score",
+        "lives"
+      ]
+    },
+    {
+      "id": "rosette",
+      "name": "Rosette",
+      "look": {
+        "art": "pack:ui-star",
+        "size": "tiny"
+      },
+      "body": {
+        "is": "ghost"
+      },
+      "moves": {
+        "does": "with-you"
+      }
+    },
+    {
+      "id": "corn",
+      "name": "Corn",
+      "look": {
+        "art": "pack:prop-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "ghost"
+      }
+    },
+    {
+      "id": "bale",
+      "name": "Hay Bale",
+      "look": {
+        "art": "pack:tile-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "judge",
+      "name": "Judge Bull",
+      "look": {
+        "art": "pack:enemy-3",
+        "size": "big"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "field",
+      "name": "Field",
+      "look": {
+        "art": "pack:tile",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "barn",
+      "name": "Getting ready",
+      "put": [
+        {
+          "of": "field",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "pet",
+          "x": 160,
+          "y": 300
+        },
+        {
+          "of": "rosette",
+          "x": 190,
+          "y": 296
+        }
+      ],
+      "limit": 45,
+      "kind": "dress",
+      "thing": "pet",
+      "options": [
+        {
+          "label": "Chick",
+          "look": {
+            "art": "pack:hero",
+            "size": "small"
+          }
+        },
+        {
+          "label": "Lamb",
+          "look": {
+            "art": "pack:hero-2",
+            "size": "medium"
+          }
+        },
+        {
+          "label": "Crow",
+          "look": {
+            "art": "pack:enemy-1",
+            "size": "small"
+          }
+        }
+      ],
+      "label": "Animal",
+      "more": [
+        {
+          "thing": "rosette",
+          "label": "Rosette",
+          "options": [
+            {
+              "label": "Star",
+              "look": {
+                "art": "pack:ui-star",
+                "size": "tiny"
+              }
+            },
+            {
+              "label": "Golden",
+              "look": {
+                "art": "pack:ui-coin",
+                "size": "tiny"
+              }
+            },
+            {
+              "label": "Apple",
+              "look": {
+                "art": "pack:prop-4",
+                "size": "tiny"
+              }
+            }
+          ]
+        }
+      ],
+      "confirm": "To the show!"
+    },
+    {
+      "id": "ring",
+      "name": "The show ring",
+      "put": [
+        {
+          "of": "pet",
+          "x": 60,
+          "y": 540
+        },
+        {
+          "of": "rosette",
+          "x": 84,
+          "y": 536
+        },
+        {
+          "of": "field",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "field",
+          "x": 720,
+          "y": 600
+        },
+        {
+          "of": "bale",
+          "x": 400,
+          "y": 560
+        },
+        {
+          "of": "bale",
+          "x": 760,
+          "y": 560
+        },
+        {
+          "of": "bale",
+          "x": 1100,
+          "y": 560
+        },
+        {
+          "of": "corn",
+          "x": 260,
+          "y": 480
+        },
+        {
+          "of": "corn",
+          "x": 560,
+          "y": 470
+        },
+        {
+          "of": "corn",
+          "x": 920,
+          "y": 480
+        },
+        {
+          "of": "corn",
+          "x": 1260,
+          "y": 470
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Round the ring! Tap to hop the hay bales."
+          }
+        }
+      ],
+      "goal": {
+        "kind": "survive",
+        "seconds": 15
+      },
+      "kind": "run",
+      "screens": 4
+    },
+    {
+      "id": "judging",
+      "name": "The judging",
+      "put": [
+        {
+          "of": "field",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "judge",
+          "x": 20,
+          "y": 504
+        },
+        {
+          "of": "pet",
+          "x": 250,
+          "y": 560
+        },
+        {
+          "of": "rosette",
+          "x": 274,
+          "y": 556
+        }
+      ],
+      "kind": "ask",
+      "questions": [
+        {
+          "text": "What does a hen lay?",
+          "answers": [
+            "Eggs",
+            "Apples",
+            "Hay"
+          ],
+          "right": 0
+        },
+        {
+          "text": "Where do cows sleep?",
+          "answers": [
+            "In a barn",
+            "In a pond"
+          ],
+          "right": 0
+        },
+        {
+          "text": "What do sheep grow?",
+          "answers": [
+            "Feathers",
+            "Wool"
+          ],
+          "right": 1
+        }
+      ],
+      "style": "tap",
+      "timer": "calm",
+      "pass": 2,
+      "asker": "judge"
+    }
+  ]
+}

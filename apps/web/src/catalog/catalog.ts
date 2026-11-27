@@ -7,6 +7,7 @@
 import { ENGINE_SOURCE, isThirdPartySource, type GameSource } from '@sap/shared';
 import { loadAppMedia, mediaUrl } from '../media/media';
 import { creatorEntriesWithin, withCreatorGames } from './creatorGames';
+import { CATALOG_V2_ALLOWED, catalogV2Page } from './gate';
 /**
  * The card's preview (step 12), as the game JSON and the index carry it: a short muted clip
  * (MP4 or WebM) and a poster, URLs relative to the game JSON like its assets, and the clip's length.
@@ -70,6 +71,20 @@ export interface CatalogEntry {
    * over the bridge (the inline route, `sap:game`); `url` is then unused and nothing is prefetched.
    */
   game?: Record<string, unknown>;
+  /**
+   * v2.0 step 20, set only while the catalog gate is on (`gate.ts`; never in the live feed until the owner's switch): a
+   * first-party deck new to the catalog, dealt into the feed's exploration slots (`trial`); a v1 game the player page plays
+   * converted on the v2 runtime under its own id (`converted`); a game of the first three templates, on Discover's Classic
+   * shelf (`classic`); a game whose sunset by hold rate has come, out of the feed's deal (`retired`). A deck's cards' kinds,
+   * its shelf (a kind or `mixed`) and its Lite template's knobs (`lite`: the dials Lite shows).
+   */
+  trial?: boolean;
+  converted?: boolean;
+  classic?: boolean;
+  retired?: boolean;
+  kinds?: string[];
+  shelf?: string;
+  lite?: string[];
 }
 
 /** Step 35: a game handed to the player as JSON (a creation on this device), not fetched from a URL. */
@@ -104,7 +119,9 @@ export async function loadCatalogIndex(signal?: AbortSignal): Promise<CatalogInd
   const creators = creatorEntriesWithin();
   const response = await fetch(new URL(CATALOG_INDEX_URL, window.location.href).toString(), { signal });
   if (!response.ok) throw new Error(`The catalog index answered ${response.status}`);
-  const index = (await response.json()) as CatalogIndex;
+  let index = (await response.json()) as CatalogIndex;
+  // v2.0 step 20: the gated catalog over the published one, on a page whose gate is on (folded away in production).
+  if (CATALOG_V2_ALLOWED && catalogV2Page()) index = await (await import('./v2')).withCatalogV2(index, signal);
   await media;
   const published = await creators;
   return published.length ? { games: withCreatorGames(index.games, published) } : index;

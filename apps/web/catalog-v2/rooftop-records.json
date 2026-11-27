@@ -1,0 +1,437 @@
+{
+  "v": 2,
+  "id": "rooftop-records",
+  "source": "engine",
+  "title": "Rooftop Records",
+  "creator": "Swipe And Play",
+  "tags": [
+    "rhythm",
+    "chill"
+  ],
+  "length": "short",
+  "pack": "night-city",
+  "seed": 4,
+  "dials": {
+    "timeOfDay": "night"
+  },
+  "counts": [
+    {
+      "id": "score",
+      "label": "Score",
+      "start": 0,
+      "role": "score"
+    }
+  ],
+  "things": [
+    {
+      "id": "ninja",
+      "name": "Night Runner",
+      "look": {
+        "art": "pack:hero",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "cat",
+      "name": "Roof Cat",
+      "look": {
+        "art": "pack:hero-2",
+        "size": "medium"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "record",
+      "name": "Record",
+      "look": {
+        "art": "pack:enemy-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "star",
+      "name": "Star",
+      "look": {
+        "art": "pack:enemy-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "moon-cat",
+      "name": "Moon Cat",
+      "look": {
+        "art": "pack:enemy-3",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "roof",
+      "name": "Rooftop",
+      "look": {
+        "art": "pack:tile",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    },
+    {
+      "id": "cone",
+      "name": "Cone",
+      "look": {
+        "art": "pack:prop-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    }
+  ],
+  "beats": [
+    {
+      "id": "verse",
+      "taps": [
+        {
+          "t": 2000
+        },
+        {
+          "t": 3000,
+          "lane": 1
+        },
+        {
+          "t": 4000
+        },
+        {
+          "t": 4750,
+          "lane": 1
+        },
+        {
+          "t": 5000,
+          "lane": 1
+        },
+        {
+          "t": 6000,
+          "lane": 1
+        },
+        {
+          "t": 7000
+        },
+        {
+          "t": 8000,
+          "lane": 1
+        },
+        {
+          "t": 8750,
+          "lane": 1
+        },
+        {
+          "t": 9000
+        },
+        {
+          "t": 10000
+        },
+        {
+          "t": 11000,
+          "lane": 1
+        },
+        {
+          "t": 12000
+        },
+        {
+          "t": 12750,
+          "lane": 1
+        },
+        {
+          "t": 13000,
+          "lane": 1
+        },
+        {
+          "t": 14000,
+          "lane": 1
+        },
+        {
+          "t": 15000
+        },
+        {
+          "t": 16000,
+          "lane": 1
+        },
+        {
+          "t": 16750,
+          "lane": 1
+        },
+        {
+          "t": 17000
+        }
+      ]
+    },
+    {
+      "id": "chorus",
+      "taps": [
+        {
+          "t": 2000
+        },
+        {
+          "t": 3000,
+          "lane": 1
+        },
+        {
+          "t": 3500,
+          "lane": 2
+        },
+        {
+          "t": 3750,
+          "lane": 1
+        },
+        {
+          "t": 4000
+        },
+        {
+          "t": 4500,
+          "lane": 2
+        },
+        {
+          "t": 5000,
+          "lane": 1
+        },
+        {
+          "t": 5500,
+          "lane": 2
+        },
+        {
+          "t": 5750
+        },
+        {
+          "t": 6000,
+          "lane": 1
+        },
+        {
+          "t": 7000
+        },
+        {
+          "t": 7500,
+          "lane": 1
+        },
+        {
+          "t": 7750,
+          "lane": 2
+        },
+        {
+          "t": 8000,
+          "lane": 1
+        },
+        {
+          "t": 8500
+        },
+        {
+          "t": 9000,
+          "lane": 2
+        },
+        {
+          "t": 9500,
+          "lane": 1
+        },
+        {
+          "t": 9750,
+          "lane": 2
+        },
+        {
+          "t": 10000
+        },
+        {
+          "t": 11000,
+          "lane": 1
+        },
+        {
+          "t": 11500
+        },
+        {
+          "t": 11750,
+          "lane": 1
+        },
+        {
+          "t": 12000,
+          "lane": 2
+        },
+        {
+          "t": 12500,
+          "lane": 1
+        },
+        {
+          "t": 13000
+        },
+        {
+          "t": 13500,
+          "lane": 2
+        },
+        {
+          "t": 13750,
+          "lane": 1
+        },
+        {
+          "t": 14000,
+          "lane": 2
+        },
+        {
+          "t": 15000
+        },
+        {
+          "t": 15500,
+          "lane": 1
+        },
+        {
+          "t": 15750
+        },
+        {
+          "t": 16000,
+          "lane": 1
+        },
+        {
+          "t": 16500,
+          "lane": 2
+        },
+        {
+          "t": 17000,
+          "lane": 1
+        },
+        {
+          "t": 17500
+        },
+        {
+          "t": 17750,
+          "lane": 2
+        },
+        {
+          "t": 18000,
+          "lane": 1
+        },
+        {
+          "t": 19000,
+          "lane": 2
+        },
+        {
+          "t": 19500
+        },
+        {
+          "t": 19750,
+          "lane": 1
+        },
+        {
+          "t": 20000,
+          "lane": 1,
+          "hold": 1000
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "verse",
+      "name": "The verse",
+      "put": [
+        {
+          "of": "ninja",
+          "x": 148,
+          "y": 536
+        },
+        {
+          "of": "roof",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "cone",
+          "x": 16,
+          "y": 560
+        },
+        {
+          "of": "cone",
+          "x": 304,
+          "y": 560
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Two lanes. Tap the record or the star as it lands."
+          }
+        }
+      ],
+      "kind": "beat",
+      "beat": "verse",
+      "lanes": 2,
+      "window": "forgiving",
+      "misses": 5,
+      "notes": [
+        "record",
+        "star"
+      ]
+    },
+    {
+      "id": "chorus",
+      "name": "The chorus",
+      "put": [
+        {
+          "of": "cat",
+          "x": 148,
+          "y": 536
+        },
+        {
+          "of": "ninja",
+          "x": 40,
+          "y": 536
+        },
+        {
+          "of": "roof",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "cone",
+          "x": 304,
+          "y": 560
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "The chorus! A third lane, and the beat gets strict."
+          }
+        }
+      ],
+      "kind": "beat",
+      "beat": "chorus",
+      "lanes": 3,
+      "window": "strict",
+      "misses": 6,
+      "notes": [
+        "record",
+        "star",
+        "moon-cat"
+      ]
+    }
+  ]
+}

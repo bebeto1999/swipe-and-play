@@ -2,6 +2,8 @@ import { LIBRARY_DIR, builtLibrary, checkLibrary, writeLibrary } from '@sap/asse
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clipSummary } from './clips/manifest';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { CATALOG_V2_DIR, GAMES_V2_SQL_FILE, buildDeckCatalog, checkDeckCatalog, gamesV2Sql, sunsetsOnDisk, writeDeckCatalog } from './deckCatalog';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { buildCatalog, checkCatalog, writeCatalog } from './form';
 import { FloorError, gamesSqlUpToDate, writeGamesSql } from './games-sql';
@@ -26,10 +28,16 @@ for (const game of built.index.games) perTemplate.set(game.template, (perTemplat
 const summary = [...perTemplate.entries()].map(([id, n]) => `${id} ${n}`).join(', ');
 
 const library = builtLibrary();
+// v2.0 step 20: the gated catalog (apps/web/catalog-v2: the first-party decks, the converted games, the Classic shelf, the
+// retirement list), served only by the dev server and a build with VITE_SAP_V2_CATALOG=1 (src/deckCatalog.ts).
+const decks = buildDeckCatalog(built.games, undefined, sunsetsOnDisk());
+const deckSql = gamesV2Sql(decks);
+const deckSqlCurrent = existsSync(GAMES_V2_SQL_FILE) && readFileSync(GAMES_V2_SQL_FILE, 'utf8') === deckSql;
+const deckSummary = `${decks.index.games.length} decks, ${decks.index.converted.length} converted, ${decks.index.classic.length} classic, ${decks.index.retire.sunsets.length} sunsets`;
 // Step 20: a declared length just outside its band (within the margin) is a warning, not a refusal.
 for (const warning of built.warnings) console.warn(`length: ${warning}`);
 if (check) {
-  const problems = [...checkLibrary(LIBRARY_DIR, library), ...checkCatalog(CATALOG_DIR, built)];
+  const problems = [...checkLibrary(LIBRARY_DIR, library), ...checkCatalog(CATALOG_DIR, built), ...checkDeckCatalog(CATALOG_V2_DIR, decks), ...(deckSqlCurrent ? [] : ['supabase/seed/games-v2.sql: out of date with the gated catalog (npm run catalog)'])];
   // Step 25: the Supabase games mirror's upsert follows the catalog (npm run games:sql writes it).
   if (problems.length === 0 && !gamesSqlUpToDate()) problems.push('supabase/seed/games.sql: out of date with the catalog (npm run games:sql, then apply it in the SQL editor)');
   // Step 28: every clip, still, poster and library file is in the R2 bucket as it is on disk (media.json).
@@ -40,6 +48,7 @@ if (check) {
     // Step 22: every game's clip is there, within the budget, the files clips.json describes.
     console.log(clipSummary(CATALOG_DIR, built.entries));
     console.log(mediaSummary(media));
+    console.log(`gated catalog up to date (behind VITE_SAP_V2_CATALOG): ${deckSummary}`);
   }
   else {
     console.error(`catalog out of date (${problems.length}):\n${problems.join('\n')}\nrun: npm run catalog`);
@@ -53,6 +62,9 @@ if (check) {
   console.log(`written ${report.written.length}, unchanged ${report.unchanged.length}, removed ${report.removed.length}`);
   for (const path of report.written) console.log(`  + ${path}`);
   for (const path of report.removed) console.log(`  - ${path}`);
+  const gated = writeDeckCatalog(CATALOG_V2_DIR, decks);
+  if (!deckSqlCurrent) writeFileSync(GAMES_V2_SQL_FILE, deckSql);
+  console.log(`gated catalog (behind VITE_SAP_V2_CATALOG): ${deckSummary} in ${CATALOG_V2_DIR}; written ${gated.written.length}, unchanged ${gated.unchanged.length}, removed ${gated.removed.length}`);
   // Step 25: the games mirror's upsert (supabase/seed/games.sql), from the catalog just written. Step 33:
   // only once the catalog passes the check (the technical floor; a clip still to record holds it back).
   try {

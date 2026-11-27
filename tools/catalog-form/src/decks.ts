@@ -1,0 +1,66 @@
+import type { CardKind } from '@sap/deck';
+
+/**
+ * v2.0 step 20 (`e2catlg`): the first-party decks of the rebuilt catalog, BEHIND THE GATE (`docs/engine-v2/README.md`
+ * "What step 20 built"). Each line is one game, one starter deck and one Lite template at once: a hand-made JSON v2 deck
+ * from `packages/deck/fixtures/` (the loops, Glow Road, step 18's card-kind decks, the starters that fit, and the decks
+ * made for the catalog in `fixtures/catalog/`) written under its catalog id, credited to the house account, into
+ * `apps/web/catalog-v2/` by `npm run catalog`. Nothing here reaches the live feed: the files are served only by the dev
+ * server and by a build with `VITE_SAP_V2_CATALOG=1` (the owner's switch, after the five-teen Studio test, `e2scope`).
+ *
+ * The shelves: three decks a card kind (Run, Arena, Aim, Beat, Ask, Tell, Dress) plus the mixed ones, a deck counted on
+ * its first card's kind (a Dress deck is a Dress card and the cards its pick is worn on), `mixed` for a deck the catalog
+ * shows as several kinds in one. No pack twice among a kind.
+ */
+export type DeckShelf = CardKind | 'mixed';
+
+export interface DeckDefinition {
+  /** The catalog id (the game's id everywhere: the feed, events, the games mirror); never a v1 game's. */
+  id: string;
+  /** The fixture it is made from, under `packages/deck/fixtures/` without `.json`. */
+  from: string;
+  shelf: DeckShelf;
+  /** The UTC day it entered the catalog: its trial in the exploration slot starts here. */
+  entered: string;
+  /** A catalog title in place of the fixture's (a starter's harness name). */
+  title?: string;
+}
+
+/** The day step 20 built the catalog; every first deck enters on it. */
+export const CATALOG_V2_DAY = '2026-11-27';
+
+const deck = (id: string, from: string, shelf: DeckShelf, title?: string): DeckDefinition => ({ id, from, shelf, entered: CATALOG_V2_DAY, ...(title ? { title } : {}) });
+
+export const DECK_DEFINITIONS: readonly DeckDefinition[] = [
+  // Run: the one-tap flyer, the rhythm runner, the lighting showcase.
+  deck('puff-flyer', 'loops/puff-flyer', 'run'),
+  deck('neon-rhythm-run', 'loops/neon-rhythm-run', 'run'),
+  deck('glow-road', 'loops/glow-road', 'run'),
+  // Arena: the snake arena, and two starters that already play as games.
+  deck('glow-snake-arena', 'loops/glow-snake-arena', 'arena'),
+  deck('bee-swarm', 'arena-swarm', 'arena'),
+  deck('night-lantern', 'glow-night', 'arena'),
+  // Aim: step 18a's three and the slingshot loop.
+  deck('pearl-ricochet', 'cards/pearl-ricochet', 'aim'),
+  deck('ghost-knock', 'cards/ghost-knock', 'aim'),
+  deck('moon-putt', 'cards/moon-putt', 'aim'),
+  deck('owlet-sling', 'loops/owlet-sling', 'aim'),
+  // Beat: step 18a's three.
+  deck('dumpling-drums', 'cards/dumpling-drums', 'beat'),
+  deck('keep-the-fire', 'cards/keep-the-fire', 'beat'),
+  deck('rooftop-records', 'cards/rooftop-records', 'beat'),
+  // Ask and Tell: step 18b's six.
+  deck('dino-hop-quiz', 'cards/dino-hop-quiz', 'ask'),
+  deck('sun-riddles', 'cards/sun-riddles', 'ask'),
+  deck('ice-quiz-slide', 'cards/ice-quiz-slide', 'ask'),
+  deck('candy-clock', 'cards/candy-clock', 'tell'),
+  deck('lantern-path', 'cards/lantern-path', 'tell'),
+  deck('lost-kite', 'cards/lost-kite', 'tell'),
+  // Dress: step 18c's three.
+  deck('pollen-bug', 'cards/pollen-bug', 'dress'),
+  deck('show-day', 'cards/show-day', 'dress'),
+  deck('beach-ball', 'cards/beach-ball', 'dress'),
+  // Mixed: several kinds in one game.
+  deck('hilltop-buggy', 'loops/hilltop-buggy', 'mixed'),
+  deck('frog-goes-to-school', 'mixed-frog', 'mixed'),
+];

@@ -1,0 +1,614 @@
+{
+  "v": 2,
+  "id": "owlet-sling",
+  "source": "engine",
+  "title": "Owlet Sling",
+  "creator": "Swipe And Play",
+  "tags": [
+    "aim",
+    "silly"
+  ],
+  "length": "short",
+  "pack": "owlet-keep",
+  "seed": 5,
+  "dials": {
+    "gravity": "normal",
+    "bounce": "some"
+  },
+  "counts": [
+    {
+      "id": "score",
+      "label": "Score",
+      "start": 0,
+      "role": "score"
+    }
+  ],
+  "things": [
+    {
+      "id": "owlet",
+      "name": "Owlet",
+      "look": {
+        "art": "pack:hero",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "shape": "ball"
+      },
+      "control": [
+        {
+          "on": "hdrag",
+          "does": "aim"
+        }
+      ],
+      "counts": [
+        "score"
+      ]
+    },
+    {
+      "id": "fork",
+      "name": "Sling",
+      "look": {
+        "art": "pack:prop-fork",
+        "size": "big"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "goblin",
+      "name": "Goblin",
+      "look": {
+        "art": "pack:enemy-1",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "weight": "feather",
+        "breaks": true
+      }
+    },
+    {
+      "id": "plank",
+      "name": "Plank Block",
+      "look": {
+        "art": "pack:tile-2",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "breaks": true
+      }
+    },
+    {
+      "id": "stone",
+      "name": "Stone Block",
+      "look": {
+        "art": "pack:tile",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "weight": "heavy",
+        "breaks": true
+      }
+    },
+    {
+      "id": "ice",
+      "name": "Ice Block",
+      "look": {
+        "art": "pack:tile-3",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "weight": "feather",
+        "breaks": true
+      }
+    },
+    {
+      "id": "barrel",
+      "name": "Barrel",
+      "look": {
+        "art": "pack:prop-3",
+        "size": "small"
+      },
+      "body": {
+        "is": "falls",
+        "weight": "heavy"
+      }
+    },
+    {
+      "id": "hook",
+      "name": "Hook",
+      "look": {
+        "art": "pack:prop-4",
+        "size": "small"
+      },
+      "body": {
+        "is": "still"
+      }
+    },
+    {
+      "id": "plinth",
+      "name": "Plinth",
+      "look": {
+        "art": "pack:tile",
+        "size": "small"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    },
+    {
+      "id": "ground",
+      "name": "Courtyard",
+      "look": {
+        "art": "pack:tile",
+        "size": "huge"
+      },
+      "body": {
+        "is": "still",
+        "shape": "box"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "gate",
+      "name": "The gate",
+      "put": [
+        {
+          "of": "ground",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "plinth",
+          "x": 72,
+          "y": 560
+        },
+        {
+          "of": "plinth",
+          "x": 72,
+          "y": 520
+        },
+        {
+          "of": "fork",
+          "x": 44,
+          "y": 428
+        },
+        {
+          "of": "owlet",
+          "x": 72,
+          "y": 427
+        },
+        {
+          "of": "stone",
+          "x": 154,
+          "y": 560
+        },
+        {
+          "of": "plank",
+          "x": 154,
+          "y": 520
+        },
+        {
+          "of": "goblin",
+          "x": 154,
+          "y": 480
+        },
+        {
+          "of": "plank",
+          "x": 219,
+          "y": 560
+        },
+        {
+          "of": "ice",
+          "x": 219,
+          "y": 520
+        },
+        {
+          "of": "plank",
+          "x": 219,
+          "y": 480
+        },
+        {
+          "of": "goblin",
+          "x": 219,
+          "y": 440
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Pull back sideways, aim, let go."
+          }
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "goblin"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 10
+          },
+          "every": true
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "plank"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "every": true
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "ice"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "every": true
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "stone"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 2
+          },
+          "every": true
+        }
+      ],
+      "joints": [
+        {
+          "kind": "spring",
+          "a": "owlet",
+          "b": "fork"
+        }
+      ],
+      "goal": {
+        "kind": "clear",
+        "thing": "goblin"
+      },
+      "backdrop": "hazy",
+      "kind": "aim",
+      "shots": 3,
+      "power": "mighty",
+      "camera": "frame"
+    },
+    {
+      "id": "swing",
+      "name": "The swing",
+      "put": [
+        {
+          "of": "ground",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "plinth",
+          "x": 72,
+          "y": 560
+        },
+        {
+          "of": "plinth",
+          "x": 72,
+          "y": 520
+        },
+        {
+          "of": "fork",
+          "x": 44,
+          "y": 428
+        },
+        {
+          "of": "owlet",
+          "x": 72,
+          "y": 427
+        },
+        {
+          "of": "hook",
+          "x": 154,
+          "y": 280
+        },
+        {
+          "of": "barrel",
+          "x": 154,
+          "y": 390
+        },
+        {
+          "of": "plank",
+          "x": 154,
+          "y": 560
+        },
+        {
+          "of": "goblin",
+          "x": 154,
+          "y": 520
+        },
+        {
+          "of": "stone",
+          "x": 219,
+          "y": 560
+        },
+        {
+          "of": "plank",
+          "x": 219,
+          "y": 520
+        },
+        {
+          "of": "stone",
+          "x": 219,
+          "y": 480
+        },
+        {
+          "of": "goblin",
+          "x": 219,
+          "y": 440
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "start"
+          },
+          "then": {
+            "do": "say",
+            "line": "Cut the rope: drop the barrel."
+          }
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "goblin"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 10
+          },
+          "every": true
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "plank"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "every": true
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "ice"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "every": true
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "stone"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 2
+          },
+          "every": true
+        }
+      ],
+      "joints": [
+        {
+          "kind": "spring",
+          "a": "owlet",
+          "b": "fork"
+        },
+        {
+          "kind": "rope",
+          "a": "hook",
+          "b": "barrel"
+        }
+      ],
+      "goal": {
+        "kind": "clear",
+        "thing": "goblin"
+      },
+      "backdrop": "hazy",
+      "kind": "aim",
+      "shots": 4,
+      "power": "mighty",
+      "camera": "frame"
+    },
+    {
+      "id": "keep",
+      "name": "The keep",
+      "put": [
+        {
+          "of": "ground",
+          "x": 0,
+          "y": 600
+        },
+        {
+          "of": "plinth",
+          "x": 72,
+          "y": 560
+        },
+        {
+          "of": "plinth",
+          "x": 72,
+          "y": 520
+        },
+        {
+          "of": "fork",
+          "x": 44,
+          "y": 428
+        },
+        {
+          "of": "owlet",
+          "x": 72,
+          "y": 427
+        },
+        {
+          "of": "hook",
+          "x": 204,
+          "y": 240
+        },
+        {
+          "of": "barrel",
+          "x": 204,
+          "y": 350
+        },
+        {
+          "of": "stone",
+          "x": 154,
+          "y": 560
+        },
+        {
+          "of": "plank",
+          "x": 154,
+          "y": 520
+        },
+        {
+          "of": "ice",
+          "x": 154,
+          "y": 480
+        },
+        {
+          "of": "goblin",
+          "x": 154,
+          "y": 440
+        },
+        {
+          "of": "goblin",
+          "x": 204,
+          "y": 560
+        },
+        {
+          "of": "plank",
+          "x": 254,
+          "y": 560
+        },
+        {
+          "of": "plank",
+          "x": 254,
+          "y": 520
+        },
+        {
+          "of": "stone",
+          "x": 254,
+          "y": 480
+        },
+        {
+          "of": "plank",
+          "x": 254,
+          "y": 440
+        },
+        {
+          "of": "goblin",
+          "x": 254,
+          "y": 400
+        }
+      ],
+      "moments": [
+        {
+          "when": {
+            "on": "break",
+            "thing": "goblin"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 10
+          },
+          "every": true
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "plank"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "every": true
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "ice"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 1
+          },
+          "every": true
+        },
+        {
+          "when": {
+            "on": "break",
+            "thing": "stone"
+          },
+          "then": {
+            "do": "count",
+            "count": "score",
+            "by": 2
+          },
+          "every": true
+        }
+      ],
+      "joints": [
+        {
+          "kind": "spring",
+          "a": "owlet",
+          "b": "fork"
+        },
+        {
+          "kind": "rope",
+          "a": "hook",
+          "b": "barrel"
+        }
+      ],
+      "goal": {
+        "kind": "clear",
+        "thing": "goblin"
+      },
+      "backdrop": "hazy",
+      "kind": "aim",
+      "shots": 5,
+      "power": "mighty",
+      "camera": "frame"
+    }
+  ]
+}
