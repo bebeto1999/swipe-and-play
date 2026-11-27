@@ -25,7 +25,9 @@ import { PICTURE_COPY, localPictureRefs, refsKeptBy, withDrawnThing, withPicture
 import { PictureSheet, type Drawn } from './PictureSheet';
 import { appStudioDrafts, newStudioId, type StudioDraft, type StudioDrafts } from './drafts';
 import { canRedo, canUndo, emptyHistory, record, redo as redoStep, undo as undoStep, type PatchHistory } from './patch';
-import { STARTERS, deckFromLite, deckFromStarter, starterLine, starterNamed } from './starters';
+import { STARTERS, deckFromLite, deckFromStarter, starterLine, starterNamed, type Starter } from './starters';
+import { CATALOG_STARTER_PREFIX, catalogDecks, catalogStarter, catalogStartersOn, isCatalogStarter, kindsLine, knobsLine, takeCatalogStart } from './catalogStarters';
+import type { CatalogV2Deck } from '@sap/shared/catalog-v2';
 import { dialRows, thingTray, tryEdit, type TrayChoice, type TrayRow } from './tray';
 import { AddCardSheet, CardSheet, DeckRow, DialScope, MomentSheet, ModeSheet, ModesSection, RulesSheet } from './DeckSheets';
 import { addCardOf, moveCardBy, pickedCardOf, takeOutCard, worldDeck } from './deckrow';
@@ -71,6 +73,9 @@ export const STUDIO_COPY = {
   yours: 'Your Studio games',
   none: 'No Studio games yet. Start from a card below.',
   starters: 'Start from a card',
+  /** v2.0 step 20b, behind the catalog gate: the first-party decks as starters. */
+  catalog: 'From the catalog',
+  catalogLine: 'Our own games, each one yours to change. Lite shows a few of its dials; Studio shows them all.',
   startersLine: 'Each one is a small game that already plays.',
   lite: 'Open one of your games',
   liteLine: 'A game you made in Create opens here as a copy, card by card. The game in Create stays as it is.',
@@ -304,6 +309,39 @@ function StudioMissing({ onBack }: { onBack: () => void }) {
   );
 }
 
+/**
+ * v2.0 step 20b, behind the catalog gate: Studio's home lists the gated catalog's decks as starters (each a copy, as the
+ * eight are): its title, its cards' kinds and the dials its Lite template shows.
+ */
+function CatalogStarters({ href, onStart }: { href: (id: string) => string; onStart: (id: string, event: MouseEvent<HTMLAnchorElement>) => void }) {
+  const titleId = useId();
+  const [decks, setDecks] = useState<CatalogV2Deck[]>([]);
+  useEffect(() => {
+    let live = true;
+    void catalogDecks().then((list) => live && setDecks(list));
+    return () => void (live = false);
+  }, []);
+  if (!decks.length) return null;
+  return (
+    <section className="create__section" aria-labelledby={titleId} data-testid="studio-catalog">
+      <h3 className="create__section-title" id={titleId}>
+        {STUDIO_COPY.catalog}
+      </h3>
+      <p className="create__hint">{STUDIO_COPY.catalogLine}</p>
+      <ol className="create__list" role="list" aria-labelledby={titleId}>
+        {decks.map((d) => (
+          <li key={d.id} className="create__item">
+            <a className="create__row" href={href(d.id)} data-testid="studio-catalog-deck" data-deck={d.id} onClick={(event) => onStart(d.id, event)}>
+              <span className="create__row-title">{d.title}</span>
+              <span className="create__row-line">{kindsLine(d.kinds)}. {knobsLine(d.lite)}.</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 const titleOf = (deck: Deck) => deck.title.trim() || 'Untitled game';
 /** "Run → Ask, edited today". */
 const rowLine = (draft: StudioDraft, now: number) => `${deckReading(draft.deck).row}, edited ${dayLabel(draft.updatedAt, now).toLowerCase()}`;
@@ -326,12 +364,20 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
   const games = drafts.list();
   const lite = creations.list();
   const now = Date.now();
-  const start = (name: string, how: 'push' | 'replace' = 'push') => {
-    const starter = starterNamed(name);
-    if (!starter) return;
+  const make = (starter: Starter, how: 'push' | 'replace') => {
     const id = newStudioId(random);
     drafts.create({ id, deck: deckFromStarter(starter, id, creatorName()), from: { kind: 'starter', id: starter.name } });
     onOpen(id, how);
+  };
+  const start = (name: string, how: 'push' | 'replace' = 'push') => {
+    // v2.0 step 20b, behind the catalog gate: a catalog deck (`catalog-<id>`) is fetched, then copied as any starter.
+    if (isCatalogStarter(name)) {
+      void catalogStarter(name).then((starter) => (starter ? make(starter, how) : undefined));
+      return;
+    }
+    const starter = starterNamed(name);
+    if (!starter) return;
+    make(starter, how);
   };
   const open = (creationId: string, how: 'push' | 'replace' = 'push') => {
     const creation = creations.get(creationId);
@@ -348,7 +394,8 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
     if (asked.current) return;
     asked.current = true;
     const query = new URLSearchParams(window.location.search);
-    const starter = query.get(STUDIO_START_PARAM);
+    // v2.0 step 20b: Lite's Pick a template hands over a catalog deck (behind the gate) as the address's `start` would.
+    const starter = query.get(STUDIO_START_PARAM) ?? takeCatalogStart();
     const lite = query.get(STUDIO_OPEN_PARAM);
     if (starter) start(starter, 'replace');
     else if (lite) open(lite, 'replace');
@@ -359,6 +406,8 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
     return url.toString();
   };
   /** A plain left click moves in place; another (a new tab) follows the link. */
+  // v2.0 step 20b: the catalog's decks as starters, behind the gate (folded away in production).
+  const gated = catalogStartersOn();
   const inPlace = (event: MouseEvent<HTMLAnchorElement>, act: () => void) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -417,6 +466,7 @@ function StudioHome({ drafts, creations, sync, shelf, brickSync, onBack, onOpen,
               ))}
             </ol>
           </section>
+          {gated ? <CatalogStarters href={(id) => studioHref(STUDIO_START_PARAM, `${CATALOG_STARTER_PREFIX}${id}`)} onStart={(id, event) => inPlace(event, () => start(`${CATALOG_STARTER_PREFIX}${id}`))} /> : null}
           <section className="create__section" aria-labelledby={liteId}>
             <h3 className="create__section-title" id={liteId}>
               {STUDIO_COPY.lite}

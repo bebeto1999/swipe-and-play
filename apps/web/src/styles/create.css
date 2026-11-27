@@ -2047,3 +2047,16 @@
   padding: 0 var(--space-md);
   text-decoration: none;
 }
+
+/* v2.0 step 20b, behind the catalog gate: Pick a template's new templates, one a first-party deck, under the five. */
+.create__deck-templates {
+  display: block;
+  min-width: 0;
+  margin-top: var(--space-xl);
+}
+
+.create__deck-templates .create__template-text {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+

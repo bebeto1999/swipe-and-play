@@ -1602,3 +1602,30 @@ Decisions of part 20a:
   demo); clips are recorded by `npm run catalog:clips` once a deck is in the published catalog (the owner's step with the gate).
 - PROVISIONAL: a deck is a trial game for the device's exploration slot for as long as the gate is on (no trial end on the
   device: there is no data there); the server ends a trial at 300 impressions as for any game.
+
+### Part 20b: the Classic shelf, the decks as Lite templates and Studio starters (2026-11-27)
+
+Behind the same gate (each new branch asks `CATALOG_V2_ALLOWED` and the page's gate first; the production build carries none):
+
+| | What | Where |
+|---|---|---|
+| The Classic shelf | Discover's grid gets a "Classic" row above its tiles: the first three templates' games (runner, tap-timing, flick: 19 of them, the gated index's `classic` in hand order), each tile opening its game over the grid as any tile does; the row scrolls sideways inside itself with snap, the page never does. A game retired by hold rate leaves the feed's deal but stays on the shelf. No impressions are logged for the shelf's tiles (the grid's tiles log theirs). | `grid/Grid.tsx` (`CLASSIC_TITLE`, `CLASSIC_LINE`, `GridList` `classic`), `styles/grid.css` (`.grid__shelf*`) |
+| A deck as a Lite template | Pick a template lists "New templates" under the five: every catalog deck with its live preview (the v2 player's demo from the deck's URL), its title, its cards' kinds ("Dress → Run") and its Lite knobs ("Lite: Time of day, Speed and Gravity", `CatalogV2Deck.lite`); "Use this one" makes the creator's own copy and opens it in Studio's world (the copy under a new `s-` id, `from: {kind: 'starter', id: 'catalog-<id>'}`). | `create/Create.tsx` (`DeckTemplates`, `DECK_TEMPLATES_TITLE`, `pickDeck`), `styles/create.css` (`.create__deck-templates`) |
+| A deck as a Studio starter | Studio's home lists "From the catalog" after the eight starters: each deck a row (title, kinds, knobs), a link `&start=catalog-<id>` made in place like a starter's. | `studio/Studio.tsx` (`CatalogStarters`, `start` fetches a catalog deck then copies it as any starter), `studio/catalogStarters.ts` (`catalogDecks`, `catalogStarter`, `kindsLine`, `knobsLine`, `requestCatalogStart`/`takeCatalogStart`: Lite's hand-over) |
+
+Proof: unit `studio/catalogStarters.test.ts` (3: the lines, nothing fetched with the gate off, a deck as a starter of its kind),
+`catalog/gate.test.ts` (each new branch asks the folded constant); e2e `catalog-v2.spec.ts` (5 in all: the shelf with the gate
+on and none off, a shelf tile opens its game; a deck's Use opens the creator's copy in Studio's world, Studio's home lists every
+deck, and with the gate off neither list shows); `lint:design` with two gated pages added (`CLASSIC_URL`, `DECK_PICK_URL`).
+
+Decisions of part 20b:
+
+- PROVISIONAL: "a Classic shelf for the first three templates" is read as a shelf in DISCOVER of the catalog's games of the
+  first three templates (runner, tap-timing, flick), where those games stay reachable while retirement thins the feed; the
+  other reading (Lite's Pick a template filing the three v1 templates under "Classic") is the owner's call. Lite's five
+  templates are unchanged.
+- PROVISIONAL: a deck's Lite template opens the creator's copy in STUDIO's world: Lite's own form edits v1 games until Lite
+  writes decks (step 13's decision), so the template's knobs are named on its sticker and are the dials Studio's Feel sheet
+  holds; a Lite form over a deck's knobs is later work (step 22's remix or a Lite step of its own).
+- "Use this one" (with the deck's name as its accessible name) in place of "Use <title>": a long deck title made the button
+  wider than the sticker's text column on a 375-pixel phone.

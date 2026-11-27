@@ -66,3 +66,52 @@ test('the gate on: a deck plays on the v2 runtime in its card, and a v1 game pla
   await expect(v1Frame.locator('body')).toHaveAttribute('data-runtime', 'v2', { timeout: 20_000 });
   await expect(v1Frame.locator('body')).toHaveAttribute('data-converted', '1');
 });
+
+// v2.0 step 20b: the Classic shelf in Discover, and each deck as a Lite template and a Studio starter, behind the same gate.
+const classic = read<{ classic: string[] }>('apps/web/catalog-v2/index.json').classic;
+
+test('20b: Discover shows the Classic shelf of the first three templates’ games only with the gate on, and a shelf tile opens its game', async ({ page }) => {
+  await skipWelcome(page);
+  await page.goto('/?variant=grid&catalog=v2');
+  const shelf = page.getByTestId('classic-shelf');
+  await expect(shelf).toBeVisible();
+  await expect(shelf.locator('[data-classic-game]')).toHaveCount(classic.length);
+  expect(await shelf.locator('[data-classic-game]').evaluateAll((items) => items.map((li) => li.getAttribute('data-classic-game')))).toEqual(classic);
+  await shelf.locator(`[data-classic-game="${classic[0]}"] .tile`).click();
+  await expect(page.getByTestId('grid-player')).toBeVisible();
+
+  await page.goto('/?variant=grid');
+  await expect(page.getByTestId('grid')).toBeVisible();
+  await expect(page.locator('[data-testid="grid"] li[data-game]').first()).toBeVisible();
+  await expect(page.getByTestId('classic-shelf')).toHaveCount(0);
+});
+
+test('20b: a deck is a Lite template and a Studio starter: Use it opens the creator’s own copy in Studio’s world', async ({ page }) => {
+  await skipWelcome(page);
+  await page.goto('/?create=1&new=1&catalog=v2');
+  await expect(page.getByTestId('deck-templates')).toBeVisible();
+  await expect(page.getByTestId('pick-deck')).toHaveCount(decks.length);
+  await page.locator('[data-testid="pick-deck"][data-deck="dumpling-drums"]').click();
+  await expect(page.getByTestId('studio-world')).toBeVisible({ timeout: 20_000 });
+  const stored = await page.evaluate(() => {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i) ?? '';
+      if (key.startsWith('sap:studio:')) return localStorage.getItem(key) ?? '';
+    }
+    return '';
+  });
+  expect(stored).toContain('"title":"Dumpling Drums"');
+  expect(stored).toContain('"kind":"starter","id":"catalog-dumpling-drums"');
+  expect(stored).not.toContain('"id":"dumpling-drums"');
+
+  await page.goto('/?create=1&studio=1&catalog=v2');
+  await expect(page.getByTestId('studio-catalog-deck')).toHaveCount(decks.length);
+
+  await page.goto('/?create=1&new=1');
+  await expect(page.getByTestId('template-pick')).toBeVisible();
+  await expect(page.getByTestId('pick-template').first()).toBeVisible();
+  await expect(page.getByTestId('deck-templates')).toHaveCount(0);
+  await page.goto('/?create=1&studio=1');
+  await expect(page.getByTestId('studio-home')).toBeVisible();
+  await expect(page.getByTestId('studio-catalog')).toHaveCount(0);
+});

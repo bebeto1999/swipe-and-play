@@ -52,6 +52,12 @@ describe('the catalog gate (step 20)', () => {
     expect(read('apps/web/src/catalog/catalog.ts')).toContain("if (CATALOG_V2_ALLOWED && catalogV2Page()) index = await (await import('./v2')).withCatalogV2(index, signal);");
     expect(read('apps/web/src/feed/session.ts')).toContain("if (CATALOG_V2_ALLOWED && games.some((g) => gatedMark(g, 'trial') || gatedMark(g, 'retired')))");
     expect(read('apps/web/src/game/GameHost.tsx')).toContain("if (CATALOG_V2_ALLOWED && catalogV2Page()) url.searchParams.set('v2', '1');");
+    // v2.0 step 20b: the Classic shelf, the deck templates and the Studio starters ask it too.
+    expect(read('apps/web/src/grid/Grid.tsx')).toContain('CATALOG_V2_ALLOWED && catalogV2Page() && listed ? listed.filter((g) => g.classic) : null');
+    expect(read('apps/web/src/studio/catalogStarters.ts')).toContain('export const catalogStartersOn = (): boolean => CATALOG_V2_ALLOWED && catalogV2Page();');
+    expect(read('apps/web/src/studio/catalogStarters.ts')).toContain('const url = CATALOG_V2_ALLOWED ? CATALOG_V2_INDEX_URL : null;');
+    expect(read('apps/web/src/create/Create.tsx')).toContain('{catalogStartersOn() ? <DeckTemplates');
+    expect(read('apps/web/src/studio/Studio.tsx')).toContain('{gated ? <CatalogStarters');
     expect(read('apps/web/src/catalog/gate.ts')).toContain("import.meta.env.DEV || import.meta.env.MODE === 'lint' || import.meta.env.VITE_SAP_V2_CATALOG === '1'");
   });
 });

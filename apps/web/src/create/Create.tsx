@@ -38,6 +38,8 @@ import { Submit } from './Submit';
 import { SUBMIT_COPY, appSubmissionsApi, submitAccess, type SubmissionsApi, type SubmitAccess } from './submissions';
 import type { StatsSource } from './gameStats';
 import { useCreations } from './useCreations';
+import type { CatalogV2Deck } from '@sap/shared/catalog-v2';
+import { CATALOG_STARTER_PREFIX, catalogDecks, catalogStartersOn, kindsLine, knobsLine, requestCatalogStart } from '../studio/catalogStarters';
 import '../styles/create.css';
 
 // v2.0 step 14: Studio is its own lazy chunk behind Your games' More door (it carries the whole `@sap/deck` and the converter).
@@ -281,6 +283,11 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
     else go(to, 'replace');
   };
 
+  // v2.0 step 20b, behind the catalog gate: a catalog deck's Lite template opens the creator's copy of it in Studio's world.
+  const pickDeck = (id: string) => {
+    requestCatalogStart(`${CATALOG_STARTER_PREFIX}${id}`);
+    go({ kind: 'studio' }, 'replace');
+  };
   const pick = (manifest: TemplateManifest) => {
     const draft = starterGame(manifest, { id: newCreationId(), creator: creatorName(), library });
     const creation = store.create(draft as unknown as Record<string, unknown>, manifest.category);
@@ -301,7 +308,7 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
       ) : null}
       {view.kind === 'submit' ? <Submit access={uploadAccess} api={submissions} onBack={() => back({ kind: 'home' })} now={now} /> : null}
       {view.kind === 'stats' ? <Stats key={view.id} id={view.id} creation={store.get(view.id)} source={stats} onBack={() => back({ kind: 'home' })} onFix={() => go({ kind: 'edit', id: view.id }, 'push')} /> : null}
-      {view.kind === 'pick' ? <TemplatePick library={library} onBack={() => back({ kind: 'home' })} onPick={pick} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
+      {view.kind === 'pick' ? <TemplatePick library={library} onBack={() => back({ kind: 'home' })} onPick={pick} onPickDeck={pickDeck} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
       {(view.kind === 'edit' || view.kind === 'test') && (!creation || !manifest) ? <Missing onBack={() => back({ kind: 'home' })} /> : null}
       {view.kind === 'edit' && creation && manifest ? (
         <Editor
@@ -517,7 +524,7 @@ function CreateHome({ store, backLabel, onBack, onNew, onOpen, onStats, onSubmit
   );
 }
 
-function TemplatePick({ library, onBack, onPick, debug, gamesOrigin, paused }: { library: Library | null; onBack: () => void; onPick: (manifest: TemplateManifest) => void; debug?: boolean; gamesOrigin?: string; paused?: boolean }) {
+function TemplatePick({ library, onBack, onPick, onPickDeck, debug, gamesOrigin, paused }: { library: Library | null; onBack: () => void; onPick: (manifest: TemplateManifest) => void; onPickDeck: (id: string) => void; debug?: boolean; gamesOrigin?: string; paused?: boolean }) {
   const titleId = useId();
   // One starter per template for its live preview (the library's first looks once it is in).
   const starters = useMemo(() => new Map(MANIFESTS.map((m) => [m.id, starterGame(m, { id: `preview-${m.id}`, creator: GUEST_CREATOR, library }) as unknown as Record<string, unknown>])), [library]);
@@ -552,9 +559,56 @@ function TemplatePick({ library, onBack, onPick, debug, gamesOrigin, paused }: {
               </li>
             ))}
           </ol>
+          {catalogStartersOn() ? <DeckTemplates onPick={onPickDeck} debug={debug} gamesOrigin={gamesOrigin} paused={paused} /> : null}
         </div>
       </section>
     </div>
+  );
+}
+
+/** v2.0 step 20b, behind the catalog gate (`catalog/gate.ts`): Pick a template's new templates, one a first-party deck. */
+export const DECK_TEMPLATES_TITLE = 'New templates';
+export const DECK_TEMPLATES_LINE = 'Each one is a game from the catalog. Use it and your copy opens in Studio, where every part can change.';
+
+/**
+ * v2.0 step 20b: each deck of the gated catalog as a Lite template: its live preview (the v2 player's demo, from the deck's
+ * URL), its title, its cards' kinds and the dials its template shows; Use opens the creator's copy in Studio's world.
+ */
+function DeckTemplates({ onPick, debug, gamesOrigin, paused }: { onPick: (id: string) => void; debug?: boolean; gamesOrigin?: string; paused?: boolean }) {
+  const titleId = useId();
+  const [decks, setDecks] = useState<CatalogV2Deck[]>([]);
+  useEffect(() => {
+    let live = true;
+    void catalogDecks().then((list) => live && setDecks(list));
+    return () => void (live = false);
+  }, []);
+  if (!decks.length) return null;
+  return (
+    <section className="create__deck-templates" aria-labelledby={titleId} data-testid="deck-templates">
+      <div className="grid__head">
+        <h3 className="create__section-title" id={titleId}>
+          {DECK_TEMPLATES_TITLE}
+        </h3>
+        <p className="grid__line">{DECK_TEMPLATES_LINE}</p>
+      </div>
+      <ol className="create__templates" role="list" aria-labelledby={titleId}>
+        {decks.map((d, i) => (
+          <li key={d.id} className="create__template diecut" data-deck={d.id} data-index={i}>
+            <div className="create__template-screen">
+              <GameHost className="create__host" gameUrl={d.url} mode="preview" paused={paused} loading="lazy" title={`${d.title} preview`} debug={debug} gamesOrigin={gamesOrigin} />
+            </div>
+            <div className="create__template-text">
+              <h4 className="create__template-name">{d.title}</h4>
+              <p className="create__template-line">{kindsLine(d.kinds)}.</p>
+              <p className="create__template-meta">{knobsLine(d.lite)}.</p>
+              <button type="button" className="btn btn--ghost create__use" data-testid="pick-deck" data-deck={d.id} aria-label={`Use ${d.title}`} onClick={() => onPick(d.id)}>
+                Use this one
+              </button>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

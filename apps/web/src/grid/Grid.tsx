@@ -3,6 +3,7 @@ import type { Challenge, EventDataMap } from '@sap/shared';
 import { AdCard } from '../ads/AdCard';
 import { useAds, type Ads } from '../ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import { CATALOG_V2_ALLOWED, catalogV2Page } from '../catalog/gate';
 import type { CardPhase, CardStatus } from '../feed/GameCard';
 import { appCreations, type CreationsStore } from '../create/creations';
 import { useWithCreations } from '../create/useCreations';
@@ -49,6 +50,13 @@ import { useOpenGame } from './openGame';
  * focus on the game's tile. Never after a game left without a finished run.
  */
 export const GRID_TITLE = 'Pick a game';
+/**
+ * v2.0 step 20b, behind the catalog gate (`catalog/gate.ts`; never in the live Discover until the owner's switch): the
+ * Classic shelf, a row of the first three templates' games (runners, beats, flicks) above the grid, from the gated index's
+ * `classic` list (`CatalogEntry.classic`). A game retired by hold rate leaves the feed's deal but stays on the shelf.
+ */
+export const CLASSIC_TITLE = 'Classic';
+export const CLASSIC_LINE = 'The first games we made: runners, beats and flicks.';
 export const BACK_TO_GRID = 'Back to the grid';
 /** A tile counts as seen once this share of it is in view. */
 export const IMPRESSION_RATIO = 0.5;
@@ -97,6 +105,9 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
   // Step 35: the device's own published creations join it (a linked one first).
   const mixed = useWithCreations(arranged?.status === 'ready' ? arranged.games : null, creations ?? appCreations());
   const visible = useVisibleGames(mixed, reports ?? appReports());
+  // v2.0 step 20b: the Classic shelf's games, in the catalog's hand order, only while the gate is on (folded away in production).
+  const classicAll = useMemo(() => (CATALOG_V2_ALLOWED && catalogV2Page() && listed ? listed.filter((g) => g.classic) : null), [listed]);
+  const classic = useVisibleGames(classicAll, reports ?? appReports());
 
   useEffect(() => {
     if (games) {
@@ -129,12 +140,14 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
     );
   }
   if (!arranged || arranged.status !== 'ready' || !visible) return null;
-  return <GridList games={visible} feedOrder={arranged.feedOrder} slots={arranged.slots} more={arranged.more} onMore={arranged.onMore} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} ads={ads} />;
+  return <GridList games={visible} classic={classic ?? undefined} feedOrder={arranged.feedOrder} slots={arranged.slots} more={arranged.more} onMore={arranged.onMore} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} ads={ads} />;
 }
 
 export interface GridListProps {
   /** The games in the session's order. */
   games: CatalogEntry[];
+  /** v2.0 step 20b, behind the catalog gate: the Classic shelf's games (none: no shelf). */
+  classic?: CatalogEntry[];
   /** The order's record: tracked once per app open as `feed-order`, before the first impression. */
   feedOrder?: EventDataMap['feed-order'];
   debug?: boolean;
@@ -156,14 +169,15 @@ export interface GridListProps {
 }
 
 /** The grid over a loaded, ordered list, and the player over it when a tile is open. */
-export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions, challenge, ads: adsProp, slots, more = false, onMore }: GridListProps) {
+export function GridList({ games, classic, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions, challenge, ads: adsProp, slots, more = false, onMore }: GridListProps) {
   const events = eventsProp ?? appEvents();
   const ads = useAds(adsProp);
   const titleId = useId();
   const scroller = useRef<HTMLElement>(null);
   // The open game: a history entry, focus to its Play and back to its tile (openGame.ts, shared with the Saved screen).
   const { openId, open: openTile, back } = useOpenGame(GRID_GAME_STATE, '[data-testid="grid-player"] .card__play');
-  const open = openId === null ? null : (games.find((game) => game.id === openId) ?? null);
+  const classicId = useId();
+  const open = openId === null ? null : (games.find((game) => game.id === openId) ?? classic?.find((game) => game.id === openId) ?? null);
   // Step 34: the open card's last phase, and the break shown on the way back from a run that reached game over.
   const lastPhase = useRef<CardPhase | null>(null);
   const shownGame = useRef<CatalogEntry | null>(null);
@@ -255,6 +269,21 @@ export function GridList({ games, feedOrder, debug = false, gamesOrigin, perf = 
           </h2>
           <p className="grid__line">{games.length === 1 ? 'One game.' : `${games.length} games.`} Tap one to play it.</p>
         </div>
+        {classic?.length ? (
+          <section className="grid__shelf" aria-labelledby={classicId} data-testid="classic-shelf">
+            <h3 className="grid__shelf-title" id={classicId}>
+              {CLASSIC_TITLE}
+            </h3>
+            <p className="grid__line">{CLASSIC_LINE}</p>
+            <ol className="grid__shelf-list" role="list" aria-labelledby={classicId}>
+              {classic.map((entry) => (
+                <li key={entry.id} className="grid__shelf-item" data-classic-game={entry.id}>
+                  <GameTile entry={entry} href={tileHref(entry.id)} onOpen={(game, tile) => openTile(game.id, tile)} />
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
         <ol className="grid__list" role="list" aria-label="Games">
           {games.map((entry, i) => (
             <li key={entry.id} className="grid__item" data-index={i} data-game={entry.id}>
