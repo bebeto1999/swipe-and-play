@@ -43,10 +43,12 @@ export const OVER_LINES_MAX = 4;
 export const OVER_LINE_MAX_CHARS = 120;
 
 /**
- * The card's words for the deck's own win once the paper is gone: "You did it!" stays the record's (step 23's box: the result
- * says it only when the record falls), so a won game says so in a line under the score.
+ * The card's head for the deck's own win once the paper is gone (the fix after v2.0 step 27, the owner's answer to the fix
+ * after 25's question): "You did it!" stays the record's (step 23's box: the result says it only when the record falls), so a
+ * won game's head says the win in its own words, in plain ink (no pink, not the record's green); "Game over" stays for a lost
+ * run.
  */
-export const GAME_WON_LINE = 'You finished the game!';
+export const GAME_WON_TITLE = 'You finished it!';
 
 /** The event's data, checked (it crosses the bridge from the game origin): null when it is not the shape. */
 export function parseOverWords(data: unknown): OverWords | null {

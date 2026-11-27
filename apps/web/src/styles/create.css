@@ -2050,8 +2050,10 @@
 
 /* v2.0 step 27: the Create tab's root. Your games' rows wrap so a row's ⋯ opens its band under it; the ⋯ is the round
    ghost of the way back (44px, a 2px inset ink ring); its band is paper-2 at 12px, Report a brick's build. */
-/* (`.create__item` is also the text templates' content card, a grid with padding, later in this file: the root's rows say flex again.) */
-.create__root .create__item {
+/* (`.create__item` is also the text templates' content card, a grid with padding, later in this file: the root's rows say flex
+   again; the fix after step 27: Studio's home rows (`.studio`) too, which that rule had left tall.) */
+.create__root .create__item,
+.studio .create__item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2060,7 +2062,8 @@
 }
 
 /* The row takes the line beside its Fix and ⋯ (a basis of 0, so it never wraps under them); the band wraps under all three. */
-.create__root .create__item > .create__row {
+.create__root .create__item > .create__row,
+.studio .create__item > .create__row {
   flex: 1 1 0;
 }
 

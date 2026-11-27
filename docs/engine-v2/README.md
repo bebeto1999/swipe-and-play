@@ -2206,3 +2206,25 @@ default, the goldens, the runtime, the converter and Lite's editor are unchanged
 - PROVISIONAL: a guest's rows show no figures (none exist: a guest's games are not public) and one line says why; a published
   Lite game's "See its stats" moved from the row into the ⋯.
 - PROVISIONAL: a remix not yet published reads "Remix" (muted) where a draft reads "Draft", as Studio's home does.
+
+## Fix after step 27: the result's head says the game's own win (`@sap/shared` `overWords.ts`, `feed/GameCard.tsx`, `styles/create.css`)
+
+Built on 2026-11-27, in one commit before step 28 (the owner's answer to the fix after 25's question). The fix after 25 had put
+the game's own win under the score as a line ("You finished the game!") and kept the head "Game over" unless the record fell:
+a child who finished a game read "Game over" first. Now the head says the win. Drawing and words only: the runtime, the engine,
+the replays and every golden unchanged; the catalog gate, its tests and the `VITE_SAP_V2_CONVERTED` default unchanged. Nothing
+deployed, no migration.
+
+| Part | Where | What |
+|---|---|---|
+| The head | `@sap/shared` `overWords.ts` (`GAME_WON_TITLE` "You finished it!", in place of `GAME_WON_LINE`), `feed/GameCard.tsx` (`resultTitle`, `overResultLines` without the win line; `data-won` on the title) | "You did it!" in the win green with "New record" only when the record fell (step 23's box); else "You finished it!" in plain ink (no pink, not the record's green, no tag) when the game said the run was won (the deck's last card won, a v1 finish or clear); else "Game over" for a lost run. The progress news stays under the score; the win is no longer a line there |
+| Studio's home rows | `styles/create.css` (the root's `.create__item` row rule now covers `.studio` too) | step 27's question 5: the text templates' later `.create__item` content-card rule (a grid with padding) had left Studio's home rows tall; they are the compact rows again |
+| Tests | web `GameCard.overWords.test.tsx` (the won head, no tag, no green, no line; the next run's head is Game over again; `resultTitle`); e2e `fix25.spec.ts` +1 (a one-card deck won at once: the head, its colour is the ink, no New record, no news, no paper drawn) | `FIX25_SHOTS=<dir>` saves `fix27-you-finished-it` beside the fix after 25's screens |
+
+### Decisions of the fix
+
+- The win head is plain ink: pink is the one loud action's fill and never type on paper (`design.md` "Material"); the win green
+  (`--color-win`) stays the record's, so the two heads stay distinct at a glance ("You did it!" + New record means the record
+  fell; "You finished it!" means the game was won).
+- The head says the game's win only when the game said so (`over-words` `won`): a game that sends no words (a build, an older
+  page) keeps "Game over".

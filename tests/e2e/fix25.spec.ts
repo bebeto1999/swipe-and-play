@@ -188,6 +188,47 @@ test('the progress news moves to the sticker: what the run unlocked and the leve
   await shot(page, 'fix25-progress-best');
 });
 
+/** The fix after step 27: the game's own win, a one-card deck won at once (step 21's first step alone, no progression). */
+const wonAtOnce = (() => {
+  const deck = JSON.parse(coinLevels) as { cards: unknown[]; progress?: unknown };
+  const { progress: _progress, ...rest } = deck;
+  return JSON.stringify({ ...rest, cards: deck.cards.slice(0, 1) });
+})();
+
+test('the fix after step 27: a game won with no record falling says "You finished it!" as the head, in plain ink, with no New record', async ({ page }) => {
+  test.setTimeout(120_000);
+  await setUp(page, [], { rank: null });
+  await page.route('**/catalog/v2/moon-putt.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: wonAtOnce }));
+  await page.route('**/catalog/v2/index.json', async (route) => {
+    const response = await route.fetch();
+    const index = (await response.json()) as { games?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>;
+    const games = Array.isArray(index) ? index : (index.games ?? []);
+    for (const g of games) if (g.id === 'moon-putt') g.title = 'Coin Step';
+    await route.fulfill({ response, json: index });
+  });
+  const card = await openCard(page, 'moon-putt');
+  await playToResult(page, card);
+  const title = card.getByTestId('result-title');
+  await expect(title).toHaveText('You finished it!');
+  await expect(title).toHaveAttribute('data-won', 'true');
+  await expect(title).not.toHaveAttribute('data-win', 'true');
+  await expect(card.getByTestId('new-record')).toHaveCount(0);
+  // Plain ink: not the record's win green, not pink.
+  const [colour, ink] = await title.evaluate((el) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--color-ink)';
+    el.appendChild(probe);
+    const i = getComputedStyle(probe).color;
+    probe.remove();
+    return [getComputedStyle(el).color, i];
+  });
+  expect(colour).toBe(ink);
+  await expect(card.getByTestId('over-news')).toHaveCount(0);
+  await noPaperDrawn(card);
+  await page.waitForTimeout(400);
+  await shot(page, 'fix27-you-finished-it');
+});
+
 test('a v1 game in the feed (the v2 switch off): the card is its host too, and the result sticker shows', async ({ page }) => {
   test.setTimeout(120_000);
   await setUp(page, []);

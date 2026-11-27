@@ -1,6 +1,6 @@
 import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
-import { GAME_WON_LINE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
+import { GAME_WON_TITLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
 import { AdBreak } from '../ads/AdBreak';
 import { trackAd, useAds, type Ads } from '../ads/ads';
 import type { AdResult } from '../ads/provider';
@@ -177,15 +177,25 @@ export const NEW_BEST = 'New best';
 
 /**
  * The fix after v2.0 step 25: the result sticker's lines for what the game's own over paper said, now that a card's game draws
- * none (`GameHost` `hostResult`): the deck's (or v1 template's) win first ("You finished the game!"), then the progress news in
- * the paper's order (the best that stands, an unlock, the level next time). A new best is the head's tag, not a line.
+ * none (`GameHost` `hostResult`): the progress news in the paper's order (the best that stands, an unlock, the level next
+ * time). A new best is the head's tag, not a line; since the fix after step 27 the deck's (or v1 template's) win is the head
+ * itself (`resultTitle`), not a line.
  */
 export function overResultLines(words: OverWords | null): Array<{ kind: string; text: string; loud: boolean }> {
   if (!words) return [];
   const lines: Array<{ kind: string; text: string; loud: boolean }> = [];
-  if (words.won) lines.push({ kind: 'won', text: GAME_WON_LINE, loud: true });
   for (const line of words.lines) if (line.kind !== 'new-best') lines.push(line);
   return lines;
+}
+
+/**
+ * The sticker's head (the fix after v2.0 step 27, the owner's decision): "You did it!" only when the record fell (step 23's
+ * box, in the win green); else the game's own win, "You finished it!", in plain ink when the game said the run was won (the
+ * deck's last card won, a v1 finish or clear); else "Game over" for a lost run.
+ */
+export function resultTitle(recordFell: boolean, words: OverWords | null): string {
+  if (recordFell) return RECORD_FELL_TITLE;
+  return words?.won ? GAME_WON_TITLE : 'Game over';
 }
 
 /** v1.1 step 3: the result sticker's line on how many other players beat the score (the server's numbers). */
@@ -1347,8 +1357,9 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             <div className="card__result diecut" role="status" data-testid="over">
               <div className="card__result-head">
                 {/* v2.0 step 25: the record fell: "You did it!" in the engine's win green (its own over paper's colour). */}
-                <h3 className={recordFell ? 'card__result-title card__result-title--win' : 'card__result-title'} data-testid="result-title" data-win={recordFell ? 'true' : undefined}>
-                  {recordFell ? RECORD_FELL_TITLE : 'Game over'}
+                {/* The fix after step 27: the game's own win is the head too ("You finished it!", plain ink) when no record fell. */}
+                <h3 className={recordFell ? 'card__result-title card__result-title--win' : 'card__result-title'} data-testid="result-title" data-win={recordFell ? 'true' : undefined} data-won={!recordFell && overWords?.won ? 'true' : undefined}>
+                  {resultTitle(recordFell, overWords)}
                 </h3>
                 {recordFell ? (
                   // v2.0 step 23: the run took the game's record (the server's replay keeps it).

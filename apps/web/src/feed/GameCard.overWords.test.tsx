@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GAME_WON_LINE, OVER_WORDS_EVENT, type GameRecord, type OverWords } from '@sap/shared';
+import { GAME_WON_TITLE, OVER_WORDS_EVENT, type GameRecord, type OverWords } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
 import { createHistoryStore } from '../profile/history';
@@ -9,11 +9,11 @@ import { createReactionsStore } from '../social/reactions';
 import type { ShareEnv } from '../social/share';
 import { resetAppRecords, type RecordSource } from '../records/source';
 import { testTracker } from '../test/events';
-import { GameCard, overResultLines, type GameCardProps } from './GameCard';
+import { GameCard, overResultLines, resultTitle, type GameCardProps } from './GameCard';
 
 // The fix after v2.0 step 25: the feed card frames its game with `host=card`, so the game draws no over paper (only its dim)
-// and this card's result sticker carries what the paper said: the game's own win as a line ("You finished the game!": "You
-// did it!" stays the record's) and step 21's progress news ("Your best: 42", "You unlocked the star!", "Next time: level 2"),
+// and this card's result sticker carries what the paper said: the game's own win as the head (the fix after step 27: "You
+// finished it!" in plain ink; "You did it!" stays the record's) and step 21's progress news ("Your best: 42", "You unlocked the star!", "Next time: level 2"),
 // a progression best as the head's "New best" said once. jsdom, the GameCard.result pattern.
 
 const GAMES = 'http://games.test';
@@ -102,15 +102,18 @@ describe('GameCard: the over paper’s words on the result sticker (the fix afte
     expect(within(card).queryByTestId('new-best')).toBeNull();
   });
 
-  it('the game’s own win is a line under the score; the head stays the record’s (Game over while no record fell)', async () => {
+  it('the game’s own win is the head, "You finished it!" in plain ink (the fix after step 27): no New record, no win green, no line for it', async () => {
     const { card, start, over } = mount();
     start();
     await over(40, { won: true, lines: [{ kind: 'level', text: 'All 3 levels done!', loud: false }] });
-    expect(within(card).getByTestId('result-title').textContent).toBe('Game over');
-    expect(news(card)).toEqual([
-      ['won', GAME_WON_LINE],
-      ['level', 'All 3 levels done!'],
-    ]);
+    const title = within(card).getByTestId('result-title');
+    expect(title.textContent).toBe(GAME_WON_TITLE);
+    expect(title.getAttribute('data-won')).toBe('true');
+    expect(title.getAttribute('data-win')).toBeNull();
+    expect(title.classList.contains('card__result-title--win')).toBe(false);
+    expect(within(card).queryByTestId('new-record')).toBeNull();
+    expect(news(card)).toEqual([['level', 'All 3 levels done!']]);
+    expect(card.textContent).not.toContain('Game over');
   });
 
   it('the game’s "New best!" is the head’s New best tag, said once', async () => {
@@ -138,17 +141,19 @@ describe('GameCard: the over paper’s words on the result sticker (the fix afte
     const { card, start, over, press } = mount();
     start();
     await over(10, { won: true, lines: [] });
-    expect(news(card)).toEqual([['won', GAME_WON_LINE]]);
+    expect(within(card).getByTestId('result-title').textContent).toBe(GAME_WON_TITLE);
     press('Play again');
     await over(11);
+    expect(within(card).getByTestId('result-title').textContent).toBe('Game over');
     expect(within(card).queryByTestId('over-news')).toBeNull();
   });
 
-  it('overResultLines: the win first, then the news but its new best', () => {
+  it('overResultLines: the news but its new best (the win is the head); resultTitle: the record first, then the game’s win, else Game over', () => {
     expect(overResultLines(null)).toEqual([]);
-    expect(overResultLines({ won: true, lines: [{ kind: 'new-best', text: 'New best!', loud: true }, { kind: 'unlock', text: 'You unlocked the star!', loud: true }] })).toEqual([
-      { kind: 'won', text: GAME_WON_LINE, loud: true },
-      { kind: 'unlock', text: 'You unlocked the star!', loud: true },
-    ]);
+    expect(overResultLines({ won: true, lines: [{ kind: 'new-best', text: 'New best!', loud: true }, { kind: 'unlock', text: 'You unlocked the star!', loud: true }] })).toEqual([{ kind: 'unlock', text: 'You unlocked the star!', loud: true }]);
+    expect(resultTitle(true, { won: true, lines: [] })).toBe('You did it!');
+    expect(resultTitle(false, { won: true, lines: [] })).toBe(GAME_WON_TITLE);
+    expect(resultTitle(false, { won: false, lines: [] })).toBe('Game over');
+    expect(resultTitle(false, null)).toBe('Game over');
   });
 });
