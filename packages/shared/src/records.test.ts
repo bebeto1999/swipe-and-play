@@ -49,6 +49,9 @@ describe('the record’s words (v2.0 step 23)', () => {
     // A rung above the record is never offered (a best no replay backed).
     expect(nextRung(10, { top10: 5000 }, SAM)).toEqual({ rung: 'record', at: 1300 });
     expect(rungLine({ rung: 'top10', at: 980 })).toBe('Next rung: top 10 at 980.');
+    expect(rungLine({ rung: 'top3', at: 1200 })).toBe('Next rung: top 3 at 1,200.');
+    // v2.0 step 25: the record's own rung names no figure (the stands line after it does).
+    expect(rungLine({ rung: 'record', at: 1300 })).toBe('Next rung: the record.');
     expect(standsLine(SAM)).toBe('@sam’s 1,300 still stands.');
     expect(standsLine({ ...SAM, holder: null })).toBe('A player’s 1,300 still stands.');
     expect(standsLine({ ...SAM, mine: true })).toBe('Your 1,300 is still the record.');

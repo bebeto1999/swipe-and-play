@@ -119,11 +119,18 @@ export function nextRung(score: number, ladder: RecordLadder | null | undefined,
   return null;
 }
 
-/** "Next rung: top 10 at 980." */
+/**
+ * "Next rung: top 10 at 980." (v2.0 step 25: the record's own rung reads "Next rung: the record.", since the line after it,
+ * `standsLine`, names the record's score: there is always a reachable target, never the figure twice.)
+ */
 export function rungLine(rung: RecordRung): string {
-  const what = rung.rung === 'top10' ? 'top 10' : rung.rung === 'top3' ? 'top 3' : 'the record';
+  if (rung.rung === 'record') return RECORD_RUNG_LINE;
+  const what = rung.rung === 'top10' ? 'top 10' : 'top 3';
   return `Next rung: ${what} at ${recordScore(rung.at)}.`;
 }
+
+/** v2.0 step 25: the rung line when the next rung is the record itself. */
+export const RECORD_RUNG_LINE = 'Next rung: the record.';
 
 /** The line under a run that did not take the record: "@sam’s 1,300 still stands." ("Your 1,340 is still the record."). */
 export function standsLine(record: GameRecord): string | null {

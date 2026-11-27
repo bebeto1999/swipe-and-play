@@ -69,4 +69,10 @@ export const REMIX_DOOR_COPY = {
   label: 'Remix',
   no: 'Its maker keeps this game as it is: it can’t be remixed. You can still play it.',
   noLabel: 'Remix, not open for this game',
+  /** v2.0 step 25: the result sticker's ghost pill, under Challenge a friend (the same door). */
+  result: 'Remix this',
+  resultNoLabel: 'Remix this, not open for this game',
 } as const;
+
+/** v2.0 step 22: how long the "can't be remixed" note stays (as long as a share note's longest); the rail's and the result's. */
+export const REMIX_NOTE_MS = 4000;

@@ -26,6 +26,7 @@ import { useShareNote } from '../social/useShareNote';
 import { HeartBurst, likeBuzz } from '../social/HeartBurst';
 import { ReportContext } from '../moderation/useReports';
 import { RemixCredit } from '../social/RemixCredit';
+import { REMIX_DOOR_COPY, REMIX_NOTE_MS, RemixContext, remixableOf } from '../create/remixStart';
 import { SignInPromptContext } from '../identity/prompt';
 import { SignInPrompt } from '../identity/SignInPrompt';
 import { appReducesMotion } from '../settings/motion';
@@ -456,6 +457,9 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const [recordSource] = useState(() => (recordsProp === undefined ? appRecords() : recordsProp));
   const best = useCardRecord(entry.id, recordSource, active);
   const creatorActions = useContext(CreatorContext);
+  // v2.0 step 25: the result sticker's "Remix this" is step 22's door (the app's context, given only behind the catalog gate).
+  const remixDoor = useContext(RemixContext);
+  const remixable = remixDoor ? remixableOf(entry) : null;
   // The design lint's seeded result (`?continue=seed` with `?record=seed`): what the record says of the seeded score.
   useEffect(() => {
     if (seedOver && best.record && !best.outcome) best.onOver(seedOver.score);
@@ -987,6 +991,14 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   };
   // Step 31: this run can be a challenge (a whole score, and a game that keeps score).
   const offerChallenge =phase === 'over' && result !== null && canChallenge(entry, result.score, scoredLive.current || history.get(entry.id)?.scored === true);
+  // v2.0 step 25: "Remix this" under Challenge a friend, on every engine game's result behind the gate (dimmed with its reason
+  // when the maker said no remix: a tap says why in the card's note, as the rail's Remix does).
+  const offerRemix = phase === 'over' && result !== null && remixDoor !== null && remixable !== null;
+  const remixThis = () => {
+    if (!remixDoor || remixable === null) return;
+    if (remixable === 'no') return setNote({ text: REMIX_DOOR_COPY.no, ms: REMIX_NOTE_MS });
+    remixDoor.open(entry);
+  };
 
   // Step 34: the rewarded offer, once per run: the game declared `continue`, this game over can take it
   // (a finished run cannot), and the app's provider can show an ad now.
@@ -1306,7 +1318,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           ) : phase === 'over' && result ? (
             <div className="card__result diecut" role="status" data-testid="over">
               <div className="card__result-head">
-                <h3 className="card__result-title" data-testid="result-title">
+                {/* v2.0 step 25: the record fell: "You did it!" in the engine's win green (its own over paper's colour). */}
+                <h3 className={recordFell ? 'card__result-title card__result-title--win' : 'card__result-title'} data-testid="result-title" data-win={recordFell ? 'true' : undefined}>
                   {recordFell ? RECORD_FELL_TITLE : 'Game over'}
                 </h3>
                 {recordFell ? (
@@ -1324,8 +1337,10 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               <p className="card__result-line">
                 <strong className="card__figure">{result.score}</strong> points in {result.seconds} s
               </p>
-              {rank && rank.score === result.score && !recordFell ? (
-                // v1.1 step 3: how many other players beat this score (the server's count, from 20 players).
+              {rank && rank.score === result.score && !best.outcome ? (
+                // v1.1 step 3: how many other players beat this score (the server's count, from 20 players). v2.0 step 25: only
+                // on a result without the record's lines: where a record stands its next rung (from the same leaderboard) is
+                // the line, and where it fell a count of players above would contradict "New record".
                 <p className="card__rank" data-testid="score-rank">
                   {rankLine(rank.rank)}
                 </p>
@@ -1337,7 +1352,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                   {outcomeLine(challengeResult, goal.target)}
                 </p>
               ) : null}
-              <div className={offerContinue || offerChallenge ? 'card__result-actions' : 'card__result-actions card__result-actions--quiet'}>
+              <div className={offerContinue || offerChallenge || offerRemix ? 'card__result-actions' : 'card__result-actions card__result-actions--quiet'}>
                 {/* v2.0 step 10+: no Play again or Next on screen (a tap plays again, a swipe pages on); the keyboard's
                     and a screen reader's quiet pair, seen only when the keyboard focuses one. */}
                 <button type="button" className="btn btn--primary card__play card__quiet" onClick={play}>
@@ -1358,6 +1373,20 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                   // Step 31: this score as a challenge (Challenge back when the run answered one); the row's width.
                   <button type="button" className="btn btn--ghost card__span" data-testid="challenge-send" onClick={challengeFriend}>
                     {goal ? CHALLENGE_BACK : CHALLENGE_A_FRIEND}
+                  </button>
+                ) : null}
+                {offerRemix ? (
+                  // v2.0 step 25: Remix this, a ghost across the row under Challenge a friend: step 22's door into Studio.
+                  <button
+                    type="button"
+                    className="btn btn--ghost card__span card__remix-this"
+                    data-testid="remix-this"
+                    data-remix={remixable ?? undefined}
+                    aria-disabled={remixable === 'no' ? 'true' : undefined}
+                    aria-label={remixable === 'no' ? REMIX_DOOR_COPY.resultNoLabel : undefined}
+                    onClick={remixThis}
+                  >
+                    {REMIX_DOOR_COPY.result}
                   </button>
                 ) : null}
               </div>

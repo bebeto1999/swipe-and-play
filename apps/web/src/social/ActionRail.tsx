@@ -3,7 +3,7 @@ import { flag } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { Tracker } from '../events/track';
 import { ChallengeIcon, CommentIcon, FlagIcon, HeartIcon, MoreIcon, RemixIcon, SaveIcon } from '../feed/icons';
-import { REMIX_DOOR_COPY, RemixContext, remixableOf, type RemixActions } from '../create/remixStart';
+import { REMIX_DOOR_COPY, REMIX_NOTE_MS, RemixContext, remixableOf, type RemixActions } from '../create/remixStart';
 import { appReducesMotion, systemReducesMotion } from '../settings/motion';
 import { COMMENT_COPY, CommentsContext, type CommentCounts, type CommentsActions } from './comments';
 import { HeartBurst, likeBuzz } from './HeartBurst';
@@ -97,8 +97,6 @@ export interface ActionRailProps {
 
 type Pops = Record<ReactionKind, number>;
 
-/** v2.0 step 22: how long the "can't be remixed" note stays (as long as a share note's longest). */
-const REMIX_NOTE_MS = 4000;
 
 export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, onChallenge, onReport, counts: countsProp, reducedMotion, comments: commentsProp, remix: remixProp, quiet = false }: ActionRailProps) {
   const store = useReactions(reactions);

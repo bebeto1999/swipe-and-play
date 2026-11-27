@@ -138,7 +138,8 @@ test('the lime tag on the card opens the holder’s page; Beat arms a challenge,
   await expect(lines).toHaveAttribute('data-outcome', 'stands');
   await expect(lines).toContainText('Next rung: top 10 at 980.');
   await expect(lines).toContainText('@sam’s 1,300 still stands.');
-  await expect(again.getByTestId('score-rank'), 'the record stands: the leaderboard line stays').toHaveText('21 of 25 players beat this score.');
+  // v2.0 step 25: where the record stands, its next rung (from the same leaderboard) is the line: no "21 of 25" beside it.
+  await expect(again.getByTestId('score-rank')).toHaveCount(0);
   await expect(again.getByTestId('result-record-tag-button')).toHaveText('Best · @sam · 1,300');
   await expect(again.getByTestId('record-tag')).toHaveCount(0);
   expect(await noSideways(page)).toBe(true);

@@ -112,3 +112,34 @@ button.record-tag__tag:focus-visible {
 .card--over .card__record button {
   pointer-events: auto;
 }
+
+/* v2.0 step 25 (`myfrh3b`, the result sticker v2): the record fell, so the head says "You did it!" in the engine's win green
+   (the runtime's own over paper draws its win in the same green: `--color-win`); "New record" is the lime tag beside it. */
+.card__result-title--win {
+  color: var(--color-win);
+}
+
+/* "Remix this": a ghost across the row under Challenge a friend (step 22's door). On a game whose maker said no remix it stays,
+   dimmed as the rail's Remix is, and a tap says why in the card's note. */
+.card__remix-this[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.card__remix-this:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.card__remix-this:active:not([aria-disabled="true"]) {
+  transform: translate(1px, 1px);
+}
+
+/* v2.0 step 25: with the result (or the Paused sticker) up the rail rises beside the free row, so the card's note and the
+   gentle sign-in prompt keep to the left column there, as the top does: never on the rail's stickers. */
+.card--over .card__chrome > .card__toast,
+.card--over .card__chrome > .card__prompt,
+.card--paused .card__chrome > .card__toast,
+.card--paused .card__chrome > .card__prompt {
+  grid-column: 1 / 2;
+}

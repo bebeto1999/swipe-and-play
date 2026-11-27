@@ -49,6 +49,24 @@ describe('the renderer', () => {
       }
     }
   });
+  it('v2.0 step 25: at game over the HUD steps aside (the over paper carries the score), so the card’s sticker never meets it', () => {
+    const sim = started(fixture('run-hop'));
+    run(sim, 30);
+    const texts = (over: boolean) => {
+      const g = canvas();
+      const said: string[] = [];
+      (g as unknown as { fillText: (t: string) => void }).fillText = (t: string) => void said.push(t);
+      const snap = sim.snapshot();
+      const r = new Renderer({ deck: sim.deck, loadImage: () => Promise.resolve(null) });
+      r.draw(g, over ? { ...snap, over: { won: false, score: 7 } } : { ...snap, counts: snap.counts.map((c) => (c.role === 'score' ? { ...c, value: 7 } : c)) }, 0, 390, 844);
+      return said;
+    };
+    expect(texts(false), 'the score sticker while it plays').toContain('7');
+    const atOver = texts(true);
+    expect(atOver).toContain('Game over');
+    expect(atOver).toContain('Score 7');
+    expect(atOver, 'no score sticker over the top of the screen').not.toContain('7');
+  });
   it('the hit record answers in CSS pixels, topmost first, and the overlays are parts too', () => {
     const sim = started(fixture('tell-fork'));
     const r = new Renderer({ deck: sim.deck, loadImage: () => Promise.resolve(null) });

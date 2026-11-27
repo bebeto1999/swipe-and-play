@@ -80,28 +80,40 @@ export interface RecordResultProps {
   onChallenge?: () => void;
 }
 
-/** The result sticker's record lines: how the run did against the record, the next rung, and the record's tag. */
+/** The line under a beaten record the server would not keep (its replay differed, the day's claims spent, offline). */
+export const RECORD_REFUSED_LINE = 'The run couldn’t be checked, so the record stays as it was.';
+
+/**
+ * The result sticker's record lines: how the run did against the record, the next rung, and the record's tag. v2.0 step 25
+ * (`myfrh3b`, the box's two states): the record STANDS: "Next rung: top 10 at 980." (top 10, then top 3, then "the record",
+ * so there is always a reachable target) then "@sam’s 1,300 still stands." and the holder's tappable tag; one's own record
+ * standing says only "Your 1,340 is still the record." (no rung above the top). The record is BEATEN: "You beat @sam’s
+ * 1,300." and the tag "Best · you · 1,340" (the sticker's head says "You did it!" in the win green with "New record").
+ */
 export function RecordResult({ outcome, record, ladder, onOpenHolder, onArm, onChallenge }: RecordResultProps) {
-  let lines: string[];
+  let lines: Array<{ key: string; text: string }>;
   let shown: GameRecord | null;
   if (outcome.kind === 'fell') {
     const kept = outcome.claim !== 'refused';
-    lines = kept ? [beatLine(outcome.was)] : [beatLine(outcome.was), 'The run couldn’t be checked, so the record stays as it was.'];
+    lines = [{ key: 'beat', text: beatLine(outcome.was) }, ...(kept ? [] : [{ key: 'refused', text: RECORD_REFUSED_LINE }])];
     shown = kept ? (outcome.claim === 'kept' && record?.mine ? record : { game: outcome.was.game, score: outcome.score, holder: null, mine: true }) : outcome.was;
   } else if (outcome.kind === 'guest') {
-    lines = [beatLine(outcome.was), RECORD_SIGN_IN_LINE];
+    lines = [
+      { key: 'beat', text: beatLine(outcome.was) },
+      { key: 'sign-in', text: RECORD_SIGN_IN_LINE },
+    ];
     shown = outcome.was;
   } else {
-    const rung = nextRung(outcome.score, ladder, outcome.record);
+    const rung = outcome.record.mine ? null : nextRung(outcome.score, ladder, outcome.record);
     const stands = standsLine(outcome.record);
-    lines = [...(rung && rung.rung !== 'record' ? [rungLine(rung)] : []), ...(stands ? [stands] : [])];
+    lines = [...(rung ? [{ key: 'rung', text: rungLine(rung) }] : []), ...(stands ? [{ key: 'stands', text: stands }] : [])];
     shown = record ?? outcome.record;
   }
   return (
     <div className="card__record" data-testid="record-result" data-outcome={outcome.kind === 'fell' ? (outcome.claim === 'refused' ? 'refused' : 'fell') : outcome.kind}>
       {lines.map((line) => (
-        <p key={line} className="card__record-line">
-          {line}
+        <p key={line.key} className="card__record-line" data-line={line.key}>
+          {line.text}
         </p>
       ))}
       {shown ? <RecordTag record={shown} onOpenHolder={onOpenHolder} onArm={onArm} onChallenge={onChallenge} testId="result-record-tag" className="card__record-tag" /> : null}

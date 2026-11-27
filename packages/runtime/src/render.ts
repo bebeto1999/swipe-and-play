@@ -488,7 +488,9 @@ export class Renderer {
     g.save();
     stage();
     this.drawOverlays(g, snap);
-    this.drawHud(g, snap);
+    // v2.0 step 25: once the run is over the HUD steps aside: the over paper carries the score (and the progress news), and in
+    // the feed the card's own sticker comes back over the top of the screen, where the score sticker stood (they collided).
+    if (!snap.over) this.drawHud(g, snap);
     if (snap.hitStop > 0) {
       g.fillStyle = 'rgba(255,255,255,0.18)';
       g.fillRect(0, 0, WORLD.w, WORLD.h);

@@ -2037,3 +2037,59 @@ Step 24 (`0o76bzy`, box "Feed card v2") reorders the feed card: the game's stick
 with the record's lime tag under it, the creator as a paper pill at the foot left, an icon-only rail at the foot right in TikTok's
 order (Like, Comment, Save, Challenge a friend in Share's place) with More (⋯) holding Remix and Report. The same card on every
 surface; tap to play, the double tap, the tips and the swipe unchanged. No data, server or migration change; nothing deployed.
+
+## What step 25 built: Result sticker v2 (`records/RecordTag.tsx`, `feed/GameCard.tsx`, `styles/records.css`)
+
+Built on 2026-11-27 (box `myfrh3b`, M21 "Board additions", added by the owner and built without a score, pre-approved), in one
+commit. A restyle of the result sticker over the seams that exist (step 23's `RecordResult` and `useCardRecord`, step 22's
+`RemixContext`, step 30's "New best"); no new data, no migration, no server change. Nothing deployed. The catalog gate's
+mechanism and tests, the `VITE_SAP_V2_CONVERTED` default, the goldens, the simulation and the converter are unchanged. The box
+names the Engine UI/UX canvas's A2 board, which is not in this repository: the box's words are the spec, with `design.md`'s
+tokens ("Result sticker v2").
+
+| Part | Where | What |
+|---|---|---|
+| The record stands | `records/RecordTag.tsx` (`RecordResult`, `RECORD_REFUSED_LINE`), `@sap/shared` `records.ts` (`rungLine`, `RECORD_RUNG_LINE`) | "Game over", the score as the one figure, "New best" only for the player's own best, then "Next rung: top 10 at 980." (top 10, then top 3, then "Next rung: the record.": the record's rung is now shown, so there is always a target, its figure named once in the next line) and "@sam’s 1,300 still stands.", then the holder's tappable tag; one's own record standing: only "Your 1,340 is still the record."; each line carries `data-line` (`rung`, `stands`, `beat`, `refused`, `sign-in`) |
+| The record is beaten | `feed/GameCard.tsx` (`card__result-title--win`, `data-win`), `styles/records.css`, `styles/tokens.css` (`--color-win`) | "You did it!" in the engine's win green (the runtime's own over paper's `#2a6a1a`, as the token `oklch(46.5% 0.13 140)`) with the lime "New record" in New best's place, "You beat @sam’s 1,300.", the tag "Best · you · 1,340" |
+| The leaderboard's line | `feed/GameCard.tsx` | "N of M players beat this score." only on a result without the record's lines (step 24 left it out when the record fell; now also where it stands: the rung from the same leaderboard is the line there) |
+| Remix this | `feed/GameCard.tsx` (`offerRemix`, `remixThis`, `remix-this`), `create/remixStart.ts` (`REMIX_DOOR_COPY.result`, `.resultNoLabel`, `REMIX_NOTE_MS` moved here from the rail), `social/ActionRail.tsx` (imports it) | a ghost across the result's row UNDER Challenge a friend: step 22's door (`RemixContext`, given only behind the catalog gate) opening Studio on the player's own credited copy; on a game whose maker said no remix it stays, dimmed (`aria-disabled`), and a tap says why in the card's note; no door (a submitted build, the gate off), no pill |
+| The game's HUD on the result | `packages/runtime/src/render.ts` | once a run is over the runtime draws no HUD (its over paper carries the score and the progress news): its score sticker stood at the top centre, where the card's sticker comes back on the result (on a Pixel 7 the two overlapped). Display only: the simulation, the replays and every golden unchanged |
+| The note and the prompt | `styles/records.css` | with the result (or Paused) up the rail rises beside the free row, so the card's note and the sign-in prompt keep to the left column (the taller result put the prompt's corner on the Like sticker) |
+| Tests | web `GameCard.result.test.tsx` (8, new), `GameCard.records.test.tsx` (the leaderboard line: left out where the record stands, kept with no record); shared `records.test.ts` (the rungs' lines); runtime `render.test.ts` (+1: no HUD at game over); e2e `result-v2.spec.ts` (8, new: stands as a guest and as an account, the tag's pills on the result, falls in the win green with the replayed claim, New best with the record standing, no record, Remix this into Studio, dimmed with its reason, the double-tap like; nothing cut or overlapping at 375px, no Play again or Next on screen, tap to play again), `records.spec.ts` (the leaderboard line where the record stands); `lint:design` +1 page (the result with Remix this behind the gate) | |
+
+`STEP25_SHOTS=<dir>` saves the e2e's screens (`step25-*`).
+
+### Decisions of step 25
+
+- The two states are the box's: the record stands (Game over, the figure, New best only for one's own best, the next rung, the
+  record that stands, the holder's tag) or it is beaten (You did it! in the win green, New record, You beat …, Best · you). The
+  deck still decides whether a card is finished (the game's own over paper says "Game over" or "You did it!" by the deck); the
+  sticker decides whether you are the best.
+- The win green is the runtime's own (`#2a6a1a`, its over paper's "You did it!"), added to `tokens.css` as `--color-win`; it
+  colours only the result's head, never a fill (the one-pink rule and lime's meaning untouched).
+- "Remix this" is step 22's door, not a new path: the same `RemixContext` (behind the catalog gate), the same hand-over to
+  Studio, the same refusal words for a game that says no. Step 24's rail keeps its Remix under More.
+- The HUD steps aside at game over in the runtime itself (every host, the exported page too): the over paper already carries
+  the score, and a host cannot know where a game draws its HUD.
+- PROVISIONAL: the leaderboard's "N of M players beat this score." gives way to the next rung where the record stands (the box
+  lists Game over, the figure, New best, the rung and the record, the tag; the rung comes "from the same leaderboard"); it stays
+  on a result with no record to show.
+- PROVISIONAL: the record's own rung reads "Next rung: the record." (the figure is in "@sam’s 1,300 still stands." right after);
+  one's own record standing shows no rung.
+- PROVISIONAL: the box says Remix this "opens the game in Lite with the chain of credit (step 22's entry point)"; step 22's entry
+  point opens Studio (Lite edits v1 games until step 28 makes it write decks), so it opens Studio.
+- PROVISIONAL: "Remix this" shows on every engine game's result behind the gate, whether or not the game keeps score (with
+  Challenge a friend above it when it does).
+- Not changed (the game's own drawing): the runtime's over paper mid-screen ("Game over" and the score, step 21's progress news)
+  lies partly under the creator pill and the result sticker on a phone, as the v1 engine's game over toast always did. A mode
+  where the host shows the result and the game draws only its dim is an owner question.
+
+## Step 25 as built
+
+Step 25 (`myfrh3b`, box "Result sticker v2") gives the result sticker the box's two states: the record stands ("Game over", the
+score, "New best" only for one's own best, the next rung from the same leaderboard and the record that stands, the holder's
+tappable tag) or the record is beaten ("You did it!" in the engine's win green with "New record", "You beat @sam’s 1,300.",
+"Best · you · 1,340"); a ghost "Remix this" under Challenge a friend opens step 22's door (behind the catalog gate, dimmed with
+its reason on a no-remix game); the game's HUD steps aside at game over so the card's sticker never lies on it. Tap to play
+again, the double-tap like and the swipe unchanged; no Play again or Next on screen. No data, server or migration change;
+nothing deployed.

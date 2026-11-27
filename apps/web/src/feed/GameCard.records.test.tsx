@@ -185,7 +185,7 @@ describe('GameCard: the record (v2.0 step 23)', () => {
     expect(copied[0]).toContain('c=v1.dune-dash.1340.');
   });
 
-  it('step 24 (the lead’s check of step 23): the leaderboard’s "N of M players beat this score" is left out when the record falls, kept when it stands', async () => {
+  it('step 24 (the lead’s check of step 23), step 25: the leaderboard’s "N of M players beat this score" is left out when the record falls; where it stands the next rung from the same leaderboard is the line', async () => {
     // The server's answer for any score (a stand-in: its numbers are not the point, only whether the line is shown).
     const social = { scoreRank: vi.fn(async () => ({ players: 25, beaten: 21, ladder: { top10: 980, top3: 1200, record: 1300 } })) } as unknown as SocialSource;
     const fell = source(SAM);
@@ -201,13 +201,26 @@ describe('GameCard: the record (v2.0 step 23)', () => {
     expect(within(one.card).getByTestId('result-title').textContent).toBe('You did it!');
     expect(within(one.card).queryByTestId('score-rank'), 'no contradiction under "New record"').toBeNull();
     one.unmount();
+    resetAppRecords();
     const stands = source(SAM);
     const two = mount({ records: stands.src, social });
     await within(two.card).findByTestId('record-tag-button');
     two.start();
     await two.over(40);
-    expect((await within(two.card).findByTestId('score-rank')).textContent).toBe('21 of 25 players beat this score.');
+    await waitFor(() => expect(social.scoreRank).toHaveBeenCalledWith('dune-dash', 40));
+    await waitFor(() => expect(within(two.card).getByTestId('record-result').textContent).toContain('Next rung: top 10 at 980.'));
     expect(within(two.card).getByTestId('record-result').getAttribute('data-outcome')).toBe('stands');
+    expect(within(two.card).queryByTestId('score-rank'), 'the rung is the leaderboard’s line here').toBeNull();
+    two.unmount();
+    resetAppRecords();
+    // A game with no record to show (under the gate): the leaderboard's line as before.
+    const none = source(null);
+    const three = mount({ records: none.src, social });
+    await waitFor(() => expect(none.src.records).toHaveBeenCalled());
+    three.start();
+    await three.over(40);
+    expect((await within(three.card).findByTestId('score-rank')).textContent).toBe('21 of 25 players beat this score.');
+    expect(within(three.card).queryByTestId('record-result')).toBeNull();
   });
 
   it('reads the record once the card is on screen (not while it waits off screen)', async () => {
