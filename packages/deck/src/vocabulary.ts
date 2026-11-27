@@ -343,6 +343,89 @@ export const DIAL_WORDS: Readonly<Record<Dial, readonly string[]>> = {
 /** What a dial reads when a deck or a card says nothing. */
 export const DIAL_DEFAULTS = { gravity: 'normal', speed: 'normal', timeOfDay: 'day', bounce: 'some', chaos: 'calm', darkness: 'none' } as const satisfies Record<Dial, string>;
 
+/**
+ * v2.0 step 29 (`xovyv8y`): a custom value beside a dial's word ("Your own · 1.6x"). `dials` may carry ONE optional
+ * number per dial under its own key (`gravityX` beside `gravity`...); where a layer (the deck's dials, or a card's) has
+ * the number, the number wins over the word on that layer, and a card's layer that says anything about a dial hides the
+ * deck's. The runtime clamps a number to its cap (`clampDial`), so a hand-edited value can never break a game or the
+ * feed; `validateDeck` refuses one past the cap in plain words (publishing waits, playing does not). The caps are the
+ * board's: Gravity 0 to 3x, Speed 0.5 to 2x, Time of day an hour, Bounce 0 to 1.5x, Chaos and Darkness 0 to 100%.
+ * Studio writes them; Lite keeps words.
+ */
+export const DIAL_CUSTOM_KEYS = { gravity: 'gravityX', speed: 'speedX', timeOfDay: 'hour', bounce: 'bounceX', chaos: 'chaosPct', darkness: 'darknessPct' } as const satisfies Record<Dial, string>;
+export type DialCustomKey = (typeof DIAL_CUSTOM_KEYS)[Dial];
+export interface DialRange {
+  readonly min: number;
+  readonly max: number;
+  /** The slider's step (a hand-written value is clamped, never rounded). */
+  readonly step: number;
+  /** How the number reads: `x` a multiple of the runtime's normal, `%` a share, `h` an hour of the day. */
+  readonly unit: 'x' | '%' | 'h';
+}
+export const DIAL_RANGES: Readonly<Record<Dial, DialRange>> = {
+  gravity: { min: 0, max: 3, step: 0.1, unit: 'x' },
+  speed: { min: 0.5, max: 2, step: 0.1, unit: 'x' },
+  timeOfDay: { min: 0, max: 23, step: 1, unit: 'h' },
+  bounce: { min: 0, max: 1.5, step: 0.1, unit: 'x' },
+  chaos: { min: 0, max: 100, step: 5, unit: '%' },
+  darkness: { min: 0, max: 100, step: 5, unit: '%' },
+};
+/**
+ * Where each word sits on its dial's custom scale (the runtime's tables, read as a multiple of its normal: `@sap/runtime`
+ * proves they agree): 1x gravity is `normal`, 1x speed is `normal`, 1.5x bounce is `rubber` (the cap), 100% chaos is
+ * `wild`, 100% darkness is pitch black with no light at all, and the hours are the sky's four anchors. A word's own
+ * number never changes: a deck of words plays exactly as before.
+ */
+export const DIAL_WORD_LEVELS: Readonly<Record<Dial, Readonly<Record<string, number>>>> = {
+  gravity: { none: 0, floaty: 0.44, normal: 1, heavy: 1.57 },
+  speed: { chill: 0.67, normal: 1, hectic: 1.44 },
+  timeOfDay: { dawn: 6, day: 12, dusk: 18, night: 0 },
+  bounce: { none: 0, some: 0.22, bouncy: 0.79, rubber: 1.5 },
+  chaos: { calm: 0, some: 42, wild: 100 },
+  darkness: { none: 0, dim: 45, dark: 72, black: 93 },
+};
+/** The dial's custom number held to its cap (a value that is not a finite number reads as the default word's level). */
+export function clampDial(dial: Dial, value: unknown): number {
+  const r = DIAL_RANGES[dial];
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DIAL_WORD_LEVELS[dial][DIAL_DEFAULTS[dial]] ?? r.min;
+  return Math.min(r.max, Math.max(r.min, value));
+}
+/** Whether a custom number is within its dial's cap (what `validateDeck` asks). */
+export const dialInRange = (dial: Dial, value: number): boolean => Number.isFinite(value) && value >= DIAL_RANGES[dial].min && value <= DIAL_RANGES[dial].max;
+/** The custom number a dials object carries for a dial, unclamped (null: none, or not a finite number). */
+export function dialCustomOf(dials: Readonly<Record<string, unknown>> | undefined, dial: Dial): number | null {
+  const v = dials?.[DIAL_CUSTOM_KEYS[dial]];
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+/** The word nearest a custom number (the hours wrap: 23:00 is night). Ties go to the first word. */
+export function dialWordFor(dial: Dial, value: number): string {
+  const levels = DIAL_WORD_LEVELS[dial];
+  const n = clampDial(dial, value);
+  let best = DIAL_DEFAULTS[dial] as string;
+  let gap = Infinity;
+  for (const word of DIAL_WORDS[dial]) {
+    const at = levels[word];
+    if (at === undefined) continue;
+    const d = dial === 'timeOfDay' ? Math.min(Math.abs(n - at), 24 - Math.abs(n - at)) : Math.abs(n - at);
+    if (d < gap) {
+      gap = d;
+      best = word;
+    }
+  }
+  return best;
+}
+/** How a custom number reads: "1.6x", "60%", "7:00". */
+export function dialNumberLabel(dial: Dial, value: number): string {
+  const unit = DIAL_RANGES[dial].unit;
+  if (unit === 'h') return `${Math.round(value)}:00`;
+  if (unit === '%') return `${Math.round(value)}%`;
+  const text = (Math.round(value * 100) / 100).toString();
+  return `${text}x`;
+}
+/** The row's pill when a custom number is in play: "Your own · 1.6x". */
+export const DIAL_OWN_LABEL = 'Your own';
+export const dialOwnLabel = (dial: Dial, value: number): string => `${DIAL_OWN_LABEL} · ${dialNumberLabel(dial, value)}`;
+
 /** Spawners: where new copies come in (`here` wants an `at`), and how often (a rhythm word or a recorded beat). */
 export const SPAWN_FROM = ['right', 'left', 'top', 'bottom', 'anywhere', 'here'] as const;
 export type SpawnFrom = (typeof SPAWN_FROM)[number];

@@ -7,10 +7,14 @@ import {
   BREAK_BODIES,
   CONTROL_FITS,
   COUNT_ROLE_FEEL,
+  DIAL_CUSTOM_KEYS,
   DIAL_DEFAULTS,
   DIAL_FEEL,
   DIAL_LABELS,
+  DIAL_OWN_LABEL,
   DIAL_PARTS,
+  DIAL_RANGES,
+  DIAL_WORD_LEVELS,
   FATE_FEEL,
   LOOK_STICKERS,
   MOVE_FEEL,
@@ -33,7 +37,12 @@ import {
   WEIGHT_WORDS,
   artKind,
   controlLabel,
+  clampDial,
   describeIssues,
+  dialNumberLabel,
+  dialOwnLabel,
+  dialReadingsOf,
+  dialWordFor,
   moveFits,
   swapControl,
   thingStickers,
@@ -43,6 +52,7 @@ import {
   type ControlVerb,
   type Deck,
   type Dial,
+  type DialRange,
   type Thing,
   type Tray,
 } from '@sap/deck';
@@ -245,12 +255,35 @@ export interface DialRow {
   readonly dial: Dial;
   readonly label: string;
   readonly choices: readonly TrayChoice[];
+  /** v2.0 step 29: the row's custom value (the dashed "+" at its end). */
+  readonly custom: DialCustom;
+}
+/**
+ * v2.0 step 29 (`xovyv8y`): a dial's custom number at this scope: what is in play (null: a word), where a slider starts
+ * (the custom, else the chosen word's level), its ends and step from `DIAL_RANGES`, the lime pill's words, and the edit.
+ */
+export interface DialCustom {
+  readonly key: string;
+  readonly range: DialRange;
+  readonly value: number | null;
+  readonly from: number;
+  /** "Your own · 1.6x" while a custom is in play, else "Your own". */
+  readonly label: string;
+  /** The two ends as they read: ["0x", "3x"], ["0:00", "23:00"]. */
+  readonly ends: readonly [string, string];
+  readonly reads: (value: number) => string;
+  readonly set: (deck: Deck, value: number) => Deck;
 }
 
-/** The word a dial reads at on card `cardId` (absent: the game's first card): the card's own, else the deck's, else the default. */
+/** The word a dial reads at on card `cardId` (absent: the game's first card): the card's own, else the deck's, else the default (a custom number reads as its nearest word). */
 export const dialWord = (deck: Deck, dial: Dial, cardId?: string | null): string => {
   const card = (cardId ? deck.cards.find((c) => c.id === cardId) : undefined) ?? deck.cards[0];
-  return (card?.dials?.[dial] as string | undefined) ?? (deck.dials?.[dial] as string | undefined) ?? DIAL_DEFAULTS[dial];
+  return dialReadingsOf(deck, card)[dial].word;
+};
+/** v2.0 step 29: the custom number in play for a dial on card `cardId` (absent: the first card), clamped; null when a word is. */
+export const dialCustom = (deck: Deck, dial: Dial, cardId?: string | null): number | null => {
+  const card = (cardId ? deck.cards.find((c) => c.id === cardId) : undefined) ?? deck.cards[0];
+  return dialReadingsOf(deck, card)[dial].custom;
 };
 
 /**
@@ -260,18 +293,34 @@ export const dialWord = (deck: Deck, dial: Dial, cardId?: string | null): string
  */
 export function setDial(deck: Deck, dial: Dial, word: string): Deck {
   const next = structuredClone(deck);
-  const dials: Record<string, string> = { ...(next.dials ?? {}) };
+  const key = DIAL_CUSTOM_KEYS[dial];
+  const dials: Record<string, unknown> = { ...(next.dials ?? {}) };
   if (word === DIAL_DEFAULTS[dial]) delete dials[dial];
   else dials[dial] = word;
+  // v2.0 step 29: a word picked ends the custom number.
+  delete dials[key];
   if (Object.keys(dials).length) next.dials = dials as Deck['dials'];
   else delete next.dials;
   for (const card of next.cards) {
-    if (!card.dials || !(dial in card.dials)) continue;
+    if (!card.dials || !(dial in card.dials || key in card.dials)) continue;
     const own: Record<string, unknown> = { ...card.dials };
     delete own[dial];
+    delete own[key];
     if (Object.keys(own).length) card.dials = own as typeof card.dials;
     else delete card.dials;
   }
+  return next;
+}
+
+/**
+ * v2.0 step 29: a custom number set for the whole game ("Every card"): the deck's number under the dial's own key, held
+ * to its cap, its nearest word written beside it (so every reader of words, Lite's rows and "Reads as" among them, says
+ * what the game feels like; a default word is dropped), the cards' own word and number for that dial taken off.
+ */
+export function setDialCustom(deck: Deck, dial: Dial, value: number): Deck {
+  const n = clampDial(dial, value);
+  const next = setDial(deck, dial, dialWordFor(dial, n));
+  next.dials = { ...(next.dials ?? {}), [DIAL_CUSTOM_KEYS[dial]]: n } as Deck['dials'];
   return next;
 }
 
@@ -284,11 +333,33 @@ export function setCardDial(deck: Deck, cardId: string, dial: Dial, word: string
   const card = next.cards.find((c) => c.id === cardId);
   if (!card) return next;
   const own: Record<string, unknown> = { ...(card.dials ?? {}) };
-  const inherited = (deck.dials?.[dial] as string | undefined) ?? DIAL_DEFAULTS[dial];
-  if (word === inherited) delete own[dial];
+  // v2.0 step 29: the card's own number goes with a word picked; a deck-level number is a value the card would feel,
+  // so the card keeps its word even when it matches the deck's word beside that number.
+  delete own[DIAL_CUSTOM_KEYS[dial]];
+  const inherited = dialReadingsOf(deck)[dial];
+  if (word === inherited.word && inherited.custom === null) delete own[dial];
   else own[dial] = word;
   if (Object.keys(own).length) card.dials = own as typeof card.dials;
   else delete card.dials;
+  return next;
+}
+
+/**
+ * v2.0 step 29: a custom number for card `cardId` alone ("This card"): its own number under the dial's key, held to its
+ * cap, its nearest word beside it when that differs from the deck's word (a card says only what differs). A copy.
+ */
+export function setCardDialCustom(deck: Deck, cardId: string, dial: Dial, value: number): Deck {
+  const n = clampDial(dial, value);
+  const next = structuredClone(deck);
+  const card = next.cards.find((c) => c.id === cardId);
+  if (!card) return next;
+  const own: Record<string, unknown> = { ...(card.dials ?? {}) };
+  const word = dialWordFor(dial, n);
+  const inherited = (deck.dials?.[dial] as string | undefined) ?? DIAL_DEFAULTS[dial];
+  if (word === inherited) delete own[dial];
+  else own[dial] = word;
+  own[DIAL_CUSTOM_KEYS[dial]] = n;
+  card.dials = own as typeof card.dials;
   return next;
 }
 
@@ -297,11 +368,28 @@ export function setCardDial(deck: Deck, cardId: string, dial: Dial, word: string
  * word), or for card `cardId` alone (its reading, every pick its own word).
  */
 export function dialRows(deck: Deck, cardId: string | null = null): DialRow[] {
-  return DIAL_PARTS.map(({ dial, words }) => ({
-    dial,
-    label: DIAL_LABELS[dial],
-    choices: words.map((w) => choice(w, DIAL_FEEL[dial][w]?.label ?? w, dialWord(deck, dial, cardId) === w, (d: Deck) => (cardId ? setCardDial(d, cardId, dial, w) : setDial(d, dial, w)))),
-  }));
+  return DIAL_PARTS.map(({ dial, words }) => {
+    const word = dialWord(deck, dial, cardId);
+    const value = dialCustom(deck, dial, cardId);
+    const range = DIAL_RANGES[dial];
+    const reads = (n: number) => dialNumberLabel(dial, n);
+    return {
+      dial,
+      label: DIAL_LABELS[dial],
+      // A word is chosen only while no custom number is in play (the lime pill is then the row's state).
+      choices: words.map((w) => choice(w, DIAL_FEEL[dial][w]?.label ?? w, value === null && word === w, (d: Deck) => (cardId ? setCardDial(d, cardId, dial, w) : setDial(d, dial, w)))),
+      custom: {
+        key: DIAL_CUSTOM_KEYS[dial],
+        range,
+        value,
+        from: value ?? DIAL_WORD_LEVELS[dial][word] ?? range.min,
+        label: value === null ? DIAL_OWN_LABEL : dialOwnLabel(dial, value),
+        ends: [reads(range.min), reads(range.max)],
+        reads,
+        set: (d: Deck, n: number) => (cardId ? setCardDialCustom(d, cardId, dial, n) : setDialCustom(d, dial, n)),
+      },
+    };
+  });
 }
 
 /** "Tap → Jump" etc. for a screen reader's name of a verb alone. */

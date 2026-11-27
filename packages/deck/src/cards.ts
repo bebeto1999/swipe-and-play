@@ -15,6 +15,10 @@ import {
   CHAOS_WORDS,
   DARKNESS_WORDS,
   DIALS,
+  DIAL_LABELS,
+  clampDial,
+  dialCustomOf,
+  dialNumberLabel,
   DRIFT_WORDS,
   EDGE_WORDS,
   EFFECT_KINDS,
@@ -151,7 +155,15 @@ export const DIAL_FEEL: Readonly<Record<Dial, Readonly<Record<string, Feel>>>> =
 /** The dials' words as they read, in the dials' order, the defaults left out: "floaty, hectic, at night". */
 export function dialsReads(dials: Dials | undefined): string[] {
   if (!dials) return [];
-  return DIALS.map((d) => (dials[d] ? (DIAL_FEEL[d][dials[d] as string]?.reads ?? '') : '')).filter(Boolean);
+  // v2.0 step 29: a custom number reads as its figure ("gravity 1.6x", "at 7:00", "darkness 40%"), the word beside it left out.
+  return DIALS.map((d) => {
+    const custom = dialCustomOf(dials as Readonly<Record<string, unknown>>, d);
+    if (custom !== null) {
+      const figure = dialNumberLabel(d, clampDial(d, custom));
+      return d === 'timeOfDay' ? `at ${figure}` : `${DIAL_LABELS[d].toLowerCase()} ${figure}`;
+    }
+    return dials[d] ? (DIAL_FEEL[d][dials[d] as string]?.reads ?? '') : '';
+  }).filter(Boolean);
 }
 /** Every dial's list, as `TRAY_WORDS` has the trays' (the table the tests walk). */
 export const DIAL_PARTS: ReadonlyArray<{ readonly dial: Dial; readonly words: ReadonlyArray<string> }> = [

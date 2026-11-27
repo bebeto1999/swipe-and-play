@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import { BEAT_MS_MAX, CARD_KIND_LABELS, PATH_MS_MAX, SAY_MAX_CHARS, TITLE_MAX_CHARS, cardHeroOf, type Effect, deckReading, deckTemplateKey, readerOf, thingSentence, validateDeckForPlay, type Deck, type PathPlay, type Thing } from '@sap/deck';
+import { BEAT_MS_MAX, CARD_KIND_LABELS, PATH_MS_MAX, SAY_MAX_CHARS, TITLE_MAX_CHARS, cardHeroOf, type Effect, deckReading, deckTemplateKey, readerOf, thingSentence, validateDeckForPlay, type Deck, type Dial, type PathPlay, type Thing } from '@sap/deck';
 import { DRAWING_TYPE, drawingDataUrl, encodeDrawing } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createMemoryStore } from '../events/store';
@@ -29,7 +29,7 @@ import { canRedo, canUndo, emptyHistory, record, redo as redoStep, undo as undoS
 import { STARTERS, deckFromLite, deckFromStarter, starterLine, starterNamed, type Starter } from './starters';
 import { CATALOG_STARTER_PREFIX, catalogDecks, catalogStarter, catalogStartersOn, isCatalogStarter, kindsLine, knobsLine, takeCatalogStart } from './catalogStarters';
 import type { CatalogV2Deck } from '@sap/shared/catalog-v2';
-import { dialRows, thingTray, tryEdit, type TrayChoice, type TrayRow } from './tray';
+import { dialRows, setDialCustom, thingTray, tryEdit, type TrayChoice, type TrayRow } from './tray';
 import { AddCardSheet, CardSheet, DeckRow, DialScope, MomentSheet, ModeSheet, ModesSection, RulesSheet } from './DeckSheets';
 import { addCardOf, moveCardBy, pickedCardOf, takeOutCard, worldDeck } from './deckrow';
 import { tryMoment, withMoment, withoutMoment } from './moments';
@@ -114,6 +114,11 @@ export const STUDIO_COPY = {
   close: 'Close',
   dials: 'The dials',
   dialsLine: 'Feel, not numbers. Every dial changes the game you can see, right now.',
+  // v2.0 step 29: the dashed "+" at a row's end and the slider it opens.
+  own: 'Your own',
+  ownFor: (dial: string) => `Your own ${dial.toLowerCase()}`,
+  ownLine: (low: string, high: string) => `Anything from ${low} to ${high}. The game can never go past the ends.`,
+  ownDone: 'Done',
   tryIt: 'Try it for 5 s',
   delete: 'Delete this game',
   deleteAsk: 'Delete this Studio game?',
@@ -266,7 +271,7 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
       gamesOrigin={gamesOrigin}
       paused={paused}
       seedTray={seedAllowed && query.get('tray') === 'seed'}
-      seedDials={seedAllowed && query.get('dials') === 'seed'}
+      seedDials={seedAllowed ? dialsSeedOf(query.get('dials')) : null}
       seedRule={seedAllowed && query.get(RULE_SEED_PARAM) === 'seed'}
       seedTeach={seedAllowed ? teachSeedOf(query.get(TEACH_SEED_PARAM)) : null}
       seedDeck={seedAllowed ? deckSeedOf(query) : null}
@@ -286,6 +291,9 @@ export function Studio({ view, go, back, creations, drafts: draftsProp, debug, g
 
 /** v2.0 step 22: the remix seed's game id (dev and lint builds). */
 export const REMIX_SEED_ID = 'seed-remix';
+/** v2.0 step 29: `&dials=seed` opens the dials; `&dials=custom` opens them with Gravity's slider on a custom value (the lint's page). */
+export type DialsSeed = 'seed' | 'custom';
+export const dialsSeedOf = (value: string | null): DialsSeed | null => (value === 'seed' || value === 'custom' ? value : null);
 
 /** v2.0 step 22: the remix seed: the mixed starter as kofi's remix of the catalog's Frog Goes to School, remixed again here. */
 function seedRemixDraft(id: string): Omit<StudioDraft, 'createdAt' | 'updatedAt'> {
@@ -625,11 +633,12 @@ const recordOptions = (lesson: Exclude<Lesson, 'say'>): RecordOptions =>
 const PINCH_CLICK_MS = 800;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, shelf, brickSync, random, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy, seedBrick, seedShelf, seedShelfReport, seedPicture, seedProgress, seedTier, seedExport, drawCheck, photoStore }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck, pictures?: Readonly<Record<string, string>>) => Promise<string | null>; shelf: BrickShelf; brickSync: BrickSync | null; random?: () => number; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: boolean; seedRule?: boolean; seedTeach?: 'seed' | 'react' | null; seedDeck?: DeckSeed | null; seedCopy?: boolean; seedBrick?: boolean; seedShelf?: boolean; seedShelfReport?: boolean; seedPicture?: boolean; seedProgress?: boolean; seedTier?: boolean; seedExport?: boolean; drawCheck: PhotoCheck | null; photoStore: PhotoStore }) {
+function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, sync, poster, shelf, brickSync, random, debug, gamesOrigin, paused, seedTray, seedDials, seedRule, seedTeach, seedDeck, seedCopy, seedBrick, seedShelf, seedShelfReport, seedPicture, seedProgress, seedTier, seedExport, drawCheck, photoStore }: { draft: StudioDraft; drafts: StudioDrafts; onBack: () => void; onPlay: () => void; onDeleted: () => void; onOpenGame: (id: string) => void; sync: CreationsSync | null; poster: (deck: Deck, pictures?: Readonly<Record<string, string>>) => Promise<string | null>; shelf: BrickShelf; brickSync: BrickSync | null; random?: () => number; debug?: boolean; gamesOrigin?: string; paused?: boolean; seedTray?: boolean; seedDials?: DialsSeed | null; seedRule?: boolean; seedTeach?: 'seed' | 'react' | null; seedDeck?: DeckSeed | null; seedCopy?: boolean; seedBrick?: boolean; seedShelf?: boolean; seedShelfReport?: boolean; seedPicture?: boolean; seedProgress?: boolean; seedTier?: boolean; seedExport?: boolean; drawCheck: PhotoCheck | null; photoStore: PhotoStore }) {
   const titleId = useId();
   const nameId = useId();
   const confirmId = useId();
-  const [state, setState] = useState<{ deck: Deck; history: PatchHistory }>(() => ({ deck: draft.deck, history: emptyHistory() }));
+  // (v2.0 step 29, `&dials=custom`: the lint's seed opens the dials with Gravity at a custom 1.6x and its slider open.)
+  const [state, setState] = useState<{ deck: Deck; history: PatchHistory }>(() => ({ deck: seedDials === 'custom' ? setDialCustom(draft.deck, 'gravity', 1.6) : draft.deck, history: emptyHistory() }));
   const deck = state.deck;
   const heroOf = (d: Deck) => cardHeroOf(d, d.cards[0] ?? { put: [] })?.id ?? d.things[0]?.id ?? null;
   const [sheet, setSheet] = useState<Sheet>(() => {
@@ -1601,6 +1610,8 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
           onScope={setDialScope}
           refused={refused}
           onPick={(dial, c) => edit(c.apply, `dial:${dialCard ?? 'game'}:${dial}`)}
+          onCustom={(dial, change) => edit(change, `dial:${dialCard ?? 'game'}:${dial}`)}
+          openCustom={seedDials === 'custom' ? 'gravity' : null}
           onTry={() => setTrying(true)}
           trying={trying}
           onClose={closeSheet}
@@ -1954,9 +1965,12 @@ function CopySheet({ thing, games, refused, copied, onCopy, onOpen, onClose }: {
 }
 
 /** Screen E as a sheet: the six dials as rows of feel words, the world reacting at once; "Try it for 5 s". */
-function DialsSheet({ deck, card, scope, onScope, refused, onPick, onTry, trying, onClose, returnFocus }: { deck: Deck; card: string | null; scope: 'card' | 'game' | null; onScope: (scope: 'card' | 'game') => void; refused: string | null; onPick: (dial: string, choice: TrayChoice) => void; onTry: () => void; trying: boolean; onClose: () => void; returnFocus: () => HTMLElement | null }) {
+function DialsSheet({ deck, card, scope, onScope, refused, onPick, onCustom, onTry, trying, onClose, returnFocus, openCustom = null }: { deck: Deck; card: string | null; scope: 'card' | 'game' | null; onScope: (scope: 'card' | 'game') => void; refused: string | null; onPick: (dial: string, choice: TrayChoice) => void; onCustom: (dial: string, change: (d: Deck) => Deck) => void; onTry: () => void; trying: boolean; onClose: () => void; returnFocus: () => HTMLElement | null; openCustom?: Dial | null }) {
   const id = useId();
   const panel = useRef<HTMLElement>(null);
+  // v2.0 step 29: which row's slider is open, and the value under the thumb while it moves (the edit lands on release).
+  const [custom, setCustom] = useState<Dial | null>(openCustom);
+  const [drag, setDrag] = useState<number | null>(null);
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>('button[aria-pressed="true"]')?.focus({ preventScroll: true });
   }, []);
@@ -1975,20 +1989,87 @@ function DialsSheet({ deck, card, scope, onScope, refused, onPick, onTry, trying
       </div>
       <p className="create__hint">{STUDIO_COPY.dialsLine}</p>
       {scope ? <DialScope scope={scope} onScope={onScope} /> : null}
-      {dialRows(deck, card).map((row) => (
-        <div key={row.dial} className="quick__feel" role="group" aria-labelledby={`${id}-${row.dial}`} data-testid="dial" data-dial={row.dial}>
-          <span className="quick__feel-name" id={`${id}-${row.dial}`}>
-            {row.label}
-          </span>
-          <div className="quick__row quick__row--wrap">
-            {row.choices.map((c) => (
-              <button key={c.key} type="button" className="mood" aria-pressed={c.chosen} data-testid="dial-word" data-word={c.key} onClick={() => onPick(row.dial, c)}>
-                {c.label}
+      {dialRows(deck, card).map((row) => {
+        const open = custom === row.dial;
+        const shown = open && drag !== null ? drag : row.custom.from;
+        const own = row.custom.value !== null;
+        return (
+          <div key={row.dial} className="quick__feel" role="group" aria-labelledby={`${id}-${row.dial}`} data-testid="dial" data-dial={row.dial} data-custom={own ? row.custom.value : undefined}>
+            <span className="quick__feel-name" id={`${id}-${row.dial}`}>
+              {row.label}
+            </span>
+            <div className="quick__row quick__row--wrap">
+              {row.choices.map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  className="mood"
+                  aria-pressed={c.chosen}
+                  data-testid="dial-word"
+                  data-word={c.key}
+                  onClick={() => {
+                    setCustom(null);
+                    setDrag(null);
+                    onPick(row.dial, c);
+                  }}
+                >
+                  {c.label}
+                </button>
+              ))}
+              {/* v2.0 step 29: the dashed "+" after the last word; the lime "Your own · 1.6x" while a custom is in play. */}
+              <button
+                type="button"
+                className={own ? 'quick__custom dial__own' : 'mood tray__add dial__plus'}
+                aria-label={own ? undefined : STUDIO_COPY.ownFor(row.label)}
+                aria-pressed={own ? true : undefined}
+                aria-expanded={open}
+                aria-controls={`${id}-${row.dial}-own`}
+                data-testid="dial-custom"
+                onClick={() => {
+                  setDrag(null);
+                  setCustom(open ? null : row.dial);
+                }}
+              >
+                {own ? row.custom.label : '+'}
               </button>
-            ))}
+            </div>
+            {open ? (
+              <div className="dial__slider" id={`${id}-${row.dial}-own`} data-testid="dial-slider">
+                <div className="dial__ends" aria-hidden="true">
+                  <span>{row.custom.ends[0]}</span>
+                  <span className="dial__value" data-testid="dial-value">
+                    {row.custom.reads(shown)}
+                  </span>
+                  <span>{row.custom.ends[1]}</span>
+                </div>
+                <input
+                  type="range"
+                  className="create__range dial__range"
+                  min={row.custom.range.min}
+                  max={row.custom.range.max}
+                  step={row.custom.range.step}
+                  value={shown}
+                  aria-label={STUDIO_COPY.ownFor(row.label)}
+                  aria-valuetext={row.custom.reads(shown)}
+                  data-testid="dial-range"
+                  onInput={(e) => setDrag(Number((e.target as HTMLInputElement).value))}
+                  onChange={(e) => {
+                    const n = Number((e.target as HTMLInputElement).value);
+                    setDrag(null);
+                    onCustom(row.dial, (d) => row.custom.set(d, n));
+                  }}
+                />
+                <div className="dial__foot">
+                  <p className="create__hint dial__line">{STUDIO_COPY.ownLine(row.custom.ends[0], row.custom.ends[1])}</p>
+                  <button type="button" className="btn btn--ghost dial__done" data-testid="dial-custom-done" onClick={() => setCustom(null)}>
+                    {STUDIO_COPY.ownDone}
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </div>
-        </div>
-      ))}
+        );
+      })}
       {refused ? (
         <p className="create__hint studio__refused" role="status" data-testid="studio-refused">
           {refused}

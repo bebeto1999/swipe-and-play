@@ -165,6 +165,61 @@ describe('Studio', () => {
     expect(await screen.findByTestId('dials-sheet')).toBeTruthy();
   });
 
+  // v2.0 step 29: the dashed "+" at a dial row's end opens a slider; its value lands on release as one undo step.
+  it('a custom dial value: the + opens the slider, the value is kept and shown as "Your own · 1.6x", a word or Undo ends it', async () => {
+    window.history.replaceState(null, '', '/?create=1&studio=1&deck=seed-run-hop&dials=seed');
+    render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} seedAllowed />);
+    await screen.findByTestId('dials-sheet');
+    const view = frame();
+    const gravity = () => document.querySelector<HTMLElement>('[data-testid="dial"][data-dial="gravity"]')!;
+    expect(within(gravity()).getByTestId('dial-custom').textContent).toBe('+');
+    expect(within(gravity()).getByTestId('dial-custom').getAttribute('aria-label')).toBe(STUDIO_COPY.ownFor('Gravity'));
+    expect(within(gravity()).queryByTestId('dial-slider')).toBeNull();
+    fireEvent.click(within(gravity()).getByTestId('dial-custom'));
+    const range = within(gravity()).getByTestId('dial-range') as HTMLInputElement;
+    // The slider starts at the chosen word's level (Normal is 1x) between the row's ends, capped at 3x.
+    expect(range.value).toBe('1');
+    expect(range.min).toBe('0');
+    expect(range.max).toBe('3');
+    expect(within(gravity()).getByTestId('dial-value').textContent).toBe('1x');
+    // Moving the thumb shows the value; the edit lands on release.
+    fireEvent.input(range, { target: { value: '1.6' } });
+    expect(within(gravity()).getByTestId('dial-value').textContent).toBe('1.6x');
+    fireEvent.change(range, { target: { value: '1.6' } });
+    await waitFor(() => expect((view.decks().at(-1)?.dials as Record<string, unknown> | undefined)?.gravityX).toBe(1.6));
+    expect(view.decks().at(-1)?.dials?.gravity).toBe('heavy');
+    expect(within(gravity()).getByTestId('dial-custom').textContent).toBe('Your own · 1.6x');
+    expect(within(gravity()).getByTestId('dial-custom').getAttribute('aria-pressed')).toBe('true');
+    expect(within(gravity()).queryAllByTestId('dial-word').some((b) => b.getAttribute('aria-pressed') === 'true')).toBe(false);
+    const id = window.location.search.match(/deck=([^&]+)/)?.[1] ?? '';
+    expect((appStudioDrafts().get(id)?.deck.dials as Record<string, unknown> | undefined)?.gravityX).toBe(1.6);
+    // Done folds the slider; the pill reopens it.
+    fireEvent.click(within(gravity()).getByTestId('dial-custom-done'));
+    expect(within(gravity()).queryByTestId('dial-slider')).toBeNull();
+    fireEvent.click(within(gravity()).getByTestId('dial-custom'));
+    expect((within(gravity()).getByTestId('dial-range') as HTMLInputElement).value).toBe('1.6');
+    // A word picked ends the number.
+    fireEvent.click(within(gravity()).getByText('Floaty'));
+    await waitFor(() => expect(view.decks().at(-1)?.dials?.gravity).toBe('floaty'));
+    expect((view.decks().at(-1)?.dials as Record<string, unknown> | undefined)?.gravityX).toBeUndefined();
+    expect(within(gravity()).getByTestId('dial-custom').textContent).toBe('+');
+    // Undo: a run on one dial (the number, then the word) is one step, as a dial tried word after word is; Redo brings it back.
+    fireEvent.click(screen.getByTestId('studio-undo'));
+    await waitFor(() => expect(view.decks().at(-1)?.dials?.gravity).toBe('normal'));
+    expect((view.decks().at(-1)?.dials as Record<string, unknown> | undefined)?.gravityX).toBeUndefined();
+    fireEvent.click(screen.getByTestId('studio-redo'));
+    await waitFor(() => expect(view.decks().at(-1)?.dials?.gravity).toBe('floaty'));
+  });
+
+  it('opens the dials with Gravity’s slider on a custom value from the lint’s seed', async () => {
+    window.history.replaceState(null, '', '/?create=1&studio=1&deck=seed-arena-swarm&dials=custom');
+    render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} seedAllowed />);
+    await screen.findByTestId('dials-sheet');
+    const gravity = document.querySelector<HTMLElement>('[data-testid="dial"][data-dial="gravity"]')!;
+    expect(within(gravity).getByTestId('dial-custom').textContent).toBe('Your own · 1.6x');
+    expect((within(gravity).getByTestId('dial-range') as HTMLInputElement).value).toBe('1.6');
+  });
+
   it('makes the game a starter row links to when opened at its address', async () => {
     window.history.replaceState(null, '', '/?create=1&studio=1&start=beat-tap');
     render(<Create onPublished={() => undefined} store={storeWithLite()} gamesOrigin={GAMES} random={() => 0.75} />);

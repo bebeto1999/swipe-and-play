@@ -198,6 +198,8 @@ export interface Snapshot {
   card: { id: string; kind: CardKind; name: string | null; index: number; count: number; time: number; limit: number | null; goalText: string | null };
   camera: { x: number; y: number };
   sky: TimeOfDayWord;
+  /** v2.0 step 29: the Time of day dial's custom hour (0 to 23) when one is in play: the sky blends between its four anchors. Null: the word's sky. */
+  hour: number | null;
   bodies: ReadonlyArray<Body>;
   particles: ReadonlyArray<Particle>;
   counts: HudCount[];
@@ -221,6 +223,8 @@ export interface Snapshot {
   worldW: number;
   /** Step 5: the card's Darkness dial, the lights lit and counted now (at most eight), and the finger's last spot in stage units (a beam's `finger` aim; null before the first touch). */
   darkness: DarknessWord;
+  /** v2.0 step 29: the Darkness dial's custom share (0 to 100) while one is in play (the light pass's floor is `ambientOfPct`); null: the word's. */
+  darkPct: number | null;
   lights: LightSource[];
   finger: { x: number; y: number; down: boolean } | null;
   /** v2.0 step 10: the card waits for the first tap (`begin: tap`), the seconds left of a `retry` card's crash, and the attempt (1 first). */

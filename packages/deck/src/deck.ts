@@ -1,5 +1,5 @@
 import type { Card, Deck, Thing } from './schema';
-import { DECK_ORDER_PREFIX, DIAL_DEFAULTS, type CardKind, type Dial } from './vocabulary';
+import { DECK_ORDER_PREFIX, DIALS, DIAL_DEFAULTS, clampDial, dialCustomOf, dialWordFor, type CardKind, type Dial } from './vocabulary';
 
 /**
  * Small readers of a deck that every later step shares (the feed's index, Studio, the converter, the harness).
@@ -24,9 +24,35 @@ export function deckTemplateKey(deck: Pick<Deck, 'cards' | 'lite'>): string {
   return `${DECK_ORDER_PREFIX}${deck.cards[0]?.kind ?? 'run'}`;
 }
 
-/** A card's dials over the deck's over the defaults: what the runtime reads for that card. */
+/**
+ * v2.0 step 29: one dial's reading on a card: the word and, when a custom number is in play, that number held to its cap.
+ * Per dial, a card's layer that says anything about it (its word or its number) hides the deck's; on a layer the number
+ * wins over the word, and the word read is then the number's nearest (so "at dusk" and the sky's stars follow the hour).
+ */
+export interface DialReading {
+  readonly word: string;
+  readonly custom: number | null;
+}
+export function dialReadingsOf(deck: Pick<Deck, 'dials'>, card?: Pick<Card, 'dials'>): Readonly<Record<Dial, DialReading>> {
+  const out = {} as Record<Dial, DialReading>;
+  for (const dial of DIALS) {
+    const own = card?.dials as Readonly<Record<string, unknown>> | undefined;
+    const base = deck.dials as Readonly<Record<string, unknown>> | undefined;
+    const layer = own && (own[dial] !== undefined || dialCustomOf(own, dial) !== null) ? own : base;
+    const raw = layer ? dialCustomOf(layer, dial) : null;
+    const custom = raw === null ? null : clampDial(dial, raw);
+    const word = custom !== null ? dialWordFor(dial, custom) : ((layer?.[dial] as string | undefined) ?? DIAL_DEFAULTS[dial]);
+    out[dial] = { word, custom };
+  }
+  return out;
+}
+
+/** A card's dials over the deck's over the defaults, as words: what the runtime reads for that card (a custom number reads as its nearest word). */
 export function dialsOf(deck: Pick<Deck, 'dials'>, card?: Pick<Card, 'dials'>): Readonly<Record<Dial, string>> {
-  return { ...DIAL_DEFAULTS, ...deck.dials, ...card?.dials } as Record<Dial, string>;
+  const readings = dialReadingsOf(deck, card);
+  const out = {} as Record<Dial, string>;
+  for (const dial of DIALS) out[dial] = readings[dial].word;
+  return out;
 }
 
 /** The things a thumb drives (a Control sticker): the first is the camera's hero on a Run card. */

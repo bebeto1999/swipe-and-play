@@ -54,7 +54,10 @@ import {
   type TriggerKind,
   type WeightWord,
   type WindowWord,
+  DIAL_RANGES,
 } from '@sap/deck/vocabulary';
+import { dialReadingsOf } from '@sap/deck';
+import type { Card, Deck } from '@sap/deck';
 
 /**
  * The sticker behaviours as numbers (v2.0 step 4, `e2runtm`): every word of `@sap/deck`'s vocabulary that
@@ -127,6 +130,44 @@ export const BOUNCE_LIFT: Readonly<Record<BounceWord, number>> = { none: 0, some
 export const CHAOS_JITTER: Readonly<Record<ChaosWord, number>> = { calm: 0, some: 0.25, wild: 0.6 };
 /** A `speed` effect: `faster` and `slower` scale the card's pace by these (stacking). */
 export const SPEED_CHANGE = { faster: 1.25, slower: 0.8 } as const;
+
+// v2.0 step 29 (`xovyv8y`): a dial's number for a card. A custom value beside the word ("Your own · 1.6x") is read from the
+// deck's `DIAL_RANGES` scale, clamped to its cap by `dialReadingsOf`, and turned into the runtime's own unit here (1x is
+// the `normal` row of the table above); a word alone reads its row exactly, so a deck of words plays as it always did.
+type DialDeck = Pick<Deck, 'dials'>;
+type DialCard = Pick<Card, 'dials'>;
+/** The one unit of custom Bounce: 1.5x is `rubber`'s lift (the cap meets the last word). */
+export const BOUNCE_UNIT = BOUNCE_LIFT.rubber / DIAL_RANGES.bounce.max;
+/** Gravity, units a second squared: the custom multiple of `normal`, else the word's row. */
+export function gravityOf(deck: DialDeck, card?: DialCard): number {
+  const r = dialReadingsOf(deck, card).gravity;
+  return r.custom !== null ? GRAVITY.normal * r.custom : (GRAVITY[r.word as GravityWord] ?? GRAVITY.normal);
+}
+/** The Speed dial's pace, units a second: the custom multiple of `normal`, else the word's row. */
+export function paceOf(deck: DialDeck, card?: DialCard): number {
+  const r = dialReadingsOf(deck, card).speed;
+  return r.custom !== null ? SPEED_PACE.normal * r.custom : (SPEED_PACE[r.word as SpeedWord] ?? SPEED_PACE.normal);
+}
+/** The Bounce dial's lift of every body's restitution. */
+export function bounceLiftOf(deck: DialDeck, card?: DialCard): number {
+  const r = dialReadingsOf(deck, card).bounce;
+  return r.custom !== null ? BOUNCE_UNIT * r.custom : (BOUNCE_LIFT[r.word as BounceWord] ?? 0);
+}
+/** The Chaos dial's jitter, a fraction of the period: 100% is `wild`. */
+export function chaosOf(deck: DialDeck, card?: DialCard): number {
+  const r = dialReadingsOf(deck, card).chaos;
+  return r.custom !== null ? (CHAOS_JITTER.wild * r.custom) / DIAL_RANGES.chaos.max : (CHAOS_JITTER[r.word as ChaosWord] ?? 0);
+}
+/** The Time of day dial's hour (0 to 23) when a custom one is in play, else null (the word's sky). */
+export function hourOf(deck: DialDeck, card?: DialCard): number | null {
+  return dialReadingsOf(deck, card).timeOfDay.custom;
+}
+/** The Darkness dial's custom share (0 to 100) when one is in play, else null (the word's ambient, `DARKNESS_AMBIENT`). */
+export function darknessPctOf(deck: DialDeck, card?: DialCard): number | null {
+  return dialReadingsOf(deck, card).darkness.custom;
+}
+/** The light map's floor for a custom Darkness share: 0% is bright, 100% no light at all. */
+export const ambientOfPct = (pct: number): number => 1 - Math.min(100, Math.max(0, pct)) / 100;
 
 // ---------------------------------------------------------------------------------------------
 // Moves

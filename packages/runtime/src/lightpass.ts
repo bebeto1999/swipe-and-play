@@ -2,6 +2,7 @@ import type { Deck } from '@sap/deck';
 import { BEAM_EDGE, BEAM_SOURCE_STRENGTH, DARKNESS_AMBIENT, LIGHTS_DRAWN, MAP_TINT, SHADOW_DEPTH, SHADOW_DISCS, SHADOW_SOFT, aimPoint, bump, discsOf, shapeOf, type Disc, type LightShape, type Spot } from './light';
 import type { Body, Snapshot } from './types';
 import { CAPS } from './words';
+import { ambientOfPct } from './stickers';
 
 /**
  * The light pass (v2.0 step 5, `e2light`): the darkness layer and the lights, drawn under the overlays (the HUD,
@@ -249,7 +250,8 @@ export class LightPass {
   begin(snap: Snapshot, alpha: number, w: number, h: number, t: { scale: number; ox: number; oy: number }, shake: { x: number; y: number }): void {
     this.frame = null;
     if (this._path === 'none') return;
-    const ambient = DARKNESS_AMBIENT[snap.darkness] ?? 1;
+    // v2.0 step 29: a custom Darkness share sets the floor itself; else the word's.
+    const ambient = snap.darkPct !== null && snap.darkPct !== undefined ? ambientOfPct(snap.darkPct) : (DARKNESS_AMBIENT[snap.darkness] ?? 1);
     const world = shapesOf(snap, alpha);
     if (ambient >= 1 && world.length === 0) return;
     const start = this.now();

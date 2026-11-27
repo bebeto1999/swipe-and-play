@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateDeckForPlay, type Deck } from '@sap/deck';
 import { STARTERS, deckFromStarter } from './starters';
-import { bodySuits, dialRows, dialWord, setCardDial, setDial, thingTray, tryEdit } from './tray';
+import { bodySuits, dialRows, dialWord, setCardDial, setCardDialCustom, setDial, setDialCustom, thingTray, tryEdit } from './tray';
 
 // v2.0 step 14: screen A's tray and screen E's dials as data. Every starter's every thing has its six rows; every choice
 // offered is a word that fits, and every one keeps the deck playable (or is refused in plain words by `tryEdit`); the
@@ -118,5 +118,51 @@ describe('the dials', () => {
     const hectic = dialRows(deck, 'run').find((r) => r.dial === 'speed')!.choices.find((c) => c.key === 'hectic')!.apply(deck);
     expect(hectic.cards[0]?.dials).toEqual({ speed: 'hectic' });
     expect(hectic.dials).toEqual(deck.dials);
+  });
+
+  // v2.0 step 29: the dashed "+" at a row's end: a custom number beside the word.
+  it('a custom number for the whole game: clamped, its nearest word beside it, the cards’ own taken off, a word picked ends it', () => {
+    const deck: Deck = { ...runHop(), cards: runHop().cards.map((c) => ({ ...c, dials: { gravity: 'heavy' as const, gravityX: 2 } })) };
+    const row = dialRows(deck).find((r) => r.dial === 'gravity')!;
+    expect(row.custom).toMatchObject({ key: 'gravityX', value: 2, from: 2, label: 'Your own · 2x', ends: ['0x', '3x'] });
+    expect(row.choices.some((c) => c.chosen)).toBe(false);
+    const own = row.custom.set(deck, 0.3);
+    expect(own.dials).toMatchObject({ gravity: 'floaty', gravityX: 0.3 });
+    expect(own.cards[0]?.dials).toBeUndefined();
+    expect(dialWord(own, 'gravity')).toBe('floaty');
+    expect(dialRows(own)[0]?.custom.label).toBe('Your own · 0.3x');
+    expect(validateDeckForPlay(own).ok).toBe(true);
+    // Past the cap: held to it; at the default's level the word is dropped, the number stays.
+    expect(setDialCustom(deck, 'gravity', 9).dials).toMatchObject({ gravity: 'heavy', gravityX: 3 });
+    expect(setDialCustom(deck, 'gravity', 1).dials?.gravity).toBeUndefined();
+    expect((setDialCustom(deck, 'gravity', 1).dials as Record<string, unknown>).gravityX).toBe(1);
+    // A word picked ends the number.
+    const word = setDial(own, 'gravity', 'heavy');
+    expect(word.dials).toMatchObject({ gravity: 'heavy' });
+    expect((word.dials as Record<string, unknown>).gravityX).toBeUndefined();
+    expect(dialRows(word)[0]?.custom.value).toBeNull();
+    // Without one, the slider starts at the chosen word's level.
+    expect(dialRows(runHop()).find((r) => r.dial === 'speed')?.custom).toMatchObject({ value: null, from: 1, label: 'Your own', ends: ['0.5x', '2x'] });
+    expect(dialRows(runHop()).find((r) => r.dial === 'timeOfDay')?.custom.ends).toEqual(['0:00', '23:00']);
+  });
+
+  it('a custom number for one card: its own, the deck’s hidden for that dial, a word on the card ends it', () => {
+    const deck = deckFromStarter(STARTERS.find((s) => s.name === 'mixed-frog')!, 's-test', 'a guest');
+    const dusk = setCardDialCustom(deck, 'ask', 'timeOfDay', 19);
+    expect(dusk.cards[1]?.dials).toMatchObject({ timeOfDay: 'dusk', hour: 19 });
+    expect(dialWord(dusk, 'timeOfDay', 'ask')).toBe('dusk');
+    expect(dialWord(dusk, 'timeOfDay', 'run')).toBe('day');
+    expect(dialRows(dusk, 'ask').find((r) => r.dial === 'timeOfDay')?.custom.label).toBe('Your own · 19:00');
+    expect(dialRows(dusk, 'run').find((r) => r.dial === 'timeOfDay')?.custom.value).toBeNull();
+    // The deck's number, with a word on one card: that card feels its word, the others the number.
+    const slow = setDialCustom(deck, 'speed', 0.5);
+    const card = setCardDial(slow, 'ask', 'speed', 'hectic');
+    expect(card.cards[1]?.dials).toMatchObject({ speed: 'hectic' });
+    expect(dialRows(card, 'ask').find((r) => r.dial === 'speed')?.custom.value).toBeNull();
+    expect(dialRows(card, 'run').find((r) => r.dial === 'speed')?.custom.value).toBe(0.5);
+    // The card's word back to the deck's word beside its number: the card keeps saying so (else it would feel the number).
+    const same = setCardDial(slow, 'ask', 'speed', 'chill');
+    expect(same.cards[1]?.dials).toMatchObject({ speed: 'chill' });
+    expect(validateDeckForPlay(card).ok).toBe(true);
   });
 });

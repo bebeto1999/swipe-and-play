@@ -402,6 +402,14 @@ export const DialsSchema = z.strictObject({
   bounce: oneOf(BOUNCE_WORDS, 'a bounce').optional(),
   chaos: oneOf(CHAOS_WORDS, 'a chaos').optional(),
   darkness: oneOf(DARKNESS_WORDS, 'a darkness').optional(),
+  // v2.0 step 29: one optional number per dial beside its word ("Your own · 1.6x"), any finite number here: the runtime
+  // clamps it to `DIAL_RANGES` and `validateDeck` names one past the cap (`dialRangeIssues`), so a game always plays.
+  gravityX: z.number().optional(),
+  speedX: z.number().optional(),
+  hour: z.number().optional(),
+  bounceX: z.number().optional(),
+  chaosPct: z.number().optional(),
+  darknessPct: z.number().optional(),
 });
 
 export const GoalSchema = z.discriminatedUnion('kind', [

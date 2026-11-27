@@ -21,6 +21,11 @@ const shots = process.env.STUDIO_SHOTS;
 const shot = async (page: Page, name: string) => {
   if (shots) await page.screenshot({ path: `${shots}/${name}.png` });
 };
+// v2.0 step 29: `STEP29_SHOTS=<dir>` saves the dials' custom-value screens (`step29-*`).
+const shots29 = process.env.STEP29_SHOTS;
+const shot29 = async (page: Page, name: string) => {
+  if (shots29) await page.screenshot({ path: `${shots29}/${name}.png` });
+};
 
 const inlineFrames = (page: Page): Frame[] => page.frames().filter((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`) && f.url().includes('game=inline'));
 /** The world's frame once it runs a deck on the v2 runtime. */
@@ -166,6 +171,28 @@ test('Studio’s home: a starter card, tap the frog for its stickers, swap one, 
   const dials = page.getByTestId('dials-sheet');
   await dials.locator('[data-dial="speed"] [data-word="hectic"]').click();
   await expect(dials.locator('[data-dial="speed"] [data-word="hectic"]')).toHaveAttribute('aria-pressed', 'true');
+  // v2.0 step 29: the dashed "+" at Gravity's end opens a slider between the row's ends (0x to 3x); a value set is the
+  // lime "Your own · 1.6x" pill, the deck's own number beside its nearest word; a word picked ends it.
+  const gravity = dials.locator('[data-dial="gravity"]');
+  await expect(gravity.getByTestId('dial-custom')).toHaveText('+');
+  await shot29(page, 'step29-1-dial-row-plus');
+  await gravity.getByTestId('dial-custom').click();
+  const range = gravity.getByTestId('dial-range');
+  await expect(range).toHaveAttribute('max', '3');
+  await expect(gravity.getByTestId('dial-value')).toHaveText('1x');
+  await shot29(page, 'step29-2-custom-open');
+  await range.fill('1.6');
+  await expect(gravity.getByTestId('dial-custom')).toHaveText('Your own · 1.6x');
+  await expect(gravity.locator('[data-word][aria-pressed="true"]')).toHaveCount(0);
+  await expect.poll(async () => ((await storedDeck(page)) as null | { dials?: Record<string, unknown> })?.dials).toMatchObject({ gravity: 'heavy', gravityX: 1.6 });
+  await shot29(page, 'step29-3-your-own');
+  // The cap: the slider cannot pass 3x; the runtime plays a deck past it at 3x (the unit tests), the validator says so.
+  await range.fill('3');
+  await expect(gravity.getByTestId('dial-custom')).toHaveText('Your own · 3x');
+  await shot29(page, 'step29-4-capped');
+  await gravity.locator('[data-word="normal"]').click();
+  await expect(gravity.getByTestId('dial-custom')).toHaveText('+');
+  await expect.poll(async () => ((await storedDeck(page)) as null | { dials?: Record<string, unknown> })?.dials?.gravityX).toBeUndefined();
   await dials.getByTestId('dials-try').click();
   await expect(page.getByTestId('studio-pill')).toHaveText('Trying it for 5 s');
   await shot(page, 'studio-4-dials');

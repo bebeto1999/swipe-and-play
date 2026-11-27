@@ -50,6 +50,9 @@ describe('Studio’s Publish, as data', () => {
     expect(publishProblem({ ...frog(), title: 'Fl4ppy Bird 2' })).toMatchObject({ reason: 'title', name: 'Flappy Bird', message: 'Flappy Bird is the name of a game by .GEARS: pick your own name.', fix: { kind: 'title' } });
     const named = { ...frog(), things: frog().things.map((t) => (t.id === 'coin' ? { ...t, name: 'Mighty Eagle' } : t)) };
     expect(publishProblem(named)).toMatchObject({ reason: 'words', name: 'Mighty Eagle', fix: { kind: 'thing', id: 'coin' } });
+    // v2.0 step 29: a custom dial past its cap, in the dial's words (within it, nothing to fix).
+    expect(publishProblem({ ...frog(), dials: { gravity: 'heavy', gravityX: 4 } as Deck['dials'] })).toMatchObject({ reason: 'game', message: 'Gravity goes from 0x to 3x: 4x plays at 3x.', fix: null });
+    expect(publishProblem({ ...frog(), dials: { gravity: 'heavy', gravityX: 1.6 } as Deck['dials'] })).toBeNull();
   });
 
   it('the deck as it goes: the creator’s name on it, no preview; Studio’s starters carry no remix nor a sample picture of someone’s own', () => {

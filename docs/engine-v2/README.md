@@ -2282,3 +2282,50 @@ the goldens, the runtime, the converter, Studio's own screens and the v1 editor 
 - PROVISIONAL: a Lite game's row reads "Lite: <kinds>"; a Studio game's row still opens Studio's world (step 27's question 1
   answered this way: a game opens in the editor that made it, and either editor is one tap away).
 - PROVISIONAL: the deck's `tags` and `length` are the starter's (a Lite game has no mood chips yet; Studio has none either).
+
+## What step 29 built: Studio dials with a custom value (`@sap/deck` `vocabulary.ts`, `deck.ts`, `validate.ts`; `@sap/runtime` `stickers.ts`, `sim.ts`, `render.ts`, `lightpass.ts`; `apps/web/src/studio/tray.ts`, `Studio.tsx`)
+
+Built on 2026-11-27 (box `xovyv8y`, M21 "Board additions", added by the owner and built without a score, pre-approved), in one
+commit after step 28. The box names the Engine UI/UX canvas's screen 7, which is not in this repository: the box's words are
+the spec, with `design.md`'s tokens ("The dials"). Feel words first: a dashed "+" after the last word of a dial row opens a
+slider between the row's two ends with a cap (Gravity 0 to 3x, Speed 0.5 to 2x, Time of day an hour, Bounce 0 to 1.5x, Chaos
+and Darkness 0 to 100%), shown in the row as the lime pill "Your own · 1.6x". The deck gains one optional number per dial
+beside its word; the runtime clamps it, the validator refuses one past the cap at publish, so a custom number can never break
+a game or the feed. Studio only: Lite keeps words. No query, RPC or migration; nothing deployed. The catalog gate's mechanism
+and tests, the `VITE_SAP_V2_CONVERTED` default, the goldens (v1, v2, the converted catalog), the converter and the publish
+function's SQL are unchanged.
+
+| Part | Where | What |
+|---|---|---|
+| The seam in the deck | `packages/deck/src/vocabulary.ts` (`DIAL_CUSTOM_KEYS` `gravityX`, `speedX`, `hour`, `bounceX`, `chaosPct`, `darknessPct`; `DIAL_RANGES` {min, max, step, unit}; `DIAL_WORD_LEVELS`; `clampDial`, `dialInRange`, `dialCustomOf`, `dialWordFor`, `dialNumberLabel`, `dialOwnLabel`, `DIAL_OWN_LABEL`), `schema.ts` (`DialsSchema`: the six numbers, any finite number), `deck.ts` (`dialReadingsOf` {word, custom}; `dialsOf` built on it), `cards.ts` (`dialsReads`: "gravity 1.6x", "at 7:00", "darkness 40%") | one optional number per dial under its own key, in the same `dials` object as the word, on the deck and on a card. Per dial, a card's layer that says anything (its word or its number) hides the deck's; on a layer the number wins over the word; the number is read clamped to its cap and its word is then the number's nearest (so "at dusk", the stars and a `darkness` effect's comparison follow it). The words' levels are the runtime's tables as multiples (1x gravity and speed are `normal`; 1.5x bounce is `rubber`, the cap meets the last word; 100% chaos is `wild`; 100% darkness is no light at all; the hours are the sky's four anchors, 0 night, 6 dawn, 12 day, 18 dusk): a deck of words reads exactly as before |
+| The validator | `validate.ts` (`dialRangeIssues`; `validateDeck` runs it before the names; `validateDeckForPlay` never does), `creator.ts` (`validateCreatorDeck` runs it after the shape: the publish function refuses), `studio/publish.ts` (`publishProblem`: the dial's own line) | a number past its cap is a PUBLISHING issue in plain words ("Gravity goes from 0x to 3x: 4x plays at 3x"; "Speed wants a number from 0.5x to 2x" for a value that is not a number), on the deck's dials and on each card's; the player's check lets the deck play at the clamp (the box: a custom number can never break a game or the feed). Studio's Publish shows the line under the bar in the error colour, nothing sent |
+| The runtime's clamp | `packages/runtime/src/stickers.ts` (`gravityOf`, `paceOf`, `bounceLiftOf`, `chaosOf`, `hourOf`, `darknessPctOf`, `ambientOfPct`, `BOUNCE_UNIT`), `sim.ts` (every dial read through them; `hour` and `darkPct` state, the `darkness` effect ends a custom share; the hash carries `darkpct:<n>` only while one is in play), `types.ts` (`Snapshot.hour`, `Snapshot.darkPct`), `render.ts` (`skyAtHour`: the sky blended between its four anchors, cached per hour; the stars are the hour's nearest word's), `lightpass.ts` (the floor from `darkPct` when set) | a custom gravity is `GRAVITY.normal` times it, a speed `SPEED_PACE.normal` times it (the Run card's drive, the snakes, the laid beats, the spawners' clock), a bounce `BOUNCE_UNIT` times it, a chaos `CHAOS_JITTER.wild` times its share, a darkness the light map's floor `1 - pct/100`, an hour the sky's blend; a word alone reads its row exactly (the goldens never move: `dials.test.ts` proves every fixture's reading is the old spread and the deck's levels agree with the runtime's tables) |
+| Studio's rows | `studio/tray.ts` (`DialRow.custom`: `DialCustom` {key, range, value, from, label, ends, reads, set}; `dialCustom`; `setDialCustom` (the whole game), `setCardDialCustom` (one card); `setDial`/`setCardDial` end a custom number when a word is picked; `dialWord` through `dialReadingsOf`), `Studio.tsx` (`DialsSheet`: the "+" `dial-custom`, the slider `dial-slider`/`dial-range`/`dial-value`, Done `dial-custom-done`, `data-custom` on the row; `onCustom` through `edit` under the dial's undo key; `STUDIO_COPY.own`, `ownFor`, `ownLine`, `ownDone`; `&dials=custom` the lint's seed: Gravity at 1.6x with its slider open), `styles/studio.css` (`.dial__plus`, `.dial__own`, `.dial__slider`, `.dial__ends`, `.dial__value`, `.dial__range`, `.dial__foot`, `.dial__line`, `.dial__done`) | the dashed "+" (the tray's dashed ring, 44px) after the last word of every row opens a dashed paper band under the row: the two ends and the value over an ink range (`create__range`), one line ("Anything from 0x to 3x. The game can never go past the ends."), a ghost Done. The thumb shows the value as it moves; the edit lands on release (taps fire on release) through `tryEdit`, one undo step per dial as a run of words is, saved on the device at once, the world restarted on the new deck. While a number is in play the row shows the lime "Your own · 1.6x" (the form's `.quick__custom`, here a control that reopens the slider) and no word is pressed; a word picked ends it. "Every card" writes the deck's number and its nearest word (the cards' own taken off); "This card" the card's number and its word when that differs from the deck's |
+| Lite | `lite/Lite.tsx` (`lite-knob-own`, `lite-sky-own`) | keeps words (the box): a number Studio set shows on Lite's row as the lime "Your own · 1.6x" state (not a control); a word picked ends it |
+| Tests | deck `dials.test.ts` 9 (new), `creator.test.ts` (+ the publish refusal); runtime `dials.test.ts` 7 (new: the tables agree, the clamp, no gravity, 99x plays as 3x, a 2x drive, a 40% floor and a 7:00 sky, the blend, 1.5x bounce is rubber); web `studio/tray.test.ts` +2, `studio/Studio.test.tsx` +2 (the "+", the slider, the pill, Done, a word, Undo/Redo, the lint seed), `studio/publish.test.tsx` (+ the line); e2e `studio.spec.ts` (the "+" on Gravity, 1.6x, the cap at 3x, a word; `STEP29_SHOTS=<dir>`), `studio-publish.spec.ts` +1 (a deck with 4x by hand: "Your own · 3x" on the row, refused at Publish in the dial's words, nothing sent); `lint:design` +1 page (`STUDIO_DIALS_OWN_URL`) | |
+
+### Decisions of step 29
+
+- The number lives BESIDE the word (`gravity: 'heavy', gravityX: 1.6`), never instead of it: Studio writes the nearest word
+  with the number, so every reader of words (Lite's rows, "Reads as", the hash's darkness comparison, an older reader) says
+  what the game feels like, and the number wins where the runtime reads. PROVISIONAL: the keys' names (`gravityX`, `speedX`,
+  `hour`, `bounceX`, `chaosPct`, `darknessPct`).
+- The cap is a PUBLISHING rule, not a playing one (the box asks for both: "the validator refuses anything outside the range
+  and the runtime clamps it"): `validateDeck` and the publish function refuse in the dial's words; `validateDeckForPlay`, the
+  player and Studio's world play the deck at the clamp. Studio's slider stops at the ends, so only a hand-edited deck meets
+  the refusal.
+- PROVISIONAL: the custom scales. 1x is the runtime's `normal` for Gravity and Speed (so Heavy is 1.57x and the cap 3x lies above
+  it; Hectic is 1.44x under the 2x cap); for Bounce the cap IS the last word (1.5x = Rubber), for Chaos 100% = Wild, for
+  Darkness 100% = no light at all (Pitch black is 93%); the hour is a whole hour of the day, the sky blended between dawn 6, day 12,
+  dusk 18 and night 0/24, the stars at the night hours. A word's own number never changes.
+- PROVISIONAL: a card's layer hides the deck's PER DIAL, word or number (a card saying "Heavy" is not overridden by the deck's
+  2.5x; a card's 0x hides the deck's "Heavy"). `setCardDial` keeps a card's word when the deck has a number beside the same
+  word (else the card would feel the number).
+- PROVISIONAL: the slider's edit lands on release (`change`), the value shown live under the thumb; a slider run and a word on
+  the same dial are ONE undo step (14a's rule for a dial tried word after word); the slider starts at the chosen word's level.
+- PROVISIONAL: Lite shows a custom number as a state (the lime pill), not a control: the box says Lite keeps words. Lite's
+  knobs got no "+".
+- PROVISIONAL: a `darkness` effect (the flyer's night falling) ENDS a custom darkness share for the rest of the visit, as it
+  replaced the word before; the hash carries the share only while one is in play, so every recorded run replays as before.
+- The converter, the catalog decks and the fixtures write no numbers; the publish function's SQL (`v_allowed` keys) is untouched
+  (the numbers live inside `dials`).

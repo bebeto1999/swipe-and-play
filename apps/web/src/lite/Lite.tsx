@@ -408,6 +408,12 @@ function PlayQuestion({ deck, onKind, onDial }: { deck: Deck; onKind: (starter: 
                 {c.label}
               </button>
             ))}
+            {/* v2.0 step 29: Lite keeps words; a custom number Studio set shows as the state it is (a word picked ends it). */}
+            {row.custom.value !== null ? (
+              <span className="quick__custom" data-testid="lite-knob-own">
+                {row.custom.label}
+              </span>
+            ) : null}
           </div>
         </div>
       ))}
@@ -448,6 +454,11 @@ function LookQuestion({ deck, random, onDial, onPack, onTitle }: { deck: Deck; r
                 {c.label}
               </button>
             ))}
+            {sky.custom.value !== null ? (
+              <span className="quick__custom" data-testid="lite-sky-own">
+                {sky.custom.label}
+              </span>
+            ) : null}
           </div>
         </div>
       ) : null}

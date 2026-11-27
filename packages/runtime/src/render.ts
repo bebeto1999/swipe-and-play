@@ -135,6 +135,42 @@ const SKIES: Readonly<Record<TimeOfDayWord, { top: string; bottom: string; far: 
   dusk: { top: '#6B5FA8', bottom: '#F28C6B', far: '#8C6FB0', ground: '#5E9E63', soil: '#6B4A33' },
   night: { top: '#141C3A', bottom: '#2B3566', far: '#1F2A52', ground: '#3E6E52', soil: '#4A3426' },
 };
+/**
+ * v2.0 step 29: the sky at a custom hour, blended between the four anchors (night 0, dawn 6, day 12, dusk 18, night 24);
+ * the stars are the word's (`snap.sky` is the hour's nearest word). Cached per whole hour.
+ */
+const SKY_ANCHORS: ReadonlyArray<{ at: number; sky: (typeof SKIES)['day'] }> = [
+  { at: 0, sky: SKIES.night },
+  { at: 6, sky: SKIES.dawn },
+  { at: 12, sky: SKIES.day },
+  { at: 18, sky: SKIES.dusk },
+  { at: 24, sky: SKIES.night },
+];
+const skyCache = new Map<number, (typeof SKIES)['day']>();
+const hexMix = (a: string, b: string, t: number): string => {
+  const ch = (i: number) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t);
+  return `#${[1, 3, 5].map((i) => ch(i).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+};
+export function skyAtHour(hour: number): (typeof SKIES)['day'] {
+  const h = Math.min(24, Math.max(0, Math.round(hour))) % 24;
+  const hit = skyCache.get(h);
+  if (hit) return hit;
+  let lo = SKY_ANCHORS[0] as (typeof SKY_ANCHORS)[number];
+  let hi = SKY_ANCHORS[SKY_ANCHORS.length - 1] as (typeof SKY_ANCHORS)[number];
+  for (let i = 0; i + 1 < SKY_ANCHORS.length; i += 1) {
+    const a = SKY_ANCHORS[i] as (typeof SKY_ANCHORS)[number];
+    const b = SKY_ANCHORS[i + 1] as (typeof SKY_ANCHORS)[number];
+    if (h >= a.at && h <= b.at) {
+      lo = a;
+      hi = b;
+      break;
+    }
+  }
+  const t = hi.at === lo.at ? 0 : (h - lo.at) / (hi.at - lo.at);
+  const sky = { top: hexMix(lo.sky.top, hi.sky.top, t), bottom: hexMix(lo.sky.bottom, hi.sky.bottom, t), far: hexMix(lo.sky.far, hi.sky.far, t), ground: hexMix(lo.sky.ground, hi.sky.ground, t), soil: hexMix(lo.sky.soil, hi.sky.soil, t) };
+  skyCache.set(h, sky);
+  return sky;
+}
 const STAND_INS = ['#FF8A5B', '#5BB8FF', '#FFD166', '#C77DFF', '#06D6A0', '#EF476F', '#8ECAE6', '#F4A261'];
 
 export interface RendererOptions {
@@ -417,7 +453,7 @@ export class Renderer {
     // v2.0 step 10b: the Dress cards' picks, as the simulation keeps them (the pictures follow them on every card after).
     this.looks.clear();
     for (const [id, look] of Object.entries(snap.looks ?? {})) this.looks.set(id, look);
-    const sky = SKIES[snap.sky] ?? SKIES.day;
+    const sky = snap.hour !== null && snap.hour !== undefined ? skyAtHour(snap.hour) : (SKIES[snap.sky] ?? SKIES.day);
     // The shake: a decaying offset from the tick, never from a clock (the world, the lights and the overlays share it).
     const k = snap.shake > 0 ? snap.shake * 14 : 0;
     const shake = { x: k ? ((snap.tick % 3) - 1) * k : 0, y: k ? ((snap.tick % 2) * 2 - 1) * k * 0.6 : 0 };

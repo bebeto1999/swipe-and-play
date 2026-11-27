@@ -1,5 +1,6 @@
 import type { Card, Count, Deck, Effect, Light, Look, Moment, Path, Thing } from '@sap/deck';
 import { bestCountsOf, dialsOf, keptCountOf, nextCardOf } from '@sap/deck';
+import { bounceLiftOf, chaosOf, darknessPctOf, gravityOf, hourOf, paceOf } from './stickers';
 import { lockedThings, unlockMet, type RunEnd, type RunProgress } from './progress';
 import { aimPoint, shapeOf, shinesOn, type LightShape, type LightSource } from './light';
 import { collide, integrate, solidNow, solveJoints, touches, type Gravity, type JointLink } from './physics';
@@ -8,7 +9,6 @@ import {
   AIM_PULL_MAX,
   BEAT_MISSES_DEFAULT,
   BODY_RULES,
-  BOUNCE_LIFT,
   BRAKE_ACCEL,
   BREAK_SPEED,
   CAR_BODY_HIT,
@@ -31,7 +31,6 @@ import {
   TIP_SPIN_MAX,
   TYRE_SHARE,
   AIR_SETTLE,
-  CHAOS_JITTER,
   COYOTE_SECONDS,
   DUCK_SCALE,
   FATE_RULES,
@@ -62,7 +61,6 @@ import {
   SLING_HOLD,
   SLOWMO_SCALE,
   SPEED_CHANGE,
-  SPEED_PACE,
   SPIN_RATE,
   SQUASH_SECONDS,
   STEER_PX,
@@ -313,6 +311,8 @@ export class Sim {
   private gravity: Gravity = { x: 0, y: GRAVITY.normal };
   private pace = 1;
   private sky: TimeOfDayWord = 'day';
+  /** v2.0 step 29: the Time of day dial's custom hour when one is in play (the renderer blends the sky), else null. */
+  private hour: number | null = null;
   private music = 'calm';
   private slowmoLeft = 0;
   private hitStop = 0;
@@ -352,6 +352,8 @@ export class Sim {
   private retryLeft = 0;
   attempt = 1;
   private darknessNow: DarknessWord = 'none';
+  /** v2.0 step 29: the Darkness dial's custom share (0 to 100) while one is in play; a `darkness` effect's word ends it. */
+  private darkPct: number | null = null;
   private cardStartCounts = new Map<string, number>();
   /** v2.0 step 12: the player's misses on this visit of the card (a Beat card's notes and stray taps, an Ask card's wrong answers): the `miss` trigger. */
   private missesNow = 0;
@@ -415,6 +417,7 @@ export class Sim {
     if (!first) throw new Error('a deck has at least one card');
     this.card = first;
     this.darknessNow = dialsOf(deck, first).darkness as DarknessWord;
+    this.darkPct = darknessPctOf(deck, first);
     this.waiting = first.begin === 'tap';
   }
 
@@ -512,10 +515,12 @@ export class Sim {
     this.firedVisit.clear();
     this.countWatch.clear();
     const dials = dialsOf(this.deck, card);
-    this.gravity = { x: 0, y: GRAVITY[dials.gravity as keyof typeof GRAVITY] ?? GRAVITY.normal };
+    this.gravity = { x: 0, y: gravityOf(this.deck, card) };
     this.pace = 1;
     this.sky = dials.timeOfDay as TimeOfDayWord;
+    this.hour = hourOf(this.deck, card);
     this.darknessNow = dials.darkness as DarknessWord;
+    this.darkPct = darknessPctOf(this.deck, card);
     this.waiting = card.begin === 'tap';
     this.retryLeft = 0;
     this.missesNow = 0;
@@ -725,8 +730,7 @@ export class Sim {
     const rule = BODY_RULES[body.is];
     const size = sizeOf(look.size, body.is, body.shape);
     const mass = WEIGHT_MASS[body.weight ?? 'normal'];
-    const dials = dialsOf(this.deck, this.card);
-    const lift = BOUNCE_LIFT[dials.bounce as keyof typeof BOUNCE_LIFT] ?? 0;
+    const lift = bounceLiftOf(this.deck, this.card);
     const move = moves && moves.does !== 'none' ? this.moveState(moves) : null;
     const kinematic = move ? MOVE_RULES[move.does].kinematic : false;
     // A ball-shaped body that falls keeps rolling on the ground (a cannonball skims the dock); a box slides to a stop.
@@ -1283,7 +1287,7 @@ export class Sim {
           m.t += dt;
           if (m.t >= WANDER_SECONDS) {
             m.t = 0;
-            const chaos = CHAOS_JITTER[dialsOf(this.deck, this.card).chaos as keyof typeof CHAOS_JITTER] ?? 0;
+            const chaos = chaosOf(this.deck, this.card);
             let hx = this.rng.range(-1, 1);
             let hy = this.rng.range(-1, 1);
             const l = Math.sqrt(hx * hx + hy * hy);
@@ -1402,7 +1406,7 @@ export class Sim {
       // A Run card drives the hero along the scroll axis.
       // (v2.0 step 10b: not on a `camera: follow` card, where the hero moves by its own controls.)
       if (this.run && b.hero && b.dashing <= 0 && this.card.kind === 'run' && !this.follows) {
-        const speed = SPEED_PACE[dialsOf(this.deck, this.card).speed as keyof typeof SPEED_PACE] * this.pace * this.run.dir;
+        const speed = paceOf(this.deck, this.card) * this.pace * this.run.dir;
         b.driven = true;
         if (this.run.axis === 'x') {
           b.vx = speed;
@@ -1885,7 +1889,7 @@ export class Sim {
    * heading, and lays its body along its head's path. The hero's length is its count's; any other copy keeps its own.
    */
   private snakeTick(dt: number): void {
-    const dial = SPEED_PACE[dialsOf(this.deck, this.card).speed as keyof typeof SPEED_PACE] ?? SPEED_PACE.normal;
+    const dial = paceOf(this.deck, this.card);
     const base = dial * SLITHER_SPEED_SHARE * this.pace;
     for (const b of this.bodies) {
       if (b.removed || b.kind !== 'slithers') continue;
@@ -2968,6 +2972,7 @@ export class Sim {
       case 'darkness':
         // v2.0 step 10: the Darkness dial for the rest of the visit (the flyer's night falls with the score).
         this.darknessNow = effect.to;
+        this.darkPct = null;
         return;
       default:
         return;
@@ -3006,7 +3011,7 @@ export class Sim {
   // Spawners, returns, caps
   // -----------------------------------------------------------------------------------------
   private spawnersTick(dt: number): void {
-    const chaos = CHAOS_JITTER[dialsOf(this.deck, this.card).chaos as keyof typeof CHAOS_JITTER] ?? 0;
+    const chaos = chaosOf(this.deck, this.card);
     for (const s of this.spawners) {
       if (!s.on) continue;
       if (s.beat && s.lay) {
@@ -3044,7 +3049,7 @@ export class Sim {
     const r = this.run;
     const taps = s.beat;
     if (!hero || !r || !taps?.length) return;
-    const speed = (SPEED_PACE[dialsOf(this.deck, this.card).speed as keyof typeof SPEED_PACE] ?? SPEED_PACE.normal) * this.pace;
+    const speed = paceOf(this.deck, this.card) * this.pace;
     const lead = this.jumpApex(hero);
     const trays = this.traysOf(s.thing);
     if (!trays || speed <= 0) return;
@@ -3368,6 +3373,8 @@ export class Sim {
     if (this.waiting) parts.push('waiting');
     if (this.retryLeft > 0 || this.attempt > 1) parts.push(`retry:${this.retryLeft}:${this.attempt}`);
     if (this.darknessNow !== dialsOf(this.deck, this.card).darkness) parts.push(`dark:${this.darknessNow}`);
+    // v2.0 step 29: a custom Darkness share, only while one is in play (a deck of words hashes as before).
+    if (this.darkPct !== null) parts.push(`darkpct:${this.darkPct}`);
     for (const s of this.spawners) if (s.lay) parts.push(`lay:${s.id}:${s.beatBase}:${s.rowAt}`);
     // v2.0 step 10b's state, again only where it is in play.
     if (this.car) parts.push(`car:${this.car.omega}:${this.car.pedal}:${this.car.pulse}`);
@@ -3427,6 +3434,8 @@ export class Sim {
       lights: this.litLights().length,
       litThings: [...new Set(this.litLights().map((l) => l.thing))].join(','),
       darkness: this.darkness(),
+      darkPct: this.darkPct ?? -1,
+      hour: this.hour ?? -1,
       // v2.0 step 10: the get-ready pause, the attempt and its crash, and the hero's laid things ahead (the e2e reads them).
       waiting: this.waiting,
       attempt: this.attempt,
@@ -3565,6 +3574,7 @@ export class Sim {
       card: { id: this.card.id, kind: this.card.kind, name: this.card.name ?? null, index: this.cardIndex, count: this.deck.cards.length, time: this.cardTime, limit: this.card.limit ?? null, goalText },
       camera: { ...this.camera },
       sky: this.sky,
+      hour: this.hour,
       bodies: this.bodies,
       particles: this.particles,
       counts,
@@ -3597,6 +3607,7 @@ export class Sim {
       over: this.state === 'over' ? { won: this.won, score: this.score } : null,
       worldW: this.run ? this.run.lapLength : WORLD.w,
       darkness: this.darkness(),
+      darkPct: this.darkPct,
       lights: this.litLights(),
       finger: this.finger ? { ...this.finger } : null,
       waiting: this.waiting,

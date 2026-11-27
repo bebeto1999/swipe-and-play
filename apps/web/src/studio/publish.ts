@@ -1,4 +1,4 @@
-import { deckNameProblems, validateDeck, type Deck } from '@sap/deck';
+import { deckNameProblems, dialRangeIssues, validateDeck, type Deck } from '@sap/deck';
 import type { PublishReason } from '@sap/shared';
 import { creatorName, type CreationsSync, type SubmitAnswer } from '../create/creations';
 import { PUBLISH_REASON_LINES } from '../supabase/publishApi';
@@ -70,6 +70,10 @@ function fixOf(path: string, deck: Deck): PublishFix {
 export function publishProblem(deck: Deck): PublishRefusal | null {
   const named = deckNameProblems(deck)[0];
   if (named) return { reason: named.field, message: named.message, name: named.name, fix: fixOf(named.path, deck) };
+  // v2.0 step 29: a custom dial past its cap (a hand-edited deck: Studio's slider stops at the ends) is refused in the
+  // dial's own words; the game still plays, at the clamp.
+  const dial = dialRangeIssues(deck)[0];
+  if (dial) return { reason: 'game', message: `${dial.message}.`, fix: null };
   const checked = validateDeck(deck);
   if (!checked.ok) return { reason: 'game', message: STUDIO_PUBLISH_COPY.needsFix, fix: fixOf(checked.issues[0]?.path ?? '', deck) };
   return null;

@@ -35,6 +35,11 @@ describe('validateCreatorDeck (v2.0 step 14d)', () => {
     // v2.0 step 21: with its progression stickers (a best run, a new game every day); a sticker that cannot work is refused.
     expect(validateCreatorDeck({ ...base(), tier: 'studio', daily: true, progress: { best: 'coins', unlocks: [{ thing: 'coin', best: 5 }] } }, options()).ok).toBe(true);
     expect(validateCreatorDeck({ ...base(), progress: { best: 'lives' } }, options()).ok).toBe(false);
+    // v2.0 step 29: a custom dial within its cap passes; past it, refused in the dial's words (the player would clamp it).
+    expect(validateCreatorDeck({ ...base(), dials: { gravityX: 1.6, hour: 7 } }, options()).ok).toBe(true);
+    const past = validateCreatorDeck({ ...base(), dials: { speedX: 5 } }, options());
+    expect(past.ok).toBe(false);
+    if (!past.ok) expect(past.issues).toEqual([{ path: 'dials.speedX', message: 'Speed goes from 0.5x to 2x: 5x plays at 2x' }]);
   });
 
   it('refuses what a creator’s deck cannot carry yet, the size cap, another source, an unknown pack or slot', () => {

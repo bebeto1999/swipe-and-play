@@ -7,7 +7,7 @@ import { progressProblems } from './progress';
 import { TRIGGER_FEEL, effectFitsTrigger, triggerFits, triggerLabel, triggerReads } from './cards';
 import { BODY_FEEL, BODY_STICKERS, BREAK_BODIES, CARD_VERBS, EFFECT_FEEL, MOVE_BODIES, MOVE_FEEL, OUTLINE_BODIES, SPIN_BODIES, SPIN_FEEL, VERB_BODIES, VERB_FEEL, VERB_HOME, bodiesWords, cardPlays, controlLabel, orList } from './trays';
 import { fail, issuesOf, type Issue, type Validation } from './validation';
-import { BEAT_MISSES_DEFAULT, CAPS, CARD_KIND_LABELS, CONTROL_FITS, CONTROL_VERB_LABELS, GAME_MAX_BYTES, PACK_ART_PREFIX, TIER_LABELS, TIERS, artKind, capMessage, type BodyKind, type Caps, type CardKind, type Tier } from './vocabulary';
+import { BEAT_MISSES_DEFAULT, CAPS, CARD_KIND_LABELS, CONTROL_FITS, CONTROL_VERB_LABELS, DIALS, DIAL_CUSTOM_KEYS, DIAL_LABELS, DIAL_RANGES, GAME_MAX_BYTES, PACK_ART_PREFIX, TIER_LABELS, TIERS, artKind, capMessage, clampDial, dialInRange, dialNumberLabel, type BodyKind, type Caps, type CardKind, type Tier } from './vocabulary';
 
 /**
  * `validateDeck` (v2.0 step 3): the one check of a deck, in the style of `@sap/templates` `validateGame`:
@@ -44,8 +44,34 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export function validateDeck(input: unknown, options: ValidateDeckOptions = {}): Validation<Deck> {
   const checked = validateDeckForPlay(input, options);
   if (!checked.ok) return checked;
+  // v2.0 step 29: a custom dial past its cap is a publishing issue, not a playing one (the runtime clamps it).
+  const dials = dialRangeIssues(checked.deck);
+  if (dials.length) return fail(dials);
   const names = deckNameIssues(checked.deck);
   return names.length ? fail(names) : checked;
+}
+
+/**
+ * v2.0 step 29: every custom dial number past its cap, in plain words ("Gravity goes from 0x to 3x: 4x plays at 3x."),
+ * on the deck's dials and on each card's. `validateDeckForPlay` never asks: the runtime plays such a deck at the clamp.
+ */
+export function dialRangeIssues(deck: Pick<Deck, 'dials' | 'cards'>): Issue[] {
+  const issues: Issue[] = [];
+  const check = (path: string, dials: Readonly<Record<string, unknown>> | undefined) => {
+    if (!dials) return;
+    for (const dial of DIALS) {
+      const key = DIAL_CUSTOM_KEYS[dial];
+      const raw = dials[key];
+      if (raw === undefined) continue;
+      const r = DIAL_RANGES[dial];
+      const label = DIAL_LABELS[dial];
+      if (typeof raw !== 'number' || !Number.isFinite(raw)) issues.push({ path: `${path}.${key}`, message: `${label} wants a number from ${dialNumberLabel(dial, r.min)} to ${dialNumberLabel(dial, r.max)}` });
+      else if (!dialInRange(dial, raw)) issues.push({ path: `${path}.${key}`, message: `${label} goes from ${dialNumberLabel(dial, r.min)} to ${dialNumberLabel(dial, r.max)}: ${dialNumberLabel(dial, raw)} plays at ${dialNumberLabel(dial, clampDial(dial, raw))}` });
+    }
+  };
+  check('dials', deck.dials as Readonly<Record<string, unknown>> | undefined);
+  deck.cards.forEach((card, i) => check(`cards.${i}.dials`, card.dials as Readonly<Record<string, unknown>> | undefined));
+  return issues;
 }
 
 /**

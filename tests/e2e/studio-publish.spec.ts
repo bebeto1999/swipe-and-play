@@ -164,3 +164,36 @@ test('Copy to another game: the bee of one Studio game into another, which opens
   await expect(page.locator('[data-testid="studio-preview"] [data-testid="game-host"]')).toHaveAttribute('data-state', 'paused', { timeout: READY_MS });
   await shot(page, 'studio-14d-7-opened');
 });
+
+// v2.0 step 29 (`xovyv8y`): a custom dial past its cap (a hand-edited deck: Studio's slider stops at the ends) is refused
+// on the phone in the dial's words, nothing sent; the game still plays, at the clamp. `STEP29_SHOTS=<dir>` saves the screen.
+test('Publish refuses a custom dial past its cap in the dial’s words; the world still plays it', async ({ page }) => {
+  test.setTimeout(120_000);
+  const server = await holdPublish(page, () => ({ verdict: 'live' }));
+  const id = await openStarter(page, 'run-hop');
+  // The deck on the device gets Gravity 4x by hand (past the 3x cap), then Studio opens it again.
+  await page.evaluate((deckId) => {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i) ?? '';
+      if (!key.startsWith('sap:studio:')) continue;
+      const record = JSON.parse(localStorage.getItem(key) ?? '{}') as { decks?: Array<{ id: string; deck: { dials?: Record<string, unknown> } }> };
+      const draft = record.decks?.find((d) => d.id === deckId);
+      if (!draft) continue;
+      draft.deck.dials = { ...(draft.deck.dials ?? {}), gravity: 'heavy', gravityX: 4 };
+      localStorage.setItem(key, JSON.stringify(record));
+    }
+  }, id);
+  await page.reload();
+  await expect(page.getByTestId('studio-world')).toBeVisible({ timeout: READY_MS });
+  await expect(page.locator('[data-testid="studio-preview"] [data-testid="game-host"]')).toHaveAttribute('data-state', 'paused', { timeout: READY_MS });
+  // The dials show it as the capped "Your own · 3x" (what the game plays at).
+  await page.getByTestId('studio-feel').click();
+  await expect(page.getByTestId('dials-sheet').locator('[data-dial="gravity"] [data-testid="dial-custom"]')).toHaveText('Your own · 3x');
+  await page.getByTestId('dials-close').click();
+  await page.getByTestId('studio-publish').click();
+  const state = page.getByTestId('studio-publish-state');
+  await expect(state).toHaveAttribute('data-state', 'refused');
+  await expect(state).toContainText('Gravity goes from 0x to 3x: 4x plays at 3x.');
+  expect(server.sent).toHaveLength(0);
+  if (process.env.STEP29_SHOTS) await page.screenshot({ path: `${process.env.STEP29_SHOTS}/step29-5-clamp-word.png` });
+});

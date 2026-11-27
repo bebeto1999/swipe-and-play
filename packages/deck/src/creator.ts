@@ -2,7 +2,7 @@ import { PHOTO_PATH_PREFIX, SCREENED_PHOTO_PATTERN } from '@sap/shared';
 import { deckArtRefs } from './art/weight';
 import type { Brick, Deck } from './schema';
 import { slotKindOf } from './art/spec';
-import { validateBrickForPlay, validateDeckForPlay } from './validate';
+import { dialRangeIssues, validateBrickForPlay, validateDeckForPlay } from './validate';
 import { remixProblems } from './remix';
 import { fail, type Issue, type Validation } from './validation';
 import { DECK_ID_PATTERN, artKind, type Tier } from './vocabulary';
@@ -99,6 +99,9 @@ export function validateCreatorDeck(input: unknown, options: CreatorDeckOptions)
   const shaped = validateDeckForPlay(input, { tier: options.tier ?? 'studio' });
   if (!shaped.ok) return shaped;
   const deck = shaped.deck;
+  // v2.0 step 29: a custom dial past its cap is refused at publish (the player clamps it; the words name the cap).
+  const dials = dialRangeIssues(deck);
+  if (dials.length) return fail(dials);
   const issues: Issue[] = [];
   const add = (path: string, message: string) => issues.push({ path, message });
   for (const { path, art } of artPaths(deck)) {
