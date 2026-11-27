@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deckReading, validateDeckForPlay, type Deck } from '@sap/deck';
+import beachBall from '@sap/deck/fixtures/cards/beach-ball.json';
 import candyClock from '@sap/deck/fixtures/cards/candy-clock.json';
 import dinoHopQuiz from '@sap/deck/fixtures/cards/dino-hop-quiz.json';
 import dumplingDrums from '@sap/deck/fixtures/cards/dumpling-drums.json';
@@ -10,7 +11,9 @@ import lanternPath from '@sap/deck/fixtures/cards/lantern-path.json';
 import lostKite from '@sap/deck/fixtures/cards/lost-kite.json';
 import moonPutt from '@sap/deck/fixtures/cards/moon-putt.json';
 import pearlRicochet from '@sap/deck/fixtures/cards/pearl-ricochet.json';
+import pollenBug from '@sap/deck/fixtures/cards/pollen-bug.json';
 import rooftopRecords from '@sap/deck/fixtures/cards/rooftop-records.json';
+import showDay from '@sap/deck/fixtures/cards/show-day.json';
 import sunRiddles from '@sap/deck/fixtures/cards/sun-riddles.json';
 import { deckRow, renamed, takeOutCard, worldDeck } from './deckrow';
 import { timelineRows } from './moments';
@@ -35,6 +38,9 @@ const DECKS: ReadonlyArray<[string, unknown]> = [
   ['lost-kite', lostKite],
   ['candy-clock', candyClock],
   ['lantern-path', lanternPath],
+  ['pollen-bug', pollenBug],
+  ['show-day', showDay],
+  ['beach-ball', beachBall],
 ];
 
 describe('Studio opens the card kinds’ decks (step 18)', () => {

@@ -1406,7 +1406,7 @@ a spawner's `beat`), so the runtime needed no seam and every replay is the same.
 - The Hero tray's line was step 16's wording bug: drawing is for everyone (on the device), sharing one is 13 and over after
   the picture check (v1.2's rule, `docs/safety.md` "Drawings"); the line says so in a sentence.
 
-## What step 18 built: the card kinds' decks (`fixtures/cards/`, parts 18a Aim and Beat, 18b Ask and Tell)
+## What step 18 built: the card kinds' decks (`fixtures/cards/`, parts 18a Aim and Beat, 18b Ask and Tell, 18c Dress)
 
 Built on 2026-11-26 (box `crtmpl2`, part 1 of 3; 18b Ask and Tell, 18c Dress and the rest of the write-up follow). Three
 hand-made decks a card kind beyond Run and Arena, written as step 10 wrote its loops, in `packages/deck/fixtures/cards/`,
@@ -1487,3 +1487,29 @@ branch only new data takes, or the display).
   the decks name them by what they are (Bluebird, Gingerbread, Old Cat) or a short name the reading carries (Wren, Donut).
 - PROVISIONAL: `platforms: through` is not the default (the starter's golden); whether every jump-style card should jump
   through is the owner's.
+
+### Part 18c: Dress (2026-11-27)
+
+| Deck | Cards | Pack | Twist |
+|---|---|---|---|
+| `pollen-bug.json` "Pollen Bug" | Dress, Arena, Tell | `bug-garden` | the bug picked plays the catch at its size (the big beetle 96, the ladybug 40) and is the story's portrait |
+| `show-day.json` "Show Day" | Dress (rows), Run, Ask | `sunny-farm` | the rosette picked rides on the animal round the show ring and to the judging |
+| `beach-ball.json` "Beach Ball" | Dress, Aim, Aim | `beach` | the ball's size is how it throws: only a small one fits between the piers |
+
+| Seam | Where | What |
+|---|---|---|
+| a one-row Dress card's pictures | `render.ts` `drawOverlays` | each look's pack picture on its pill's left end, the card's `label` as the heading (else "Pick a look"); display only |
+
+### Decisions of step 18 (part 18c)
+
+- Dress decks are a Dress card then the cards the pick is worn on (an Arena and a Tell, a Run and an Ask, two Aims): the pick's
+  SIZE changes the play (a look carries its size word and later cards place the thing with it), which is what makes a style
+  more than a skin; the good players pick (`cardsThumb` `pick`) and the twist tests compare picks.
+- Every Dress card has a 45 s clock so an idle player loses (a Dress card otherwise waits for ever).
+- Pollen Bug's bug walks (`falls`, steered sideways) rather than floats: a floating catcher was knocked down by a falling pollen
+  and bounced off the grass across the screen; a spider costs a life by a count, not `ouch` (no knock-back).
+- No new pack: the three wear existing packs (`bug-garden`, `sunny-farm`, the library's `beach`); a derived pack of recoloured
+  cells was not needed, since the picks differ by character and size.
+- Step 18 in all: fifteen decks, three a kind, no pack twice among a kind; seams `reload: rest`, `notes`, the dancer, the dotted
+  path on a traced ground, `shows`, `platforms: through`, a page's `go`, the portrait, the one-row Dress pictures; the v1, v2
+  and converted goldens unchanged; nothing public until step 20.

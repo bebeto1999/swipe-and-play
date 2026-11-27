@@ -11,7 +11,7 @@ import { describeIssues } from './validation';
  * v2.0 step 18 (`crtmpl2`): the card kinds beyond Run and Arena, three hand-made decks a kind, beside the loops in
  * `fixtures/cards/`, served in dev only at `/dev/decks/cards/<name>.json`, never in the catalog until step 20. Each
  * validates with the names, wears a pack on disk whose slots it names, reads in plain words, and is visibly its own
- * (a pack, a layout and a twist no other deck of its kind shares). Part 18a: Aim and Beat; 18b: Ask and Tell.
+ * (a pack, a layout and a twist no other deck of its kind shares). Part 18a: Aim and Beat; 18b: Ask and Tell; 18c: Dress.
  */
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const CARDS = `${ROOT}packages/deck/fixtures/cards/`;
@@ -37,6 +37,10 @@ export const CARD_DECKS = [
   { file: 'lost-kite', title: 'The Lost Kite', pack: 'sky-islands', kind: 'tell', kinds: ['tell', 'run', 'aim'], reads: ['the story goes into the chase and the throw', '“Fly after it”'] },
   { file: 'candy-clock', title: 'Candy Clock', pack: 'candy', kind: 'tell', reads: ['8 pages, 3 endings', 'Ten seconds'] },
   { file: 'lantern-path', title: 'Lantern Path', pack: 'creaky-manor', kind: 'tell', reads: ['At 20 s, night falls', 'At 38 s, you lose'] },
+  // Part 18c: Dress, a pick worn on the cards after it.
+  { file: 'pollen-bug', title: 'Pollen Bug', pack: 'bug-garden', kind: 'dress', kinds: ['dress', 'arena', 'tell'], reads: ['Dress a garden bug in 3 looks', 'bring pollen to 10'] },
+  { file: 'show-day', title: 'Show Day', pack: 'sunny-farm', kind: 'dress', kinds: ['dress', 'run', 'ask'], reads: ['the rosette in 3 looks', '“To the show!” tapped'] },
+  { file: 'beach-ball', title: 'Beach Ball', pack: 'beach', kind: 'dress', kinds: ['dress', 'aim'], reads: ['Dress a ball in 3 looks', 'reach the bucket'] },
 ] as const;
 
 describe('the card kinds’ decks (step 18)', () => {

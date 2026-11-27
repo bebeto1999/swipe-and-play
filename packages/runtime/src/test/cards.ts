@@ -15,7 +15,8 @@ export const AIM_DECKS = ['pearl-ricochet', 'ghost-knock', 'moon-putt'] as const
 export const BEAT_DECKS = ['dumpling-drums', 'keep-the-fire', 'rooftop-records'] as const;
 export const ASK_DECKS = ['dino-hop-quiz', 'ice-quiz-slide', 'sun-riddles'] as const;
 export const TELL_DECKS = ['lost-kite', 'candy-clock', 'lantern-path'] as const;
-export const CARD_DECK_NAMES = [...AIM_DECKS, ...BEAT_DECKS, ...ASK_DECKS, ...TELL_DECKS] as const;
+export const DRESS_DECKS = ['pollen-bug', 'show-day', 'beach-ball'] as const;
+export const CARD_DECK_NAMES = [...AIM_DECKS, ...BEAT_DECKS, ...ASK_DECKS, ...TELL_DECKS, ...DRESS_DECKS] as const;
 export type CardDeckName = (typeof CARD_DECK_NAMES)[number];
 
 export function cardDeckJson(name: CardDeckName | string): unknown {
@@ -104,7 +105,7 @@ const centre = (box: { x: number; y: number; w: number; h: number }) => ({ x: bo
  * `every` frames at most), a Tell card's choices tapped by their words in order (a page that goes on or ends is tapped
  * through), a Run card's hero hopping what comes (`runThumb`), an Aim card by `aimThumb`'s pulls.
  */
-export function cardsThumb(options: { answer?: 'right' | 'wrong' | readonly ('right' | 'wrong')[]; choices?: readonly string[]; pace?: number; pulls?: Readonly<Record<string, ReadonlyArray<{ x: number; y: number }>>>; run?: (sim: Sim, tick: number, queue: (input: SimInput) => void) => void } = {}): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
+export function cardsThumb(options: { pick?: number; arena?: (sim: Sim, tick: number, queue: (input: SimInput) => void) => void; answer?: 'right' | 'wrong' | readonly ('right' | 'wrong')[]; choices?: readonly string[]; pace?: number; pulls?: Readonly<Record<string, ReadonlyArray<{ x: number; y: number }>>>; run?: (sim: Sim, tick: number, queue: (input: SimInput) => void) => void } = {}): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
   const aim = aimThumb(options.pulls ?? {});
   const choices = [...(options.choices ?? [])];
   let dragging = false;
@@ -119,6 +120,17 @@ export function cardsThumb(options: { answer?: 'right' | 'wrong' | readonly ('ri
     }
     if (s.cardKind === 'aim') return aim(sim, tick, queue);
     if (s.cardKind === 'run') return options.run?.(sim, tick, queue);
+    if (s.cardKind === 'arena') return options.arena?.(sim, tick, queue);
+    // v2.0 step 18c: a Dress card: the `pick`th look of its (first) row, then its confirm pill when it has rows.
+    if (s.cardKind === 'dress' && snap.dress && options.pick !== undefined) {
+      const mine = snap.dress.options.find((o) => o.target.kind === 'part' && (o.target.id === `dress-${(options.pick ?? 0) + 1}` || o.target.id === `dress-r0-${options.pick}`));
+      const box = mine && mine.state !== 'picked' ? mine.box : snap.dress.confirm?.box;
+      if (box) {
+        queue({ kind: 'tap', ...centre(box) });
+        wait = 20;
+      }
+      return;
+    }
     if (s.cardKind === 'tell' && snap.tell) {
       const want = choices[0];
       const pick = snap.tell.choices.find((c) => c.text === want);
@@ -184,5 +196,22 @@ export function hopThumb(flier: boolean, height = 300): (sim: Sim, tick: number,
     }
     const ahead = sim.bodies.some((b) => !b.removed && b !== hero && b.kind === 'still' && b.w < 100 && b.x > hero.x && b.x - hero.x < 70 && Math.abs(b.y - hero.y) < 40);
     if (ahead && hero.grounded) queue({ kind: 'tap', x: 180, y: 320 });
+  };
+}
+
+/** v2.0 step 18c: Pollen Bug's catcher: a sideways drag held under the lowest pollen, sliding away from a spider coming down on it. */
+export function catchThumb(): (sim: Sim, tick: number, queue: (input: SimInput) => void) => void {
+  let down = false;
+  return (sim, tick, queue) => {
+    const hero = sim.hero();
+    if (!hero || tick % 3) return;
+    const live = (thing: string) => sim.bodies.filter((b) => !b.removed && b.thing === thing && b.y < hero.y);
+    const pollen = live('pollen').sort((a, b) => b.y - a.y)[0];
+    const spider = live('spider').find((b) => Math.abs(b.x - hero.x) < hero.w && hero.y - b.y < 220);
+    let to = pollen ? pollen.x : 180;
+    if (spider) to = spider.x < 180 ? spider.x + 140 : spider.x - 140;
+    const total = Math.max(-80, Math.min(80, (to - hero.x) * 2));
+    queue({ kind: 'hdrag', phase: down ? 'move' : 'start', x: 180 + total, y: 560, dx: 0, total });
+    down = true;
   };
 }

@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { loadDeck } from './load';
 import { record, replay } from './replay';
 import { BEAT_LEAD_SECONDS, Sim } from './sim';
-import { aimThumb, beatThumb, cardDeck, cardDeckJson, cardsThumb, CARD_DECK_NAMES, hopThumb, type CardDeckName } from './test/cards';
+import { aimThumb, beatThumb, cardDeck, cardDeckJson, cardsThumb, catchThumb, CARD_DECK_NAMES, hopThumb, type CardDeckName } from './test/cards';
 import { checked } from './test/decks';
 import type { SimEvent } from './types';
 
 /**
  * v2.0 step 18 (`crtmpl2`): the card kinds' decks played on the runtime, as step 10 proved its loops: a scripted good
  * player wins (an Aim deck with the pulls a search over a pull's angle and length found, card by card; a Beat deck with a
- * tap on every note), an idle one loses, the twist fires, and a run replays to the tick. Part 18a: Aim and Beat; 18b: Ask and Tell.
+ * tap on every note), an idle one loses, the twist fires, and a run replays to the tick. Part 18a: Aim and Beat; 18b: Ask and Tell; 18c: Dress.
  */
 type Pulls = Record<string, Array<{ x: number; y: number }>>;
 const events = <K extends SimEvent['kind']>(list: readonly SimEvent[], kind: K) => list.filter((e): e is Extract<SimEvent, { kind: K }> => e.kind === kind);
@@ -34,6 +34,10 @@ const GOOD = {
   'lost-kite': { choices: ['Fly after it'], run: hopThumb(true) },
   'candy-clock': { choices: ['Run past the oven', 'Hop in', 'Ask Jelly to open it'] },
   'lantern-path': { choices: ['Ask the old cat', 'Go through the gate', 'Follow the pumpkins'] },
+  // v2.0 step 18c: the Dress decks (a pick, then the cards the pick is worn on).
+  'pollen-bug': { pick: 0, arena: catchThumb(), choices: ['Share it with every flower'] },
+  'show-day': { pick: 0, run: hopThumb(false), answer: 'right' },
+  'beach-ball': { pick: 1, pulls: { bucket: [{ x: -54, y: 113 }, { x: -54, y: 113 }, { x: -54, y: 113 }, { x: -54, y: 113 }], castles: [{ x: -90, y: 92 }, { x: -71, y: 69 }, { x: -71, y: 69 }, { x: -71, y: 69 }] } },
 } as const satisfies Record<string, Parameters<typeof cardsThumb>[0]>;
 
 describe('the card kinds’ decks load for play and replay to the tick (step 18)', () => {
@@ -284,5 +288,66 @@ describe('Tell: a choice story', () => {
     expect(lantern).toBe(true);
     expect(sim.state).toBe('over');
     expect(sim.won).toBe(true);
+  });
+});
+
+describe('Dress: style a thing once, worn across the other cards', () => {
+  for (const name of ['pollen-bug', 'show-day', 'beach-ball'] as const) {
+    it(`${name}: the good player picks, plays every card and wins; an idle one never leaves the dressing card`, () => {
+      const deck = cardDeck(name);
+      const good = record(deck, 1, 60 * 150, cardsThumb(GOOD[name]));
+      expect(good.result).toMatchObject({ state: 'over', won: true });
+      expect(cardsOf(good.result.events)).toEqual(deck.cards.map((c) => c.id));
+      const idle = record(deck, 1, 60 * 120, cardsThumb({}));
+      expect(idle.result).toMatchObject({ state: 'over', won: false });
+      expect(cardsOf(idle.result.events)).toEqual([deck.cards[0]!.id]);
+    });
+  }
+
+  it('Pollen Bug’s twist: the bug picked is the bug that plays, its size its catch: the big beetle is twice the ladybug, on the catch and in the party’s portrait', () => {
+    const sizes: Record<number, number> = {};
+    for (const pick of [0, 2]) {
+      const sim = new Sim(cardDeck('pollen-bug'));
+      sim.start();
+      const thumb = cardsThumb({ ...GOOD['pollen-bug'], pick });
+      for (let t = 1; t <= 60 * 3 && sim.inspect().card !== 'catch'; t += 1) {
+        thumb(sim, t, (i) => sim.input(i));
+        sim.step();
+      }
+      expect(sim.inspect().card).toBe('catch');
+      sizes[pick] = sim.hero()!.w;
+      expect(sim.snapshot().looks?.bug?.art).toBe(pick === 0 ? 'pack:hero' : 'pack:enemy-3');
+    }
+    expect(sizes[2]).toBeGreaterThan(sizes[0]! * 2);
+  });
+
+  it('Show Day’s twist: the rosette picked in the barn rides on the animal round the ring and to the judging', () => {
+    const sim = new Sim(cardDeck('show-day'));
+    sim.start();
+    const thumb = cardsThumb({ ...GOOD['show-day'], pick: 1 });
+    const looks: string[] = [];
+    let rode = false;
+    for (let t = 1; t <= 60 * 60 && sim.state === 'playing'; t += 1) {
+      thumb(sim, t, (i) => sim.input(i));
+      sim.step();
+      const card = String(sim.inspect().card);
+      if (!looks.includes(card) && card !== 'barn') looks.push(card);
+      if (card === 'ring') {
+        const pet = sim.hero()!;
+        const rosette = sim.bodies.find((b) => b.thing === 'rosette' && !b.removed);
+        rode ||= !!rosette && Math.abs(rosette.x - pet.x) < 40 && pet.x > 300;
+      }
+    }
+    expect(looks).toEqual(['ring', 'judging']);
+    expect(rode).toBe(true);
+    expect(sim.snapshot().looks?.pet?.art).toBe('pack:hero-2');
+    expect(sim.won).toBe(true);
+  });
+
+  it('Beach Ball’s twist: the ball’s size is how it plays: the big shell never fits between the piers, the starfish clears the castles', () => {
+    const shell = record(cardDeck('beach-ball'), 1, 60 * 150, cardsThumb({ ...GOOD['beach-ball'], pick: 2 }));
+    const star = record(cardDeck('beach-ball'), 1, 60 * 150, cardsThumb(GOOD['beach-ball']));
+    expect(star.result.won).toBe(true);
+    expect(shell.result.won).toBe(false);
   });
 });

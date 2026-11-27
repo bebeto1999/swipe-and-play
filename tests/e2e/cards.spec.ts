@@ -128,3 +128,19 @@ test('The Lost Kite (Tell): the story’s choice leads into play: “Fly after i
   await tap(page, await stagePoint(page, 180, 300));
   await expect.poll(async () => Number((await runtime(page)).verbs)).toBeGreaterThan(before);
 });
+
+test('Pollen Bug (Dress): the look tapped on the dressing card (its picture on its pill) is the bug that plays the catch, at its size', async ({ page }) => {
+  await page.goto(playUrl('pollen-bug'));
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'playing');
+  await expect(page).toHaveTitle('Pollen Bug · Swipe And Play');
+  await expect.poll(async () => (await runtime(page)).packArt).toBe('ready');
+  expect(await runtime(page)).toMatchObject({ card: 'pick', cardKind: 'dress' });
+  // The third look, "Big Beetle": the pills stand from 380 down, 54 apart.
+  await tap(page, await stagePoint(page, 180, 380 + 2 * 54 + 22));
+  await expect.poll(async () => (await runtime(page)).card, { timeout: 5000 }).toBe('catch');
+  const bug = await partAt(page, 'bug');
+  const stage = await page.getByTestId('stage').boundingBox();
+  const k = Math.min(stage!.width / 360, stage!.height / 640);
+  // A big look is 96 stage units across (the ladybug is 40).
+  expect(Math.round(bug!.box.w / k)).toBe(96);
+});

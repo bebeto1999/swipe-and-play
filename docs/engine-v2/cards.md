@@ -12,7 +12,7 @@ Art: the existing packs only (no credit spent). Sounds: the packs' own (the loop
 Taps count when the finger lifts (the input rule); an Aim pull starts as a sideways drag (the input rule's claim) and then
 reads the finger's whole offset; a vertical swipe is always the feed's.
 
-Part 18a (2026-11-26): Aim and Beat. Part 18b (2026-11-27): Ask and Tell. Dress (18c) follows.
+Part 18a (2026-11-26): Aim and Beat. Part 18b (2026-11-27): Ask and Tell. Part 18c (2026-11-27): Dress; the fifteen are done.
 
 ## How to run the feel check
 
@@ -36,12 +36,15 @@ numbers (`__sapRuntime()` in the console). On its own page a lost game plays aga
 | The Lost Kite | Tell, Run, Aim | `sky-islands` | http://localhost:5174/play/?game=/dev/decks/cards/lost-kite.json&mode=play |
 | Candy Clock | Tell | `candy` | http://localhost:5174/play/?game=/dev/decks/cards/candy-clock.json&mode=play |
 | Lantern Path | Tell | `creaky-manor` | http://localhost:5174/play/?game=/dev/decks/cards/lantern-path.json&mode=play |
+| Pollen Bug | Dress, Arena, Tell | `bug-garden` | http://localhost:5174/play/?game=/dev/decks/cards/pollen-bug.json&mode=play |
+| Show Day | Dress, Run, Ask | `sunny-farm` | http://localhost:5174/play/?game=/dev/decks/cards/show-day.json&mode=play |
+| Beach Ball | Dress, Aim | `beach` | http://localhost:5174/play/?game=/dev/decks/cards/beach-ball.json&mode=play |
 
 How they are proved (as step 10 proved its loops): `packages/deck/src/cardDecks.test.ts` (each valid with the names, every
 pack slot in its pack, its reading, no pack twice in a kind), `packages/runtime/src/cardDecks.test.ts` (loads for play,
 replays to the tick, a scripted good player wins, an idle one loses, the twist fires), `packages/packs/src/cardBeats.test.ts`
 (every Beat note lands on a note of its pack's music), `apps/web/src/studio/cardDecks.test.ts` (Studio opens each),
-`tests/e2e/cards.spec.ts` (a sample on the phone: Moon Putt, Keep the Fire, Sun Riddles, The Lost Kite). An Aim deck's good player is the pulls a search
+`tests/e2e/cards.spec.ts` (a sample on the phone: Moon Putt, Keep the Fire, Sun Riddles, The Lost Kite, Pollen Bug). An Aim deck's good player is the pulls a search
 over a pull's angle and length found, card by card (kept in the test as the deck's proof: `GOOD_PULLS`).
 
 ## Aim: pull and release
@@ -160,3 +163,31 @@ into play (`go: <card>`: "Tap to go!", then that card; the story's way out into 
   at 32, lost at 38: dawdling (resting on the wall) is a choice the sky answers.
 - **What to look for:** does the dark make the choices feel urgent without words.
 
+## Dress: style a thing once, worn across the other cards
+
+A Dress card shows a thing's looks (one row of pills, or the garage's rows of chips and a confirm pill); the pick is that
+thing's look for the rest of the run, on every card after it, its SIZE too (a look carries its size word), so a style is
+also how it plays. New in 18c: a one-row Dress card draws each look's picture on its pill and says its `label` as the
+heading ("Which bug?"; else "Pick a look"). Every Dress card has a clock (45 s) so an idle player loses.
+
+### Pollen Bug (`bug-garden`)
+- **Deck:** `pollen-bug.json` (`cards-pollen-bug`): which bug? (Dress, one row), the pollen rain (Arena, 40 s), the garden party (Tell).
+- **The loop:** the bug walks the grass (a sideways drag) under falling pollen (10 to win) and spiders (each costs one of
+  three lives); the story ends in a party, or alone.
+- **The twist:** the bug you pick is the bug that plays: the ladybug and the bee are small (40), the big beetle 96 across, so it
+  catches more and is hit more; the party's portrait wears it too.
+- **What to look for:** is the big beetle a fair choice; is the catch fun with a sideways drag only.
+
+### Show Day (`sunny-farm`)
+- **Deck:** `show-day.json` (`cards-show-day`): getting ready (Dress with rows: Animal (chick, lamb, crow) and Rosette (star,
+  golden, apple), "To the show!"), the show ring (Run, 15 s), the judging (Ask, the judge bull).
+- **The twist:** the rosette you pick rides on your animal (`with-you`) round the ring and stands by it at the judging; the lamb
+  is a size up (harder to hop the bales).
+- **What to look for:** does the garage-style row read for a farm show; is the ring's 15 s enough.
+
+### Beach Ball (`beach`)
+- **Deck:** `beach-ball.json` (`cards-beach-ball`): which ball? (Dress, one row: beach ball, starfish, big shell), into the bucket
+  (Aim), sandcastle smash (Aim, three castles, one between two piers).
+- **The twist:** the ball's size is how it throws: the big shell never fits between the piers to the low castle; the small
+  starfish does; the beach ball is in between.
+- **What to look for:** is the size difference read before the throw (the picture on the pill); is losing with the shell fair.

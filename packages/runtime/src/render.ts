@@ -1223,8 +1223,16 @@ export class Renderer {
     }
     if (snap.dress?.rows) this.drawDressRows(g, snap);
     else if (snap.dress) {
-      text(g, 'Pick a look', WORLD.w / 2, 340, 18, INK, 'center', 800);
-      for (const o of snap.dress.options) this.pill(g, o, 14);
+      // v2.0 step 18c: a one-row Dress card says its row's heading (else "Pick a look") and draws each look's picture on its pill.
+      const dressCard = this.deck.cards[snap.card.index];
+      text(g, dressCard?.kind === 'dress' && dressCard.label ? dressCard.label : 'Pick a look', WORLD.w / 2, 340, 18, INK, 'center', 800);
+      snap.dress.options.forEach((o, i) => {
+        this.pill(g, o, 14);
+        const ref = dressCard?.kind === 'dress' ? dressCard.options[i]?.look.art : undefined;
+        const slot = ref ? packSlotOf(ref) : null;
+        const art = slot ? this.frame(slot) : null;
+        if (art) this.drawArt(g, art, o.box.x + o.box.h / 2 + 6, o.box.y + o.box.h / 2, o.box.h - 8);
+      });
     }
     if (snap.beat) {
       const beatCard = this.deck.cards[snap.card.index];
