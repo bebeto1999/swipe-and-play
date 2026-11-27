@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { BEAT_MS_MAX, CARD_KIND_LABELS, PATH_MS_MAX, SAY_MAX_CHARS, TITLE_MAX_CHARS, cardHeroOf, type Effect, deckReading, deckTemplateKey, readerOf, thingSentence, validateDeckForPlay, type Deck, type PathPlay, type Thing } from '@sap/deck';
-import { DRAWING_TYPE, drawingDataUrl, encodeDrawing, photoIdOf } from '@sap/shared';
+import { DRAWING_TYPE, drawingDataUrl, encodeDrawing } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createMemoryStore } from '../events/store';
 import { createTracker } from '../events/track';
@@ -22,6 +22,7 @@ import type { PhotoCheck } from '../create/photoCheck';
 import { DRAW_COPY } from '../create/photoRules';
 import { PHOTO_RECORD_VERSION, appPhotos, pictureRef, type PhotoRecord, type PhotoStore } from '../create/photos';
 import { PICTURE_COPY, localPictureRefs, refsKeptBy, withDrawnThing, withPicture, withPictureKeys, type PictureTarget } from './pictures';
+import { checkDrawings as checkDrawingsOf } from './drawings';
 import { PictureSheet, type Drawn } from './PictureSheet';
 import { appStudioDrafts, newStudioId, type StudioDraft, type StudioDrafts } from './drafts';
 import { canRedo, canUndo, emptyHistory, record, redo as redoStep, undo as undoStep, type PatchHistory } from './patch';
@@ -1082,28 +1083,10 @@ function StudioWorld({ draft, drafts, onBack, onPlay, onDeleted, onOpenGame, syn
     openThing(fix.id);
   };
   /**
-   * v2.0 step 16: the picture check for the drawings still on this device (each a drawing of the photo store); each approved
-   * one is named by its key from then on (the store keeps the key with its copy). `refused` (one may not be shared) or
-   * `unavailable` (out of reach, or a picture that is not a drawing: it stays here) names the first that did not pass.
+   * v2.0 step 16: the picture check for the drawings still on this device (`studio/drawings.ts`, since step 28 shared with
+   * Lite's Publish); each approved one is named by its key from then on and the world's pictures follow.
    */
-  const checkDrawings = async (refs: readonly string[], check: PhotoCheck): Promise<{ state: 'ok'; keys: Record<string, string>; data: Record<string, string> } | { state: 'refused' | 'unavailable'; ref?: string }> => {
-    const keys: Record<string, string> = {};
-    const data: Record<string, string> = {};
-    for (const ref of refs) {
-      const id = photoIdOf(ref);
-      const record = id ? await photoStore.get(id) : null;
-      if (!record?.drawing) return { state: 'unavailable', ref };
-      const result = await check({ type: record.type, data: record.data });
-      if (result.verdict === 'refused') return { state: 'refused', ref };
-      if (result.verdict !== 'approved') return { state: 'unavailable', ref };
-      const keyed: PhotoRecord = { ...record, key: result.key };
-      if (!(await photoStore.put(keyed))) return { state: 'unavailable', ref };
-      keepDrawing(keyed);
-      keys[ref] = result.key;
-      data[result.key] = record.data;
-    }
-    return { state: 'ok', keys, data };
-  };
+  const checkDrawings = (refs: readonly string[], check: PhotoCheck) => checkDrawingsOf(refs, check, photoStore, keepDrawing);
 
   // v2.0 step 16: a drawing from the pixel tool: kept in this device's photo store under the game, then worn by its target
   // (a thing, a mode) or by a NEW thing on the card the world shows (its tray opens: it takes stickers like any other).

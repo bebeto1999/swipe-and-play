@@ -189,7 +189,7 @@ test('Studio’s home: a starter card, tap the frog for its stickers, swap one, 
 test('a Lite runner opens in Studio as a copy with the converter’s notes', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/?create=1&debug=1');
-  await page.getByTestId('create-new').click();
+  await page.getByTestId('create-classic').click();
   await page.locator('[data-testid="pick-template"][data-template="runner"]').click();
   await expect(page.getByTestId('create-editor')).toBeVisible();
   await page.goto('/?create=1&studio=1&debug=1');

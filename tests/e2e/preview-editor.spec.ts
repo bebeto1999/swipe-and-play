@@ -129,7 +129,7 @@ test('the paused game is the editor: the pill, callouts on the things, a callout
   });
 
   await page.goto('/?create=1&debug=1');
-  await page.getByTestId('create-new').click();
+  await page.getByTestId('create-classic').click();
   await page.locator('[data-testid="pick-template"][data-template="runner"]').click();
   const editor = page.getByTestId('create-editor');
   await expect(editor).toHaveAttribute('data-template', 'runner');
@@ -279,7 +279,7 @@ test('the paused game is the editor: the pill, callouts on the things, a callout
 test('a quiz question edited by a tap on it in the preview; its callout wears the lime and the fourth door is Words', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/?create=1&debug=1');
-  await page.getByTestId('create-new').click();
+  await page.getByTestId('create-classic').click();
   await page.locator('[data-testid="pick-template"][data-template="quiz"]').click();
   await expect(page.getByTestId('create-editor')).toHaveAttribute('data-template', 'quiz');
   await expect(page.getByTestId('door')).toHaveText(['Look', 'Sound', 'Rules', 'Words']);
@@ -303,7 +303,7 @@ test('a quiz question edited by a tap on it in the preview; its callout wears th
 
 test('the Parts row opens the same sheet from the keyboard; Escape gives the focus back', async ({ page }) => {
   await page.goto('/?create=1&debug=1');
-  await page.getByTestId('create-new').click();
+  await page.getByTestId('create-classic').click();
   await page.locator('[data-testid="pick-template"][data-template="tap-timing"]').click();
   await expect(page.getByTestId('create-editor')).toHaveAttribute('data-template', 'tap-timing');
   const row = page.getByTestId('parts-row');

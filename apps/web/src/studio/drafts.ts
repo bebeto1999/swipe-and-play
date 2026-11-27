@@ -31,6 +31,12 @@ export interface StudioDraft {
   readonly brickRemix?: { readonly id: string; readonly title: string; readonly creator: string; readonly things: readonly string[]; readonly remix?: { readonly of: string; readonly chain: ReadonlyArray<{ readonly id: string; readonly creator: string; readonly title?: string }> } };
   /** A Lite game's converter notes, in plain words. */
   readonly notes?: readonly string[];
+  /**
+   * v2.0 step 28: a game made by Lite's three questions (`lite/liteDeck.ts` `liteMark`: the starter it began from). The deck
+   * is Studio's as any other (Studio opens and changes it; Lite opens it again); the mark only says which editor made it, so
+   * Create's root opens it in Lite. It is this device's record, never the published deck.
+   */
+  readonly lite?: { readonly starter: string; readonly version: number };
   /** v2.0 step 14d: where Publish stands (`studio/publish.ts`); absent: a draft never published. */
   readonly submission?: StudioSubmission;
   /** v2.0 step 14d: the deck as it was last sent to Publish (the live one when `live`). */

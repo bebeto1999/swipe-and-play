@@ -30,14 +30,14 @@ import { appStatsSource } from './appStats';
 import { appPhotoCheck, type PhotoCheck } from './photoCheck';
 import { drawAccess, photoAccess, readAccountBand, type PhotoAccess } from './photoRules';
 import type { PhotoStore } from './photos';
-import { CREATE_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, PHOTO_SEED_PARAM, PUBLISH_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
+import { CREATE_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, LITE_NEW_ID, PAINT_SEED_PARAM, PART_SEED_PARAM, PHOTO_SEED_PARAM, PUBLISH_SEED_PARAM, createUrl, createViewOf, createWanted, type CreateView, type PublishedInfo } from './route';
 import { Stats } from './Stats';
 import { Submit } from './Submit';
 import { appSubmissionsApi, submitAccess, type SubmissionsApi, type SubmitAccess } from './submissions';
 import type { StatsSource } from './gameStats';
 import { useCreations } from './useCreations';
 import { CreateRoot } from './CreateRoot';
-import { requestStudioOpen, type StudioGameRow } from './rootGames';
+import { RUN_STARTER, requestLiteStart, requestStudioOpen, type StudioGameRow } from './rootGames';
 import type { ReactionsStore } from '../social/reactions';
 import type { CatalogV2Deck } from '@sap/shared/catalog-v2';
 import { CATALOG_STARTER_PREFIX, catalogDecks, catalogStartersOn, kindsLine, knobsLine, requestCatalogStart } from '../studio/catalogStarters';
@@ -45,6 +45,8 @@ import '../styles/create.css';
 
 // v2.0 step 14: Studio is its own lazy chunk behind Your games' More door (it carries the whole `@sap/deck` and the converter).
 const Studio = lazy(() => import('../studio/Studio').then((module) => ({ default: module.Studio })));
+// v2.0 step 28: Lite as three questions, a lazy chunk beside Studio's (it edits the same decks, so it carries `@sap/deck` too).
+const Lite = lazy(() => import('../lite/Lite').then((module) => ({ default: module.Lite })));
 
 /**
  * The Create screens (step 35, `engmakr`), a lazy chunk (it carries `@sap/templates` and zod, which the
@@ -53,9 +55,13 @@ const Studio = lazy(() => import('../studio/Studio').then((module) => ({ default
  * - Your games (`/?create=1`): the head, the pink New game (the screen's one action) and the creator's
  *   games on this device, the last edited first, each with where it stands (a draft, in your feed, in
  *   review...). A row opens the editor.
- * - Pick a template (`&new=1`): the three templates as paper stickers, each with a LIVE preview (the real
- *   engine player in GameHost, handed a starter draft over the bridge), what it makes and what players do.
- * - The editor (`&draft=<id>`, `Editor.tsx`): the form generated from the manifest, the live preview,
+ * - Lite as three questions (v2.0 step 28, `&lite=<id>&q=<step>`, `lite/Lite.tsx`): New game and the starters open it on
+ *   a Studio draft (the same deck Studio edits): who's your hero, how does it play, make it look yours, Play it once, the
+ *   publish screen; the ⋯ opens the same game in Studio.
+ * - Pick a template (`&new=1`, the classic v1 templates under New game since step 28): the templates as paper stickers,
+ *   each with a LIVE preview (the real engine player in GameHost, handed a starter draft over the bridge), what it makes and
+ *   what players do.
+ * - The editor (`&draft=<id>`, `Editor.tsx`, a v1 game's form): the form generated from the manifest, the live preview,
  *   Test on this phone and Publish.
  * - A game's stats (`&stats=<id>`, step 39, `Stats.tsx`): from the Stats pill on a published game's row,
  *   the creator's numbers for it from the server (their own games only).
@@ -309,6 +315,7 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
           backLabel={backLabel ?? BACK_TO_GAMES}
           {...(onBack ? { onBack } : {})}
           onOpenLite={(id) => go({ kind: 'edit', id }, 'push')}
+          onOpenLiteDeck={(id) => go({ kind: 'lite', id, step: 'hero' }, 'push')}
           onOpenStudio={(id) => go({ kind: 'studio-edit', id }, 'push')}
           onLiteToStudio={(id) => {
             // v2.0 step 14a's decision kept: Studio opens a COPY of a Lite game (its home makes it, as its `&open=<id>` link does).
@@ -316,12 +323,15 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
             go({ kind: 'studio' }, 'push');
           }}
           onStats={(id) => go({ kind: 'stats', id }, 'push')}
-          // Lite's entry as it was (Pick a template). Step 28 (Lite as three questions) swaps this and `onStarter`.
-          onNew={() => go({ kind: 'pick' }, 'push')}
+          // v2.0 step 28: New game and a starter open Lite's three questions on a fresh game (Lite makes the draft as it opens).
+          onNew={() => {
+            requestLiteStart(RUN_STARTER.name);
+            go({ kind: 'lite', id: LITE_NEW_ID, step: 'hero' }, 'push');
+          }}
+          onClassic={() => go({ kind: 'pick' }, 'push')}
           onStarter={(starter) => {
-            // PROVISIONAL until step 28: a starter deck opens the creator's copy in Studio's world (step 20b's way for a deck's Lite template).
-            requestCatalogStart(starter.name);
-            go({ kind: 'studio' }, 'push');
+            requestLiteStart(starter.name);
+            go({ kind: 'lite', id: LITE_NEW_ID, step: 'hero' }, 'push');
           }}
           onSubmit={() => go({ kind: 'submit' }, 'push')}
           now={now}
@@ -337,6 +347,12 @@ export function Create({ backLabel, onBack, onPublished, store: storeProp, libra
         <Suspense fallback={<p className="create__empty-line" role="status">Opening Studio</p>}>
           {/* v2.0 step 16: the Hero tray's drawings are checked as Lite's are (an account of 13 and over), kept in the same photo store. */}
           <Studio view={view} go={go} back={back} creations={store} debug={debug} gamesOrigin={gamesOrigin} paused={paused} seedAllowed={seedAllowed} drawCheck={drawAccess(access) === 'check' ? check : null} {...(photoStore ? { photoStore } : {})} {...(random ? { random } : {})} />
+        </Suspense>
+      ) : null}
+      {view.kind === 'lite' ? (
+        <Suspense fallback={<p className="create__empty-line" role="status">Opening Lite</p>}>
+          {/* v2.0 step 28: drawings are checked as Studio's (an account of 13 and over); only an account publishes (the owner's rule). */}
+          <Lite view={view} go={go} back={back} debug={debug} gamesOrigin={gamesOrigin} paused={paused} seedAllowed={seedAllowed} drawCheck={drawAccess(access) === 'check' ? check : null} {...(photoStore ? { photoStore } : {})} {...(random ? { random } : {})} signedIn={account.kind === 'account'} />
         </Suspense>
       ) : null}
       {view.kind === 'submit' ? <Submit access={uploadAccess} api={submissions} onBack={() => back({ kind: 'home' })} now={now} /> : null}

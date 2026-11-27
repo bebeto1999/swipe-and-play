@@ -33,7 +33,7 @@ async function signedIn(page: Page, band: 'adult' | 'teen') {
 /** New game, the runner template, the editor open. */
 async function newRunner(page: Page) {
   await page.goto('/?create=1&debug=1');
-  await page.getByTestId('create-new').click();
+  await page.getByTestId('create-classic').click();
   await page.locator('[data-testid="pick-template"][data-template="runner"]').click();
   await expect(page.getByTestId('create-editor')).toHaveAttribute('data-template', 'runner');
 }

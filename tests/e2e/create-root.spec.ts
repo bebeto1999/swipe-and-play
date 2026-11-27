@@ -70,7 +70,7 @@ async function setUp(page: Page, options: { likes?: string[]; stats?: unknown[] 
 
 /** Makes a runner in Lite (a real game, so Studio can open it) and returns the device's creations record's owner key. */
 async function makeRunner(page: Page): Promise<void> {
-  await page.getByTestId('create-new').click();
+  await page.getByTestId('create-classic').click();
   await page.locator('[data-testid="pick-template"][data-template="runner"]').click();
   await expect(page.getByTestId('create-editor')).toBeVisible();
   await page.waitForTimeout(600); // the editor's autosave (AUTOSAVE_MS 400)
@@ -192,10 +192,12 @@ test('a new child with no games: the starters first, no empty list; a starter op
   await expect(page.getByTestId('create-remix')).toHaveCount(0);
   await plainScreen(page);
   await shot(page, 'step27-new-child');
+  // v2.0 step 28: a starter opens Lite's three questions on the creator's copy (a Studio draft marked Lite's); its Back is the root.
   await page.getByTestId('root-starter').click();
-  await expect(page.getByTestId('studio-world')).toBeVisible();
+  await expect(page.getByTestId('lite')).toHaveAttribute('data-step', 'hero', { timeout: 30_000 });
   await page.getByTestId('sub-back').first().click();
   await expect.poll(() => rows(page)).toEqual(['studio:Frog Hop']);
+  await expect(page.locator('li[data-creation]').first()).toHaveAttribute('data-lite', 'true');
 });
 
 test('a guest: their games without figures, and one line on where the numbers come from', async ({ page }) => {

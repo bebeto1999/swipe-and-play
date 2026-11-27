@@ -50,7 +50,7 @@ test('make a runner game: two pictures, a slider and a level changed with the pr
   // v2.0 step 27: no games yet, so the root opens on the starters (no empty list); Lite's templates are New game under them.
   await expect(page.getByTestId('create-starters')).toBeVisible();
   await expect(page.getByTestId('create-yours')).toHaveCount(0);
-  await page.getByTestId('create-new').click();
+  await page.getByTestId('create-classic').click();
 
   // Five templates (v1.2 step 2 added quiz and story), each a live preview: the real player, playing its starter over the inline route.
   const pick = page.getByTestId('template-pick');

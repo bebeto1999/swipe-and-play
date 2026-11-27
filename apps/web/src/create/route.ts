@@ -62,8 +62,20 @@ export const STUDIO_OPEN_PARAM = 'open';
 /** v2.0 step 22: `&remix=<game id>` makes a remix of that game (a card's Remix door), once, in place; `&remixseed=game` or `=brick` (dev and lint builds) a seeded remix of a game or a brick. */
 export const STUDIO_REMIX_PARAM = 'remix';
 export const REMIX_SEED_PARAM = 'remixseed';
+/**
+ * v2.0 step 28: Lite as three questions on a Studio draft: `&lite=<deck id>&q=<step>` (`hero`, `play`, `look`, then `try` and
+ * `publish`); `&lite=new` opens Lite on the game the root handed over (made as it opens, the address replaced with its id).
+ */
+export const LITE_PARAM = 'lite';
+export const LITE_STEP_PARAM = 'q';
+export const LITE_NEW_ID = 'new';
+export const LITE_QUESTIONS = ['hero', 'play', 'look'] as const;
+export type LiteQuestion = (typeof LITE_QUESTIONS)[number];
+export type LiteStep = LiteQuestion | 'try' | 'publish';
+export const LITE_STEPS: readonly LiteStep[] = [...LITE_QUESTIONS, 'try', 'publish'];
+export const isLiteStep = (value: unknown): value is LiteStep => typeof value === 'string' && (LITE_STEPS as readonly string[]).includes(value);
 /** Every parameter the Create screens use (the app drops them all when it leaves). */
-export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, STUDIO_PARAM, STUDIO_DECK_PARAM, TRAY_SEED_PARAM, DIALS_SEED_PARAM, RULE_SEED_PARAM, TEACH_SEED_PARAM, ...Object.values(DECK_SEED_PARAM), COPY_SEED_PARAM, BRICK_SEED_PARAM, SHELF_SEED_PARAM, PICTURE_SEED_PARAM, SHELF_REPORT_SEED_PARAM, PROGRESS_SEED_PARAM, TIER_SEED_PARAM, EXPORT_SEED_PARAM, STUDIO_START_PARAM, STUDIO_OPEN_PARAM, STUDIO_REMIX_PARAM, REMIX_SEED_PARAM] as const;
+export const CREATE_PARAMS = [CREATE_PARAM, CREATE_NEW_PARAM, CREATE_DRAFT_PARAM, CREATE_TEST_PARAM, PHOTO_SEED_PARAM, CREATE_STATS_PARAM, CREATE_SUBMIT_PARAM, PUBLISH_SEED_PARAM, PAINT_SEED_PARAM, PART_SEED_PARAM, DRAW_SEED_PARAM, FEEL_SEED_PARAM, STUDIO_PARAM, STUDIO_DECK_PARAM, TRAY_SEED_PARAM, DIALS_SEED_PARAM, RULE_SEED_PARAM, TEACH_SEED_PARAM, ...Object.values(DECK_SEED_PARAM), COPY_SEED_PARAM, BRICK_SEED_PARAM, SHELF_SEED_PARAM, PICTURE_SEED_PARAM, SHELF_REPORT_SEED_PARAM, PROGRESS_SEED_PARAM, TIER_SEED_PARAM, EXPORT_SEED_PARAM, STUDIO_START_PARAM, STUDIO_OPEN_PARAM, STUDIO_REMIX_PARAM, REMIX_SEED_PARAM, LITE_PARAM, LITE_STEP_PARAM] as const;
 
 export const CREATE_HREF = `/?${CREATE_PARAM}=1`;
 /** The profile's entry. */
@@ -80,7 +92,9 @@ export type CreateView =
   // v2.0 step 14: Studio (its home, its world on a game, that game played full-screen on the v2 runtime).
   | { kind: 'studio' }
   | { kind: 'studio-edit'; id: string }
-  | { kind: 'studio-test'; id: string };
+  | { kind: 'studio-test'; id: string }
+  // v2.0 step 28: Lite as three questions on a Studio draft (its three questions, Play it once, the publish screen).
+  | { kind: 'lite'; id: string; step: LiteStep };
 
 /** Whether the URL asks for the Create screens. */
 export const createWanted = (search: string): boolean => new URLSearchParams(search).get(CREATE_PARAM) === '1';
@@ -90,6 +104,11 @@ export function createViewOf(search: string): CreateView {
   const query = new URLSearchParams(search);
   const stats = query.get(CREATE_STATS_PARAM);
   if (stats) return { kind: 'stats', id: stats };
+  const lite = query.get(LITE_PARAM);
+  if (lite) {
+    const step = query.get(LITE_STEP_PARAM);
+    return { kind: 'lite', id: lite, step: isLiteStep(step) ? step : 'hero' };
+  }
   if (query.get(STUDIO_PARAM) === '1') {
     const deck = query.get(STUDIO_DECK_PARAM);
     if (!deck) return { kind: 'studio' };
@@ -114,6 +133,10 @@ export function createUrl(view: CreateView, href: string): URL {
   if (view.kind === 'studio' || view.kind === 'studio-edit' || view.kind === 'studio-test') url.searchParams.set(STUDIO_PARAM, '1');
   if (view.kind === 'studio-edit' || view.kind === 'studio-test') url.searchParams.set(STUDIO_DECK_PARAM, view.id);
   if (view.kind === 'studio-test') url.searchParams.set(CREATE_TEST_PARAM, '1');
+  if (view.kind === 'lite') {
+    url.searchParams.set(LITE_PARAM, view.id);
+    url.searchParams.set(LITE_STEP_PARAM, view.step);
+  }
   return url;
 }
 

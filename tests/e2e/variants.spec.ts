@@ -82,7 +82,7 @@ test('a variant game in the feed: Candy Limbo ducks for a finger on the lower ha
 test('make a runner with double jump in the editor: the chip, its hint, the preview runs it; Test on this phone jumps twice', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/?create=1&debug=1');
-  await page.getByTestId('create-new').click();
+  await page.getByTestId('create-classic').click();
   await page.locator('[data-testid="pick-template"][data-template="runner"]').click();
   const editor = page.getByTestId('create-editor');
   await expect(editor).toHaveAttribute('data-template', 'runner');

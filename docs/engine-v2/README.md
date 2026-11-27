@@ -134,6 +134,10 @@ list of which deck fields its knobs edit. The manifest's parts map one to one:
 Lite exposes a SUBSET of the stickers per starter deck (its "How it plays", Look, Sound, Rules, Levels doors);
 Studio exposes all of them. Any Lite game opens in Studio because it is the same deck.
 
+Since v2.0 step 28 ("What step 28 built") this is how Lite is built: a Lite game is a Studio draft, and Lite's three questions
+write the hero's picture, the card kind (a starter swap), the dials, the pack and the title; the form above (the v1 manifest's
+parts) stays the v1 games' editor, which the converter still reads.
+
 ## What the converter does per template (step 13)
 
 Every v1 game JSON becomes a deck under the SAME id (`DeckIdSchema` is v1's `IdSchema`, so every id fits),
@@ -2228,3 +2232,53 @@ deployed, no migration.
   fell; "You finished it!" means the game was won).
 - The head says the game's win only when the game said so (`over-words` `won`): a game that sends no words (a build, an older
   page) keeps "Game over".
+
+## What step 28 built: Lite as three questions (`apps/web/src/lite/`, `create/route.ts`, `create/CreateRoot.tsx`, `studio/drawings.ts`)
+
+Built on 2026-11-27 (box `o875u25`, M21 "Board additions", added by the owner and built without a score, pre-approved), in one
+commit after the fix after step 27. The box names the Engine UI/UX canvas's L1 to L5, which are not in this repository: the box's
+words are the spec, with `design.md`'s tokens ("Lite as three questions"). Lite edits DECKS from this step: a Lite game is a Studio
+draft. No query, RPC or migration; nothing deployed. The catalog gate's mechanism and tests, the `VITE_SAP_V2_CONVERTED` default,
+the goldens, the runtime, the converter, Studio's own screens and the v1 editor are unchanged.
+
+| Part | Where | What |
+|---|---|---|
+| A Lite game is a Studio draft | `studio/drafts.ts` (`StudioDraft.lite`), `lite/liteDeck.ts` (`liteMark`, `isLiteDraft`, `LITE_MARK_VERSION`), `create/rootGames.ts` (`StudioGameRow.lite`, `requestLiteStart`/`takeLiteStart`), `create/route.ts` (`LITE_PARAM` `lite`, `LITE_STEP_PARAM` `q`, `LITE_NEW_ID`, `LITE_QUESTIONS`, `LiteStep`, the `lite` view) | New game (the Run starter) and a starter row on Create's root make a draft in Studio's record (`sap:studio:<owner>`, `from: starter`, marked `lite: {starter, version: 1}`) and open it at `/?create=1&lite=<id>&q=hero` (Lite makes it as it opens on `&lite=new`, the address replaced). Studio and Lite edit the SAME deck under the same id: nothing is copied or converted between them. The mark is the device record's, never the published deck's (the deck publishes exactly as Studio's would, its feed order key `deck-<kind>`) |
+| The three questions | `lite/Lite.tsx` (`Lite`, `LiteQuestions`, `HeroQuestion`, `PlayQuestion`, `LookQuestion`; testids `lite[data-step]`, `lite-step`, `lite-more`, `lite-more-band`, `lite-studio`, `lite-preview`, `lite-sheet`, `lite-next`, `lite-refused`, `lite-drawing`, `lite-draw`, `lite-draw-edit`, `lite-pack-row`, `lite-pack-picture[data-slot]`, `lite-kinds[data-locked]`, `lite-kinds-line`, `lite-kind[data-kind]`, `lite-knob[data-dial]`, `lite-knob-word`, `lite-sky`, `lite-sky-word`, `lite-looks`, `lite-look[data-pack]`, `lite-shuffle`, `lite-name`, `lite-name-problem`, `lite-name-hint`), `styles/lite.css` | the game playing behind a sheet (the v2 runtime's preview on the inline route, the deck handed over with the game's drawings), the band above (Back, "Step 1 of 3" with dots, ⋯), one pink per screen. (1) Who's your hero: the hero thing's picture (the first card's player), the game's drawings and Draw it (v1.2's pixel tool; step 16's rules: an account of 13 and over has it checked at Use this drawing, a guest's stays on the device) and the pack's pictures as the Hero tray's tiles. (2) How does it play: the seven kinds as tiles; on a fresh Lite game a pick makes the game that kind's starter under the same id with the hero's picture, the pack, the deck's dials, the remix flag and the name carried over (`swapKind`); then the kind's one or two biggest dials (`LITE_KNOBS`: the deck's own dials, Studio's Feel sheet writes the same). (3) Make it look yours: the sky (the Time of day dial), the look (every pack of `/packs/packs.json` as a palette swatch, Shuffle the look) and the name (another game's name refused as it is typed: `nameProblem`, the names list on the title only). Every pick is Studio's `tryEdit` (the player's own check) saved on the device at once; a refused pick says why in the calm line |
+| A game Studio changed | `lite/liteDeck.ts` (`liteShape`, `sameShape`, `kindLock`) | Lite still opens it (the row, the ⋯ band in Studio goes back to the root): its hero, knobs, sky, look and name work as before; only "how it plays" is LOCKED when the deck no longer has its kind starter's shape (its cards, things, rules, counts, paths or beats: Lite's own fields left out), the other kinds faded and the line naming its kinds ("…keeps playing as Aim → Ask. Change how it plays in Studio."). A loop or a catalog deck started from the root is locked the same way (it is built past the three questions). Nothing of Studio's is ever thrown away |
+| Play it once and the publish screen | `lite/Lite.tsx` (`LiteTry`, `LitePublish`; testids `lite-try`, `lite-player`, `lite-publish[data-signed-in]`, `lite-card`, `lite-card-title`, `lite-remix-flag`, `lite-remix[data-key]`, `lite-publish-btn`, `lite-publish-state[data-state]`, `lite-publish-fix`, `lite-guest`, `lite-play-again`, `lite-studio`), `studio/drawings.ts` (`checkDrawings`, step 16's check moved out of `Studio.tsx` and shared) | Play it once is the feed's own card full-screen on the v2 runtime (StudioTest's build, throwaway stores); its Back lands on the publish screen: the card as it will show (the template pick's sticker: the live preview, the title, the kinds, "by …"), what gets checked, the remix switch (step 22's `noRemix`, open by default), then for an account the pink Publish to the feed through Studio's deck branch (`publishDraft`: the names and the deck's check on the phone first, a drawing still on the device checked for 13 and over, the poster of the first card, Checking, live, the calm refusal with Fix it to the question that holds the field) and for a guest no Publish and one line to sign in (the owner's rule: only an account publishes; a guest makes and plays); Play it again and Keep going in Studio (the same deck) |
+| Create's root | `create/CreateRoot.tsx` (`onOpenLiteDeck`, `onClassic`, `li[data-lite]`, `create-classic`), `create/Create.tsx` (the lazy `Lite` chunk, `onNew`/`onStarter` swapped as step 27 left them), `create/rootGames.ts` (`ROOT_COPY.lite`, `.classic`, `.liteLine`) | a Lite game's row reads "Lite: Run, edited today" and opens Lite; a Studio game's row still opens Studio's world; a Lite game's ⋯ says Studio opens the same game. New game is the three questions from the Run starter; a starter row (Frog Hop, the loops behind the gate) the same from its deck; the classic v1 templates keep a plain door under New game ("Use a classic template" → Pick a template), and a v1 game keeps its form (`Editor.tsx`): the converter is lossy (its notes), so a v1 game is not converted in place |
+| Tests | web `lite/liteDeck.test.ts` 8, `lite/Lite.test.tsx` 6, `create/rootGames.test.ts` (+ the Lite row), `create/CreateRoot.test.tsx` (the Lite row opens Lite, the classic door), `create/Create.test.tsx` (the classic door), `studio/hero.test.tsx` (the shared drawings check, unchanged); e2e `lite.spec.ts` 3 (new; `STEP28_SHOTS=<dir>`), the specs that made a v1 game from New game now use the classic door; `lint:design` +4 pages (`LITE_HERO_URL`, `LITE_PLAY_URL`, `LITE_LOOK_URL`, `LITE_PUBLISH_URL`) | the mark, the knobs, the shape lock (a card added, a sticker changed, the mixed starter), every kind swap plays with the hero carried, the names check, the looks index; on screen in jsdom: New game makes a marked draft and the frame gets the deck, a pack picture worn, the kind swap and its knobs, the lock after Studio's card, the sky, the look, Shuffle, the name's check, Play it once and its Back, a guest's publish screen, the ⋯ and Keep going in Studio with the same id, an account's refused name with Fix it to question 3 then Checking and live with the deck and its poster; on the phone: the whole path as a guest, Studio's card kept and the kind locked back in Lite, an account's publish through the routed function, a v1 game in the old form |
+
+### Decisions of step 28
+
+- A Lite game is a Studio draft, marked on the DEVICE record (`StudioDraft.lite`), not on the deck: the published deck is exactly
+  what Studio would publish (the schema's `lite: {template, version}` stays the converter's, for a v1 game's template, and
+  would have made the feed's order key the starter's name). PROVISIONAL: the mark names the starter and a version.
+- Lite and Studio share the game by identity: the same id in the same record, no copy, no conversion. Studio's world goes back to
+  the root as since step 27; Lite's ⋯ and Keep going in Studio open `&studio=1&deck=<id>`.
+- PROVISIONAL: "how it plays" is a kind swap for that kind's STARTER (the hero's picture, the pack, the dials, the remix flag, the
+  name and the tags carried), offered only while the deck still has its kind starter's shape; a game built past the three
+  questions (a loop, a catalog deck, a Studio change) keeps its kind, said in one line, and the other questions keep working:
+  nothing Studio made is destroyed by Lite.
+- PROVISIONAL: the kinds' knobs are deck dials (Run Speed and Gravity, Arena Speed and Chaos, Aim Gravity and Bounce, Beat Speed,
+  Ask Speed and Gravity, Tell Speed, Dress Speed and Bounce); a card's own fields (an Aim card's power, a Beat card's window)
+  stay Studio's. The sky is the Time of day dial; Darkness stays Studio's.
+- PROVISIONAL: the looks are the packs as palette swatches (three colours over the name) from `packs.json`, not an atlas crop
+  per pack (24 manifests to fetch); the world behind shows the pack itself as it is picked. Every pack shares one set of slots,
+  so a pack swap never breaks a deck (`liteDeck.test.ts` proves every starter in five packs).
+- PROVISIONAL: the hero's picture is a pack picture or a drawing (step 16's Hero tray rules); the box's "Photo 16+" is not
+  offered, as step 16 decided for Studio (Create's photo tool stays for v1 games); "the shelf" (a brick's thing) is not a hero
+  source here.
+- PROVISIONAL: Play it once is a real run of the feed's own card (the preview clip the box names is still the recorder's job,
+  as for every creator game); its Back lands on the publish screen, which also offers Play it again. Publish is not held back
+  until a run was played.
+- Only an account publishes (the owner's standing rule): a guest's publish screen has no Publish at all and says how; a guest
+  makes, plays and keeps the game on the device (Studio's `local` path is not used by Lite's screen).
+- PROVISIONAL: Lite has no Undo (every pick restarts the world on the new deck; Studio's Undo walks its own session's patches).
+- PROVISIONAL: New game is Lite from the Run starter; the classic v1 templates stay one plain link under it ("Use a classic
+  template"), so a v1 game can still be made and the v1 path stays proven; a v1 game opens in its form, never converted in place
+  (the converter's notes say what would not carry).
+- PROVISIONAL: a Lite game's row reads "Lite: <kinds>"; a Studio game's row still opens Studio's world (step 27's question 1
+  answered this way: a game opens in the editor that made it, and either editor is one tap away).
+- PROVISIONAL: the deck's `tags` and `length` are the starter's (a Lite game has no mood chips yet; Studio has none either).

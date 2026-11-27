@@ -72,7 +72,7 @@ describe('Your games and New game', () => {
     expect(rows.map((row) => row.querySelector('.create__row-title')?.textContent)).toEqual(['Puck', 'My runner game']);
     expect(screen.getAllByTestId('creation-state').map((s) => s.textContent)).toEqual([STATE_WORDS.local, STATE_WORDS.draft]);
 
-    fireEvent.click(screen.getByTestId('create-new'));
+    fireEvent.click(screen.getByTestId('create-classic'));
     expect(window.location.search).toBe('?create=1&new=1');
     const pick = screen.getByTestId('template-pick');
     const frames = within(pick).getAllByTitle(/ preview$/) as HTMLIFrameElement[];

@@ -58,14 +58,21 @@ afterEach(() => {
 });
 
 describe('Studio', () => {
-  it('starts from the Run starter on Create’s root (v2.0 step 27: no More door), and edits the paused world', async () => {
+  it('starts from the Run starter on Create’s root (v2.0 step 27: no More door; since step 28 through Lite’s ⋯, the same game), and edits the paused world', async () => {
     window.history.replaceState(null, '', '/?create=1');
     const store = storeWithLite();
     render(<Create onPublished={() => undefined} store={store} gamesOrigin={GAMES} random={() => 0.5} />);
     expect(screen.queryByTestId('create-studio')).toBeNull();
     fireEvent.click(document.querySelector('[data-testid="root-starter"][data-starter="run-hop"]')!);
+    // v2.0 step 28: a starter opens Lite's three questions on the new game; its ⋯ opens the SAME game in Studio's world.
+    const lite = await screen.findByTestId('lite');
+    const liteId = new URLSearchParams(window.location.search).get('lite');
+    expect(lite.getAttribute('data-deck')).toBe(liteId);
+    fireEvent.click(screen.getByTestId('lite-more'));
+    fireEvent.click(screen.getByTestId('lite-studio'));
     await screen.findByTestId('studio-world');
     expect(window.location.search).toContain('studio=1');
+    expect(new URLSearchParams(window.location.search).get('deck')).toBe(liteId);
     expect(screen.getByTestId('studio-pill').textContent).toBe(STUDIO_COPY.paused);
 
     const view = frame();

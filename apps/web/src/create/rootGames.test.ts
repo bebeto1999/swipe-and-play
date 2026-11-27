@@ -8,7 +8,7 @@ import { STUDIO_PUBLISH_COPY } from '../studio/publish';
 import { STARTERS, deckFromStarter } from '../studio/starters';
 import type { Creation } from './creations';
 import { readGameStats } from './gameStats';
-import { LOOP_STARTERS, RUN_STARTER, STUDIO_RECORD_PREFIX, STUDIO_RECORD_VERSION, STUDIO_STATE_WORDS, figuresLine, kindsOf, readStudioGames, remixPicks, requestStudioOpen, rootStarters, takeStudioOpen, yourGames } from './rootGames';
+import { LOOP_STARTERS, RUN_STARTER, STUDIO_RECORD_PREFIX, STUDIO_RECORD_VERSION, STUDIO_STATE_WORDS, figuresLine, kindsOf, readStudioGames, remixPicks, requestLiteStart, requestStudioOpen, rootStarters, takeLiteStart, takeStudioOpen, yourGames } from './rootGames';
 
 const entry = (id: string, over: Partial<CatalogEntry> = {}): CatalogEntry => ({ id, template: 'runner', title: id, creator: 'kofi', tags: [], length: 'short', url: `/catalog/${id}.json`, ...over });
 
@@ -42,6 +42,24 @@ describe('Create’s root (v2.0 step 27): the model', () => {
     storage.setItem('sap:studio:guest-4', JSON.stringify({ v: 9, decks: [] }));
     expect(readStudioGames(storage, 'guest-4')).toEqual([]);
     expect(readStudioGames(null, 'guest-1')).toEqual([]);
+  });
+
+  it('v2.0 step 28: a draft marked Lite’s reads as a Lite game; the hand-over to Lite is read once', () => {
+    const storage = memoryKeyValue();
+    let clock = 1_000;
+    const drafts = createStudioDrafts({ storage, owner: () => 'guest-1', now: () => (clock += 1000) });
+    const run = STARTERS.find((s) => s.name === 'run-hop')!;
+    drafts.create({ id: 's-lite000001', deck: deckFromStarter(run, 's-lite000001', 'a guest'), from: { kind: 'starter', id: 'run-hop' }, lite: { starter: 'run-hop', version: 1 } });
+    drafts.create({ id: 's-studio0001', deck: deckFromStarter(run, 's-studio0001', 'a guest'), from: { kind: 'starter', id: 'run-hop' } });
+    const rows = readStudioGames(storage, 'guest-1');
+    expect(rows.map((r) => [r.id, r.lite ?? false])).toEqual([
+      ['s-studio0001', false],
+      ['s-lite000001', true],
+    ]);
+    expect(takeLiteStart()).toBeNull();
+    requestLiteStart('catalog-puff-flyer');
+    expect(takeLiteStart()).toBe('catalog-puff-flyer');
+    expect(takeLiteStart()).toBeNull();
   });
 
   it('lists Lite and Studio games together, the newest edited first', () => {

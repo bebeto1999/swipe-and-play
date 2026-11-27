@@ -25,16 +25,20 @@ import { FIX_ENTRY, STATE_WORDS, rowLine, stateOf } from './Create';
  */
 export interface CreateRootProps {
   store: CreationsStore;
-  /** A Lite game's row: its editor. */
+  /** A v1 Lite game's row: its editor (the form). */
   onOpenLite: (id: string) => void;
+  /** v2.0 step 28: a Lite game on a deck (a Studio draft marked `lite`): its three questions. */
+  onOpenLiteDeck: (id: string) => void;
   /** A Studio game's row and ⋯: that game in Studio's world. */
   onOpenStudio: (id: string) => void;
   /** A Lite game's ⋯: Studio opens a copy of it (v2.0 step 14a: the Lite game stays as it is). */
   onLiteToStudio: (id: string) => void;
   onStats: (id: string) => void;
-  /** Lite's entry as it was (Pick a template); step 28's three questions replace it. */
+  /** New game: v2.0 step 28's three questions on a fresh game (the Run starter). */
   onNew: () => void;
-  /** A starter deck: the creator's own copy (in Studio's world until step 28's Lite takes decks). */
+  /** v2.0 step 28: the classic v1 templates (Pick a template), a plain door under New game. */
+  onClassic: () => void;
+  /** A starter deck: the creator's own copy, in Lite's three questions (v2.0 step 28). */
   onStarter: (starter: RootStarter) => void;
   onSubmit: () => void;
   now: () => number;
@@ -77,7 +81,7 @@ const studioHref = (param: string, value: string): string => {
   return url.toString();
 };
 
-export function CreateRoot({ backLabel, onBack, store, onOpenLite, onOpenStudio, onLiteToStudio, onStats, onNew, onStarter, onSubmit, now, games: gamesProp, loadGames = loadCatalogGames, reactions, stats, statsWanted = false, studioGames = readStudioGames, decks = catalogDecks }: CreateRootProps) {
+export function CreateRoot({ backLabel, onBack, store, onOpenLite, onOpenLiteDeck, onOpenStudio, onLiteToStudio, onStats, onNew, onClassic, onStarter, onSubmit, now, games: gamesProp, loadGames = loadCatalogGames, reactions, stats, statsWanted = false, studioGames = readStudioGames, decks = catalogDecks }: CreateRootProps) {
   const titleId = useId();
   const yoursId = useId();
   const startId = useId();
@@ -140,7 +144,7 @@ export function CreateRoot({ backLabel, onBack, store, onOpenLite, onOpenStudio,
       </h3>
       <ol className="create__list" role="list" aria-labelledby={yoursId}>
         {mine.map((game) => (
-          <GameRow key={game.id} game={game} today={today} stats={figures.get(game.id)} open={menu === game.id} onMenu={(on) => setMenu(on ? game.id : null)} onOpenLite={onOpenLite} onOpenStudio={onOpenStudio} onLiteToStudio={onLiteToStudio} onStats={onStats} />
+          <GameRow key={game.id} game={game} today={today} stats={figures.get(game.id)} open={menu === game.id} onMenu={(on) => setMenu(on ? game.id : null)} onOpenLite={onOpenLite} onOpenLiteDeck={onOpenLiteDeck} onOpenStudio={onOpenStudio} onLiteToStudio={onLiteToStudio} onStats={onStats} />
         ))}
       </ol>
       {!statsWanted && mine.some((g) => (g.kind === 'lite' ? stateOf(g.creation) !== 'draft' : g.studio.state !== 'draft')) ? <p className="create__hint">{ROOT_COPY.guestFigures}</p> : null}
@@ -180,6 +184,10 @@ export function CreateRoot({ backLabel, onBack, store, onOpenLite, onOpenStudio,
               <PlusIcon width={20} height={20} />
               {ROOT_COPY.newGame}
             </button>
+            {/* v2.0 step 28: the v1 templates stay reachable (a v1 game keeps its form), as a plain link under New game. */}
+            <a className="create__classic" href={createUrl({ kind: 'pick' }, window.location.href).toString()} data-testid="create-classic" onClick={(event) => inPlace(event, onClassic)}>
+              {ROOT_COPY.classic}
+            </a>
           </section>
           {remix ? (
             <section className="create__section create__remix" aria-labelledby={remixId} data-testid="create-remix" data-picks={picks.length}>
@@ -229,24 +237,27 @@ interface GameRowProps {
   open: boolean;
   onMenu: (open: boolean) => void;
   onOpenLite: (id: string) => void;
+  onOpenLiteDeck: (id: string) => void;
   onOpenStudio: (id: string) => void;
   onLiteToStudio: (id: string) => void;
   onStats: (id: string) => void;
 }
 
 /** One of Your games: the row (the game's editor), a refused game's Fix, and the ⋯ with Open in Studio and, once published, its stats. */
-function GameRow({ game, today, stats, open, onMenu, onOpenLite, onOpenStudio, onLiteToStudio, onStats }: GameRowProps) {
+function GameRow({ game, today, stats, open, onMenu, onOpenLite, onOpenLiteDeck, onOpenStudio, onLiteToStudio, onStats }: GameRowProps) {
   const menuId = useId();
   const isLite = game.kind === 'lite';
+  // v2.0 step 28: a Lite game on a deck: its row opens Lite's three questions; its ⋯ the same deck in Studio.
+  const liteDeck = game.kind === 'studio' && game.studio.lite === true;
   const title = isLite ? (typeof game.creation.draft.title === 'string' && game.creation.draft.title.trim() ? game.creation.draft.title : 'Untitled game') : game.studio.title;
   const state = isLite ? stateOf(game.creation) : game.studio.state;
   const word = isLite ? STATE_WORDS[stateOf(game.creation)] : game.studio.remix && game.studio.state === 'draft' ? 'Remix' : STUDIO_STATE_WORDS[game.studio.state];
   const line = isLite ? rowLine(game.creation, getManifest(game.creation.template), today) : studioLine(game.studio, today);
   const figures = figuresLine(stats);
   const published = isLite ? state !== 'draft' && state !== 'refused' : game.studio.state === 'live';
-  const editHref = createUrl(isLite ? { kind: 'edit', id: game.id } : { kind: 'studio-edit', id: game.id }, window.location.href).toString();
-  const studioHrefOf = isLite ? studioHref(STUDIO_OPEN_PARAM, game.id) : editHref;
-  const openRow = () => (isLite ? onOpenLite(game.id) : onOpenStudio(game.id));
+  const editHref = createUrl(isLite ? { kind: 'edit', id: game.id } : liteDeck ? { kind: 'lite', id: game.id, step: 'hero' } : { kind: 'studio-edit', id: game.id }, window.location.href).toString();
+  const studioHrefOf = isLite ? studioHref(STUDIO_OPEN_PARAM, game.id) : createUrl({ kind: 'studio-edit', id: game.id }, window.location.href).toString();
+  const openRow = () => (isLite ? onOpenLite(game.id) : liteDeck ? onOpenLiteDeck(game.id) : onOpenStudio(game.id));
   const toStudio = () => {
     onMenu(false);
     if (isLite) onLiteToStudio(game.id);
@@ -259,7 +270,7 @@ function GameRow({ game, today, stats, open, onMenu, onOpenLite, onOpenStudio, o
     }
   };
   return (
-    <li className="create__item create__item--mine" data-creation={game.id} data-kind={game.kind} data-state={state} onKeyDown={onKey}>
+    <li className="create__item create__item--mine" data-creation={game.id} data-kind={game.kind} data-lite={liteDeck ? 'true' : undefined} data-state={state} onKeyDown={onKey}>
       <a className="create__row" href={editHref} data-testid="creation-row" data-kind={game.kind} onClick={(event) => inPlace(event, openRow)}>
         <span className="create__row-title">{title}</span>
         <span className="create__row-line">{line}</span>
@@ -307,10 +318,10 @@ function GameRow({ game, today, stats, open, onMenu, onOpenLite, onOpenStudio, o
   );
 }
 
-/** A Studio game's line: a refusal's reason, else "Studio: Run → Ask, edited today" (a remix: "Remix of Frog Hop by kofi, edited today"). */
+/** A Studio game's line: a refusal's reason, else "Studio: Run → Ask, edited today" (a Lite game on a deck "Lite: Run, edited today"; a remix: "Remix of Frog Hop by kofi, edited today"). */
 function studioLine(row: StudioGameRow, today: number): string {
   if (row.state === 'refused' && row.message) return row.message;
   const edited = `edited ${dayLabel(row.updatedAt, today).toLowerCase()}`;
-  return row.remix ? `${row.remix}, ${edited}` : `${ROOT_COPY.studioLine(row.kinds)}, ${edited}`;
+  return row.remix ? `${row.remix}, ${edited}` : `${row.lite ? ROOT_COPY.liteLine(row.kinds) : ROOT_COPY.studioLine(row.kinds)}, ${edited}`;
 }
 

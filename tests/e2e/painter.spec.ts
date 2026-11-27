@@ -74,7 +74,7 @@ test('paint a runner level with taps, add a rule card, scrub the preview, play f
   });
 
   await page.goto('/?create=1&debug=1');
-  await page.getByTestId('create-new').click();
+  await page.getByTestId('create-classic').click();
   await page.locator('[data-testid="pick-template"][data-template="runner"]').click();
   const editor = page.getByTestId('create-editor');
   await expect(editor).toHaveAttribute('data-template', 'runner');

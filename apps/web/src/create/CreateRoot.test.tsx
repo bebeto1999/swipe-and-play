@@ -48,10 +48,12 @@ function show(over: Partial<CreateRootProps> = {}, remix: RemixActions | null = 
   const props: CreateRootProps = {
     store: liteStore(),
     onOpenLite: vi.fn(),
+    onOpenLiteDeck: vi.fn(),
     onOpenStudio: vi.fn(),
     onLiteToStudio: vi.fn(),
     onStats: vi.fn(),
     onNew: vi.fn(),
+    onClassic: vi.fn(),
     onStarter: vi.fn(),
     onSubmit: vi.fn(),
     now: () => NOW,
@@ -149,10 +151,38 @@ describe('Create’s root (v2.0 step 27)', () => {
     // No pink on the screen: New game is a ghost here.
     expect(container.querySelector('.btn--primary')).toBeNull();
     expect(screen.getByTestId('create-new').className).toContain('btn--ghost');
+    // v2.0 step 28: the classic v1 templates keep a plain link under New game.
+    expect(screen.getByTestId('create-classic').textContent).toBe(ROOT_COPY.classic);
+    fireEvent.click(screen.getByTestId('create-classic'));
+    expect(props.onClassic).toHaveBeenCalled();
+  });
+
+  it('v2.0 step 28: a Lite game on a deck reads "Lite: Run", opens Lite’s three questions, and its ⋯ opens the same game in Studio', async () => {
+    const rows: StudioGameRow[] = [{ id: 's-lite000001', title: 'Moth Road', kinds: 'Run', updatedAt: 1_699_999_000_000, state: 'draft', lite: true }, ...studioRows];
+    const { props } = show({ studioGames: () => rows });
+    await act(async () => {});
+    const lite = row('s-lite000001');
+    expect(lite.getAttribute('data-lite')).toBe('true');
+    expect(lite.textContent).toContain('Lite: Run, edited');
+    expect(within(lite).getByTestId('creation-row').getAttribute('href')).toContain('lite=s-lite000001');
+    fireEvent.click(within(lite).getByTestId('creation-row'));
+    expect(props.onOpenLiteDeck).toHaveBeenCalledWith('s-lite000001');
+    expect(props.onOpenStudio).not.toHaveBeenCalled();
+    fireEvent.click(within(lite).getByTestId('creation-more'));
+    expect(within(lite).getByTestId('creation-menu').textContent).toContain(ROOT_COPY.studioToStudio);
+    expect(within(lite).getByTestId('creation-studio').getAttribute('href')).toContain('deck=s-lite000001');
+    fireEvent.click(within(lite).getByTestId('creation-studio'));
+    expect(props.onOpenStudio).toHaveBeenCalledWith('s-lite000001');
+    // A Studio game's row still opens Studio's world.
+    fireEvent.click(within(row('s-live000001')).getByTestId('creation-row'));
+    expect(props.onOpenStudio).toHaveBeenCalledWith('s-live000001');
+    expect(props.onOpenLiteDeck).toHaveBeenCalledTimes(1);
   });
 
   it('with the catalog gate on, the five loops join the starters and the liked games to remix', async () => {
-    const reactions = createReactionsStore({ storage: memoryKeyValue(), owner: () => 'guest-1' });
+    // (Each like a second apart: the newest like first is a time order, and two in one millisecond tied before.)
+    let clock = NOW;
+    const reactions = createReactionsStore({ storage: memoryKeyValue(), owner: () => 'guest-1', now: () => (clock += 1000) });
     const remix = { open: vi.fn() };
     const games = [game('a'), game('b', { noRemix: true }), game('c'), game('d')];
     show({ decks: async () => [deck('bee-swarm'), ...LOOP_STARTERS.map(deck)], reactions, games }, remix);

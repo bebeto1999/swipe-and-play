@@ -28,8 +28,12 @@ export const ROOT_COPY = {
   guestFigures: 'Plays and hold rate show here once you sign in and publish a game.',
   starters: 'Start from a game',
   startersLine: 'Each one is a small game that already plays. Your copy opens, ready to change.',
-  lite: 'Or pick one of Lite’s templates and swap its pictures, sounds and rules.',
+  /** v2.0 step 28: New game is Lite's three questions (from the Run starter); the classic v1 templates keep a plain door under it. */
+  lite: 'Or start fresh: three questions, then play it and publish it.',
   newGame: 'New game',
+  classic: 'Use a classic template',
+  /** A Lite game's row line ("Lite: Run"); a Studio game's is `studioLine`. */
+  liteLine: (kinds: string) => `Lite: ${kinds}`,
   remix: 'Remix one you liked',
   remixLine: 'Your own copy of a game you liked, with its maker’s name on it.',
   remixNone: 'Like a game in the feed (a double tap) and it shows up here, ready to remix.',
@@ -69,6 +73,8 @@ export interface StudioGameRow {
   readonly remix?: string;
   /** A refusal's calm reason, as Studio stored it. */
   readonly message?: string;
+  /** v2.0 step 28: made by Lite's three questions (the draft's `lite` mark): its row opens Lite, not Studio's world. */
+  readonly lite?: boolean;
 }
 
 const STATES = new Set<string>(['checking', 'live', 'refused', 'waiting', 'local']);
@@ -94,7 +100,9 @@ function studioRowOf(value: unknown): StudioGameRow | null {
   const submission = isRecord(value.submission) ? value.submission : null;
   const state = submission && typeof submission.state === 'string' && STATES.has(submission.state) ? (submission.state as StudioRowState) : 'draft';
   const remix = isRecord(deck.remix) && Array.isArray(deck.remix.chain) ? remixLine({ chain: deck.remix.chain.filter((c): c is { id: string; creator: string; title?: string } => isRecord(c) && typeof c.id === 'string' && typeof c.creator === 'string') }) : null;
+  const lite = isRecord(value.lite) && typeof value.lite.starter === 'string';
   return {
+    ...(lite ? { lite: true } : {}),
     id: value.id,
     title,
     kinds: kindsOf(deck.cards),
@@ -209,4 +217,21 @@ export function takeStudioOpen(): string | null {
   const id = pendingOpen;
   pendingOpen = null;
   return id;
+}
+
+// ---------------------------------------------------------------------------------------------
+// v2.0 step 28: the hand-over to Lite: New game and a starter row open Lite on a game made as it opens (`&lite=new`).
+// ---------------------------------------------------------------------------------------------
+
+let pendingStart: string | null = null;
+
+/** The root hands Lite a starter's name (Studio's `run-hop`, a catalog deck's `catalog-<id>`), read once as Lite opens. */
+export function requestLiteStart(starter: string): void {
+  pendingStart = starter;
+}
+
+export function takeLiteStart(): string | null {
+  const name = pendingStart;
+  pendingStart = null;
+  return name;
 }

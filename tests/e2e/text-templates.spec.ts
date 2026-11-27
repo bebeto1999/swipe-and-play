@@ -83,7 +83,7 @@ test('a quiz made in the editor: questions and answers as lists, the right one m
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ verdict: 'live', id: body.game?.id, creator: 'robin_q', publishedAt: '2026-11-23T12:00:00Z' }) });
   });
   await page.goto('/?create=1&debug=1');
-  await page.getByTestId('create-new').click();
+  await page.getByTestId('create-classic').click();
   await page.locator('[data-testid="pick-template"][data-template="quiz"]').click();
   const editor = page.getByTestId('create-editor');
   await expect(editor).toHaveAttribute('data-template', 'quiz');

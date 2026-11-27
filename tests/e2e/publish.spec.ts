@@ -41,7 +41,7 @@ async function holdPublish(page: Page, answer: (body: PublishBody) => Record<str
 /** New game, the runner template, a name: the editor ready to publish. */
 async function newRunner(page: Page, title: string) {
   await page.goto('/?create=1&debug=1');
-  await page.getByTestId('create-new').click();
+  await page.getByTestId('create-classic').click();
   await page.locator('[data-testid="pick-template"][data-template="runner"]').click();
   await expect(page.getByTestId('create-editor')).toHaveAttribute('data-template', 'runner');
   await page.locator('[data-field="title"] input').fill(title);

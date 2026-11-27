@@ -54,6 +54,18 @@
   margin-inline: auto;
 }
 
+/* v2.0 step 28: the classic v1 templates keep a plain link under New game (ink, underlined, 44px tall to tap). */
+.create__classic {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Your games. v2.0 step 27: New game is a ghost under the starters (the root has no pink; the tab's plus is ink there). */
 .create__new {
   justify-self: start;
