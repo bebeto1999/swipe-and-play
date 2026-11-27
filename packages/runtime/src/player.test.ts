@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RuntimePlayer, inputKindsOf, type RuntimeMessage } from './player';
 import { TICK_HZ } from './words';
+import { verifyRun } from './verify';
 import { fixture } from './test/decks';
 
 /** A player on a fake clock: `frame(ms)` runs one animation frame that many milliseconds after the last. */
@@ -102,6 +103,23 @@ describe('the runtime player', () => {
     expect(preview.player.state).toBe('playing');
     expect(preview.sent.filter((m) => m.type === 'sap:over')).toHaveLength(0);
     expect(preview.sent.filter((m) => m.type === 'sap:score')).toHaveLength(0);
+  });
+  it('v2.0 step 23: a finished run of play goes to the host as `sap:event run` just before its over, and it verifies', () => {
+    const { player, sent, frame } = make('beat-tap');
+    player.start('play');
+    frame(0);
+    for (let i = 0; i < 60 * 5; i += 1) frame(1000 / TICK_HZ);
+    const at = sent.findIndex((m) => m.type === 'sap:event' && m.name === 'run');
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(sent[at + 1]).toMatchObject({ type: 'sap:over' });
+    const run = (sent[at] as { data: unknown }).data;
+    expect(verifyRun(fixture('beat-tap'), JSON.parse(JSON.stringify(run)), 0)).toMatchObject({ ok: true, score: 0 });
+    // A preview's end and a game that keeps no score send none.
+    const tell = make('beat-tap');
+    tell.player.start('preview');
+    tell.frame(0);
+    for (let i = 0; i < 60 * 5; i += 1) tell.frame(1000 / TICK_HZ);
+    expect(tell.sent.some((m) => m.type === 'sap:event' && m.name === 'run')).toBe(false);
   });
   it('a finger on the canvas reaches the simulation in stage units and lands in the replay log; a preview ignores it', () => {
     const { player, canvas, frame } = make();

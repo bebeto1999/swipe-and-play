@@ -1,0 +1,118 @@
+/* v2.0 step 23 (`srp0dt9`): the game's replay-verified record. Minimal on purpose (step 24's card v2 and step 25's result
+   sticker v2 restyle it): the lime tag "Best · @sam · 1,300" on the panel's shoulder with a friend's target, tappable; under
+   it, once tapped, two ghost pills (the holder's page, Beat 1,300); on the result sticker its lines and the same tag. Lime is
+   a state, so the tag is lime; no pink is added: Play stays the one. */
+
+/* The panel's shoulder: a friend's target and the record's tag, stacked in the free space above the panel. */
+.card__shoulder {
+  grid-area: 1 / 1 / 2 / 2;
+  align-self: end;
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  max-width: 100%;
+  margin-inline-start: var(--space-sm);
+}
+
+.card__shoulder .card__target {
+  margin-inline-start: 0;
+}
+
+.record-tag {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-xs);
+  max-width: 100%;
+}
+
+.card__record-tag {
+  rotate: -1.5deg;
+}
+
+/* The tag as a control: the lime pill, 44px tall to the finger, its words one line (ellipsized before anything wraps). */
+button.record-tag__tag {
+  min-height: 44px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+p.record-tag__tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+button.record-tag__tag:active {
+  transform: translate(1px, 1px);
+}
+
+button.record-tag__tag:disabled {
+  background: var(--color-paper-2);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+button.record-tag__tag:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* Under the tag once tapped: the holder's page and Beat, ghost pills on paper (never pink). */
+.record-tag__menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.record-tag__pill.btn {
+  min-height: 44px;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--color-paper-3);
+}
+
+.record-tag__pill:active {
+  transform: translate(1px, 1px);
+}
+
+.record-tag__pill:disabled {
+  background: var(--color-paper-2);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+/* The result sticker's lines on the record, under the score; the tag after them. */
+.card__record {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2xs);
+}
+
+.card__record-line {
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.card__record-line:first-child {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.card__record .record-tag,
+.card__record .record-tag__tag {
+  margin-top: var(--space-2xs);
+}
+
+/* The result's buttons take taps (the rest of the end state lets taps through to the tap layer). */
+.card--over .card__record button {
+  pointer-events: auto;
+}

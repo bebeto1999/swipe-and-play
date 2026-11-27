@@ -54,6 +54,10 @@ Designed, not built: it needs accounts from step 24 and a signing function on th
 
 Until that exists, the token stays `v1` and every challenge is a private, device-trusted game between friends.
 
+### Records (v2.0 step 23): the first score the server checks
+
+A game's record ("Best · @sam · 1,300" on its card) is the first score the server checks, by the second way above taken further: the run's recording (its seed and its inputs) is replayed on the deterministic v2 runtime by the records function before the record is kept (`docs/engine-v2/README.md` "What step 23 built"). The record's tag can ARM a challenge against it ("Beat 1,300": the target shows under the live score, as a friend's does, and the run starts); that target is the server's checked record, not a token, and nothing is sent unless the run beats it (then the run itself is the claim). A player's own record offers "Challenge a friend to beat it", the usual `v1` token with the record's score. Friend challenges themselves are unchanged: still `v1`, still device-trusted.
+
 ## Which games offer a challenge
 
 Only games that keep score:

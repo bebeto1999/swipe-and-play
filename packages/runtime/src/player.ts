@@ -1,5 +1,5 @@
 import { isProgressive, type Deck } from '@sap/deck';
-import type { InputKind } from '@sap/shared';
+import { RECORD_RUN_EVENT, RECORD_RUN_MAX_BYTES, type InputKind } from '@sap/shared';
 import { Demo } from './demo';
 import { HOLD_MS, attachInput, type PointerInput } from './input';
 import type { LightPathChoice } from './lightpass';
@@ -12,6 +12,7 @@ import type { SimInput } from './types';
 import { TICK_HZ, TICK_MS, type HitBox, type HitTarget } from './words';
 import { seedOf, utcDay } from './random';
 import { parseProgress, progressAfter, runProgressOf, type ProgressStore, type RunProgress, type StoredProgress } from './progress';
+import { recordable } from './verify';
 
 /**
  * The canvas player of a deck (v2.0 step 4): the v2 twin of `@sap/engine`'s `Player`, behind the SAME bridge
@@ -135,6 +136,8 @@ export class RuntimePlayer {
   private readonly resizeObserver: ResizeObserver | null = null;
   private sim: Sim;
   private recorder: Recorder;
+  /** v2.0 step 23: a run of this deck can be a record (it keeps score, not a new game every day): its replay goes to the host at its over. */
+  private readonly recordable: boolean;
   private demo: Demo | null = null;
   private frame: number | null = null;
   private lastFrameAt: number | null = null;
@@ -184,6 +187,7 @@ export class RuntimePlayer {
     this.renderer = new Renderer({ deck: options.deck, loadImage: options.loadImage ?? defaultLoadImage, resolveArt: options.resolveArt, lightPath: options.lightPath, createCanvas: options.createCanvas, pack: options.pack ?? null, day: this.day });
     this.retryOnTap = options.retryOnTap === true;
     this.progressStore = options.progress && isProgressive(options.deck) ? options.progress : null;
+    this.recordable = recordable(options.deck);
     this.renderer.overHint = this.retryOnTap ? 'Tap to play again' : null;
     // v2.0 step 10: the loop follows the card's clock (a late start joins it in step; a new card or attempt starts it again).
     this.sounds = new Sounds({ muted: options.muted, ...options.audio, bank: options.pack ? { base: options.pack.base, sounds: options.pack.manifest.sounds ?? [] } : null, musicClock: () => this.sim.cardTime });
@@ -503,6 +507,12 @@ export class RuntimePlayer {
     }
     this.overAt = nowMs();
     this.setState('over');
+    // v2.0 step 23: a finished run of a game that can keep a record goes to the host BEFORE its over (the record's claim
+    // carries it; the server replays it): the seed, the ticks and the input log, at most `RECORD_RUN_MAX_BYTES` of JSON.
+    if (this.recordable) {
+      const run = this.replay();
+      if (JSON.stringify(run).length <= RECORD_RUN_MAX_BYTES) this.send({ type: 'sap:event', name: RECORD_RUN_EVENT, data: run });
+    }
     this.send({ type: 'sap:over', score, seconds: Math.round((this.sim.tick / TICK_HZ) * 10) / 10 });
   }
 }

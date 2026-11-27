@@ -6,6 +6,25 @@
     "outDir": "dist-types",
     "emitDeclarationOnly": true
   },
-  "include": ["src", "functions"],
-  "references": [{ "path": "../../packages/shared" }, { "path": "../../packages/templates" }, { "path": "../../packages/deck" }]
+  "include": [
+    "src",
+    "functions"
+  ],
+  "references": [
+    {
+      "path": "../../packages/shared"
+    },
+    {
+      "path": "../../packages/templates"
+    },
+    {
+      "path": "../../packages/deck"
+    },
+    {
+      "path": "../../packages/deck/convert"
+    },
+    {
+      "path": "../../packages/runtime"
+    }
+  ]
 }

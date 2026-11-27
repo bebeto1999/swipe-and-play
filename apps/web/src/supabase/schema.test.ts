@@ -10,6 +10,7 @@ import { SUBMISSIONS_PER_DAY, SUBMISSION_STATUSES } from '@sap/shared';
 import { AVATARS, COUNTS_MIN, HANDLE_BLOCKED_SEGMENTS, HANDLE_BLOCKED_WORDS, HANDLE_MAX, HANDLE_MIN, HANDLE_PATTERN, HANDLE_PLATFORM_WORDS, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, RESERVED_HANDLES } from '@sap/shared';
 import { COMMENT_FLAGS, COMMENT_MAX, COMMENT_REPORTS_PER_DAY, COMMENT_STATUSES, COMMENT_VERDICTS, COMMENTS_PER_DAY } from '@sap/shared';
 import { PUBLISH_ATTEMPT_REASONS, PUBLISH_LIMIT_CONSTRAINT, PUBLISHES_PER_DAY } from '@sap/shared';
+import { RECORD_CLAIMS_PER_DAY } from '@sap/shared';
 import { isPermanentError } from './rows';
 
 /**
@@ -70,7 +71,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim']);
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
     // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's; step 37: the picture recorder (secret-gated).
@@ -480,6 +481,34 @@ describe('v1.2 step 3: template variants on the server', () => {
     const last = sql.slice(sql.lastIndexOf('create or replace function public.delete_my_data()'));
     expect(last).toContain('update public.brick_reports set reporter = null where reporter = v_user;');
     expect(last).toContain('delete from public.bricks where submitted_by = v_user;');
+  });
+
+  it('v2.0 step 23: a record is written only through the records function (the service secret, an account, the gate, the daily limit @sap/shared’s); every player reads the public fields; the rungs sit under the record; delete_my_data takes it', () => {
+    const file = readFileSync(join(DIR, '20261127030000_records.sql'), 'utf8');
+    for (const fn of ['private.record_claims_per_day()', 'private.record_gate(text)', 'private.record_handle(uuid)', 'private.remove_record(text, text)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
+    }
+    for (const fn of ['public.open_record_claim(text, text, double precision)', 'public.close_record_claim(text, bigint, text, text, jsonb, double precision)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon;`);
+      expect(file).toContain(`grant execute on function ${fn} to authenticated;`);
+    }
+    expect(file).toContain('grant execute on function public.records_for(text[]) to anon, authenticated;');
+    expect(file).toContain('revoke all on table public.game_records from public, anon, authenticated;');
+    // Both doors want the web functions' service secret; the claim wants an account, the gate (the counts' own), the limit.
+    expect(file.match(/if not private\.photo_check_secret_ok\(p_secret\) then/g)).toHaveLength(2);
+    expect(file).toMatch(/v_anonymous[\s\S]*?p\.kind = 'account'/);
+    expect(/create or replace function private\.record_claims_per_day\(\)[\s\S]*?select (\d+)/.exec(file)?.[1]).toBe(String(RECORD_CLAIMS_PER_DAY));
+    const gate = /create or replace function private\.record_gate[\s\S]*?\$\$;/.exec(file)?.[0] ?? '';
+    expect(gate).toContain('>= private.counts_min()');
+    expect(gate).toContain("coalesce(p.age_band, 'teen') <> 'adult'");
+    expect(gate).toContain("g.source = 'engine'");
+    expect(COUNTS_MIN).toBe(20);
+    // The holder is named only with a public creator page; the rungs only under a verified record.
+    expect(file).toMatch(/create or replace function private\.record_handle[\s\S]*?exists \(select 1 from public\.games g where g\.submitted_by = p\.id and g\.status = 'published' and not g\.creator_hidden\)/);
+    const rank = sql.slice(sql.lastIndexOf('create or replace function public.score_rank('));
+    expect(rank).toContain('b.best <= v_record');
+    expect(rank).toContain("'players', v_players, 'beaten', v_beaten");
+    expect(sql.slice(sql.lastIndexOf('create or replace function public.delete_my_data()'))).toContain('delete from private.record_claims where user_id = v_user;');
   });
 
   it('v2.0 step 22: a remix is checked by remix_issue (the parent up, no "no remix", the chain the parent’s as it reads today); every player reads chains as they read today; a game’s remixes only for its creator', () => {

@@ -247,6 +247,16 @@ Anyone may open a public game (a catalog deck, a v1 game the converter opens, a 
 - **Behind the catalog gate.** Every part a player sees (the door, published Studio games in the feed, the credit on their cards) turns on with the catalog gate at the owner's deploy.
 - **Open (the owner's):** games published before step 22 are remixable unless their maker turns "no remix" on (Lite has no flag); whether they should start closed, and whether comments on a remix of a teen's game need a rule of their own (today a remix's comments follow its own creator's band), are the owner's calls.
 
+## Records (v2.0 step 23): a replay-verified best score, no one exposed beyond their card
+
+Each game that keeps score has one record, "Best · @sam · 1,300" on its card (`docs/engine-v2/README.md` "What step 23 built").
+
+- **Only a real run.** The record is kept only after the web origin's function (`POST /api/records`) replayed the run's recording (its seed and its inputs) on the deterministic runtime against the game's own definition from the server and saw the same game over with the same score. A score typed into a message or an edited recording never reaches a card. A claim needs a signed-in account (never a guest's anonymous session), at most 20 a day.
+- **No one exposed beyond their own card.** The holder is named by handle only when they already have a public creator page (a published game): the tag opens that page and nothing else. Any other holder reads "a player" with no link. No avatar, no clip, no count travels with a record.
+- **Gated like the counts.** No record shows on a game under 20 plays, and none on a game by a creator under 16 (or whose band is unknown): the counts' rule, no popularity figure on a kid's game. The rungs ("top 10 at 980") are read only from the bests under the verified record.
+- **Delete my data** takes the player's records (the game's record is open again) and their claims. The owner can take a record down: `select private.remove_record('<game>', 'why');`.
+- **Open (the owner's):** whether a teen creator's games should show a record after all; whether a holder should be able to stay "a player" by choice; a one-second clip of a new record (the box's later option).
+
 ## HTML5 export of a Studio game (v2.0 step 21): a copy on the device, nothing sent
 
 Studio's Export as HTML5 makes a zip ON THE PHONE (`apps/web/src/studio/export.ts`, `@sap/runtime/export`): the game, the

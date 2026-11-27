@@ -19,6 +19,8 @@ export * from './variants';
 export * from './hit';
 export * from './drawing';
 export * from './fold';
+// v2.0 step 23: the replay-verified record per game (its words, its limits, its codecs).
+export * from './records';
 // v2.0 step 9: the trademark-name check is its own door, `@sap/shared/names` (names.ts with names-list.ts and
 // names-allow.ts), never this index: the main bundle and the player must not host the list.
 

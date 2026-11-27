@@ -1,6 +1,6 @@
 import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/engine/bridge';
-import { challengeOutcome, clipSources, flag, isChallengeTarget, moodLabel, type Challenge, type ChallengeOutcome, type ClipSource, type RewardKind } from '@sap/shared';
+import { NEW_RECORD, RECORD_FELL_TITLE, challengeOutcome, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type RewardKind } from '@sap/shared';
 import { AdBreak } from '../ads/AdBreak';
 import { trackAd, useAds, type Ads } from '../ads/ads';
 import type { AdResult } from '../ads/provider';
@@ -17,7 +17,10 @@ import { CHALLENGE_A_FRIEND, CHALLENGE_BACK, canChallenge, outcomeLine, sendChal
 import { appChallenges, type ChallengesStore } from '../social/challenges';
 import { appReactions, type ReactionsStore } from '../social/reactions';
 import { browserShareEnv, type ShareEnv } from '../social/share';
-import { CreatorLine } from '../social/CreatorLine';
+import { CreatorContext, CreatorLine } from '../social/CreatorLine';
+import { RecordResult, RecordTag } from '../records/RecordTag';
+import { appRecords, type RecordSource } from '../records/source';
+import { useCardRecord } from '../records/useCardRecord';
 import { appSocial, formatCount, type ScoreRank, type SocialSource } from '../social/creators';
 import { useShareNote } from '../social/useShareNote';
 import { HeartBurst, likeBuzz } from '../social/HeartBurst';
@@ -344,6 +347,8 @@ export interface GameCardProps {
   ads?: Ads | null;
   /** Step 34, the design lint's seed (dev and lint builds): the card opens on this result with the Continue offer, no frame loaded. */
   seedOver?: GameOverResult;
+  /** v2.0 step 23: where the game's record is read and a beaten one claimed; the app's by default (tests pass their own, or null). */
+  records?: RecordSource | null;
   /** v1.1 step 3: where "how many players beat your score" is asked; the app's by default (`null`: never; tests pass theirs). */
   social?: SocialSource | null;
   /** v2.0 step 10+: the first-games tips; the app's by default (`null`: none; tests pass theirs). */
@@ -399,7 +404,7 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, social: socialProp, tutorial: tutorialProp, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, social: socialProp, tutorial: tutorialProp, records: recordsProp, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
   // v2.0 step 10+: the first-games tips (the card re-renders when a tip is done anywhere).
   const tutorial = tutorialProp === undefined ? appTutorial() : tutorialProp;
@@ -440,6 +445,16 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   // v1.1 step 3: how many other players beat this run's score (the server's word, from 20 players), for the result sticker.
   const [rank, setRank] = useState<{ score: number; rank: ScoreRank } | null>(null);
   const social = socialProp === undefined ? appSocial() : socialProp;
+  // v2.0 step 23: the game's replay-verified record (the lime tag, the result's lines), read once the card is on screen.
+  const [recordSource] = useState(() => (recordsProp === undefined ? appRecords() : recordsProp));
+  const best = useCardRecord(entry.id, recordSource, active);
+  const creatorActions = useContext(CreatorContext);
+  // The design lint's seeded result (`?continue=seed` with `?record=seed`): what the record says of the seeded score.
+  useEffect(() => {
+    if (seedOver && best.record && !best.outcome) best.onOver(seedOver.score);
+    // Once the record is read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [best.record]);
   useEffect(() => {
     if (!social || !result || seedOver) return;
     let live = true;
@@ -523,6 +538,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setResult(null);
     setBeaten(null);
     setChallengeResult(null);
+    best.reset();
     setError(null);
     setRevealed(false);
     setExited(false);
@@ -817,6 +833,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setResult(null);
     setBeaten(null);
     setChallengeResult(null);
+    best.reset();
     setScore(0);
     setExited(false);
     setContinueTried(false);
@@ -918,6 +935,23 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
    * Share's route straight from the tap; tracked as `challenge {act: 'sent'}` like a share, kept in the
    * device's sent challenges unless the sheet was dismissed, and the card's note says what happened.
    */
+  // v2.0 step 23: the record's tag: the holder's creator page, a challenge against the record (armed, then the run starts),
+  // and for the player's own record a friend challenged to beat it (Share's route, as Challenge a friend).
+  const openHolder = creatorActions ? (handle: string) => creatorActions.open(handle) : undefined;
+  const armRecord = () => {
+    best.arm();
+    play();
+  };
+  const challengeRecord = () => {
+    const target = best.record?.score;
+    if (target == null || challenging.current || !isChallengeTarget(Math.round(target))) return;
+    challenging.current = true;
+    setNote(null);
+    void sendChallenge(entry, Math.round(target), { env: share ?? browserShareEnv(), events, challenges, onNote: setNote }).finally(() => {
+      challenging.current = false;
+    });
+  };
+  const recordFell = best.outcome?.kind === 'fell' && best.outcome.claim !== 'refused';
   const challengeFriend = () => {
     if (!result || challenging.current || !isChallengeTarget(result.score)) return;
     challenging.current = true;
@@ -984,6 +1018,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     setResult(null);
     setBeaten(null);
     setChallengeResult(null);
+    best.reset();
   };
 
   const classes = ['card', `card--${phase}`];
@@ -1056,6 +1091,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                 // Step 34: a completed game for the interstitial policy (a continued run counted once).
                 if (!continued.current) ads?.policy.gameCompleted();
               }
+              // v2.0 step 23: did this run take the record (the claim goes to the server's replay), or what still stands.
+              if (mode === 'play' && Number.isFinite(over.score)) best.onOver(over.score);
               const outcome = finish('over', { score: over.score });
               setBeaten(outcome?.newBest && outcome.prev !== undefined ? outcome.prev : null);
               // Step 31: a run against a friend's challenge says how it did, once per run.
@@ -1067,6 +1104,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               }
             }}
             onEvent={(name, data) => {
+              // v2.0 step 23: the run's recording, sent just before its over (a record's claim carries it).
+              if (mode === 'play') best.onEvent(name, data);
               if (name === 'first-frame') {
                 perf.firstFrame(entry.id, (data as { mode?: unknown } | undefined)?.mode);
                 setRevealed(true);
@@ -1140,6 +1179,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           {score}
         </p>
       ) : null}
+      {playing && !goal && best.armed && best.record?.score != null ? (
+        // v2.0 step 23: a challenge against the record (the tag's Beat), under the live score like a friend's.
+        <p className="tag card__goal" data-testid="record-goal">
+          {recordTargetLabel(best.record.score)}
+        </p>
+      ) : null}
       {playing && goal ? (
         // Step 31: the friend's target stays in sight during the run, under the live score.
         <p className="tag card__goal" data-testid="challenge-goal">
@@ -1166,11 +1211,16 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
       ) : null}
 
       <div className="card__chrome" inert={hidden || rewarding}>
-        {goal ? (
-          // Step 31: a friend's challenge, a small lime sticker on the panel's shoulder.
-          <p className="tag card__target" data-testid="challenge-target">
-            {targetLabel(goal.target)}
-          </p>
+        {goal || (best.record?.score != null && phase !== 'over') ? (
+          // Step 31: a friend's challenge, a small lime sticker on the panel's shoulder; v2.0 step 23: the record's tag with it.
+          <div className="card__shoulder">
+            {goal ? (
+              <p className="tag card__target" data-testid="challenge-target">
+                {targetLabel(goal.target)}
+              </p>
+            ) : null}
+            {best.record?.score != null && phase !== 'over' ? <RecordTag record={best.record} onOpenHolder={openHolder} onArm={goal ? undefined : armRecord} onChallenge={challengeRecord} className="card__record-tag" /> : null}
+          </div>
         ) : null}
         <div className="card__panel diecut" data-testid="card-sticker">
           {/* v1.1 step 4: one line, ellipsized; the whole title is still the card's name (aria-labelledby). */}
@@ -1225,8 +1275,15 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           ) : phase === 'over' && result ? (
             <div className="card__result diecut" role="status" data-testid="over">
               <div className="card__result-head">
-                <h3 className="card__result-title">Game over</h3>
-                {beaten !== null ? (
+                <h3 className="card__result-title" data-testid="result-title">
+                  {recordFell ? RECORD_FELL_TITLE : 'Game over'}
+                </h3>
+                {recordFell ? (
+                  // v2.0 step 23: the run took the game's record (the server's replay keeps it).
+                  <p className="tag card__best" data-testid="new-record">
+                    {NEW_RECORD}
+                  </p>
+                ) : beaten !== null ? (
                   // Step 30: the run beat the player's own best on this game (never on a first score).
                   <p className="tag card__best" data-testid="new-best">
                     {NEW_BEST}
@@ -1236,12 +1293,13 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               <p className="card__result-line">
                 <strong className="card__figure">{result.score}</strong> points in {result.seconds} s
               </p>
-              {rank && rank.score === result.score ? (
+              {rank && rank.score === result.score && !recordFell ? (
                 // v1.1 step 3: how many other players beat this score (the server's count, from 20 players).
                 <p className="card__rank" data-testid="score-rank">
                   {rankLine(rank.rank)}
                 </p>
               ) : null}
+              {best.outcome ? <RecordResult outcome={best.outcome} record={best.record} ladder={rank && rank.score === result.score ? rank.rank.ladder : null} onOpenHolder={openHolder} onArm={goal ? undefined : armRecord} onChallenge={challengeRecord} /> : null}
               {goal && challengeResult ? (
                 // Step 31: how the run did against the friend's challenge.
                 <p className="card__challenge" data-testid="challenge-result" data-outcome={challengeResult}>

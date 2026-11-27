@@ -19,6 +19,7 @@
 @import url("./creators.css");
 @import url("./comments.css");
 @import url("./shell.css");
+@import url("./records.css");
 
 /* The shell: a top bar and a stage. The feed scroller fills the stage (feed.css); the dev route keeps a scrolling stage. */
 .app {

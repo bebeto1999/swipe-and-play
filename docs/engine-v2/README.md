@@ -1918,3 +1918,63 @@ games and bricks; and every check run again on every remix (the deck's validatio
 picture and drawing rules, and in SQL the credit against the parent's own row). The player-facing parts are behind the catalog
 gate; one migration written and NOT applied (`20261127020000_remix.sql`); the goldens unchanged. With it, the v2.0 plan is
 built.
+
+## What step 23 built: the best score per game, a replay-verified record (`@sap/runtime/verify`, `POST /api/records`, `20261127030000_records.sql`, `apps/web/src/records`)
+
+Built on 2026-11-27 (box `srp0dt9`, M21 "Board additions", added by the owner and built without a score, pre-approved). Built
+and tested LOCALLY: nothing deployed, no database write, the migration written and left for the owner (after
+`20261127020000_remix.sql`). The runtime's simulation, the converter, the goldens (v1, v2, converted), Lite, Studio, the catalog
+gate's mechanism and the `VITE_SAP_V2_CONVERTED` default are unchanged. Steps 24 (Feed card v2) and 25 (Result sticker v2)
+restyle the card and the result over the same seam (`useCardRecord`, `RecordTag`, `RecordResult`, `@sap/shared` `records.ts`).
+
+| Part | Where | What |
+|---|---|---|
+| The words and the codecs | `packages/shared/src/records.ts` (in the index: the main bundle, the player and the function share it) | `GameRecord` `{game, score, holder: {handle, house}, mine}` (a null score: past the gate, nobody holds it yet), `recordTagText` ("Best · @sam · 1,300", "Best · you · 1,340", "Best · a player · …"), `takesRecord` (above the record, above 0 on an open one), `nextRung` (top 10, then top 3, then the record; never a rung above the record), `rungLine`, `standsLine`, `beatLine`, `RECORD_FELL_TITLE` "You did it!", `NEW_RECORD`, `RECORD_SIGN_IN_LINE`, `recordTargetLabel`; the limits (`RECORD_MAX_TICKS` 36,000 = 10 minutes, `RECORD_MAX_INPUTS` 40,000, `RECORD_RUN_MAX_BYTES` 512 KB, `RECORD_CLAIMS_PER_DAY` 20), `RECORD_REASONS`, the parsers of the server's rows and answers |
+| The run, from the frame | `packages/runtime/src/player.ts` | a finished run of play of a deck that can keep a record goes to the host as `sap:event run` (the `Replay`: seed, ticks, input log, the progress it started from) just BEFORE `sap:over`, at most 512 KB of JSON; a preview, a deck with no score and a new game every day send none. No new bridge message type (`sap:event` carries it) |
+| The replay check | `packages/runtime/src/verify.ts` (its own door `@sap/runtime/verify`: the simulation only, DOM-free) | `keepsScore`, `recordable` (keeps score, not `daily`), `parseRun` (strict: every field its type, no other field, the log in tick order within the run, the caps), `verifyRun(deck, run, claimed)`: the deck's own seed, a Levels run from the first card, a deck with unlocks wants the run's progress, then `replay`: over on exactly its last tick with the claimed score, else `run`, `replay` or `game` |
+| The function | `apps/api/src/records.ts` (`handleRecordClaim`, `recordDeck`, `claimRefusal`), `apps/api/functions/api/records/index.ts` | `POST /api/records` `{game, score, run}` with the session: an account (a guest's best stays its own), `open_record_claim` (the gate, above the record, 20 a day; the game's OWN definition comes back from the games table), the deck (a JSON v2 deck through `validateDeckForPlay`; a v1 engine game converted exactly as the game origin converts it), `verifyRun`, `close_record_claim` (kept with its run, or `beaten` when a higher one came in meanwhile); one log line a claim (the game, the verdict, the ticks, the replay's milliseconds; never the player) |
+| The SQL | `supabase/migrations/20261127030000_records.sql` (NOT applied), `supabase/tests/records.sql` (not run) | `public.game_records` (one row a game: holder, score, seconds, run, claim; no client reads it), `private.record_claims` (every claim and its verdict; never the run), `private.record_gate` (published, an engine game, not held, from `counts_min` plays, never a game by a creator under 16: the counts' gate), `private.record_handle` (the holder's handle only with a public creator page), `public.records_for(games)` (anyone, the public fields), `public.open_record_claim` / `close_record_claim` (the service secret, an account), `public.score_rank` re-made (plus `record`, `top3`, `top10`: the bests of the other players AT OR UNDER the verified record), `private.remove_record` (the owner's), `public.delete_my_data` re-made (the caller's records and claims) |
+| The seam in the app | `apps/web/src/records/source.ts` (`RecordSource`, `createCloudRecords`, `postRecordClaim`, `appRecords`, `readRecord`: one read a game a minute shared by every card, `rememberRecord`, `seededRecords`), `useCardRecord.ts` (the card's record, the armed challenge, the run's recording, the outcome: `fell` with its claim `sending`, `kept` or `refused`; `guest`; `stands`) | dev stand-ins `window.__sapRecords` (reads) and `window.__sapRecordToken` (a claim to the routed function); the lint's `?record=seed` (and `mine`) in dev and lint builds |
+| The card and the result | `apps/web/src/records/RecordTag.tsx` (`RecordTag`, `RecordResult`), `feed/GameCard.tsx` (the `records` prop, the shoulder, the result's head and lines), `styles/records.css`, `social/creators.ts` (`ScoreRank.ladder`) | the lime tag on the panel's shoulder (under a friend's target when there is one), a 44px button: a tap opens two ghost pills, "@sam’s page" (the creator page, only with a handle) and "Beat 1,300" (the challenge armed and the run started; "Beat the best · 1,300" under the live score); the player's own record "Best · you" offers "Challenge a friend to beat it" (Share's route with the record's score). The result: "You did it!" with a lime "New record" ONLY when an account's run took the record (the claim on its way; "Game over" again and a calm line when the server would not keep it), "You beat @sam’s 1,300." and the tag "Best · you · 1,340"; otherwise "Game over", "Next rung: top 10 at 980." (`score_rank`'s rungs) and "@sam’s 1,300 still stands." with the holder's tag; a guest's run over the record: "Sign in on your profile to hold the record."; the "N of M players beat this score" line is left out when the record fell (an unverified best above the record would contradict it) |
+| Tests | runtime `verify.test.ts` 5, `player.test.ts` +1; api `records.test.ts` 6 (real runs; a v1 catalog game converted); shared `records.test.ts` 4; web `GameCard.records.test.tsx` 8, `records/source.test.ts` 5, `supabase/schema.test.ts` +1; e2e `records.spec.ts` 3 (the route replays the run the real frame sent, with the server's code); `lint:design` +2 pages | the replay refuses another score, a moved or dropped input, a tick past the over, another seed, a malformed run, a daily or scoreless deck, a Levels run past the first card; on the card: the tag, the holder's page, Beat, stands, falls, refused, guest, no recording, one's own record, no tag under the gate |
+
+`STEP23_SHOTS=<dir>` saves the e2e's screens (`step23-tag-card`, `step23-tag-menu`, `step23-holder-page`, `step23-challenge-armed`,
+`step23-result-stands`, `step23-result-falls`, `step23-no-tag`).
+
+### Decisions of step 23
+
+- ONE check, the replay: the record is kept only for a run the server played again on the same deterministic runtime against the
+  game's OWN definition (the games table's row, the same JSON the catalog and the publish loop wrote; a v1 game converted by the
+  converter the game origin uses) and saw end in a game over on its last tick with the claimed score. The device sends only its
+  inputs; nothing it says about the outcome is trusted. The SQL keeps the bookkeeping (the gate, above the record, the limit, the
+  race between two claims), never the run's word.
+- The run travels as `sap:event run` (no new bridge message type), just before `sap:over`, from the v2 runtime only: a game played
+  on the v1 engine (the v2 switch off) sends no run, so it neither takes nor is refused a record (its result says nothing of the
+  record). With the deploy (the switch on) every engine game plays on the v2 runtime.
+- A record is an ACCOUNT's: a guest's run over the record says so and offers sign-in; nothing is sent (anonymous sessions cost
+  nothing to make, and each claim costs a replay).
+- Kids' safety: a record never shows a holder more than their own card does. The holder is named by handle only when they have a
+  public creator page (a visible account with a published game: the page the tag opens); any other holder (a player with no game, a
+  held creator, a deleted account) reads "a player" and the tag offers no page. A game by a creator under 16 shows no record (the
+  counts' rule: no popularity figure on a kid's game), and no game shows one under 20 plays. Delete my data takes the player's
+  records (the game's record is open again) and claims. No record carries a clip, an avatar or a count.
+- The rungs come from the same leaderboard as "3 of 25 players beat this score" (`score_rank`), but only the bests AT OR UNDER the
+  verified record: a best above it is a device's word no replay backed, never a rung.
+- PROVISIONAL: a new game every day (`daily`) keeps no record (each day is a different world); a Levels run that started past the
+  first card is not a record run (the player's progress, not the game); a run's unlocks are taken as the device kept them (an
+  unlock adds a thing, never a point); a record needs a score above 0; a run is replayed for at most ten minutes of ticks.
+- PROVISIONAL: the tag is not behind the catalog gate: it shows only what the server keeps, which needs the migration, the
+  function's deploy and runs from the v2 runtime (the switch), all of which come with the owner's deploy.
+- PROVISIONAL: a claim the server would not keep (its replay differs, the day's 20 claims spent, offline) is not tried again; the
+  result says the record stays as it was.
+- The replay costs CPU on the function: about 2 to 300 µs a tick on this PC by deck (a one-minute run 0.1 to 1 s at the worst),
+  beyond a Workers free plan's 10 ms a request; the Pages Functions plan is the owner's item (as for the upload check).
+
+## Step 23 as built
+
+Step 23 (`srp0dt9`, box "Best score per game") keeps one record per game that keeps score, held by an account and kept only after
+the server replayed the run's recording on the deterministic runtime and saw the same score: the lime "Best · @holder · score" tag
+on the feed card (tappable: the holder's creator page, or a challenge against the record), "You did it!" on the result only when
+the record falls, otherwise the next rung (top 10, top 3, the record) and the record that still stands; gated like the other counts
+(20 plays, never a teen's game). One migration written and NOT applied (`20261127030000_records.sql`); one new Pages Function
+(`POST /api/records`); the goldens unchanged.

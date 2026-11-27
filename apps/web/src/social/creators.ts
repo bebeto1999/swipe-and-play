@@ -1,4 +1,4 @@
-import { COUNTS_MIN, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, isHandle, readCreatorMedia, type CreatorMedia, type HandleProblem } from '@sap/shared';
+import { COUNTS_MIN, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, isHandle, parseRecordLadder, readCreatorMedia, type CreatorMedia, type HandleProblem, type RecordLadder } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { appCloud } from '../supabase/cloud';
 
@@ -46,6 +46,8 @@ export interface GameCounts {
 export interface ScoreRank {
   players: number;
   beaten: number;
+  /** v2.0 step 23: the same leaderboard's rungs under the game's verified record (absent: no record, or an older server). */
+  ladder?: RecordLadder;
 }
 
 /** A published creator game as `public.creator_games` returns it. */
@@ -120,7 +122,9 @@ export function parseScoreRank(json: unknown): ScoreRank | null {
   if (!isRecord(json)) return null;
   const players = count(json.players);
   const beaten = typeof json.beaten === 'number' && Number.isFinite(json.beaten) && json.beaten >= 0 ? Math.floor(json.beaten) : null;
-  return players !== null && beaten !== null && beaten <= players ? { players, beaten } : null;
+  if (players === null || beaten === null || beaten > players) return null;
+  const ladder = parseRecordLadder(json);
+  return ladder && Object.keys(ladder).length ? { players, beaten, ladder } : { players, beaten };
 }
 
 /** Published creator game rows that read (the definition is checked against its template later, in the lazy chunk). */
