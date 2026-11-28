@@ -232,7 +232,7 @@ describe('the external kind: third-party builds (step 21)', () => {
   const built = buildCatalog(CATALOG_DEFINITIONS);
 
   it('lists the fixture build in the hand order outside places 0 to 2, the handle-mode stand-in still last', () => {
-    expect(EXTERNAL_DEFINITIONS.map((d) => [d.id, d.source])).toEqual([['pop-parade', 'submitted']]);
+    expect(EXTERNAL_DEFINITIONS.map((d) => [d.id, d.source])).toEqual([['pop-parade', 'submitted'], ['meldrop', 'submitted']]);
     expect(CATALOG_DEFINITIONS).toHaveLength(DEFINITIONS.length + EXTERNAL_DEFINITIONS.length);
     const at = CATALOG_DEFINITIONS.findIndex(isExternalDefinition);
     expect(at, 'the frame census proofs read places 0 to 2').toBeGreaterThan(2);
@@ -264,9 +264,9 @@ describe('the external kind: third-party builds (step 21)', () => {
     expect(line).toEqual({ id: 'pop-parade', source: 'submitted', template: THIRD_PARTY_TEMPLATE, category: 'timing', title: 'Pop Parade', creator: HOUSE_NAME, creatorHandle: HOUSE_HANDLE, tags: ['quick-reflex', 'silly'], length: 'short', url: '/catalog/pop-parade.json', build: '/builds/pop-parade/', preview });
     expect(built.index.games.map((g) => g.id)).toEqual(CATALOG_DEFINITIONS.map((d) => d.id));
     expect(built.games.map((g) => g.id), 'games: the engine games only').toEqual(DEFINITIONS.map((d) => d.id));
-    expect(built.external.map((g) => g.id)).toEqual(['pop-parade']);
+    expect(built.external.map((g) => g.id)).toEqual(['pop-parade', 'meldrop']);
     expect(built.entries.map((g) => g.id)).toEqual(CATALOG_DEFINITIONS.map((d) => d.id));
-    for (const engine of built.index.games.filter((g) => g.id !== 'pop-parade')) expect('source' in engine || 'build' in engine, engine.id).toBe(false);
+    for (const engine of built.index.games.filter((g) => !EXTERNAL_DEFINITIONS.some((d) => d.id === g.id))) expect('source' in engine || 'build' in engine, engine.id).toBe(false);
     // The engine part of the index is byte for byte what an engine-only catalog writes.
     const engineOnly = buildCatalog(DEFINITIONS);
     expect(built.index.games.filter((g) => !g.source)).toEqual(engineOnly.index.games);

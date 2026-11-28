@@ -1,0 +1,23 @@
+{
+  "id": "meldrop",
+  "source": "submitted",
+  "title": "Meldrop",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "chill",
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/meldrop/",
+  "preview": {
+    "poster": "/catalog/assets/meldrop/poster.svg",
+    "clip": "/catalog/assets/meldrop/preview.webm",
+    "clips": [
+      "/catalog/assets/meldrop/preview.mp4",
+      "/catalog/assets/meldrop/preview.webm"
+    ],
+    "still": "/catalog/assets/meldrop/preview.webp",
+    "seconds": 7
+  }
+}

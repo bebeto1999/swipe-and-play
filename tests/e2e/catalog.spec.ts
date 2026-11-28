@@ -75,7 +75,13 @@ for (const entry of index.games) {
     await record(page);
     const started = Date.now();
     await page.goto(playUrl(entry));
-    await expect.poll(() => page.evaluate(() => window.__sapStates), { message: `${entry.id} reaches playing` }).toContain('playing');
+    if (entry.build) {
+      // A third-party build owes the SDK's messages, not our pages' `body[data-state]` (Pop Parade, our own reference
+      // build, sets it; a developer's build such as Meldrop need not): it plays once it said sap:ready.
+      await expect.poll(() => page.evaluate(() => window.__sap.some((m) => m.type === 'sap:ready')), { message: `${entry.id} sends sap:ready` }).toBe(true);
+    } else {
+      await expect.poll(() => page.evaluate(() => window.__sapStates), { message: `${entry.id} reaches playing` }).toContain('playing');
+    }
     const seen = await page.evaluate(() => window.__sap);
     const ready = seen.find((m) => m.type === 'sap:ready');
     expect(ready, `${entry.id} sends sap:ready`).toBeDefined();
@@ -86,7 +92,8 @@ for (const entry of index.games) {
     test.info().annotations.push({ type: `time-to-playing-ms-${entry.id}`, description: String(Date.now() - started) });
     if (entry.build) {
       // A third-party build (step 21): its own page, its own title, no assets of the catalog's.
-      await expect(page).toHaveTitle(entry.title);
+      // The developer's own <title>, which names the game (Meldrop's adds its tagline).
+      await expect(page).toHaveTitle(new RegExp(`^${entry.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
       return;
     }
     await expect(page).toHaveTitle(`${entry.title} · Swipe And Play`);

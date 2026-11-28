@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Meldrop - drop blobs, merge twins, climb to Mega Meld. A new Daily Jar every day.">
+<meta name="theme-color" content="#2a1458">
+<title>Meldrop - Drop. Merge. Climb.</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="sideL" class="side" hidden></aside>
+<aside id="sideR" class="side" hidden></aside>
+<div id="wrap">
+  <canvas id="c" aria-label="Meldrop game board"></canvas>
+
+  <div id="coach" hidden role="status" aria-live="polite"><span id="coachStep">1/4</span><p id="coachText"></p><button id="coachSkip" class="cbtn2" type="button">Skip</button></div>
+  <div id="culprit" hidden><b>THIS ONE</b></div>
+  <button id="btnPause" class="iconbtn" aria-label="Pause" hidden>II</button>
+  <button id="btnShake" class="iconbtn shake" aria-label="Shake the jar (S)" hidden>Shake</button>
+
+  <section id="menu" class="screen">
+    <canvas id="mascot" width="280" height="250" aria-label="Meldrop mascot, tap me"></canvas>
+    <h1 class="logo">Mel<span>drop</span></h1>
+    <p class="tag">Drop. Merge. Climb to <b>Mega Meld</b>.</p>
+    <div class="stats"><span id="stCoins">0</span> coins &middot; best <span id="stBest">0</span> &middot; streak <span id="stStreak">0</span></div>
+    <button id="btnPlay" class="btn primary">Play</button>
+    <button id="btnDaily" class="btn accent">Daily Jar <small id="dailyInfo"></small></button>
+    <div class="row">
+      <button id="btnSkins" class="btn small">Skins</button>
+      <button id="btnQuests" class="btn small accent">Quests</button>
+      <button id="btnHow" class="btn small">How to play</button>
+    </div>
+    <div class="row"><button id="btnSettings" class="btn ghost small">Settings</button></div>
+    <div id="settingsRow" class="row wrapRow" hidden>
+      <button id="btnSound" class="btn ghost small">Sound: on</button>
+      <button id="btnNumbers" class="btn ghost small">Numbers: on</button>
+      <button id="btnMotion" class="btn ghost small">Motion: full</button>
+    </div>
+    <p class="foot"><a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>
+  </section>
+
+  <section id="howto" class="screen" hidden>
+    <h2>How to play</h2>
+    <ul class="how">
+      <li><b>Move</b> to aim, <b>release</b> to drop a blob (on a keyboard: arrows and Space).</li>
+      <li><b>Two blobs of the same kind merge</b> into a bigger one. A merge that sets off another merge right away is a <b>chain</b> and multiplies your score.</li>
+      <li>Don't let blobs stay above the <b>dashed line</b> for 3 seconds. Stuck? Use <b>Shake</b> (S) to lift the pile; it recharges.</li>
+      <li>Make an <b>Orb</b>, a <b>Moon</b> and a <b>Mega Meld</b> to <b>level up</b>: every later merge scores more. Rare gold <b>Star</b> blobs merge with almost anything (not a Mega Meld).</li>
+      <li><b>Quests:</b> goal levels. <b>Ice</b> melts when a merge happens next to it. A lit <b>Bomb</b> blasts nearby blobs after a moment.</li>
+      <li><b>Daily Jar:</b> everyone gets the same drops each day. One ranked try, then unlimited practice. Score 50+ to keep your streak. Share your result!</li>
+    </ul>
+    <button id="btnReplayTut" class="btn accent small">Play the tutorial</button>
+    <button class="btn primary back">Got it</button>
+  </section>
+
+  <section id="quests" class="screen" hidden>
+    <h2>Quests</h2>
+    <p id="questInfo" class="stats"></p>
+    <div id="questList"></div>
+    <button class="btn primary back">Back</button>
+  </section>
+
+  <section id="skins" class="screen" hidden>
+    <h2>Skins</h2>
+    <p class="stats"><span id="skCoins">0</span> coins</p>
+    <div id="skinList"></div>
+    <button class="btn primary back">Back</button>
+  </section>
+
+  <section id="over" class="screen" hidden>
+    <h2 id="ovTitle">Jar full!</h2>
+    <div class="big" id="ovScore">0</div>
+    <p id="ovBest" class="stats"></p>
+    <p id="ovMsg" class="msg"></p>
+    <div id="ovBarWrap" class="bar" hidden><i id="ovBar"></i></div>
+    <p id="ovCoins" class="stats"></p>
+    <button id="btnAgain" class="btn primary">Play again</button>
+    <button id="btnRevive" class="btn small accent">Second Wind <small>watch a short video</small></button>
+    <div class="row">
+      <button id="btnSkinGoal" class="btn small accent" hidden>Get skin!</button>
+      <button id="btnShare" class="btn small" hidden>Share result</button>
+      <button id="btnMenu" class="btn ghost small">Menu</button>
+    </div>
+    <pre id="ovCard" class="card" hidden></pre>
+    <p id="ovShared" class="stats" aria-live="polite"></p>
+  </section>
+
+  <section id="pause" class="screen" hidden>
+    <h2>Paused</h2>
+    <button id="btnResume" class="btn primary">Resume</button>
+    <button id="btnQuit" class="btn ghost">Quit to menu</button>
+  </section>
+
+  <section id="adOverlay" class="screen" hidden>
+    <h2>Demo ad</h2>
+    <p class="msg">This is a placeholder shown only while testing (?ads=demo).</p>
+    <div class="big" id="adCount">3</div>
+  </section>
+
+  <div id="toast" aria-live="polite"></div>
+</div>
+<script src="sap-sdk.js"></script>
+<script src="physics.js"></script>
+<script src="ads.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

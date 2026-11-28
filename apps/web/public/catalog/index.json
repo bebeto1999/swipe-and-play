@@ -556,6 +556,32 @@
       }
     },
     {
+      "id": "pop-parade",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Pop Parade",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "short",
+      "url": "/catalog/pop-parade.json",
+      "build": "/builds/pop-parade/",
+      "preview": {
+        "poster": "/catalog/assets/pop-parade/poster.svg",
+        "clip": "/catalog/assets/pop-parade/preview.webm",
+        "clips": [
+          "/catalog/assets/pop-parade/preview.mp4",
+          "/catalog/assets/pop-parade/preview.webm"
+        ],
+        "still": "/catalog/assets/pop-parade/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
       "id": "pixel-pup",
       "template": "runner",
       "category": "runner",
@@ -580,28 +606,28 @@
       }
     },
     {
-      "id": "pop-parade",
+      "id": "meldrop",
       "source": "submitted",
       "template": "html5",
-      "category": "timing",
-      "title": "Pop Parade",
+      "category": "physics",
+      "title": "Meldrop",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
-        "quick-reflex",
-        "silly"
+        "chill",
+        "brainy"
       ],
-      "length": "short",
-      "url": "/catalog/pop-parade.json",
-      "build": "/builds/pop-parade/",
+      "length": "medium",
+      "url": "/catalog/meldrop.json",
+      "build": "/builds/meldrop/",
       "preview": {
-        "poster": "/catalog/assets/pop-parade/poster.svg",
-        "clip": "/catalog/assets/pop-parade/preview.webm",
+        "poster": "/catalog/assets/meldrop/poster.svg",
+        "clip": "/catalog/assets/meldrop/preview.webm",
         "clips": [
-          "/catalog/assets/pop-parade/preview.mp4",
-          "/catalog/assets/pop-parade/preview.webm"
+          "/catalog/assets/meldrop/preview.mp4",
+          "/catalog/assets/meldrop/preview.webm"
         ],
-        "still": "/catalog/assets/pop-parade/preview.webp",
+        "still": "/catalog/assets/meldrop/preview.webp",
         "seconds": 7
       }
     },

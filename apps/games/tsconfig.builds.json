@@ -10,6 +10,6 @@
     "emitDeclarationOnly": true,
     "types": []
   },
-  "include": ["public/builds/**/*.js", "../../packages/sdk/bundle/sap-sdk.d.ts"],
+  "include": ["public/builds/pop-parade/**/*.js", "../../packages/sdk/bundle/sap-sdk.d.ts"],
   "exclude": ["public/builds/**/sap-sdk.js"]
 }

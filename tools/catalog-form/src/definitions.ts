@@ -419,6 +419,23 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     palette: { bg: '#3b1d6e', bg2: '#ff8fb8', primary: '#ffe66d', secondary: '#43e0ff', accent: '#ff4fa3', ink: '#1a0f33' },
     preview: CLIP_PREVIEW,
   },
+  // Meldrop (2026-11-28, the owner's own build, credited to the house account at the owner's word): drop blobs, merge
+  // twins, climb to Mega Meld; plain files on the SDK (sap-sdk.js 1.0.0), `npm run sap:check -- apps/games/public/builds/meldrop
+  // --id meldrop`: 10 PASS, 1 WARN (a merge game does not end within 12 s without input, so sap:over is not seen there).
+  {
+    kind: 'external',
+    id: 'meldrop',
+    source: 'submitted',
+    title: 'Meldrop',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'physics',
+    tags: ['chill', 'brainy'],
+    length: 'medium',
+    build: '/builds/meldrop/',
+    palette: { bg: '#2a1458', bg2: '#5b2ca0', primary: '#ffd23f', secondary: '#43e0ff', accent: '#ff4fa3', ink: '#140a2e' },
+    preview: CLIP_PREVIEW,
+  },
 ];
 
 /**
@@ -426,4 +443,6 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
  * third-party fixture just before the handle-mode stand-in. Positions 0 to 2 stay engine games (the
  * preload and feed proofs count the engine player's frames there) and `rope-drop` stays last.
  */
-export const CATALOG_DEFINITIONS: ReadonlyArray<CatalogDefinition> = [...DEFINITIONS.slice(0, -1), ...EXTERNAL_DEFINITIONS, ...DEFINITIONS.slice(-1)];
+// 2026-11-28: a later build (Meldrop) sits after the engine game that follows Pop Parade, so every build is followed by an
+// engine game (sources.spec's warm card) and `rope-drop` stays last.
+export const CATALOG_DEFINITIONS: ReadonlyArray<CatalogDefinition> = [...DEFINITIONS.slice(0, -2), ...EXTERNAL_DEFINITIONS.slice(0, 1), ...DEFINITIONS.slice(-2, -1), ...EXTERNAL_DEFINITIONS.slice(1), ...DEFINITIONS.slice(-1)];
