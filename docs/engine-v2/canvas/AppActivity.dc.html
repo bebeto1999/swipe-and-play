@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Activity as built: your games, challenges, likes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Sofia+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:"Sofia Sans",ui-sans-serif,system-ui,sans-serif;color:#141413}
+a{color:#141413}a:hover{color:#D4106A}
+.h{font-family:"Bowlby One SC","Arial Black",sans-serif;font-weight:400;margin:0;letter-spacing:.005em}
+.topbar{height:56px;display:flex;align-items:center;padding:0 16px;border-bottom:2px dashed #E2DBCB;flex:none;box-sizing:border-box}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:2px dashed #E2DBCB;text-align:left;background:none;border-left:0;border-right:0;border-top:0;font-family:inherit;color:#141413;cursor:pointer;width:100%}
+.row .p{width:48px;height:48px;border-radius:10px;flex:none}
+.row .t{flex:1;min-width:0}
+.row b{display:block;font-weight:700;font-size:16px}
+.row span{display:block;color:#3B3A37;font-size:14px;line-height:1.35}
+.row i{font-style:normal;color:#5C5A55;font-size:12px;font-weight:600;flex:none;align-self:flex-start;margin-top:4px}
+.tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px 8px;border-top:2px dashed #E2DBCB;background:#F3EFE6;flex:none}
+.tab{display:grid;justify-items:center;align-content:center;gap:2px;min-height:48px;background:none;border:0;padding:2px 0;font-family:inherit;font-weight:700;font-size:12px;color:#141413;cursor:pointer}
+.tab .pill{display:grid;place-items:center;width:48px;height:28px;border-radius:999px}
+.tab--on .pill{background:#141413;color:#F3EFE6}
+.tab--create .pill{border:2px solid #FFF;background:#D4106A;color:#FFFDF8;box-shadow:1px 1px 0 #141413;box-sizing:border-box}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F3EFE6; box-sizing: border-box; display: flex; flex-direction: column">
+
+  <div class="topbar"><span class="h" style="font-size: 23px">Swipe And Play</span></div>
+
+  <div style="flex: 1; overflow: hidden; padding: 20px 16px 0; display: flex; flex-direction: column">
+    <h1 class="h" style="font-size: 28px; line-height: 1.1">Activity</h1>
+    <p style="margin: 6px 0 0; font-size: 16px; color: #3B3A37; line-height: 1.45">What happened with your challenges and your games, newest first. Kept on this device.</p>
+
+    <h2 class="h" style="font-size: 19px; margin-top: 24px">Your games</h2>
+    <div style="display: flex; flex-direction: column; margin-top: 4px">
+      <button class="row"><span class="p" aria-hidden="true" style="background: #E58BB0"></span><span class="t"><b>Frog Hop at Dusk is live</b><span>In the new-games slot now. The checks passed.</span></span><i>Today</i></button>
+      <button class="row"><span class="p" aria-hidden="true" style="background: #FFB24D"></span><span class="t"><b>@sam remixed Frog Hop at Dusk</b><span>Your name stays on the card.</span></span><i>Today</i></button>
+      <button class="row"><span class="p" aria-hidden="true" style="background: #E58BB0"></span><span class="t"><b>@sam took the record on Frog Hop at Dusk</b><span>1,300. Beat it from the card.</span></span><i>Yesterday</i></button>
+    </div>
+
+    <h2 class="h" style="font-size: 19px; margin-top: 24px">Challenges</h2>
+    <div style="display: flex; flex-direction: column; margin-top: 4px">
+      <button class="row"><span class="p" aria-hidden="true" style="background: #2B2F5A"></span><span class="t"><b>Glow Road</b><span>You beat a friend’s 1,240 with 1,300.</span></span><i>Yesterday</i></button>
+      <button class="row"><span class="p" aria-hidden="true" style="background: #F6C32B"></span><span class="t"><b>Owlet Sling</b><span>A friend challenged you to beat 30. Not played yet.</span></span><i>Mon</i></button>
+    </div>
+
+    <h2 class="h" style="font-size: 19px; margin-top: 24px">Likes on your games</h2>
+    <p style="margin: 8px 0 0; font-size: 14px; color: #3B3A37; font-weight: 600; line-height: 1.45">Your games have 34 likes.</p>
+  </div>
+
+  <nav class="tabbar" aria-label="Tabs">
+    <button class="tab"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"></rect><path d="M10.5 9.5v5l4-2.5-4-2.5Z"></path></svg></span>Feed</button>
+    <button class="tab"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><rect x="13" y="13" width="7" height="7" rx="1.5"></rect></svg></span>Discover</button>
+    <button class="tab tab--create"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span>Create</button>
+    <button class="tab tab--on" aria-current="page"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0v5l2 3H4l2-3z"></path><path d="M10 19a2 2 0 0 0 4 0"></path></svg></span>Activity</button>
+    <button class="tab"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="4"></circle><path d="M4 20a8 8 0 0 1 16 0"></path></svg></span>Profile</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

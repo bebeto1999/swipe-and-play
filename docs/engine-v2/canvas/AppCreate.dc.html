@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Create tab root as built</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Sofia+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:"Sofia Sans",ui-sans-serif,system-ui,sans-serif;color:#141413}
+a{color:#141413}a:hover{color:#D4106A}
+.h{font-family:"Bowlby One SC","Arial Black",sans-serif;font-weight:400;margin:0;letter-spacing:.005em}
+.topbar{height:56px;display:flex;align-items:center;padding:0 16px;border-bottom:2px dashed #E2DBCB;flex:none;box-sizing:border-box}
+.lead{margin:6px 0 0;font-size:16px;color:#3B3A37;line-height:1.45}
+.row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:2px dashed #E2DBCB}
+.row .t{flex:1 1 0;min-width:0}
+.row b{display:block;font-weight:700;font-size:16px}
+.row span{display:block;color:#3B3A37;font-size:14px;line-height:1.3}
+.state{flex:none;color:#5C5A55;font-weight:600;font-size:16px}
+.tag{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border:4px solid #FFF;border-radius:999px;box-shadow:1px 1px 0 #141413;background:#C8F03A;font-weight:700;font-size:14px;box-sizing:border-box;flex:none}
+.round{width:44px;height:44px;border-radius:50%;border:0;background:transparent;box-shadow:inset 0 0 0 2px #141413;display:grid;place-items:center;padding:0;cursor:pointer;color:#141413;flex:none}
+.round--open{background:#EAE4D6;box-shadow:inset 0 0 0 3px #141413}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 20px;border:0;border-radius:999px;background:transparent;color:#141413;font-weight:600;font-size:16px;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:inset 0 0 0 2px #141413;text-decoration:none}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;font-size:14px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px 8px;border-top:2px dashed #E2DBCB;background:#F3EFE6;flex:none}
+.tab{display:grid;justify-items:center;align-content:center;gap:2px;min-height:48px;background:none;border:0;padding:2px 0;font-family:inherit;font-weight:700;font-size:12px;color:#141413;cursor:pointer}
+.tab .pill{display:grid;place-items:center;width:48px;height:28px;border-radius:999px}
+.tab--on .pill{background:#141413;color:#F3EFE6}
+.tab--create .pill{border:2px solid #FFF;background:#D4106A;color:#FFFDF8;box-shadow:1px 1px 0 #141413;box-sizing:border-box}
+.tab--create.tab--on .pill{background:#141413;color:#F3EFE6}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #F3EFE6; box-sizing: border-box; display: flex; flex-direction: column">
+
+  <div class="topbar"><span class="h" style="font-size: 23px">Swipe And Play</span></div>
+
+  <div style="flex: 1; overflow: hidden; padding: 20px 16px 0; display: flex; flex-direction: column">
+    <h1 class="h" style="font-size: 28px; line-height: 1.1">Make a game</h1>
+    <p class="lead">Keep going on one of your games, or start from a game that already plays.</p>
+
+    <h2 class="h" style="font-size: 19px; margin-top: 20px">Your games</h2>
+    <div style="display: flex; flex-direction: column; margin-top: 4px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; border-bottom: 2px dashed #E2DBCB; padding: 10px 0">
+        <div class="t" style="flex: 1 1 0; min-width: 0"><b style="font-weight: 700; font-size: 16px; display: block">Frog Hop at Dusk</b><span style="display: block; color: #3B3A37; font-size: 14px; line-height: 1.3">Lite: Run, edited today</span></div>
+        <span class="tag">Live</span>
+        <button class="round round--open" aria-label="More for Frog Hop at Dusk" aria-expanded="true"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#141413"><circle cx="6" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="18" cy="12" r="2"></circle></svg></button>
+        <div style="flex: 1 0 100%; display: grid; gap: 12px; margin: 10px 0 2px; padding: 12px 16px; border-radius: 12px; background: #EAE4D6">
+          <span style="color: #3B3A37; font-size: 14px; font-weight: 600; line-height: 1.45">Studio opens a copy of it, card by card. This game stays as it is here.</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <a href="#" class="btn" style="padding: 0 16px">Open in Studio</a>
+            <a href="#" class="btn" style="padding: 0 16px 0 12px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141413" stroke-width="2.2" stroke-linecap="round"><path d="M4 20h16"></path><path d="M7 16V9"></path><path d="M12 16V5"></path><path d="M17 16v-6"></path></svg>See its stats</a>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="t"><b>Puff Flyer Night</b><span>Studio: Run → Ask, edited yesterday</span></div>
+        <span class="state">Draft</span>
+        <button class="round" aria-label="More for Puff Flyer Night"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#141413"><circle cx="6" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="18" cy="12" r="2"></circle></svg></button>
+      </div>
+    </div>
+
+    <h2 class="h" style="font-size: 19px; margin-top: 20px">Start from a game</h2>
+    <p class="lead" style="font-size: 14px; margin-top: 4px">Each one is a small game that already plays. Your copy opens, ready to change.</p>
+    <div class="row" style="margin-top: 6px"><div class="t"><b>Frog Hop</b><span>Run</span></div><span class="state">Start</span></div>
+    <p class="lead" style="font-size: 14px; margin-top: 12px">Or start fresh: three questions, then play it and publish it.</p>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 10px">
+      <button class="btn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141413" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>New game</button>
+      <a href="#" class="link">Use a classic template</a>
+    </div>
+
+    <h2 class="h" style="font-size: 19px; margin-top: 20px">Remix one you liked</h2>
+    <p class="lead" style="font-size: 14px; margin-top: 4px">A game you liked that may be remixed: your own credited copy opens in Studio.</p>
+    <div class="row" style="margin-top: 6px"><div class="t"><b>Owlet Sling</b><span>by kofi</span></div><span class="state" style="color: #141413; font-weight: 700; display: inline-flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141413" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3"></path><path d="M20 17H9l3 3"></path></svg>Remix</span></div>
+
+    <h2 class="h" style="font-size: 19px; margin-top: 20px">Made a game elsewhere?</h2>
+    <p class="lead" style="font-size: 14px; margin-top: 4px">Upload an HTML5 build for review, and see where all your games stand.</p>
+    <div style="margin-top: 10px"><button class="btn"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141413" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 20h16"></path></svg>Submit a game</button></div>
+  </div>
+
+  <nav class="tabbar" aria-label="Tabs">
+    <button class="tab"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"></rect><path d="M10.5 9.5v5l4-2.5-4-2.5Z"></path></svg></span>Feed</button>
+    <button class="tab"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><rect x="13" y="13" width="7" height="7" rx="1.5"></rect></svg></span>Discover</button>
+    <button class="tab tab--create tab--on" aria-current="page"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span>Create</button>
+    <button class="tab"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0v5l2 3H4l2-3z"></path><path d="M10 19a2 2 0 0 0 4 0"></path></svg></span>Activity</button>
+    <button class="tab"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="4"></circle><path d="M4 20a8 8 0 0 1 16 0"></path></svg></span>Profile</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

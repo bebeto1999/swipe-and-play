@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feed card v2 as built: game sticker, record tag, rail, creator pill</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Sofia+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:"Sofia Sans",ui-sans-serif,system-ui,sans-serif;color:#141413}
+a{color:#141413}a:hover{color:#D4106A}
+.h{font-family:"Bowlby One SC","Arial Black",sans-serif;font-weight:400;margin:0;letter-spacing:.005em}
+.tag{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border:4px solid #FFF;border-radius:999px;box-shadow:1px 1px 0 #141413;background:#C8F03A;color:#141413;font-weight:700;font-size:14px;line-height:1.3;white-space:nowrap;box-sizing:border-box}
+.len{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:999px;box-shadow:inset 0 0 0 1px #5C5A55;color:#3B3A37;font-size:12px;font-weight:700;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:0;border-radius:999px;box-shadow:inset 0 0 0 2px #141413;background:transparent;color:#141413;font-weight:600;font-size:15px;font-family:inherit;cursor:pointer}
+.rail{display:grid;place-items:center;align-content:center;gap:2px;width:52px;min-height:52px;padding:2px;border:4px solid #FFF;border-radius:18px;box-shadow:1px 1px 0 #141413;background:#FFFDF8;color:#141413;font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.rail--more{width:44px;min-height:44px;height:44px;border-radius:999px}
+.corner{width:44px;height:44px;border-radius:50%;border:2px solid #FFF;background:rgba(20,20,19,.6);display:grid;place-items:center;padding:0;cursor:pointer;color:#FFF}
+.tabbar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px 8px;background:rgba(20,20,19,.6);color:#FFFDF8}
+.tab{display:grid;justify-items:center;align-content:center;gap:2px;min-height:48px;background:none;border:0;padding:2px 0;font-family:inherit;font-weight:700;font-size:12px;color:#FFFDF8;cursor:pointer}
+.tab .pill{display:grid;place-items:center;width:48px;height:28px;border-radius:999px}
+.tab--on .pill{background:#FFFDF8;color:#141413}
+.tab--create .pill{border:2px solid #FFF;background:#D4106A;color:#FFFDF8;box-shadow:1px 1px 0 #141413;box-sizing:border-box}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #E58BB0; box-sizing: border-box">
+
+  <svg aria-hidden="true" viewBox="0 0 390 844" width="390" height="844" style="position: absolute; inset: 0">
+    <circle cx="300" cy="170" r="36" fill="#FFB24D"></circle>
+    <ellipse cx="90" cy="230" rx="70" ry="22" fill="#FFFDF8" opacity=".7"></ellipse>
+    <path d="M0 560 Q90 470 190 540 T390 520 L390 620 L0 620 Z" fill="#8DBE5C"></path>
+    <rect x="0" y="600" width="390" height="244" fill="#5E9A3F"></rect>
+    <rect x="0" y="600" width="390" height="10" fill="#3F7A2B"></rect>
+    <rect x="236" y="548" width="52" height="52" rx="6" fill="#B88A5A" stroke="#141413" stroke-width="3"></rect>
+    <g stroke="#141413" stroke-width="3" fill="#F6C32B"><circle cx="150" cy="430" r="13"></circle><circle cx="190" cy="430" r="13"></circle><circle cx="230" cy="430" r="13"></circle></g>
+    <ellipse cx="90" cy="582" rx="30" ry="18" fill="#5BBF4A" stroke="#141413" stroke-width="3"></ellipse>
+    <circle cx="76" cy="562" r="12" fill="#5BBF4A" stroke="#141413" stroke-width="3"></circle><circle cx="104" cy="562" r="12" fill="#5BBF4A" stroke="#141413" stroke-width="3"></circle>
+  </svg>
+
+  <div style="position: absolute; left: 12px; top: 24px; max-width: 320px; padding: 12px 12px 8px; background: #FFFDF8; border: 6px solid #FFF; border-radius: 18px; box-shadow: 5px 6px 0 #141413; rotate: -1.5deg; display: grid; gap: 4px; box-sizing: border-box">
+    <div style="display: flex; align-items: center; gap: 8px; min-width: 9rem; padding-right: 4px">
+      <b class="h" style="font-size: 23px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0">Frog Hop at Dusk</b>
+      <span class="len" style="flex: none">Short</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #3B3A37; font-weight: 600">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3B3A37" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3"></path><path d="M20 17H9l3 3"></path></svg>
+      Remix of Frog Hop by <a href="AppCreator.dc.html" style="font-weight: 700">kofi</a>
+    </div>
+    <span class="tag" style="position: absolute; top: 0; right: 12px; translate: 0 calc(-50% - 8px); rotate: 3deg">Quick reflexes</span>
+  </div>
+
+  <a href="AppCreator.dc.html" class="tag" aria-label="Best score 1,300 by @sam. Open the record" style="position: absolute; left: 20px; top: 128px; min-height: 44px; rotate: -1.5deg; text-decoration: none; font-variant-numeric: tabular-nums">Best · @sam · 1,300</a>
+
+  <div style="position: absolute; left: 0; right: 0; top: 356px; display: flex; justify-content: center; align-items: center; gap: 12px">
+    <div style="display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px 0 16px; background: #FFFDF8; border: 4px solid #FFF; border-radius: 999px; box-shadow: 1px 1px 0 #141413; font-weight: 700; font-size: 17px">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#141413" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V4a1.5 1.5 0 0 1 3 0v6"></path><path d="M12 10V8.5a1.5 1.5 0 0 1 3 0V11"></path><path d="M15 11v-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 14a1.5 1.5 0 0 1 2.4-1.8L9 15"></path></svg>
+      Tap to play
+    </div>
+    <button class="corner" aria-label="Dismiss the tip"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+  </div>
+
+  <ul style="position: absolute; right: 12px; bottom: 84px; display: grid; justify-items: center; gap: 8px; margin: 0; padding: 0; list-style: none">
+    <li><button class="rail" aria-label="Like, 1,240 likes"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#141413" stroke-width="2" stroke-linejoin="round"><path d="M12 20 4.5 12.5a4.5 4.5 0 0 1 6.4-6.4L12 7.2l1.1-1.1a4.5 4.5 0 0 1 6.4 6.4z"></path></svg>1,240</button></li>
+    <li><button class="rail" aria-label="Save, 212 saves"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#141413" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>212</button></li>
+    <li><button class="rail" aria-label="Challenge a friend"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#141413" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"></path><path d="M8 6H5a3 3 0 0 0 3 4"></path><path d="M16 6h3a3 3 0 0 1-3 4"></path><path d="M12 13v4"></path><path d="M8 20h8"></path></svg></button></li>
+    <li><button class="rail rail--more" aria-label="More: Remix, Report"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="#141413"><circle cx="6" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="18" cy="12" r="2"></circle></svg></button></li>
+  </ul>
+
+  <div style="position: absolute; left: 12px; bottom: 84px; display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: #FFFDF8; border: 4px solid #FFF; border-radius: 999px; box-shadow: 1px 1px 0 #141413; rotate: 1deg">
+    <a href="AppCreator.dc.html" aria-label="Swipe And Play, creator page" style="display: flex; align-items: center; gap: 8px; min-height: 40px; text-decoration: none">
+      <span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: #D4106A; border: 2px solid #FFF; box-shadow: 0 0 0 1px #141413; flex: none; display: grid; place-items: center; box-sizing: border-box"><svg width="12" height="12" viewBox="0 0 24 24" fill="#FFFDF8"><path d="M7 4l13 8-13 8z"></path></svg></span>
+      <span style="font-weight: 700; font-size: 14px; white-space: nowrap">Swipe And Play</span>
+    </a>
+    <button class="chip">Follow</button>
+  </div>
+
+  <nav class="tabbar" aria-label="Tabs">
+    <button class="tab tab--on" aria-current="page"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"></rect><path d="M10.5 9.5v5l4-2.5-4-2.5Z"></path></svg></span>Feed</button>
+    <button class="tab"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><rect x="13" y="13" width="7" height="7" rx="1.5"></rect></svg></span>Discover</button>
+    <button class="tab tab--create"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span>Create</button>
+    <button class="tab"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0v5l2 3H4l2-3z"></path><path d="M10 19a2 2 0 0 0 4 0"></path></svg></span>Activity</button>
+    <button class="tab"><span class="pill"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="4"></circle><path d="M4 20a8 8 0 0 1 16 0"></path></svg></span>Profile</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
