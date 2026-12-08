@@ -13,8 +13,6 @@ import type { Prefetcher } from './prefetch';
 import { applyPlan, type FeedPlan } from './session';
 import { labels, named, testTracker } from '../test/events';
 import { createReportsStore } from '../moderation/reports';
-import { CREATION_FIRST_AT, createCreationsStore } from '../create/creations';
-import { memoryKeyValue } from '../test/supabase';
 
 // The feed in jsdom: the scroller has no layout here, so its height is stubbed (`clientHeight`),
 // `Element.scrollTo` (missing in jsdom) is installed as a spy that moves `scrollTop`, and a settled
@@ -32,7 +30,7 @@ const CATALOG: CatalogEntry[] = Array.from({ length: 12 }, (_, i) => ({
   creator: 'Studio SAP',
   tags: ['one', 'two'],
   length: i % 2 ? 'medium' : 'short',
-  url: `/catalog/game-${i + 1}.json`,
+  url: `/catalog/game-${i + 1}.json`, build: `/builds/game-${i + 1}/`,
 }));
 
 type ScrollToSpy = ReturnType<typeof vi.fn<(options: ScrollToOptions) => void>>;
@@ -79,7 +77,7 @@ function gameIn(iframe: Element | null) {
   if (!win) throw new Error('no game frame');
   const posted: unknown[] = [];
   vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
-  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
   return { win, posted, say, ready: () => say({ type: 'sap:ready', needsVerticalInput: false }), firstFrame: (mode: string) => say({ type: 'sap:event', name: 'first-frame', data: { mode } }) };
 }
 
@@ -173,7 +171,7 @@ describe('Feed: the scroller', () => {
     expect(activeItems()).toHaveLength(1);
     expect(cards()).toHaveLength(10); // [2, 11]
     expect(document.querySelectorAll('iframe')).toHaveLength(2);
-    expect(document.querySelector('iframe')?.getAttribute('src')).toContain(encodeURIComponent('/catalog/game-4.json'));
+    expect(document.querySelector('iframe')?.getAttribute('src')).toBe(`${GAMES}/builds/game-4/`);
     expect(live()).toBe('Game 4, 4 of 12');
     expect(param()).toBe('game-4');
     settleAt(2);
@@ -270,7 +268,7 @@ describe('Feed: the scroller', () => {
     const win = card.querySelector('iframe')?.contentWindow;
     if (!win) throw new Error('no game frame');
     vi.spyOn(win, 'postMessage').mockImplementation(() => undefined);
-    const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+    const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
     fromGame({ type: 'sap:ready', needsVerticalInput: false });
     act(() => within(card).getByRole('button', { name: 'Play' }).click());
     fromGame({ type: 'sap:over', score: 7, seconds: 2.5 });
@@ -1019,44 +1017,11 @@ describe('Feed (step 34): the interstitial between games', () => {
     expect(adItems(view.feed)[0]?.getAttribute('data-active')).toBe('true');
     expect(view.live()).toBe(AD_ANNOUNCEMENT);
     view.unmount();
-    const over = mount('/?g=game-1', { ads, seed: { over: true } });
+    const over = mount('/?g=game-1', { ads, seed: { over: 'seed' } });
     const card = over.activeCard()!;
     expect(card.getAttribute('data-phase')).toBe('over');
     expect(within(card).getByTestId('continue-offer').textContent).toBe(WATCH_TO_CONTINUE);
     expect(card.querySelector('iframe'), 'a picture: no frame loads').toBeNull();
-  });
-});
-
-describe('Feed (step 35): the creator’s games published on this device join it', () => {
-  const published = () => {
-    const store = createCreationsStore({ storage: memoryKeyValue(), owner: () => 'guest-1' });
-    const game = { id: 'c-mine00001', template: 'runner', version: '1.1.0', title: 'My Run', creator: 'a guest', source: 'engine', tags: ['silly'], length: 'short', assets: {}, params: {}, texts: {}, levels: [{ pattern: 'flat' }] };
-    store.create(game, 'runner');
-    void store.publish('c-mine00001', game);
-    return store;
-  };
-
-  it('a linked creation (the page opened on ?g=<its id>, as after Publish) is the first card, played over the inline route with its creator', () => {
-    const { activeTitle, items } = mount('/?g=c-mine00001', { creations: published() });
-    expect(items()[0]?.getAttribute('data-game')).toBe('c-mine00001');
-    expect(activeTitle()).toBe('My Run');
-    const card = document.querySelector('[data-testid="game-card"][data-active="true"]') as HTMLElement;
-    expect(within(card).getByTestId('creator-line')).toBeTruthy();
-    expect(within(card).getByText('a guest')).toBeTruthy();
-    const host = within(card).getByTestId('game-host');
-    expect(host.getAttribute('data-inline')).toBe('true');
-    expect(host.querySelector('iframe')?.getAttribute('src')).toBe(`${GAMES}/play/?game=inline&host=card`);
-    expect(card.getAttribute('data-preview')).toBe('live');
-  });
-
-  it('otherwise takes the place after the opening; the catalog keeps its order around it; nothing is prefetched for it', () => {
-    window.history.replaceState({}, '', '/');
-    const { prefetcher, urls } = fakePrefetcher();
-    render(<Feed games={CATALOG} gamesOrigin={GAMES} prefetcher={prefetcher} creations={published()} />);
-    const ids = [...document.querySelectorAll('ol[data-testid="feed"] > li[data-game]')].map((li) => li.getAttribute('data-game'));
-    expect(ids[CREATION_FIRST_AT]).toBe('c-mine00001');
-    expect(ids.filter((id) => id !== 'c-mine00001')).toEqual(CATALOG.map((g) => g.id));
-    expect(urls.some((url) => url.includes('c-mine00001'))).toBe(false);
   });
 });
 

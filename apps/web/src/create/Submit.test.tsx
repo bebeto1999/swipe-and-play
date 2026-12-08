@@ -1,9 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { storedZip } from '@sap/shared';
-import { memoryKeyValue } from '../test/supabase';
 import { Create } from './Create';
-import { createCreationsStore } from './creations';
 import { SUBMIT_COPY, type SendResult, type SubmissionItem, type SubmissionsApi } from './submissions';
 import { Submit } from './Submit';
 
@@ -163,11 +161,10 @@ describe('the upload (step 41: accounts of 16 and over)', () => {
   });
 });
 
-describe('the entry on Your games (step 41)', () => {
+describe('the entry on the Create root (step 41)', () => {
   it('opens Submit a game (a history entry), and Back pops it', async () => {
-    const store = createCreationsStore({ storage: memoryKeyValue(), owner: () => 'guest-1' });
     const api = fakeApi([item()]);
-    render(<Create backLabel="Back" onBack={() => undefined} onPublished={() => undefined} store={store} library={undefined} statsSource={null} photoCheck={null} submissions={api} submitAccess="allowed" />);
+    render(<Create backLabel="Back" onBack={() => undefined} submissions={api} submitAccess="allowed" />);
     await act(async () => {});
     const entry = screen.getByTestId('create-submit');
     expect(entry.textContent).toBe(SUBMIT_COPY.entry);

@@ -1,0 +1,22 @@
+{
+  "id": "carjam",
+  "title": "Car Jam",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#8FD3FF",
+    "#7CC26B",
+    "#FF7A1A",
+    "#3B404C",
+    "#FFD23C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "stacktower",
+  "source": "submitted",
+  "title": "Stack Tower",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "chill"
+  ],
+  "length": "short",
+  "build": "/builds/stacktower/",
+  "preview": {
+    "poster": "/catalog/assets/stacktower/poster.svg",
+    "clip": "/catalog/assets/stacktower/preview.webm",
+    "clips": [
+      "/catalog/assets/stacktower/preview.mp4",
+      "/catalog/assets/stacktower/preview.webm"
+    ],
+    "still": "/catalog/assets/stacktower/preview.webp",
+    "seconds": 7
+  }
+}

@@ -5,10 +5,11 @@ import { GAME_PARAM } from '../feed/session';
 import { STUDIO_TAG } from './shelves';
 
 /**
- * A game tile (step 18, shared since step 29 by the grid and the Saved screen, and step 30 by the profile): a paper sticker with
- * the game's poster across its top (an ink block when it fails), the title and "by <creator>"
- * beneath. The whole tile is a link to the game (a new tab opens it); a plain click opens it in place
- * through `onOpen`. Styles: `styles/grid.css` (`.tile`).
+ * A game tile (step 18, shared since step 29 by the grid and the Saved screen, step 30 by the profile, v1.1 step 3 by a
+ * creator's page): Afterglow's poster (AfterglowDiscover, AfterglowSaved), the game's poster at a 16 to 18px radius (a raised
+ * block when it fails), the title in Manrope 800 and the creator in the muted 13px under it ("by" said to a screen reader
+ * only). The whole tile is a link to the game (a new tab opens it); a plain click opens it in place through `onOpen`. The
+ * profile and a creator's page show the poster alone (their own stylesheets). Styles: `styles/grid.css` (`.tile`).
  */
 export interface GameTileProps {
   entry: CatalogEntry;
@@ -20,7 +21,7 @@ export interface GameTileProps {
   onOpen: (entry: CatalogEntry, tile: HTMLAnchorElement) => void;
   /** Lines under the byline (step 30: the profile's best score and when it was set). */
   detail?: ReactNode;
-  /** v2.0 step 26: a published Studio game: the lime Studio tag on the poster's corner (Discover). */
+  /** v2.0 step 26: a published Studio game: the cyan Studio tag on the poster's corner (Discover). */
   studio?: boolean;
   /** v2.0 step 26: the tile's test id (`tile` by default; a Discover shelf's tiles are `shelf-tile`, so the grid's count stays its own). */
   testId?: string;
@@ -71,11 +72,14 @@ export function GameTile({ entry, href, eager = false, onOpen, detail, studio = 
         <span className="tile__poster tile__poster--none" aria-hidden="true" />
       )}
       {studio ? (
-        // v2.0 step 26: made in Studio by a player (the lime tag; its words are part of the link's name).
+        // v2.0 step 26: made in Studio by a player (the cyan tag; its words are part of the link's name).
         <span className="tag tile__tag">{STUDIO_TAG}</span>
       ) : null}
       <span className="tile__title">{entry.title}</span>
-      <span className="tile__by">by {entry.creator}</span>
+      <span className="tile__by">
+        <span className="visually-hidden">by </span>
+        {entry.creator}
+      </span>
       {detail ? <span className="tile__detail">{detail}</span> : null}
     </a>
   );

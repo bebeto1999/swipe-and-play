@@ -1,30 +1,21 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { MELDROP, POP_PARADE } from './helpers/games';
 import { tap } from './helpers/gestures';
-import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 
 // v1.1 step 3 (`soccrtr`): creators are people, on a phone. A signed-in account (seeded as a sign-in leaves
 // it: `sap:account`) picks its handle and avatar on the profile; every card's sticker carries the creator
 // line (the house account "Swipe And Play" with its mark), which opens the creator page; Follow; real counts
-// on the rail; and a published creator game (its definition from the server) appears in the feed and
-// plays in the sandboxed frame. The e2e runs without Supabase (dev servers with VITE_SUPABASE_OFF): the
-// server's social calls are the dev-only stand-in `window.__sapSocial`, seeded by init script, which records
-// what it was asked.
+// on the rail. The e2e runs without Supabase (dev servers with VITE_SUPABASE_OFF): the server's social calls
+// are the dev-only stand-in `window.__sapSocial`, seeded by init script, which records what it was asked.
+// The merge with mMiner (2026-12-08): the proof that a published creator game (an engine definition from the
+// server, `creatorGames`, run inline in the engine player) appears in the feed went with the engine: the feed
+// no longer asks for creator games. Afterglow (2026-12-07) renamed the avatar grounds (paper is cyan now).
 
-
-const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog');
 const READY_BUDGET_MS = 10_000;
-
-/** A creator game as the server hands it out: the catalog's Dune Dash definition made a creator's (no preview). */
-function creatorGame(id: string, title: string, handle: string) {
-  const game = JSON.parse(readFileSync(path.join(CATALOG, 'dune-dash.json'), 'utf8')) as Record<string, unknown>;
-  delete game.preview;
-  const definition = { ...game, id, title, creator: handle, texts: { ...(game.texts as Record<string, string>), title } };
-  return { id, template: 'runner', category: 'runner', title, creator: handle, creator_handle: handle, avatar: 'star-pink', moods: ['silly'], length: 'short', definition };
-}
+/** The house account's games on its page (the page shows a tile only for a game the catalog has). */
+const HOUSE_GAMES = [POP_PARADE, MELDROP];
 
 type SocialCall = [string, ...unknown[]];
 declare global {
@@ -33,25 +24,24 @@ declare global {
   }
 }
 
-/** The stand-in server: a house page with counts, a player's page, rail counts, a published creator game. */
-async function stubSocial(page: Page, rows: unknown[] = []) {
-  await page.addInitScript((games) => {
+/** The stand-in server: a house page with counts, rail counts. */
+async function stubSocial(page: Page) {
+  await page.addInitScript(({ houseGames, counted }) => {
     const calls: SocialCall[] = [];
     window.__crtrCalls = calls;
     const pages: Record<string, unknown> = {
-      swipeandplay: { handle: 'swipeandplay', name: 'Swipe And Play', avatar: 'mark', house: true, games: [{ id: 'neon-metronome', title: 'Neon Metronome' }, { id: 'dune-dash', title: 'Dune Dash' }], plays: 1240, followers: 31, following: false },
-      mia_plays: { handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: (games as { id: string; title: string }[]).map((g) => ({ id: g.id, title: g.title })), plays: null, followers: null, following: false },
+      swipeandplay: { handle: 'swipeandplay', name: 'Swipe And Play', avatar: 'mark', house: true, games: houseGames, plays: 1240, followers: 31, following: false },
     };
     (window as unknown as { __sapSocial: unknown }).__sapSocial = {
       creatorPage: async (handle: string) => (calls.push(['creatorPage', handle]), pages[handle] ?? null),
-      counts: async (ids: string[]) => (calls.push(['counts', ...ids]), new Map(ids.includes('neon-metronome') ? [['neon-metronome', { plays: 40, likes: 1240, saves: 12 }]] : [])),
+      counts: async (ids: string[]) => (calls.push(['counts', ...ids]), new Map(ids.includes(counted) ? [[counted, { plays: 40, likes: 1240, saves: 12 }]] : [])),
       scoreRank: async () => null,
-      creatorGames: async () => (calls.push(['creatorGames']), games),
+      creatorGames: async () => (calls.push(['creatorGames']), []),
       checkHandle: async (handle: string) => (calls.push(['checkHandle', handle]), handle === 'taken_one' ? 'taken' : null),
       setIdentity: async (handle: string, avatar: string) => (calls.push(['setIdentity', handle, avatar]), { ok: true, handle, avatar }),
       myIdentity: async () => null,
     };
-  }, rows);
+  }, { houseGames: HOUSE_GAMES.map((g) => ({ id: g.id, title: g.title })), counted: POP_PARADE.id });
 }
 
 /** The device's identity as a Google sign-in leaves it (the mocked session): an account of 16 and over. */
@@ -90,8 +80,8 @@ test('an account picks its handle and an avatar on the profile; the server is as
   await expect(sheet.getByTestId('handle-problem')).toHaveText('Someone already has that handle. Try another.');
   await input.fill('Robin Plays');
   await expect(input).toHaveValue('robin_plays');
-  await sheet.getByRole('radio', { name: 'Moon, paper' }).click();
-  await expect(sheet.getByRole('radio', { name: 'Moon, paper' })).toHaveAttribute('aria-checked', 'true');
+  await sheet.getByRole('radio', { name: 'Moon, cyan' }).click();
+  await expect(sheet.getByRole('radio', { name: 'Moon, cyan' })).toHaveAttribute('aria-checked', 'true');
   await sheet.getByTestId('identity-save').click();
   await expect(sheet).toHaveCount(0);
   await expect(row).toContainText('@robin_plays');
@@ -106,7 +96,7 @@ test('the card’s creator line opens the house account’s page (real counts, i
   test.setTimeout(90_000);
   await stubSocial(page);
   await signedIn(page);
-  await page.goto('/?g=neon-metronome&variant=swipe');
+  await page.goto(`/?g=${POP_PARADE.id}&variant=swipe`);
   const card = activeCard(page);
   await expect(card).toHaveAttribute('data-phase', /preview|loading/, { timeout: READY_BUDGET_MS });
   const line = card.getByTestId('creator-line');
@@ -125,7 +115,7 @@ test('the card’s creator line opens the house account’s page (real counts, i
   await expect(creatorPage.getByRole('heading', { level: 2 })).toHaveText('Swipe And Play');
   await expect(creatorPage.getByTestId('creator-stats')).toContainText('31');
   await expect(creatorPage.getByTestId('creator-stats')).toContainText('1,240');
-  await expect(creatorPage.getByTestId('tile')).toHaveCount(2);
+  await expect(creatorPage.getByTestId('tile')).toHaveCount(HOUSE_GAMES.length);
   await expect(creatorPage.getByTestId('creator-report')).toHaveCount(0);
 
   const follow = creatorPage.getByTestId('follow');
@@ -139,30 +129,5 @@ test('the card’s creator line opens the house account’s page (real counts, i
   await page.goBack();
   await expect(creatorPage).toHaveCount(0);
   await expect(activeCard(page).getByTestId('creator-line').getByTestId('follow')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('li[data-active="true"]')).toHaveAttribute('data-game', 'neon-metronome');
-});
-
-test('a published creator game (its definition from the server) appears in the feed, with its creator line, and plays in the sandboxed frame', async ({ page }) => {
-  test.setTimeout(90_000);
-  const game = creatorGame('mia-run', 'Mia Run', 'mia_plays');
-  await stubSocial(page, [game]);
-  await page.goto('/?g=mia-run&variant=swipe');
-  await expect(page.locator('li[data-active="true"]')).toHaveAttribute('data-game', 'mia-run', { timeout: READY_BUDGET_MS });
-  const card = activeCard(page);
-  await expect(card.getByRole('heading', { level: 2 })).toHaveText('Mia Run');
-  await expect(card.getByTestId('creator-link')).toHaveText('@mia_plays');
-  await expect(card.getByTestId('creator-line').locator('[data-avatar="star-pink"]')).toHaveCount(1);
-  const host = card.getByTestId('game-host');
-  await expect(host).toHaveAttribute('data-inline', 'true');
-  await expect(card.locator('iframe')).toHaveAttribute('sandbox', /allow-scripts/);
-  await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-  await tapToPlay(page, card);
-  await expect(card).toHaveAttribute('data-phase', 'playing', { timeout: READY_BUDGET_MS });
-  // Its creator's page lists it.
-  await expect(card).toHaveAttribute('data-phase', /over|playing/);
-  await page.goto('/?creator=mia_plays&variant=swipe');
-  const creatorPage = page.getByTestId('creator-page');
-  await expect(creatorPage.getByRole('heading', { level: 2 })).toHaveText('@mia_plays');
-  await expect(creatorPage.getByTestId('tile')).toHaveText([/Mia Run/]);
-  await expect(creatorPage.getByTestId('creator-stats'), 'no counts below 20 (or for a teen): nothing shown').toHaveCount(0);
+  await expect(page.locator('li[data-active="true"]')).toHaveAttribute('data-game', POP_PARADE.id);
 });

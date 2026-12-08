@@ -1,0 +1,23 @@
+{
+  "id": "fruitdrop",
+  "source": "submitted",
+  "title": "Fruit Drop",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "chill",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/fruitdrop/",
+  "preview": {
+    "poster": "/catalog/assets/fruitdrop/poster.svg",
+    "clip": "/catalog/assets/fruitdrop/preview.webm",
+    "clips": [
+      "/catalog/assets/fruitdrop/preview.mp4",
+      "/catalog/assets/fruitdrop/preview.webm"
+    ],
+    "still": "/catalog/assets/fruitdrop/preview.webp",
+    "seconds": 7
+  }
+}

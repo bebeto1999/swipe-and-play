@@ -1,0 +1,22 @@
+{
+  "id": "kingdomguard",
+  "title": "Kingdom Guard",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill"
+  ],
+  "category": "timing",
+  "palette": [
+    "#69B548",
+    "#4F9A3A",
+    "#3FA34D",
+    "#D9B67A",
+    "#FFC93C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

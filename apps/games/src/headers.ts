@@ -1,4 +1,4 @@
-import { cspHeader, type CspOptions } from './csp';
+import { cspHeader, STUDIO_GAME_SANDBOX, type CspOptions } from './csp';
 
 /**
  * The game origin's response headers in production (step 42's `dist/_headers`, moved here from
@@ -7,19 +7,25 @@ import { cspHeader, type CspOptions } from './csp';
  * `tools/sap-check`), so a build is checked under exactly the rules it will be served with.
  */
 
-/** The built runtime bundle (`/assets/*`, hashed file names from Vite): cached for a year, immutable (step 11). */
+/** The built bundle (`/assets/*`, hashed file names from Vite): cached for a year, immutable (step 11). */
 export const ASSETS_CACHE_CONTROL = 'public, max-age=31536000, immutable';
-/** Step 42: the pages (HTML) are revalidated on every load; Pages serves `play/index.html` at `/play/`. */
+/**
+ * Step 42: the pages (HTML) are revalidated on every load. 2026-12-07: the engine player page (`/play/`) went with
+ * the old engine. The merge (2026-12-08): the new engine has no player page here; its studio's play frame is
+ * `/studio-play/*`, and a published studio game is a build at `/u/<id>/`, served by the `/u/*` function with the cache
+ * the review stored (`studioGames.ts`; this value only for a file stored without one). The feed frames every game
+ * `sandbox="allow-scripts"` alone (the merge's step 9).
+ */
 export const REVALIDATE_CACHE_CONTROL = 'no-cache';
-export const REVALIDATE_PATHS = ['/', '/play/', '/builds/*'] as const;
+export const REVALIDATE_PATHS = ['/', '/builds/*', '/studio-play/*'] as const;
 /**
  * Step 42: not indexed until the owner decides to launch (`X-Robots-Tag: noindex` on every path and a
  * disallow-all `public/robots.txt`; the feed's twin is `SEARCH_INDEXING` in apps/web/src/hosting/headers.ts;
  * docs/deploy.md "Not indexed yet").
  */
 export const SEARCH_INDEXING = false;
-/** The paths any origin may read (`Access-Control-Allow-Origin: *`): the hashed runtime bundle and (step 41) the third-party builds. */
-export const CORS_PATHS = ['/assets/*', '/builds/*'] as const;
+/** The paths any origin may read (`Access-Control-Allow-Origin: *`): the hashed bundle, (step 41) the third-party builds and (the merge) the studio's play frame. */
+export const CORS_PATHS = ['/assets/*', '/builds/*', '/studio-play/*'] as const;
 /**
  * Step 41 (the owner's decision: WebAssembly for submitted games, limited to their sandbox): the third-party
  * builds' folder. Its pages get their own policy (`cspHeader({build: true})`: `'wasm-unsafe-eval'` added to
@@ -29,6 +35,21 @@ export const CORS_PATHS = ['/assets/*', '/builds/*'] as const;
  * step 42's headers byte for byte.
  */
 export const BUILDS_PATH = '/builds/*';
+/**
+ * The merge (2026-12-08, the owner's decision 1): the mMiner studio's play frame, where the game being made is compiled
+ * and run. Its pages get `cspHeader({studioPlay: true})` (`'unsafe-eval'`, `data:`/`blob:` for images, media and
+ * fetches, fetches to no other origin) in place of the origin's, and CORS like the builds (it runs sandboxed, an opaque
+ * origin). The studio moved in at the plan's step 5 (docs/merge-mminer.md): `packages/mminer/dist-play/`, served and
+ * copied by vite.config.ts.
+ */
+export const STUDIO_PLAY_PATH = '/studio-play/*';
+
+/** The policy options of a path that replaces the origin's policy, or null for the origin's own. */
+function ownPolicy(path: string): Partial<CspOptions> | null {
+  if (path === BUILDS_PATH) return { build: true };
+  if (path === STUDIO_PLAY_PATH) return { studioPlay: true };
+  return null;
+}
 
 interface Rule {
   path: string;
@@ -53,24 +74,31 @@ function rules(production: CspOptions): Rule[] {
       detach: ['Access-Control-Allow-Origin'],
     },
     ...REVALIDATE_PATHS.map((path, i): Rule => {
+      const own = ownPolicy(path);
       const comment = [
-        ...(i === 0 ? ['# The pages (the player, the third-party builds, the origin page): revalidated on every load, so a deploy is picked up at once.'] : []),
+        ...(i === 0 ? ['# The pages (the third-party builds, the origin page): revalidated on every load, so a deploy is picked up at once.'] : []),
         ...(path === BUILDS_PATH
           ? [
               "# Step 41: the third-party builds (sandboxed, an opaque origin) get the origin's policy plus 'wasm-unsafe-eval' (WebAssembly,",
               '# the owner\'s decision) in place of the one above, and CORS: their module scripts, fetches and wasm are CORS requests.',
             ]
           : []),
+        ...(path === STUDIO_PLAY_PATH
+          ? [
+              "# The merge (the owner's decision 1, 2026-12-08): the studio's play frame (sandboxed, an opaque origin) gets 'unsafe-eval' and",
+              '# data:/blob: for images, media and fetches, fetches to no other origin, in place of the policy above; CORS like the builds.',
+            ]
+          : []),
       ];
       return {
         path,
         ...(comment.length ? { comment } : {}),
-        ...(path === BUILDS_PATH ? { replace: ['Content-Security-Policy'] } : {}),
+        ...(own ? { replace: ['Content-Security-Policy'] } : {}),
         headers: [
           ['Cache-Control', REVALIDATE_CACHE_CONTROL],
-          ...(path === BUILDS_PATH
+          ...(own
             ? ([
-                ['Content-Security-Policy', cspHeader({ ...production, build: true })],
+                ['Content-Security-Policy', cspHeader({ ...production, ...own })],
                 ['Access-Control-Allow-Origin', '*'],
               ] as Array<[string, string]>)
             : []),
@@ -80,7 +108,7 @@ function rules(production: CspOptions): Rule[] {
     {
       path: '/assets/*',
       comment: [
-        '# The runtime bundle: hashed file names, so it is cached for a year (the feed caches it once for every engine game).',
+        '# The bundle: hashed file names, so it is cached for a year.',
         '# Readable from any origin: a third-party build page runs sandboxed (opaque origin "null") and loads its module scripts with CORS.',
       ],
       headers: [
@@ -96,7 +124,7 @@ export function headersFile(production: CspOptions): string {
   const lines = [
     '# Headers for the game origin (Cloudflare Pages format). Generated by apps/games/vite.config.ts; see docs/game-host.md',
     '# and docs/deploy.md. No header is set by two rules that can match one path (Pages would join the values) unless the later one detaches it first.',
-    '# Pages adds Access-Control-Allow-Origin: * everywhere: detached on /*, set again on /assets/* and /builds/* only.',
+    '# Pages adds Access-Control-Allow-Origin: * everywhere: detached on /*, set again on /assets/*, /builds/* and /studio-play/* only.',
   ];
   for (const rule of rules(production)) {
     lines.push(...(rule.comment ?? []), rule.path, ...(rule.replace ?? []).map((name) => `  ! ${name}`), ...rule.headers.map(([name, value]) => `  ${name}: ${value}`), ...(rule.detach ?? []).map((name) => `  ! ${name}`), '');
@@ -120,5 +148,24 @@ export function headersFor(path: string, production: CspOptions): Record<string,
     for (const [name, value] of rule.headers) headers[name] = value;
     for (const name of rule.detach ?? []) delete headers[name];
   }
+  return headers;
+}
+
+/**
+ * The merge (2026-12-08, docs/merge-mminer.md "The review" item 4, "Play"): the headers of a studio game the automated
+ * review published, served from the media bucket at `/u/<game id>/` (`STUDIO_GAME_PATH` in `@sap/shared`) by the game
+ * origin's Pages Function (`functions/u/[[path]].ts`, `src/studioGames.ts`). Pages does not apply `_headers` to a
+ * function's responses, so the function sends these itself: what a catalog build's page gets on `/builds/*`
+ * (its policy with `'wasm-unsafe-eval'` and `frame-ancestors` the feed, CORP, `nosniff`, no referrer, noindex, CORS for
+ * the opaque origin of the feed's sandboxed frame, `Cache-Control: no-cache`), read from the rules above so the two can
+ * never drift, plus one directive a catalog build's page does not get: the policy's `sandbox` (`STUDIO_GAME_SANDBOX`,
+ * the feed frame's own for other people's games), so a studio game opened outside the feed (its `/u/` address typed or
+ * linked) still runs with an opaque origin, as in the feed. Anyone with an account may publish one; the catalog's builds
+ * are the house's. The function replaces `Cache-Control` with the stored file's own (a year, immutable). `_headers` gets
+ * no `/u/*` rule: Pages would never apply it.
+ */
+export function studioGameHeaders(production: CspOptions): Record<string, string> {
+  const headers = headersFor(BUILDS_PATH.slice(0, -1), production);
+  headers['Content-Security-Policy'] = `${headers['Content-Security-Policy']}; sandbox ${STUDIO_GAME_SANDBOX.join(' ')}`;
   return headers;
 }

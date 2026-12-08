@@ -1,0 +1,23 @@
+{
+  "id": "eggbasket",
+  "source": "submitted",
+  "title": "Egg Basket",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "rhythm",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/eggbasket/",
+  "preview": {
+    "poster": "/catalog/assets/eggbasket/poster.svg",
+    "clip": "/catalog/assets/eggbasket/preview.webm",
+    "clips": [
+      "/catalog/assets/eggbasket/preview.mp4",
+      "/catalog/assets/eggbasket/preview.webm"
+    ],
+    "still": "/catalog/assets/eggbasket/preview.webp",
+    "seconds": 7
+  }
+}

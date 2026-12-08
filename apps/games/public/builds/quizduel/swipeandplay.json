@@ -1,0 +1,22 @@
+{
+  "id": "quizduel",
+  "title": "Quiz Duel",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#1B1F3B",
+    "#252B52",
+    "#FF8A3D",
+    "#5B8CFF",
+    "#FFD166",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

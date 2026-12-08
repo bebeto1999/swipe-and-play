@@ -202,16 +202,15 @@ describe('ActionRail (v2.0 step 24): Challenge a friend and More', () => {
     expect(named(events.recent(), 'share')).toEqual([]);
   });
 
-  it('More opens Remix (behind the gate) and Report; Report opens the app’s sheet and closes More; Escape and a tap outside close it', () => {
+  it('More opens Report (Remix went with Studio); Report opens the app’s sheet and closes More; Escape and a tap outside close it', () => {
     const onReport = vi.fn();
-    const open = vi.fn();
     const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
     const entry = { ...ENTRY, source: 'engine' as const, url: '/catalog/dune-dash.json', creator: 'Swipe And Play' };
-    const { rerender } = render(<ActionRail entry={entry} reactions={reactions} events={testTracker()} shareEnv={{}} soonId="soon" onReport={onReport} remix={{ open }} />);
+    const { rerender } = render(<ActionRail entry={entry} reactions={reactions} events={testTracker()} shareEnv={{}} soonId="soon" onReport={onReport} />);
     const more = screen.getByRole('button', { name: 'More' });
     act(() => more.click());
     const menu = screen.getByTestId('rail-menu');
-    expect(within(menu).getAllByRole('button').map((b) => b.getAttribute('data-action'))).toEqual(['remix', 'report']);
+    expect(within(menu).getAllByRole('button').map((b) => b.getAttribute('data-action'))).toEqual(['report']);
     expect(menu.getAttribute('aria-label')).toBe('More for Dune Dash');
     act(() => within(menu).getByRole('button', { name: 'Report' }).click());
     expect(onReport).toHaveBeenCalledTimes(1);
@@ -228,8 +227,7 @@ describe('ActionRail (v2.0 step 24): Challenge a friend and More', () => {
 
     // The card goes into play (the chrome quiet): More closes.
     act(() => more.click());
-    rerender(<ActionRail entry={entry} reactions={reactions} events={testTracker()} shareEnv={{}} soonId="soon" onReport={onReport} remix={{ open }} quiet />);
+    rerender(<ActionRail entry={entry} reactions={reactions} events={testTracker()} shareEnv={{}} soonId="soon" onReport={onReport} quiet />);
     expect(screen.queryByTestId('rail-menu')).toBeNull();
-    expect(open).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,26 @@
+# The merge (2026-12-08, docs/merge-mminer.md "The review" item 4): the Cloudflare Pages project `swipeandplay-games` (the
+# game origin, https://swipeandplay-games.pages.dev) and its one Pages Function, apps/games/functions/u/[[path]].ts: GET and
+# HEAD /u/<game id>/<path>, a studio game the automated review published, read from the media bucket under games/<game id>/
+# (src/studioGames.ts). `npm run deploy` runs `wrangler pages deploy` for the game origin FROM THIS FOLDER, so this config
+# and ./functions go up with the built site (dist-deploy). docs/deploy.md "The game origin's function".
+#
+# Public values only; this project has no secrets.
+name = "swipeandplay-games"
+pages_build_output_dir = "dist-deploy"
+compatibility_date = "2026-11-01"
+
+# The media bucket (the web project binds the same one). The function only reads games/<game id>/, which the review job
+# on the owner's server writes with its own R2 token.
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "swipeandplay-media"
+
+[vars]
+# What the build's `_headers` was made with, so the function sends exactly the /builds/* headers (headers.ts
+# `studioGameHeaders`): the feed origins (the build's VITE_HOST_ORIGINS: frame-ancestors and the data origins), the
+# Supabase project (VITE_SUPABASE_URL: connect-src) and the media bucket's origin (VITE_MEDIA_BASE's: img-src, media-src,
+# connect-src; empty when media is local). scripts/deploy.mjs refuses a deploy where one differs from apps/web/.env.local
+# and infra/deploy.json. Change them with the prod Supabase project or the bucket's custom domain.
+HOST_ORIGINS = "https://swipeandplay.pages.dev,https://play.sholagames.com"
+SUPABASE_URL = "https://snlqgkthdmxovzfccoko.supabase.co"
+MEDIA_ORIGIN = "https://pub-ab41073719274251824e1e97c337d27d.r2.dev"

@@ -1,0 +1,22 @@
+{
+  "id": "wheelrush",
+  "title": "Wheel Rush",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "aim"
+  ],
+  "category": "timing",
+  "palette": [
+    "#5EB8F2",
+    "#CFEFFF",
+    "#FF7A1A",
+    "#1F8FD6",
+    "#FFD23C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

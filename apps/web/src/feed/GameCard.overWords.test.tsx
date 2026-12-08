@@ -11,13 +11,14 @@ import { resetAppRecords, type RecordSource } from '../records/source';
 import { testTracker } from '../test/events';
 import { GameCard, overResultLines, resultTitle, type GameCardProps } from './GameCard';
 
-// The fix after v2.0 step 25: the feed card frames its game with `host=card`, so the game draws no over paper (only its dim)
-// and this card's result sticker carries what the paper said: the game's own win as the head (the fix after step 27: "You
+// The fix after v2.0 step 25: a game that hands the card its over paper's words (`sap:event over-words`; the old engine's
+// page did when framed with `host=card`, gone with the merge's step 9) draws only its dim, and this card's result sticker
+// carries what the paper said: the game's own win as the head (the fix after step 27: "You
 // finished it!" in plain ink; "You did it!" stays the record's) and step 21's progress news ("Your best: 42", "You unlocked the star!", "Next time: level 2"),
 // a progression best as the head's "New best" said once. jsdom, the GameCard.result pattern.
 
 const GAMES = 'http://games.test';
-const ENTRY: CatalogEntry = { id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'Studio SAP', tags: [], length: 'short', url: '/catalog/dune-dash.json' };
+const ENTRY: CatalogEntry = { id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'Studio SAP', tags: [], length: 'short', url: '/catalog/dune-dash.json', build: '/builds/dune-dash/' };
 
 function noRecords(record: GameRecord | null = null): RecordSource {
   return {
@@ -53,7 +54,7 @@ function mount(props: Partial<GameCardProps> = {}) {
   const frame = document.querySelector('iframe');
   const win = frame?.contentWindow;
   if (win) vi.spyOn(win, 'postMessage').mockImplementation(() => {});
-  const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+  const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
   const press = (name: string) => act(() => within(card).getByRole('button', { name }).click());
   const start = () => {
     fromGame({ type: 'sap:ready', needsVerticalInput: false });
@@ -76,9 +77,9 @@ beforeEach(() => resetAppRecords());
 afterEach(() => vi.restoreAllMocks());
 
 describe('GameCard: the over paper’s words on the result sticker (the fix after step 25)', () => {
-  it('frames its game with host=card: the game draws no paper of its own', () => {
+  it('frames its game’s build page as it is: no `host=card` (that was the old engine’s player page, gone with the merge’s step 9)', () => {
     const { frame } = mount();
-    expect(new URL(frame?.getAttribute('src') ?? '').searchParams.get('host')).toBe('card');
+    expect(frame?.getAttribute('src')).toBe(`${GAMES}/builds/dune-dash/`);
   });
 
   it('the progress news under the score, in the paper’s order; the unlock said loudest; no pink', async () => {

@@ -62,9 +62,11 @@ test('the headers: CSP on both origins, noindex, caching, CORS only on the share
   const manifest = await request.get(`${LIVE_WEB_ORIGIN}/catalog/media.json`, { headers: { Origin: LIVE_GAMES_ORIGIN } });
   expect(manifest.ok()).toBe(true);
   expect(header(manifest, 'Access-Control-Allow-Origin')).toBe('*');
-  expect(Object.keys(((await manifest.json()) as { objects: Record<string, string> }).objects).length).toBeGreaterThan(100);
+  expect(Object.keys(((await manifest.json()) as { objects: Record<string, string> }).objects).length).toBeGreaterThan(0);
 
-  const player = await request.get(`${LIVE_GAMES_ORIGIN}/play/`);
+  // Branch app-without-engine (2026-12-07): the engine player page (`/play/`) went with the engine; the origin's own page
+  // carries the origin's policy.
+  const player = await request.get(`${LIVE_GAMES_ORIGIN}/`);
   expect(player.ok()).toBe(true);
   const gamesCsp = header(player, 'Content-Security-Policy') ?? '';
   expect(gamesCsp).toContain(`frame-ancestors ${LIVE_WEB_ORIGIN}`);
@@ -74,8 +76,8 @@ test('the headers: CSP on both origins, noindex, caching, CORS only on the share
   expect(gamesCsp).toMatch(new RegExp(`connect-src [^;]*${escapeRegExp(MEDIA_ORIGIN)}`));
   expect(gamesCsp).toContain("script-src 'self';");
   expect(header(player, 'X-Robots-Tag')).toBe('noindex');
-  expect(header(player, 'Access-Control-Allow-Origin'), 'no CORS on the player page').toBeUndefined();
-  expect(gamesCsp, 'no WebAssembly on the player page').not.toContain('wasm');
+  expect(header(player, 'Access-Control-Allow-Origin'), 'no CORS on the origin page').toBeUndefined();
+  expect(gamesCsp, 'no WebAssembly on the origin page').not.toContain('wasm');
   // Step 41 (the owner's decision): the third-party builds, sandboxed, may compile WebAssembly and answer CORS.
   const build = await request.get(`${LIVE_GAMES_ORIGIN}/builds/pop-parade/`, { headers: { Origin: 'null' } });
   expect(build.ok()).toBe(true);
@@ -91,7 +93,7 @@ test('the headers: CSP on both origins, noindex, caching, CORS only on the share
   expect(header(fixture, 'Content-Type') ?? '', 'the dev fixtures are not deployed').not.toContain('json');
 });
 
-test('a first visit on a phone: welcome, guest, feed, clips from R2, a swipe, a game plays in its sandboxed frame with its sprites from R2, the PWA, the anonymous session', async ({ page, context, request }) => {
+test('a first visit on a phone: welcome, guest, feed, clips from R2, a swipe, a game plays in its sandboxed frame, the PWA, the anonymous session', async ({ page, context, request }) => {
   const errors: string[] = [];
   page.on('console', (message) => void (message.type() === 'error' && errors.push(message.text())));
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
@@ -177,32 +179,16 @@ test('a first visit on a phone: welcome, guest, feed, clips from R2, a swipe, a 
     const iframe = host.locator('iframe');
     const src = (await iframe.getAttribute('src')) ?? '';
     expect(new URL(src).origin).toBe(LIVE_GAMES_ORIGIN);
-    const sandbox = (await iframe.getAttribute('sandbox')) ?? '';
-    expect(sandbox.split(' ')).toContain('allow-scripts');
-    const source = (await host.getAttribute('data-source')) ?? 'engine';
-    expect(sandbox.includes('allow-same-origin')).toBe(source === 'engine');
+    // The merge with mMiner (2026-12-08): every game is a build page on the game origin, framed `allow-scripts` alone
+    // whatever its source says (the engine's `allow-same-origin` frame went with the engine).
+    await expect(iframe).toHaveAttribute('sandbox', 'allow-scripts');
+    expect(new URL(src).pathname, 'a build page: a catalog build or a published studio game').toMatch(/^\/(builds|u)\/[^/]+\/$/);
+    const source = (await host.getAttribute('data-source')) ?? '';
     const frame = await (await iframe.elementHandle())?.contentFrame();
     expect(frame, 'the game frame is attached').toBeTruthy();
     expect(new URL(frame?.url() ?? '').origin).toBe(LIVE_GAMES_ORIGIN);
     expect(LIVE_GAMES_ORIGIN).not.toBe(new URL(page.url()).origin);
     test.info().annotations.push({ type: 'played', description: `${source}: ${(await card.locator('h2').first().textContent()) ?? ''}` });
-  });
-
-  await test.step('an engine game frame (sandboxed, on the game origin) loads its library sprites from the R2 bucket', async () => {
-    // The playing card's frame, or the warm next card's when the played one is a third-party build: one of them is an engine game.
-    const players = page.frames().filter((f) => f.url().startsWith(`${LIVE_GAMES_ORIGIN}/play/`));
-    expect(players.length, 'an engine player frame is attached').toBeGreaterThan(0);
-    const frame = players[0]!;
-    const sandbox = (await (await frame.frameElement()).getAttribute('sandbox')) ?? '';
-    expect(sandbox.split(' ').sort()).toEqual(['allow-same-origin', 'allow-scripts']);
-    const libraryPrefix = `${LIVE_MEDIA_BASE}/library/`;
-    const spritesIn = () => frame.evaluate((prefix) => performance.getEntriesByType('resource').map((e) => e.name).filter((name) => name.startsWith(prefix) && name.endsWith('.svg')), libraryPrefix);
-    await expect.poll(async () => (await spritesIn()).length, { timeout: 15_000 }).toBeGreaterThan(0);
-    const sprites = await spritesIn();
-    for (const sprite of sprites) expect(sprite).toMatch(new RegExp(`^${escapeRegExp(libraryPrefix)}[a-z-]+/[a-z-]+/[a-z-]+\\.[0-9a-f]{8}\\.svg$`));
-    await expect.poll(() => media.filter((r) => sprites.includes(r.url)).length, { message: 'the frame’s sprite requests were answered' }).toBeGreaterThan(0);
-    for (const r of media.filter((m) => sprites.includes(m.url))) expect({ status: r.status, type: r.type }, r.url).toEqual({ status: 200, type: 'image/svg+xml' });
-    test.info().annotations.push({ type: 'r2-sprites', description: `${sprites.length} in ${new URL(frame.url()).searchParams.get('game') ?? frame.url()}` });
   });
 
   await test.step('the service worker takes over and the manifest is installable', async () => {
@@ -340,38 +326,4 @@ test('Sign in: the age question, then Continue with Google leaves for Google’s
   const first = new URL((await authorize).url());
   expect(first.searchParams.get('redirect_uri') ?? '', 'Google returns to the project’s callback').toMatch(/^https:\/\/[a-z0-9]+\.supabase\.co\/auth\/v1\/callback$/);
   expect(violations, 'no CSP violation on the way').toEqual([]);
-});
-
-test('the editor (step 35): the template pick and a draft play in sandboxed engine frames over the inline route, their library sprites from R2, no CSP violation; nothing is published', async ({ page }) => {
-  const media: Array<{ url: string; status: number }> = [];
-  page.on('response', (response) => {
-    if (response.url().startsWith(`${LIVE_MEDIA_BASE}/`)) media.push({ url: response.url(), status: response.status() });
-  });
-  await page.addInitScript(() => {
-    window.__liveCsp = [];
-    document.addEventListener('securitypolicyviolation', (event) => window.__liveCsp?.push(`${event.violatedDirective} ${event.blockedURI}`));
-    if (window.top !== window) return;
-    window.localStorage.setItem('sap:welcomed', '1');
-    window.localStorage.setItem('sap:taste', JSON.stringify({ moods: [], skipped: true }));
-  });
-  await page.goto(`${LIVE_WEB_ORIGIN}/?create=1&new=1`);
-  const pick = page.getByTestId('template-pick');
-  await expect(pick.locator('[data-testid="game-host"][data-inline="true"]')).toHaveCount(5);
-  await expect(pick.locator('[data-template="runner"] [data-testid="game-host"]')).toHaveAttribute('data-state', 'playing', { timeout: 20_000 });
-  await pick.locator('[data-testid="pick-template"][data-template="runner"]').click();
-  const host = page.locator('[data-testid="create-preview"] [data-testid="game-host"]');
-  await expect(host).toHaveAttribute('data-state', 'playing', { timeout: 20_000 });
-  const frame = page.frames().find((f) => f.url() === `${LIVE_GAMES_ORIGIN}/play/?game=inline`);
-  if (!frame) throw new Error('no inline player frame');
-  expect(((await (await frame.frameElement()).getAttribute('sandbox')) ?? '').split(' ').sort()).toEqual(['allow-same-origin', 'allow-scripts']);
-  const libraryPrefix = `${LIVE_MEDIA_BASE}/library/runner/`;
-  const spritesIn = () => frame.evaluate((prefix) => performance.getEntriesByType('resource').map((e) => e.name).filter((name) => name.startsWith(prefix) && name.endsWith('.svg')), libraryPrefix);
-  await expect.poll(async () => (await spritesIn()).length, { timeout: 15_000 }).toBeGreaterThan(1);
-  await expect.poll(() => media.filter((r) => r.url.startsWith(libraryPrefix) && r.status === 200).length).toBeGreaterThan(1);
-  // A change reaches the same frame (the live preview) and nothing goes wrong on the way.
-  await page.locator('[data-asset-slot="runner"][data-look="ice"]').click();
-  await expect.poll(async () => (await spritesIn()).some((s) => s.includes('/library/runner/runner/ice.')), { timeout: 15_000 }).toBe(true);
-  const violations = [...(await page.evaluate(() => window.__liveCsp ?? [])), ...(await frame.evaluate(() => window.__liveCsp ?? []))];
-  expect(violations, 'no CSP violation in the page or the frame').toEqual([]);
-  test.info().annotations.push({ type: 'inline-sprites', description: `${(await spritesIn()).length} runner sprites from R2 in the editor's preview` });
 });

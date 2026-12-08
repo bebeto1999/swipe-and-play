@@ -1,0 +1,237 @@
+/* Afterglow's shared parts (design.md "Material" and "Controls"): the panel, the tag, the chip, a page's head, the sheet.
+   Imported right after base.css, so every screen's own file can adjust them. Tokens only. */
+
+/* A panel: the sheet's raised colour at the card radius on a hairline (the result panel, a menu, a confirmation). */
+.diecut {
+  border: var(--rule-hair) solid var(--color-line-2);
+  border-radius: var(--radius-card);
+  background: var(--color-sheet);
+  color: var(--color-text);
+}
+
+/* A tag marks a state: a small pill. Cyan by default (records, bests, info, the Creator tag), green for a win or a challenge,
+   glass on a game, outlined for a quiet state. Manrope 800 at 12px, sentence case, untracked. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: 28px;
+  padding: 0 var(--space-sm);
+  line-height: 1.2;
+  border: var(--rule-hair) solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--color-info);
+  color: var(--color-info-ink);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tag--win {
+  background: var(--color-win);
+  color: var(--color-win-ink);
+}
+
+.tag--glass {
+  border-color: var(--color-line-2);
+  background: var(--color-glass-3);
+  color: var(--color-text);
+}
+
+.tag--outline {
+  border-color: var(--color-line-2);
+  background: transparent;
+  color: var(--color-text);
+}
+
+/* A chip: a glass pill (36 to 40px, a 44px hit target where it stands alone), Manrope 700 13px. Picked (aria-pressed,
+   aria-checked, aria-current) it turns light with the ground's ink. Mood tiles and the report's reasons are chips. */
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 40px;
+  padding: 0 calc(var(--space-sm) + var(--space-3xs));
+  border: var(--rule-hair) solid var(--color-line-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-glass-1);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.chip::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+}
+
+.chip:hover:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not([aria-checked="true"]):not([aria-current]) {
+  background: var(--color-glass-3);
+}
+
+.chip:active:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not([aria-checked="true"]):not([aria-current]) {
+  background: var(--color-glass-4);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chip[aria-pressed="true"],
+.chip[aria-checked="true"],
+.chip[aria-current="page"],
+.chip[aria-current="true"] {
+  border-color: var(--color-picked);
+  background: var(--color-picked);
+  color: var(--color-picked-ink);
+}
+
+.chip:disabled,
+.chip[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* A choice tile: the chip grown for a sentence (the mood tiles, the age question, the report's reasons, the length of a run):
+   56px (48px with .chip--row), a 14px radius, the words at the left and a tick at the right once picked. */
+.chip--tile {
+  justify-content: space-between;
+  min-height: 56px;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-choice);
+  font-size: var(--text-base);
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: start;
+  white-space: normal;
+}
+
+.chip--tile > svg {
+  flex: none;
+}
+
+/* A page's head: Unbounded at 30px, one muted line under it. */
+.page-head {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.page-head__line {
+  max-width: 44ch;
+  color: var(--color-muted);
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+
+/* A sheet (design.md "Sheets"): the raised colour from the foot, a 28px top radius, the 40x4 grabber drawn at its top, over a
+   dark scrim; a bottom sheet on phones, centred with all four corners round from 40rem. The app under it is inert; Escape,
+   the scrim and the sheet's own way out close it (each sheet's component). */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  color: var(--color-text);
+}
+
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-scrim);
+}
+
+.sheet__panel {
+  position: relative;
+  display: grid;
+  gap: var(--space-sm);
+  width: 100%;
+  max-width: 30rem;
+  max-height: calc(100dvh - var(--space-xl));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--space-lg) + var(--space-xs)) var(--gutter) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+  border: var(--rule-hair) solid var(--color-line);
+  border-bottom: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--color-sheet);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sheet);
+}
+
+/* The grabber: drawn for the eye (the sheet closes by its own button, Escape or the scrim). */
+.sheet__panel::before {
+  content: "";
+  position: absolute;
+  top: var(--space-sm);
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-2);
+  translate: -50% 0;
+}
+
+.sheet__title {
+  max-width: none;
+  font-size: var(--text-xl);
+}
+
+.sheet__body {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.sheet__lead {
+  color: var(--color-muted);
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+
+.sheet__list {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.sheet__note {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+/* The sheet's quiet way out: a full-width glass pill under its one action. */
+.sheet__back {
+  width: 100%;
+}
+
+@media (min-width: 40rem) {
+  .sheet {
+    align-content: center;
+    padding: var(--space-lg);
+  }
+
+  .sheet__panel {
+    border-bottom: var(--rule-hair) solid var(--color-line);
+    border-radius: var(--radius-sheet);
+    padding-bottom: var(--space-lg);
+  }
+}

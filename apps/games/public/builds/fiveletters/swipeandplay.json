@@ -1,0 +1,22 @@
+{
+  "id": "fiveletters",
+  "title": "Five Letters",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#141C28",
+    "#1A2433",
+    "#3FAF6A",
+    "#D9A93A",
+    "#FFE07A",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

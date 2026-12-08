@@ -1,0 +1,23 @@
+{
+  "id": "brickblitz",
+  "source": "submitted",
+  "title": "Brick Blitz",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "aim",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/brickblitz/",
+  "preview": {
+    "poster": "/catalog/assets/brickblitz/poster.svg",
+    "clip": "/catalog/assets/brickblitz/preview.webm",
+    "clips": [
+      "/catalog/assets/brickblitz/preview.mp4",
+      "/catalog/assets/brickblitz/preview.webm"
+    ],
+    "still": "/catalog/assets/brickblitz/preview.webp",
+    "seconds": 7
+  }
+}

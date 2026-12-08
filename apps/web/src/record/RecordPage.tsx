@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { type GameSource } from '@sap/shared';
-import { absoluteGameUrl, loadCatalogIndex, sourceOf, type CatalogEntry } from '../catalog/catalog';
+import { loadCatalogIndex, sourceOf, type CatalogEntry } from '../catalog/catalog';
 import { GameHost, type GameHostState, type HostMode } from '../game/GameHost';
 import '../styles/record.css';
 
@@ -24,30 +24,12 @@ export interface RecordLog {
   go(): void;
 }
 
-/**
- * v1.2 step 1: a creator game to record that is not in this dev build's catalog (Supabase stays off under
- * automation): the owner's recorder (`npm run clips:watch`) seeds it by init script, with the device copies
- * of its checked pictures (`photos`: key → data URL), and opens `/?record=<its id>`.
- */
-export interface RecordGame {
-  id: string;
-  template: string;
-  title: string;
-  game: Record<string, unknown>;
-  photos?: Record<string, string>;
-}
-
+// The merge's step 9: v1.2 step 1's seeded creator game (`window.__sapRecordGame`, an old engine game handed to the
+// player page inline with its pictures) went with the old engine: every game recorded here is a catalog build.
 declare global {
   interface Window {
     __sapRecord?: RecordLog;
-    __sapRecordGame?: RecordGame;
   }
-}
-
-/** The seeded creator game as a catalog entry (inline: GameHost hands it to the player over the bridge). */
-export function recordEntry(seed: RecordGame | undefined, id: string): CatalogEntry | null {
-  if (!seed || seed.id !== id || typeof seed.game !== 'object' || seed.game === null) return null;
-  return { id: seed.id, source: 'engine', template: seed.template, title: seed.title, creator: 'a creator', tags: [], length: 'short', url: '', game: seed.game };
 }
 
 export interface RecordPageProps {
@@ -60,14 +42,11 @@ export interface RecordPageProps {
 /**
  * The page `npm run catalog:clips` records from (step 22): one catalog game framed by GameHost
  * exactly as the feed frames it (the same page, sandbox, `allow` and bridge per source, through
- * `hostPage`), full-bleed in the viewport with nothing else on screen. The game is HELD (`mode="hold"`:
+ * `hostPage`: the build's page, `sandbox="allow-scripts"`), full-bleed in the viewport with nothing else on screen. The game is HELD (`mode="hold"`:
  * loaded, ready, told nothing) until the recorder calls `window.__sapRecord.go()`; then the host sends
  * `sap:mode preview`, the game's own self-running preview, and every `sap:event` it sends (`first-frame`,
  * `intro`) is logged with `performance.now()` so the recorder knows where gameplay starts and where the
  * title card is up. Nothing here edits, speeds up or overlays the game.
- *
- * The deck media step: opened with `&catalog=v2` (the dev server's gate), the catalog is the gated one and a first-party deck
- * records through the v2 player as the feed frames it (`npm run catalog:clips` does this for the decks).
  */
 export function RecordPage({ id, games }: RecordPageProps) {
   const [entry, setEntry] = useState<CatalogEntry | null>(null);
@@ -91,10 +70,7 @@ export function RecordPage({ id, games }: RecordPageProps) {
       log.title = game?.title ?? null;
       setEntry(game);
     };
-    // v1.2 step 1: a creator game the recorder seeded (dev only: this page is a dev route).
-    const seeded = recordEntry(window.__sapRecordGame, id);
-    if (seeded) found([seeded]);
-    else if (games) found(games);
+    if (games) found(games);
     else
       loadCatalogIndex(controller.signal)
         .then((index) => found(index.games))
@@ -110,15 +86,11 @@ export function RecordPage({ id, games }: RecordPageProps) {
     <main className="record" data-testid="record" data-game={id}>
       {entry ? (
         <GameHost
-          {...(entry.game ? { game: entry.game, ...(window.__sapRecordGame?.photos ? { photos: window.__sapRecordGame.photos } : {}) } : { gameUrl: absoluteGameUrl(entry) })}
           source={entry.source}
           build={entry.build}
           mode={mode}
           loading="eager"
           title={entry.title}
-          // The deck media step: a gated catalog deck is recorded in the feed card's own frame (`host=card`: a game over in the
-          // preview loop draws the card's dim only, never the game's paper), exactly as the card shows its live preview.
-          hostResult={entry.trial === true}
           className="record__host"
           onStateChange={(state) => {
             log.state = state;

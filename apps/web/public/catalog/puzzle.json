@@ -1,0 +1,23 @@
+{
+  "id": "puzzle",
+  "source": "submitted",
+  "title": "Colour Match",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "length": "short",
+  "build": "/builds/puzzle/",
+  "preview": {
+    "poster": "/catalog/assets/puzzle/poster.svg",
+    "clip": "/catalog/assets/puzzle/preview.webm",
+    "clips": [
+      "/catalog/assets/puzzle/preview.mp4",
+      "/catalog/assets/puzzle/preview.webm"
+    ],
+    "still": "/catalog/assets/puzzle/preview.webp",
+    "seconds": 7
+  }
+}

@@ -1,12 +1,14 @@
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
+import { GridIcon, SaveIcon } from '../feed/icons';
 
 /**
  * The Profile tab's sub-tabs (v1.1 step 2, `soctabs`): the tab holds the player's profile (Played: the
  * history, bests and challenges of step 30 and 31) and their Saved list (step 29's screen, with its
- * Saved and Liked chips), side by side like a social app's profile tabs. Two links in the row where the
- * "Back to the feed" bar was: the Controls' chips (a 2px inset ink rule, 44px; the one shown ink-filled,
- * `aria-current="page"`); a plain tap swaps the screen in place (siblings in one tab: no history entry),
- * a new tab opens the link. Settings stays an entry on the profile. Styles: `styles/shell.css`
+ * Saved and Liked chips), side by side like a social app's profile tabs. Afterglow (AfterglowProfile): the
+ * grid's tab row, each tab an icon over its word (the grid for Played, the bookmark for Saved), the one shown
+ * in the light text with a 2px light rule under it (`aria-current="page"`), the others faint, a hairline under
+ * the row. A plain tap swaps the screen in place (siblings in one tab: no history entry), a new tab opens the
+ * link. On the profile the row sits over its poster grid; on Saved at the top. Styles: `styles/profile.css`
  * (`.subtabs`).
  */
 export type ProfileSubTab = 'played' | 'saved';
@@ -26,6 +28,11 @@ export interface ProfileTabsProps {
   onSelect: (id: ProfileSubTab) => void;
 }
 
+const ICONS: Readonly<Record<ProfileSubTab, ReactNode>> = {
+  played: <GridIcon width={22} height={22} />,
+  saved: <SaveIcon width={22} height={22} />,
+};
+
 const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 export function ProfileTabs({ current, hrefOf, onSelect }: ProfileTabsProps) {
@@ -44,7 +51,8 @@ export function ProfileTabs({ current, hrefOf, onSelect }: ProfileTabsProps) {
             if (current !== id) onSelect(id);
           }}
         >
-          {label}
+          {ICONS[id]}
+          <span className="subtabs__label">{label}</span>
         </a>
       ))}
     </nav>

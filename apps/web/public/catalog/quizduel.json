@@ -1,0 +1,23 @@
+{
+  "id": "quizduel",
+  "source": "submitted",
+  "title": "Quiz Duel",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/quizduel/",
+  "preview": {
+    "poster": "/catalog/assets/quizduel/poster.svg",
+    "clip": "/catalog/assets/quizduel/preview.webm",
+    "clips": [
+      "/catalog/assets/quizduel/preview.mp4",
+      "/catalog/assets/quizduel/preview.webm"
+    ],
+    "still": "/catalog/assets/quizduel/preview.webp",
+    "seconds": 7
+  }
+}

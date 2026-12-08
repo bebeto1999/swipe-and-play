@@ -1,0 +1,22 @@
+{
+  "id": "wordwheel",
+  "title": "Word Wheel",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#283466",
+    "#3B4A86",
+    "#FF8A3D",
+    "#7C6CFF",
+    "#FFE1A8",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

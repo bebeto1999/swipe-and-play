@@ -18,6 +18,9 @@ supabase/.temp/
 supabase/.branches/
 dev-dist/
 dist-types/
+# The merge: the mMiner engine's runtime and play frame builds (npm run dist -w @sap/mminer)
+dist-runtime/
+dist-play/
 *.tsbuildinfo
 
 # Hallmark checker output (screenshots and before/after records)
@@ -42,3 +45,6 @@ dist-types/
 
 # Developer submissions pulled for review by npm run submissions:pull (step 41)
 /sap-submissions/
+
+# canvas:parity shots (scripts/canvas-parity.mjs)
+.parity/

@@ -1,0 +1,23 @@
+{
+  "id": "kingdomguard",
+  "source": "submitted",
+  "title": "Kingdom Guard",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/kingdomguard/",
+  "preview": {
+    "poster": "/catalog/assets/kingdomguard/poster.svg",
+    "clip": "/catalog/assets/kingdomguard/preview.webm",
+    "clips": [
+      "/catalog/assets/kingdomguard/preview.mp4",
+      "/catalog/assets/kingdomguard/preview.webm"
+    ],
+    "still": "/catalog/assets/kingdomguard/preview.webp",
+    "seconds": 7
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "mergecafe",
+  "title": "Merge Café",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "brainy"
+  ],
+  "category": "story",
+  "palette": [
+    "#F6E7D8",
+    "#F2C6B4",
+    "#E76F51",
+    "#8C5A3C",
+    "#FFE066",
+    "#5A3A22"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

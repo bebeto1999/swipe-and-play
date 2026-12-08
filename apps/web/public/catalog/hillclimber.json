@@ -1,0 +1,23 @@
+{
+  "id": "hillclimber",
+  "source": "submitted",
+  "title": "Hill Climber",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "silly",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/hillclimber/",
+  "preview": {
+    "poster": "/catalog/assets/hillclimber/poster.svg",
+    "clip": "/catalog/assets/hillclimber/preview.webm",
+    "clips": [
+      "/catalog/assets/hillclimber/preview.mp4",
+      "/catalog/assets/hillclimber/preview.webm"
+    ],
+    "still": "/catalog/assets/hillclimber/preview.webp",
+    "seconds": 7
+  }
+}

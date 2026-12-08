@@ -2,15 +2,12 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { entry } from './helpers/chrome';
-import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipTaste } from './helpers/taste';
 import { swipeArm } from './helpers/variant';
 import { GUEST_KEY, skipWelcome } from './helpers/welcome';
-import { GAMES_ORIGIN } from './playwright.config';
 
-// Moderation and minors (step 32), on a phone. Settings' Sound off reaches the engine player (the dev
-// hook `window.__sapSound` on the game's own page, `?debug=1`): a game started after it is muted. The
+// Moderation and minors (step 32), on a phone. Settings' Sound off is kept on the device. The
 // rail's Report hides the game on this device at once (the card after it takes its place), logs the
 // reason only, and Settings' Unhide brings it back. Clear everything (asked first) empties the device
 // and the app starts over on the welcome as a new guest. (Step 32's offline-tag proof went with the tag
@@ -28,7 +25,6 @@ if (!first || !second) throw new Error('the catalog has too few games');
 const tracked = (page: Page) => page.evaluate(() => (window as unknown as { __sapEvents?: { recent(): SeenEvent[] } }).__sapEvents?.recent() ?? []);
 const activeItem = (page: Page) => page.locator('li[data-active="true"]');
 const activeCard = (page: Page) => page.locator('li[data-active="true"] [data-testid="game-card"]');
-const playFrame = (page: Page, id: string) => page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`) && f.url().includes(encodeURIComponent(`/catalog/${id}.json`)));
 const guestId = (page: Page) => page.evaluate((key) => (JSON.parse(window.localStorage.getItem(key) ?? '{}') as { id?: string }).id ?? null, GUEST_KEY);
 
 /** From the feed to Settings the way a player goes: the tab bar's Profile (v1.1 step 2), then the profile's Settings pill. */
@@ -49,7 +45,7 @@ test.describe('settings and reports', () => {
     });
   });
 
-  test('Sound off in Settings: the next game starts muted (the player says so through its debug hook), and the change is logged as settings', async ({ page }) => {
+  test('Sound off in Settings: kept on the device, and the change is logged as settings', async ({ page }) => {
     await page.goto('/?debug=1');
     await expect(activeCard(page).getByRole('heading', { level: 2 })).toHaveText(first.title);
     await openSettings(page);
@@ -60,16 +56,11 @@ test.describe('settings and reports', () => {
     const logged = (await tracked(page)).filter((e) => e.name === 'settings');
     expect(logged.map((e) => e.data)).toEqual([{ key: 'sound', value: 'off' }]);
 
-    // A new app open: the setting is kept on the device and the game frame is told before it plays.
-    await page.goto(`/?g=${first.id}&debug=1`);
-    const card = activeCard(page);
-    await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-    await expect.poll(() => playFrame(page, first.id)?.evaluate(() => window.__sapSound?.muted?.() ?? null) ?? null, { timeout: READY_BUDGET_MS }).toBe(true);
-    await tapToPlay(page, card);
-    await expect(card).not.toHaveAttribute('data-phase', 'preview');
-    // Unlocked by the tap that played (v2.0 step 10+: on the card's screen), and silent: no audio context was ever made.
-    await expect.poll(() => playFrame(page, first.id)?.evaluate(() => window.__sapSound?.state() ?? null) ?? null).toBe('muted');
-    expect(await playFrame(page, first.id)?.evaluate(() => window.__sapSound?.context() ?? null)).toBeNull();
+    // A new app open: the setting is kept on the device. (Branch app-without-engine, 2026-12-07: the proof that the
+    // engine player started muted read its debug hook, `window.__sapSound`, and went with the engine.)
+    await page.goto('/?debug=1');
+    await openSettings(page);
+    await expect(page.getByRole('switch', { name: 'Game sound' })).toHaveAttribute('aria-checked', 'false');
   });
 
   test('Report on the card: the game leaves the feed at once with the next card active, report carries the reason only; Unhide in Settings brings it back', async ({ page }) => {
@@ -81,7 +72,10 @@ test.describe('settings and reports', () => {
     await activeCard(page).locator('.card__rail [data-action="report"]').click();
     const sheet = page.getByRole('dialog', { name: 'Report this game' });
     await expect(sheet).toBeVisible();
-    await sheet.getByLabel('What’s wrong?').selectOption('broken');
+    // Afterglow: the reasons are radio chips in a group named "What’s wrong?"; a tap on a chip picks it.
+    const reasons = sheet.getByRole('radiogroup', { name: 'What’s wrong?' });
+    await reasons.locator('[data-reason="broken"]').click();
+    await expect(reasons.getByRole('radio', { name: 'Broken or won’t load' })).toBeChecked();
     await sheet.getByLabel('Anything else? (optional)').fill('the screen stays black');
     await sheet.getByRole('button', { name: 'Report and hide' }).click();
 

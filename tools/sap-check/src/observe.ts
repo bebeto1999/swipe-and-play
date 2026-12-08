@@ -162,14 +162,16 @@ const touch = (cdp: CDPSession, type: TouchType, at?: { x: number; y: number }) 
   cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: Math.round(at.x), y: Math.round(at.y), radiusX: 2.5, radiusY: 2.5, force: 1, id: 1 }] : [] });
 
 export interface ObserveOptions {
-  /** Skip the three fake-clock runs of the vertical-drag comparison (faster; the other signals stay). */
+  /** Skip the fake-clock runs of the vertical-drag comparison (faster; the other signals stay). */
   compare?: boolean;
+  /** A folder the game origin serves at `/assets/` beside the build (files builds share). */
+  shared?: string | null;
   log?: (line: string) => void;
 }
 
 /** Serves the build and observes it. */
 export async function observeBuild(dir: string, id: string, options: ObserveOptions = {}): Promise<Observations> {
-  const servers = await startServers(dir, id);
+  const servers = await startServers(dir, id, options.shared ?? null);
   const browser = await launch();
   try {
     const observed = await mainRun(browser, servers, options);
@@ -329,27 +331,50 @@ async function mainRun(browser: Browser, servers: CheckServers, options: Observe
 }
 
 /**
- * Three short runs on Playwright's fake clock with `Math.random` seeded, so a run is a function of its
- * input: a still finger that the browser takes away (touchcancel, what the game sees when the feed pans)
- * twice, and a real vertical swipe once. If the two still runs end on the same picture and the swipe
- * run does not, the game's state changed from the vertical drag itself.
+ * Short runs on Playwright's fake clock with `Math.random` seeded, so a run is a function of its input:
+ * a real vertical swipe once, then twice a still finger that is taken away (touchcancel) at the step
+ * where the browser took the swiping finger away (pointercancel, what the game sees when the feed starts
+ * to pan; Chrome does it at the first move when the game lets vertical pans through). A game where
+ * holding steers then holds for the same time in all three runs, so only the drag itself can tell them
+ * apart. When the browser never took the swiping finger (the game claimed the gesture), the still finger
+ * stays down for the whole gesture. If the two still runs end on the same picture and the swipe run does
+ * not, the drag changed the game; a second swipe that ends on the still picture says the first one's
+ * difference was not the drag's (a cancel that came late, a frame that landed differently).
  */
 async function compareRuns(browser: Browser, servers: CheckServers, options: ObserveOptions): Promise<VerticalObservation['compare']> {
-  const still = await frozenRun(browser, servers, 'still');
-  const again = await frozenRun(browser, servers, 'still');
+  const swiped = await frozenRun(browser, servers, 'swipe');
+  if (!swiped) return { ran: false, deterministic: null, changed: null, note: 'the swipe run did not start' };
+  const still = await frozenRun(browser, servers, 'still', swiped.cancelStep);
+  const again = await frozenRun(browser, servers, 'still', swiped.cancelStep);
   if (!still || !again) return { ran: false, deterministic: null, changed: null, note: 'a comparison run did not start' };
-  if (!still.equals(again)) {
+  if (!still.shot.equals(again.shot)) {
     options.log?.('  comparison: two identical runs differ (the game is not deterministic under a fixed clock and seed)');
     return { ran: true, deterministic: false, changed: null, note: 'two identical runs ended on different pictures (time or randomness outside the fixed clock and seed)' };
   }
-  const swiped = await frozenRun(browser, servers, 'swipe');
-  if (!swiped) return { ran: false, deterministic: true, changed: null, note: 'the swipe run did not start' };
-  const changed = !swiped.equals(still);
-  options.log?.(`  comparison: the vertical drag ${changed ? 'changed' : 'did not change'} the game`);
+  let changed = !swiped.shot.equals(still.shot);
+  if (changed) {
+    const twice = await frozenRun(browser, servers, 'swipe');
+    if (twice?.shot.equals(still.shot)) changed = false;
+  }
+  const finger = swiped.cancelStep === null ? 'the game kept the finger' : `the browser took the finger at move ${swiped.cancelStep}`;
+  options.log?.(`  comparison: the vertical drag ${changed ? 'changed' : 'did not change'} the game (${finger})`);
   return { ran: true, deterministic: true, changed };
 }
 
-async function frozenRun(browser: Browser, servers: CheckServers, gesture: 'still' | 'swipe'): Promise<Buffer | null> {
+/** The frame's count of fingers the browser took away (`pointercancel`), 0 when it cannot be read. */
+const cancelsIn = (frame: Frame | null): Promise<number> =>
+  frame ? frame.evaluate(() => (window as ProbeWindow).__sapProbe?.cancels() ?? 0).catch(() => 0) : Promise.resolve(0);
+
+/** How long a swipe run waits, in real time, for the browser's cancel after a move before the clock steps on. */
+const CANCEL_WAIT_MS = 150;
+
+interface FrozenRun {
+  shot: Buffer;
+  /** The move (1 to 8) at which the finger was taken away, null when it stayed down to the end. */
+  cancelStep: number | null;
+}
+
+async function frozenRun(browser: Browser, servers: CheckServers, gesture: 'still' | 'swipe', cancelAt: number | null = null): Promise<FrozenRun | null> {
   const context = await newContext(browser);
   try {
     await context.addInitScript(instrument, { seed: SEED });
@@ -358,6 +383,7 @@ async function frozenRun(browser: Browser, servers: CheckServers, gesture: 'stil
     await page.goto(servers.hostUrl());
     const ready = await untilMessage(page, isType('sap:ready'), READY_TIMEOUT_MS);
     if (!ready) return null;
+    const frame = await findFrame(page, servers.buildUrl, READY_TIMEOUT_MS);
     // Pause on a fixed grid from the clock's start: the fake animation frames come every 16 ms from the
     // install, so the run's frames line up the same way whatever the real load took.
     const now = await page.evaluate(() => Date.now());
@@ -372,18 +398,35 @@ async function frozenRun(browser: Browser, servers: CheckServers, gesture: 'stil
     await step(25);
     const from = { x: box.x + box.width / 2, y: box.y + box.height * 0.7 };
     const distance = box.height * 0.4;
+    const before = await cancelsIn(frame);
+    let cancelStep: number | null = null;
     await touch(cdp, 'touchStart', from);
     for (let i = 1; i <= 8; i += 1) {
-      if (gesture === 'swipe') await touch(cdp, 'touchMove', { x: from.x, y: from.y - (distance * i) / 8 });
+      if (gesture === 'swipe') {
+        await touch(cdp, 'touchMove', { x: from.x, y: from.y - (distance * i) / 8 });
+        // The browser's cancel can trail the move's dispatch: wait for it in real time (the game's clock
+        // is paused), so it lands before the same frame in every run.
+        if (cancelStep === null) {
+          const until = Date.now() + CANCEL_WAIT_MS;
+          while (cancelStep === null && Date.now() < until) {
+            if ((await cancelsIn(frame)) > before) cancelStep = i;
+            else await wait(15);
+          }
+        }
+      } else if (i === cancelAt) {
+        await touch(cdp, 'touchCancel');
+        cancelStep = i;
+      }
       await step(1);
     }
-    await touch(cdp, gesture === 'swipe' ? 'touchEnd' : 'touchCancel');
+    if (gesture === 'swipe') await touch(cdp, 'touchEnd');
+    else if (cancelStep === null) await touch(cdp, 'touchCancel');
     // The game is frozen between steps: let the feed's scroll come to rest in real time, put it back.
     await wait(500);
     await page.evaluate(() => (window as unknown as HostWindow).__sapCheck.scrollTo(0));
     await wait(100);
     await step(15);
-    return await shot(cdp, box);
+    return { shot: await shot(cdp, box), cancelStep };
   } catch {
     return null;
   } finally {

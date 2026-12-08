@@ -19,7 +19,7 @@ const CATALOG: CatalogEntry[] = ['tap-timing', 'runner', 'flick', 'tap-timing'].
   creator: `Maker ${i + 1}`,
   tags: [],
   length: 'short',
-  url: `/catalog/game-${i + 1}.json`,
+  url: `/catalog/game-${i + 1}.json`, build: `/builds/game-${i + 1}/`,
   preview: { poster: `/catalog/assets/game-${i + 1}/poster.svg` },
 }));
 
@@ -50,7 +50,7 @@ function gameIn() {
   if (!win) throw new Error('no game frame');
   const posted: unknown[] = [];
   vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
-  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
   return { posted, say, ready: () => say({ type: 'sap:ready', needsVerticalInput: false }) };
 }
 
@@ -149,7 +149,7 @@ describe('Saved (step 29): playing a saved game', () => {
     const card = within(open!).getByTestId('game-card');
     expect(card.classList.contains('card--standalone')).toBe(true);
     expect(document.querySelectorAll('iframe')).toHaveLength(1);
-    expect(document.querySelector('iframe')?.getAttribute('src')).toContain(encodeURIComponent(new URL('/catalog/game-3.json', window.location.href).toString()));
+    expect(document.querySelector('iframe')?.getAttribute('src')).toBe(`${GAMES}/builds/game-3/`);
     expect(document.activeElement).toBe(within(card).getByRole('button', { name: 'Play' }));
     expect(within(card).getByRole('button', { name: 'Save', pressed: true }), 'the same rail, showing the save').toBeDefined();
     expect(screen.getByTestId('saved-home').dataset.open).toBe('true');

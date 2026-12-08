@@ -1,0 +1,23 @@
+{
+  "id": "skysweep",
+  "source": "submitted",
+  "title": "Sky Sweep",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "aim"
+  ],
+  "length": "medium",
+  "build": "/builds/skysweep/",
+  "preview": {
+    "poster": "/catalog/assets/skysweep/poster.svg",
+    "clip": "/catalog/assets/skysweep/preview.webm",
+    "clips": [
+      "/catalog/assets/skysweep/preview.mp4",
+      "/catalog/assets/skysweep/preview.webm"
+    ],
+    "still": "/catalog/assets/skysweep/preview.webp",
+    "seconds": 7
+  }
+}

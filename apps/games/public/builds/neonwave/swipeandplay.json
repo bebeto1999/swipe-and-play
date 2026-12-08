@@ -1,0 +1,22 @@
+{
+  "id": "neonwave",
+  "title": "Neon Wave",
+  "length": "short",
+  "moods": [
+    "quick-reflex",
+    "rhythm"
+  ],
+  "category": "runner",
+  "palette": [
+    "#090420",
+    "#1A0B3D",
+    "#00E5FF",
+    "#FF2E88",
+    "#FFE14D",
+    "#BFF8FF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "sunnyfarm",
+  "source": "submitted",
+  "title": "Sunny Farm",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/sunnyfarm/",
+  "preview": {
+    "poster": "/catalog/assets/sunnyfarm/poster.svg",
+    "clip": "/catalog/assets/sunnyfarm/preview.webm",
+    "clips": [
+      "/catalog/assets/sunnyfarm/preview.mp4",
+      "/catalog/assets/sunnyfarm/preview.webm"
+    ],
+    "still": "/catalog/assets/sunnyfarm/preview.webp",
+    "seconds": 7
+  }
+}

@@ -12,7 +12,7 @@ function memory(): KeyValueStore & { data: Map<string, string> } {
 describe('settings (step 32): the store', () => {
   it('starts on the defaults: personalized (everything stays on the device), sound on, motion as the device says', () => {
     expect(PERSONALIZED_DEFAULT).toBe(true);
-    expect(DEFAULT_SETTINGS).toEqual({ personalized: true, sound: true, reduceMotion: false, remixOpen: true, openInStudio: false });
+    expect(DEFAULT_SETTINGS).toEqual({ personalized: true, sound: true, reduceMotion: false, openInStudio: false });
     expect(createSettingsStore({ storage: memory() }).get()).toEqual(DEFAULT_SETTINGS);
   });
 
@@ -27,10 +27,16 @@ describe('settings (step 32): the store', () => {
     expect(store.set('reduceMotion', true)).toBe(true);
     expect(heard).toHaveBeenCalledTimes(3);
     expect(store.version()).toBe(3);
-    expect(JSON.parse(storage.data.get(SETTINGS_KEY) ?? '{}')).toEqual({ v: 1, personalized: false, sound: false, reduceMotion: true, remixOpen: true, openInStudio: false });
+    expect(JSON.parse(storage.data.get(SETTINGS_KEY) ?? '{}')).toEqual({ v: 1, personalized: false, sound: false, reduceMotion: true, openInStudio: false });
     const nextLoad = createSettingsStore({ storage });
-    expect(nextLoad.get()).toEqual({ personalized: false, sound: false, reduceMotion: true, remixOpen: true, openInStudio: false });
+    expect(nextLoad.get()).toEqual({ personalized: false, sound: false, reduceMotion: true, openInStudio: false });
     expect(nextLoad.persisted()).toBe(true);
+  });
+
+  it('the merge’s step 9: a stored record that still has the old engine’s remixOpen reads without it', () => {
+    const storage = memory();
+    storage.data.set(SETTINGS_KEY, JSON.stringify({ v: 1, personalized: true, sound: false, reduceMotion: false, remixOpen: false, openInStudio: false }));
+    expect(createSettingsStore({ storage }).get()).toEqual({ personalized: true, sound: false, reduceMotion: false, openInStudio: false });
   });
 
   it('hands out copies: a change to one does not touch the store', () => {

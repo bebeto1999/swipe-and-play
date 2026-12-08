@@ -1,13 +1,16 @@
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
+import { POP_PARADE, buildUrl, frameOf } from './helpers/games';
 import { GAMES_ORIGIN, WEB_ORIGIN } from './playwright.config';
 
 // The sandboxed game host, end to end from the feed origin: `/?host=<catalog id>` mounts GameHost
 // around a catalog game. The iframe is cross-origin and sandboxed, the game origin answers with a
 // CSP that only the feed may frame, the bridge handshake drives preview and play, score and over
 // reach the host, a finger tap reaches the game through the sandbox, a vertical swipe over the game
-// still scrolls the feed page (the input rule), and closing the host removes the frame. Nothing here
-// asserts "still playing" in play mode: the runner ends on its own.
+// still scrolls the feed page (the input rule), and closing the host removes the frame. The merge
+// with mMiner (2026-12-08): every catalog game is a third-party build, framed `sandbox="allow-scripts"`
+// alone (an opaque origin); the proofs use Pop Parade, whose run ends on its own and whose first tap
+// pops a balloon. Nothing here asserts "still playing" in play mode.
 
 type HostSeen = { type: string; at: number; [key: string]: unknown };
 type HostTouch = { type: string; defaultPrevented: boolean };
@@ -57,7 +60,8 @@ async function record(page: Page) {
 }
 
 const messagesOf = (where: Page | Frame) => where.evaluate(() => window.__hostMessages);
-const gameFrame = (page: Page) => page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`));
+const GAME = POP_PARADE;
+const gameFrame = (page: Page) => frameOf(page, GAME.id);
 
 async function frameCentre(page: Page) {
   const box = await page.locator('iframe').boundingBox();
@@ -75,16 +79,16 @@ test('a catalog game runs inside the sandboxed host: cross-origin, handshake, pl
   });
   await record(page);
   const started = Date.now();
-  await page.goto(demo('dune-dash'));
+  await page.goto(demo(GAME.id));
 
   const host = page.getByTestId('game-host');
   const iframe = host.locator('iframe');
-  await expect(iframe).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin');
+  // A third-party build: scripts only, never the game origin (its document's origin is opaque).
+  await expect(iframe).toHaveAttribute('sandbox', 'allow-scripts');
   await expect(iframe).toHaveAttribute('allow', /accelerometer/);
   await expect(iframe).toHaveAttribute('referrerpolicy', 'no-referrer');
   await expect(iframe).toHaveAttribute('loading', 'eager');
-  const src = await iframe.getAttribute('src');
-  expect(src?.startsWith(`${GAMES_ORIGIN}/play/?game=${encodeURIComponent(`${WEB_ORIGIN}/catalog/dune-dash.json`)}`)).toBe(true);
+  await expect(iframe).toHaveAttribute('src', buildUrl(GAME));
 
   // Preview on entry: ready within the budget, then the host sends preview and the game plays.
   await expect(host).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
@@ -95,6 +99,7 @@ test('a catalog game runs inside the sandboxed host: cross-origin, handshake, pl
   const frame = gameFrame(page);
   if (!frame) throw new Error('the game frame is missing');
   expect(new URL(frame.url()).origin).toBe(GAMES_ORIGIN);
+  expect(await frame.evaluate(() => self.origin), 'the build runs with an opaque origin').toBe('null');
   expect(new URL(page.url()).origin).toBe(WEB_ORIGIN);
   const ready = (await messagesOf(page)).find((m) => m.type === 'sap:ready');
   expect(ready?.needsVerticalInput).toBe(false);
@@ -103,15 +108,20 @@ test('a catalog game runs inside the sandboxed host: cross-origin, handshake, pl
   expect((await messagesOf(page)).filter((m) => m.type === 'sap:score' || m.type === 'sap:over')).toHaveLength(0);
   await expect(page.getByTestId('host-state')).toHaveText('Playing');
 
-  // Play: the host sends play, the runner scores distance at once, a tap reaches the game.
+  // Play: the host sends play, and a finger tap reaches the game through the sandbox: it pops the balloon that is in
+  // reach at the start of every run, and the score reaches the host (a tap sent before the run reached the game pops
+  // nothing: tap again until one does).
   await page.getByRole('button', { name: 'Play' }).click();
   await expect.poll(() => messagesOf(frame)).toContainEqual(expect.objectContaining({ type: 'sap:mode', mode: 'play' }));
+  await expect.poll(() => frame.evaluate(() => window.__hostStates)).toContain('playing');
+  for (let i = 0; i < 6 && !(await messagesOf(page)).some((m) => m.type === 'sap:score'); i += 1) {
+    await tap(page, await frameCentre(page));
+    await page.waitForTimeout(300);
+  }
   await expect.poll(async () => (await messagesOf(page)).filter((m) => m.type === 'sap:score').length).toBeGreaterThan(0);
   await expect.poll(async () => Number(await page.getByTestId('score').textContent())).toBeGreaterThan(0);
-  await tap(page, await frameCentre(page));
-  await expect.poll(() => frame.evaluate(() => (window.__sapInputs ?? []).map((i) => i.kind))).toContain('tap');
 
-  // The runner ends on its own (a crate, a hole or the finish): over reaches the host.
+  // The game ends on its own (the balloons escape): over reaches the host.
   await expect(host).toHaveAttribute('data-state', 'over', { timeout: 20_000 });
   const over = (await messagesOf(page)).find((m) => m.type === 'sap:over');
   expect(over).toMatchObject({ score: expect.any(Number), seconds: expect.any(Number) });
@@ -133,7 +143,8 @@ test('a catalog game runs inside the sandboxed host: cross-origin, handshake, pl
 });
 
 test('the game origin answers with a CSP that only the feed may frame', async ({ request }) => {
-  for (const path of ['/play/', '/', '/play/?game=x']) {
+  // (The engine player page, /play/, went with the engine: the landing page is the game origin's own page now.)
+  for (const path of ['/', '/?x=1']) {
     const response = await request.get(`${GAMES_ORIGIN}${path}`);
     expect(response.ok(), path).toBe(true);
     const csp = response.headers()['content-security-policy'] ?? '';
@@ -166,7 +177,7 @@ test('the game origin answers with a CSP that only the feed may frame', async ({
 
 test('a vertical swipe over the hosted game scrolls the feed page and tells the game nothing', async ({ page }) => {
   await record(page);
-  await page.goto(demo('dune-dash'));
+  await page.goto(demo(GAME.id));
   const host = page.getByTestId('game-host');
   await expect(host).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
   const frame = gameFrame(page);
@@ -180,20 +191,13 @@ test('a vertical swipe over the hosted game scrolls the feed page and tells the 
   const touches = await frame.evaluate(() => window.__hostTouches);
   expect(touches.some((t) => t.type === 'touchstart'), 'the swipe went over the game').toBe(true);
   expect(touches.every((t) => !t.defaultPrevented)).toBe(true);
-  expect(await frame.evaluate(() => window.__sapInputs ?? [])).toEqual([]);
   await expect(host).toHaveAttribute('data-state', 'playing'); // preview mode keeps playing
 });
 
-test('a game that fails to load puts the host in error, and an unknown id never mounts a frame', async ({ page }) => {
+test('an unknown id never mounts a frame', async ({ page }) => {
+  // (Branch app-without-engine: the half of this proof that loaded a broken engine game, `/dev/broken.json` in the engine
+  // player, and read its `load-error` went with the engine and its fixtures.)
   await record(page);
-  await page.goto(demo('custom', `&game=${encodeURIComponent(`${GAMES_ORIGIN}/dev/broken.json`)}`));
-  const host = page.getByTestId('game-host');
-  await expect(host).toHaveAttribute('data-state', 'error', { timeout: READY_BUDGET_MS });
-  await expect(page.getByRole('alert')).toContainText(/could not load/i);
-  const event = (await messagesOf(page)).find((m) => m.type === 'sap:event');
-  expect(event).toMatchObject({ name: 'load-error' });
-  await expect(page.getByRole('button', { name: 'Play' })).toBeDisabled();
-
   await page.goto(demo('no-such-game'));
   await expect(page.getByRole('alert')).toContainText('no-such-game');
   await expect(page.locator('iframe')).toHaveCount(0);

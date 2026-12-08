@@ -1,92 +1,133 @@
-/* v2.0 step 23 (`srp0dt9`): the game's replay-verified record. Minimal on purpose (step 24's card v2 and step 25's result
-   sticker v2 restyle it): the lime tag "Best · @sam · 1,300" on the panel's shoulder with a friend's target, tappable; under
-   it, once tapped, two ghost pills (the holder's page, Beat 1,300); on the result sticker its lines and the same tag. Lime is
-   a state, so the tag is lime; no pink is added: Play stays the one. */
-
-/* v2.0 step 24 (card v2): under the game's sticker at the top of the card (step 23 put them on the panel's shoulder): a
-   friend's target and the record's tag side by side, wrapping under each other on a narrow phone; the record's pills open
-   under its tag. */
-.card__shoulder {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-xs) var(--space-sm);
-  max-width: 100%;
-  min-width: 0;
-  margin-inline-start: var(--space-xs);
-}
+/* v2.0 step 23 (`srp0dt9`), global best scores since 2026-12-08: the game's best score (the player's, checked for sense, never
+   called verified). Afterglow (AfterglowFeed, AfterglowResult): the best is a cyan
+   pill with a trophy, "Best · @sam · 1,300": outlined at the card's top right and on a result where the record stands, filled
+   when the record is the player's own; a tap on it opens glass pills under it (the holder's page, Beat 1,300, and for a
+   signed-in account on someone else's best, Report this score). Cyan marks records, so the pill is cyan; no coral is added.
+   Tokens only. */
 
 .record-tag {
   display: grid;
-  justify-items: start;
+  justify-items: end;
   gap: var(--space-xs);
   max-width: 100%;
 }
 
-.card__record-tag {
-  rotate: -1.5deg;
+.card__record .record-tag {
+  justify-items: start;
 }
 
-/* The tag as a control: the lime pill, 44px tall to the finger, its words one line (ellipsized before anything wraps). */
-button.record-tag__tag {
-  min-height: 44px;
+/* The pill: 36px to the eye, a 44px target round it (the ::after), its words one line (ellipsized before anything wraps). */
+.record-tag__tag {
+  position: relative;
+  min-height: 36px;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  border: var(--rule-bar) solid var(--color-info);
+  background: var(--color-dim);
+  color: var(--color-info);
   font-family: var(--font-body);
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+}
+
+.record-tag__tag > svg {
+  flex: none;
+}
+
+.card__result .record-tag__tag {
+  background: transparent;
+}
+
+/* The player's own record: the filled cyan pill. */
+[data-mine="true"] > .record-tag__tag,
+.record-tag__tag[data-mine="true"] {
+  background: var(--color-info);
+  color: var(--color-info-ink);
+}
+
+button.record-tag__tag {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform var(--dur-micro) var(--ease-out);
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 
-p.record-tag__tag {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-variant-numeric: tabular-nums;
+button.record-tag__tag::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2xs)) 0;
 }
 
-button.record-tag__tag:active {
-  transform: translate(1px, 1px);
-}
-
-button.record-tag__tag:disabled {
-  background: var(--color-paper-2);
-  color: var(--color-muted);
-  cursor: not-allowed;
+button.record-tag__tag:hover:not(:disabled),
+button.record-tag__tag[aria-expanded="true"] {
+  background: var(--color-info);
+  color: var(--color-info-ink);
 }
 
 button.record-tag__tag:focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }
 
-/* Under the tag once tapped: the holder's page and Beat, ghost pills on paper (never pink). */
-.record-tag__menu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.record-tag__pill.btn {
-  min-height: 44px;
-  -webkit-tap-highlight-color: transparent;
-  background: var(--color-paper-3);
-}
-
-.record-tag__pill:active {
-  transform: translate(1px, 1px);
-}
-
-.record-tag__pill:disabled {
-  background: var(--color-paper-2);
+button.record-tag__tag:disabled {
+  border-color: var(--color-line-2);
+  background: var(--color-glass-1);
   color: var(--color-muted);
   cursor: not-allowed;
 }
 
-/* The fix after v2.0 step 25: what the game's own over paper said (its win, the progress news), under the score. Ink, never
-   pink (the paper's loud pink lines are the strong ink here: one pink on the screen). */
+/* Under the pill once tapped: the holder's page and Beat, glass pills (never coral). */
+.record-tag__menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+}
+
+.card__record .record-tag__menu {
+  justify-content: flex-start;
+}
+
+.record-tag__pill.btn {
+  background: linear-gradient(var(--color-glass-3), var(--color-glass-3)), var(--color-dim);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card__result .record-tag__pill.btn {
+  background: var(--color-glass-2);
+}
+
+.record-tag__pill:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+/* Global best scores (2026-12-08): Report this score asks in place (the comments' pattern: one muted line over glass Keep it
+   and Report it), then one calm muted line under the tag. The empty line (a polite live region waiting to speak) takes no
+   room in the grid. */
+.record-tag__ask {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2xs);
+}
+
+.card__record .record-tag__ask {
+  justify-items: start;
+}
+
+.record-tag__note {
+  margin: 0;
+  max-width: 100%;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.record-tag__note:empty {
+  position: absolute;
+}
+
+/* The fix after v2.0 step 25: what the game's own over paper said (its win, the progress news), under the score. */
 .card__news {
   display: grid;
   gap: var(--space-3xs);
@@ -96,71 +137,42 @@ button.record-tag__tag:focus-visible {
 }
 
 .card__news-line {
-  color: var(--color-ink-2);
+  color: var(--color-muted);
   font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .card__news-line--loud {
-  color: var(--color-ink);
+  color: var(--color-text);
+  font-size: var(--text-base);
   font-weight: 800;
 }
 
-/* The result sticker's lines on the record, under the score; the tag after them. */
+/* The result panel's lines on the record, under the score (the first the strong one); the pill after them. */
 .card__record {
   display: grid;
   justify-items: start;
-  gap: var(--space-2xs);
+  gap: var(--space-3xs);
 }
 
 .card__record-line {
-  color: var(--color-ink-2);
+  color: var(--color-muted);
   font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .card__record-line:first-child {
-  color: var(--color-ink);
-  font-weight: 700;
+  color: var(--color-text);
+  font-size: var(--text-base);
+  font-weight: 800;
 }
 
-.card__record .record-tag,
-.card__record .record-tag__tag {
-  margin-top: var(--space-2xs);
+.card__record > .record-tag,
+.card__record > .record-tag__tag {
+  margin-top: var(--space-xs);
 }
 
-/* The result's buttons take taps (the rest of the end state lets taps through to the tap layer). */
-.card--over .card__record button {
-  pointer-events: auto;
-}
-
-/* v2.0 step 25 (`myfrh3b`, the result sticker v2): the record fell, so the head says "You did it!" in the engine's win green
-   (the runtime's own over paper draws its win in the same green: `--color-win`); "New record" is the lime tag beside it. */
+/* v2.0 step 25: the record fell (or the game's own win), so the head says it in the win green. */
 .card__result-title--win {
   color: var(--color-win);
-}
-
-/* "Remix this": a ghost across the row under Challenge a friend (step 22's door). On a game whose maker said no remix it stays,
-   dimmed as the rail's Remix is, and a tap says why in the card's note. */
-.card__remix-this[aria-disabled="true"] {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.card__remix-this:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.card__remix-this:active:not([aria-disabled="true"]) {
-  transform: translate(1px, 1px);
-}
-
-/* v2.0 step 25: with the result (or the Paused sticker) up the rail rises beside the free row, so the card's note and the
-   gentle sign-in prompt keep to the left column there, as the top does: never on the rail's stickers. */
-.card--over .card__chrome > .card__toast,
-.card--over .card__chrome > .card__prompt,
-.card--paused .card__chrome > .card__toast,
-.card--paused .card__chrome > .card__prompt {
-  grid-column: 1 / 2;
 }

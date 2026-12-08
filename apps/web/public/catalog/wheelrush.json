@@ -1,0 +1,23 @@
+{
+  "id": "wheelrush",
+  "source": "submitted",
+  "title": "Wheel Rush",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "aim"
+  ],
+  "length": "medium",
+  "build": "/builds/wheelrush/",
+  "preview": {
+    "poster": "/catalog/assets/wheelrush/poster.svg",
+    "clip": "/catalog/assets/wheelrush/preview.webm",
+    "clips": [
+      "/catalog/assets/wheelrush/preview.mp4",
+      "/catalog/assets/wheelrush/preview.webm"
+    ],
+    "still": "/catalog/assets/wheelrush/preview.webp",
+    "seconds": 7
+  }
+}

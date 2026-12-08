@@ -1,0 +1,23 @@
+{
+  "id": "driftline",
+  "source": "submitted",
+  "title": "Drift Line",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "rhythm"
+  ],
+  "length": "short",
+  "build": "/builds/driftline/",
+  "preview": {
+    "poster": "/catalog/assets/driftline/poster.svg",
+    "clip": "/catalog/assets/driftline/preview.webm",
+    "clips": [
+      "/catalog/assets/driftline/preview.mp4",
+      "/catalog/assets/driftline/preview.webm"
+    ],
+    "still": "/catalog/assets/driftline/preview.webp",
+    "seconds": 7
+  }
+}

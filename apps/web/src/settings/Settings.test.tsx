@@ -1,11 +1,11 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createReportsStore } from '../moderation/reports';
 import { named, testTracker } from '../test/events';
 import { OFFLINE_READY_LINE, OFFLINE_WAITING_LINE } from '../shell/offline';
 import { createSettingsStore } from './prefs';
-import { CLEAR_EVERYTHING, CLEAR_EVERYTHING_CONFIRM, CREATOR_GROUP, HIDDEN_EMPTY, PRIVACY_LINES, SETTINGS_TITLE, STUDIO_TIER_LINE, STUDIO_TIER_NOTE, SYSTEM_MOTION_LINE, Settings, settingsWanted, unhiddenNote } from './Settings';
+import { CLEAR_EVERYTHING, CLEAR_EVERYTHING_CONFIRM, CREATOR_GROUP, CREATOR_GROUP_SHOWN, HIDDEN_EMPTY, PRIVACY_LINES, SETTINGS_TITLE, STUDIO_TIER_LINE, STUDIO_TIER_NOTE, SETTINGS_SEARCH, SETTINGS_SEARCH_CLEAR, SYSTEM_MOTION_LINE, Settings, settingsNoMatch, settingsWanted, unhiddenNote } from './Settings';
 
 const game = (id: string, title: string): CatalogEntry => ({ id, template: 'runner', title, creator: 'Studio SAP', tags: [], length: 'short', url: `/catalog/${id}.json` });
 const GAMES = [game('dune-dash', 'Dune Dash'), game('moon-hop', 'Moon Hop')];
@@ -41,22 +41,17 @@ describe('Settings (step 32)', () => {
     expect(privacy.textContent).toMatch(/Your email is never shown/);
   });
 
-  it('v2.0 step 30: a Creator group first: the remix default (on), Open my games in Studio (off), the Studio tier line; each flip kept and tracked', () => {
-    const { settings, events, toggle } = mount();
-    const groups = screen.getAllByRole('heading', { level: 3 });
-    expect(groups[0]?.textContent).toBe(CREATOR_GROUP);
-    const group = screen.getByTestId('settings-creator');
-    expect(within(group).getByRole('switch', { name: 'Let others remix my new games' }).getAttribute('aria-checked')).toBe('true');
-    expect(within(group).getByRole('switch', { name: 'Open my games in Studio' }).getAttribute('aria-checked')).toBe('false');
-    expect(screen.getByTestId('settings-tier').textContent).toBe(STUDIO_TIER_LINE);
-    expect(group.textContent).toContain(STUDIO_TIER_NOTE);
-    act(() => toggle('remixOpen').click());
-    act(() => toggle('openInStudio').click());
-    expect(settings.get()).toMatchObject({ remixOpen: false, openInStudio: true });
-    expect(named(events.recent(), 'settings').map((e) => e.data)).toEqual([
-      { key: 'remix-open', value: 'off' },
-      { key: 'open-in-studio', value: 'on' },
-    ]);
+  it('2026-12-07: no Creator group while the makers are out of the app (Studio and Lite left with the old engine)', () => {
+    const { settings } = mount();
+    expect(CREATOR_GROUP_SHOWN).toBe(false);
+    expect(screen.queryByTestId('settings-creator')).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).not.toContain(CREATOR_GROUP);
+    expect(screen.queryByText(STUDIO_TIER_LINE)).toBeNull();
+    expect(screen.queryByText(STUDIO_TIER_NOTE)).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Open my games in Studio' })).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 3 })[0]?.textContent).toBe('Playing');
+    // The kept settings are untouched, for the new studio.
+    expect(settings.get()).toMatchObject({ openInStudio: false });
   });
 
   it('v1.1 step 1: an Offline group says whether the app works offline here (the one-time note’s lasting line)', () => {
@@ -82,7 +77,7 @@ describe('Settings (step 32)', () => {
     act(() => toggle('personalized').click());
     act(() => toggle('sound').click());
     act(() => toggle('reduceMotion').click());
-    expect(settings.get()).toEqual({ personalized: false, sound: false, reduceMotion: true, remixOpen: true, openInStudio: false });
+    expect(settings.get()).toEqual({ personalized: false, sound: false, reduceMotion: true, openInStudio: false });
     expect(toggle('sound').getAttribute('aria-checked')).toBe('false');
     act(() => toggle('sound').click());
     expect(named(events.recent(), 'settings').map((e) => e.data)).toEqual([
@@ -130,6 +125,27 @@ describe('Settings (step 32)', () => {
     act(() => screen.getByRole('button', { name: CLEAR_EVERYTHING }).click());
     act(() => screen.getByRole('button', { name: CLEAR_EVERYTHING_CONFIRM.yes }).click());
     await waitFor(() => expect(onClear).toHaveBeenCalledTimes(1));
+  });
+
+  it('Afterglow: the search filters the rows by name and line, says when nothing matches, and clears', () => {
+    mount();
+    const search = screen.getByRole('searchbox', { name: SETTINGS_SEARCH });
+    fireEvent.change(search, { target: { value: 'SOUND' } });
+    expect(screen.queryAllByRole('switch').map((s) => s.getAttribute('data-testid'))).toEqual(['setting-sound']);
+    expect(screen.queryByTestId('settings-privacy')).toBeNull();
+    fireEvent.change(search, { target: { value: 'animations' } });
+    expect(screen.queryAllByRole('switch').map((s) => s.getAttribute('data-testid')), 'by its line').toEqual(['setting-reduceMotion']);
+    fireEvent.change(search, { target: { value: 'your privacy' } });
+    expect(screen.queryAllByRole('switch')).toEqual([]);
+    for (const line of PRIVACY_LINES) expect(within(screen.getByTestId('settings-privacy')).getByText(line), 'a group by its name: all its rows').toBeDefined();
+    fireEvent.change(search, { target: { value: 'zebra' } });
+    expect(screen.getByRole('status').textContent).toBe(settingsNoMatch('zebra'));
+    expect(screen.queryAllByRole('heading', { level: 3 })).toEqual([]);
+    act(() => screen.getByRole('button', { name: SETTINGS_SEARCH_CLEAR }).click());
+    expect((search as HTMLInputElement).value).toBe('');
+    expect(document.activeElement).toBe(search);
+    expect(screen.getAllByRole('switch')).toHaveLength(3); // Playing's three (the Creator group is not drawn, 2026-12-07)
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 
   it('goes back with its bar', () => {

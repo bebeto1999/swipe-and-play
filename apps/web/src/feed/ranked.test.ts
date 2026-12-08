@@ -18,6 +18,7 @@ import {
   rankedRequest,
   supabaseFeedNext,
   wantsRanking,
+  withStudioCards,
   type FeedNext,
   type FeedNextRequest,
   type RankedPage,
@@ -299,5 +300,127 @@ describe('ranked: the mood card’s answer re-deals the rest (v1.1 step 5)', () 
     expect((tasted.state() as { cards: readonly { game: string }[] }).cards.map((c) => c.game)).toEqual(['b1', 'a1', 'c1', 'c2', 'a2', 'b2']);
     expect(dealFor(next, TASTED, { storage }), 'one deal per plan').toBe(tasted);
     expect(JSON.parse(storage.map.get(RANKED_KEY) ?? '{}')).toMatchObject({ key: dealKey(TASTED) });
+  });
+});
+
+// The merge with mMiner (2026-12-08): a dealt published Studio game the device's list does not carry (older than the newest
+// it loads) is fetched by id within the page's own wait and dealt in place; a fetch that fails or is late skips it, as before.
+describe('ranked: the dealt Studio games (the merge with mMiner)', () => {
+  const OLD = 'u-0000000000aa';
+  const GONE = 'u-0000000000bb';
+  const old: CatalogEntry = { id: OLD, source: 'submitted', template: 'html5', title: 'Old But Gold', creator: 'mia_plays', tags: [], length: 'short', url: `http://games.test/u/${OLD}/`, build: `/u/${OLD}/`, studio: true };
+  const cardsOf = (deal: ReturnType<typeof createDeal>) => {
+    const state = deal.state();
+    return state.status === 'ranked' ? state.cards : [];
+  };
+  const never = () => new Promise<CatalogEntry[]>(() => undefined);
+
+  it('the first page’s Studio games are fetched by id before the deal turns ranked; the card carries its game, dealt in place (never stored)', async () => {
+    const fetched = deferred<CatalogEntry[]>();
+    const byIds = vi.fn((_ids: readonly string[]) => fetched.promise);
+    const storage = memoryKeyValue();
+    const timers = manualTimers();
+    const deal = createDeal({ next: async () => page(['b1', OLD, GONE, 'a1']), request: rankedRequest(PLAN), key: 'k', storage, timers, studio: { byIds } });
+    await flush();
+    expect(byIds).toHaveBeenCalledWith([OLD, GONE]);
+    expect(deal.state(), 'the order never changes under the player').toEqual({ status: 'waiting' });
+    fetched.resolve([old]);
+    await flush();
+    expect(deal.state()).toMatchObject({ status: 'ranked', cursor: `v1:b1,${OLD},${GONE},a1`, loading: false, failed: false });
+    expect(cardsOf(deal).map((card) => card.entry?.id)).toEqual([undefined, OLD, undefined, undefined]);
+    expect(timers.pending(), 'the wait is over').toBe(0);
+    const ranked = rankedOrder(CATALOG, PLAN, cardsOf(deal), false, true);
+    expect(ranked.games.map((game) => game.id), 'a game no longer published is skipped').toEqual(['b1', OLD, 'a1']);
+    expect(ranked.slots.get(OLD)).toMatchObject({ slot: 'ranked', score: 0.2 });
+    expect(JSON.parse(storage.map.get(RANKED_KEY) ?? '{}').cards[1], 'the game is not kept in the tab').toEqual({ game: OLD, slot: 'ranked', score: 0.2 });
+    const mine = { ...old, title: 'The list’s own' };
+    expect(rankedOrder([...CATALOG, mine], PLAN, cardsOf(deal), false, true).games[1], 'the device’s list wins').toBe(mine);
+  });
+
+  it('within the first page’s wait: Studio games still on their way at its end, or a failed fetch, are skipped; the page is never lost', async () => {
+    const timers = manualTimers();
+    const slow = createDeal({ next: async () => page([OLD, 'a1']), request: rankedRequest(PLAN), key: 'k', storage: null, timers, studio: { byIds: never } });
+    await flush();
+    expect(slow.state()).toEqual({ status: 'waiting' });
+    timers.fire();
+    await flush();
+    expect(slow.state()).toMatchObject({ status: 'ranked', cursor: `v1:${OLD},a1` });
+    expect(cardsOf(slow).some((card) => card.entry)).toBe(false);
+    expect(rankedOrder(CATALOG, PLAN, cardsOf(slow), false, true).games.map((game) => game.id)).toEqual(['a1']);
+
+    const failing = createDeal({ next: async () => page([OLD, 'a1']), request: rankedRequest(PLAN), key: 'k', storage: null, timers: manualTimers(), studio: { byIds: () => Promise.reject(new Error('offline')) } });
+    await flush();
+    expect(failing.state()).toMatchObject({ status: 'ranked', cursor: `v1:${OLD},a1` });
+    expect(cardsOf(failing).some((card) => card.entry)).toBe(false);
+
+    const late = createDeal({ next: () => new Promise<RankedPage>(() => undefined), request: rankedRequest(PLAN), key: 'k', storage: null, timers: manualTimers(), studio: { byIds: vi.fn(never) } });
+    expect(late.state()).toEqual({ status: 'waiting' });
+  });
+
+  it('a later page’s Studio games too, within the page’s wait: the deal does not fail for them', async () => {
+    const timers = manualTimers();
+    const byIds = vi.fn(async (ids: readonly string[]) => (ids.includes(OLD) ? [old] : []));
+    const next = vi
+      .fn<FeedNext>()
+      .mockResolvedValueOnce(page(['a1']))
+      .mockResolvedValueOnce(page([OLD, 'b1'], { cursor: `v1:a1,${OLD},b1` }))
+      .mockResolvedValueOnce(page([GONE], { cursor: `v1:a1,${OLD},b1,${GONE}` }));
+    const deal = createDeal({ next, request: rankedRequest(PLAN), key: 'k', storage: null, timers, studio: { byIds } });
+    await flush();
+    expect(byIds, 'no Studio card, no fetch').not.toHaveBeenCalled();
+    deal.more();
+    await flush();
+    expect(byIds).toHaveBeenCalledWith([OLD]);
+    expect(deal.state()).toMatchObject({ status: 'ranked', loading: false, failed: false });
+    expect(rankedOrder(CATALOG, PLAN, cardsOf(deal), false, true).games.map((game) => game.id)).toEqual(['a1', OLD, 'b1']);
+
+    byIds.mockImplementationOnce(never);
+    deal.more();
+    await flush();
+    expect(deal.state(), 'the page came; its Studio game is on its way').toMatchObject({ loading: true });
+    timers.fire();
+    await flush();
+    expect(deal.state()).toMatchObject({ status: 'ranked', loading: false, failed: false, cursor: `v1:a1,${OLD},b1,${GONE}` });
+    expect(cardsOf(deal).map((card) => card.game)).toEqual(['a1', OLD, 'b1', GONE]);
+    expect(rankedOrder(CATALOG, PLAN, cardsOf(deal), false, true).games.map((game) => game.id)).toEqual(['a1', OLD, 'b1']);
+  });
+
+  it('a reload in the tab: the stored Studio cards’ games come again by id first (waiting meanwhile, no feed request), within the first page’s wait', async () => {
+    const storage = memoryKeyValue();
+    const first = createDeal({ next: async () => page([OLD, 'a1']), request: rankedRequest(PLAN), key: 'k', storage, timers: manualTimers(), studio: { byIds: async () => [old] } });
+    await flush();
+    expect(first.state()).toMatchObject({ status: 'ranked' });
+
+    const again = vi.fn<FeedNext>(() => new Promise(() => undefined));
+    const fetched = deferred<CatalogEntry[]>();
+    const byIds = vi.fn((_ids: readonly string[]) => fetched.promise);
+    const reloaded = createDeal({ next: again, request: rankedRequest(PLAN), key: 'k', storage, timers: manualTimers(), studio: { byIds } });
+    expect(reloaded.state()).toEqual({ status: 'waiting' });
+    await flush();
+    expect(byIds).toHaveBeenCalledWith([OLD]);
+    fetched.resolve([old]);
+    await flush();
+    expect(reloaded.state()).toMatchObject({ status: 'ranked', cursor: `v1:${OLD},a1` });
+    expect(cardsOf(reloaded)[0]?.entry).toEqual(old);
+
+    const timers = manualTimers();
+    const late = createDeal({ next: again, request: rankedRequest(PLAN), key: 'k', storage, timers, studio: { byIds: never } });
+    await flush();
+    timers.fire();
+    await flush();
+    expect(late.state(), 'not found in time: the stored cards as they are').toMatchObject({ status: 'ranked', cursor: `v1:${OLD},a1` });
+    expect(createDeal({ next: again, request: rankedRequest(PLAN), key: 'k', storage, studio: null }).state(), 'without a source: at once').toMatchObject({ status: 'ranked' });
+    expect(again).not.toHaveBeenCalled();
+  });
+
+  it('withStudioCards: the page itself without a source, a Studio card, or a game found', async () => {
+    const byIds = vi.fn(async () => [old]);
+    const plain = page(['a1', 'b1']);
+    expect(await withStudioCards(plain, { byIds })).toBe(plain);
+    const dealt = page([OLD]);
+    expect(await withStudioCards(dealt, null)).toBe(dealt);
+    expect(byIds).not.toHaveBeenCalled();
+    expect(await withStudioCards(dealt, { byIds: async () => [] })).toBe(dealt);
+    expect((await withStudioCards(dealt, { byIds })).cards[0]?.entry).toBe(old);
   });
 });

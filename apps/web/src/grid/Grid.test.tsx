@@ -13,8 +13,6 @@ import { BACK_TO_GRID, GRID_GAME_STATE, GRID_TITLE, Grid, IMPRESSION_RATIO } fro
 import { createAds, type Ads } from '../ads/ads';
 import { INTERSTITIAL_SKIP_SECONDS, createPlaceholderProvider } from '../ads/placeholder';
 import { AD_POLICY, createAdPolicy } from '../ads/policy';
-import { createCreationsStore } from '../create/creations';
-import { memoryKeyValue } from '../test/supabase';
 
 // The grid arm of the swipe-versus-grid test (step 18) in jsdom. jsdom has no IntersectionObserver:
 // a fake one stands in and reports tiles in view on demand. The open game's frame is spoken for with
@@ -28,7 +26,7 @@ const CATALOG: CatalogEntry[] = ['tap-timing', 'runner', 'flick', 'tap-timing', 
   creator: `Maker ${i + 1}`,
   tags: [],
   length: 'short',
-  url: `/catalog/game-${i + 1}.json`,
+  url: `/catalog/game-${i + 1}.json`, build: `/builds/game-${i + 1}/`,
   preview: { poster: `/catalog/assets/game-${i + 1}/poster.svg` },
 }));
 const PLAN: FeedPlan = { algo: 'shuffle-v1', mode: 'non-personalized', seed: 7, seen: [] };
@@ -91,7 +89,7 @@ function gameIn() {
   if (!win) throw new Error('no game frame');
   const posted: unknown[] = [];
   vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
-  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
   return { posted, say, ready: () => say({ type: 'sap:ready', needsVerticalInput: false }) };
 }
 
@@ -179,7 +177,7 @@ describe('Grid (step 18): playing a tile', () => {
     expect(card.classList.contains('card--standalone')).toBe(true);
     expect(within(card).getByRole('heading', { level: 2, name: entry.title })).toBeDefined();
     expect(document.querySelectorAll('iframe')).toHaveLength(1);
-    expect(document.querySelector('iframe')?.getAttribute('src')).toContain(encodeURIComponent(new URL(entry.url, window.location.href).toString()));
+    expect(document.querySelector('iframe')?.getAttribute('src')).toBe(`${GAMES}${entry.build}`);
     expect(document.activeElement).toBe(within(card).getByRole('button', { name: 'Play' }));
     const grid = screen.getByTestId('grid');
     expect(grid.hasAttribute('inert')).toBe(true);
@@ -375,24 +373,5 @@ describe('Grid (step 25): the ranked order, the same deal as the feed', () => {
     expect(screen.getAllByTestId('tile')).toHaveLength(6);
     show([3, 4, 5]);
     expect(pages, 'done: nothing more to ask').toHaveLength(2);
-  });
-});
-
-describe('Grid (step 35): the creator’s games published on this device join it', () => {
-  it('shows a published creation as a tile with its creator (first when the page opened on it) and plays it over the inline route', () => {
-    const store = createCreationsStore({ storage: memoryKeyValue(), owner: () => 'guest-1' });
-    const game = { id: 'c-mine00002', template: 'flick', version: '1.1.0', title: 'My Puck', creator: 'Sam', source: 'engine', tags: [], length: 'short', assets: {}, params: {}, texts: {}, levels: [{ pattern: 'open' }] };
-    store.create(game, 'physics');
-    void store.publish('c-mine00002', game);
-    window.history.replaceState({}, '', '/?g=c-mine00002');
-    const { perf, events } = pipeline();
-    render(<Grid games={CATALOG} order={PLAN} gamesOrigin={GAMES} perf={perf} events={events} creations={store} />);
-    const first = screen.getAllByTestId('tile')[0] as HTMLAnchorElement;
-    expect(first.textContent).toBe('My Puckby Sam');
-    expect(first.getAttribute('href')).toBe('/?g=c-mine00002');
-    expect(screen.getAllByTestId('tile')).toHaveLength(CATALOG.length + 1);
-    fireEvent.click(first);
-    const host = within(screen.getByTestId('grid-player')).getByTestId('game-host');
-    expect(host.getAttribute('data-inline')).toBe('true');
   });
 });

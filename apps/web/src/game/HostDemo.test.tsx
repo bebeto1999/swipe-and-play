@@ -4,7 +4,7 @@ import type { CatalogIndex } from '../catalog/catalog';
 import { HostDemo } from './HostDemo';
 
 const INDEX: CatalogIndex = {
-  games: [{ id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'Studio SAP', tags: ['runner', 'desert'], length: 'short', url: '/catalog/dune-dash.json' }],
+  games: [{ id: 'dune-dash', source: 'submitted', template: 'html5', title: 'Dune Dash', creator: 'Studio SAP', tags: ['runner', 'desert'], length: 'short', url: '/catalog/dune-dash.json', build: '/builds/dune-dash/' }],
 };
 
 function stubCatalog(index: CatalogIndex = INDEX) {
@@ -27,8 +27,8 @@ describe('HostDemo', () => {
     render(<HostDemo search="?host=dune-dash" />);
     expect(await screen.findByRole('heading', { level: 2, name: 'Dune Dash' })).toBeDefined();
     const iframe = screen.getByTitle('Dune Dash') as HTMLIFrameElement;
-    expect(iframe.getAttribute('src')).toContain(encodeURIComponent(new URL('/catalog/dune-dash.json', window.location.href).toString()));
-    expect(iframe.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin');
+    expect(new URL(iframe.src).pathname).toBe('/builds/dune-dash/');
+    expect(iframe.getAttribute('sandbox')).toBe('allow-scripts');
     const play = screen.getByRole('button', { name: 'Play' });
     expect(play.hasAttribute('disabled')).toBe(true);
     expect(screen.getByTestId('host-state').textContent).toBe('Loading');
@@ -37,8 +37,8 @@ describe('HostDemo', () => {
     if (!win) throw new Error('no window');
     const posted: unknown[] = [];
     vi.spyOn(win, 'postMessage').mockImplementation(((m: unknown) => void posted.push(m)) as typeof win.postMessage);
-    const origin = new URL(iframe.src).origin;
-    const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin, source: win })));
+    // Every game frame is sandboxed with `allow-scripts` alone: it posts with the opaque origin.
+    const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
     fromGame({ type: 'sap:ready', needsVerticalInput: false });
     expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
     expect(screen.getByTestId('host-state').textContent).toBe('Playing');
@@ -67,12 +67,19 @@ describe('HostDemo', () => {
     expect(document.querySelector('iframe')).toBeNull();
   });
 
-  it('hosts a custom game URL without reading the catalog', () => {
+  it('hosts a custom build on the game origin without reading the catalog', () => {
     const fetchMock = stubCatalog();
-    render(<HostDemo search="?host=custom&game=http://games.test/dev/broken.json&debug=1" />);
+    render(<HostDemo search="?host=custom&build=/builds/pop-parade/" />);
     const iframe = screen.getByTitle('Custom game') as HTMLIFrameElement;
-    expect(iframe.getAttribute('src')).toContain(encodeURIComponent('http://games.test/dev/broken.json'));
-    expect(iframe.getAttribute('src')).toContain('debug=1');
+    expect(new URL(iframe.src).pathname).toBe('/builds/pop-parade/');
+    expect(iframe.getAttribute('sandbox')).toBe('allow-scripts');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('frames no custom build off the game origin', () => {
+    stubCatalog();
+    render(<HostDemo search="?host=custom&build=https://evil.test/x/" />);
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('could not load');
   });
 });

@@ -1,0 +1,22 @@
+{
+  "id": "idlemine",
+  "source": "submitted",
+  "title": "Idle Mine",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/idlemine/",
+  "preview": {
+    "poster": "/catalog/assets/idlemine/poster.svg",
+    "clip": "/catalog/assets/idlemine/preview.webm",
+    "clips": [
+      "/catalog/assets/idlemine/preview.mp4",
+      "/catalog/assets/idlemine/preview.webm"
+    ],
+    "still": "/catalog/assets/idlemine/preview.webp",
+    "seconds": 7
+  }
+}

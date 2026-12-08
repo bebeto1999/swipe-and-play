@@ -14,8 +14,9 @@ import { skipWelcome } from './helpers/welcome';
 // runs its level's clock (well over the seconds a tap needs) when nothing is thrown.
 
 const READY_BUDGET_MS = 10_000;
-/** A flick game (short): without a throw it runs its first level's clock. */
-const LONG_RUN = 'backyard-hoops';
+/** A game that runs on while nothing is done (branch app-without-engine, 2026-12-07: Meldrop, an outside build, in place of
+ * the engine's Backyard Hoops). */
+const LONG_RUN = 'meldrop';
 
 const centreOf = async (locator: Locator) => {
   const box = await locator.boundingBox();
@@ -34,18 +35,24 @@ test.beforeEach(async ({ page }) => {
   await handOrder(page);
 });
 
-test('the tab bar on every tab: over the feed translucent, solid elsewhere; + Create opens Your games, Activity says it is empty, Profile holds Saved and Settings; the back from any tab lands on the feed', async ({ page }) => {
+test('the tab bar on every tab: over the feed translucent, solid elsewhere; + Create opens its root with Make your own and Submit a game, Activity says it is empty, Profile holds Saved and Settings; the back from any tab lands on the feed', async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/');
   await expect(activeCard(page)).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
   await expect(tabBar(page)).toHaveAttribute('data-variant', 'overlay');
   await expect(current(page)).toHaveText('Feed');
 
-  // + Create: the create root (Your games and New game), no way back on it (it is a tab's root).
+  // + Create: the create root, no way back on it (it is a tab's root). The merge with mMiner (2026-12-08): "Make your own" (the
+  // Studio at /studio/; a guest is asked to sign in first) sits above "Made a game elsewhere?" and Submit a game.
   await tapOn(page, tab(page, 'Create'));
   await expect(page.getByTestId('create')).toBeVisible();
-  await expect(page.getByTestId('create-new')).toBeVisible();
+  await expect(page.getByTestId('create-new')).toHaveCount(0);
+  const maker = page.getByTestId('create-maker-signin');
+  await expect(maker, 'a guest: sign in to make games').toHaveText('Sign in to make games');
+  await expect(page.getByTestId('create-maker')).toHaveCount(0);
   await expect(page.getByTestId('create-submit')).toBeVisible();
+  const [makerBox, submitBox] = [await maker.boundingBox(), await page.getByTestId('create-submit').boundingBox()];
+  expect(makerBox && submitBox && makerBox.y < submitBox.y, 'Make your own above Submit a game').toBe(true);
   await expect(page.getByTestId('sub-back')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Back to/ })).toHaveCount(0);
   await expect(tabBar(page)).toHaveAttribute('data-variant', 'solid');
@@ -57,7 +64,7 @@ test('the tab bar on every tab: over the feed translucent, solid elsewhere; + Cr
   const empty = page.getByTestId('activity-empty');
   await expect(empty).toBeVisible();
   await expect(empty).toContainText('Nothing here yet');
-  await expect(page.getByTestId('activity-likes-line')).toContainText('Publish a game from Create');
+  await expect(page.getByTestId('activity-likes-line'), 'the likes on your games went with the makers').toHaveCount(0);
   await expect(current(page)).toHaveText('Activity');
 
   // Profile: the profile, Saved beside it as a sub-tab, Settings an entry on it.

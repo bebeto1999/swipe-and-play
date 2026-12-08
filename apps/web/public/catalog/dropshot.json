@@ -1,0 +1,23 @@
+{
+  "id": "dropshot",
+  "source": "submitted",
+  "title": "Drop Shot",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "rhythm",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/dropshot/",
+  "preview": {
+    "poster": "/catalog/assets/dropshot/poster.svg",
+    "clip": "/catalog/assets/dropshot/preview.webm",
+    "clips": [
+      "/catalog/assets/dropshot/preview.mp4",
+      "/catalog/assets/dropshot/preview.webm"
+    ],
+    "still": "/catalog/assets/dropshot/preview.webp",
+    "seconds": 7
+  }
+}

@@ -1,11 +1,9 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { tapToPlay } from './helpers/card';
+import { POP_PARADE, buildUrl, catalog } from './helpers/games';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
-import { GAMES_ORIGIN } from './playwright.config';
 
 // Three ways a game enters the feed (step 21, `eng3way`), on a phone. The catalog holds one
 // third-party build beside the engine games: `pop-parade`, a `submitted` HTML5 game on the game origin
@@ -17,23 +15,21 @@ import { GAMES_ORIGIN } from './playwright.config';
 // game's pacing beyond its own end: the build ends on its own about five seconds into a run. Step 22:
 // the build's preview is its clip recorded from real play (like every catalog game's), its frame held
 // until Play; the first play frame (`first-frame` through the opaque bridge) reveals the game.
+// The merge with mMiner (2026-12-08): the engine and its player went; every catalog game is a build now
+// (Pop Parade first in hand order, Meldrop after it), so both frames on the page run sandboxed
+// `allow-scripts` alone and the "engine player keeps the game origin" halves of these proofs went with it.
 
-type Entry = { id: string; title: string; template: string; source?: string; build?: string; handleMode?: boolean };
 type SeenEvent = { name: string; game?: string; template?: string; data: Record<string, unknown> };
 type Hook = { recent(): SeenEvent[] };
 
 const READY_BUDGET_MS = 10_000;
-const ENGINE_SANDBOX = 'allow-scripts allow-same-origin';
 const THIRD_PARTY_SANDBOX = 'allow-scripts';
-const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: Entry[] }).games;
-const at = games.findIndex((g) => g.source === 'submitted' || g.source === 'licensed');
-const build = games[at];
-if (!build?.build) throw new Error('the catalog has no third-party build');
-if (at < 3) throw new Error('the build must stay outside hand-order positions 0 to 2 (the frame census proofs)');
-const next = games[at + 1];
-if (!next || next.source) throw new Error('the proofs expect an engine game after the build (the warm card)');
-const BUILD_URL = `${GAMES_ORIGIN}${build.build}`;
+const build = POP_PARADE;
+const at = catalog.indexOf(build);
+const next = catalog[at + 1];
+if (!next?.build) throw new Error('the proofs expect another build after Pop Parade (the warm card)');
+const BUILD_URL = buildUrl(build);
+const NEXT_URL = buildUrl(next);
 
 const tracked = (page: Page) => page.evaluate(() => (window as unknown as { __sapEvents?: Hook }).__sapEvents?.recent() ?? []);
 const of = async (page: Page, name: string) => (await tracked(page)).filter((e) => e.name === name && e.game === build.id);
@@ -123,30 +119,31 @@ test('the feed plays a submitted build like an engine game: preview, Play, a sco
   await expect(host).toHaveAttribute('data-state', 'ready', { timeout: READY_BUDGET_MS });
   await expect(card).toHaveAttribute('data-preview', 'clip');
 
-  // Two frames: the active build and the warm next card, an engine game, each with its own sandbox.
+  // Two frames: the active build and the warm next card, another build, each sandboxed without the game origin.
   await expect(page.locator('iframe')).toHaveCount(2);
   await expect.poll(async () => (await frames(page)).every((f) => f.origin !== null)).toBe(true);
   const seen = await frames(page);
   const third = seen.find((f) => f.src === BUILD_URL);
-  const engine = seen.find((f) => f.src.startsWith(`${GAMES_ORIGIN}/play/`));
+  const warm = seen.find((f) => f.src === NEXT_URL);
   expect(third, 'the build’s own page on the game origin').toMatchObject({ sandbox: THIRD_PARTY_SANDBOX, origin: 'null', storage: 'blocked' });
-  expect(engine, 'the engine player keeps the game origin').toMatchObject({ sandbox: ENGINE_SANDBOX, origin: GAMES_ORIGIN, storage: 'yes' });
-  expect(third?.sandbox).not.toContain('allow-same-origin');
-  await expect(page.locator(`[data-testid="game-host"][data-source="engine"]`), 'the warm next card is an engine game').toHaveAttribute('data-held', 'true');
+  expect(warm, 'the warm next card is a build too').toMatchObject({ sandbox: THIRD_PARTY_SANDBOX, origin: 'null', storage: 'blocked' });
+  for (const frame of seen) expect(frame.sandbox).not.toContain('allow-same-origin');
+  await expect(page.locator('[data-testid="game-card"][data-active="false"] [data-testid="game-host"]'), 'the warm next card is held').toHaveAttribute('data-held', 'true');
 
   await expect.poll(async () => (await of(page, 'impression')).map((e) => e.data.position)).toEqual([at]);
   await playThrough(page, card);
   await expectRunEvents(page);
   await expect.poll(async () => (await of(page, 'preview-watch')).map((e) => e.data)).toEqual([expect.objectContaining({ kind: 'clip', ended: 'play' })]);
 
-  // A swipe on from the result (v2.0 step 10+: no Next) pages on to the engine game, which plays in its own (engine) sandbox.
+  // A swipe on from the result (v2.0 step 10+: no Next) pages on to the next build, in the same sandbox.
   const feedBox = await page.getByTestId('feed').boundingBox();
   if (!feedBox) throw new Error('the feed has no box');
   await swipe(page, 'up', { from: { x: Math.round(feedBox.x + feedBox.width / 2), y: Math.round(feedBox.y + feedBox.height * 0.65) }, distance: Math.round(feedBox.height * 0.6), steps: 16, durationMs: 240 });
   const following = page.locator('[data-testid="game-card"][data-active="true"]');
   await expect(following.getByRole('heading', { level: 2 })).toHaveText(next.title);
-  await expect(following.getByTestId('game-host')).toHaveAttribute('data-source', 'engine');
-  await expect(following.locator('iframe')).toHaveAttribute('sandbox', ENGINE_SANDBOX);
+  await expect(following.getByTestId('game-host')).toHaveAttribute('data-source', 'submitted');
+  await expect(following.locator('iframe')).toHaveAttribute('sandbox', THIRD_PARTY_SANDBOX);
+  await expect(following.locator('iframe')).toHaveAttribute('src', NEXT_URL);
 });
 
 test('the grid opens the build in the same card and plays it the same way, one frame at a time', async ({ page }) => {

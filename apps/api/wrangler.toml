@@ -1,12 +1,14 @@
 # Step 37: the Cloudflare Pages project `swipeandplay` (the web app, https://swipeandplay.pages.dev) and its
 # Pages Functions (apps/api/functions: POST /api/photos/check, DELETE /api/photos; step 41: /api/submissions; v1.1 step 6:
-# POST /api/comments, DELETE /api/comments/<id>; v1.2 step 1: POST /api/games/publish). `npm run deploy` runs
+# POST /api/comments, DELETE /api/comments/<id>; v1.2 step 1: POST /api/games/publish; the merge, 2026-12-08: /api/ai/*
+# and, step 7, POST, GET and DELETE /api/reviews, a studio game sent to the automated review). `npm run deploy` runs
 # `wrangler pages deploy` for the web app FROM THIS FOLDER, so these bindings and ./functions go up with
 # the built app (apps/web/dist-deploy). docs/deploy.md "The server function".
 #
 # Public values only. The secrets are Pages secrets, set with `wrangler pages secret put` (never in git):
 #   SUPABASE_PUBLISHABLE_KEY  the browser key of apps/web/.env.local (the function calls Supabase with it)
-#   PHOTO_CHECK_SECRET        the random secret record_photo_check (and, step 41, open/close_submission; v1.1 step 6, open/close/delete_comment; v1.2 step 1, open/close_publish) wants (its SHA-256 is in Supabase)
+#   ANTHROPIC_API_KEY         the merge (2026-12-08): the owner's Anthropic key for /api/ai/* (the AI game maker); set by the owner at the deploy
+#   PHOTO_CHECK_SECRET        the random secret record_photo_check (and, step 41, open/close_submission; v1.1 step 6, open/close/delete_comment; v1.2 step 1, open/close_publish; the merge, take/settle_ai_tokens and, step 7, open/close_review) wants (its SHA-256 is in Supabase)
 # `npm run photo:secret` sets both (scripts/photo-secret.mjs).
 name = "swipeandplay"
 pages_build_output_dir = "../web/dist-deploy"
@@ -17,7 +19,9 @@ compatibility_date = "2026-11-01"
 binding = "AI"
 
 # The media bucket: screened pictures are written under photos/<user>/, (step 41) uploaded builds under
-# submissions/<user>/ and (v1.2 step 1) creator games' posters under creator/<game id>/ only.
+# submissions/<user>/, (v1.2 step 1) creator games' posters under creator/<game id>/ and (the merge, step 7) studio
+# builds sent for review under reviews/<user>/ only. (The review job on the owner's server writes a published studio
+# game's files under games/<game id>/ with its own R2 token, not through this binding.)
 [[r2_buckets]]
 binding = "MEDIA"
 bucket_name = "swipeandplay-media"

@@ -1,0 +1,22 @@
+{
+  "id": "firecatch",
+  "title": "Fire Catch",
+  "length": "medium",
+  "moods": [
+    "rhythm",
+    "quick-reflex"
+  ],
+  "category": "timing",
+  "palette": [
+    "#E4572E",
+    "#CDD5C0",
+    "#FFF1D0",
+    "#3A4236",
+    "#FFD23C",
+    "#1E241C"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

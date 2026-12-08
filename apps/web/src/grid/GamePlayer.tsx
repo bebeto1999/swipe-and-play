@@ -14,12 +14,12 @@ import type { ReactionsStore } from '../social/reactions';
 /**
  * A game opened from a list (step 18's grid, step 29's Saved screen, step 30's profile, step 35's Test
  * on this phone): the feed's own card standalone (the same preview, Play pill, rail, result and Paused
- * stickers, the same GameHost; Escape goes back, no Next). Since v1.1 step 1 it owns the whole screen
+ * panels, the same GameHost; Escape goes back, no Next). Since v1.1 step 1 it owns the whole screen
  * like a feed card: no bar (the app's top bar steps aside too, `useImmersive`), the way back a
  * translucent round chevron over the card's top left that fades with the card's chrome while the game
  * plays (it would cover the engine's lives). v1.1 step 2: the tab bar lies over the card's foot like the
  * feed's (its tab takes the player back to the list too), and mid-run the card's own pause corner, faint
- * at the top right, stops the run in place (the Paused sticker, with this Back and the tab bar again);
+ * at the top right, stops the run in place (the Paused panel, with this Back and the tab bar again);
  * the phone's back (the list's history entry), Escape or the run's end still work. Styles:
  * `styles/grid.css` (`.grid-player`), `styles/shell.css` (`.player-corner`, `.corner-icon`).
  */
@@ -35,7 +35,6 @@ export interface GamePlayerProps {
   reactions?: ReactionsStore;
   /** Where the card records its runs (step 30); the app's history by default. */
   history?: HistoryStore;
-  debug?: boolean;
   gamesOrigin?: string;
   /** The app holds the game still (the Sign in sheet is over it). */
   paused?: boolean;
@@ -58,7 +57,6 @@ export function GamePlayer({
   events,
   reactions,
   history,
-  debug,
   gamesOrigin,
   paused,
   challenge,
@@ -92,7 +90,6 @@ export function GamePlayer({
         events={events}
         reactions={reactions}
         history={history}
-        debug={debug}
         gamesOrigin={gamesOrigin}
         paused={paused}
         onBack={onBack}

@@ -1,0 +1,22 @@
+{
+  "id": "colourcards",
+  "title": "Colour Cards",
+  "length": "medium",
+  "moods": [
+    "silly",
+    "brainy"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#3B2A6B",
+    "#4A3584",
+    "#F0544F",
+    "#2D7DD2",
+    "#FFE27A",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

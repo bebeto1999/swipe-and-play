@@ -1,0 +1,22 @@
+{
+  "id": "mergekeep",
+  "title": "Merge Keep",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill"
+  ],
+  "category": "timing",
+  "palette": [
+    "#2E5A3A",
+    "#3F7A4E",
+    "#58A77D",
+    "#C8A27A",
+    "#FFD54A",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

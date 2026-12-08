@@ -18,9 +18,4 @@ interface ImportMetaEnv {
   readonly VITE_MEDIA_BASE?: string;
   /** Step 28: `1` keeps every media file local whatever the base says (the e2e's dev servers set it). */
   readonly VITE_MEDIA_OFF?: string;
-  /**
-   * v2.0 step 20: `1` turns the gated catalog on for every page of this build (the first-party decks, the converted games,
-   * the Classic shelf, retirement: `src/catalog/gate.ts`). Unset in production until the owner's five-teen Studio test.
-   */
-  readonly VITE_SAP_V2_CATALOG?: string;
 }

@@ -1,0 +1,23 @@
+{
+  "id": "fiveletters",
+  "source": "submitted",
+  "title": "Five Letters",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/fiveletters/",
+  "preview": {
+    "poster": "/catalog/assets/fiveletters/poster.svg",
+    "clip": "/catalog/assets/fiveletters/preview.webm",
+    "clips": [
+      "/catalog/assets/fiveletters/preview.mp4",
+      "/catalog/assets/fiveletters/preview.webm"
+    ],
+    "still": "/catalog/assets/fiveletters/preview.webp",
+    "seconds": 7
+  }
+}

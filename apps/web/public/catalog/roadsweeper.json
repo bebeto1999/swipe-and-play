@@ -1,0 +1,23 @@
+{
+  "id": "roadsweeper",
+  "source": "submitted",
+  "title": "Road Sweeper",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/roadsweeper/",
+  "preview": {
+    "poster": "/catalog/assets/roadsweeper/poster.svg",
+    "clip": "/catalog/assets/roadsweeper/preview.webm",
+    "clips": [
+      "/catalog/assets/roadsweeper/preview.mp4",
+      "/catalog/assets/roadsweeper/preview.webm"
+    ],
+    "still": "/catalog/assets/roadsweeper/preview.webp",
+    "seconds": 7
+  }
+}

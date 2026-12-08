@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { entry } from './helpers/chrome';
+import { SKY_RUNNER, gameAt as game } from './helpers/games';
 import { tap } from './helpers/gestures';
 import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
@@ -21,15 +20,8 @@ import { livePreviews } from './helpers/clips';
 const READY_BUDGET_MS = 10_000;
 const TAGLINE = 'Swipe. Play. No more choosing.';
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string }[] }).games;
-const game = (i: number) => {
-  const entry = games[i];
-  if (!entry) throw new Error(`no catalog game at ${i}`);
-  return entry;
-};
-const dune = games.find((g) => g.id === 'dune-dash');
-if (!dune) throw new Error('the deep-link proof needs dune-dash in the catalog');
+/** The deep-link proof's game: one far down the hand order (any catalog game would do). */
+const linked = SKY_RUNNER;
 
 const welcome = (page: Page) => page.getByTestId('welcome');
 const playAsGuest = (page: Page) => page.getByRole('button', { name: 'Play as guest' });
@@ -89,9 +81,17 @@ test('a first open shows the welcome: the promise, Play as guest and Sign in abo
   expect(await guestId(page), 'a random guest id from the first visit').toMatch(UUID_V4);
   expect(await stored(page, WELCOME_KEY)).toBeNull();
 
-  await page.setViewportSize({ width: 375, height: 667 });
-  await expectAboveTheFold(page);
   await page.setViewportSize({ width: 1280, height: 800 });
+  await expectAboveTheFold(page);
+});
+
+// Fixed 2026-12-08: the fan's `min-height` was a flat 300px (apps/web/src/styles/welcome.css), so at 375x667 Play as guest
+// ended at 680px, below the fold; it now gives way to a third of the screen.
+test('the welcome fits a small phone (375x667): the promise and Play as guest above the fold', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/');
+  await expect(playAsGuest(page)).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
   await expectAboveTheFold(page);
 });
 
@@ -101,9 +101,11 @@ test('Play as guest reaches the feed with the first card running within the read
   await expect(playAsGuest(page)).toBeVisible();
   const id = await guestId(page);
   expect(id).toMatch(UUID_V4);
-  // Behind the welcome the app reads the catalog and prefetches the first game's JSON (the card is ready on arrival).
-  const firstJson = `/catalog/${game(0).id}.json`;
-  await expect.poll(() => page.evaluate((name) => performance.getEntriesByType('resource').some((e) => e.name.includes(name)), firstJson)).toBe(true);
+  // Behind the welcome the app reads the catalog (the feed mounts on the loaded list). (The merge with mMiner, 2026-12-08:
+  // the first game's engine JSON prefetch went with the engine; a build has no entry JSON to warm, `prefetchEntry` in
+  // apps/web/src/feed/prefetch.ts returns null for one.)
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.includes('/catalog/index.json')))).toBe(true);
+  await expect(page.locator('iframe'), 'no game runs behind the welcome').toHaveCount(0);
   const started = Date.now();
   await playAsGuest(page).click();
   await expect(welcome(page)).toHaveCount(0);
@@ -125,9 +127,9 @@ test('Play as guest reaches the feed with the first card running within the read
   expect(await guestId(page), 'the same guest after a reload').toBe(id);
 });
 
-test('a game link (/?g=dune-dash) skips the welcome and opens that game: the link is the invitation', async ({ page }) => {
-  await page.goto(`/?g=${dune.id}`);
-  await expect(activeTitle(page)).toHaveText(dune.title);
+test('a game link (/?g=<id>) skips the welcome and opens that game: the link is the invitation', async ({ page }) => {
+  await page.goto(`/?g=${linked.id}`);
+  await expect(activeTitle(page)).toHaveText(linked.title);
   await expect(welcome(page)).toHaveCount(0);
   // A clip game: its preview is the clip, the frame held ready behind it (step 12).
   await expect(active(page)).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });

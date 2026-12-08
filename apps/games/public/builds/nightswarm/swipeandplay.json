@@ -1,0 +1,22 @@
+{
+  "id": "nightswarm",
+  "title": "Night Swarm",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "aim"
+  ],
+  "category": "timing",
+  "palette": [
+    "#0C1611",
+    "#1F3B2C",
+    "#7A4CFF",
+    "#5BC8FF",
+    "#FFD23C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "gridiron",
+  "title": "Gridiron Drive",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "brainy"
+  ],
+  "category": "timing",
+  "palette": [
+    "#16301C",
+    "#3E8E47",
+    "#1F4FA8",
+    "#B23A2E",
+    "#FFD23C",
+    "#F4F7F1"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

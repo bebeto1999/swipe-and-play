@@ -22,8 +22,13 @@ export const ROOT_DIR = resolve(PACKAGE_DIR, '..', '..');
 export const BUNDLE_DIR = join(PACKAGE_DIR, 'bundle');
 export const SOURCE_FILE = join(PACKAGE_DIR, 'src', 'sdk.ts');
 export const SDK_SCRIPT = 'sap-sdk.js';
-/** Folders whose sub-folders (builds) may carry a copy of `sap-sdk.js`, relative to the repo root (step 41: `apps/web/public/sdk/`, the download on Submit a game). */
-export const SDK_COPY_DIRS = ['apps/games/public/builds', 'tools/sap-check/fixtures', 'apps/web/public'] as const;
+/**
+ * Folders whose sub-folders (builds) may carry a copy of `sap-sdk.js`, relative to the repo root (step 41: `apps/web/public/sdk/`,
+ * the download on Submit a game). The merge (2026-12-08): `packages/mminer/media/sdk/`, the copy mMiner Studio puts in every
+ * build it makes; the automated review rebuilds a studio game byte for byte with this repo's SDK, so a stale studio copy
+ * would fail every studio game ("rebuild" on sap-sdk.js).
+ */
+export const SDK_COPY_DIRS = ['apps/games/public/builds', 'tools/sap-check/fixtures', 'apps/web/public', 'packages/mminer/media'] as const;
 
 export interface BundleFile {
   name: string;

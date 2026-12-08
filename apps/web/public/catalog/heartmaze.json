@@ -1,0 +1,24 @@
+{
+  "id": "heartmaze",
+  "source": "submitted",
+  "title": "Heart Maze",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/heartmaze/",
+  "preview": {
+    "poster": "/catalog/assets/heartmaze/poster.svg",
+    "clip": "/catalog/assets/heartmaze/preview.webm",
+    "clips": [
+      "/catalog/assets/heartmaze/preview.mp4",
+      "/catalog/assets/heartmaze/preview.webm"
+    ],
+    "still": "/catalog/assets/heartmaze/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true
+}

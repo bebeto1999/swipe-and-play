@@ -1,20 +1,22 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe } from './helpers/gestures';
 import { tapToPlay } from './helpers/card';
-import { GAMES_ORIGIN } from './playwright.config';
+import { buildFrames, catalog, frameOf as buildFrameOf, gameAt as game, gameIdOf } from './helpers/games';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 import { livePreviews } from './helpers/clips';
 
 // Fast load with a preloaded next game (step 11), on a phone: while the first card's game runs,
-// the second card's frame is already loaded and ready (told nothing, never ticking); a swipe up
-// starts that same frame with one `sap:mode preview` (no reload) within the warm budget; Play
-// reaches its first frame within a second; a swipe back lands on a cold host whose files are in
-// the HTTP cache. At every moment exactly one game-origin frame ticks. The numbers come from the
-// app's own ring (`window.__sapPerf`, fed by the engine's `first-frame` event) and are annotated
-// on the report. Nothing here asserts "still playing" in play mode.
+// the second card's frame is already loaded and ready (held, told nothing); a swipe up starts that
+// same frame with one `sap:mode preview` (no reload) within the warm budget; Play reaches its first
+// frame within a second; a swipe back lands on a cold host whose files are in the HTTP cache. At every
+// moment exactly one frame was told a mode. The numbers come from the app's own ring
+// (`window.__sapPerf`, fed by the SDK's `first-frame` event) and are annotated on the report. Nothing
+// here asserts "still playing" in play mode.
+// The merge with mMiner (2026-12-08): every catalog game is a third-party build, so two halves of these
+// proofs went with the engine: "a held frame never ticks" (the engine's `__sapTicks` hook is gone, and a
+// build owns its loop: the mMiner builds draw while they wait for their mode) and the next game's JSON and
+// asset prefetch (a build has no entry JSON; its held frame is its prefetch, apps/web/src/feed/prefetch.ts).
 
 type PreloadSeen = { type: string; [key: string]: unknown };
 type PlayExit = { reason: string; secondsPlayed: number; exitSecond: number; score?: number; swipeOutUnder5s: boolean; heldPast20s: boolean; replayed: boolean };
@@ -22,7 +24,6 @@ type PerfSample = { metric: string; gameId: string; ms: number; warm: boolean; a
 declare global {
   interface Window {
     __preloadMessages: PreloadSeen[];
-    __sapTicks?: number;
     __sapPerf?: { samples(): PerfSample[]; last(metric: string): PerfSample | undefined };
   }
 }
@@ -39,24 +40,13 @@ const COLD_PREVIEW_BUDGET_MS = 1_000;
 /** The Play tap to the first play frame. */
 const PLAY_BUDGET_MS = 1_000;
 
-const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string }[] }).games;
-if (games.length < 3) throw new Error('the preload proofs need at least three catalog games');
-const game = (i: number) => {
-  const entry = games[i];
-  if (!entry) throw new Error(`no catalog game at ${i}`);
-  return entry;
-};
-const jsonOf = (i: number) => encodeURIComponent(`/catalog/${game(i).id}.json`);
-/** The asset URLs a game names (root-relative: the built-in library since step 19). */
-const assetsOf = (i: number) => Object.values((JSON.parse(readFileSync(path.resolve(__dirname, `../../apps/web/public/catalog/${game(i).id}.json`), 'utf8')) as { assets: Record<string, string> }).assets);
+if (catalog.length < 3) throw new Error('the preload proofs need at least three catalog games');
 
 const active = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
 const activeTitle = (page: Page) => active(page).getByRole('heading', { level: 2 });
 const activeHost = (page: Page) => page.locator('[data-active="true"] [data-testid="game-host"]');
 const hostAt = (page: Page, i: number) => page.locator(`[data-index="${i}"] [data-testid="game-host"]`);
-const playFrames = (page: Page) => page.frames().filter((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`));
-const frameOf = (page: Page, i: number) => playFrames(page).find((f) => f.url().includes(jsonOf(i)));
+const frameOf = (page: Page, i: number) => buildFrameOf(page, game(i).id);
 const annotate = (type: string, value: number | boolean | string | undefined) => test.info().annotations.push({ type, description: String(value) });
 
 /** In every frame: the bridge messages that arrive there (a game frame receives only what its host sends). */
@@ -71,16 +61,18 @@ async function record(page: Page) {
 }
 
 const modesSentTo = (frame: Frame) => frame.evaluate(() => window.__preloadMessages.filter((m) => m.type === 'sap:mode'));
-const stateOf = (frame: Frame) => frame.evaluate(() => ({ state: document.body.dataset.state ?? '', ticks: window.__sapTicks ?? 0 }));
 const lastSample = (page: Page, metric: string) => page.evaluate((m) => window.__sapPerf?.last(m), metric);
 
-/** Every game frame's state and whether its loop ran during a short watch. */
-async function census(page: Page, watchMs = 250) {
-  const frames = playFrames(page);
-  const before = await Promise.all(frames.map(stateOf));
-  await page.waitForTimeout(watchMs);
-  const after = await Promise.all(frames.map(stateOf));
-  return frames.map((frame, i) => ({ game: games.findIndex((g) => frame.url().includes(encodeURIComponent(`/catalog/${g.id}.json`))), state: after[i]?.state, ticking: (after[i]?.ticks ?? 0) > (before[i]?.ticks ?? 0) })).sort((a, b) => a.game - b.game);
+/** Every game frame on the page: its card's place, its host's state, whether it is held, and the modes its host told it. */
+async function census(page: Page) {
+  const seen = await Promise.all(
+    buildFrames(page).map(async (frame) => {
+      const at = catalog.findIndex((g) => g.id === gameIdOf(frame));
+      const host = hostAt(page, at);
+      return { game: at, state: await host.getAttribute('data-state'), held: (await host.getAttribute('data-held')) === 'true', modes: (await modesSentTo(frame)).map((m) => m.mode) };
+    }),
+  );
+  return seen.sort((a, b) => a.game - b.game);
 }
 
 /** A thumb swipe over the feed (feed.spec's), far enough past the snap's halfway mark. */
@@ -113,7 +105,7 @@ test.beforeEach(async ({ page }) => {
   await livePreviews(page);
 });
 
-test('while the first game runs, the next card is warm: its frame is loaded and ready, told nothing, never ticking; one game runs', async ({ page }) => {
+test('while the first game runs, the next card is warm: its frame is loaded and ready, held and told nothing; one game runs', async ({ page }) => {
   await record(page);
   const warm = await firstCardWithWarmNext(page);
   await expect(page.locator('iframe'), 'the running frame and the held one').toHaveCount(2);
@@ -121,27 +113,12 @@ test('while the first game runs, the next card is warm: its frame is loaded and 
   await expect(page.locator('[data-index="1"] iframe')).toHaveAttribute('loading', 'eager');
   expect(frameOf(page, 2), 'only the next card is warm').toBeUndefined();
 
-  await expect.poll(() => stateOf(warm).then((s) => s.state)).toBe('ready');
   expect(await modesSentTo(warm), 'the held frame is told nothing').toEqual([]);
-  const seen = await census(page, 400);
-  expect(seen).toEqual([
-    { game: 0, state: 'playing', ticking: true },
-    { game: 1, state: 'ready', ticking: false },
+  await page.waitForTimeout(400);
+  expect(await census(page)).toEqual([
+    { game: 0, state: 'playing', held: false, modes: ['preview'] },
+    { game: 1, state: 'ready', held: true, modes: [] },
   ]);
-  expect((await stateOf(warm)).ticks, 'a held frame never ran a frame').toBe(0);
-
-  // The feed prefetched the next game's JSON and assets, and the held frame's own fetch of the
-  // JSON was answered from the HTTP cache (Timing-Allow-Origin lets the frame see it: no bytes moved).
-  const prefetched = await page.evaluate((id) => performance.getEntriesByType('resource').filter((e) => e.name.includes(`/catalog/${id}.json`)).map((e) => ({ name: e.name.split('/catalog/')[1], initiator: (e as PerformanceResourceTiming).initiatorType })), game(1).id);
-  expect(prefetched.some((e) => e.name === `${game(1).id}.json` && e.initiator === 'fetch'), 'the feed prefetched the next JSON').toBe(true);
-  // Its assets live in the built-in library (step 19): the feed fetched each of them too.
-  const assets = await page.evaluate((urls) => performance.getEntriesByType('resource').filter((e) => (e as PerformanceResourceTiming).initiatorType === 'fetch' && urls.some((u) => e.name.endsWith(u))).map((e) => e.name), assetsOf(1));
-  expect(assets.length, 'and its assets').toBeGreaterThan(0);
-  const inFrame = await warm.evaluate((id) => performance.getEntriesByType('resource').filter((e) => e.name.includes(`/catalog/${id}.json`)).map((e) => ({ transferSize: (e as PerformanceResourceTiming).transferSize, encodedBodySize: (e as PerformanceResourceTiming).encodedBodySize })), game(1).id);
-  annotate('warm-json-transfer-bytes', inFrame[0]?.transferSize);
-  expect(inFrame).toHaveLength(1);
-  expect(inFrame[0]?.encodedBodySize ?? 0).toBeGreaterThan(0);
-  expect(inFrame[0]?.transferSize, 'the player’s JSON came from the cache').toBe(0);
 
   const warmReady = await lastSample(page, 'warm-ready');
   annotate('warm-ready-ms', warmReady?.ms);
@@ -171,8 +148,8 @@ test('a swipe up starts the held frame in place: one sap:mode preview, the first
   await expect(hostAt(page, 2)).toHaveAttribute('data-state', 'ready', { timeout: READY_BUDGET_MS });
   await expect(page.locator('iframe')).toHaveCount(2);
   expect(await census(page)).toEqual([
-    { game: 1, state: 'playing', ticking: true },
-    { game: 2, state: 'ready', ticking: false },
+    { game: 1, state: 'playing', held: false, modes: ['preview'] },
+    { game: 2, state: 'ready', held: true, modes: [] },
   ]);
 
   // A tap on the screen plays (v2.0 step 10+; the play event is the tap's single, after the double-tap window):
@@ -187,7 +164,7 @@ test('a swipe up starts the held frame in place: one sap:mode preview, the first
     { type: 'sap:mode', mode: 'preview' },
     { type: 'sap:mode', mode: 'play' },
   ]);
-  expect((await stateOf(frameOf(page, 2) as Frame)).ticks, 'the warm frame still never ran').toBe(0);
+  expect(await modesSentTo(frameOf(page, 2) as Frame), 'the warm frame is still told nothing').toEqual([]);
 });
 
 test('a swipe back lands on a cold host with a hot cache within the cold budget; the first card’s own cold load is recorded', async ({ page }) => {
@@ -217,8 +194,8 @@ test('a swipe back lands on a cold host with a hot cache within the cold budget;
   expect(frameOf(page, 2)).toBeUndefined();
   await expect(page.locator('iframe')).toHaveCount(2);
   expect(await census(page)).toEqual([
-    { game: 0, state: 'playing', ticking: true },
-    { game: 1, state: 'ready', ticking: false },
+    { game: 0, state: 'playing', held: false, modes: ['preview'] },
+    { game: 1, state: 'ready', held: true, modes: [] },
   ]);
   const samples = await page.evaluate(() => window.__sapPerf?.samples() ?? []);
   annotate('perf-samples', samples.map((s) => `${s.metric} ${s.gameId} ${s.ms}ms${s.warm ? ' warm' : ''}`).join('; '));

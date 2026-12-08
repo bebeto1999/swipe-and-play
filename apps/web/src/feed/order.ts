@@ -44,6 +44,15 @@ import type { CatalogEntry } from '../catalog/catalog';
  * (the variety opening, then the spread), with no taste and no seen games, whatever the options carry.
  * A deep link still puts its game first (the link is not the player's history). Step 25's ranked feed
  * is another `personalized` order and keeps this one a switch away (EU DSA, UK Children's Code).
+ *
+ * The merge with mMiner (2026-12-08): published Studio games (`studio`, `catalog/studioGames.ts`) are dealt apart from
+ * the catalog, so they show without flooding it. The rules above order the catalog's games alone (for a seed the
+ * catalog's order is the same with or without Studio games); then, after the opening (never in it: a first visit opens
+ * on the curated catalog), every `STUDIO_EVERY`th card is a Studio game while there are any (`dealStudio`: positions 5,
+ * 10, 15, ... counted from 0, one card in five, never two side by side), and when the catalog runs out the rest follow.
+ * Among themselves the Studio games go unseen before seen (personalized only), each group in a shuffle of the seed on a
+ * stream of its own (`STUDIO_SEED_SALT`), so every session meets other creators' games first, whatever their age. A deep
+ * link's game still goes first, a Studio game too. The mood card's re-deal (`retasteOrder`) keeps the same rule.
  */
 export const SHUFFLE_ALGO = 'shuffle-v1' satisfies FeedAlgo;
 /** The catalog's hand order, unchanged: the deterministic switch (`?order=hand`) for the e2e and the design lint. */
@@ -56,11 +65,49 @@ export const PERSONALIZED = 'personalized' satisfies FeedModeName;
 export const OPENING_SIZE = 5;
 /** A player who has seen fewer catalog games than this (in earlier sessions) still gets the variety opening. */
 export const NEW_PLAYER_SEEN = 5;
+/** The merge with mMiner: after the opening, one card in this many is a published Studio game (while there are any). */
+export const STUDIO_EVERY = 5;
+/** The merge with mMiner: the Studio games' shuffle draws from the seed XOR this, a stream apart from the catalog's. */
+export const STUDIO_SEED_SALT = 0x9e3779b9;
 
 export type { FeedAlgo, FeedModeName, FeedOpeningName };
 
-/** What the order reads of a game: the id and template, and when present its tags (moods), length and handle mode. */
-export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode' | 'length' | 'source' | 'variant'>>;
+/** What the order reads of a game: the id and template, and when present its tags (moods), length, handle mode and whether it is a Studio game. */
+export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode' | 'length' | 'source' | 'variant' | 'studio'>>;
+
+/** The merge with mMiner: a published Studio game, dealt apart from the catalog (`dealStudio`). */
+export const isStudioGame = (game: Pick<OrderEntry, 'studio'>): boolean => game.studio === true;
+
+/** Whether the card at `at` (counted from 0 over the whole order) is a Studio game's place: after the opening, every `STUDIO_EVERY`th. */
+export const isStudioSlot = (at: number): boolean => at >= OPENING_SIZE && (at - OPENING_SIZE) % STUDIO_EVERY === 0;
+
+/**
+ * The merge with mMiner: `studio` dealt into `catalog`, both in their own order, the first card of the result being the
+ * order's card `from`: a Studio game at every Studio place (`isStudioSlot`) while there are any, the catalog's games
+ * everywhere else; when one list runs out the other's rest follows. Without Studio games, `catalog` as it is.
+ */
+export function dealStudio<T>(catalog: readonly T[], studio: readonly T[], from: number = 0): T[] {
+  if (!studio.length) return catalog.slice();
+  const out: T[] = [];
+  let c = 0;
+  let s = 0;
+  while (c < catalog.length || s < studio.length) {
+    if (s < studio.length && (c >= catalog.length || isStudioSlot(from + out.length))) {
+      out.push(studio[s] as T);
+      s += 1;
+    } else {
+      out.push(catalog[c] as T);
+      c += 1;
+    }
+  }
+  return out;
+}
+
+/** The merge with mMiner: the Studio games' own order for a seed: a shuffle on their own stream, unseen before seen. */
+export function studioOrder<T extends OrderEntry>(games: readonly T[], seed: number, seen: ReadonlySet<string> = new Set()): T[] {
+  const shuffled = shuffle(games, mulberry32((seed ^ STUDIO_SEED_SALT) >>> 0));
+  return [...shuffled.filter((game) => !seen.has(game.id)), ...shuffled.filter((game) => seen.has(game.id))];
+}
 
 export type { Taste };
 
@@ -289,7 +336,12 @@ export function linkFirst<T extends OrderEntry>(order: readonly T[], id: string)
 export function orderFeed<T extends OrderEntry>(games: readonly T[], given: OrderOptions): T[] {
   // Step 32: not personalized: nothing about the player, the same order for everyone with this seed.
   const options: OrderOptions = given.mode === NON_PERSONALIZED ? { seed: given.seed, isNewPlayer: true, ...(given.first !== undefined ? { first: given.first } : {}) } : given;
-  const shuffled = shuffle(baseOf(games), mulberry32(options.seed));
+  // The merge with mMiner: the catalog's games alone go through the rules below; the Studio games are dealt in after.
+  const base = baseOf(games);
+  const shuffled = shuffle(
+    base.filter((game) => !isStudioGame(game)),
+    mulberry32(options.seed),
+  );
   const seen = new Set(options.seen ?? []);
   // A returning player's taste opening draws on the games not seen before only (the seen ones stay last).
   const opening = options.isNewPlayer
@@ -314,7 +366,10 @@ export function orderFeed<T extends OrderEntry>(games: readonly T[], given: Orde
     keyOf(before[before.length - 1]),
     variantOfGame(before[before.length - 1]),
   );
-  const order = [...opening, ...fresh, ...old];
+  const order = dealStudio(
+    [...opening, ...fresh, ...old],
+    studioOrder(base.filter(isStudioGame), options.seed, seen),
+  );
   return options.first ? linkFirst(order, options.first) : order;
 }
 
@@ -334,13 +389,17 @@ export interface RetasteOptions {
  * before seen). The same rule as the server's `feed_next`, whose picks steer the positions below its
  * `opening_size` (5) only: the device and the ranked feed agree on which cards the answer can move.
  * Without a taste that steers, or with the card at or past the opening's end, the order is unchanged.
+ * The merge with mMiner: the Studio games after the card keep their own order and are dealt back in at the Studio
+ * places (`dealStudio`), so the re-dealt opening stays the catalog's and no Studio game comes earlier than before.
  */
 export function retasteOrder<T extends OrderEntry>(order: readonly T[], at: number, taste: Taste | undefined, options: RetasteOptions = {}): T[] {
   const slots = OPENING_SIZE - at;
   if (!tasteSteers(taste) || at < 0 || slots <= 0 || at >= order.length) return order.slice();
   const seen = new Set(options.seen ?? []);
   const head = order.slice(0, at);
-  const rest = order.slice(at);
+  const after = order.slice(at);
+  const studio = after.filter(isStudioGame);
+  const rest = after.filter((game) => !isStudioGame(game));
   const pool = options.isNewPlayer === false ? rest.filter((game) => !seen.has(game.id)) : rest;
   const opening = varietyOpening(pool, slots, seen, taste, keyOf(head[head.length - 1]));
   const taken = new Set(opening.map((game) => game.id));
@@ -356,7 +415,7 @@ export function retasteOrder<T extends OrderEntry>(order: readonly T[], at: numb
     keyOf(last(fresh) ?? last(opening) ?? last(head)),
     variantOfGame(last(fresh) ?? last(opening) ?? last(head)),
   );
-  return [...head, ...opening, ...fresh, ...old];
+  return [...head, ...dealStudio([...opening, ...fresh, ...old], studio, at)];
 }
 
 /** Which opening a player gets: `variety` while fewer than `NEW_PLAYER_SEEN` of these games were seen in earlier sessions. */

@@ -5,14 +5,22 @@
     "rootDir": "src",
     "outDir": "dist-types",
     "emitDeclarationOnly": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src"],
+  "include": [
+    "src"
+  ],
   "references": [
-    { "path": "../../packages/shared" },
-    { "path": "../../packages/templates" },
-    { "path": "../../packages/engine" },
-    { "path": "../../apps/games" },
-    { "path": "../catalog-form" }
+    {
+      "path": "../../packages/shared"
+    },
+    {
+      "path": "../../apps/games"
+    },
+    {
+      "path": "../catalog-form"
+    }
   ]
 }

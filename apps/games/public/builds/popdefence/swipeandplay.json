@@ -1,0 +1,22 @@
+{
+  "id": "popdefence",
+  "title": "Pop Defence",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "brainy"
+  ],
+  "category": "timing",
+  "palette": [
+    "#8BD36B",
+    "#F5DEA3",
+    "#FF5C8A",
+    "#8E5BD6",
+    "#FFE066",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "hoopflick",
+  "source": "submitted",
+  "title": "Hoop Flick",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "aim",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/hoopflick/",
+  "preview": {
+    "poster": "/catalog/assets/hoopflick/poster.svg",
+    "clip": "/catalog/assets/hoopflick/preview.webm",
+    "clips": [
+      "/catalog/assets/hoopflick/preview.mp4",
+      "/catalog/assets/hoopflick/preview.webm"
+    ],
+    "still": "/catalog/assets/hoopflick/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true
+}

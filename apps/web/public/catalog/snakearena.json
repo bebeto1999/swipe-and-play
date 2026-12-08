@@ -1,0 +1,23 @@
+{
+  "id": "snakearena",
+  "source": "submitted",
+  "title": "Snake Arena",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/snakearena/",
+  "preview": {
+    "poster": "/catalog/assets/snakearena/poster.svg",
+    "clip": "/catalog/assets/snakearena/preview.webm",
+    "clips": [
+      "/catalog/assets/snakearena/preview.mp4",
+      "/catalog/assets/snakearena/preview.webm"
+    ],
+    "still": "/catalog/assets/snakearena/preview.webp",
+    "seconds": 7
+  }
+}

@@ -2,9 +2,8 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
-import { buildExternal, CLIP_PREVIEW, seedOf, type ExternalDefinition, type Palette } from '@sap/catalog-form';
-import { CLIP_FPS, SUBMISSION_CATEGORIES, GAME_LENGTHS, GAME_MOODS_MAX, isCategory, isMood, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
-import type { ClipEntry } from '@sap/templates';
+import { buildExternal, CLIP_PREVIEW, seedOf, type ClipEntry, type ExternalDefinition, type Palette } from '@sap/catalog-form';
+import { CATEGORIES, CLIP_FPS, GAME_LENGTHS, GAME_MOODS_MAX, isCategory, isMood, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
 import { checkBuild, CHECKER_VERSION, WRAPPING_NOTE, type Report } from './check';
 import { readBuild } from './input';
 import { launch } from './observe';
@@ -46,6 +45,8 @@ export interface PackageArgs {
   force?: boolean;
   /** Run the fake-clock comparison of the vertical check (default true). */
   compare?: boolean;
+  /** A folder the game origin serves at `/assets/` while checking and recording (a shared engine runtime); not packaged. */
+  shared?: string | null;
   log?: (line: string) => void;
   now?: () => Date;
 }
@@ -78,8 +79,10 @@ export function fieldProblems(args: Pick<PackageArgs, 'id' | 'title' | 'creator'
   if (args.moods.length < 1 || args.moods.length > GAME_MOODS_MAX || new Set(args.moods).size !== args.moods.length) problems.push(`--moods: 1 to ${GAME_MOODS_MAX} different moods, comma-separated`);
   for (const mood of args.moods) if (!isMood(mood)) problems.push(`--moods: "${mood}" is not a mood (chill, quick-reflex, aim, rhythm, brainy, silly)`);
   if (!(GAME_LENGTHS as ReadonlyArray<string>).includes(args.length)) problems.push(`--length: ${GAME_LENGTHS.join(' or ')} (a run up to 60 s, or up to 5 minutes)`);
-  // v1.2 step 2: a build declares one of the action categories (quiz and story are the engine's text templates).
-  if (!isCategory(args.category) || !(SUBMISSION_CATEGORIES as ReadonlyArray<string>).includes(args.category)) problems.push(`--category: one of ${SUBMISSION_CATEGORIES.join(', ')}`);
+  // The merge (2026-12-08): a packaged build takes any of the catalog's categories. The engine's text templates that
+  // quiz and story were made for are gone (app-without-engine); the mMiner engine's puzzle, word and card games are
+  // quiz, its narrative games story. Creator uploads still offer the three action categories (SUBMISSION_CATEGORIES).
+  if (!isCategory(args.category)) problems.push(`--category: one of ${CATEGORIES.join(', ')}`);
   return problems;
 }
 
@@ -138,7 +141,7 @@ export async function packageBuild(args: PackageArgs): Promise<PackageResult> {
   const gamesDir = args.toGames ? join(resolve(args.toGames), args.id) : null;
   if (gamesDir && existsSync(gamesDir) && !args.force) throw new PackageError(`${gamesDir} exists on the game origin (--force replaces it)`);
 
-  const report = await checkBuild(args.build, { id: args.id, compare: args.compare, log, now });
+  const report = await checkBuild(args.build, { id: args.id, compare: args.compare, shared: args.shared, log, now });
   if (report.verdict === 'fail') throw new PackageError(`${args.id} did not pass the checker: nothing packaged`, report);
   const definition = packageDefinition(args, report);
   const built = buildExternal(definition); // validates the entry (`validateEntry`), or throws
@@ -158,7 +161,7 @@ export async function packageBuild(args: PackageArgs): Promise<PackageResult> {
     }
     if (args.clip !== false) {
       if (!args.ffmpeg || !existsSync(args.ffmpeg)) throw new PackageError('no ffmpeg to record the clip (npm install fetches ffmpeg-static; FFMPEG_PATH overrides; --no-clip skips it)');
-      clip = await recordClip(input.dir, args.id, definition.title, built.entry, join(dir, 'catalog'), args.ffmpeg, log);
+      clip = await recordClip(input.dir, args.id, definition.title, built.entry, join(dir, 'catalog'), args.ffmpeg, log, args.shared ?? null);
       writeFileSync(join(dir, 'clip.json'), `${JSON.stringify(clip, null, 2)}\n`);
     }
   } finally {
@@ -181,7 +184,7 @@ export async function packageBuild(args: PackageArgs): Promise<PackageResult> {
     clip: clip ? 'recorded from the build’s own preview mode (catalog/assets)' : 'not recorded (--no-clip): npm run catalog:clips records it once the game is in the catalog',
     publish: [
       `copy builds/${args.id}/ to apps/games/public/builds/${args.id}/ (or pass --to-games)`,
-      'add definition.json to EXTERNAL_DEFINITIONS in tools/catalog-form/src/definitions.ts (before rope-drop)',
+      'add definition.json to EXTERNAL_DEFINITIONS in tools/catalog-form/src/definitions.ts (at the end)',
       `copy catalog/assets/${args.id}/ to apps/web/public/catalog/assets/${args.id}/ and clip.json into catalog/clips.json (or run npm run catalog:clips -- ${args.id})`,
       'npm run catalog, then npm run media:upload, then npm run deploy (catalog:check must pass)',
     ],
@@ -197,9 +200,9 @@ export async function packageBuild(args: PackageArgs): Promise<PackageResult> {
 }
 
 /** Records the preview clip with the catalog's recorder, through the checker's host page (the build is not in the catalog yet). */
-async function recordClip(buildDir: string, id: string, title: string, entry: ReturnType<typeof buildExternal>['entry'], catalogDir: string, ffmpeg: string, log: (line: string) => void): Promise<ClipEntry> {
+async function recordClip(buildDir: string, id: string, title: string, entry: ReturnType<typeof buildExternal>['entry'], catalogDir: string, ffmpeg: string, log: (line: string) => void, shared: string | null): Promise<ClipEntry> {
   const { recordGame } = await import('@sap/catalog-form/record');
-  const servers = await startServers(buildDir, id);
+  const servers = await startServers(buildDir, id, shared);
   const browser = await launch();
   const workDir = mkdtempSync(join(tmpdir(), 'sap-clip-'));
   try {

@@ -1,0 +1,23 @@
+{
+  "id": "brainbits",
+  "source": "submitted",
+  "title": "Brain Bits",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "length": "short",
+  "build": "/builds/brainbits/",
+  "preview": {
+    "poster": "/catalog/assets/brainbits/poster.svg",
+    "clip": "/catalog/assets/brainbits/preview.webm",
+    "clips": [
+      "/catalog/assets/brainbits/preview.mp4",
+      "/catalog/assets/brainbits/preview.webm"
+    ],
+    "still": "/catalog/assets/brainbits/preview.webp",
+    "seconds": 7
+  }
+}

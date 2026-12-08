@@ -1,0 +1,23 @@
+{
+  "id": "doubleup",
+  "source": "submitted",
+  "title": "Double Up",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/doubleup/",
+  "preview": {
+    "poster": "/catalog/assets/doubleup/poster.svg",
+    "clip": "/catalog/assets/doubleup/preview.webm",
+    "clips": [
+      "/catalog/assets/doubleup/preview.mp4",
+      "/catalog/assets/doubleup/preview.webm"
+    ],
+    "still": "/catalog/assets/doubleup/preview.webp",
+    "seconds": 7
+  }
+}

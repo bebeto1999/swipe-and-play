@@ -1,0 +1,24 @@
+{
+  "id": "yolkbattle",
+  "source": "submitted",
+  "title": "Yolk Battle",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "aim",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/yolkbattle/",
+  "preview": {
+    "poster": "/catalog/assets/yolkbattle/poster.svg",
+    "clip": "/catalog/assets/yolkbattle/preview.webm",
+    "clips": [
+      "/catalog/assets/yolkbattle/preview.mp4",
+      "/catalog/assets/yolkbattle/preview.webm"
+    ],
+    "still": "/catalog/assets/yolkbattle/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true
+}

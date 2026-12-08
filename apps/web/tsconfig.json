@@ -5,8 +5,17 @@
     "rootDir": "src",
     "outDir": "dist-types",
     "emitDeclarationOnly": true,
-    "types": ["vite/client", "vite-plugin-pwa/react"]
+    "types": [
+      "vite/client",
+      "vite-plugin-pwa/react"
+    ]
   },
-  "include": ["src"],
-  "references": [{ "path": "../../packages/shared" }, { "path": "../../packages/engine" }, { "path": "../../packages/templates" }, { "path": "../../packages/deck" }, { "path": "../../packages/deck/convert" }]
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../../packages/shared"
+    }
+  ]
 }

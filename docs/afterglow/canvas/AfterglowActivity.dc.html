@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Afterglow: Activity</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:"Manrope",ui-sans-serif,system-ui,sans-serif;color:#F6F1FF}
+a{color:#F6F1FF}a:hover{color:#FF6A4D}
+.hd{font-family:"Unbounded","Arial Black",sans-serif;font-weight:700;margin:0;letter-spacing:-.01em}
+.row{display:flex;align-items:flex-start;gap:12px;width:100%;padding:11px 0;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:none;color:#F6F1FF;font-family:inherit;text-align:left;cursor:pointer}
+.row .p{position:relative;width:48px;height:48px;border-radius:12px;flex:none}
+.row .bd{position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2A2236;border:2px solid #0E0A14}
+.row .t{flex:1;min-width:0;display:grid;gap:2px}
+.row b{font-weight:800;font-size:15px;line-height:1.3}
+.row .l{font-weight:500;font-size:13px;line-height:1.4;color:#B9AECB}
+.row i{flex:none;font-style:normal;font-weight:600;font-size:12px;color:#B9AECB;margin-top:2px}
+.tab{display:grid;justify-items:center;align-content:center;gap:4px;min-height:56px;background:none;border:0;padding:0;font-family:inherit;font-weight:600;font-size:11px;color:rgba(246,241,255,.62);cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0E0A14; box-sizing: border-box; display: flex; flex-direction: column">
+
+  <div style="flex: 1; overflow: hidden; padding: 24px 16px 0; display: flex; flex-direction: column">
+    <h1 class="hd" style="font-size: 28px; line-height: 1.1">Activity</h1>
+    <p style="margin: 8px 0 0; font-size: 15px; font-weight: 500; line-height: 1.45; color: #B9AECB">What happened with your challenges and your games, newest first. Kept on this device.</p>
+
+    <h2 class="hd" style="font-size: 16px; margin-top: 20px">Your games</h2>
+    <div style="display: flex; flex-direction: column; margin-top: 4px">
+      <button class="row"><span class="p" aria-hidden="true" style="background: #3F2560"><span class="bd"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7EE0FF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></span><span class="t"><b>Frog Hop at Dusk is live</b><span class="l">In the new-games slot now. The checks passed.</span></span><i>Today</i></button>
+      <button class="row"><span class="p" aria-hidden="true" style="background: #3F2560"><span class="bd"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#F6F1FF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3"></path><path d="M20 17H9l3 3"></path></svg></span></span><span class="t"><b>@sam remixed Frog Hop at Dusk</b><span class="l">Your name stays on the card.</span></span><i>Today</i></button>
+      <button class="row"><span class="p" aria-hidden="true" style="background: #3F2560"><span class="bd"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7EE0FF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"></path><path d="M12 13v4"></path><path d="M8 20h8"></path></svg></span></span><span class="t"><b>@sam took the record on Frog Hop at Dusk</b><span class="l">1,300. Beat it from the card.</span></span><i>Yesterday</i></button>
+    </div>
+
+    <h2 class="hd" style="font-size: 16px; margin-top: 20px">Challenges</h2>
+    <div style="display: flex; flex-direction: column; margin-top: 4px">
+      <button class="row"><span class="p" aria-hidden="true" style="background: #1F2A5C"></span><span class="t"><b>Glow Road</b><span class="l">You beat a friend’s 1,240 with 1,300.</span></span><i>Yesterday</i></button>
+      <button class="row"><span class="p" aria-hidden="true" style="background: #5B3E7A"></span><span class="t"><b>Owlet Sling</b><span class="l">A friend challenged you to beat 30. Not played yet.</span></span><i>Mon</i></button>
+    </div>
+
+    <h2 class="hd" style="font-size: 16px; margin-top: 20px">Likes on your games</h2>
+    <div style="display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1)">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#FF6A4D"><path d="M12 20 4.5 12.5a4.5 4.5 0 0 1 6.4-6.4L12 7.2l1.1-1.1a4.5 4.5 0 0 1 6.4 6.4z"></path></svg>
+      <span style="font-weight: 700; font-size: 14px">Your games have 34 likes.</span>
+    </div>
+  </div>
+
+  <nav aria-label="Tabs" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 8px 10px; background: #0E0A14; border-top: 1px solid rgba(255,255,255,.08); flex: none">
+    <button class="tab"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"></rect><path d="M10.5 9.5v5l4-2.5-4-2.5Z"></path></svg>Feed</button>
+    <button class="tab"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4" stroke-linecap="round"></path></svg>Discover</button>
+    <button class="tab"><span style="display: grid; place-items: center; width: 46px; height: 30px; border-radius: 10px; background: #FF6A4D"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A0B07" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span>Create</button>
+    <button class="tab" aria-current="page" style="color: #F6F1FF"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0v5l2 3H4l2-3z"></path><path d="M10 19a2 2 0 0 0 4 0"></path></svg>Activity</button>
+    <button class="tab"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="9" r="4"></circle><path d="M4 20a8 8 0 0 1 16 0"></path></svg>Profile</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

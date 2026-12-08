@@ -1,0 +1,23 @@
+{
+  "id": "numberplace",
+  "source": "submitted",
+  "title": "Number Place",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/numberplace/",
+  "preview": {
+    "poster": "/catalog/assets/numberplace/poster.svg",
+    "clip": "/catalog/assets/numberplace/preview.webm",
+    "clips": [
+      "/catalog/assets/numberplace/preview.mp4",
+      "/catalog/assets/numberplace/preview.webm"
+    ],
+    "still": "/catalog/assets/numberplace/preview.webp",
+    "seconds": 7
+  }
+}

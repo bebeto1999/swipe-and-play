@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "The internal catalog form: a TypeScript definitions file of first-party games, written as validated game JSON (assets from the built-in library), posters and an index into apps/web/public/catalog; npm run media:upload puts the clips, stills, posters and library files in the R2 bucket and writes catalog/media.json.",
+  "description": "The internal catalog form for the outside (third-party) HTML5 games: a TypeScript definitions file of the builds, written as validated entry JSON, stand-in posters and an index into apps/web/public/catalog; npm run catalog:clips records their preview clips; npm run media:upload puts the clips, stills and posters in the R2 bucket and writes catalog/media.json. (2026-12-07: the old engine games, decks and library left with the old engine.)",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -16,14 +16,10 @@
     "check": "vite-node src/cli.ts -- --check",
     "clips": "vite-node src/clips-cli.ts --",
     "games-sql": "vite-node src/games-sql-cli.ts --",
-    "media": "vite-node src/media-cli.ts --",
-    "clips-watch": "vite-node src/creator-clips-cli.ts --",
-    "retire": "vite-node src/retire-cli.ts --"
+    "media": "vite-node src/media-cli.ts --"
   },
   "dependencies": {
-    "@sap/assets": "*",
     "@sap/shared": "*",
-    "@sap/templates": "*",
-    "@sap/deck": "*"
+    "zod": "^4.6.7"
   }
 }

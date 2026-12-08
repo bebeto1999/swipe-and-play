@@ -1,0 +1,22 @@
+{
+  "id": "brickblitz",
+  "title": "Brick Blitz",
+  "length": "medium",
+  "moods": [
+    "aim",
+    "chill"
+  ],
+  "category": "physics",
+  "palette": [
+    "#5B2A86",
+    "#0E0B1A",
+    "#FF4D6D",
+    "#3AA0FF",
+    "#FFE14A",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

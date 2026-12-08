@@ -1,0 +1,23 @@
+{
+  "id": "pizzarush",
+  "source": "submitted",
+  "title": "Pizza Rush",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "chill",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/pizzarush/",
+  "preview": {
+    "poster": "/catalog/assets/pizzarush/poster.svg",
+    "clip": "/catalog/assets/pizzarush/preview.webm",
+    "clips": [
+      "/catalog/assets/pizzarush/preview.mp4",
+      "/catalog/assets/pizzarush/preview.webm"
+    ],
+    "still": "/catalog/assets/pizzarush/preview.webp",
+    "seconds": 7
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "lastsquad",
+  "source": "submitted",
+  "title": "Last Squad",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/lastsquad/",
+  "preview": {
+    "poster": "/catalog/assets/lastsquad/poster.svg",
+    "clip": "/catalog/assets/lastsquad/preview.webm",
+    "clips": [
+      "/catalog/assets/lastsquad/preview.mp4",
+      "/catalog/assets/lastsquad/preview.webm"
+    ],
+    "still": "/catalog/assets/lastsquad/preview.webp",
+    "seconds": 7
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "pinpull",
+  "title": "Pin Pull",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "silly"
+  ],
+  "category": "physics",
+  "palette": [
+    "#152038",
+    "#22314F",
+    "#FFD23F",
+    "#A9DCFF",
+    "#FF4A12",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

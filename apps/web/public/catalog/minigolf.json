@@ -1,0 +1,24 @@
+{
+  "id": "minigolf",
+  "source": "submitted",
+  "title": "Mini Golf",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "aim",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/minigolf/",
+  "preview": {
+    "poster": "/catalog/assets/minigolf/poster.svg",
+    "clip": "/catalog/assets/minigolf/preview.webm",
+    "clips": [
+      "/catalog/assets/minigolf/preview.mp4",
+      "/catalog/assets/minigolf/preview.webm"
+    ],
+    "still": "/catalog/assets/minigolf/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true
+}

@@ -1,17 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_HOST, HOST_PARAM, OVER_LINES_MAX, isCardHost, parseOverWords } from './overWords';
+import { OVER_LINES_MAX, parseOverWords } from './overWords';
 
-// The fix after v2.0 step 25: the feed card's host mode and the over paper's words it shows on its result sticker.
-describe('the card host mode', () => {
-  it('is the player page’s `host=card`, and nothing else', () => {
-    expect(`${HOST_PARAM}=${CARD_HOST}`).toBe('host=card');
-    expect(isCardHost('?game=x&host=card')).toBe(true);
-    expect(isCardHost(new URLSearchParams('host=card&debug=1'))).toBe(true);
-    expect(isCardHost('?game=x')).toBe(false);
-    expect(isCardHost('?host=studio')).toBe(false);
-    expect(isCardHost('?host=CARD')).toBe(false);
-  });
-});
+// The fix after v2.0 step 25: the over paper's words the feed card shows on its result sticker. (The card host mode,
+// `?host=card` on the old engine's player page, went with that page: the merge's step 9.)
 
 describe('parseOverWords', () => {
   it('reads the win and the news lines', () => {

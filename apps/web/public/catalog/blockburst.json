@@ -1,0 +1,23 @@
+{
+  "id": "blockburst",
+  "source": "submitted",
+  "title": "Block Burst",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/blockburst/",
+  "preview": {
+    "poster": "/catalog/assets/blockburst/poster.svg",
+    "clip": "/catalog/assets/blockburst/preview.webm",
+    "clips": [
+      "/catalog/assets/blockburst/preview.mp4",
+      "/catalog/assets/blockburst/preview.webm"
+    ],
+    "still": "/catalog/assets/blockburst/preview.webp",
+    "seconds": 7
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "crownswap",
+  "source": "submitted",
+  "title": "Crown Swap",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/crownswap/",
+  "preview": {
+    "poster": "/catalog/assets/crownswap/poster.svg",
+    "clip": "/catalog/assets/crownswap/preview.webm",
+    "clips": [
+      "/catalog/assets/crownswap/preview.mp4",
+      "/catalog/assets/crownswap/preview.webm"
+    ],
+    "still": "/catalog/assets/crownswap/preview.webp",
+    "seconds": 7
+  }
+}

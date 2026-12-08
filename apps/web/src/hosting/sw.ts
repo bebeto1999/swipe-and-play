@@ -3,7 +3,7 @@
  * in `apps/web/vite.config.ts`). Node-safe: the config builds it, nothing in the app imports it.
  *
  * Every request to the bucket's origin from the feed's own document (the card's clip and poster, the
- * grid's posters, the prefetch's library files) is answered CacheFirst from `sap-media`: the keys are
+ * grid's posters) is answered CacheFirst from `sap-media`: the keys are
  * content-hashed, so a cached object is never stale. The cache is capped (`MEDIA_CACHE_MAX_ENTRIES`
  * newest entries, a 30-day age limit, emptied first when the origin runs out of quota); with every clip
  * under its 600 KB budget and a picture under 20 KB, the catalog's preview set fits in a few MB.
@@ -19,7 +19,7 @@
 
 /** The cache's name in Cache Storage. */
 export const MEDIA_CACHE_NAME = 'sap-media';
-/** At most this many objects (the oldest go first): the 14 games' clip, still and poster plus the library files the prefetch warms fit with room. */
+/** At most this many objects (the oldest go first): the games' clip, still and poster fit with room. */
 export const MEDIA_CACHE_MAX_ENTRIES = 150;
 /** An object unused this long is dropped. */
 export const MEDIA_CACHE_MAX_AGE_SECONDS = 30 * 24 * 3600;
@@ -77,7 +77,8 @@ export function mediaRuntimeCaching(mediaOrigin: string | null): MediaRuntimeCac
 }
 
 /**
- * The feed origin's own catalog data (`/catalog/*`, `/library/*`, `/packs/*`), first the catalog's MANIFESTS: the index, the
+ * The feed origin's own catalog data (`/catalog/*`; branch app-without-engine, 2026-12-07: `/library/*` and `/packs/*` went
+ * with the engine), first the catalog's MANIFESTS: the index, the
  * media manifest and the clip manifest of the published catalog and of a gated one (`/catalog/<folder>/index.json`, matched by
  * shape). The deck media fix (2026-11-27, found live): these were stale-while-revalidate like the rest, so a returning player's
  * first visit after a deploy read the PREVIOUS index from `sap-catalog` (the gated index without the decks' previews: blank
@@ -106,7 +107,7 @@ export function catalogRuntimeCaching(): CatalogRuntimeCaching[] {
     },
     {
       // SHARED_DATA_PATHS spelled out (see above).
-      urlPattern: ({ url, sameOrigin }) => sameOrigin && (url.pathname.startsWith('/catalog/') || url.pathname.startsWith('/library/') || url.pathname.startsWith('/packs/')),
+      urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/catalog/'),
       handler: 'StaleWhileRevalidate',
       options: { cacheName: CATALOG_CACHE_NAME, expiration: { maxEntries: 300, maxAgeSeconds: 7 * 24 * 3600 } },
     },

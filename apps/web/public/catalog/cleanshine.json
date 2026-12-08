@@ -1,0 +1,22 @@
+{
+  "id": "cleanshine",
+  "source": "submitted",
+  "title": "Clean & Shine",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/cleanshine/",
+  "preview": {
+    "poster": "/catalog/assets/cleanshine/poster.svg",
+    "clip": "/catalog/assets/cleanshine/preview.webm",
+    "clips": [
+      "/catalog/assets/cleanshine/preview.mp4",
+      "/catalog/assets/cleanshine/preview.webm"
+    ],
+    "still": "/catalog/assets/cleanshine/preview.webp",
+    "seconds": 7
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "roadsweeper",
+  "title": "Road Sweeper",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "timing",
+  "palette": [
+    "#F2B705",
+    "#CDD5C0",
+    "#1F3A93",
+    "#3A4236",
+    "#FFE066",
+    "#1E241C"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

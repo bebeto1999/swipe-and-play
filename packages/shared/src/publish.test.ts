@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMediaResolver } from './media';
-import { PUBLISH_REASONS, creatorMediaKey, creatorMediaParts, hasCreatorClip, isCreatorMediaPath, isPublishReason, readCreatorMedia } from './publish';
+import { creatorMediaKey, creatorMediaParts, hasCreatorClip, isCreatorMediaPath, readCreatorMedia } from './publish';
 
 describe('the publish loop’s shared rules (v1.2 step 1)', () => {
   it('names a creator game’s media by game, kind and content: creator/<game>/<name>.<hash8>.<ext>', () => {
@@ -35,11 +35,5 @@ describe('the publish loop’s shared rules (v1.2 step 1)', () => {
     expect(resolver.resolve('/creator/c-a/poster.0123abcd.webp')).toBe('https://media.example/creator/c-a/poster.0123abcd.webp');
     expect(resolver.resolve('/creator/c-a/evil.svg')).toBe('/creator/c-a/evil.svg');
     expect(createMediaResolver({ origin: 'https://app.example' }).resolve('/creator/c-a/poster.0123abcd.webp')).toBe('/creator/c-a/poster.0123abcd.webp');
-  });
-
-  it('knows the calm reasons', () => {
-    expect(PUBLISH_REASONS).toContain('title');
-    expect(isPublishReason('words')).toBe(true);
-    expect(isPublishReason('flags')).toBe(false);
   });
 });

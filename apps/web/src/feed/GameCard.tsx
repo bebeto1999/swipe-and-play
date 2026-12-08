@@ -1,10 +1,10 @@
 import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import type { Mode } from '@sap/engine/bridge';
-import { GAME_WON_TITLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
+import type { Mode } from '@sap/shared/bridge';
+import { GAME_WON_TITLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, type RecordLadder, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
 import { AdBreak } from '../ads/AdBreak';
 import { trackAd, useAds, type Ads } from '../ads/ads';
 import type { AdResult } from '../ads/provider';
-import { absoluteGameUrl, previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
+import { previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
 import { mediaCrossOrigin } from '../media/media';
 import { appEvents } from '../events/app';
 import { createScoreReporter } from '../events/score';
@@ -25,14 +25,12 @@ import { appSocial, formatCount, type ScoreRank, type SocialSource } from '../so
 import { useShareNote } from '../social/useShareNote';
 import { HeartBurst, likeBuzz } from '../social/HeartBurst';
 import { ReportContext } from '../moderation/useReports';
-import { RemixCredit } from '../social/RemixCredit';
-import { REMIX_DOOR_COPY, REMIX_NOTE_MS, RemixContext, remixableOf } from '../create/remixStart';
 import { SignInPromptContext } from '../identity/prompt';
 import { SignInPrompt } from '../identity/SignInPrompt';
 import { appReducesMotion } from '../settings/motion';
 import { appSettings, type SettingsStore } from '../settings/prefs';
 import { SettingsContext, useSettings } from '../settings/useSettings';
-import { ChevronIcon, PauseIcon } from './icons';
+import { ChevronIcon, FlagIcon, PauseIcon, PlayIcon } from './icons';
 import { PlayingContext } from './playing';
 import { useTapIntent, type TapPoint } from './tapIntent';
 import { appTutorial, useTutorial, type TipId, type TipPlace, type TutorialStore } from './tutorial';
@@ -54,11 +52,17 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * way and is `inert`; when the game ends the result comes back as a paper sticker.
  *
  * Card v2 (v2.0 step 24, `0o76bzy`, from the Engine UI/UX canvas's A4): the game's sticker sits at the TOP and holds only the
- * game (the title, the length tag, a remix's credit line, the mood on its edge); under it the lime tags (a friend's target,
+ * game (the title, the length tag, the mood on its edge; a remix's credit line went with the old engine); under it the lime tags (a friend's target,
  * the game's record: step 23's `RecordTag`). The creator (avatar, handle, Follow) is a paper pill at the foot left, so it is
  * plain that a player made the game. The rail at the foot right is icon-only in TikTok's order (Like, Comment, Save,
- * Challenge a friend in Share's place) with More (⋯) for Remix and Report (`ActionRail.tsx`). The first-games tip sits in
+ * Challenge a friend in Share's place) with More (⋯) for Report (`ActionRail.tsx`; Remix went with the old engine). The first-games tip sits in
  * the free space between the two. The tap layer, the double tap, the tips and the swipe are unchanged.
+ *
+ * Afterglow (2026-12-07, `docs/afterglow/`): the paper stickers became glass. The top row holds the length and the first mood
+ * as glass chips (still the card's "sticker", `card-sticker`) and the record's cyan pill; a friend's challenge is a banner
+ * across the top with a green Beat chip under the Tap to play cue in the middle; the creator line and the title (Unbounded,
+ * two lines at most) sit at the foot over a dark fade; the result and Paused are dark panels. `styles/feed.css`.
+
  *
  * Tap to play (v2.0 step 10+, the owner's note): the Play pill is gone, so the preview has its room. A
  * transparent layer over the screen (`tapIntent.ts`) takes the taps while the card shows its preview and
@@ -177,7 +181,7 @@ export const NEW_BEST = 'New best';
 
 /**
  * The fix after v2.0 step 25: the result sticker's lines for what the game's own over paper said, now that a card's game draws
- * none (`GameHost` `hostResult`): the progress news in the paper's order (the best that stands, an unlock, the level next
+ * none (the old engine's `host=card` frame; the words come as `sap:event over-words`): the progress news in the paper's order (the best that stands, an unlock, the level next
  * time). A new best is the head's tag, not a line; since the fix after step 27 the deck's (or v1 template's) win is the head
  * itself (`resultTitle`), not a line.
  */
@@ -196,6 +200,11 @@ export function overResultLines(words: OverWords | null): Array<{ kind: string; 
 export function resultTitle(recordFell: boolean, words: OverWords | null): string {
   if (recordFell) return RECORD_FELL_TITLE;
   return words?.won ? GAME_WON_TITLE : 'Game over';
+}
+
+/** The canvas parity step (A2): the result's figure grouped as the record's words write a score ("1,340"); a fraction stays. */
+export function figureOf(score: number): string {
+  return Number.isInteger(score) ? score.toLocaleString('en-US') : String(score);
 }
 
 /** v1.1 step 3: the result sticker's line on how many other players beat the score (the server's numbers). */
@@ -336,8 +345,6 @@ export interface GameCardProps {
   events?: Tracker;
   /** The motion and data hints; read from the page by default (tests pass their own). */
   previewEnv?: PreviewEnv;
-  /** Adds `debug=1` to the player page (`window.__sapInputs` for tests). */
-  debug?: boolean;
   /** Passed through to GameHost (tests). */
   gamesOrigin?: string;
   /** The feed's next-card action (step 10). Without it, Next is a labelled placeholder. */
@@ -377,7 +384,7 @@ export interface GameCardProps {
   /** Step 34: the app's ads (the rewarded offer, the interstitial policy's game count); the context's by default, `null`: none. */
   ads?: Ads | null;
   /** Step 34, the design lint's seed (dev and lint builds): the card opens on this result with the Continue offer, no frame loaded. */
-  seedOver?: GameOverResult;
+  seedOver?: GameOverResult & { prevBest?: number; ladder?: RecordLadder; offerContinue?: boolean };
   /** v2.0 step 23: where the game's record is read and a beaten one claimed; the app's by default (tests pass their own, or null). */
   records?: RecordSource | null;
   /** v1.1 step 3: where "how many players beat your score" is asked; the app's by default (`null`: never; tests pass theirs). */
@@ -403,6 +410,14 @@ export const LENGTH_TAG: Record<CatalogEntry['length'], string> = {
 
 /** v1.1 step 4: the words a screen reader hears before the card's one mood tag ("Mood: Rhythm"). */
 export const MOOD_PREFIX = 'Mood: ';
+
+/** Afterglow (AfterglowFeed): the words under the preview's play round (drawn for the eye; the quiet Play is the control). */
+export const CUE_LINE = 'Tap to play';
+/** Afterglow (AfterglowChallenge): the banner across the top of a card that carries a friend's challenge. */
+export const DARE_HEAD = 'A friend challenged you';
+export const dareLine = (target: number, title: string): string => `${targetLabel(target)} on ${title}.`;
+/** Afterglow (AfterglowChallenge): after the game's name on the result of a run against a friend's challenge. */
+export const DARE_RESULT = 'a friend’s challenge';
 
 const midRun = (mode: Mode, state: GameHostState) => mode === 'play' && (state === 'playing' || state === 'paused');
 
@@ -435,7 +450,7 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, debug = false, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, social: socialProp, tutorial: tutorialProp, records: recordsProp, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, social: socialProp, tutorial: tutorialProp, records: recordsProp, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
   // v2.0 step 10+: the first-games tips (the card re-renders when a tip is done anywhere).
   const tutorial = tutorialProp === undefined ? appTutorial() : tutorialProp;
@@ -474,18 +489,17 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const [score, setScore] = useState<number | null>(seedOver?.score ?? null);
   const [result, setResult] = useState<GameOverResult | null>(seedOver ?? null);
   // v1.1 step 3: how many other players beat this run's score (the server's word, from 20 players), for the result sticker.
-  const [rank, setRank] = useState<{ score: number; rank: ScoreRank } | null>(null);
+  const [rank, setRank] = useState<{ score: number; rank: ScoreRank } | null>(seedOver?.ladder ? { score: seedOver.score, rank: { players: 25, beaten: 3, ladder: seedOver.ladder } } : null);
   const social = socialProp === undefined ? appSocial() : socialProp;
-  // v2.0 step 23: the game's replay-verified record (the lime tag, the result's lines), read once the card is on screen.
+  // v2.0 step 23: the game's best score (the tag, the result's lines), read once the card is on screen.
   const [recordSource] = useState(() => (recordsProp === undefined ? appRecords() : recordsProp));
   const best = useCardRecord(entry.id, recordSource, active);
   const creatorActions = useContext(CreatorContext);
-  // v2.0 step 25: the result sticker's "Remix this" is step 22's door (the app's context, given only behind the catalog gate).
-  const remixDoor = useContext(RemixContext);
-  const remixable = remixDoor ? remixableOf(entry) : null;
-  // The design lint's seeded result (`?continue=seed` with `?record=seed`): what the record says of the seeded score.
+  // The design lint's seeded result (`?continue=seed` with `?record=seed`): what the best says of the seeded score.
   useEffect(() => {
-    if (seedOver && best.record && !best.outcome) best.onOver(seedOver.score);
+    if (!seedOver || !best.record || best.outcome) return;
+    // A seeded best can fall (`&record=beaten`: the claim is kept).
+    best.onOver(seedOver.score, seedOver.seconds);
     // Once the record is read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [best.record]);
@@ -507,14 +521,14 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   }, [result, social, entry.id]);
   // Step 34: what the game can grant for a rewarded ad (its `sap:ready`), whether this run's offer was
   // taken, the rewarded break on screen, and whether the run took its continue (counted once).
-  const [rewards, setRewards] = useState<RewardKind[]>(seedOver ? ['continue'] : []);
+  const [rewards, setRewards] = useState<RewardKind[]>(seedOver?.offerContinue ? ['continue'] : []);
   const [continueTried, setContinueTried] = useState(false);
   const [rewarding, setRewarding] = useState(false);
   const continued = useRef(false);
   // The run that just ended beat the player's best on this game (step 30): the best it beat, for the result sticker.
-  const [beaten, setBeaten] = useState<number | null>(null);
+  const [beaten, setBeaten] = useState<number | null>(seedOver?.prevBest ?? null);
   // The fix after v2.0 step 25: the game's over paper's words (its win, step 21's progress news), which the card's frame no longer
-  // draws (`hostResult`): this sticker carries them.
+  // draws (the old engine's `host=card` frame): this sticker carries them.
   const [overWords, setOverWords] = useState<OverWords | null>(null);
   const [error, setError] = useState<GameHostError | null>(null);
   // The game frame has drawn (first-frame, or the fallback): it may show over the poster.
@@ -547,6 +561,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   const standalone = onBack !== undefined;
   // The run's last reported score (step 16: every exit carries it), and its debounced `score` events.
   const runScore = useRef<number | undefined>(undefined);
+  // Global best scores: the seconds the last finished run played as the app measured them (its play-exit), for the claim.
+  const runSeconds = useRef<number | null>(null);
   const [scores] = useState(() =>
     createScoreReporter((value) => {
       const { events: tracker, entry: game } = latest.current;
@@ -600,6 +616,8 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     const score = options.score ?? runScore.current;
     const { perf: ring, history: played, events: tracker, entry: game } = latest.current;
     const exit = ring.playExited(game.id, reason, score === undefined ? options : { ...options, score });
+    // A run continued after a rewarded break is one run: its parts' seconds add up.
+    runSeconds.current = exit ? exit.secondsPlayed + (continued.current ? (runSeconds.current ?? 0) : 0) : null;
     if (!exit) return null;
     const outcome = played.ended(game.id, { seconds: exit.secondsPlayed, score: exit.score, held: exit.heldPast20s, scored: scoredLive.current });
     const best = outcome?.record.best;
@@ -1023,14 +1041,6 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
   };
   // Step 31: this run can be a challenge (a whole score, and a game that keeps score).
   const offerChallenge =phase === 'over' && result !== null && canChallenge(entry, result.score, scoredLive.current || history.get(entry.id)?.scored === true);
-  // v2.0 step 25: "Remix this" under Challenge a friend, on every engine game's result behind the gate (dimmed with its reason
-  // when the maker said no remix: a tap says why in the card's note, as the rail's Remix does).
-  const offerRemix = phase === 'over' && result !== null && remixDoor !== null && remixable !== null;
-  const remixThis = () => {
-    if (!remixDoor || remixable === null) return;
-    if (remixable === 'no') return setNote({ text: REMIX_DOOR_COPY.no, ms: REMIX_NOTE_MS });
-    remixDoor.open(entry);
-  };
 
   // Step 34: the rewarded offer, once per run: the game declared `continue`, this game over can take it
   // (a finished run cannot), and the app's provider can show an ad now.
@@ -1091,7 +1101,10 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
     best.reset();
   };
 
+  // Afterglow: the Tap to play cue, on the preview (and while its frame still loads behind the poster, before any play).
+  const cueUp = phase === 'preview' || (phase === 'loading' && mode !== 'play');
   const classes = ['card', `card--${phase}`];
+
   if (standalone) classes.push('card--standalone');
   // Covered: the poster stands in for a frame that has not drawn yet (the frame is transparent).
   if (posterUrl && !revealed) classes.push('card--covered');
@@ -1119,19 +1132,14 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
           <GameHost
             key={`${entry.id}:${generation}`}
             ref={host}
-            gameUrl={absoluteGameUrl(entry)}
             source={entry.source}
             build={entry.build}
-            game={entry.game}
             mode={hostMode}
             paused={hostPaused}
             muted={!sound}
             loading="eager"
             title={entry.title}
-            debug={debug}
             gamesOrigin={gamesOrigin}
-            // The fix after v2.0 step 25: this card's result sticker says how a run ended, so the game draws no over paper.
-            hostResult
             onStateChange={(next) => {
               setHostState(next);
               if (next !== 'error') setError(null);
@@ -1163,9 +1171,10 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                 // Step 34: a completed game for the interstitial policy (a continued run counted once).
                 if (!continued.current) ads?.policy.gameCompleted();
               }
-              // v2.0 step 23: did this run take the record (the claim goes to the server's replay), or what still stands.
-              if (mode === 'play' && Number.isFinite(over.score)) best.onOver(over.score);
               const outcome = finish('over', { score: over.score });
+              // v2.0 step 23: did this run take the best score, or what still stands. The claim goes to claim_best with the seconds
+              // the app measured (the play-exit's secondsPlayed, pauses excluded), never the game's own word.
+              if (mode === 'play' && Number.isFinite(over.score)) best.onOver(over.score, runSeconds.current ?? 0);
               setBeaten(outcome?.newBest && outcome.prev !== undefined ? outcome.prev : null);
               // Step 31: a run against a friend's challenge says how it did, once per run.
               if (goal && mode === 'play' && Number.isFinite(over.score)) {
@@ -1176,8 +1185,6 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               }
             }}
             onEvent={(name, data) => {
-              // v2.0 step 23: the run's recording, sent just before its over (a record's claim carries it).
-              if (mode === 'play') best.onEvent(name, data);
               // The fix after step 25: the over paper's words, sent just before the over, for this sticker.
               if (name === OVER_WORDS_EVENT) {
                 if (mode === 'play') setOverWords(parseOverWords(data));
@@ -1236,6 +1243,11 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             {inGrace ? <p className="card__note card__paused">{PAUSED_CUE}</p> : null}
           </div>
         ) : null}
+        {phase === 'over' && result ? (
+          // The canvas parity step (A2, DEFECT 2): ONE even dim over the whole card under the result sticker, the card's own (the
+          // game in the card's frame draws none at its end, `host=card`), so every game dims alike, letterbox and all.
+          <div className="card__dim card__dim--over" aria-hidden="true" data-testid="over-dim" />
+        ) : null}
         {tapUp ? (
           // v1.1 step 4: a tap on the preview (outside the sticker and the rail, which sit above it) plays; v2.0 step
           // 10+: on the end state it plays again (once armed). Not a control for assistive tech or the keyboard:
@@ -1285,48 +1297,78 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
       ) : null}
 
       <div className="card__chrome" inert={hidden || rewarding}>
-        {/* v2.0 step 24 (`0o76bzy`, card v2): the game's sticker at the TOP, holding only the game (the title, its length, a
-            remix's credit, the mood on its edge), and under it the lime tags (a friend's target, the game's record). The
-            creator is a pill at the foot left, the rail at the foot right: the card says plainly who made the game. */}
-        <div className="card__top">
-          <div className="card__panel diecut" data-testid="card-sticker">
-            <div className="card__title-row">
-              {/* v1.1 step 4: one line, ellipsized; the whole title is still the card's name (aria-labelledby). */}
-              <h2 className="card__title" id={titleId}>
-                {entry.title}
-              </h2>
-              <span className="card__length-tag" data-testid="card-length" data-length={entry.length}>
-                {LENGTH_TAG[entry.length]}
-                <span className="visually-hidden">{LENGTH_LABEL[entry.length].slice(LENGTH_TAG[entry.length].length)}</span>
+        {/* Afterglow (2026-12-07, AfterglowFeed): the top row holds the game's facts as glass chips (the length, the first mood:
+            the card's "sticker", data-testid card-sticker) and the record's cyan pill at the right; a friend's challenge is a
+            banner across the top instead. In the middle the Tap to play cue (drawn for the eye; the tap layer under it takes the
+            tap). At the foot left the creator line and the title in the display face; the rail at the foot right. */}
+        <div className="card__top" data-dare={goal ? 'true' : undefined}>
+          {goal ? (
+            // A friend's challenge (step 31; AfterglowChallenge): a banner across the top, the target in its line.
+            <p className="card__dare" data-testid="challenge-banner">
+              <span className="card__dare-mark" aria-hidden="true">
+                <FlagIcon width={20} height={20} strokeWidth={2.4} />
               </span>
-            </div>
+              <span className="card__dare-words">
+                <span className="card__dare-head">{DARE_HEAD}</span>
+                <span className="card__dare-line">{dareLine(goal.target, entry.title)}</span>
+              </span>
+            </p>
+          ) : null}
+          <div className="card__panel" data-testid="card-sticker">
+            <span className="card__length-tag" data-testid="card-length" data-length={entry.length}>
+              {LENGTH_TAG[entry.length]}
+              <span className="visually-hidden">{LENGTH_LABEL[entry.length].slice(LENGTH_TAG[entry.length].length)}</span>
+            </span>
             {mood ? (
-              // v1.1 step 4: the first mood only, a lime tag stuck on the sticker's top edge.
+              // v1.1 step 4: the first mood only, a glass chip beside the length.
               <p className="tag card__mood" data-testid="card-mood" data-tag={mood}>
                 <span className="visually-hidden">{MOOD_PREFIX}</span>
                 {moodLabel(mood)}
               </p>
             ) : null}
-            {/* v2.0 step 22: a remix's chain of credit (names only, as each game's own card shows them). */}
-            {entry.remix ? <RemixCredit remix={entry.remix} className="card__remix" /> : null}
           </div>
-          {goal || (best.record?.score != null && phase !== 'over') ? (
-            // Step 31: a friend's challenge, a small lime sticker under the game's sticker; v2.0 step 23: the record's tag beside it.
+          {best.record?.score != null && phase !== 'over' ? (
+            // v2.0 step 23: the game's best score, the cyan pill at the top right (its menu: the holder's page, Beat, Report this score).
             <div className="card__shoulder">
-              {goal ? (
-                <p className="tag card__target" data-testid="challenge-target">
-                  {targetLabel(goal.target)}
-                </p>
-              ) : null}
-              {best.record?.score != null && phase !== 'over' ? <RecordTag record={best.record} onOpenHolder={openHolder} onArm={goal ? undefined : armRecord} onChallenge={challengeRecord} className="card__record-tag" /> : null}
+              <RecordTag record={best.record} onOpenHolder={openHolder} onArm={goal ? undefined : armRecord} onChallenge={challengeRecord} onReport={best.report} className="card__record-tag" />
             </div>
           ) : null}
         </div>
-        {/* v2.0 step 10+: the first-games tip, in the free space between the game's sticker and the foot (step 24). */}
-        {tip && tutorial ? <TutorialTip tip={tip} standalone={standalone} onSkip={() => tutorial.skip()} /> : null}
-        {/* v1.1 step 3: the creator line (avatar, handle, Follow); v2.0 step 24: a paper pill at the foot left, like Instagram. */}
-        <div className="card__creator" data-testid="card-creator">
-          <CreatorLine entry={entry} />
+        {cueUp || goal ? (
+          // The cue in the middle of the preview: a glass round with the play mark and its words (the first-games tip takes the
+          // words' place while it shows); a friend's target under it. Drawn for the eye: the tap layer under it plays, and the
+          // keyboard and a screen reader have the quiet Play.
+          <div className="card__cue" data-testid="card-cue">
+            {cueUp ? (
+              <span className="card__cue-ring" aria-hidden="true">
+                <PlayIcon width={30} height={30} />
+              </span>
+            ) : null}
+            {cueUp && !(tip && tutorial) ? (
+              <span className="card__cue-line" aria-hidden="true">
+                {CUE_LINE}
+              </span>
+            ) : null}
+            {cueUp && tip && tutorial ? <TutorialTip tip={tip} standalone={standalone} onSkip={() => tutorial.skip()} /> : null}
+            {goal ? (
+              <p className="tag card__target" data-testid="challenge-target">
+                {targetLabel(goal.target)}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {/* v2.0 step 10+: the first-games tip: in the cue on a preview (above), at the foot under the result on the end state. */}
+        {tip && tutorial && !cueUp ? <TutorialTip tip={tip} standalone={standalone} onSkip={() => tutorial.skip()} /> : null}
+
+        {/* The foot: the creator line (avatar, handle, Follow) and under it the title, up to two lines in the display face (the
+            whole title is the card's name, aria-labelledby). */}
+        <div className="card__foot">
+          <div className="card__creator" data-testid="card-creator">
+            <CreatorLine entry={entry} />
+          </div>
+          <h2 className="card__title" id={titleId}>
+            {entry.title}
+          </h2>
         </div>
 
         {/* v2.0 step 10+: nothing to show but the keyboard's quiet controls: the row costs the chrome no room. */}
@@ -1354,7 +1396,11 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
               </div>
             </div>
           ) : phase === 'over' && result ? (
-            <div className="card__result diecut" role="status" data-testid="over">
+            <div className="card__result diecut" role="status" data-testid="over" data-dare={goal ? 'true' : undefined}>
+              {/* Afterglow (AfterglowResult): the game's name over the head, for the eye (the card's heading names it already). */}
+              <p className="card__result-game" aria-hidden="true">
+                {goal ? `${entry.title} · ${DARE_RESULT}` : entry.title}
+              </p>
               <div className="card__result-head">
                 {/* v2.0 step 25: the record fell: "You did it!" in the engine's win green (its own over paper's colour). */}
                 {/* The fix after step 27: the game's own win is the head too ("You finished it!", plain ink) when no record fell. */}
@@ -1362,7 +1408,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                   {resultTitle(recordFell, overWords)}
                 </h3>
                 {recordFell ? (
-                  // v2.0 step 23: the run took the game's record (the server's replay keeps it).
+                  // v2.0 step 23: the run took the game's best score (claim_best keeps it once it makes sense).
                   <p className="tag card__best" data-testid="new-record">
                     {NEW_RECORD}
                   </p>
@@ -1375,7 +1421,7 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                 ) : null}
               </div>
               <p className="card__result-line">
-                <strong className="card__figure">{result.score}</strong> points in {result.seconds} s
+                <strong className="card__figure">{figureOf(result.score)}</strong> points in {result.seconds} s
               </p>
               {newsLines.length ? (
                 // The fix after step 25: what the game's paper said, here instead (the deck's win, step 21's progress news).
@@ -1395,14 +1441,14 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                   {rankLine(rank.rank)}
                 </p>
               ) : null}
-              {best.outcome ? <RecordResult outcome={best.outcome} record={best.record} ladder={rank && rank.score === result.score ? rank.rank.ladder : null} onOpenHolder={openHolder} onArm={goal ? undefined : armRecord} onChallenge={challengeRecord} /> : null}
+              {best.outcome ? <RecordResult outcome={best.outcome} record={best.record} ladder={rank && rank.score === result.score ? rank.rank.ladder : null} onOpenHolder={openHolder} onArm={goal ? undefined : armRecord} onChallenge={challengeRecord} onReport={best.report} /> : null}
               {goal && challengeResult ? (
                 // Step 31: how the run did against the friend's challenge.
                 <p className="card__challenge" data-testid="challenge-result" data-outcome={challengeResult}>
                   {outcomeLine(challengeResult, goal.target)}
                 </p>
               ) : null}
-              <div className={offerContinue || offerChallenge || offerRemix ? 'card__result-actions' : 'card__result-actions card__result-actions--quiet'}>
+              <div className={offerContinue || offerChallenge ? 'card__result-actions' : 'card__result-actions card__result-actions--quiet'}>
                 {/* v2.0 step 10+: no Play again or Next on screen (a tap plays again, a swipe pages on); the keyboard's
                     and a screen reader's quiet pair, seen only when the keyboard focuses one. */}
                 <button type="button" className="btn btn--primary card__play card__quiet" onClick={play}>
@@ -1423,20 +1469,6 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
                   // Step 31: this score as a challenge (Challenge back when the run answered one); the row's width.
                   <button type="button" className="btn btn--ghost card__span" data-testid="challenge-send" onClick={challengeFriend}>
                     {goal ? CHALLENGE_BACK : CHALLENGE_A_FRIEND}
-                  </button>
-                ) : null}
-                {offerRemix ? (
-                  // v2.0 step 25: Remix this, a ghost across the row under Challenge a friend: step 22's door into Studio.
-                  <button
-                    type="button"
-                    className="btn btn--ghost card__span card__remix-this"
-                    data-testid="remix-this"
-                    data-remix={remixable ?? undefined}
-                    aria-disabled={remixable === 'no' ? 'true' : undefined}
-                    aria-label={remixable === 'no' ? REMIX_DOOR_COPY.resultNoLabel : undefined}
-                    onClick={remixThis}
-                  >
-                    {REMIX_DOOR_COPY.result}
                   </button>
                 ) : null}
               </div>

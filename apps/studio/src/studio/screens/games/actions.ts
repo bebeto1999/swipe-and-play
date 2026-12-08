@@ -1,0 +1,52 @@
+import { badmintonProject } from '@sap/mminer/examples/badminton';
+import { EXAMPLES, type Example } from '@sap/mminer/examples';
+import { newProject } from '@sap/mminer/core/defaults';
+import { getThumb, listProjects, loadProject, saveProject, type ProjectSummary } from '@sap/mminer/storage/db';
+import { openProject, showToast } from '../../store';
+import { go } from '../../router';
+import { track } from '../../metrics';
+import { publicUrl } from './Picture';
+
+export interface ProjectCardData extends ProjectSummary { thumb?: string; color: string; }
+
+const FALLBACK_COLORS = ['#5B7CFA', '#58A77D', '#E27D34', '#8B6FE8', '#22B8F0', '#C98D55', '#FF3DCB', '#3D8BFF'];
+
+/** Saved projects with their picture: the saved thumbnail, else the example's picture, else none (initials tile). */
+export async function loadProjectCards(): Promise<ProjectCardData[]> {
+  const list = await listProjects();
+  return Promise.all(list.map(async (s, i) => {
+    const ex: Example | undefined = s.example ? EXAMPLES.find((e) => e.id === s.example) : undefined;
+    let thumb: string | undefined;
+    try { thumb = await getThumb(s.id); } catch { /* no thumbnail */ }
+    let h = 0; for (const c of s.id) h = (h * 31 + c.charCodeAt(0)) | 0;
+    return { ...s, thumb: thumb ?? publicUrl(ex?.image), color: ex?.color ?? FALLBACK_COLORS[Math.abs(h || i) % FALLBACK_COLORS.length] };
+  }));
+}
+
+export async function openSaved(id: string) {
+  const p = await loadProject(id);
+  if (!p) { showToast('That game is gone', true); return; }
+  openProject(p);
+  go('scene');
+}
+
+export async function openExample(id: string) {
+  const ex = EXAMPLES.find((e) => e.id === id);
+  const p = ex ? ex.make() : badmintonProject();
+  p.example ??= ex?.id;
+  await saveProject(p);
+  track('project_created', { example: id });
+  openProject(p);
+  go('scene');
+}
+
+export async function createEmpty(mode: '3d' | '2d') {
+  const p = newProject(mode === '2d' ? 'My 2D game' : 'My game', mode);
+  await saveProject(p);
+  track('project_created', { example: null });
+  openProject(p);
+  go('scene');
+}
+
+/** The "Make a game with AI" flow lives at #/create (CreateWithAI screen). */
+export function goCreateWithAI() { location.hash = '#/create'; }

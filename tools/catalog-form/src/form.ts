@@ -1,21 +1,17 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
-import { builtLibrary, imageFor } from '@sap/assets';
-import { CLIP_FORMATS, MEDIA_MANIFEST_FILE, THIRD_PARTY_TEMPLATE, drawingProblem, encodeDrawing, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
-import { CLIP_MANIFEST_FILE, categoryOf, checkLength, describeIssues, findLibraryEntry, gameNameProblems, getManifest, previewClips, validateEntry, validateGame, variantOf, type Game, type GameEntry, type GamePreview, type Library, type ThirdPartyGame } from '@sap/templates';
+import { CLIP_FORMATS, MEDIA_MANIFEST_FILE, THIRD_PARTY_TEMPLATE, type CategoryId, type GameLength, type MoodId, type ThirdPartySource } from '@sap/shared';
 import { nameProblems } from '@sap/shared/names';
-import { buildPosterFor, posterFor } from './assets';
+import { buildPosterFor } from './assets';
 import { clipProblems } from './clips/manifest';
-import { isExternalDefinition, type CatalogDefinition, type ExternalDefinition, type GameDefinition } from './definitions';
-import { drawingSvg, pixelsOfArt } from './drawnGames';
+import { CLIP_MANIFEST_FILE } from './clipsSchema';
+import { type CatalogDefinition, type ExternalDefinition } from './definitions';
+import { describeIssues, previewClips, validateEntry, type GameEntry, type GamePreview, type ThirdPartyGame } from './entry';
 
 /**
- * The catalog form's engine. `buildCatalog` is pure: definitions in, a list of files out (game
- * JSON validated by `validateGame`, an `index.json`, and each game's poster), the same bytes for
- * the same definitions. A game's assets are entries of the built-in library (step 19): its slots
- * name `/library/<template>/<slot>/<look>.svg|wav` URLs by the definition's looks, and the library
- * itself is written by `@sap/assets` (the CLI writes it first). `writeCatalog` puts them on disk and removes what the definitions no
- * longer name, so a rerun converges; `checkCatalog` says how the disk differs from the build.
+ * The catalog form's core. `buildCatalog` is pure: definitions in, a list of files out (each entry JSON, an `index.json`,
+ * and each game's poster), the same bytes for the same definitions. `writeCatalog` puts them on disk and removes what the
+ * definitions no longer name, so a rerun converges; `checkCatalog` says how the disk differs from the build.
  *
  * Recorded files (step 12): a preview clip is made by `npm run catalog:clips` (Playwright records
  * the game's preview through the feed's own host), not by the form, and a video never encodes to the
@@ -26,7 +22,8 @@ import { drawingSvg, pixelsOfArt } from './drawnGames';
  * every game with a clip has its entry, each file within the budget and the one the entry describes.
  *
  * Third-party builds (step 21, `ExternalDefinition`): an entry JSON validated by `validateEntry`, a
- * stand-in poster and an index line with `source`, `template: "html5"` and `build`; no assets.
+ * stand-in poster and an index line with `source`, `template: "html5"` and `build`; no assets. 2026-12-07: the engine
+ * games (template game JSON with library assets) left with the old engine; only builds remain.
  */
 export interface CatalogFile {
   /** Relative to the catalog folder, posix separators (it doubles as the URL path). */
@@ -36,16 +33,11 @@ export interface CatalogFile {
 
 export interface CatalogIndexEntry {
   id: string;
-  /** A third-party build's source (step 21); absent for an engine game. */
+  /** A third-party build's source (step 21). */
   source?: ThirdPartySource;
-  /** The engine template, or `html5` (`THIRD_PARTY_TEMPLATE`) for a build: the feed order's key. */
+  /** `html5` (`THIRD_PARTY_TEMPLATE`) for a build: the feed order's key. */
   template: string;
-  /**
-   * v1.2 step 3: the game's variant (`variantOf`: its variant params off their defaults, `double-jump+shield`), only
-   * when it has one, so every line of a game made before the variants is unchanged; the feed's spread counts it.
-   */
-  variant?: string;
-  /** The template's category (step 20): derived from its manifest, never typed per game. */
+  /** The game's category (step 20): declared by the build's definition. */
   category: CategoryId;
   title: string;
   creator: string;
@@ -60,7 +52,7 @@ export interface CatalogIndexEntry {
   preview?: GamePreview;
   /** Handle mode (step 13): the game keeps vertical swipes; the feed shows an edge handle to leave. */
   handleMode?: boolean;
-  /** A third-party build's page on the game origin (step 21), root-relative; absent for an engine game. */
+  /** A third-party build's page on the game origin (step 21), root-relative. */
   build?: string;
 }
 
@@ -69,17 +61,15 @@ export interface CatalogIndex {
 }
 
 export interface BuiltCatalog {
-  /** The engine games (validated against their manifests). */
-  games: Game[];
   /** The third-party builds (step 21, validated by `validateEntry`). */
   external: ThirdPartyGame[];
-  /** Every game in hand order, both kinds: what the index lists. */
+  /** Every game in hand order: what the index lists. */
   entries: GameEntry[];
   index: CatalogIndex;
   files: CatalogFile[];
   /** Files the catalog needs that the form does not write (the recorded clips), relative like `files[].path`. */
   recorded: string[];
-  /** Declared lengths within the margin of their band but outside it (step 20): the CLI prints them, the tests want none. */
+  /** Notes the CLI prints (none for builds: their length is taken as declared). */
   warnings: string[];
 }
 
@@ -133,95 +123,11 @@ export function clipFiles(id: string, clip: string): { preview: Pick<GamePreview
   };
 }
 
-/** The look a definition gives one slot: its own override, else the game's picture or sound look. */
-export function lookFor(def: GameDefinition, slot: { id: string; kind: 'image' | 'sound' }): string {
-  return def.looks?.[slot.id] ?? (slot.kind === 'image' ? def.look : def.sound);
-}
-
-export function buildGame(def: GameDefinition, library: Library = builtLibrary().library): { game: Game; files: CatalogFile[]; recorded: string[]; warnings: string[] } {
-  const manifest = getManifest(def.template);
-  if (!manifest) throw new CatalogFormError(`unknown template "${def.template}"`, def.id);
-  const skip = new Set(def.skipSlots ?? []);
-  const files: CatalogFile[] = [];
-  const recorded: string[] = [];
-  const assets: Record<string, string> = {};
-  const sprites: Record<string, string> = {};
-  for (const key of Object.keys(def.looks ?? {})) {
-    if (!manifest.assetSlots.some((s) => s.id === key)) throw new CatalogFormError(`looks names "${key}", not an asset slot of "${def.template}"`, def.id);
-  }
-  for (const key of Object.keys(def.drawings ?? {})) {
-    if (!manifest.assetSlots.some((s) => s.id === key && s.kind === 'image')) throw new CatalogFormError(`drawings names "${key}", not a picture slot of "${def.template}"`, def.id);
-  }
-  for (const slot of manifest.assetSlots) {
-    if (skip.has(slot.id)) continue;
-    // v1.2 step 6: a slot drawn in the pixel tool: the tool's PNG beside the poster, the poster draws it as rects.
-    const art = def.drawings?.[slot.id];
-    if (art) {
-      const drawing = pixelsOfArt(art);
-      const bytes = encodeDrawing(drawing);
-      const problem = drawingProblem(bytes);
-      if (problem) throw new CatalogFormError(`the drawing for "${slot.id}" is not a drawing: ${problem}`, def.id);
-      const path = posix.join('assets', def.id, `${slot.id}.png`);
-      files.push({ path, content: bytes });
-      assets[slot.id] = posix.join(CATALOG_URL_BASE, path);
-      sprites[slot.id] = drawingSvg(drawing);
-      continue;
-    }
-    const look = lookFor(def, slot);
-    const entry = findLibraryEntry(library, def.template, slot.id, look);
-    if (!entry || entry.kind !== slot.kind) throw new CatalogFormError(`the library has no "${look}" ${slot.kind} for slot "${slot.id}"`, def.id);
-    assets[slot.id] = entry.url;
-    const picture = slot.kind === 'image' ? imageFor(def.template, slot.id, look) : null;
-    if (picture) sprites[slot.id] = picture;
-  }
-  // The preview: a poster for every game, a recorded clip for the ones that ask for one.
-  const posterPath = posix.join('assets', def.id, POSTER_FILE);
-  // v1.2 step 2: a story's poster shows its first scene (its place and its character).
-  const first = def.content?.kind === 'story' ? def.content.scenes[0] : undefined;
-  const posterSprites = first ? { place: sprites[first.place], ...(first.who ? { who: sprites[first.who] } : {}) } : sprites;
-  // v1.2 step 3: the params too, so a variant shows on the poster (none of an older game's params draws anything new).
-  const poster = posterFor(def.template, def.palette, seedOf(`${def.id}/poster`), undefined, posterSprites, def.params);
-  if (poster === null) throw new CatalogFormError(`no poster generator for template "${def.template}"`, def.id);
-  files.push({ path: posterPath, content: poster });
-  let preview: GamePreview = { poster: posix.join(CATALOG_URL_BASE, posterPath) };
-  if (def.preview?.clip) {
-    const clip = clipFiles(def.id, def.preview.clip);
-    recorded.push(...clip.recorded);
-    preview = { ...preview, ...clip.preview };
-    if (def.preview.seconds !== undefined) preview.seconds = def.preview.seconds;
-  }
-  const game: Game = {
-    id: def.id,
-    template: def.template,
-    version: manifest.version,
-    title: def.title,
-    creator: def.creator,
-    source: 'engine',
-    tags: def.tags,
-    length: def.length,
-    assets,
-    params: def.params,
-    texts: def.texts,
-    levels: def.levels,
-    preview,
-    ...(def.handleMode ? { handleMode: true } : {}),
-    ...(def.content ? { content: def.content } : {}),
-    ...(def.rules ? { rules: def.rules } : {}),
-  };
-  const checked = validateGame(manifest, game);
-  if (!checked.ok) throw new CatalogFormError(`does not fit template "${def.template}":\n${describeIssues(checked.issues)}`, def.id);
-  // The length rule (step 20): a length far off its band was refused above; one just outside it warns.
-  const length = checkLength(manifest, game);
-  const warnings = length.verdict === 'warn' && length.message ? [`${def.id}: ${length.message}`] : [];
-  files.push({ path: `${def.id}.json`, content: json(game) });
-  return { game, files, recorded, warnings };
-}
-
 /**
  * A third-party build's catalog files (step 21): its entry JSON (validated by `validateEntry`: moods,
  * a declared category, a length taken as declared, a build path on the game origin) and a stand-in
- * poster. No assets, params or levels: the build brings its own. A clip is recorded, like an engine
- * game's (step 22 records builds too).
+ * poster. No assets, params or levels: the build brings its own. A clip is recorded from real play
+ * (step 22 records builds too).
  */
 export function buildExternal(def: ExternalDefinition): { entry: ThirdPartyGame; files: CatalogFile[]; recorded: string[] } {
   const files: CatalogFile[] = [];
@@ -273,18 +179,16 @@ function externalIndexEntry(entry: ThirdPartyGame, creatorHandle?: string): Cata
 }
 
 /**
- * The whole catalog from its definitions, in their order: engine games (`GameDefinition`) and, since
- * step 21, third-party builds (`ExternalDefinition`). Ids and titles are unique across both.
+ * The whole catalog from its definitions, in their order: the third-party builds (`ExternalDefinition`, step 21). Ids
+ * and titles are unique.
  */
 export function buildCatalog(definitions: ReadonlyArray<CatalogDefinition>): BuiltCatalog {
   const ids = new Set<string>();
   const titles = new Set<string>();
-  const games: Game[] = [];
   const external: ThirdPartyGame[] = [];
   const entries: GameEntry[] = [];
   const files: CatalogFile[] = [];
   const recorded: string[] = [];
-  const warnings: string[] = [];
   const handles = new Map<string, string>();
   for (const def of definitions) {
     if (def.creatorHandle) handles.set(def.id, def.creatorHandle);
@@ -292,54 +196,17 @@ export function buildCatalog(definitions: ReadonlyArray<CatalogDefinition>): Bui
     if (titles.has(def.title.toLowerCase())) throw new CatalogFormError(`duplicate title "${def.title}"`, def.id);
     ids.add(def.id);
     titles.add(def.title.toLowerCase());
-    if (isExternalDefinition(def)) {
-      const built = buildExternal(def);
-      external.push(built.entry);
-      entries.push(built.entry);
-      files.push(...built.files);
-      recorded.push(...built.recorded);
-      continue;
-    }
-    const built = buildGame(def);
-    games.push(built.game);
-    entries.push(built.game as GameEntry);
+    const built = buildExternal(def);
+    external.push(built.entry);
+    entries.push(built.entry);
     files.push(...built.files);
     recorded.push(...built.recorded);
-    warnings.push(...built.warnings);
   }
-  const category = (template: string): CategoryId => {
-    const manifest = getManifest(template);
-    if (!manifest) throw new CatalogFormError(`unknown template "${template}"`);
-    return categoryOf(manifest);
-  };
-  const variant = (game: Game): string => {
-    const manifest = getManifest(game.template);
-    return manifest ? variantOf(manifest, game.params) : '';
-  };
-  const index: CatalogIndex = {
-    games: entries.map((g) =>
-      g.source !== 'engine'
-        ? externalIndexEntry(g, handles.get(g.id))
-        : {
-            id: g.id,
-            template: g.template,
-            ...(variant(g) ? { variant: variant(g) } : {}),
-            category: category(g.template),
-            title: g.title,
-            creator: g.creator,
-            ...(handles.has(g.id) ? { creatorHandle: handles.get(g.id) } : {}),
-            tags: g.tags,
-            length: g.length,
-            url: `${CATALOG_URL_BASE}/${g.id}.json`,
-            ...(g.preview ? { preview: g.preview } : {}),
-            ...(g.handleMode ? { handleMode: true } : {}),
-          },
-    ),
-  };
+  const index: CatalogIndex = { games: entries.map((g) => externalIndexEntry(g, handles.get(g.id))) };
   files.push({ path: INDEX_FILE, content: json(index) });
   // The clip manifest (step 22), written by the recorder beside the clips.
   if (entries.some((e) => previewClips(e.preview).length > 0)) recorded.push(CLIP_MANIFEST_FILE);
-  return { games, external, entries, index, files, recorded, warnings };
+  return { external, entries, index, files, recorded, warnings: [] };
 }
 
 const toBytes = (content: string | Uint8Array) => (typeof content === 'string' ? Buffer.from(content, 'utf8') : Buffer.from(content));
@@ -438,13 +305,11 @@ export function checkCatalog(dir: string, built: BuiltCatalog): string[] {
 }
 
 /**
- * v2.0 step 9 (`e2names`): other games' names in the first-party catalog, as a creator's game is held to them (`@sap/templates`
- * `gameNameProblems` over every engine game's title and start card's title, its sentences skipped; `@sap/shared` `nameProblems` over every build's title).
- * `catalog:check` (and so `games:sql` and `deploy`) fails on one; the fix is a new name in `definitions.ts`.
+ * v2.0 step 9 (`e2names`): other games' names in the first-party catalog (`@sap/shared` `nameProblems` over every build's
+ * title). `catalog:check` (and so `games:sql` and `deploy`) fails on one; the fix is a new name in `definitions.ts`.
  */
-export function catalogNameProblems(built: Pick<BuiltCatalog, 'games' | 'external'>): string[] {
+export function catalogNameProblems(built: Pick<BuiltCatalog, 'external'>): string[] {
   const problems: string[] = [];
-  for (const game of built.games) for (const p of gameNameProblems(game)) problems.push(`names: ${game.id} ${p.field} "${p.text}": ${p.message}`);
   for (const entry of built.external) for (const p of nameProblems([{ text: entry.title, title: true }])) problems.push(`names: ${entry.id} title "${p.text}": ${p.message}`);
   return problems;
 }

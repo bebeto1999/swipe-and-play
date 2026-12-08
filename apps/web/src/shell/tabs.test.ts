@@ -50,7 +50,7 @@ describe('tabs (v1.1 step 2): one URL per tab', () => {
     expect(tabUrl({ tab: 'discover', sub: null }, HREF, 'feed').search).toBe('?g=dune-dash&debug=1&variant=swipe&discover=1');
     expect(tabUrl({ tab: 'discover', sub: null }, HREF, 'discover').search, 'the grid arm’s home').toBe('?g=dune-dash&debug=1&variant=swipe');
     expect(tabUrl({ tab: 'feed', sub: null }, HREF, 'discover').search).toBe(`?g=dune-dash&debug=1&variant=swipe&${FEED_PARAM}=1`);
-    expect(tabUrl({ tab: 'activity', sub: null }, 'http://localhost/?create=1&draft=c-1&seed=runner', 'feed').search).toBe(`?${ACTIVITY_PARAM}=1`);
+    expect(tabUrl({ tab: 'activity', sub: null }, 'http://localhost/?create=1&submit=1&seed=runner', 'feed').search).toBe(`?${ACTIVITY_PARAM}=1`);
     expect(tabUrl({ tab: 'profile', sub: 'saved' }, 'http://localhost/?profile=1', 'feed').search).toBe('?saved=1');
     expect(tabUrl({ tab: 'profile', sub: 'settings' }, 'http://localhost/?saved=1', 'feed').search).toBe('?settings=1');
     expect(tabUrl({ tab: 'profile', sub: null }, 'http://localhost/?settings=1&discover=1', 'feed').search).toBe('?profile=1');

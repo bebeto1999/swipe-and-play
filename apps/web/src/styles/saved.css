@@ -1,11 +1,10 @@
-/* The Saved screen (step 29): the player's own list, in place of the home. Built from the grid's parts:
-   a 56px bar with the ghost way back (the grid player's bar), the head "Saved games" (Bowlby) and one
-   Sofia line, two filter chips (Saved, Liked: design.md's chips, the chosen one ink-filled), then the
-   poster tiles of the grid, newest first, or an empty-state paper sticker that says how to fill the
-   list. A tile opens the game over the list in the grid's player (Back to Saved). Tokens only; motion
-   on translate only. */
+/* Saved (step 29; Afterglow's AfterglowSaved, approved 2026-12-07): the Profile tab's Saved sub-tab. The tabs at the top, the
+   head "Saved games" (Unbounded) with how many at its right in the muted 700, one muted line, the Saved and Liked chips (the
+   shared glass chip, the one shown light), then the posters two a row (an 18px radius, the title in Manrope 800, the creator
+   muted under it), or a calm panel that says how to fill the list. This file also carries the frame the profile shares (one
+   screen tall, the list scrolling inside the stage). Tokens only. */
 
-/* The shell in Saved form (and, step 30, the profile's: the same frame, see profile.css): one screen tall like the feed and the grid; the list scrolls inside the stage. */
+/* The shell in Saved form (and the profile's: the same frame): one screen tall like the feed and the grid; the list scrolls inside the stage. */
 .app.app--saved,
 .app.app--profile {
   height: 100dvh;
@@ -33,7 +32,7 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
-/* The bar over the scrolling list; both stay laid out (unseen, inert) behind an open game. */
+/* The row at the top (Saved's tabs, a way back) over the scrolling list; both stay laid out (unseen, inert) behind an open game. */
 .saved__screen,
 .profile__screen {
   min-height: 0;
@@ -42,7 +41,6 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-/* The scrolling body keeps the second row, under the Profile tab's sub-tabs (v1.1 step 2). */
 .saved__screen > .grid,
 .profile__screen > .grid {
   grid-row: 2;
@@ -53,84 +51,60 @@
   visibility: hidden;
 }
 
-.saved__body,
-.profile__body {
+.saved__body {
   max-width: 76rem;
   margin-inline: auto;
+}
+
+.saved__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-sm);
+}
+
+.saved__count {
+  color: var(--color-muted);
+  font-size: var(--text-base);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .saved__filters {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs);
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-md);
 }
 
-/* A filter chip: a pill with the 2px inset ink rule, 44px for the thumb; chosen, it fills with ink. */
+/* The filter chips stand alone: the chip at 44px for the thumb. */
 .saved__filter {
-  display: inline-flex;
-  align-items: center;
   min-height: 44px;
-  padding: 0 var(--space-md);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--color-ink);
-  color: var(--color-ink);
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  transition: translate var(--dur-micro) var(--ease-out);
 }
 
-.saved__filter:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
+/* Saved's posters are the tall ones: the card radius. */
+.saved__body .tile__poster {
+  border-radius: var(--radius-card);
 }
 
-.saved__filter:hover:not(:disabled) {
-  translate: 0 -1px;
-}
-
-.saved__filter:active:not(:disabled) {
-  translate: 0 1px;
-}
-
-.saved__filter[aria-pressed="true"] {
-  background: var(--color-ink);
-  color: var(--color-paper);
-}
-
-.saved__filter:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-/* The empty list: a paper sticker tilted a degree and a half, what to do in one line, no button that pushes. */
-.saved__empty,
-.profile__empty {
+/* The empty list: the raised panel, what to do in one line, no button that pushes. */
+.saved__empty {
   display: grid;
   gap: var(--space-xs);
-  max-width: 26rem;
+  max-width: 28rem;
   padding: var(--space-md) var(--space-lg);
-  margin-inline: var(--space-2xs);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  rotate: -1.5deg;
 }
 
-.saved__empty-title,
-.profile__empty-title {
+.saved__empty-title {
   max-width: none;
   font-size: var(--text-lg);
 }
 
-.saved__empty-line,
-.profile__empty-line {
-  max-width: 34ch;
-  color: var(--color-ink-2);
+.saved__empty-line {
+  max-width: 40ch;
+  color: var(--color-text-2);
+  font-size: var(--text-base);
   line-height: 1.45;
 }

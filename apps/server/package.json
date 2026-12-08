@@ -1,0 +1,17 @@
+{
+  "name": "@sap/server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The merge (2026-12-08), hosting: the web app on the owner's Ubuntu server (docs/server.md). One Node 22 process serves apps/web/dist-deploy as Cloudflare Pages would (its _headers rules, the SPA fallback) and runs apps/api's functions at /api/* with process.env as their env, R2's S3 API as MEDIA and the Workers AI REST API as AI. npm run bundle -w @sap/server writes dist/server.mjs; scripts/deploy-server.mjs puts it in a container behind the Cloudflare Tunnel.",
+  "scripts": {
+    "test": "vitest run",
+    "bundle": "node scripts/bundle.mjs",
+    "start": "node dist/server.mjs --site=../web/dist-deploy --port=8081"
+  },
+  "dependencies": {
+    "@sap/api": "*",
+    "@sap/shared": "*",
+    "aws4fetch": "^1.0.20"
+  }
+}

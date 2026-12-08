@@ -24,11 +24,11 @@ import { createAdPolicy } from './ads/policy';
 
 const INDEX: CatalogIndex = {
   games: [
-    { id: 'neon-metronome', template: 'tap-timing', title: 'Neon Metronome', creator: 'Studio SAP', tags: ['timing', 'rhythm'], length: 'short', url: '/catalog/neon-metronome.json' },
-    { id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'Studio SAP', tags: [], length: 'short', url: '/catalog/dune-dash.json' },
+    { id: 'neon-metronome', template: 'tap-timing', title: 'Neon Metronome', creator: 'Studio SAP', tags: ['timing', 'rhythm'], length: 'short', url: '/catalog/neon-metronome.json', build: '/builds/neon-metronome/' },
+    { id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'Studio SAP', tags: [], length: 'short', url: '/catalog/dune-dash.json', build: '/builds/dune-dash/' },
   ],
 };
-const sixth = (id: string, template: string): CatalogEntry => ({ id, template, title: id, creator: 'Studio SAP', tags: [], length: 'short', url: `/catalog/${id}.json` });
+const sixth = (id: string, template: string): CatalogEntry => ({ id, template, title: id, creator: 'Studio SAP', tags: [], length: 'short', url: `/catalog/${id}.json`, build: `/builds/${id}/` });
 /** Six games, two per template, in hand order: enough for the shuffle to show (step 17). */
 const SIX: CatalogIndex = { games: [sixth('tap-1', 'tap-timing'), sixth('tap-2', 'tap-timing'), sixth('run-1', 'runner'), sixth('run-2', 'runner'), sixth('flick-1', 'flick'), sixth('flick-2', 'flick')] };
 /** The feed's games in the order it deals them. */
@@ -127,11 +127,12 @@ describe('App shell', () => {
     expect(document.querySelector('iframe[sandbox]')).not.toBeNull();
   });
 
-  it('passes /?debug=1 to the card’s game and keeps it in the URL beside the game id', async () => {
+  it('keeps /?debug=1 in the URL beside the game id; the card’s game is its build page, without it', async () => {
+    // The merge's step 9: debug=1 went to the old engine's play page; a build page takes no parameters of ours.
     window.history.replaceState({}, '', '/?debug=1');
     render(<App />);
     await screen.findByTestId('feed');
-    expect(document.querySelector('iframe')?.getAttribute('src')).toContain('debug=1');
+    expect(document.querySelector('iframe')?.getAttribute('src')).toBe(`${GAMES_ORIGIN}/builds/neon-metronome/`);
     await waitFor(() => expect(window.location.search).toBe('?debug=1&g=neon-metronome'));
   });
 
@@ -164,21 +165,6 @@ describe('App shell', () => {
     expect(screen.getByTestId('shell').classList.contains('app--feed')).toBe(false);
     expect((await screen.findAllByTestId('event-row')).map((row) => row.dataset.name)).toEqual(['replay']);
     expect(named(events.recent(), 'app-open')).toHaveLength(0);
-  });
-
-  it('opens the library gallery on /?library=1 (dev builds, step 19): no welcome, no feed, no app-open', async () => {
-    window.history.replaceState({}, '', '/?library=1');
-    const library = { license: { holder: 'Swipe And Play', terms: 'Original work.' }, looks: [{ id: 'neon', kind: 'image', label: 'Neon' }], templates: { runner: { coin: [{ id: 'runner/coin/neon', template: 'runner', slot: 'coin', kind: 'image', look: 'neon', tags: ['neon'], url: '/library/runner/coin/neon.svg', width: 64, height: 64, bytes: 500 }] } } };
-    const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify(library), { status: 200 }));
-    vi.stubGlobal('fetch', fetchMock);
-    const events = testTracker();
-    render(<App events={events} />);
-    expect(await screen.findByTestId('library-page')).toBeDefined();
-    expect((await screen.findAllByTestId('library-entry')).map((e) => e.dataset.look)).toEqual(['neon']);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/library/library.json');
-    expect(screen.queryByTestId('feed')).toBeNull();
-    expect(screen.queryByTestId('welcome')).toBeNull();
-    expect(events.recent()).toEqual([]);
   });
 
   it('the host demo is a dev route too: no app-open', async () => {
@@ -234,7 +220,7 @@ describe('App shell', () => {
     await screen.findByTestId('feed');
     const active = document.querySelector('[data-testid="game-card"][data-active="true"]') as HTMLElement;
     expect(within(active).getByRole('heading', { level: 2, name: 'Dune Dash' })).toBeDefined();
-    expect(document.querySelector('iframe')?.getAttribute('src')).toContain(encodeURIComponent('/catalog/dune-dash.json'));
+    expect(document.querySelector('iframe')?.getAttribute('src')).toBe(`${GAMES_ORIGIN}/builds/dune-dash/`);
   });
 });
 
@@ -572,7 +558,9 @@ describe('moderation and minors in the app (step 32)', () => {
     act(() => within(within(card).getByRole('list', { name: 'Actions' })).getByRole('button', { name: 'More' }).click());
     act(() => within(within(card).getByRole('list', { name: 'Actions' })).getByRole('button', { name: 'Report' }).click());
     const sheet = screen.getByRole('dialog', { name: 'Report this game' });
-    fireEvent.change(within(sheet).getByLabelText('What’s wrong?'), { target: { value: reason } });
+    // Afterglow: the reasons are a radio group of chips (a select before).
+    act(() => within(within(sheet).getByRole('radiogroup', { name: 'What’s wrong?' })).getAllByRole<HTMLInputElement>('radio').find((r) => r.value === reason)!.click());
+
     if (note) fireEvent.change(within(sheet).getByLabelText('Anything else? (optional)'), { target: { value: note } });
     act(() => within(sheet).getByRole('button', { name: 'Report and hide' }).click());
   };
@@ -581,7 +569,7 @@ describe('moderation and minors in the app (step 32)', () => {
     const win = (card.querySelector('iframe') as HTMLIFrameElement).contentWindow as Window;
     const posted: unknown[] = [];
     vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
-    const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES_ORIGIN, source: win })));
+    const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
     return { say, posted };
   };
 

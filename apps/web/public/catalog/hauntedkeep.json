@@ -1,0 +1,23 @@
+{
+  "id": "hauntedkeep",
+  "source": "submitted",
+  "title": "Haunted Keep",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/hauntedkeep/",
+  "preview": {
+    "poster": "/catalog/assets/hauntedkeep/poster.svg",
+    "clip": "/catalog/assets/hauntedkeep/preview.webm",
+    "clips": [
+      "/catalog/assets/hauntedkeep/preview.mp4",
+      "/catalog/assets/hauntedkeep/preview.webm"
+    ],
+    "still": "/catalog/assets/hauntedkeep/preview.webp",
+    "seconds": 7
+  }
+}

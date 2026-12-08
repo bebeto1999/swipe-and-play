@@ -1,9 +1,9 @@
-/* The feed (step 10) and its card (step 9): one game per screen. The stage holds a vertical snap
-   scroller of cards; the game runs full-bleed behind each card's chrome: a tilted paper panel (v1.1
-   step 4: the lighter sticker: a one-line title, the creator line ending in the length, the first mood
-   on its edge), one pink Play pill at the bottom and a rail of white side-action stickers.
-   While playing, the chrome fades out of the way on opacity alone (reduced motion ends it at once,
-   base.css); the result comes back as a paper sticker. Tokens only. */
+/* The feed (step 10) and its card (step 9): one game per screen. Afterglow (2026-12-07, AfterglowFeed, AfterglowResult,
+   AfterglowChallenge): the game fills the card; over it the chrome: glass chips at the top (the length, the first mood) with
+   the record's cyan pill at the right, the Tap to play cue in the middle, a fade from the foot under the creator line and the
+   title in the display face, and the rail of round glass buttons at the foot right. While playing the chrome fades out of the
+   way on opacity alone (reduced motion ends it at once, base.css); the result comes back as a dark panel over one even dim.
+   Tokens only. */
 
 /* The shell in feed form: exactly one screen tall, the stage is the scroller's frame. Compound
    selectors: app.css declares .app and .stage after its imports, so a bare modifier would lose. */
@@ -75,7 +75,7 @@
   scroll-snap-stop: always;
 }
 
-/* The closing card after the last game: a paper sticker on the ink, the one control a ghost pill. */
+/* The closing card after the last game: a panel on the ground, its one control a glass pill. */
 .card--end {
   display: grid;
   place-content: center;
@@ -87,25 +87,22 @@
   gap: var(--space-sm);
   max-width: 24rem;
   padding: var(--space-lg);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  rotate: -1.5deg;
+  border-radius: var(--radius-panel);
 }
 
 .feed__end-title {
   max-width: none;
   font-size: var(--text-2xl);
-  line-height: 1.05;
+  line-height: 1.08;
 }
 
 .feed__end-line {
   max-width: 32ch;
-  color: var(--color-ink-2);
+  color: var(--color-muted);
 }
 
 .feed__end .btn {
   justify-self: start;
-  min-height: 48px;
 }
 
 /* The card: a phone-shaped column, full width on a phone, capped and centred on wider screens. Since
@@ -117,21 +114,20 @@
   min-height: 0;
   justify-self: center;
   overflow: clip;
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 .card__screen {
   position: absolute;
   inset: 0;
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 /* The preview under the chrome (step 12): the poster is the picture from the first paint, the clip
    plays over it while the card is active, and the game frame is revealed over both once it has
-   drawn a frame, so a held or loading frame never shows its plain ink. Both are pictures, never
-   type: the chrome keeps its stickers. */
+   drawn a frame, so a held or loading frame never shows its plain ground. */
 .card__poster,
 .card__clip {
   position: absolute;
@@ -154,26 +150,30 @@
   opacity: 0;
 }
 
-/* Loading and error covers sit over the frame, under the chrome, on the same ink as the canvas. */
+/* Loading and error covers sit over the frame, under the chrome, on the ground. */
 .card__cover {
   position: absolute;
   inset: 0;
   display: grid;
   place-content: center;
   padding: var(--space-lg);
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-bg);
+  color: var(--color-text);
   pointer-events: none;
 }
 
+/* A note over the game (loading, an error, the grace's cue, the share note, the app's toasts): the sheet's colour in a pill on
+   a hairline, so it reads whatever the game draws behind it. */
 .card__note {
+  display: inline-block;
   padding: var(--space-xs) var(--space-md);
-  border: 4px solid var(--color-white);
+  border: var(--rule-hair) solid var(--color-line-2);
   border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-press);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  font-weight: 600;
+  box-shadow: var(--shadow-float);
+  background: var(--color-sheet);
+  color: var(--color-text);
+  font-size: var(--text-base);
+  font-weight: 700;
   text-align: center;
 }
 
@@ -182,7 +182,7 @@
 }
 
 /* Paused (step 13): the game dimmed under its pause, for a card left by the handle or Escape and for
-   a card off screen in its grace, where the cue sticker says a swipe back resumes it. */
+   a card off screen in its grace, where the cue note says a swipe back resumes it. */
 .card__dim {
   position: absolute;
   inset: 0;
@@ -196,8 +196,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--color-ink);
-  opacity: 0.6;
+  background: var(--color-scrim);
 }
 
 .card__paused {
@@ -209,10 +208,10 @@
   opacity: 0;
 }
 
-/* The edge handle (handle mode, step 13): a white tab hanging off the right edge at mid-height with a
-   chevron, a 44px strip to grab, 52px tall (design.md's ceiling). Dragging it up or down, or a tap,
-   leaves the game. `touch-action: none` makes a drag on it the handle's and never a scroll: the one
-   place in the app that claims a vertical gesture, only this strip, only while a handle-mode game plays. */
+/* The edge handle (handle mode, step 13): a glass tab hanging off the right edge at mid-height with a
+   chevron, a 44px strip to grab, 52px tall. Dragging it up or down, or a tap, leaves the game.
+   `touch-action: none` makes a drag on it the handle's and never a scroll: the one place in the app
+   that claims a vertical gesture, only this strip, only while a handle-mode game plays. */
 .card__handle {
   position: absolute;
   top: 50%;
@@ -224,7 +223,7 @@
   padding: 0 0 0 var(--space-xs);
   border: 0;
   background: transparent;
-  color: var(--color-ink);
+  color: var(--color-text);
   translate: 0 -50%;
   cursor: grab;
   touch-action: none;
@@ -236,11 +235,10 @@
   content: "";
   position: absolute;
   inset: 0 0 0 var(--space-xs);
-  border: 4px solid var(--color-white);
+  border: var(--rule-hair) solid var(--color-line-2);
   border-right: 0;
   border-radius: var(--radius-card) 0 0 var(--radius-card);
-  box-shadow: var(--shadow-press);
-  background: var(--color-paper-3);
+  background: var(--color-sheet);
 }
 
 .card__handle > svg {
@@ -252,14 +250,12 @@
 }
 
 .card__handle:active:not(:disabled) {
-  translate: 1px -50%;
   cursor: grabbing;
 }
 
-/* The ring inside the tab, so it reads on the white whatever the game behind. */
 .card__handle:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: -4px;
+  outline-offset: 2px;
 }
 
 .card__handle:disabled {
@@ -267,7 +263,7 @@
   opacity: 0.45;
 }
 
-/* The handle hint: one line on a white sticker under the score, clear of the handle's strip. */
+/* The handle hint: one line in a note under the score, clear of the handle's strip. */
 .card__hint {
   position: absolute;
   top: calc(var(--space-md) + 44px);
@@ -284,37 +280,54 @@
   max-width: 32ch;
 }
 
-/* The live score while playing: a lime tag top-right, clear of the canvas HUD (score top centre, lives top left). */
+/* The live score while playing: a cyan tag top-right, clear of the canvas HUD (score top centre, lives top left). */
 .card__score {
   position: absolute;
   top: var(--space-md);
   right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
   min-width: 44px;
+  min-height: 32px;
   justify-content: center;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
 }
 
-/* Step 31: during a run against a friend's challenge, its target waits under the live score (a lime tag, level with it). */
+/* Step 31: during a run against a friend's challenge (or the record's Beat), its target waits under the live score, green. */
 .card__goal {
   position: absolute;
   top: calc(var(--space-md) + 32px + var(--space-xs));
   right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
+  min-height: 32px;
+  background: var(--color-win);
+  color: var(--color-win-ink);
+  font-size: var(--text-sm);
 }
 
-/* The chrome: a grid over the game. v2.0 step 24 (card v2): the game's sticker at the top left (with the lime tags under it),
-   the free space, the creator pill at the foot left, the rail at the foot right (rising beside the sticker when a result
-   needs the room), the result and Paused stickers across the foot. Empty areas let touches through to the game; the pieces
-   catch their own. */
+/* The chrome: a grid over the game. The top row (the chips and the record, or a friend's banner), the free row (the cue, the
+   result, Paused), the foot (the creator line and the title at the left, the rail at the right, rising beside the free row),
+   then the keyboard's quiet Play. Empty areas let touches through to the game; the pieces catch their own. */
 .card__chrome {
   position: absolute;
   inset: 0;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: var(--space-sm);
-  padding: var(--space-md) calc(var(--space-md) + env(safe-area-inset-right, 0px)) calc(var(--space-md) + env(safe-area-inset-bottom, 0px)) calc(var(--space-md) + env(safe-area-inset-left, 0px));
+  padding: var(--space-md) calc(var(--space-sm) + env(safe-area-inset-right, 0px)) calc(var(--space-md) + env(safe-area-inset-bottom, 0px)) calc(var(--space-md) + env(safe-area-inset-left, 0px));
   pointer-events: none;
   transition: opacity var(--dur-short) var(--ease-out);
+}
+
+/* The foot's fade: the ground rising from the bottom under the creator line and the title, so they read on any game. Behind
+   the chrome's pieces (the chrome is its own stacking context); it goes with the chrome while the game plays. */
+.card__chrome::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 52%;
+  background: linear-gradient(to top, var(--color-fade) 34%, var(--color-bg-clear));
+  pointer-events: none;
 }
 
 .card__chrome > * {
@@ -326,161 +339,169 @@
   opacity: 0;
 }
 
-/* Step 31: a friend's challenge ("Beat 1,240"): a small lime sticker under the game's sticker (v2.0 step 24; on the panel's
-   shoulder before), tilted against it. A state, so lime; no pink is added. */
-.card__target {
-  rotate: 2deg;
-}
-
-/* v2.0 step 24: the top of the card, the game's sticker and under it the lime tags (records.css), in the first row, across
-   the card (the rail is at the foot). With a result or the Paused sticker up, the rail may need to rise beside the sticker on
-   a short phone: the top keeps to the left column then. */
+/* ---------- The top row ---------- */
 .card__top {
   grid-area: 1 / 1 / 2 / 3;
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: var(--space-xs);
-  min-width: 0;
-}
-
-.card--over .card__top,
-.card--paused .card__top {
-  grid-column: 1 / 2;
-}
-
-/* The panel: a white sticker holding the facts, tilted a degree and a half. v1.1 step 4 (`soclite`): about
-   half step 9's height, so the preview (the clip), not the sticker, sells the game. v2.0 step 24 (card v2): at the TOP of
-   the card and holding only the game: the title on one line in the scale's small display size with the length tag at its
-   end, then a remix's credit line; the first mood rides on the top edge (the sticker sits a little down for it). As wide as
-   it needs, at most the column. */
-.card__panel {
-  position: relative;
-  display: grid;
-  gap: var(--space-2xs);
-  max-width: 100%;
-  min-width: 0;
-  margin-top: var(--space-sm);
-  padding: var(--space-sm) var(--space-sm) var(--space-xs);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  rotate: -1.5deg;
-}
-
-/* The title and its length on one row: the title gives way (an ellipsis) before the tag moves. The mood tag on the edge
-   above needs room at the row's right end, so a short title still leaves the sticker wide enough for it. */
-.card__title-row {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--space-xs);
   min-width: 0;
-  padding-inline-end: var(--space-2xs);
 }
 
-.card__title-row .card__length-tag {
-  flex: none;
-}
-
-.card__panel:has(.card__mood) .card__title-row {
-  min-width: 9rem;
-}
-
-/* One line: a long title ends in an ellipsis on screen; the whole title is still the card's name. */
-.card__title {
-  flex: 0 1 auto;
+/* The game's facts, the card's "sticker": the length and the first mood as glass chips. */
+.card__panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space-2xs) + var(--space-3xs));
   min-width: 0;
-  max-width: none;
-  overflow: clip;
-  font-size: var(--text-display-s);
-  line-height: 1.1;
+}
+
+/* A chip over the game: glass over a dim, so its light words read on a bright frame too. */
+.card__length-tag,
+.tag.card__mood {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--space-sm);
+  border: var(--rule-hair) solid var(--color-line-2);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(var(--color-glass-3), var(--color-glass-3)), var(--color-dim);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
   white-space: nowrap;
+}
+
+.tag.card__mood {
+  max-width: 100%;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* The first mood: the lime tag (a state that marks), stuck across the sticker's top edge near its right
-   corner and tilted against it, so it costs the sticker no row: its middle just above the edge, clear of the
-   title under it (the panel's top padding and the die-cut are 18px). */
-.card__mood {
-  position: absolute;
-  top: 0;
-  right: var(--space-sm);
-  max-width: none;
-  translate: 0 calc(-50% - 8px);
-  rotate: 3deg;
-}
-
-/* v2.0 step 24: the creator at the foot left, like Instagram: a paper pill (the white die-cut, the pressed shadow) holding
-   the creator line, one 40px row (the avatar, the handle, the Follow chip), tilted against the game's sticker. As wide as it
-   needs, at most the column; the handle gives way (an ellipsis) first. */
-.card__creator {
-  grid-area: 3 / 1 / 4 / 2;
-  align-self: end;
-  justify-self: start;
+/* The record at the top right (records.css draws the pill). */
+.card__shoulder {
+  display: flex;
+  flex: none;
   max-width: 100%;
-  min-width: 0;
-  padding: var(--space-2xs) var(--space-xs);
-  border: 4px solid var(--color-white);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-press);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  rotate: 1deg;
+  margin-inline-start: auto;
 }
 
-.card__creator .creator-line {
-  gap: var(--space-xs);
-}
-
-.card__creator .creator-line__who {
-  min-height: 40px;
-}
-
-.card__creator .follow-pill {
-  min-height: 36px;
-  padding: 0 var(--space-sm);
-}
-
-/* A remix's credit in the game's sticker: one quiet line under the title (step 22's words). */
-.card__panel .card__remix {
-  max-width: 100%;
-}
-
-/* The length: a small outlined tag ending the creator line. A state, not a control: a hairline in the muted
-   ink, smaller than the Follow chip beside it. */
-.card__length-tag {
-  display: inline-flex;
+/* A friend's challenge (AfterglowChallenge): a banner across the top, the green mark with the flag, the head and the target's
+   line; it stands in for the chips (still read, out of sight). */
+.card__dare {
+  display: flex;
+  flex: 1 1 100%;
   align-items: center;
-  min-height: 24px;
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 var(--rule-hair) var(--color-muted);
-  color: var(--color-ink-2);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  line-height: 1;
+  gap: var(--space-sm);
+  min-width: 0;
+  max-width: none;
+  padding: var(--space-sm) calc(var(--space-sm) + var(--space-3xs));
+  border: var(--rule-hair) solid var(--color-win-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-dim);
+}
+
+.card__dare-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-win);
+  color: var(--color-win-ink);
+}
+
+.card__dare-words {
+  display: grid;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.card__dare-head {
+  font-size: var(--text-base);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.card__dare-line {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Out of sight but still read: the panel and each chip in it shrink to a clipped point, so no chip's words lie under the
+   banner. */
+.card__top[data-dare="true"] .card__panel,
+.card__top[data-dare="true"] .card__panel > * {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
-/* v1.1 step 4: the preview's tap layer, over the poster, the clip and the frame and under the chrome (the
-   sticker and the rail catch their own taps). While the card shows its preview and (v2.0 step 10+) on its
-   end state: one tap plays or plays again, two like; a vertical swipe on it stays the feed's scroll, and a
-   pinch the browser's. */
-.card__tap {
-  position: absolute;
-  inset: 0;
-  cursor: pointer;
-  touch-action: pan-y pinch-zoom;
-  -webkit-tap-highlight-color: transparent;
+
+/* ---------- The middle: Tap to play ---------- */
+/* The cue (drawn for the eye; taps fall through to the tap layer under it): a 76px glass round with the play mark, its words
+   under it (or the first-games tip), and a friend's target in green under those. */
+.card__chrome > .card__cue {
+  grid-area: 2 / 1 / 3 / 3;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--space-xs) + var(--space-3xs));
+  pointer-events: none;
 }
 
-/* v2.0 step 10+: the first-games tip (tutorial.ts): the note sticker with the gesture's icon and its words, a little
-   see-through so the game shows behind it, and the corner round's cross beside it. v2.0 step 24: in the chrome's free row,
-   between the game's sticker (and its tags) at the top and the creator pill, the rail and the result at the foot, in the
-   left column (the rail's column kept clear), so it never sits on a sticker whatever the screen's height. It takes no tap
-   but the cross's: a tap on the words is the screen's. */
-.card__chrome > .card__tip {
-  grid-area: 2 / 1 / 3 / 2;
-  align-self: center;
+.card__cue-ring {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: var(--rule-bar) solid var(--color-line-3);
+  border-radius: 50%;
+  background: linear-gradient(var(--color-glass-4), var(--color-glass-4)), var(--color-dim);
+  color: var(--color-text);
+}
+
+.card__cue-ring svg {
+  translate: 2px 0;
+}
+
+.card__cue-line {
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.card__target {
+  min-height: 32px;
+  background: var(--color-win);
+  color: var(--color-win-ink);
+  font-size: var(--text-sm);
+}
+
+/* Paused and the end state put their panel in the middle: the cue steps aside. */
+.card--over .card__chrome > .card__cue,
+.card--paused .card__chrome > .card__cue {
+  display: none;
+}
+
+/* v2.0 step 10+: the first-games tip (tutorial.ts): a note with the gesture's icon and its words, the round cross beside it.
+   On a preview it takes the cue's words' place under the round; on the end state it keeps to the foot, where the creator line
+   stood. It takes no tap but the cross's: a tap on the words is the screen's. */
+.card__tip {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -489,15 +510,24 @@
   pointer-events: none;
 }
 
-.card__tip-line {
+.card__chrome > .card__tip {
+  grid-area: 3 / 1 / 4 / 2;
+  align-self: end;
+  justify-content: flex-start;
+}
+
+.card__tip-line.card__note {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  max-width: 26ch;
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  max-width: 30ch;
   margin: 0;
-  font-weight: 700;
+  padding: 0 var(--space-md);
+  line-height: 1.2;
   text-align: start;
-  opacity: 0.92;
 }
 
 .card__tip-line > svg {
@@ -509,10 +539,66 @@
   pointer-events: auto;
 }
 
-/* The rail: white stickers at the foot right. v2.0 step 24: icon-only (the word is each one's accessible name), 52px
-   square (design.md's ceiling), a real count under the icon from 20 plays; then the smaller More. It spans the rows down to
-   the creator pill's, so a tall result sticker lifts it beside the game's sticker, never onto it. Above the scrim of an
-   open More. */
+/* ---------- The foot ---------- */
+/* The creator line (a 34px avatar, the handle, the coral Follow) and under it the title, at the foot left beside the rail. The
+   title takes no tap (a tap there plays, the tap layer's); the creator line takes its own. */
+.card__foot {
+  grid-area: 3 / 1 / 4 / 2;
+  align-self: end;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-xs);
+  min-width: 0;
+  pointer-events: none;
+}
+
+.card__creator {
+  max-width: 100%;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.card__creator .creator-line {
+  gap: calc(var(--space-xs) + var(--space-3xs));
+}
+
+.card__creator .creator-line__who {
+  font-size: var(--text-base);
+}
+
+.card__creator .avatar {
+  inline-size: 34px;
+  block-size: 34px;
+}
+
+/* The title: the display face at 30px, two lines at most, clamped on screen; the whole title is still the card's name. */
+.card__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-display);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+/* v1.1 step 4: the preview's tap layer, over the poster, the clip and the frame and under the chrome (the
+   chips, the creator line and the rail catch their own taps). While the card shows its preview and (v2.0 step 10+) on its
+   end state: one tap plays or plays again, two like; a vertical swipe on it stays the feed's scroll, and a
+   pinch the browser's. */
+.card__tap {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- The rail ---------- */
+/* Round glass buttons at the foot right (48px rounds over a dim), icon-only (the word is each one's accessible name), a real
+   count under an icon from 20 plays. It spans the rows down to the foot's, so a tall panel lifts it, never onto it. Above the
+   scrim of an open More. */
 .card__rail {
   position: relative;
   z-index: 2;
@@ -520,7 +606,7 @@
   align-self: end;
   display: grid;
   justify-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -528,91 +614,100 @@
 
 .card__rail .rail__btn {
   display: grid;
-  place-content: center;
   justify-items: center;
-  gap: var(--space-3xs);
-  width: 52px;
-  min-height: 52px;
-  padding: var(--space-3xs);
-  border: 4px solid var(--color-white);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-press);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
+  gap: var(--space-2xs);
+  min-width: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: none;
+  color: var(--color-text);
   font-size: var(--text-xs);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
-  transition: translate var(--dur-micro) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.card__rail .rail__btn:hover:not(:disabled) {
-  translate: 0 -1px;
+/* The icon's round (step 29: where a reaction's pop plays). */
+.rail__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(var(--color-glass-2), var(--color-glass-2)), var(--color-dim);
+  transition: background-color var(--dur-micro) var(--ease-out);
 }
 
-.card__rail .rail__btn:active:not(:disabled) {
-  translate: 1px 1px;
-  box-shadow: none;
+.rail__icon svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.8;
 }
 
-/* The ring sits inside the white die-cut, so it reads on the sticker whatever the game behind. */
+.card__rail .rail__btn:hover:not(:disabled) .rail__icon {
+  background: linear-gradient(var(--color-glass-4), var(--color-glass-4)), var(--color-dim);
+}
+
+/* Keyboard focus rings the whole button, the round and its count together. */
 .card__rail .rail__btn:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 .card__rail .rail__btn:disabled,
 .card__rail .rail__btn[aria-disabled="true"] {
   cursor: not-allowed;
-  opacity: 0.75;
+  opacity: 0.6;
 }
 
-/* v2.0 step 24: More, a smaller round sticker under the four (it opens Remix and Report; it is not one of the box's four). */
+/* Like and Save are toggles (step 29). Pressed, the icon fills: the heart in coral, the bookmark light. A change of shape, not
+   of colour alone. */
+.card__rail .rail__btn[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.card__rail .rail__btn[data-action="like"][aria-pressed="true"] .rail__icon {
+  color: var(--color-accent);
+}
+
+/* The count under an icon (v1.1 step 3): the real number, in the tabular figures. */
+.rail__count {
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* More (step 24): the same round; open, it lights. */
 .rail__more {
   position: relative;
 }
 
-.card__rail .rail__btn--more {
-  width: 44px;
-  min-height: 44px;
-  height: 44px;
-  border-radius: var(--radius-pill);
+.card__rail .rail__btn--more[aria-expanded="true"] .rail__icon {
+  background: var(--color-picked);
+  color: var(--color-picked-ink);
 }
 
-/* Open: pressed onto its shadow (no fill: the rail adds no colour). Also over create.css's own Studio rail rule. */
-.card__rail .rail__btn--more[aria-expanded="true"] {
-  translate: 1px 1px;
-  box-shadow: none;
-}
-
-/* The count under an icon (v1.1 step 3), in the sticker's small bold type. */
-.card__rail .rail__count {
-  font-size: var(--text-xs);
-}
-
-/* More's sticker: paper to the left of the rail, its foot just above the creator pill (More sits level with that pill), so it
-   covers neither; its two ghost pills (44px) one above the other. */
+/* More's panel: to the left of the rail, its foot level with More, the actions one above the other. */
 .rail__menu {
   position: absolute;
   right: calc(100% + var(--space-xs));
-  bottom: calc(100% + var(--space-md));
+  bottom: 0;
   display: grid;
-  gap: var(--space-xs);
+  gap: var(--space-2xs);
   width: max-content;
   padding: var(--space-xs);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  rotate: 1deg;
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-float);
 }
 
 .rail__item.btn {
   justify-content: flex-start;
   gap: var(--space-xs);
-  min-height: 44px;
-  background: var(--color-paper-3);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -629,19 +724,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The icon's box (step 29): where a reaction's pop plays. */
-.rail__icon {
-  display: grid;
-  place-items: center;
-}
-
-/* Like and Save are toggles (step 29). Pressed, the icon fills in ink (the outline heart turns solid):
-   the sticker stays white, so the Play pill stays the screen's one filled control (no second fill, pink
-   or ink, beside it; Hallmark F4). The change is of shape, not of colour alone. No counts. */
-.card__rail .rail__btn[aria-pressed="true"] svg {
-  fill: currentColor;
-}
-
 /* A reaction turning on pops its icon once (scale only, a short beat); under reduced motion it does not move. */
 .rail__icon[data-pop="true"] {
   animation: rail-pop var(--dur-short) var(--ease-out);
@@ -649,7 +731,7 @@
 
 @keyframes rail-pop {
   40% {
-    scale: 1.3;
+    scale: 1.18;
   }
 }
 
@@ -659,9 +741,141 @@
   }
 }
 
-/* The share note (step 29): "Link copied" for a moment, a white sticker clear of the rail and the Play row; a polite live
-   region that is empty (and lets touches through) at rest. v2.0 step 24: at the top of the chrome's free row, just under the
-   game's sticker and its tags (the card's top is the sticker's now). */
+.reduce-motion .rail__icon[data-pop="true"] {
+  animation: none;
+}
+
+/* ---------- The heart burst (v1.1 step 6, `soctap`) ----------
+   A like that lands: on the preview (a double tap) a big coral heart where the second tap landed, popping up and rising away;
+   on the rail's Like a coral ring opening around the round and a small heart rising off it. Transform and opacity only; drawn
+   for the eye only, and gone under reduced motion (the device's or the app's own setting: the filled heart on Like says it). */
+.heart-burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.heart-burst__heart,
+.heart-burst__ring {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+
+.heart-burst__heart {
+  color: var(--color-accent);
+  animation: heart-rise calc(var(--dur-long) * 2) var(--ease-out) forwards;
+}
+
+.heart-burst__heart svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  stroke: none;
+  filter: drop-shadow(0 6px 16px var(--color-shadow));
+}
+
+.heart-burst--big .heart-burst__heart {
+  left: -48px;
+  top: -48px;
+  width: 96px;
+  height: 96px;
+}
+
+.heart-burst--big .heart-burst__ring {
+  display: none;
+}
+
+.heart-burst--small {
+  left: 50%;
+  top: 50%;
+}
+
+.heart-burst--small .heart-burst__heart {
+  left: -10px;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  animation-name: heart-float;
+}
+
+.heart-burst--small .heart-burst__heart svg {
+  filter: none;
+}
+
+.heart-burst--small .heart-burst__ring {
+  left: -26px;
+  top: -26px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  animation: heart-ring var(--dur-long) var(--ease-out) forwards;
+}
+
+@keyframes heart-rise {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-16px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48px) scale(0.9);
+  }
+}
+
+@keyframes heart-float {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-36px) scale(0.9);
+  }
+}
+
+@keyframes heart-ring {
+  0% {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heart-burst {
+    display: none;
+  }
+}
+
+.reduce-motion .heart-burst {
+  display: none;
+}
+
+/* ---------- Notes and the gentle prompt ---------- */
+/* The share note (step 29): "Link copied" for a moment, under the top row; a polite live region that is empty (and lets touches
+   through) at rest. */
 .card__chrome > .card__toast {
   grid-area: 2 / 1 / 3 / 3;
   align-self: start;
@@ -679,9 +893,61 @@
   user-select: text;
 }
 
-/* The actions row: the result and Paused stickers. Until v2.0 step 10+ it held the Play pill, the card's
-   one pink action; now a tap on the screen plays and the row holds only the keyboard's quiet Play, so it
-   costs the chrome nothing (its gap taken back) until the keyboard focuses that Play. */
+/* The gentle sign-in prompt (step 24): a panel under the top row of the card whose best or save offered it, one line and two
+   glass pills. Touches pass through around it. */
+.card__chrome > .card__prompt {
+  grid-area: 2 / 1 / 3 / 3;
+  align-self: start;
+  position: relative;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.prompt {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-xs);
+  max-width: 24rem;
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-line-2);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-float);
+  background: var(--color-sheet);
+  color: var(--color-text);
+  pointer-events: auto;
+}
+
+.prompt__line {
+  font-weight: 700;
+  text-align: center;
+}
+
+.prompt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs);
+}
+
+.prompt__sign-in,
+.prompt__dismiss {
+  padding: 0 var(--space-md);
+}
+
+/* With a panel up the rail rises beside the free row, so the note and the prompt keep to the left column, under the panel. */
+.card--over .card__chrome > .card__toast,
+.card--over .card__chrome > .card__prompt,
+.card--paused .card__chrome > .card__toast,
+.card--paused .card__chrome > .card__prompt {
+  grid-column: 1 / 2;
+  align-self: end;
+}
+
+/* ---------- The actions row: the quiet Play, Paused, the result ---------- */
+/* Until v2.0 step 10+ it held the Play pill; now a tap on the screen plays and the row holds only the keyboard's quiet Play, so
+   it costs the chrome nothing (its gap taken back) until the keyboard focuses that Play. */
 .card__actions {
   grid-area: 4 / 1 / 5 / 3;
   display: grid;
@@ -692,7 +958,7 @@
 }
 
 /* v2.0 step 10+: the card's quiet controls (Play; Play again and Next on the result): in the Tab order and
-   announced, out of sight until the keyboard focuses one, then the pill it always was. */
+   announced, out of sight until the keyboard focuses one, then the coral pill it always was. */
 .card .card__quiet:not(:focus-visible) {
   position: absolute;
   width: 1px;
@@ -709,103 +975,147 @@
 
 .card__play {
   width: 100%;
-  min-height: 52px;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
-/* Over the game the ring needs its own ground: a white halo under the pink outline. */
-.card__play:focus-visible {
-  outline-width: 3px;
-  box-shadow: 0 0 0 3px var(--color-white), var(--shadow-card);
+/* The end state (AfterglowResult): one even dim over the whole card; the top row and the creator line step aside, the title
+   stays the card's name out of sight, and the result panel stands in the free row at the left, beside the rail. */
+.card--over .card__chrome::before {
+  display: none;
 }
 
-/* v2.0 step 10+: the end state is the screen's: a tap on the result sticker, anywhere but its buttons, falls
-   through to the tap layer (it plays again; two like). */
+.card--over .card__top,
+.card--over .card__creator {
+  display: none;
+}
+
+.card--over .card__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .card--over .card__actions {
+  grid-area: 2 / 1 / 3 / 2;
+  align-self: start;
+  margin-top: var(--space-xl);
   pointer-events: none;
 }
 
-.card--over .card__result .btn {
+/* v2.0 step 10+: the end state is the screen's: a tap on the result panel, anywhere but its buttons, falls through to the tap
+   layer (it plays again; two like). */
+.card--over .card__result .btn,
+.card--over .card__record button {
   pointer-events: auto;
 }
 
-/* The result: a paper sticker tilted the other way, the score as the screen's one figure. */
+/* Paused: the panel in the middle, the chips and the foot as they were. */
+.card--paused .card__actions {
+  grid-area: 2 / 1 / 3 / 2;
+  align-self: center;
+}
+
+/* The one even dim of the end state (A2): the card's own, over the whole screen, under the chrome. */
+.card__dim--over {
+  padding: 0;
+}
+
+/* The result and Paused panels: the sheet's colour at the panel radius on a hairline (green for a friend's challenge), the
+   game's name small on top, the head in the display face, the score as the screen's one figure. */
 .card__result {
   display: grid;
-  gap: var(--space-xs);
-  padding: var(--space-md);
-  margin-inline: var(--space-2xs);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  rotate: 1deg;
+  gap: calc(var(--space-xs) + var(--space-3xs));
+  padding: calc(var(--space-md) + var(--space-2xs));
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
 }
 
-.card__result-title {
-  max-width: none;
-  font-size: var(--text-lg);
+.card__result[data-dare="true"] {
+  border-color: var(--color-win-line);
 }
 
-/* The sticker's head: the title, and (step 30) the lime "New best" tag beside it when the run beat the
-   player's best on this game. The score stays the one figure; the tag is a state, so lime. */
+.card__result-game {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
 .card__result-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2xs) var(--space-sm);
+  gap: calc(var(--space-2xs) + var(--space-3xs)) calc(var(--space-xs) + var(--space-3xs));
 }
 
-.card__best {
-  rotate: -2deg;
+.card__result-title {
+  max-width: none;
+  font-size: var(--text-xl);
 }
 
 .card__result-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-xs);
+  gap: var(--space-2xs) var(--space-xs);
+  color: var(--color-muted);
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
 .card__figure {
+  color: var(--color-text);
   font-family: var(--font-display);
   font-weight: var(--display-weight);
   letter-spacing: var(--tracking-display);
-  font-size: var(--text-3xl);
+  font-size: var(--text-4xl);
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+/* v1.1 step 3: how many other players beat this score. */
+.card__rank {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Step 31: how the run did against a friend's challenge, one line under the score. */
+.card__challenge {
+  font-size: var(--text-base);
+  font-weight: 800;
 }
 
 .card__result-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-sm);
-  margin-top: var(--space-2xs);
+  gap: calc(var(--space-xs) + var(--space-3xs));
+  margin-top: calc(var(--space-2xs) + var(--space-3xs));
 }
 
-/* v2.0 step 10+: only the keyboard's quiet pair in the row: it takes no room (the sticker's row gap taken back). */
+/* v2.0 step 10+: only the keyboard's quiet pair in the row: it takes no room (the panel's row gap taken back). */
 .card__result-actions--quiet:not(:has(:focus-visible)) {
-  margin-top: calc(-1 * var(--space-xs));
+  margin-top: calc(-1 * (var(--space-xs) + var(--space-3xs)));
 }
 
-/* 44px (the primary's hit target): the sticker is tilted a degree, so a pill across its row reads ~7px
-   taller in its bounding box; 44px keeps every one under gate 39b's 52px (step 34 put the result sticker
-   in the design lint's pages). */
 .card__result-actions .btn {
-  min-height: 44px;
+  min-height: 52px;
 }
 
-/* Step 31: how the run did against a friend's challenge, one line under the score; and Challenge a friend
-   (or back) as a ghost across the row under Play again and Next. */
-.card__challenge {
-  font-weight: 600;
-}
-
+/* Challenge a friend (or back) and the rewarded offer: across the row. */
 .card__result-actions .card__span {
   grid-column: 1 / -1;
 }
 
-/* The Paused sticker (step 14: a game stopped in place by Escape or the handle): Resume keeps the Play
-   pill's landing size across the row, Play again and Next are the two ghosts beneath it. */
+/* Paused (step 14: a game stopped in place by Escape or the handle): Resume, the coral pill, across the row; Play again and
+   Next the two glass pills beneath it. */
 .card__result-actions .card__play {
   grid-column: 1 / -1;
-  min-height: 52px;
+}
+
+/* The standalone card offers no Next (its Back and the tab bar are the way out): its pills go full width. */
+.card--standalone .card__result-actions {
+  grid-template-columns: minmax(0, 1fr);
 }

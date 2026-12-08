@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation library preview</title>
+<style>
+  body { margin: 0; background: #14161B; color: #F2F3F5; font: 13px Inter, system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid #2A2E37; position: sticky; top: 0; background: #14161B; z-index: 2; }
+  header h1 { font: 700 16px 'Space Grotesk', Inter, sans-serif; margin: 0 8px 0 0; }
+  select, input, button { background: #22262E; color: #F2F3F5; border: 1px solid #343944; border-radius: 8px; padding: 5px 8px; font: inherit; }
+  button { cursor: pointer; }
+  button.on { background: #F2B33D; color: #14161B; }
+  main { display: flex; gap: 12px; padding: 12px; }
+  #list { width: 260px; max-height: calc(100vh - 80px); overflow: auto; flex: none; }
+  #list div { padding: 4px 8px; border-radius: 6px; cursor: pointer; color: #C9CDD6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #list div.sel { background: #2D3240; color: #fff; }
+  #list small { color: #7C8392; }
+  #player { flex: 1; min-width: 0; }
+  #info { margin: 8px 0; line-height: 1.5; color: #C9CDD6; }
+  #info b { color: #fff; font-size: 15px; }
+  canvas { background: #1B1E25; border-radius: 10px; display: block; }
+  #sheet .row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  #sheet .lab { width: 110px; flex: none; font-size: 11px; color: #C9CDD6; }
+  #sheet .lab b { color: #fff; display: block; font-size: 12px; }
+  .legend { color: #7C8392; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Animations</h1>
+  <select id="cat"></select>
+  <input id="q" placeholder="Search" size="14">
+  <button id="prev">◀</button><button id="play">Pause</button><button id="next">▶</button>
+  <label>Speed <select id="spd"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label>
+  <button id="mode">Sheet</button>
+  <span class="legend">orange = left side, blue = right side · front view (we face the character) + side view (it faces right)</span>
+</header>
+<main>
+  <div id="list"></div>
+  <div id="player">
+    <canvas id="cv" width="760" height="420"></canvas>
+    <input id="scrub" type="range" min="0" max="1000" value="0" style="width:760px">
+    <div id="info"></div>
+  </div>
+  <div id="sheet" style="display:none"></div>
+</main>
+<script type="module" src="./anim-preview.ts"></script>
+</body>
+</html>

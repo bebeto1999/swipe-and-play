@@ -1,0 +1,22 @@
+{
+  "id": "trafficrush",
+  "source": "submitted",
+  "title": "Traffic Rush",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "quick-reflex"
+  ],
+  "length": "short",
+  "build": "/builds/trafficrush/",
+  "preview": {
+    "poster": "/catalog/assets/trafficrush/poster.svg",
+    "clip": "/catalog/assets/trafficrush/preview.webm",
+    "clips": [
+      "/catalog/assets/trafficrush/preview.mp4",
+      "/catalog/assets/trafficrush/preview.webm"
+    ],
+    "still": "/catalog/assets/trafficrush/preview.webp",
+    "seconds": 7
+  }
+}

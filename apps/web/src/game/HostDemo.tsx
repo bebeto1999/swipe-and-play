@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Mode } from '@sap/engine/bridge';
-import { absoluteGameUrl, loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import type { Mode } from '@sap/shared/bridge';
+import { THIRD_PARTY_TEMPLATE } from '@sap/shared';
+import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { GameHost, type GameHostError, type GameHostHandle, type GameHostState, type GameOverResult } from './GameHost';
 
 /**
- * The host demo: a dev route (`/?host=<catalog id>`, `/?host=custom&game=<url>`, `&debug=1`) that
+ * The host demo: a dev route (`/?host=<catalog id>`, `/?host=custom&build=<path on the game origin>`) that
  * runs one catalog game inside GameHost, previewing on entry and switching to play on the Play tap,
  * the way the feed card will in step 9. It shows the host's state, the score and the game-over
  * result, and can close (unmount) the host. Not a product screen; the card replaces it.
+ * Branch app-without-engine (2026-12-08): `custom` takes a build's page (`build=`), no more an engine game JSON (`game=`).
  */
 export interface HostDemoProps {
   /** The page's query string (`location.search`), injected so tests can vary it. */
   search: string;
 }
 
-type Lookup = { status: 'loading' } | { status: 'missing'; id: string } | { status: 'failed'; message: string } | { status: 'found'; entry: CatalogEntry; url: string };
+type Lookup = { status: 'loading' } | { status: 'missing'; id: string } | { status: 'failed'; message: string } | { status: 'found'; entry: CatalogEntry };
 
 const STATE_LABEL: Record<GameHostState, string> = {
   loading: 'Loading',
@@ -28,8 +30,7 @@ const STATE_LABEL: Record<GameHostState, string> = {
 export function HostDemo({ search }: HostDemoProps) {
   const query = new URLSearchParams(search);
   const id = query.get('host') ?? '';
-  const customUrl = query.get('game');
-  const debug = query.get('debug') === '1';
+  const customBuild = query.get('build');
 
   const [lookup, setLookup] = useState<Lookup>({ status: 'loading' });
   const [mode, setMode] = useState<Mode>('preview');
@@ -42,23 +43,23 @@ export function HostDemo({ search }: HostDemoProps) {
   const host = useRef<GameHostHandle>(null);
 
   useEffect(() => {
-    if (customUrl) {
-      const entry: CatalogEntry = { id: id || 'custom', template: 'custom', title: 'Custom game', creator: 'you', tags: [], length: 'short', url: customUrl };
-      setLookup({ status: 'found', entry, url: absoluteGameUrl(entry) });
+    if (customBuild) {
+      const entry: CatalogEntry = { id: id || 'custom', source: 'submitted', template: THIRD_PARTY_TEMPLATE, title: 'Custom game', creator: 'you', tags: [], length: 'short', url: '', build: customBuild };
+      setLookup({ status: 'found', entry });
       return;
     }
     const controller = new AbortController();
     loadCatalogIndex(controller.signal)
       .then((index) => {
         const entry = index.games.find((g) => g.id === id);
-        setLookup(entry ? { status: 'found', entry, url: absoluteGameUrl(entry) } : { status: 'missing', id });
+        setLookup(entry ? { status: 'found', entry } : { status: 'missing', id });
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
         setLookup({ status: 'failed', message: reason instanceof Error ? reason.message : String(reason) });
       });
     return () => controller.abort();
-  }, [id, customUrl]);
+  }, [id, customBuild]);
 
   if (lookup.status === 'loading') return <p className="host-demo__meta">Finding the game…</p>;
   if (lookup.status === 'missing') {
@@ -76,7 +77,7 @@ export function HostDemo({ search }: HostDemoProps) {
     );
   }
 
-  const { entry, url } = lookup;
+  const { entry } = lookup;
   const play = () => {
     setOver(null);
     setScore(0);
@@ -121,13 +122,11 @@ export function HostDemo({ search }: HostDemoProps) {
         {open ? (
           <GameHost
             ref={host}
-            gameUrl={url}
             source={entry.source}
             build={entry.build}
             mode={mode}
             paused={paused}
             title={entry.title}
-            debug={debug}
             onStateChange={onStateChange}
             onScore={setScore}
             onOver={(result) => {

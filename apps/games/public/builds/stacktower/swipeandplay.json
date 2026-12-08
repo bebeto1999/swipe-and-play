@@ -1,0 +1,22 @@
+{
+  "id": "stacktower",
+  "title": "Stack Tower",
+  "length": "short",
+  "moods": [
+    "quick-reflex",
+    "chill"
+  ],
+  "category": "timing",
+  "palette": [
+    "#B9D8F2",
+    "#DCEBF7",
+    "#FF6FA8",
+    "#3B4A6B",
+    "#FFE27A",
+    "#18203A"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

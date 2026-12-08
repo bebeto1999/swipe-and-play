@@ -23,9 +23,9 @@ export class Unavailable extends Error {}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const headers = (target: SupabaseTarget, token: string, json = false): Record<string, string> => ({
+const headers = (target: SupabaseTarget, token: string | null, json = false): Record<string, string> => ({
   apikey: target.key,
-  authorization: `Bearer ${token}`,
+  ...(token === null ? {} : { authorization: `Bearer ${token}` }),
   ...(json ? { 'content-type': 'application/json' } : {}),
 });
 
@@ -173,6 +173,59 @@ export async function mySubmissions(target: SupabaseTarget, caller: Caller): Pro
   return answer.body as SubmissionRow[];
 }
 
+/** The merge, step 7: what `open_review` takes beside the secret (the zip's facts; the review job reads the rest from the zip). */
+export interface ReviewBuild {
+  sha256: string;
+  bytes: number;
+}
+
+export type OpenedReview = { id: string; key: string; status: string; reused: boolean };
+/** A refused review call: 23514 the daily limit, 22023 the build's facts, anything else not allowed (as a submission's). */
+export type ReviewCallRefusal = SubmissionRefusal;
+
+/**
+ * The merge, step 7: `public.open_review` as the caller, with the service's secret: an account of 13 and over (not
+ * anonymous), the daily limit (5) BEFORE anything is stored; the same zip again answers its review (`reused`; one the job
+ * could not finish comes back `uploading`, to be stored and queued again).
+ */
+export async function openReview(target: SupabaseTarget, caller: Caller, secret: string, build: ReviewBuild): Promise<OpenedReview | ReviewCallRefusal> {
+  const response = await call(target, '/rest/v1/rpc/open_review', { method: 'POST', headers: headers(target, caller.token, true), body: JSON.stringify({ p_secret: secret, p_build: build }) });
+  const answer = await rpcAnswer(response, 'open_review');
+  if (!answer.ok) return refusalOf(answer.code);
+  const body = answer.body as Record<string, unknown> | null;
+  if (typeof body?.id !== 'string' || !UUID.test(body.id) || typeof body.key !== 'string' || typeof body.status !== 'string') throw new Unavailable('open_review: an unexpected answer');
+  return { id: body.id, key: body.key, status: body.status, reused: body.reused === true };
+}
+
+/** The merge, step 7: `public.close_review`: stored, the review joins the queue; not stored, it is dropped. */
+export async function closeReview(target: SupabaseTarget, caller: Caller, secret: string, id: string, stored: boolean): Promise<{ id: string; status: string } | ReviewCallRefusal> {
+  const response = await call(target, '/rest/v1/rpc/close_review', { method: 'POST', headers: headers(target, caller.token, true), body: JSON.stringify({ p_secret: secret, p_id: id, p_stored: stored }) });
+  const answer = await rpcAnswer(response, 'close_review');
+  if (!answer.ok) return refusalOf(answer.code);
+  const body = answer.body as Record<string, unknown> | null;
+  if (typeof body?.status !== 'string') throw new Unavailable('close_review: an unexpected answer');
+  return { id, status: body.status };
+}
+
+/** One row of the caller's list (`public.my_reviews`): a build sent for review and where it stands. */
+export interface ReviewRow {
+  id: string;
+  title: string | null;
+  status: string;
+  reasons: Array<{ reason: string; text?: string }>;
+  game: string | null;
+  created_at: string;
+}
+
+/** The merge, step 7: `public.my_reviews()` with the caller's own token: its reviews (never one still uploading), newest first. */
+export async function myReviews(target: SupabaseTarget, caller: Caller): Promise<ReviewRow[] | ReviewCallRefusal> {
+  const response = await call(target, '/rest/v1/rpc/my_reviews', { method: 'POST', headers: headers(target, caller.token, true), body: '{}' });
+  const answer = await rpcAnswer(response, 'my_reviews');
+  if (!answer.ok) return refusalOf(answer.code);
+  if (!Array.isArray(answer.body)) throw new Unavailable('my_reviews: an unexpected answer');
+  return answer.body as ReviewRow[];
+}
+
 /** v1.1 step 6: a refused call's SQLSTATE and message (a refusal), or Unavailable (anything else). */
 export type RpcRefusal = { refused: true; code: string; message: string };
 
@@ -182,7 +235,20 @@ export type RpcRefusal = { refused: true; code: string; message: string };
  * Unavailable.
  */
 export async function rpcAs(target: SupabaseTarget, caller: Caller, fn: string, args: Record<string, unknown>): Promise<{ body: unknown } | RpcRefusal> {
-  const response = await call(target, `/rest/v1/rpc/${fn}`, { method: 'POST', headers: headers(target, caller.token, true), body: JSON.stringify(args) });
+  return rpc(target, caller.token, fn, args);
+}
+
+/**
+ * The merge (2026-12-08): an RPC with the publishable key alone (the database's `anon` role), for a call the service's
+ * secret guards that must not hang on a player's session (`settle_ai_tokens`: a long answer can outlive the token).
+ * Answers and refusals as `rpcAs`.
+ */
+export async function rpcService(target: SupabaseTarget, fn: string, args: Record<string, unknown>): Promise<{ body: unknown } | RpcRefusal> {
+  return rpc(target, null, fn, args);
+}
+
+async function rpc(target: SupabaseTarget, token: string | null, fn: string, args: Record<string, unknown>): Promise<{ body: unknown } | RpcRefusal> {
+  const response = await call(target, `/rest/v1/rpc/${fn}`, { method: 'POST', headers: headers(target, token, true), body: JSON.stringify(args) });
   const body = (await response.json().catch(() => null)) as unknown;
   if (response.ok) return { body };
   const said = (body ?? {}) as { code?: unknown; message?: unknown };

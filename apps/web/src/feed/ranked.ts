@@ -1,10 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { FEED_SLOTS, tasteCode, tasteSteers, type EventDataMap, type FeedAlgo, type FeedSlot } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
+import { isStudioGameId, type StudioCatalog } from '../catalog/studioGames';
 import type { KeyValueStore } from '../identity/guest';
 import { appCloud } from '../supabase/cloud';
 import { isAuthError } from '../supabase/rows';
 import { cloudError } from '../supabase/session';
+import { appStudioCatalog } from '../supabase/studioGamesSource';
 import { HAND_ALGO, NON_PERSONALIZED } from './order';
 import { applyPlan, feedOrderData, planWithTaste, safeSessionStorage, tasteAtOf, type FeedPlan } from './session';
 
@@ -21,7 +23,9 @@ import { applyPlan, feedOrderData, planWithTaste, safeSessionStorage, tasteAtOf,
  * order (`shuffle-v1`, `order.ts`), exactly as before; when a LATER page fails, the cards already dealt
  * stay and the rest of the catalog follows in the device's order (the local tail). Both arms of the
  * swipe-versus-grid test read the same deal (one per plan, `dealFor`), and a reload in the tab continues
- * it (`RANKED_KEY` in `sessionStorage`, beside the plan's own `sap:feed`).
+ * it (`RANKED_KEY` in `sessionStorage`, beside the plan's own `sap:feed`). The merge with mMiner
+ * (2026-12-08): a dealt published Studio game is fetched by id within the page's wait, so one older than
+ * the newest the device's list carries is dealt too (`DealOptions.studio`).
  */
 export const RANKED_ALGO = 'ranked-v1' satisfies FeedAlgo;
 /** The feed API: `public.feed_next(after_cursor, page_size, personalized, seed, first_game, taste)`. */
@@ -43,6 +47,11 @@ export interface RankedCard {
   game: string;
   slot: FeedSlot;
   score: number;
+  /**
+   * The merge with mMiner: a dealt Studio game as fetched by id when its page came (`DealOptions.studio`), so a game older
+   * than the newest the device's list carries is dealt too. Never stored (a reload fetches it again).
+   */
+  entry?: CatalogEntry;
 }
 
 /** One page of `feed_next`. */
@@ -208,6 +217,12 @@ export interface DealOptions {
    * device's own order then re-deals: the deal is `local`).
    */
   keep?: { cards: readonly RankedCard[]; opening: boolean } | null;
+  /**
+   * The merge with mMiner: where the dealt Studio games are fetched by id (`RankedCard.entry`), within the page's own wait
+   * (`waitMs` for the first, `pageMs` after): a page that came is never lost to it, a game not found in time (or not
+   * published any more) is skipped as before. The app's by default, null for none.
+   */
+  studio?: Pick<StudioCatalog, 'byIds'> | null;
 }
 
 const WAITING: DealState = { status: 'waiting' };
@@ -237,22 +252,56 @@ export function readStoredDeal(storage: KeyValueStore | null, key: string): Stor
   }
 }
 
-/** Waits for `promise` at most `ms` (rejects with a timeout after). */
-function within<T>(promise: Promise<T>, ms: number, timers: Timers): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const id = timers.set(() => reject(new Error(`feed_next: no answer within ${ms} ms`)), ms);
+type StudioById = Pick<StudioCatalog, 'byIds'>;
+
+/**
+ * The merge with mMiner: the page with its Studio cards' games (`RankedCard.entry`), fetched by id; the page as it came
+ * when it deals none, without a source, or when the fetch fails (those cards are skipped, as before).
+ */
+export function withStudioCards(page: RankedPage, studio: StudioById | null): Promise<RankedPage> {
+  const ids = page.cards.filter((card) => !card.entry && isStudioGameId(card.game)).map((card) => card.game);
+  if (!studio || !ids.length) return Promise.resolve(page);
+  return Promise.resolve()
+    .then(() => studio.byIds(ids))
+    .then(
+      (games) => {
+        const found = new Map(games.map((game) => [game.id, game] as const));
+        if (!found.size) return page;
+        return { ...page, cards: page.cards.map((card) => (card.entry || !found.has(card.game) ? card : { ...card, entry: found.get(card.game) })) };
+      },
+      () => page,
+    );
+}
+
+/**
+ * Waits for a page at most `ms`, its Studio games included (`withStudioCards`): a page that does not come in time rejects
+ * with a timeout; one that came but whose Studio games are still on their way at `ms` resolves without them.
+ */
+function pageWithin(promise: Promise<RankedPage>, studio: StudioById | null, ms: number, timers: Timers): Promise<RankedPage> {
+  return new Promise<RankedPage>((resolve, reject) => {
+    let came: RankedPage | null = null;
+    let open = true;
+    let id: unknown;
+    const settle = (finish: () => void) => {
+      if (!open) return;
+      open = false;
+      timers.clear(id);
+      finish();
+    };
+    id = timers.set(() => settle(() => (came ? resolve(came) : reject(new Error(`feed_next: no answer within ${ms} ms`)))), ms);
     promise.then(
-      (value) => {
-        timers.clear(id);
-        resolve(value);
+      (page) => {
+        if (!open) return;
+        came = page;
+        void withStudioCards(page, studio).then((full) => settle(() => resolve(full)));
       },
-      (error: unknown) => {
-        timers.clear(id);
-        reject(error instanceof Error ? error : new Error(String(error)));
-      },
+      (error: unknown) => settle(() => reject(error instanceof Error ? error : new Error(String(error)))),
     );
   });
 }
+
+/** The cards as kept in the tab (`RANKED_KEY`): the game, slot and score only. */
+const storedCards = (cards: readonly RankedCard[]): RankedCard[] => cards.map(({ game, slot, score }) => ({ game, slot, score }));
 
 /**
  * A session's deal: the first page at once (or the tab's stored deal after a reload), then a page per
@@ -264,6 +313,8 @@ export function createDeal(options: DealOptions): Deal {
   const size = options.size ?? FEED_PAGE_SIZE;
   const timers = options.timers ?? defaultTimers;
   const storage = options.storage === undefined ? safeSessionStorage() : options.storage;
+  const studio = options.studio === undefined ? appStudioCatalog() : options.studio;
+  const waitMs = options.waitMs ?? RANKED_WAIT_MS;
   const listeners = new Set<() => void>();
   let state: DealState = WAITING;
 
@@ -271,7 +322,7 @@ export function createDeal(options: DealOptions): Deal {
     state = next;
     if (next.status === 'ranked') {
       try {
-        const stored: StoredDeal = { v: RANKED_STORE_VERSION, key: options.key, cards: [...next.cards], cursor: next.cursor, done: next.done, opening: next.opening };
+        const stored: StoredDeal = { v: RANKED_STORE_VERSION, key: options.key, cards: storedCards(next.cards), cursor: next.cursor, done: next.done, opening: next.opening };
         storage?.setItem(RANKED_KEY, JSON.stringify(stored));
       } catch {
         // Refused storage: a reload deals afresh.
@@ -279,11 +330,25 @@ export function createDeal(options: DealOptions): Deal {
     }
     for (const listener of listeners) listener();
   };
-  const ask = (cursor: string | null, ms: number) => within(options.next({ ...options.request, cursor, size }), ms, timers);
+  const ask = (cursor: string | null, ms: number) => pageWithin(options.next({ ...options.request, cursor, size }), studio, ms, timers);
 
   const stored = readStoredDeal(storage, options.key);
-  if (stored) state = { status: 'ranked', cards: stored.cards, cursor: stored.cursor, done: stored.done, opening: stored.opening, loading: false, failed: false };
-  else if (options.keep === null) state = LOCAL;
+  if (stored) {
+    const restored: RankedState = { status: 'ranked', cards: stored.cards, cursor: stored.cursor, done: stored.done, opening: stored.opening, loading: false, failed: false };
+    if (!studio || !stored.cards.some((card) => isStudioGameId(card.game))) state = restored;
+    else {
+      // The merge with mMiner: the stored cards' Studio games come again by id first, within the first page's wait (the
+      // order never changes under the player); one not found in time is skipped.
+      pageWithin(Promise.resolve(stored), studio, waitMs, timers).then(
+        (page) => {
+          if (state.status === 'waiting') set({ ...restored, cards: page.cards });
+        },
+        () => {
+          if (state.status === 'waiting') set(restored);
+        },
+      );
+    }
+  } else if (options.keep === null) state = LOCAL;
   else if (options.keep) {
     // v1.1 step 5: the cards before the mood card stay; the rest is asked for now, with the picks.
     const cards = [...options.keep.cards];
@@ -303,7 +368,7 @@ export function createDeal(options: DealOptions): Deal {
       },
     );
   } else {
-    ask(null, options.waitMs ?? RANKED_WAIT_MS).then(
+    ask(null, waitMs).then(
       (page) => {
         if (state.status !== 'waiting') return;
         set({ status: 'ranked', cards: page.cards, cursor: page.cursor, done: page.done || page.cards.length === 0, opening: page.opening, loading: false, failed: false });
@@ -376,16 +441,17 @@ export interface RankedArrangement {
 }
 
 /**
- * The dealt cards as catalog entries (a game the catalog does not have is skipped), then, when a later
- * page failed, the rest of the catalog in the device's order. The record is the plan's, named
- * `ranked-v1`, with the opening the server applied; `seen` is left out (the server's own rule decides).
+ * The dealt cards as catalog entries (a game the catalog does not have is skipped, unless the card carries
+ * its Studio game: `RankedCard.entry`), then, when a later page failed, the rest of the catalog in the
+ * device's order. The record is the plan's, named `ranked-v1`, with the opening the server applied; `seen`
+ * is left out (the server's own rule decides).
  */
 export function rankedOrder(catalog: readonly CatalogEntry[], plan: FeedPlan, cards: readonly RankedCard[], failed: boolean, opening: boolean): RankedArrangement {
   const byId = new Map(catalog.map((entry) => [entry.id, entry] as const));
   const games: CatalogEntry[] = [];
   const slots = new Map<string, RankedCard>();
   for (const card of cards) {
-    const entry = byId.get(card.game);
+    const entry = byId.get(card.game) ?? card.entry;
     if (!entry || slots.has(card.game)) continue;
     games.push(entry);
     slots.set(card.game, card);

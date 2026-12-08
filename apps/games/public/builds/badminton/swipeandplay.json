@@ -1,0 +1,22 @@
+{
+  "id": "badminton",
+  "title": "Shuttle Rush",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "aim"
+  ],
+  "category": "timing",
+  "palette": [
+    "#9ED8F5",
+    "#2E9B62",
+    "#F2B33D",
+    "#8B6FE8",
+    "#BDF3FA",
+    "#14161B"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

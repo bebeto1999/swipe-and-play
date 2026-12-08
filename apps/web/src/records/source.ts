@@ -1,27 +1,31 @@
-import { RECORD_PATH, parseGameRecords, parseRecordClaimAnswer, type GameRecord, type RecordClaimAnswer } from '@sap/shared';
+import { BEST_CLAIM_RPC, BEST_REPORT_RPC, parseBestReportAnswer, parseGameRecords, parseRecordClaimAnswer, type BestReportAnswer, type ClaimBestArgs, type GameRecord, type RecordClaimAnswer } from '@sap/shared';
+import { appEvents } from '../events/app';
 import { appCloud } from '../supabase/cloud';
-import { timeoutSignal } from '../supabase/photosApi';
 
 /**
- * v2.0 step 23 (`srp0dt9`): the seam every surface reads a game's record through (the feed card's lime tag and the result
- * sticker today; step 24's card and step 25's sticker after it). Main bundle, plain TS, no zod.
+ * The seam every surface reads a game's best score through (the feed card's tag and the result sticker). Main bundle, plain
+ * TS, no zod. Global best scores with sensible checks (`docs/global-best-scores.md`, 2026-12-08; v2.0 step 23's names):
  *
- * - `records(ids)`: the records of up to 50 games past the gate (`public.records_for`: from 20 plays, never a teen's game, an
- *   engine game; a game under the gate is simply not in the answer, so it shows no tag); a game past the gate with nobody
- *   holding it yet reads a null score.
- * - `claim(game, score, run)`: a run that beat the record, to the web origin's function (`POST /api/records`, the session's
- *   token), which REPLAYS it on the game's own definition before it keeps it; answers the record as every player now reads it,
- *   or why not. A guest's session is never sent (`account()` false): a record is an account's.
+ * - `records(ids)`: the best scores of up to 50 games past the gate (`public.records_for`: from 20 plays, never a teen's game,
+ *   never one hidden by reports; a game under the gate is simply not in the answer, so it shows no tag); a game past the gate
+ *   with nobody holding it yet reads a null score.
+ * - `claim(game, score, seconds)`: a run that beat the best, straight to Supabase with the player's own session (the
+ *   `claim_best` RPC: no web function, no service secret), after the device's queued events are sent (the run's `play-start`
+ *   must be on the server); answers the best as every player now reads it, or why it is not shown (`held` included). A guest's
+ *   session is never sent (`account()` false): a best score is an account's.
+ * - `report(game)`: the best shown on a game reported by this account (`report_best`).
  *
  * `appRecords()`: the cloud's when Supabase is configured; in dev builds the e2e's stand-ins (`window.__sapRecords` for the
- * reads and `window.__sapRecordToken` for a claim to the routed function), and the lint's seed (`?record=seed` with a record
- * by @sam of 1,300 on every game; dev and lint builds only); else null (tests, production without Supabase): no tag anywhere.
+ * reads, `window.__sapRecordClaim` and `window.__sapRecordReport` for the two RPCs), and the lint's seed (`?record=seed` with @sam's 1,300 on every game; dev
+ * and lint builds only); else null (tests, production without Supabase): no tag anywhere.
  */
 export interface RecordSource {
   records(ids: readonly string[]): Promise<Map<string, GameRecord>>;
   /** Whether a claim would be sent (the device's session is an account's). */
   account(): Promise<boolean>;
-  claim(game: string, score: number, run: unknown): Promise<RecordClaimAnswer>;
+  claim(game: string, score: number, seconds: number): Promise<RecordClaimAnswer>;
+  /** Reports the best shown on `game`; absent where nothing can take a report (the seeds, a stand-in). */
+  report?(game: string): Promise<BestReportAnswer>;
 }
 
 export const RECORD_CLAIM_TIMEOUT_MS = 30_000;
@@ -29,75 +33,91 @@ export const RECORD_CLAIM_TIMEOUT_MS = 30_000;
 export const RECORD_CACHE_MS = 60_000;
 
 export interface RecordClaimOptions {
-  token: () => Promise<string | null>;
   account: () => Promise<boolean>;
-  fetch?: typeof fetch;
-  endpoint?: string;
+  /** The `claim_best` RPC with the player's session: resolves to its answer, rejects when the call failed. */
+  rpc: (args: ClaimBestArgs) => Promise<unknown>;
+  /** Sends the device's queued events first, so the run's `play-start` is on the server before the claim. */
+  flush?: () => Promise<unknown>;
   timeoutMs?: number;
+  setTimer?: (run: () => void, ms: number) => unknown;
+  clearTimer?: (timer: unknown) => void;
 }
 
-/** The claim through the records function; rejects when it should go again later (offline, a server failure). */
-export async function postRecordClaim(options: RecordClaimOptions, game: string, score: number, run: unknown): Promise<RecordClaimAnswer> {
+/** The claim through `claim_best`; rejects when it should go again later (offline, a server failure, an answer that does not read). */
+export async function sendRecordClaim(options: RecordClaimOptions, game: string, score: number, seconds: number): Promise<RecordClaimAnswer> {
   if (!(await options.account())) return { ok: false, reason: 'account' };
-  const token = await options.token();
-  if (!token) return { ok: false, reason: 'account' };
-  const fetchImpl = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
-  const response = await fetchImpl(options.endpoint ?? RECORD_PATH, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ game, score, run }),
-    ...timeoutSignal(options.timeoutMs ?? RECORD_CLAIM_TIMEOUT_MS),
+  await options.flush?.().catch(() => undefined);
+  const args: ClaimBestArgs = { p_game: game, p_score: score, p_seconds: Number.isFinite(seconds) && seconds > 0 ? seconds : 0 };
+  const setTimer = options.setTimer ?? ((run: () => void, ms: number) => setTimeout(run, ms));
+  const clearTimer = options.clearTimer ?? ((timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>));
+  let timer: unknown;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimer(() => reject(new Error('claim_best did not answer in time')), options.timeoutMs ?? RECORD_CLAIM_TIMEOUT_MS);
   });
-  const body = (await response.json().catch(() => null)) as unknown;
-  const answer = response.status === 200 ? parseRecordClaimAnswer(body) : null;
-  if (answer) return answer;
-  if (response.status === 401) return { ok: false, reason: 'account' };
-  if (response.status === 413 || response.status === 422) return { ok: false, reason: 'run' };
-  throw new Error(`the records function answered ${response.status}`);
+  try {
+    const answer = parseRecordClaimAnswer(await Promise.race([options.rpc(args), late]));
+    if (!answer) throw new Error('claim_best answered something else');
+    return answer;
+  } finally {
+    clearTimer(timer);
+  }
 }
 
-/** The reads on Supabase (`records_for`) and the claim through the function, with the cloud's session. */
-export function createCloudRecords(cloud: NonNullable<ReturnType<typeof appCloud>>): RecordSource {
+/** The reads, the claim and the report on Supabase, with the cloud's session. */
+export function createCloudRecords(cloud: NonNullable<ReturnType<typeof appCloud>>, flush: () => Promise<unknown> = () => appEvents().flush('manual')): RecordSource {
+  const rpc = async (fn: string, args: Record<string, unknown>) => {
+    await cloud.session.ready();
+    const client = await cloud.client();
+    const { data, error } = await client.rpc(fn, args);
+    if (error) throw new Error(error.message);
+    return data as unknown;
+  };
   const claims: RecordClaimOptions = {
     account: async () => !(await cloud.session.ready()).anonymous,
-    token: async () => {
-      await cloud.session.ready();
-      const client = await cloud.client();
-      const { data } = await client.auth.getSession();
-      return data.session?.access_token ?? null;
-    },
+    rpc: (args) => rpc(BEST_CLAIM_RPC, args),
+    flush,
   };
   return {
     async records(ids) {
       if (!ids.length) return new Map();
-      await cloud.session.ready();
-      const client = await cloud.client();
-      const { data, error } = await client.rpc('records_for', { p_games: [...ids].slice(0, 50) });
-      if (error) throw new Error(error.message);
-      return parseGameRecords(data);
+      return parseGameRecords(await rpc('records_for', { p_games: [...ids].slice(0, 50) }));
     },
     account: claims.account,
-    claim: (game, score, run) => postRecordClaim(claims, game, score, run),
+    claim: (game, score, seconds) => sendRecordClaim(claims, game, score, seconds),
+    async report(game) {
+      const answer = parseBestReportAnswer(await rpc(BEST_REPORT_RPC, { p_game: game }));
+      if (!answer) throw new Error('report_best answered something else');
+      return answer;
+    },
   };
 }
 
-/** The lint's and dev's seed (`?record=seed`): every game's record is @sam's 1,300 (`?record=mine`: the viewer's own 1,340). */
-export function seededRecords(kind: 'seed' | 'mine'): RecordSource {
+/**
+ * The lint's and dev's seed (`?record=seed`): every game's best is @sam's 1,300 (`?record=mine`: the viewer's own 1,340;
+ * since the canvas parity step `?record=beaten`: @sam's 1,300 for an account whose claim is kept, the result's beaten state).
+ */
+export function seededRecords(kind: 'seed' | 'mine' | 'beaten'): RecordSource {
   return {
     async records(ids) {
       return new Map(ids.map((game) => [game, kind === 'mine' ? { game, score: 1340, holder: { handle: null, house: false }, mine: true } : { game, score: 1300, holder: { handle: 'sam', house: false }, mine: false }]));
     },
-    account: async () => false,
-    claim: async () => ({ ok: false, reason: 'account' }),
+    account: async () => kind === 'beaten',
+    claim: async (game, score) => (kind === 'beaten' ? { ok: true, record: { game, score, holder: { handle: null, house: false }, mine: true } } : { ok: false, reason: 'account' }),
   };
 }
 
 declare global {
   interface Window {
-    /** Dev builds only (the e2e): the stand-in for the record reads (v2.0 step 23). */
+    /** Dev builds only (the e2e): the stand-in for the best-score reads (`records_for`). */
     __sapRecords?: Pick<RecordSource, 'records'>;
-    /** Dev builds only (the e2e): a stand-in access token, so a claim calls the (routed) records function as an account. */
-    __sapRecordToken?: string;
+    /**
+     * Dev builds only (the e2e): the stand-in for the `claim_best` RPC: it gets the RPC's arguments and answers what the RPC
+     * would (`{verdict: 'best', best}`, `{verdict: 'held'}`, `{verdict: 'refused', reason}`; a throw is a failed call). With it
+     * the device counts as an account; without it, as a guest.
+     */
+    __sapRecordClaim?: (args: ClaimBestArgs) => unknown;
+    /** Dev builds only (the e2e): the stand-in for the `report_best` RPC (answers one of `BEST_REPORT_ANSWERS`; a throw is a failed call). */
+    __sapRecordReport?: (args: { p_game: string }) => unknown;
   }
 }
 
@@ -105,19 +125,36 @@ export const RECORD_SEED_PARAM = 'record';
 
 let app: RecordSource | null | undefined;
 
-/** The app's record source, made on first use (see the module's note); null: no record shown anywhere. */
+/** The app's record source, made on first use (see the module's note); null: no best score shown anywhere. */
 export function appRecords(): RecordSource | null {
   if (app !== undefined) return app;
   const cloud = appCloud();
   if (cloud) return (app = createCloudRecords(cloud));
   if ((import.meta.env.DEV || import.meta.env.MODE === 'lint') && typeof window !== 'undefined') {
     const seed = new URLSearchParams(window.location.search).get(RECORD_SEED_PARAM);
-    if (seed === 'seed' || seed === 'mine') return (app = seededRecords(seed));
+    if (seed === 'seed' || seed === 'mine' || seed === 'beaten') return (app = seededRecords(seed));
     const stand = window.__sapRecords;
     if (import.meta.env.DEV && stand) {
-      const token = window.__sapRecordToken;
-      const claims: RecordClaimOptions = { account: async () => typeof token === 'string', token: async () => token ?? null };
-      return (app = { records: (ids) => stand.records(ids), account: claims.account, claim: (game, score, run) => postRecordClaim(claims, game, score, run) });
+      const claims: RecordClaimOptions = {
+        account: async () => typeof window.__sapRecordClaim === 'function',
+        rpc: async (args) => {
+          const standIn = window.__sapRecordClaim;
+          if (typeof standIn !== 'function') throw new Error('no claim_best stand-in');
+          return standIn(args);
+        },
+      };
+      return (app = {
+        records: (ids) => stand.records(ids),
+        account: claims.account,
+        claim: (game, score, seconds) => sendRecordClaim(claims, game, score, seconds),
+        async report(game) {
+          const standIn = window.__sapRecordReport;
+          if (typeof standIn !== 'function') throw new Error('no report_best stand-in');
+          const answer = parseBestReportAnswer(await standIn({ p_game: game }));
+          if (!answer) throw new Error('report_best answered something else');
+          return answer;
+        },
+      });
     }
   }
   return (app = null);
@@ -129,10 +166,10 @@ export function resetAppRecords(): void {
   cache.clear();
 }
 
-// One read per game a minute, shared by every card (a swipe back asks nothing), and the record a claim just set.
+// One read per game a minute, shared by every card (a swipe back asks nothing), and the best a claim just set.
 const cache = new Map<string, { at: number; record: GameRecord | null }>();
 
-/** The record of `game` (null: none to show: under the gate, or nothing known, or the read failed), from the cache or one read. */
+/** The best of `game` (null: none to show: under the gate, or nothing known, or the read failed), from the cache or one read. */
 export async function readRecord(source: RecordSource, game: string, now = Date.now()): Promise<GameRecord | null> {
   const hit = cache.get(game);
   if (hit && now - hit.at < RECORD_CACHE_MS) return hit.record;
@@ -146,7 +183,7 @@ export async function readRecord(source: RecordSource, game: string, now = Date.
   return record;
 }
 
-/** A record the device knows better than the cache (a claim just kept it). */
+/** A best the device knows better than the cache (a claim just kept it). */
 export function rememberRecord(record: GameRecord, now = Date.now()): void {
   cache.set(record.game, { at: now, record });
 }

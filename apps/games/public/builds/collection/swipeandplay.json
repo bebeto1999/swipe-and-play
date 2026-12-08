@@ -1,0 +1,22 @@
+{
+  "id": "collection",
+  "title": "Midnight Parcel",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "timing",
+  "palette": [
+    "#0B0820",
+    "#1D1250",
+    "#FF3DA6",
+    "#29E7FF",
+    "#FFC23D",
+    "#FFF3D6"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

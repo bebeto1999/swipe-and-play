@@ -1,0 +1,22 @@
+{
+  "id": "pizzarush",
+  "title": "Pizza Rush",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "quick-reflex"
+  ],
+  "category": "timing",
+  "palette": [
+    "#F6E7D0",
+    "#E9D2B4",
+    "#FF5A36",
+    "#2E9E4F",
+    "#FFD23F",
+    "#3A2418"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

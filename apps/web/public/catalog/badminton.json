@@ -1,0 +1,23 @@
+{
+  "id": "badminton",
+  "source": "submitted",
+  "title": "Shuttle Rush",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "aim"
+  ],
+  "length": "medium",
+  "build": "/builds/badminton/",
+  "preview": {
+    "poster": "/catalog/assets/badminton/poster.svg",
+    "clip": "/catalog/assets/badminton/preview.webm",
+    "clips": [
+      "/catalog/assets/badminton/preview.mp4",
+      "/catalog/assets/badminton/preview.webm"
+    ],
+    "still": "/catalog/assets/badminton/preview.webp",
+    "seconds": 7
+  }
+}

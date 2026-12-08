@@ -1,12 +1,18 @@
 import type { ReactNode } from 'react';
-import { avatarParts, type AvatarGlyph } from '@sap/shared';
+import { avatarParts, type AvatarGlyph, type AvatarTone } from '@sap/shared';
 
 /**
- * v1.1 step 3: the library avatars, drawn in code (no picture is ever uploaded for one: the same for every
- * age). A glyph on one of the sheet's tones (`@sap/shared` `AVATARS`), the colours from the tokens through
- * the `avatar--<tone>` classes (styles/creators.css), the glyph in `currentColor`. The house account's is
- * the app's mark (a play triangle on the pink). An unknown id (a guest's game) is a plain paper disc.
+ * v1.1 step 3: the library avatars, drawn in code (no picture is uploaded for one yet). A glyph on one of Afterglow's
+ * four grounds (coral, cyan, green, violet), the glyph in its ink (`currentColor`, AA on its ground): the shared library's
+ * tone ids (`@sap/shared` `AVATARS`, append only) map to them here, the colours in `styles/creators.css`
+ * (`.avatar--<ground>`). The house account's is the app's mark, a play triangle on the coral. An unknown id (a guest's
+ * game) is a plain glass disc.
  */
+const GROUNDS: Readonly<Record<AvatarTone, string>> = { pink: 'coral', paper: 'cyan', lime: 'green', ink: 'violet' };
+
+/** The ground a library tone is drawn on (its name for assistive tech too). */
+export const avatarGround = (tone: string): string => GROUNDS[tone as AvatarTone] ?? tone;
+
 const GLYPHS: Readonly<Record<AvatarGlyph | 'mark', ReactNode>> = {
   star: <path d="M12 3.2l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.2-5.4 3.2 1.3-6-4.6-4.1 6.1-.6z" />,
   bolt: <path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z" />,
@@ -34,14 +40,14 @@ const GLYPHS: Readonly<Record<AvatarGlyph | 'mark', ReactNode>> = {
 export interface AvatarProps {
   /** A library avatar id, the house mark, or none (a plain disc). */
   id: string | null | undefined;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
 }
 
 export function Avatar({ id, size = 'sm', className }: AvatarProps) {
   const parts = avatarParts(id);
   return (
-    <span className={`avatar avatar--${size} avatar--${parts?.tone ?? 'none'}${className ? ` ${className}` : ''}`} data-avatar={parts ? id : undefined} aria-hidden="true">
+    <span className={`avatar avatar--${size} avatar--${parts ? GROUNDS[parts.tone] : 'none'}${className ? ` ${className}` : ''}`} data-avatar={parts ? id : undefined} aria-hidden="true">
       {parts ? (
         <svg viewBox="0 0 24 24" focusable="false">
           {GLYPHS[parts.glyph]}

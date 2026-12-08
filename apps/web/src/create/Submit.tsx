@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { GAME_MOODS_MAX, MOODS, MOOD_LABELS, SUBMISSION_CATEGORIES, SUBMISSION_LENGTHS, SUBMISSION_NOTE_MAX, SUBMISSION_TITLE_MAX, type SubmissionIssues } from '@sap/shared';
 import { SubBack } from '../shell/SubBack';
 import { dayLabel } from '../profile/Profile';
-import { UploadIcon } from './photoIcons';
+import { CheckIcon, DownloadIcon, PencilIcon, UploadIcon } from '../feed/icons';
 import { CATEGORY_WORDS, LENGTH_WORDS, STATUS_WORDS, SUBMIT_COPY, SUBMIT_RULES, formIssues, refusalWords, submissionLine, type SendResult, type SubmissionItem, type SubmissionsApi, type SubmitAccess } from './submissions';
 import '../styles/submit.css';
 
@@ -13,6 +13,11 @@ import '../styles/submit.css';
  * over, the upload: the rules in a few lines and the SDK to download, then the form (title, moods, length,
  * category, an optional note, the zip, the two ticks) and the pink Send for review, the screen's one
  * action. A guest or a teen sees one plain line in the form's place.
+ * Afterglow (2026-12-07, AfterglowSubmit): the round back, the head and its muted line; the submissions as rows on
+ * hairlines (a 48px glass thumb, the title, a muted line, where it stands as a tag: Published cyan, Checked outlined, In
+ * review glass, Not accepted outlined in the error colour); "Upload a build": the rules in a glass box (cyan dots) with the
+ * cyan Download the SDK, then the form in the glass input build (the moods and the kind as chips, the length as two
+ * choice tiles), the two ticks and the coral Send for review across the column.
  */
 export const SDK_HREF = '/sdk/sap-sdk.js';
 
@@ -104,16 +109,16 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
   return (
     <div className="create__screen">
       <SubBack label={backLabel} onBack={onBack} name="Create" />
-      <section className="grid create submit" aria-labelledby={titleId} data-testid="submit" data-access={access}>
+      <section className="create submit" aria-labelledby={titleId} data-testid="submit" data-access={access}>
         <div className="create__body submit__body">
-          <div className="grid__head">
-            <h2 className="grid__title" id={titleId} tabIndex={-1}>
+          <div className="page-head create__head">
+            <h2 className="create__title" id={titleId} tabIndex={-1}>
               {SUBMIT_COPY.title}
             </h2>
-            <p className="grid__line">{SUBMIT_COPY.line}</p>
+            <p className="page-head__line">{SUBMIT_COPY.line}</p>
           </div>
 
-          <section className="create__games submit__mine" aria-labelledby={mineId} data-testid="submissions" data-view={list.status}>
+          <section className="create__section submit__mine" aria-labelledby={mineId} data-testid="submissions" data-view={list.status}>
             <h3 className="create__section-title" id={mineId}>
               {SUBMIT_COPY.mineTitle}
             </h3>
@@ -145,16 +150,19 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
               <ol className="create__list" role="list" aria-labelledby={mineId}>
                 {list.items.map((item) => (
                   <li key={`${item.kind}:${item.id}`} className="create__item submit__item" data-testid="submission-row" data-kind={item.kind} data-status={item.status}>
-                    <div className="create__row submit__row">
+                    <span className="create__thumb" aria-hidden="true">
+                      {item.kind === 'build' ? <UploadIcon width={20} height={20} /> : <PencilIcon width={20} height={20} />}
+                    </span>
+                    <span className="create__row">
                       <span className="create__row-title">{item.title}</span>
                       <span className="create__row-line">
                         {submissionLine(item)}
                         {item.updatedAt ? ` Updated ${updatedWords(dayLabel(Date.parse(item.updatedAt), today))}.` : ''}
                       </span>
-                      <span className="tag create__state" data-testid="submission-status">
-                        {STATUS_WORDS[item.status]}
-                      </span>
-                    </div>
+                    </span>
+                    <span className={`tag create__state${STATUS_TAG[item.status] ? ` ${STATUS_TAG[item.status]}` : ''}`} data-testid="submission-status">
+                      {STATUS_WORDS[item.status]}
+                    </span>
                   </li>
                 ))}
               </ol>
@@ -172,14 +180,17 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
             ) : (
               <>
                 <div className="submit__rules" data-testid="submit-rules">
-                  <h4 className="create__label submit__rules-title">{SUBMIT_COPY.rulesTitle}</h4>
+                  <h4 className="submit__rules-title">{SUBMIT_COPY.rulesTitle}</h4>
                   <ul className="submit__rule-list">
                     {SUBMIT_RULES.map((rule) => (
-                      <li key={rule}>{rule}</li>
+                      <li key={rule} className="submit__rule">
+                        {rule}
+                      </li>
                     ))}
                   </ul>
-                  <p className="create__hint">{SUBMIT_COPY.sdkLine}</p>
-                  <a className="btn btn--ghost submit__sdk" href={SDK_HREF} download="sap-sdk.js" data-testid="submit-sdk">
+                  <p className="submit__sdk-line">{SUBMIT_COPY.sdkLine}</p>
+                  <a className="submit__sdk" href={SDK_HREF} download="sap-sdk.js" data-testid="submit-sdk">
+                    <DownloadIcon width={20} height={20} />
                     {SUBMIT_COPY.sdk}
                   </a>
                 </div>
@@ -200,7 +211,7 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
                       {MOODS.map((mood) => {
                         const on = fields.moods.includes(mood);
                         return (
-                          <button key={mood} type="button" className="mood" aria-pressed={on} aria-disabled={!on && fields.moods.length >= GAME_MOODS_MAX ? 'true' : undefined} data-mood={mood} onClick={() => toggleMood(mood)}>
+                          <button key={mood} type="button" className="chip" aria-pressed={on} aria-disabled={!on && fields.moods.length >= GAME_MOODS_MAX ? 'true' : undefined} data-mood={mood} onClick={() => toggleMood(mood)}>
                             {MOOD_LABELS[mood]}
                           </button>
                         );
@@ -209,7 +220,7 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
                     <FieldError id={errorId('moods')} text={errorOf('moods')} />
                   </div>
 
-                  <ChoiceField label={SUBMIT_COPY.length} name="length" choices={SUBMISSION_LENGTHS} words={LENGTH_WORDS} value={fields.length} onPick={(v) => set('length', v)} error={errorOf('length')} errorId={errorId('length')} groupId={`${formId}-length`} />
+                  <ChoiceField label={SUBMIT_COPY.length} name="length" choices={SUBMISSION_LENGTHS} words={LENGTH_WORDS} value={fields.length} onPick={(v) => set('length', v)} error={errorOf('length')} errorId={errorId('length')} groupId={`${formId}-length`} tiles />
                   <ChoiceField label={SUBMIT_COPY.category} name="category" choices={SUBMISSION_CATEGORIES} words={CATEGORY_WORDS} value={fields.category} onPick={(v) => set('category', v)} error={errorOf('category')} errorId={errorId('category')} groupId={`${formId}-category`} />
 
                   <div className="create__field" data-testid="submit-field" data-field="note">
@@ -283,6 +294,9 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
   );
 }
 
+/** Where a submission stands, as a tag: live in cyan, checked outlined, in review on glass, not accepted outlined in the error colour. */
+const STATUS_TAG: Readonly<Record<SubmissionItem['status'], string>> = { published: '', checked: 'tag--outline', review: 'tag--glass', rejected: 'tag--outline create__state--no' };
+
 /** dayLabel's words inside a sentence: today, yesterday, on 12 Nov. */
 const updatedWords = (label: string): string => (label === 'Today' || label === 'Yesterday' ? label.toLowerCase() : `on ${label}`);
 
@@ -295,16 +309,17 @@ function FieldError({ id, text }: { id: string; text: string | undefined }) {
   );
 }
 
-function ChoiceField({ label, name, choices, words, value, onPick, error, errorId, groupId }: { label: string; name: string; choices: readonly string[]; words: Readonly<Record<string, string>>; value: string; onPick: (value: string) => void; error: string | undefined; errorId: string; groupId: string }) {
+function ChoiceField({ label, name, choices, words, value, onPick, error, errorId, groupId, tiles = false }: { label: string; name: string; choices: readonly string[]; words: Readonly<Record<string, string>>; value: string; onPick: (value: string) => void; error: string | undefined; errorId: string; groupId: string; tiles?: boolean }) {
   return (
     <div className="create__field" data-testid="submit-field" data-field={name}>
       <span className="create__label" id={groupId}>
         {label}
       </span>
-      <div className="create__chipset" role="group" aria-labelledby={groupId} aria-describedby={error ? errorId : undefined}>
+      <div className={tiles ? 'create__tiles' : 'create__chipset'} role="group" aria-labelledby={groupId} aria-describedby={error ? errorId : undefined}>
         {choices.map((choice) => (
-          <button key={choice} type="button" className="mood" aria-pressed={value === choice} data-choice={choice} onClick={() => onPick(choice)}>
+          <button key={choice} type="button" className={tiles ? 'chip chip--tile' : 'chip'} aria-pressed={value === choice} data-choice={choice} onClick={() => onPick(choice)}>
             {words[choice] ?? choice}
+            {tiles && value === choice ? <CheckIcon width={18} height={18} strokeWidth={2.8} /> : null}
           </button>
         ))}
       </div>
@@ -316,8 +331,8 @@ function ChoiceField({ label, name, choices, words, value, onPick, error, errorI
 function Tick({ label, checked, onChange, error, errorId, testId }: { label: string; checked: boolean; onChange: (value: boolean) => void; error: string | undefined; errorId: string; testId: string }) {
   return (
     <div className="submit__tick">
-      <label className="photo__check">
-        <input type="checkbox" className="photo__checkbox" checked={checked} required aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} data-testid={testId} onChange={(event) => onChange(event.target.checked)} />
+      <label className="submit__check">
+        <input type="checkbox" className="submit__checkbox" checked={checked} required aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} data-testid={testId} onChange={(event) => onChange(event.target.checked)} />
         <span>{label}</span>
       </label>
       <FieldError id={errorId} text={error} />

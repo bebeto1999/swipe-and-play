@@ -1,0 +1,22 @@
+{
+  "id": "hauntedkeep",
+  "title": "Haunted Keep",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill"
+  ],
+  "category": "timing",
+  "palette": [
+    "#05040A",
+    "#3A3A5E",
+    "#6B4FA0",
+    "#E0A050",
+    "#FFD54A",
+    "#E8D9FF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

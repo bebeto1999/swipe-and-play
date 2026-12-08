@@ -1,0 +1,22 @@
+{
+  "id": "poursort",
+  "title": "Pour Sort",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "brainy"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#14203A",
+    "#22355C",
+    "#4DB8FF",
+    "#FF4D5E",
+    "#FFD93D",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

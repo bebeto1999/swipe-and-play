@@ -4,7 +4,6 @@ import type { ReportsStore } from '../moderation/reports';
 import type { HistoryStore } from '../profile/history';
 import { historyKey } from '../profile/history';
 import type { ChallengesStore } from '../social/challenges';
-import type { CreationsStore } from '../create/creations';
 import { challengesKey } from '../social/challenges';
 import type { ReactionsStore } from '../social/reactions';
 import { reactionsKey } from '../social/reactions';
@@ -124,8 +123,6 @@ export interface AccountStores {
   history: Pick<HistoryStore, 'adopt' | 'flush' | 'reload'>;
   challenges: Pick<ChallengesStore, 'adopt' | 'flush' | 'reload'>;
   reports: Pick<ReportsStore, 'adopt' | 'flush' | 'reload'>;
-  /** Step 35: the creator's games (drafts and published) move to the account like the rest. */
-  creations?: Pick<CreationsStore, 'adopt' | 'reload'>;
 }
 
 type Removable = KeyValueStore & Partial<Pick<Storage, 'removeItem' | 'key' | 'length'>>;
@@ -363,7 +360,6 @@ export function createAccounts(options: AccountsOptions): Accounts {
     stores.history.adopt(guestId);
     stores.challenges.adopt(guestId);
     stores.reports.adopt(guestId);
-    stores.creations?.adopt(guestId);
     try {
       await options.sync?.();
     } catch {
@@ -400,7 +396,6 @@ export function createAccounts(options: AccountsOptions): Accounts {
     }
     const stores = options.stores();
     for (const store of [stores.reactions, stores.history, stores.challenges, stores.reports]) store.reload();
-    stores.creations?.reload();
     restart(here());
   }
 

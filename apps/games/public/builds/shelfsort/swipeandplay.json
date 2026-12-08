@@ -1,0 +1,22 @@
+{
+  "id": "shelfsort",
+  "title": "Shelf Sort",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#3B2A4A",
+    "#4A3560",
+    "#FF7A59",
+    "#7A4E2D",
+    "#FFE066",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

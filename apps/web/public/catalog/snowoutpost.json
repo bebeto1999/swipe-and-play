@@ -1,0 +1,23 @@
+{
+  "id": "snowoutpost",
+  "source": "submitted",
+  "title": "Snow Outpost",
+  "creator": "Swipe And Play",
+  "category": "story",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/snowoutpost/",
+  "preview": {
+    "poster": "/catalog/assets/snowoutpost/poster.svg",
+    "clip": "/catalog/assets/snowoutpost/preview.webm",
+    "clips": [
+      "/catalog/assets/snowoutpost/preview.mp4",
+      "/catalog/assets/snowoutpost/preview.webm"
+    ],
+    "still": "/catalog/assets/snowoutpost/preview.webp",
+    "seconds": 7
+  }
+}

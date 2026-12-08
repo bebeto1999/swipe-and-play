@@ -1,0 +1,23 @@
+{
+  "id": "beatsteps",
+  "source": "submitted",
+  "title": "Beat Steps",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "rhythm",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/beatsteps/",
+  "preview": {
+    "poster": "/catalog/assets/beatsteps/poster.svg",
+    "clip": "/catalog/assets/beatsteps/preview.webm",
+    "clips": [
+      "/catalog/assets/beatsteps/preview.mp4",
+      "/catalog/assets/beatsteps/preview.webm"
+    ],
+    "still": "/catalog/assets/beatsteps/preview.webp",
+    "seconds": 7
+  }
+}

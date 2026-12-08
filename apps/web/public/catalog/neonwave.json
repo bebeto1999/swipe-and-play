@@ -1,0 +1,23 @@
+{
+  "id": "neonwave",
+  "source": "submitted",
+  "title": "Neon Wave",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "quick-reflex",
+    "rhythm"
+  ],
+  "length": "short",
+  "build": "/builds/neonwave/",
+  "preview": {
+    "poster": "/catalog/assets/neonwave/poster.svg",
+    "clip": "/catalog/assets/neonwave/preview.webm",
+    "clips": [
+      "/catalog/assets/neonwave/preview.mp4",
+      "/catalog/assets/neonwave/preview.webm"
+    ],
+    "still": "/catalog/assets/neonwave/preview.webp",
+    "seconds": 7
+  }
+}

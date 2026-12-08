@@ -1,0 +1,23 @@
+{
+  "id": "shelfsort",
+  "source": "submitted",
+  "title": "Shelf Sort",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/shelfsort/",
+  "preview": {
+    "poster": "/catalog/assets/shelfsort/poster.svg",
+    "clip": "/catalog/assets/shelfsort/preview.webm",
+    "clips": [
+      "/catalog/assets/shelfsort/preview.mp4",
+      "/catalog/assets/shelfsort/preview.webm"
+    ],
+    "still": "/catalog/assets/shelfsort/preview.webp",
+    "seconds": 7
+  }
+}

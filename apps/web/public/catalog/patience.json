@@ -1,0 +1,23 @@
+{
+  "id": "patience",
+  "source": "submitted",
+  "title": "Patience",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "chill",
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/patience/",
+  "preview": {
+    "poster": "/catalog/assets/patience/poster.svg",
+    "clip": "/catalog/assets/patience/preview.webm",
+    "clips": [
+      "/catalog/assets/patience/preview.mp4",
+      "/catalog/assets/patience/preview.webm"
+    ],
+    "still": "/catalog/assets/patience/preview.webp",
+    "seconds": 7
+  }
+}

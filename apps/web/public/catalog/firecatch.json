@@ -1,0 +1,23 @@
+{
+  "id": "firecatch",
+  "source": "submitted",
+  "title": "Fire Catch",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "rhythm",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/firecatch/",
+  "preview": {
+    "poster": "/catalog/assets/firecatch/poster.svg",
+    "clip": "/catalog/assets/firecatch/preview.webm",
+    "clips": [
+      "/catalog/assets/firecatch/preview.mp4",
+      "/catalog/assets/firecatch/preview.webm"
+    ],
+    "still": "/catalog/assets/firecatch/preview.webp",
+    "seconds": 7
+  }
+}

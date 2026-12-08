@@ -12,20 +12,43 @@
 // - step 37: the web app is deployed from apps/api, whose functions/ (POST /api/photos/check, DELETE
 //   /api/photos; step 41: /api/submissions) and wrangler.toml (Workers AI and R2 bindings, the Supabase URL) go up with it; the two
 //   Pages secrets are set once with `npm run photo:secret` (their names are checked here, never values).
+// The merge (docs/merge-mminer.md step 5): the mMiner engine's play frame (`npm run dist -w @sap/mminer`) goes up with
+// the game origin at /studio-play/ (the games build copies it), and mMiner Studio (apps/studio, built with the play
+// frame's URL on the game origin and its asset library on the web origin) goes up with the web app at /studio/.
+// The merge, "The review" item 4 ("Play"): the game origin is deployed from apps/games, whose functions/ (GET and HEAD
+// /u/<game id>/*, a published studio game read from R2 with the /builds/* headers) and wrangler.toml (the R2 binding,
+// the values the function makes those headers from, checked here against the build's) go up with it.
 // Wrangler must be signed in (`npx wrangler login`, once per PC). Flags: `--dry-run` builds and checks only,
 // `--skip-build` deploys the folders already built, `--only=web` or `--only=games` one site.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { currentRuntime, hostRuntime, hostedRuntimes } from './engine-runtime.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = JSON.parse(readFileSync(path.join(ROOT, 'infra', 'deploy.json'), 'utf8'));
+/**
+ * The feed origins the games let frame them (`VITE_HOST_ORIGINS`, `apps/games/wrangler.toml` `HOST_ORIGINS`, the games'
+ * frame-ancestors, img-src, media-src and connect-src): the Pages site (`web.origin`) and, since the merge's hosting
+ * (2026-12-08, `docs/server.md`), the owner's server (`server.origin`) once the owner has picked its subdomain (a
+ * placeholder with `<`/`>` is left out), in that order.
+ */
+const SERVER_ORIGIN = typeof CONFIG.server?.origin === 'string' && !/[<>]/.test(CONFIG.server.origin) ? CONFIG.server.origin.replace(/\/+$/, '') : null;
+const FEED_ORIGINS = [CONFIG.web.origin, ...(SERVER_ORIGIN && SERVER_ORIGIN !== CONFIG.web.origin ? [SERVER_ORIGIN] : [])];
 const WEB_ENV_FILE = path.join(ROOT, 'apps', 'web', '.env.local');
 // Step 37: the web project's Pages Functions and their bindings live in apps/api (functions/, wrangler.toml):
-// the web app is deployed FROM there, so they go up with it; the game origin from the root (no functions).
+// the web app is deployed FROM there, so they go up with it. The merge (/u/*): the game origin's live in apps/games
+// (functions/u/[[path]].ts, wrangler.toml), and it is deployed from there (until then it went up from the root).
 const API_DIR = path.join(ROOT, 'apps', 'api');
 const API_CONFIG = path.join(API_DIR, 'wrangler.toml');
+const GAMES_DIR = path.join(ROOT, 'apps', 'games');
+const GAMES_CONFIG = path.join(GAMES_DIR, 'wrangler.toml');
+const GAMES_FUNCTION = path.join(GAMES_DIR, 'functions', 'u', '[[path]].ts');
+// The merge: mMiner Studio, built into its own dist-deploy and copied under the web app's at /studio/.
+const STUDIO_DIR = path.join(ROOT, 'apps', 'studio');
+const STUDIO_PATH = 'studio';
+const STUDIO_PLAY_URL = `${CONFIG.games.origin}/studio-play/`;
 const PHOTO_SECRETS = ['SUPABASE_PUBLISHABLE_KEY', 'PHOTO_CHECK_SECRET'];
 const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -90,7 +113,7 @@ const supabaseOrigin = new URL(supabaseUrl).origin;
 const buildEnv = {
   ...process.env,
   VITE_GAMES_ORIGIN: CONFIG.games.origin,
-  VITE_HOST_ORIGINS: CONFIG.web.origin,
+  VITE_HOST_ORIGINS: FEED_ORIGINS.join(','),
   VITE_SUPABASE_URL: supabaseOrigin,
   VITE_SUPABASE_PUBLISHABLE_KEY: supabaseKey,
   VITE_MEDIA_BASE: local.VITE_MEDIA_BASE?.trim().replace(/\/+$/, '') ?? '',
@@ -112,13 +135,37 @@ if (!flag('skip-build')) {
   // Step 28: never ship a catalog whose media are not in the bucket as they are on disk (or a stale catalog).
   console.log('\ndeploy: npm run catalog:check (the catalog, its clips and the media manifest)');
   if (!run(`${NPM} run catalog:check`)) fail('npm run catalog:check failed: run npm run catalog / npm run media:upload first');
-  // v2.0 step 7: the asset packs ship with the web origin (`/packs/*`): never a pack with a broken file or frame.
-  console.log('\ndeploy: npm run packs:check (the asset packs on disk)');
-  if (!run(`${NPM} run packs:check`)) fail('npm run packs:check failed: run npm run packs first');
+  // The merge: every copy of the game SDK is the current bundle, mMiner Studio's included (the review rebuilds studio
+  // games with packages/sdk's, so a stale studio copy would fail them all).
+  if (!run(`${NPM} run sdk:check`)) fail('npm run sdk:check failed: run npm run sdk');
+  // The merge: the engine's runtime and play frame first (the games build copies the play frame to /studio-play/).
+  console.log('\ndeploy: npm run dist -w @sap/mminer (the engine runtime and the studio play frame)');
+  if (!run(`${NPM} run dist -w @sap/mminer`)) fail('the engine build (npm run dist -w @sap/mminer) failed');
+  // The engine's runtime, shared by the mMiner games at /assets/mminer-runtime-<sha8>.js: the current build hosted beside
+  // every earlier one (a published game loads its runtime for good; scripts/engine-runtime.mjs).
+  try {
+    const runtime = hostRuntime();
+    console.log(runtime.added ? `deploy: added ${runtime.url} to apps/games/public/assets (commit it)` : `deploy: ${runtime.url} already hosted`);
+  } catch (error) {
+    fail(`the engine runtime: ${error.message}`);
+  }
   for (const site of SITES) {
     console.log(`\ndeploy: building ${site.name} into ${site.dist}`);
     const outDir = path.basename(site.dist);
     if (!run(`${NPM} run build -w ${site.workspace} -- --outDir ${outDir} --emptyOutDir`, { env: buildEnv })) fail(`the ${site.name} build failed`);
+    if (site.name === 'web') {
+      // mMiner Studio: its play frame on the game origin, its library, SDK and Draco files under /studio/ (no media base:
+      // the library is not in the bucket), its AI through /api/ai (apps/api's pass-through), and the app's Supabase
+      // project and publishable key from buildEnv (apps/studio/src/studio/account.ts: the app's session on the same origin).
+      console.log(`deploy: building the studio into ${site.dist}/${STUDIO_PATH} (play frame ${STUDIO_PLAY_URL})`);
+      // Not VITE_HOST_ORIGINS: that is the games' frame-ancestors list, which the studio never reads, and the studio
+      // hands import.meta.env whole to accountConfig, so Vite would build every VITE_ value into its bundle, the Pages
+      // origin with it (deploy-server.mjs refuses a built app that names it).
+      const { VITE_HOST_ORIGINS: _gamesOnly, ...studioBase } = buildEnv;
+      const studioEnv = { ...studioBase, VITE_STUDIO_PLAY_URL: STUDIO_PLAY_URL, VITE_MEDIA_BASE: '' };
+      if (!run(`${NPM} run build -w @sap/studio -- --outDir dist-deploy --emptyOutDir`, { env: studioEnv })) fail('the studio build failed');
+      cpSync(path.join(STUDIO_DIR, 'dist-deploy'), path.join(ROOT, site.dist, STUDIO_PATH), { recursive: true });
+    }
   }
 }
 
@@ -158,21 +205,58 @@ for (const site of SITES) {
     if (!existsSync(path.join(API_DIR, 'functions', 'api', 'submissions', 'index.ts'))) fail('apps/api/functions/api/submissions/index.ts is missing');
     // Step 41: the SDK download on Submit a game (kept in step with packages/sdk by npm run sdk).
     read(site, 'sdk/sap-sdk.js');
+    // The merge: the studio at /studio/, its own policy (detached from the feed's first), the play frame on the game origin.
+    read(site, `${STUDIO_PATH}/index.html`);
+    read(site, `${STUDIO_PATH}/library/index.json`);
+    expectIn(headers, "/studio/*\n  ! Content-Security-Policy\n  ! Permissions-Policy\n  Content-Security-Policy: script-src 'self';", `${site.dist}/_headers`);
+    const studioBundle = readdirSync(path.join(ROOT, site.dist, STUDIO_PATH, 'assets')).filter((f) => f.endsWith('.js')).map((f) => read(site, `${STUDIO_PATH}/assets/${f}`)).join('\n');
+    expectIn(studioBundle, STUDIO_PLAY_URL, 'the studio bundle (VITE_STUDIO_PLAY_URL)');
+    expectIn(studioBundle, supabaseOrigin, 'the studio bundle (VITE_SUPABASE_URL: its sign-in)');
+    expectIn(headers, 'Permissions-Policy: camera=(self)', `${site.dist}/_headers (the studio's face photo)`);
     const apiConfig = readFileSync(API_CONFIG, 'utf8');
     expectIn(apiConfig, `name = "${CONFIG.web.project}"`, 'apps/api/wrangler.toml');
     expectIn(apiConfig, `pages_build_output_dir = "${path.relative(API_DIR, path.join(ROOT, site.dist)).replaceAll('\\', '/')}"`, 'apps/api/wrangler.toml');
     expectIn(apiConfig, `SUPABASE_URL = "${supabaseOrigin}"`, 'apps/api/wrangler.toml (the Supabase project of apps/web/.env.local)');
     expectIn(apiConfig, `bucket_name = "${CONFIG.r2.bucket}"`, 'apps/api/wrangler.toml');
   } else {
-    expectIn(headers, `frame-ancestors ${CONFIG.web.origin}`, `${site.dist}/_headers`);
-    expectIn(headers, `connect-src 'self' ${CONFIG.web.origin} ${supabaseOrigin}`, `${site.dist}/_headers`);
-    read(site, 'play/index.html');
+    expectIn(headers, `frame-ancestors ${FEED_ORIGINS.join(' ')}`, `${site.dist}/_headers`);
+    expectIn(headers, `connect-src 'self' ${FEED_ORIGINS.join(' ')} ${supabaseOrigin}`, `${site.dist}/_headers`);
+    // Branch app-without-engine (2026-12-07): no engine player page; the game origin serves the outside builds.
+    read(site, 'index.html');
+    // The merge: every hosted engine runtime (the 79 example games' and the studio's current one), then the studio's
+    // play frame, sandboxed by its own policy (an opaque origin, the full-screen tab too).
+    let runtimes = [];
+    try {
+      runtimes = hostedRuntimes();
+      if (!currentRuntime().hosted) throw new Error('the current build is not hosted (npm run engine:runtime)');
+    } catch (error) {
+      fail(`the engine runtime: ${error.message}`);
+    }
+    for (const url of runtimes) read(site, url.slice(1));
+    read(site, 'studio-play/index.html');
+    read(site, 'studio-play/tools.html');
+    expectIn(headers, 'sandbox allow-scripts allow-pointer-lock', `${site.dist}/_headers (the /studio-play/* policy)`);
     if (existsSync(path.join(ROOT, site.dist, 'dev'))) fail(`${site.dist}/dev exists: the dev fixtures must not be deployed`);
+    // The merge, "The review" item 4: the function that serves the published studio games at /u/* (Wrangler builds it
+    // and its `_routes.json` from apps/games/functions), nothing in the build that would shadow or reroute it, and its
+    // config: this project, this output folder, the media bucket, and the values it makes the /builds/* headers from,
+    // which must be the ones this build's `_headers` was made with (Pages does not apply `_headers` to a function).
+    if (!existsSync(GAMES_FUNCTION)) fail('apps/games/functions/u/[[path]].ts is missing (the published studio games at /u/*)');
+    for (const name of ['u', '_routes.json', '_worker.js']) {
+      if (existsSync(path.join(ROOT, site.dist, name))) fail(`${site.dist}/${name} exists: /u/* belongs to the function (apps/games/functions)`);
+    }
+    if (!existsSync(GAMES_CONFIG)) fail('apps/games/wrangler.toml is missing (the game origin\'s function config)');
+    const gamesConfig = readFileSync(GAMES_CONFIG, 'utf8');
+    expectIn(gamesConfig, `name = "${CONFIG.games.project}"`, 'apps/games/wrangler.toml');
+    expectIn(gamesConfig, `pages_build_output_dir = "${path.relative(GAMES_DIR, path.join(ROOT, site.dist)).replaceAll('\\', '/')}"`, 'apps/games/wrangler.toml');
+    expectIn(gamesConfig, 'binding = "MEDIA"', 'apps/games/wrangler.toml');
+    expectIn(gamesConfig, `bucket_name = "${CONFIG.r2.bucket}"`, 'apps/games/wrangler.toml');
+    expectIn(gamesConfig, `HOST_ORIGINS = "${FEED_ORIGINS.join(',')}"`, 'apps/games/wrangler.toml (the build\'s VITE_HOST_ORIGINS: frame-ancestors; with infra/deploy.json server.origin set, both origins, comma-separated)');
+    expectIn(gamesConfig, `SUPABASE_URL = "${supabaseOrigin}"`, 'apps/games/wrangler.toml (the Supabase project of apps/web/.env.local)');
+    expectIn(gamesConfig, `MEDIA_ORIGIN = "${mediaOrigin}"`, 'apps/games/wrangler.toml (the origin of VITE_MEDIA_BASE in apps/web/.env.local)');
     if (mediaOrigin) {
-      expectIn(headers, `img-src 'self' data: ${CONFIG.web.origin} ${mediaOrigin};`, `${site.dist}/_headers`);
-      expectIn(headers, `media-src 'self' blob: ${CONFIG.web.origin} ${mediaOrigin};`, `${site.dist}/_headers`);
-      const bundle = readdirSync(path.join(ROOT, site.dist, 'assets')).filter((f) => f.endsWith('.js')).map((f) => read(site, `assets/${f}`)).join('\n');
-      expectIn(bundle, buildEnv.VITE_MEDIA_BASE, `the ${site.name} bundle (VITE_MEDIA_BASE for the player)`);
+      expectIn(headers, `img-src 'self' data: ${FEED_ORIGINS.join(' ')} ${mediaOrigin};`, `${site.dist}/_headers`);
+      expectIn(headers, `media-src 'self' blob: ${FEED_ORIGINS.join(' ')} ${mediaOrigin};`, `${site.dist}/_headers`);
     }
   }
 }
@@ -203,8 +287,9 @@ if (SITES.some((site) => site.name === 'web')) {
 }
 for (const site of SITES) {
   console.log(`\ndeploy: ${site.name} -> ${site.origin}`);
-  // The web app goes up from apps/api, so its Pages Functions and bindings (wrangler.toml) go with it.
-  const cwd = site.name === 'web' ? API_DIR : ROOT;
+  // The web app goes up from apps/api and (the merge, /u/*) the game origin from apps/games, so each project's Pages
+  // Functions and bindings (functions/, wrangler.toml) go with it.
+  const cwd = site.name === 'web' ? API_DIR : GAMES_DIR;
   const dist = path.relative(cwd, path.join(ROOT, site.dist)).replaceAll('\\', '/');
   const command = `${NPX} wrangler pages deploy ${dist} --project-name ${site.project} --branch ${CONFIG.branch} --commit-dirty=true`;
   if (!run(command, { cwd })) fail(`the ${site.name} deploy failed (nothing after it was deployed)`);

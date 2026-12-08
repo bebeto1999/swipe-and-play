@@ -1,0 +1,22 @@
+{
+  "id": "minigolf",
+  "title": "Mini Golf",
+  "length": "medium",
+  "moods": [
+    "aim",
+    "chill"
+  ],
+  "category": "physics",
+  "palette": [
+    "#5BB3EC",
+    "#A8DBF7",
+    "#2FB36E",
+    "#2B7BD9",
+    "#FFD23C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": true,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

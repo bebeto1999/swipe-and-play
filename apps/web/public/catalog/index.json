@@ -1,561 +1,6 @@
 {
   "games": [
     {
-      "id": "neon-metronome",
-      "template": "tap-timing",
-      "category": "timing",
-      "title": "Neon Metronome",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "rhythm",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/neon-metronome.json",
-      "preview": {
-        "poster": "/catalog/assets/neon-metronome/poster.svg",
-        "clip": "/catalog/assets/neon-metronome/preview.webm",
-        "clips": [
-          "/catalog/assets/neon-metronome/preview.mp4",
-          "/catalog/assets/neon-metronome/preview.webm"
-        ],
-        "still": "/catalog/assets/neon-metronome/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "ring-of-fire",
-      "template": "tap-timing",
-      "category": "timing",
-      "title": "Ring Of Fire",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "rhythm",
-        "quick-reflex"
-      ],
-      "length": "short",
-      "url": "/catalog/ring-of-fire.json",
-      "preview": {
-        "poster": "/catalog/assets/ring-of-fire/poster.svg",
-        "clip": "/catalog/assets/ring-of-fire/preview.webm",
-        "clips": [
-          "/catalog/assets/ring-of-fire/preview.mp4",
-          "/catalog/assets/ring-of-fire/preview.webm"
-        ],
-        "still": "/catalog/assets/ring-of-fire/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "bouncy-bongo",
-      "template": "tap-timing",
-      "category": "timing",
-      "title": "Bouncy Bongo",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "rhythm",
-        "silly",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/bouncy-bongo.json",
-      "preview": {
-        "poster": "/catalog/assets/bouncy-bongo/poster.svg",
-        "clip": "/catalog/assets/bouncy-bongo/preview.webm",
-        "clips": [
-          "/catalog/assets/bouncy-bongo/preview.mp4",
-          "/catalog/assets/bouncy-bongo/preview.webm"
-        ],
-        "still": "/catalog/assets/bouncy-bongo/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "disco-drops",
-      "template": "tap-timing",
-      "category": "timing",
-      "title": "Disco Drops",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "rhythm",
-        "quick-reflex",
-        "silly"
-      ],
-      "length": "short",
-      "url": "/catalog/disco-drops.json",
-      "preview": {
-        "poster": "/catalog/assets/disco-drops/poster.svg",
-        "clip": "/catalog/assets/disco-drops/preview.webm",
-        "clips": [
-          "/catalog/assets/disco-drops/preview.mp4",
-          "/catalog/assets/disco-drops/preview.webm"
-        ],
-        "still": "/catalog/assets/disco-drops/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "dune-dash",
-      "template": "runner",
-      "category": "runner",
-      "title": "Dune Dash",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "silly"
-      ],
-      "length": "short",
-      "url": "/catalog/dune-dash.json",
-      "preview": {
-        "poster": "/catalog/assets/dune-dash/poster.svg",
-        "clip": "/catalog/assets/dune-dash/preview.webm",
-        "clips": [
-          "/catalog/assets/dune-dash/preview.mp4",
-          "/catalog/assets/dune-dash/preview.webm"
-        ],
-        "still": "/catalog/assets/dune-dash/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "midnight-rooftops",
-      "template": "runner",
-      "category": "runner",
-      "title": "Midnight Rooftops",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex"
-      ],
-      "length": "short",
-      "url": "/catalog/midnight-rooftops.json",
-      "preview": {
-        "poster": "/catalog/assets/midnight-rooftops/poster.svg",
-        "clip": "/catalog/assets/midnight-rooftops/preview.webm",
-        "clips": [
-          "/catalog/assets/midnight-rooftops/preview.mp4",
-          "/catalog/assets/midnight-rooftops/preview.webm"
-        ],
-        "still": "/catalog/assets/midnight-rooftops/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "dusk-dino",
-      "template": "runner",
-      "category": "runner",
-      "title": "Dusk Dino",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "silly"
-      ],
-      "length": "medium",
-      "url": "/catalog/dusk-dino.json",
-      "preview": {
-        "poster": "/catalog/assets/dusk-dino/poster.svg",
-        "clip": "/catalog/assets/dusk-dino/preview.webm",
-        "clips": [
-          "/catalog/assets/dusk-dino/preview.mp4",
-          "/catalog/assets/dusk-dino/preview.webm"
-        ],
-        "still": "/catalog/assets/dusk-dino/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "moon-hop",
-      "template": "runner",
-      "category": "runner",
-      "title": "Moon Hop",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/moon-hop.json",
-      "preview": {
-        "poster": "/catalog/assets/moon-hop/poster.svg",
-        "clip": "/catalog/assets/moon-hop/preview.webm",
-        "clips": [
-          "/catalog/assets/moon-hop/preview.mp4",
-          "/catalog/assets/moon-hop/preview.webm"
-        ],
-        "still": "/catalog/assets/moon-hop/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "backyard-hoops",
-      "template": "flick",
-      "category": "physics",
-      "title": "Backyard Hoops",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim"
-      ],
-      "length": "short",
-      "url": "/catalog/backyard-hoops.json",
-      "preview": {
-        "poster": "/catalog/assets/backyard-hoops/poster.svg",
-        "clip": "/catalog/assets/backyard-hoops/preview.webm",
-        "clips": [
-          "/catalog/assets/backyard-hoops/preview.mp4",
-          "/catalog/assets/backyard-hoops/preview.webm"
-        ],
-        "still": "/catalog/assets/backyard-hoops/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "ice-puck-panic",
-      "template": "flick",
-      "category": "physics",
-      "title": "Ice Puck Panic",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "quick-reflex"
-      ],
-      "length": "short",
-      "url": "/catalog/ice-puck-panic.json",
-      "preview": {
-        "poster": "/catalog/assets/ice-puck-panic/poster.svg",
-        "clip": "/catalog/assets/ice-puck-panic/preview.webm",
-        "clips": [
-          "/catalog/assets/ice-puck-panic/preview.mp4",
-          "/catalog/assets/ice-puck-panic/preview.webm"
-        ],
-        "still": "/catalog/assets/ice-puck-panic/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "sandcastle-siege",
-      "template": "flick",
-      "category": "physics",
-      "title": "Sandcastle Siege",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/sandcastle-siege.json",
-      "preview": {
-        "poster": "/catalog/assets/sandcastle-siege/poster.svg",
-        "clip": "/catalog/assets/sandcastle-siege/preview.webm",
-        "clips": [
-          "/catalog/assets/sandcastle-siege/preview.mp4",
-          "/catalog/assets/sandcastle-siege/preview.webm"
-        ],
-        "still": "/catalog/assets/sandcastle-siege/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "pinball-alley",
-      "template": "flick",
-      "category": "physics",
-      "title": "Pinball Alley",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/pinball-alley.json",
-      "preview": {
-        "poster": "/catalog/assets/pinball-alley/poster.svg",
-        "clip": "/catalog/assets/pinball-alley/preview.webm",
-        "clips": [
-          "/catalog/assets/pinball-alley/preview.mp4",
-          "/catalog/assets/pinball-alley/preview.webm"
-        ],
-        "still": "/catalog/assets/pinball-alley/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "planet-pop-quiz",
-      "template": "quiz",
-      "category": "quiz",
-      "title": "Planet Pop Quiz",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/planet-pop-quiz.json",
-      "preview": {
-        "poster": "/catalog/assets/planet-pop-quiz/poster.svg",
-        "clip": "/catalog/assets/planet-pop-quiz/preview.webm",
-        "clips": [
-          "/catalog/assets/planet-pop-quiz/preview.mp4",
-          "/catalog/assets/planet-pop-quiz/preview.webm"
-        ],
-        "still": "/catalog/assets/planet-pop-quiz/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "snack-smarts",
-      "template": "quiz",
-      "category": "quiz",
-      "title": "Snack Smarts",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "silly",
-        "quick-reflex"
-      ],
-      "length": "short",
-      "url": "/catalog/snack-smarts.json",
-      "preview": {
-        "poster": "/catalog/assets/snack-smarts/poster.svg",
-        "clip": "/catalog/assets/snack-smarts/preview.webm",
-        "clips": [
-          "/catalog/assets/snack-smarts/preview.mp4",
-          "/catalog/assets/snack-smarts/preview.webm"
-        ],
-        "still": "/catalog/assets/snack-smarts/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "animal-know-it-all",
-      "template": "quiz",
-      "category": "quiz",
-      "title": "Animal Know-It-All",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/animal-know-it-all.json",
-      "preview": {
-        "poster": "/catalog/assets/animal-know-it-all/poster.svg",
-        "clip": "/catalog/assets/animal-know-it-all/preview.webm",
-        "clips": [
-          "/catalog/assets/animal-know-it-all/preview.mp4",
-          "/catalog/assets/animal-know-it-all/preview.webm"
-        ],
-        "still": "/catalog/assets/animal-know-it-all/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "lighthouse-key",
-      "template": "story",
-      "category": "story",
-      "title": "The Lighthouse Key",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/lighthouse-key.json",
-      "preview": {
-        "poster": "/catalog/assets/lighthouse-key/poster.svg",
-        "clip": "/catalog/assets/lighthouse-key/preview.webm",
-        "clips": [
-          "/catalog/assets/lighthouse-key/preview.mp4",
-          "/catalog/assets/lighthouse-key/preview.webm"
-        ],
-        "still": "/catalog/assets/lighthouse-key/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "snow-day-detour",
-      "template": "story",
-      "category": "story",
-      "title": "Snow Day Detour",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "silly"
-      ],
-      "length": "short",
-      "url": "/catalog/snow-day-detour.json",
-      "preview": {
-        "poster": "/catalog/assets/snow-day-detour/poster.svg",
-        "clip": "/catalog/assets/snow-day-detour/preview.webm",
-        "clips": [
-          "/catalog/assets/snow-day-detour/preview.mp4",
-          "/catalog/assets/snow-day-detour/preview.webm"
-        ],
-        "still": "/catalog/assets/snow-day-detour/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "robot-on-the-roof",
-      "template": "story",
-      "category": "story",
-      "title": "Robot On The Roof",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "silly",
-        "quick-reflex"
-      ],
-      "length": "short",
-      "url": "/catalog/robot-on-the-roof.json",
-      "preview": {
-        "poster": "/catalog/assets/robot-on-the-roof/poster.svg",
-        "clip": "/catalog/assets/robot-on-the-roof/preview.webm",
-        "clips": [
-          "/catalog/assets/robot-on-the-roof/preview.mp4",
-          "/catalog/assets/robot-on-the-roof/preview.webm"
-        ],
-        "still": "/catalog/assets/robot-on-the-roof/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "candy-limbo",
-      "template": "runner",
-      "variant": "duck+magnet",
-      "category": "runner",
-      "title": "Candy Limbo",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "silly",
-        "quick-reflex"
-      ],
-      "length": "short",
-      "url": "/catalog/candy-limbo.json",
-      "preview": {
-        "poster": "/catalog/assets/candy-limbo/poster.svg",
-        "clip": "/catalog/assets/candy-limbo/preview.webm",
-        "clips": [
-          "/catalog/assets/candy-limbo/preview.mp4",
-          "/catalog/assets/candy-limbo/preview.webm"
-        ],
-        "still": "/catalog/assets/candy-limbo/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "lava-leap",
-      "template": "runner",
-      "variant": "double-jump+towers+shield",
-      "category": "runner",
-      "title": "Lava Leap",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex"
-      ],
-      "length": "short",
-      "url": "/catalog/lava-leap.json",
-      "preview": {
-        "poster": "/catalog/assets/lava-leap/poster.svg",
-        "clip": "/catalog/assets/lava-leap/preview.webm",
-        "clips": [
-          "/catalog/assets/lava-leap/preview.mp4",
-          "/catalog/assets/lava-leap/preview.webm"
-        ],
-        "still": "/catalog/assets/lava-leap/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "tide-lanes",
-      "template": "tap-timing",
-      "variant": "three+holds",
-      "category": "timing",
-      "title": "Tide Lanes",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "rhythm",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/tide-lanes.json",
-      "preview": {
-        "poster": "/catalog/assets/tide-lanes/poster.svg",
-        "clip": "/catalog/assets/tide-lanes/preview.webm",
-        "clips": [
-          "/catalog/assets/tide-lanes/preview.mp4",
-          "/catalog/assets/tide-lanes/preview.webm"
-        ],
-        "still": "/catalog/assets/tide-lanes/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "mesa-gusts",
-      "template": "flick",
-      "variant": "moving+wind",
-      "category": "physics",
-      "title": "Mesa Gusts",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "silly"
-      ],
-      "length": "short",
-      "url": "/catalog/mesa-gusts.json",
-      "preview": {
-        "poster": "/catalog/assets/mesa-gusts/poster.svg",
-        "clip": "/catalog/assets/mesa-gusts/preview.webm",
-        "clips": [
-          "/catalog/assets/mesa-gusts/preview.mp4",
-          "/catalog/assets/mesa-gusts/preview.webm"
-        ],
-        "still": "/catalog/assets/mesa-gusts/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "midnight-boardwalk",
-      "template": "runner",
-      "category": "runner",
-      "title": "Midnight Boardwalk",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "silly"
-      ],
-      "length": "medium",
-      "url": "/catalog/midnight-boardwalk.json",
-      "preview": {
-        "poster": "/catalog/assets/midnight-boardwalk/poster.svg",
-        "clip": "/catalog/assets/midnight-boardwalk/preview.webm",
-        "clips": [
-          "/catalog/assets/midnight-boardwalk/preview.mp4",
-          "/catalog/assets/midnight-boardwalk/preview.webm"
-        ],
-        "still": "/catalog/assets/midnight-boardwalk/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
       "id": "pop-parade",
       "source": "submitted",
       "template": "html5",
@@ -578,30 +23,6 @@
           "/catalog/assets/pop-parade/preview.webm"
         ],
         "still": "/catalog/assets/pop-parade/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "pixel-pup",
-      "template": "runner",
-      "category": "runner",
-      "title": "Pixel Pup",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "silly",
-        "quick-reflex"
-      ],
-      "length": "short",
-      "url": "/catalog/pixel-pup.json",
-      "preview": {
-        "poster": "/catalog/assets/pixel-pup/poster.svg",
-        "clip": "/catalog/assets/pixel-pup/preview.webm",
-        "clips": [
-          "/catalog/assets/pixel-pup/preview.mp4",
-          "/catalog/assets/pixel-pup/preview.webm"
-        ],
-        "still": "/catalog/assets/pixel-pup/preview.webp",
         "seconds": 7
       }
     },
@@ -632,26 +53,2055 @@
       }
     },
     {
-      "id": "rope-drop",
-      "template": "flick",
+      "id": "driftline",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Drift Line",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "rhythm"
+      ],
+      "length": "short",
+      "url": "/catalog/driftline.json",
+      "build": "/builds/driftline/",
+      "preview": {
+        "poster": "/catalog/assets/driftline/poster.svg",
+        "clip": "/catalog/assets/driftline/preview.webm",
+        "clips": [
+          "/catalog/assets/driftline/preview.mp4",
+          "/catalog/assets/driftline/preview.webm"
+        ],
+        "still": "/catalog/assets/driftline/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "fruitdrop",
+      "source": "submitted",
+      "template": "html5",
       "category": "physics",
-      "title": "Rope Drop",
+      "title": "Fruit Drop",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/fruitdrop.json",
+      "build": "/builds/fruitdrop/",
+      "preview": {
+        "poster": "/catalog/assets/fruitdrop/poster.svg",
+        "clip": "/catalog/assets/fruitdrop/preview.webm",
+        "clips": [
+          "/catalog/assets/fruitdrop/preview.mp4",
+          "/catalog/assets/fruitdrop/preview.webm"
+        ],
+        "still": "/catalog/assets/fruitdrop/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "helixfall",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Helix Fall",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/helixfall.json",
+      "build": "/builds/helixfall/",
+      "preview": {
+        "poster": "/catalog/assets/helixfall/poster.svg",
+        "clip": "/catalog/assets/helixfall/preview.webm",
+        "clips": [
+          "/catalog/assets/helixfall/preview.mp4",
+          "/catalog/assets/helixfall/preview.webm"
+        ],
+        "still": "/catalog/assets/helixfall/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "neonwave",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Neon Wave",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "rhythm"
+      ],
+      "length": "short",
+      "url": "/catalog/neonwave.json",
+      "build": "/builds/neonwave/",
+      "preview": {
+        "poster": "/catalog/assets/neonwave/poster.svg",
+        "clip": "/catalog/assets/neonwave/preview.webm",
+        "clips": [
+          "/catalog/assets/neonwave/preview.mp4",
+          "/catalog/assets/neonwave/preview.webm"
+        ],
+        "still": "/catalog/assets/neonwave/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "stacktower",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Stack Tower",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "chill"
+      ],
+      "length": "short",
+      "url": "/catalog/stacktower.json",
+      "build": "/builds/stacktower/",
+      "preview": {
+        "poster": "/catalog/assets/stacktower/poster.svg",
+        "clip": "/catalog/assets/stacktower/preview.webm",
+        "clips": [
+          "/catalog/assets/stacktower/preview.mp4",
+          "/catalog/assets/stacktower/preview.webm"
+        ],
+        "still": "/catalog/assets/stacktower/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "armymerge",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Army Merge",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/armymerge.json",
+      "build": "/builds/armymerge/",
+      "preview": {
+        "poster": "/catalog/assets/armymerge/poster.svg",
+        "clip": "/catalog/assets/armymerge/preview.webm",
+        "clips": [
+          "/catalog/assets/armymerge/preview.mp4",
+          "/catalog/assets/armymerge/preview.webm"
+        ],
+        "still": "/catalog/assets/armymerge/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "arrowhero",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Arrow Hero",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
         "aim",
-        "brainy"
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/arrowhero.json",
+      "build": "/builds/arrowhero/",
+      "preview": {
+        "poster": "/catalog/assets/arrowhero/poster.svg",
+        "clip": "/catalog/assets/arrowhero/preview.webm",
+        "clips": [
+          "/catalog/assets/arrowhero/preview.mp4",
+          "/catalog/assets/arrowhero/preview.webm"
+        ],
+        "still": "/catalog/assets/arrowhero/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "badminton",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Shuttle Rush",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/badminton.json",
+      "build": "/builds/badminton/",
+      "preview": {
+        "poster": "/catalog/assets/badminton/poster.svg",
+        "clip": "/catalog/assets/badminton/preview.webm",
+        "clips": [
+          "/catalog/assets/badminton/preview.mp4",
+          "/catalog/assets/badminton/preview.webm"
+        ],
+        "still": "/catalog/assets/badminton/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "beatcube",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Beat Cube",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/beatcube.json",
+      "build": "/builds/beatcube/",
+      "preview": {
+        "poster": "/catalog/assets/beatcube/poster.svg",
+        "clip": "/catalog/assets/beatcube/preview.webm",
+        "clips": [
+          "/catalog/assets/beatcube/preview.mp4",
+          "/catalog/assets/beatcube/preview.webm"
+        ],
+        "still": "/catalog/assets/beatcube/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "beatsteps",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Beat Steps",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/beatsteps.json",
+      "build": "/builds/beatsteps/",
+      "preview": {
+        "poster": "/catalog/assets/beatsteps/poster.svg",
+        "clip": "/catalog/assets/beatsteps/preview.webm",
+        "clips": [
+          "/catalog/assets/beatsteps/preview.mp4",
+          "/catalog/assets/beatsteps/preview.webm"
+        ],
+        "still": "/catalog/assets/beatsteps/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "bigheadsoccer",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Big Head Soccer",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/bigheadsoccer.json",
+      "build": "/builds/bigheadsoccer/",
+      "preview": {
+        "poster": "/catalog/assets/bigheadsoccer/poster.svg",
+        "clip": "/catalog/assets/bigheadsoccer/preview.webm",
+        "clips": [
+          "/catalog/assets/bigheadsoccer/preview.mp4",
+          "/catalog/assets/bigheadsoccer/preview.webm"
+        ],
+        "still": "/catalog/assets/bigheadsoccer/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "blockburst",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Block Burst",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/blockburst.json",
+      "build": "/builds/blockburst/",
+      "preview": {
+        "poster": "/catalog/assets/blockburst/poster.svg",
+        "clip": "/catalog/assets/blockburst/preview.webm",
+        "clips": [
+          "/catalog/assets/blockburst/preview.mp4",
+          "/catalog/assets/blockburst/preview.webm"
+        ],
+        "still": "/catalog/assets/blockburst/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "blockdrop",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Block Drop",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/blockdrop.json",
+      "build": "/builds/blockdrop/",
+      "preview": {
+        "poster": "/catalog/assets/blockdrop/poster.svg",
+        "clip": "/catalog/assets/blockdrop/preview.webm",
+        "clips": [
+          "/catalog/assets/blockdrop/preview.mp4",
+          "/catalog/assets/blockdrop/preview.webm"
+        ],
+        "still": "/catalog/assets/blockdrop/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "brainbits",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Brain Bits",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
       ],
       "length": "short",
-      "url": "/catalog/rope-drop.json",
+      "url": "/catalog/brainbits.json",
+      "build": "/builds/brainbits/",
       "preview": {
-        "poster": "/catalog/assets/rope-drop/poster.svg",
-        "clip": "/catalog/assets/rope-drop/preview.webm",
+        "poster": "/catalog/assets/brainbits/poster.svg",
+        "clip": "/catalog/assets/brainbits/preview.webm",
         "clips": [
-          "/catalog/assets/rope-drop/preview.mp4",
-          "/catalog/assets/rope-drop/preview.webm"
+          "/catalog/assets/brainbits/preview.mp4",
+          "/catalog/assets/brainbits/preview.webm"
         ],
-        "still": "/catalog/assets/rope-drop/preview.webp",
+        "still": "/catalog/assets/brainbits/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "brickblitz",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Brick Blitz",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/brickblitz.json",
+      "build": "/builds/brickblitz/",
+      "preview": {
+        "poster": "/catalog/assets/brickblitz/poster.svg",
+        "clip": "/catalog/assets/brickblitz/preview.webm",
+        "clips": [
+          "/catalog/assets/brickblitz/preview.mp4",
+          "/catalog/assets/brickblitz/preview.webm"
+        ],
+        "still": "/catalog/assets/brickblitz/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "bullrun",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Bull Run",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/bullrun.json",
+      "build": "/builds/bullrun/",
+      "preview": {
+        "poster": "/catalog/assets/bullrun/poster.svg",
+        "clip": "/catalog/assets/bullrun/preview.webm",
+        "clips": [
+          "/catalog/assets/bullrun/preview.mp4",
+          "/catalog/assets/bullrun/preview.webm"
+        ],
+        "still": "/catalog/assets/bullrun/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "burgerstack",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Burger Stack",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/burgerstack.json",
+      "build": "/builds/burgerstack/",
+      "preview": {
+        "poster": "/catalog/assets/burgerstack/poster.svg",
+        "clip": "/catalog/assets/burgerstack/preview.webm",
+        "clips": [
+          "/catalog/assets/burgerstack/preview.mp4",
+          "/catalog/assets/burgerstack/preview.webm"
+        ],
+        "still": "/catalog/assets/burgerstack/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "cardclash",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Card Clash",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/cardclash.json",
+      "build": "/builds/cardclash/",
+      "preview": {
+        "poster": "/catalog/assets/cardclash/poster.svg",
+        "clip": "/catalog/assets/cardclash/preview.webm",
+        "clips": [
+          "/catalog/assets/cardclash/preview.mp4",
+          "/catalog/assets/cardclash/preview.webm"
+        ],
+        "still": "/catalog/assets/cardclash/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "carjam",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Car Jam",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/carjam.json",
+      "build": "/builds/carjam/",
+      "preview": {
+        "poster": "/catalog/assets/carjam/poster.svg",
+        "clip": "/catalog/assets/carjam/preview.webm",
+        "clips": [
+          "/catalog/assets/carjam/preview.mp4",
+          "/catalog/assets/carjam/preview.webm"
+        ],
+        "still": "/catalog/assets/carjam/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "chessclub",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Chess Club",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/chessclub.json",
+      "build": "/builds/chessclub/",
+      "preview": {
+        "poster": "/catalog/assets/chessclub/poster.svg",
+        "clip": "/catalog/assets/chessclub/preview.webm",
+        "clips": [
+          "/catalog/assets/chessclub/preview.mp4",
+          "/catalog/assets/chessclub/preview.webm"
+        ],
+        "still": "/catalog/assets/chessclub/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "cleanshine",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Clean & Shine",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/cleanshine.json",
+      "build": "/builds/cleanshine/",
+      "preview": {
+        "poster": "/catalog/assets/cleanshine/poster.svg",
+        "clip": "/catalog/assets/cleanshine/preview.webm",
+        "clips": [
+          "/catalog/assets/cleanshine/preview.mp4",
+          "/catalog/assets/cleanshine/preview.webm"
+        ],
+        "still": "/catalog/assets/cleanshine/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "cliffdash",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Cliff Dash",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex"
+      ],
+      "length": "short",
+      "url": "/catalog/cliffdash.json",
+      "build": "/builds/cliffdash/",
+      "preview": {
+        "poster": "/catalog/assets/cliffdash/poster.svg",
+        "clip": "/catalog/assets/cliffdash/preview.webm",
+        "clips": [
+          "/catalog/assets/cliffdash/preview.mp4",
+          "/catalog/assets/cliffdash/preview.webm"
+        ],
+        "still": "/catalog/assets/cliffdash/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "collection",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Midnight Parcel",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/collection.json",
+      "build": "/builds/collection/",
+      "preview": {
+        "poster": "/catalog/assets/collection/poster.svg",
+        "clip": "/catalog/assets/collection/preview.webm",
+        "clips": [
+          "/catalog/assets/collection/preview.mp4",
+          "/catalog/assets/collection/preview.webm"
+        ],
+        "still": "/catalog/assets/collection/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "colourcards",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Colour Cards",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/colourcards.json",
+      "build": "/builds/colourcards/",
+      "preview": {
+        "poster": "/catalog/assets/colourcards/poster.svg",
+        "clip": "/catalog/assets/colourcards/preview.webm",
+        "clips": [
+          "/catalog/assets/colourcards/preview.mp4",
+          "/catalog/assets/colourcards/preview.webm"
+        ],
+        "still": "/catalog/assets/colourcards/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "crownswap",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Crown Swap",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/crownswap.json",
+      "build": "/builds/crownswap/",
+      "preview": {
+        "poster": "/catalog/assets/crownswap/poster.svg",
+        "clip": "/catalog/assets/crownswap/preview.webm",
+        "clips": [
+          "/catalog/assets/crownswap/preview.mp4",
+          "/catalog/assets/crownswap/preview.webm"
+        ],
+        "still": "/catalog/assets/crownswap/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "doubleup",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Double Up",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/doubleup.json",
+      "build": "/builds/doubleup/",
+      "preview": {
+        "poster": "/catalog/assets/doubleup/poster.svg",
+        "clip": "/catalog/assets/doubleup/preview.webm",
+        "clips": [
+          "/catalog/assets/doubleup/preview.mp4",
+          "/catalog/assets/doubleup/preview.webm"
+        ],
+        "still": "/catalog/assets/doubleup/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "driveover",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Drive Over",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/driveover.json",
+      "build": "/builds/driveover/",
+      "preview": {
+        "poster": "/catalog/assets/driveover/poster.svg",
+        "clip": "/catalog/assets/driveover/preview.webm",
+        "clips": [
+          "/catalog/assets/driveover/preview.mp4",
+          "/catalog/assets/driveover/preview.webm"
+        ],
+        "still": "/catalog/assets/driveover/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "dropshot",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Drop Shot",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/dropshot.json",
+      "build": "/builds/dropshot/",
+      "preview": {
+        "poster": "/catalog/assets/dropshot/poster.svg",
+        "clip": "/catalog/assets/dropshot/preview.webm",
+        "clips": [
+          "/catalog/assets/dropshot/preview.mp4",
+          "/catalog/assets/dropshot/preview.webm"
+        ],
+        "still": "/catalog/assets/dropshot/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "eggbasket",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Egg Basket",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/eggbasket.json",
+      "build": "/builds/eggbasket/",
+      "preview": {
+        "poster": "/catalog/assets/eggbasket/poster.svg",
+        "clip": "/catalog/assets/eggbasket/preview.webm",
+        "clips": [
+          "/catalog/assets/eggbasket/preview.mp4",
+          "/catalog/assets/eggbasket/preview.webm"
+        ],
+        "still": "/catalog/assets/eggbasket/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "firecatch",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Fire Catch",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/firecatch.json",
+      "build": "/builds/firecatch/",
+      "preview": {
+        "poster": "/catalog/assets/firecatch/poster.svg",
+        "clip": "/catalog/assets/firecatch/preview.webm",
+        "clips": [
+          "/catalog/assets/firecatch/preview.mp4",
+          "/catalog/assets/firecatch/preview.webm"
+        ],
+        "still": "/catalog/assets/firecatch/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "fiveletters",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Five Letters",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/fiveletters.json",
+      "build": "/builds/fiveletters/",
+      "preview": {
+        "poster": "/catalog/assets/fiveletters/poster.svg",
+        "clip": "/catalog/assets/fiveletters/preview.webm",
+        "clips": [
+          "/catalog/assets/fiveletters/preview.mp4",
+          "/catalog/assets/fiveletters/preview.webm"
+        ],
+        "still": "/catalog/assets/fiveletters/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "followme",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Follow Me",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/followme.json",
+      "build": "/builds/followme/",
+      "preview": {
+        "poster": "/catalog/assets/followme/poster.svg",
+        "clip": "/catalog/assets/followme/preview.webm",
+        "clips": [
+          "/catalog/assets/followme/preview.mp4",
+          "/catalog/assets/followme/preview.webm"
+        ],
+        "still": "/catalog/assets/followme/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "grainsort",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Grain Sort",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/grainsort.json",
+      "build": "/builds/grainsort/",
+      "preview": {
+        "poster": "/catalog/assets/grainsort/poster.svg",
+        "clip": "/catalog/assets/grainsort/preview.webm",
+        "clips": [
+          "/catalog/assets/grainsort/preview.mp4",
+          "/catalog/assets/grainsort/preview.webm"
+        ],
+        "still": "/catalog/assets/grainsort/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true
+    },
+    {
+      "id": "gridiron",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Gridiron Drive",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/gridiron.json",
+      "build": "/builds/gridiron/",
+      "preview": {
+        "poster": "/catalog/assets/gridiron/poster.svg",
+        "clip": "/catalog/assets/gridiron/preview.webm",
+        "clips": [
+          "/catalog/assets/gridiron/preview.mp4",
+          "/catalog/assets/gridiron/preview.webm"
+        ],
+        "still": "/catalog/assets/gridiron/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "hauntedkeep",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Haunted Keep",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/hauntedkeep.json",
+      "build": "/builds/hauntedkeep/",
+      "preview": {
+        "poster": "/catalog/assets/hauntedkeep/poster.svg",
+        "clip": "/catalog/assets/hauntedkeep/preview.webm",
+        "clips": [
+          "/catalog/assets/hauntedkeep/preview.mp4",
+          "/catalog/assets/hauntedkeep/preview.webm"
+        ],
+        "still": "/catalog/assets/hauntedkeep/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "heartmaze",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Heart Maze",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/heartmaze.json",
+      "build": "/builds/heartmaze/",
+      "preview": {
+        "poster": "/catalog/assets/heartmaze/poster.svg",
+        "clip": "/catalog/assets/heartmaze/preview.webm",
+        "clips": [
+          "/catalog/assets/heartmaze/preview.mp4",
+          "/catalog/assets/heartmaze/preview.webm"
+        ],
+        "still": "/catalog/assets/heartmaze/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true
+    },
+    {
+      "id": "hillclimber",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Hill Climber",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/hillclimber.json",
+      "build": "/builds/hillclimber/",
+      "preview": {
+        "poster": "/catalog/assets/hillclimber/poster.svg",
+        "clip": "/catalog/assets/hillclimber/preview.webm",
+        "clips": [
+          "/catalog/assets/hillclimber/preview.mp4",
+          "/catalog/assets/hillclimber/preview.webm"
+        ],
+        "still": "/catalog/assets/hillclimber/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "holemuncher",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Hole Muncher",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/holemuncher.json",
+      "build": "/builds/holemuncher/",
+      "preview": {
+        "poster": "/catalog/assets/holemuncher/poster.svg",
+        "clip": "/catalog/assets/holemuncher/preview.webm",
+        "clips": [
+          "/catalog/assets/holemuncher/preview.mp4",
+          "/catalog/assets/holemuncher/preview.webm"
+        ],
+        "still": "/catalog/assets/holemuncher/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "hoopflick",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Hoop Flick",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/hoopflick.json",
+      "build": "/builds/hoopflick/",
+      "preview": {
+        "poster": "/catalog/assets/hoopflick/poster.svg",
+        "clip": "/catalog/assets/hoopflick/preview.webm",
+        "clips": [
+          "/catalog/assets/hoopflick/preview.mp4",
+          "/catalog/assets/hoopflick/preview.webm"
+        ],
+        "still": "/catalog/assets/hoopflick/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true
+    },
+    {
+      "id": "hoproad",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Hop Road",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/hoproad.json",
+      "build": "/builds/hoproad/",
+      "preview": {
+        "poster": "/catalog/assets/hoproad/poster.svg",
+        "clip": "/catalog/assets/hoproad/preview.webm",
+        "clips": [
+          "/catalog/assets/hoproad/preview.mp4",
+          "/catalog/assets/hoproad/preview.webm"
+        ],
+        "still": "/catalog/assets/hoproad/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "idlemine",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Idle Mine",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/idlemine.json",
+      "build": "/builds/idlemine/",
+      "preview": {
+        "poster": "/catalog/assets/idlemine/poster.svg",
+        "clip": "/catalog/assets/idlemine/preview.webm",
+        "clips": [
+          "/catalog/assets/idlemine/preview.mp4",
+          "/catalog/assets/idlemine/preview.webm"
+        ],
+        "still": "/catalog/assets/idlemine/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "kartclash",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Kart Clash",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/kartclash.json",
+      "build": "/builds/kartclash/",
+      "preview": {
+        "poster": "/catalog/assets/kartclash/poster.svg",
+        "clip": "/catalog/assets/kartclash/preview.webm",
+        "clips": [
+          "/catalog/assets/kartclash/preview.mp4",
+          "/catalog/assets/kartclash/preview.webm"
+        ],
+        "still": "/catalog/assets/kartclash/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "kingdomguard",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Kingdom Guard",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/kingdomguard.json",
+      "build": "/builds/kingdomguard/",
+      "preview": {
+        "poster": "/catalog/assets/kingdomguard/poster.svg",
+        "clip": "/catalog/assets/kingdomguard/preview.webm",
+        "clips": [
+          "/catalog/assets/kingdomguard/preview.mp4",
+          "/catalog/assets/kingdomguard/preview.webm"
+        ],
+        "still": "/catalog/assets/kingdomguard/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "lastsquad",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Last Squad",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/lastsquad.json",
+      "build": "/builds/lastsquad/",
+      "preview": {
+        "poster": "/catalog/assets/lastsquad/poster.svg",
+        "clip": "/catalog/assets/lastsquad/preview.webm",
+        "clips": [
+          "/catalog/assets/lastsquad/preview.mp4",
+          "/catalog/assets/lastsquad/preview.webm"
+        ],
+        "still": "/catalog/assets/lastsquad/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "ludorace",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Ludo Race",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/ludorace.json",
+      "build": "/builds/ludorace/",
+      "preview": {
+        "poster": "/catalog/assets/ludorace/poster.svg",
+        "clip": "/catalog/assets/ludorace/preview.webm",
+        "clips": [
+          "/catalog/assets/ludorace/preview.mp4",
+          "/catalog/assets/ludorace/preview.webm"
+        ],
+        "still": "/catalog/assets/ludorace/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "mahjongmatch",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Mahjong Match",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/mahjongmatch.json",
+      "build": "/builds/mahjongmatch/",
+      "preview": {
+        "poster": "/catalog/assets/mahjongmatch/poster.svg",
+        "clip": "/catalog/assets/mahjongmatch/preview.webm",
+        "clips": [
+          "/catalog/assets/mahjongmatch/preview.mp4",
+          "/catalog/assets/mahjongmatch/preview.webm"
+        ],
+        "still": "/catalog/assets/mahjongmatch/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "mergecafe",
+      "source": "submitted",
+      "template": "html5",
+      "category": "story",
+      "title": "Merge Café",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/mergecafe.json",
+      "build": "/builds/mergecafe/",
+      "preview": {
+        "poster": "/catalog/assets/mergecafe/poster.svg",
+        "clip": "/catalog/assets/mergecafe/preview.webm",
+        "clips": [
+          "/catalog/assets/mergecafe/preview.mp4",
+          "/catalog/assets/mergecafe/preview.webm"
+        ],
+        "still": "/catalog/assets/mergecafe/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "mergekeep",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Merge Keep",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/mergekeep.json",
+      "build": "/builds/mergekeep/",
+      "preview": {
+        "poster": "/catalog/assets/mergekeep/poster.svg",
+        "clip": "/catalog/assets/mergekeep/preview.webm",
+        "clips": [
+          "/catalog/assets/mergekeep/preview.mp4",
+          "/catalog/assets/mergekeep/preview.webm"
+        ],
+        "still": "/catalog/assets/mergekeep/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "minigolf",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Mini Golf",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/minigolf.json",
+      "build": "/builds/minigolf/",
+      "preview": {
+        "poster": "/catalog/assets/minigolf/poster.svg",
+        "clip": "/catalog/assets/minigolf/preview.webm",
+        "clips": [
+          "/catalog/assets/minigolf/preview.mp4",
+          "/catalog/assets/minigolf/preview.webm"
+        ],
+        "still": "/catalog/assets/minigolf/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true
+    },
+    {
+      "id": "nightswarm",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Night Swarm",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/nightswarm.json",
+      "build": "/builds/nightswarm/",
+      "preview": {
+        "poster": "/catalog/assets/nightswarm/poster.svg",
+        "clip": "/catalog/assets/nightswarm/preview.webm",
+        "clips": [
+          "/catalog/assets/nightswarm/preview.mp4",
+          "/catalog/assets/nightswarm/preview.webm"
+        ],
+        "still": "/catalog/assets/nightswarm/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "numberplace",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Number Place",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/numberplace.json",
+      "build": "/builds/numberplace/",
+      "preview": {
+        "poster": "/catalog/assets/numberplace/poster.svg",
+        "clip": "/catalog/assets/numberplace/preview.webm",
+        "clips": [
+          "/catalog/assets/numberplace/preview.mp4",
+          "/catalog/assets/numberplace/preview.webm"
+        ],
+        "still": "/catalog/assets/numberplace/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "paintgrab",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Paint Grab",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/paintgrab.json",
+      "build": "/builds/paintgrab/",
+      "preview": {
+        "poster": "/catalog/assets/paintgrab/poster.svg",
+        "clip": "/catalog/assets/paintgrab/preview.webm",
+        "clips": [
+          "/catalog/assets/paintgrab/preview.mp4",
+          "/catalog/assets/paintgrab/preview.webm"
+        ],
+        "still": "/catalog/assets/paintgrab/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "patience",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Patience",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/patience.json",
+      "build": "/builds/patience/",
+      "preview": {
+        "poster": "/catalog/assets/patience/poster.svg",
+        "clip": "/catalog/assets/patience/preview.webm",
+        "clips": [
+          "/catalog/assets/patience/preview.mp4",
+          "/catalog/assets/patience/preview.webm"
+        ],
+        "still": "/catalog/assets/patience/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "pinpull",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Pin Pull",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/pinpull.json",
+      "build": "/builds/pinpull/",
+      "preview": {
+        "poster": "/catalog/assets/pinpull/poster.svg",
+        "clip": "/catalog/assets/pinpull/preview.webm",
+        "clips": [
+          "/catalog/assets/pinpull/preview.mp4",
+          "/catalog/assets/pinpull/preview.webm"
+        ],
+        "still": "/catalog/assets/pinpull/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "pizzarush",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Pizza Rush",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/pizzarush.json",
+      "build": "/builds/pizzarush/",
+      "preview": {
+        "poster": "/catalog/assets/pizzarush/poster.svg",
+        "clip": "/catalog/assets/pizzarush/preview.webm",
+        "clips": [
+          "/catalog/assets/pizzarush/preview.mp4",
+          "/catalog/assets/pizzarush/preview.webm"
+        ],
+        "still": "/catalog/assets/pizzarush/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "poolbreak",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Pool Break",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/poolbreak.json",
+      "build": "/builds/poolbreak/",
+      "preview": {
+        "poster": "/catalog/assets/poolbreak/poster.svg",
+        "clip": "/catalog/assets/poolbreak/preview.webm",
+        "clips": [
+          "/catalog/assets/poolbreak/preview.mp4",
+          "/catalog/assets/poolbreak/preview.webm"
+        ],
+        "still": "/catalog/assets/poolbreak/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "popdefence",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Pop Defence",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/popdefence.json",
+      "build": "/builds/popdefence/",
+      "preview": {
+        "poster": "/catalog/assets/popdefence/poster.svg",
+        "clip": "/catalog/assets/popdefence/preview.webm",
+        "clips": [
+          "/catalog/assets/popdefence/preview.mp4",
+          "/catalog/assets/popdefence/preview.webm"
+        ],
+        "still": "/catalog/assets/popdefence/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "poursort",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Pour Sort",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/poursort.json",
+      "build": "/builds/poursort/",
+      "preview": {
+        "poster": "/catalog/assets/poursort/poster.svg",
+        "clip": "/catalog/assets/poursort/preview.webm",
+        "clips": [
+          "/catalog/assets/poursort/preview.mp4",
+          "/catalog/assets/poursort/preview.webm"
+        ],
+        "still": "/catalog/assets/poursort/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "puzzle",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Colour Match",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "short",
+      "url": "/catalog/puzzle.json",
+      "build": "/builds/puzzle/",
+      "preview": {
+        "poster": "/catalog/assets/puzzle/poster.svg",
+        "clip": "/catalog/assets/puzzle/preview.webm",
+        "clips": [
+          "/catalog/assets/puzzle/preview.mp4",
+          "/catalog/assets/puzzle/preview.webm"
+        ],
+        "still": "/catalog/assets/puzzle/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "quizduel",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Quiz Duel",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/quizduel.json",
+      "build": "/builds/quizduel/",
+      "preview": {
+        "poster": "/catalog/assets/quizduel/poster.svg",
+        "clip": "/catalog/assets/quizduel/preview.webm",
+        "clips": [
+          "/catalog/assets/quizduel/preview.mp4",
+          "/catalog/assets/quizduel/preview.webm"
+        ],
+        "still": "/catalog/assets/quizduel/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "railrush",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Rail Rush",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex"
+      ],
+      "length": "short",
+      "url": "/catalog/railrush.json",
+      "build": "/builds/railrush/",
+      "preview": {
+        "poster": "/catalog/assets/railrush/poster.svg",
+        "clip": "/catalog/assets/railrush/preview.webm",
+        "clips": [
+          "/catalog/assets/railrush/preview.mp4",
+          "/catalog/assets/railrush/preview.webm"
+        ],
+        "still": "/catalog/assets/railrush/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "roadsweeper",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Road Sweeper",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/roadsweeper.json",
+      "build": "/builds/roadsweeper/",
+      "preview": {
+        "poster": "/catalog/assets/roadsweeper/poster.svg",
+        "clip": "/catalog/assets/roadsweeper/preview.webm",
+        "clips": [
+          "/catalog/assets/roadsweeper/preview.mp4",
+          "/catalog/assets/roadsweeper/preview.webm"
+        ],
+        "still": "/catalog/assets/roadsweeper/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "runner",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Sky Runner",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "short",
+      "url": "/catalog/runner.json",
+      "build": "/builds/runner/",
+      "preview": {
+        "poster": "/catalog/assets/runner/poster.svg",
+        "clip": "/catalog/assets/runner/preview.webm",
+        "clips": [
+          "/catalog/assets/runner/preview.mp4",
+          "/catalog/assets/runner/preview.webm"
+        ],
+        "still": "/catalog/assets/runner/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "shelfsort",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Shelf Sort",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/shelfsort.json",
+      "build": "/builds/shelfsort/",
+      "preview": {
+        "poster": "/catalog/assets/shelfsort/poster.svg",
+        "clip": "/catalog/assets/shelfsort/preview.webm",
+        "clips": [
+          "/catalog/assets/shelfsort/preview.mp4",
+          "/catalog/assets/shelfsort/preview.webm"
+        ],
+        "still": "/catalog/assets/shelfsort/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "skysweep",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Sky Sweep",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/skysweep.json",
+      "build": "/builds/skysweep/",
+      "preview": {
+        "poster": "/catalog/assets/skysweep/poster.svg",
+        "clip": "/catalog/assets/skysweep/preview.webm",
+        "clips": [
+          "/catalog/assets/skysweep/preview.mp4",
+          "/catalog/assets/skysweep/preview.webm"
+        ],
+        "still": "/catalog/assets/skysweep/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "snakearena",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Snake Arena",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/snakearena.json",
+      "build": "/builds/snakearena/",
+      "preview": {
+        "poster": "/catalog/assets/snakearena/poster.svg",
+        "clip": "/catalog/assets/snakearena/preview.webm",
+        "clips": [
+          "/catalog/assets/snakearena/preview.mp4",
+          "/catalog/assets/snakearena/preview.webm"
+        ],
+        "still": "/catalog/assets/snakearena/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "sneakylevel",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Sneaky Level",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/sneakylevel.json",
+      "build": "/builds/sneakylevel/",
+      "preview": {
+        "poster": "/catalog/assets/sneakylevel/poster.svg",
+        "clip": "/catalog/assets/sneakylevel/preview.webm",
+        "clips": [
+          "/catalog/assets/sneakylevel/preview.mp4",
+          "/catalog/assets/sneakylevel/preview.webm"
+        ],
+        "still": "/catalog/assets/sneakylevel/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "snowoutpost",
+      "source": "submitted",
+      "template": "html5",
+      "category": "story",
+      "title": "Snow Outpost",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/snowoutpost.json",
+      "build": "/builds/snowoutpost/",
+      "preview": {
+        "poster": "/catalog/assets/snowoutpost/poster.svg",
+        "clip": "/catalog/assets/snowoutpost/preview.webm",
+        "clips": [
+          "/catalog/assets/snowoutpost/preview.mp4",
+          "/catalog/assets/snowoutpost/preview.webm"
+        ],
+        "still": "/catalog/assets/snowoutpost/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "stuntbike",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Stunt Bike",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/stuntbike.json",
+      "build": "/builds/stuntbike/",
+      "preview": {
+        "poster": "/catalog/assets/stuntbike/poster.svg",
+        "clip": "/catalog/assets/stuntbike/preview.webm",
+        "clips": [
+          "/catalog/assets/stuntbike/preview.mp4",
+          "/catalog/assets/stuntbike/preview.webm"
+        ],
+        "still": "/catalog/assets/stuntbike/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "sunnyfarm",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Sunny Farm",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/sunnyfarm.json",
+      "build": "/builds/sunnyfarm/",
+      "preview": {
+        "poster": "/catalog/assets/sunnyfarm/poster.svg",
+        "clip": "/catalog/assets/sunnyfarm/preview.webm",
+        "clips": [
+          "/catalog/assets/sunnyfarm/preview.mp4",
+          "/catalog/assets/sunnyfarm/preview.webm"
+        ],
+        "still": "/catalog/assets/sunnyfarm/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "swinghook",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Swing Hook",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/swinghook.json",
+      "build": "/builds/swinghook/",
+      "preview": {
+        "poster": "/catalog/assets/swinghook/poster.svg",
+        "clip": "/catalog/assets/swinghook/preview.webm",
+        "clips": [
+          "/catalog/assets/swinghook/preview.mp4",
+          "/catalog/assets/swinghook/preview.webm"
+        ],
+        "still": "/catalog/assets/swinghook/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "tankbrawl",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Tank Brawl",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/tankbrawl.json",
+      "build": "/builds/tankbrawl/",
+      "preview": {
+        "poster": "/catalog/assets/tankbrawl/poster.svg",
+        "clip": "/catalog/assets/tankbrawl/preview.webm",
+        "clips": [
+          "/catalog/assets/tankbrawl/preview.mp4",
+          "/catalog/assets/tankbrawl/preview.webm"
+        ],
+        "still": "/catalog/assets/tankbrawl/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true
+    },
+    {
+      "id": "tiletrio",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Tile Trio",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/tiletrio.json",
+      "build": "/builds/tiletrio/",
+      "preview": {
+        "poster": "/catalog/assets/tiletrio/poster.svg",
+        "clip": "/catalog/assets/tiletrio/preview.webm",
+        "clips": [
+          "/catalog/assets/tiletrio/preview.mp4",
+          "/catalog/assets/tiletrio/preview.webm"
+        ],
+        "still": "/catalog/assets/tiletrio/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "trafficrush",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Traffic Rush",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex"
+      ],
+      "length": "short",
+      "url": "/catalog/trafficrush.json",
+      "build": "/builds/trafficrush/",
+      "preview": {
+        "poster": "/catalog/assets/trafficrush/poster.svg",
+        "clip": "/catalog/assets/trafficrush/preview.webm",
+        "clips": [
+          "/catalog/assets/trafficrush/preview.mp4",
+          "/catalog/assets/trafficrush/preview.webm"
+        ],
+        "still": "/catalog/assets/trafficrush/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "tunnelglide",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Tunnel Glide",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/tunnelglide.json",
+      "build": "/builds/tunnelglide/",
+      "preview": {
+        "poster": "/catalog/assets/tunnelglide/poster.svg",
+        "clip": "/catalog/assets/tunnelglide/preview.webm",
+        "clips": [
+          "/catalog/assets/tunnelglide/preview.mp4",
+          "/catalog/assets/tunnelglide/preview.webm"
+        ],
+        "still": "/catalog/assets/tunnelglide/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true
+    },
+    {
+      "id": "unscrew",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Unscrew",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/unscrew.json",
+      "build": "/builds/unscrew/",
+      "preview": {
+        "poster": "/catalog/assets/unscrew/poster.svg",
+        "clip": "/catalog/assets/unscrew/preview.webm",
+        "clips": [
+          "/catalog/assets/unscrew/preview.mp4",
+          "/catalog/assets/unscrew/preview.webm"
+        ],
+        "still": "/catalog/assets/unscrew/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "wheelrush",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Wheel Rush",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/wheelrush.json",
+      "build": "/builds/wheelrush/",
+      "preview": {
+        "poster": "/catalog/assets/wheelrush/poster.svg",
+        "clip": "/catalog/assets/wheelrush/preview.webm",
+        "clips": [
+          "/catalog/assets/wheelrush/preview.mp4",
+          "/catalog/assets/wheelrush/preview.webm"
+        ],
+        "still": "/catalog/assets/wheelrush/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "wordwheel",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Word Wheel",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/wordwheel.json",
+      "build": "/builds/wordwheel/",
+      "preview": {
+        "poster": "/catalog/assets/wordwheel/poster.svg",
+        "clip": "/catalog/assets/wordwheel/preview.webm",
+        "clips": [
+          "/catalog/assets/wordwheel/preview.mp4",
+          "/catalog/assets/wordwheel/preview.webm"
+        ],
+        "still": "/catalog/assets/wordwheel/preview.webp",
+        "seconds": 7
+      }
+    },
+    {
+      "id": "yolkbattle",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Yolk Battle",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/yolkbattle.json",
+      "build": "/builds/yolkbattle/",
+      "preview": {
+        "poster": "/catalog/assets/yolkbattle/poster.svg",
+        "clip": "/catalog/assets/yolkbattle/preview.webm",
+        "clips": [
+          "/catalog/assets/yolkbattle/preview.mp4",
+          "/catalog/assets/yolkbattle/preview.webm"
+        ],
+        "still": "/catalog/assets/yolkbattle/preview.webp",
         "seconds": 7
       },
       "handleMode": true

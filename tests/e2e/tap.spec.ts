@@ -1,22 +1,22 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { adsOff } from './helpers/ads';
 import { DOUBLE_TAP_MS, REPLAY_GUARD_MS, TUTORIAL_KEY, cardTap, doubleTap, screenSpot, tapToPlay } from './helpers/card';
 import { offlineTold } from './helpers/chrome';
 import { livePreviews } from './helpers/clips';
+import { POP_PARADE, SKY_RUNNER, frameOf, gameAt as game } from './helpers/games';
 import { swipe, tap } from './helpers/gestures';
 import { handOrder } from './helpers/order';
 import { TASTE_KEY, SKIPPED_TASTE } from './helpers/taste';
 import { WELCOME_KEY, skipWelcome } from './helpers/welcome';
-import { GAMES_ORIGIN } from './playwright.config';
 
 // v2.0 step 10+ (the owner's note "tap to play"), on a phone: the feed card has no Play pill; one tap on
 // the screen plays, the end state (win or loss) has no Play again and no Next: a tap plays again, a swipe
 // goes on to the next card, a double tap likes (the heart burst); and a new player's first three games carry
 // three tips ("Tap to play", "Tap to play again, swipe up for the next", "Double tap to like"), each shown
-// until its moment passed and never again, skippable. The first cards in the hand order are tap-timing games
-// that end on their own without input (nothing here asserts "still playing" after a wait).
+// until its moment passed and never again, skippable. The merge with mMiner (2026-12-08): the first card in the
+// hand order is Pop Parade, which ends on its own without input; the second, Meldrop, never does, so the tips'
+// games 2 and 3 are opened by deep link (`/?g=`, in place in the hand order): Sky Runner and Pop Parade, both
+// ending on their own (nothing here asserts "still playing" after a wait).
 
 type Seen = { type: string; [key: string]: unknown };
 declare global {
@@ -27,17 +27,9 @@ declare global {
 
 const READY_BUDGET_MS = 10_000;
 const OVER_BUDGET_MS = 30_000;
-const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string }[] }).games;
-const game = (i: number) => {
-  const found = games[i];
-  if (!found) throw new Error(`the catalog has no game ${i}`);
-  return found;
-};
 
 const activeCard = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
 const activeTitle = (page: Page) => activeCard(page).getByRole('heading', { level: 2 });
-const frameOf = (page: Page, id: string) => page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`) && f.url().includes(encodeURIComponent(`/catalog/${id}.json`)));
 const tutorialOf = (page: Page) => page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? 'null') as { games: number; done: string[] } | null, TUTORIAL_KEY);
 const exitsOf = (page: Page) =>
   page.evaluate(() => ((window as unknown as { __sapPerf?: { samples(): { metric: string; gameId: string | null; exit?: { reason: string } }[] } }).__sapPerf?.samples() ?? []).filter((s) => s.metric === 'play-exit').map((s) => `${s.gameId}:${s.exit?.reason}`));
@@ -61,7 +53,7 @@ async function swipeOn(page: Page) {
   await swipe(page, 'up', { from: { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * 0.65) }, distance: Math.round(box.height * 0.6), steps: 16, durationMs: 240 });
 }
 
-/** The card's game runs to its end on its own (tap-timing loses its lives without input). */
+/** The card's game runs to its end on its own (Pop Parade's balloons escape; Sky Runner runs into a gap). */
 async function untilOver(page: Page) {
   await expect(activeCard(page)).toHaveAttribute('data-phase', 'playing');
   await expect(activeCard(page).getByTestId('over')).toBeVisible({ timeout: OVER_BUDGET_MS });
@@ -192,8 +184,14 @@ test.describe('the first-games tips', () => {
     await swipeOn(page);
     await expect(activeTitle(page)).toHaveText(game(1).title);
     await expect.poll(() => tutorialOf(page)).toEqual({ v: 1, games: 1, done: ['play', 'again'] });
+    // The next card's preview: no tip.
+    await expect(activeCard(page)).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
+    await page.waitForTimeout(1000);
+    await expect(tip).toHaveCount(0);
 
-    // Game 2: no tip on its preview or its end.
+    // Game 2 (Meldrop never ends without input: Sky Runner, opened in place, does): no tip on its preview or its end.
+    await page.goto(`/?g=${SKY_RUNNER.id}&debug=1`);
+    await expect(activeTitle(page)).toHaveText(SKY_RUNNER.title);
     await expect(activeCard(page)).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
     await page.waitForTimeout(1000);
     await expect(tip).toHaveCount(0);
@@ -201,10 +199,11 @@ test.describe('the first-games tips', () => {
     await untilOver(page);
     await page.waitForTimeout(REPLAY_GUARD_MS + 200);
     await expect(tip).toHaveCount(0);
-    await swipeOn(page);
-    await expect(activeTitle(page)).toHaveText(game(2).title);
+    expect(await tutorialOf(page)).toEqual({ v: 1, games: 2, done: ['play', 'again'] });
 
-    // Game 3: its end teaches the double tap, which likes and ends the lesson.
+    // Game 3 (Pop Parade again, opened from its preview: a game, not a replay): its end teaches the double tap, which likes and ends the lesson.
+    await page.goto(`/?g=${POP_PARADE.id}&debug=1`);
+    await expect(activeTitle(page)).toHaveText(POP_PARADE.title);
     await expect(activeCard(page)).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
     await tapToPlay(page, activeCard(page));
     await untilOver(page);

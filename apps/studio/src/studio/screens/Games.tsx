@@ -1,0 +1,98 @@
+import { useEffect, useState } from 'preact/hooks';
+import { EXAMPLES } from '@sap/mminer/examples';
+import { route, go } from '../router';
+import { Button, IconButton, TopBar } from '../components/ui';
+import { Icon } from '../components/icons';
+import { Picture, publicUrl } from './games/Picture';
+import { ExampleGallery } from './games/Gallery';
+import { ProjectList } from './games/Projects';
+import { createEmpty, goCreateWithAI, loadProjectCards, openSaved, type ProjectCardData } from './games/actions';
+import { ago } from './games/model';
+import { accountsOn } from '../account';
+
+/**
+ * First screen. Home shows three entries: Make a game with AI (#/create), Examples (#/games/examples,
+ * a picture gallery) and My projects (#/games/projects), plus Continue and New 3D / 2D game.
+ */
+export function GamesScreen() {
+  const sub = route.value.screen === 'games' ? route.value.id : undefined;
+  if (sub === 'examples') return <ExampleGallery />;
+  if (sub === 'projects') return <ProjectList />;
+  return <Home />;
+}
+
+function Home() {
+  const [list, setList] = useState<ProjectCardData[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { void loadProjectCards().then(setList); }, []);
+
+  const withPics = EXAMPLES.filter((e) => e.image);
+  // Newest examples with a picture first.
+  const mosaic = [...withPics.slice().reverse(), ...EXAMPLES.filter((e) => !e.image)].slice(0, 4);
+  const recent = list?.[0];
+  const create = async (mode: '3d' | '2d') => { setBusy(true); try { await createEmpty(mode); } finally { setBusy(false); } };
+
+  return (
+    <>
+      <TopBar title="mMiner" subtitle="Make phone games on your phone" right={<><IconButton icon="help" label="Help" onClick={() => go('help')} /><IconButton icon="settings" label="Settings" onClick={() => go('settings')} /></>} />
+      <div class="mm-body mm-home">
+        <button class="mm-ai-box" onClick={goCreateWithAI}>
+          <span class="mm-ai-ico"><Icon.sparkle size={28} /></span>
+          <span style={{ flex: 1, minWidth: 0, position: 'relative', zIndex: 1 }}>
+            <b>Make a game with AI</b>
+            <span>Say what you want to play. AI builds it, you change anything.</span>
+          </span>
+          <Icon.chevron size={20} />
+        </button>
+
+        <div class="mm-boxes">
+          <button class="mm-box" onClick={() => go('games', 'examples')} aria-label={`Examples: ${EXAMPLES.length} games to open and change`}>
+            <span class="mm-box-art" aria-hidden="true">
+              {mosaic.map((e) => <Picture key={e.id} src={publicUrl(e.image)} color={e.color} name={e.name} mode={e.mode} size="sm" />)}
+            </span>
+            <span class="mm-box-text">
+              <b>Examples <Icon.chevron size={16} /></b>
+              <span>{EXAMPLES.length} games to open and change</span>
+            </span>
+          </button>
+          <button class="mm-box" onClick={() => go('games', 'projects')} aria-label={`My projects: ${list ? `${list.length} saved` : 'loading'}`}>
+            {list && list.length ? (
+              <span class={`mm-box-art${list.length === 1 ? ' is-full' : list.length < 4 ? ' is-pair' : ''}`} aria-hidden="true">
+                {list.slice(0, list.length < 4 ? 2 : 4).map((p) => <Picture key={p.id} src={p.thumb} color={p.color} name={p.name} mode={p.mode} size={list.length === 1 ? 'md' : 'sm'} />)}
+              </span>
+            ) : (
+              <span class="mm-box-art is-one" aria-hidden="true"><Icon.folder size={40} /></span>
+            )}
+            <span class="mm-box-text">
+              <b>My projects <Icon.chevron size={16} /></b>
+              <span>{list === null ? 'Loading…' : list.length === 0 ? 'Nothing saved yet' : `${list.length} saved · last ${ago(list[0].updatedAt)}`}</span>
+            </span>
+          </button>
+        </div>
+
+        {recent ? (
+          <>
+            <div class="mm-label">Continue</div>
+            <button class="mm-continue" onClick={() => void openSaved(recent.id)} aria-label={`Continue ${recent.name}`}>
+              <Picture src={recent.thumb} color={recent.color} name={recent.name} mode={recent.mode} size="sm" />
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <b style={{ fontFamily: 'var(--font-head)', fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{recent.name}</b>
+                <span class="mm-muted" style={{ fontSize: 12 }}>{recent.mode.toUpperCase()} · saved {ago(recent.updatedAt)}</span>
+              </span>
+              <span class="mm-icon-btn is-surface" aria-hidden="true"><Icon.play size={16} /></span>
+            </button>
+          </>
+        ) : null}
+
+        <div class="mm-label">Start empty</div>
+        <div class="mm-grid-2">
+          <Button variant="ghost" icon="scene" disabled={busy} onClick={() => void create('3d')}>New 3D game</Button>
+          <Button variant="ghost" icon="sprite" disabled={busy} onClick={() => void create('2d')}>New 2D game</Button>
+        </div>
+        <div class="mm-hint">{accountsOn()
+          ? 'Games stay in this browser. Publish sends a game to the Swipe & Play review; Export gives you an HTML file you own.'
+          : 'Games stay in this browser until you export them. No account, no upload. Export gives you an HTML file you own.'}</div>
+      </div>
+    </>
+  );
+}

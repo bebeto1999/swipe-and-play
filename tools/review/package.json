@@ -1,0 +1,21 @@
+{
+  "name": "@sap/review",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The merge (2026-12-08), step 7: the automated review of games made in mMiner Studio. It runs on the owner's Ubuntu server (docs/review-server.md): it claims a queued review in Supabase, reads the build from the R2 bucket, checks it (the build rebuilt byte for byte, the words and names, every own picture screened, the age rule) and publishes it under games/<id>/ or refuses it with reasons. npm run bundle -w @sap/review writes dist/review-worker.mjs, the one file the server runs.",
+  "main": "./src/review.ts",
+  "types": "./src/review.ts",
+  "scripts": {
+    "test": "vitest run",
+    "bundle": "node scripts/bundle.mjs"
+  },
+  "dependencies": {
+    "@sap/api": "*",
+    "@sap/mminer": "*",
+    "@sap/shared": "*",
+    "acorn": "^8.15.0",
+    "aws4fetch": "^1.0.20",
+    "fflate": "^0.8.3"
+  }
+}

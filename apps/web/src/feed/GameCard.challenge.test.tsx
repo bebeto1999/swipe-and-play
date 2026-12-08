@@ -16,7 +16,7 @@ import type { SocialSource } from '../social/creators';
 // whose `source` is the frame's window (the GameCard.test pattern; a build's come from origin 'null').
 
 const GAMES = 'http://games.test';
-const ENTRY: CatalogEntry = { id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'Studio SAP', tags: [], length: 'short', url: '/catalog/dune-dash.json' };
+const ENTRY: CatalogEntry = { id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'Studio SAP', tags: [], length: 'short', url: '/catalog/dune-dash.json', build: '/builds/dune-dash/' };
 const BUILD: CatalogEntry = { id: 'pop-parade', template: 'html5', source: 'submitted', title: 'Pop Parade', creator: 'Kite Lab', tags: [], length: 'short', url: '/catalog/pop-parade.json', build: '/builds/pop-parade/' };
 const DARE: Challenge = { game: 'dune-dash', target: 1240, id: 'Ab3_x-', issuedAt: 1_763_500_000_000 };
 
@@ -34,7 +34,7 @@ function mount(props: Partial<GameCardProps> = {}) {
   const iframe = document.querySelector('iframe');
   const win = iframe?.contentWindow;
   if (win) vi.spyOn(win, 'postMessage').mockImplementation(() => {});
-  const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: entry.source ? 'null' : GAMES, source: win })));
+  const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
   const button = (name: string) => within(card).getByRole('button', { name });
   const press = (name: string) => act(() => button(name).click());
   const over = (score: number) => {

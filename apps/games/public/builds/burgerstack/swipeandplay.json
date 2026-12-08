@@ -1,0 +1,22 @@
+{
+  "id": "burgerstack",
+  "title": "Burger Stack",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "timing",
+  "palette": [
+    "#FFE3B8",
+    "#F4E6D0",
+    "#FF7A3D",
+    "#B8733E",
+    "#FFD23F",
+    "#4A2B1A"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

@@ -10,6 +10,8 @@ describe('the drop-in files', () => {
   it('are current on disk, and so is every build copy of sap-sdk.js (npm run sdk)', () => {
     expect(sdkProblems()).toEqual([]);
     expect(sdkCopies().length).toBeGreaterThan(0);
+    // The merge: mMiner Studio's copy is kept with the others (the review rebuilds studio games with this SDK).
+    expect(sdkCopies().map((f) => f.replace(/\\/g, '/'))).toContainEqual(expect.stringMatching(/packages\/mminer\/media\/sdk\/sap-sdk\.js$/));
   });
 
   it('the classic script sets window.SAP once, with no import, require or export', () => {

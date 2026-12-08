@@ -1,0 +1,22 @@
+{
+  "id": "paintgrab",
+  "title": "Paint Grab",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "brainy"
+  ],
+  "category": "timing",
+  "palette": [
+    "#B9C3DB",
+    "#EEF2F8",
+    "#E8385F",
+    "#4D9BFF",
+    "#FFD23C",
+    "#2A3050"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

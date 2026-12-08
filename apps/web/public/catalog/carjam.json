@@ -1,0 +1,23 @@
+{
+  "id": "carjam",
+  "source": "submitted",
+  "title": "Car Jam",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/carjam/",
+  "preview": {
+    "poster": "/catalog/assets/carjam/poster.svg",
+    "clip": "/catalog/assets/carjam/preview.webm",
+    "clips": [
+      "/catalog/assets/carjam/preview.mp4",
+      "/catalog/assets/carjam/preview.webm"
+    ],
+    "still": "/catalog/assets/carjam/preview.webp",
+    "seconds": 7
+  }
+}

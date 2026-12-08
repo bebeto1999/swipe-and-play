@@ -1,0 +1,22 @@
+{
+  "id": "numberplace",
+  "title": "Number Place",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#EAF0F8",
+    "#FBF8F1",
+    "#3D5AFE",
+    "#2B3A55",
+    "#FF8A3D",
+    "#1F2A44"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

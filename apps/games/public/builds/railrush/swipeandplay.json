@@ -1,0 +1,21 @@
+{
+  "id": "railrush",
+  "title": "Rail Rush",
+  "length": "short",
+  "moods": [
+    "quick-reflex"
+  ],
+  "category": "runner",
+  "palette": [
+    "#62BDF4",
+    "#D6F0FF",
+    "#FF5A4F",
+    "#3DE0FF",
+    "#FFD23C",
+    "#141C30"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

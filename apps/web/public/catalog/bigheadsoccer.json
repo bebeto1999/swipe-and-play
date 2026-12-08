@@ -1,0 +1,23 @@
+{
+  "id": "bigheadsoccer",
+  "source": "submitted",
+  "title": "Big Head Soccer",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "silly",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/bigheadsoccer/",
+  "preview": {
+    "poster": "/catalog/assets/bigheadsoccer/poster.svg",
+    "clip": "/catalog/assets/bigheadsoccer/preview.webm",
+    "clips": [
+      "/catalog/assets/bigheadsoccer/preview.mp4",
+      "/catalog/assets/bigheadsoccer/preview.webm"
+    ],
+    "still": "/catalog/assets/bigheadsoccer/preview.webp",
+    "seconds": 7
+  }
+}

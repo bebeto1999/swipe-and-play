@@ -1,0 +1,23 @@
+{
+  "id": "pinpull",
+  "source": "submitted",
+  "title": "Pin Pull",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "brainy",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/pinpull/",
+  "preview": {
+    "poster": "/catalog/assets/pinpull/poster.svg",
+    "clip": "/catalog/assets/pinpull/preview.webm",
+    "clips": [
+      "/catalog/assets/pinpull/preview.mp4",
+      "/catalog/assets/pinpull/preview.webm"
+    ],
+    "still": "/catalog/assets/pinpull/preview.webp",
+    "seconds": 7
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "burgerstack",
+  "source": "submitted",
+  "title": "Burger Stack",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/burgerstack/",
+  "preview": {
+    "poster": "/catalog/assets/burgerstack/poster.svg",
+    "clip": "/catalog/assets/burgerstack/preview.webm",
+    "clips": [
+      "/catalog/assets/burgerstack/preview.mp4",
+      "/catalog/assets/burgerstack/preview.webm"
+    ],
+    "still": "/catalog/assets/burgerstack/preview.webp",
+    "seconds": 7
+  }
+}

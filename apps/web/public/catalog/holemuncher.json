@@ -1,0 +1,23 @@
+{
+  "id": "holemuncher",
+  "source": "submitted",
+  "title": "Hole Muncher",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "chill",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/holemuncher/",
+  "preview": {
+    "poster": "/catalog/assets/holemuncher/poster.svg",
+    "clip": "/catalog/assets/holemuncher/preview.webm",
+    "clips": [
+      "/catalog/assets/holemuncher/preview.mp4",
+      "/catalog/assets/holemuncher/preview.webm"
+    ],
+    "still": "/catalog/assets/holemuncher/preview.webp",
+    "seconds": 7
+  }
+}

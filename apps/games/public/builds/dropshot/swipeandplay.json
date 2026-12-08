@@ -1,0 +1,22 @@
+{
+  "id": "dropshot",
+  "title": "Drop Shot",
+  "length": "medium",
+  "moods": [
+    "rhythm",
+    "quick-reflex"
+  ],
+  "category": "timing",
+  "palette": [
+    "#2F9BF0",
+    "#86D3FF",
+    "#22B8F0",
+    "#FF4D6D",
+    "#FFD23F",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

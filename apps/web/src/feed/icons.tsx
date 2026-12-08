@@ -19,7 +19,8 @@ function Icon({ children, ...rest }: SVGProps<SVGSVGElement>) {
 export function HeartIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10Z" />
+      {/* The canvas parity step: the artboards' heart (A2, A4). */}
+      <path d="M12 20 4.5 12.5a4.5 4.5 0 0 1 6.4-6.4L12 7.2l1.1-1.1a4.5 4.5 0 0 1 6.4 6.4z" />
     </Icon>
   );
 }
@@ -27,7 +28,7 @@ export function HeartIcon(props: IconProps) {
 export function SaveIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M7 4h10v16l-5-3.5L7 20V4Z" />
+      <path d="M6 3h12v18l-6-4-6 4z" />
     </Icon>
   );
 }
@@ -40,30 +41,13 @@ export function ShareIcon(props: IconProps) {
   );
 }
 
-/** v2.0 step 24: the rail's Challenge a friend (in Share's place): a cup, the score to beat. */
-export function ChallengeIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
-      <path d="M8 6H5v1.5A3.5 3.5 0 0 0 8.5 11M16 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 13v4m-4 3h8" />
-    </Icon>
-  );
-}
-
-/** v2.0 step 24: the rail's More (three dots): Remix and Report wait behind it. */
+/** v2.0 step 24: the rail's More (three dots): Report waits behind it (Remix went with the old engine). */
 export function MoreIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" strokeWidth="3.4" />
-    </Icon>
-  );
-}
-
-/** v2.0 step 22: Remix (two arrows going round: the game made again, by you). */
-export function RemixIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" />
+      <circle cx="6" cy="12" r="2" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+      <circle cx="18" cy="12" r="2" fill="currentColor" stroke="none" />
     </Icon>
   );
 }
@@ -179,10 +163,10 @@ export function PauseIcon(props: IconProps) {
 export function TapIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M10 13V6.5a1.5 1.5 0 0 1 3 0V12" />
-      <path d="M13 11.5a1.5 1.5 0 0 1 3 0V13" />
-      <path d="M16 12.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2l-3-4a1.5 1.5 0 0 1 2.3-1.9L10 16" />
-      <path d="M8 3.5l1.2 1.2M16 3.5l-1.2 1.2M12 1.8v1.4" />
+      {/* The canvas parity step: A4's pointing hand. */}
+      <path d="M9 11V4a1.5 1.5 0 0 1 3 0v6" strokeWidth="2.2" />
+      <path d="M12 10V8.5a1.5 1.5 0 0 1 3 0V11" strokeWidth="2.2" />
+      <path d="M15 11v-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 14a1.5 1.5 0 0 1 2.4-1.8L9 15" strokeWidth="2.2" />
     </Icon>
   );
 }
@@ -210,6 +194,254 @@ export function BinIcon(props: IconProps) {
   return (
     <Icon {...props}>
       <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
+    </Icon>
+  );
+}
+
+/* Afterglow (2026-12-07): the artboards' icons, shared by every screen (docs/afterglow/canvas). Same build: 24px, stroked in
+   the current colour, decorative. */
+
+/** Discover's tab: a magnifier. */
+export function SearchIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4 4" />
+    </Icon>
+  );
+}
+
+/** The rail's Challenge a friend ("Dare"): a paper plane. */
+export function PlaneIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 12l16-8-6 16-2-6z" />
+    </Icon>
+  );
+}
+
+/** A record or a best: a cup. */
+export function TrophyIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8 4h8v5a4 4 0 0 1-8 0z" />
+      <path d="M8 6H5a3 3 0 0 0 3 4" />
+      <path d="M16 6h3a3 3 0 0 1-3 4" />
+      <path d="M12 13v4" />
+      <path d="M8 20h8" />
+    </Icon>
+  );
+}
+
+/** A tick: a picked chip, a list's bullet. */
+export function CheckIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </Icon>
+  );
+}
+
+/** A lock: what a 13 to 15 page keeps to itself. */
+export function LockIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </Icon>
+  );
+}
+
+/** The profile's grid tab: nine tiles. */
+export function GridIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="4" y="4" width="16" height="16" rx="2" />
+      <path d="M9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16" />
+    </Icon>
+  );
+}
+
+/** Played games, play history: a clock. */
+export function ClockIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 8v4l3 2" />
+    </Icon>
+  );
+}
+
+/** Moods: a star. */
+export function StarIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3l2.2 5.4L20 9l-4.4 3.8L17 19l-5-3-5 3 1.4-6.2L4 9l5.8-.6z" />
+    </Icon>
+  );
+}
+
+/** Edit: a pencil. */
+export function PencilIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 19l1-4L16 5l3 3L9 18z" />
+      <path d="M14 7l3 3" />
+    </Icon>
+  );
+}
+
+/** Stats: three bars. */
+export function BarsIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 20V12" />
+      <path d="M12 20V5" />
+      <path d="M18 20v-6" />
+    </Icon>
+  );
+}
+
+/** Sign-in: a key. */
+export function KeyIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="8" cy="15" r="4" />
+      <path d="M11 12l9-9" />
+      <path d="M17 6l3 3" />
+    </Icon>
+  );
+}
+
+/** Age: a calendar. */
+export function CalendarIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M4 10h16" />
+      <path d="M9 3v4M15 3v4" />
+    </Icon>
+  );
+}
+
+/** Privacy: a shield. */
+export function ShieldIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />
+    </Icon>
+  );
+}
+
+/** Rules, a page of words: a document. */
+export function DocIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 4h9l3 3v13H6z" />
+      <path d="M9 11h6M9 15h6" />
+    </Icon>
+  );
+}
+
+/** Sign out: a door with an arrow leaving it. */
+export function SignOutIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M14 4h5v16h-5" />
+      <path d="M10 8l-4 4 4 4" />
+      <path d="M6 12h10" />
+    </Icon>
+  );
+}
+
+/** Upload: an arrow up onto a line. */
+export function UploadIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 4v12" />
+      <path d="M7 9l5-5 5 5" />
+      <path d="M4 20h16" />
+    </Icon>
+  );
+}
+
+/** Download: an arrow down onto a line. */
+export function DownloadIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 4v12" />
+      <path d="M7 11l5 5 5-5" />
+      <path d="M4 20h16" />
+    </Icon>
+  );
+}
+
+/** A row that opens something: a chevron pointing right. */
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M10 6l6 6-6 6" />
+    </Icon>
+  );
+}
+
+/** Data on this device: a bin's sibling, a box of rows (Your data). */
+export function DataIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <ellipse cx="12" cy="6" rx="7" ry="3" />
+      <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
+      <path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />
+    </Icon>
+  );
+}
+
+/** Offline ready: a cloud with a tick. */
+export function OfflineIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.6A3.3 3.3 0 0 0 7 18z" />
+      <path d="M9.5 13.5l2 2 3.5-3.5" />
+    </Icon>
+  );
+}
+
+/** Motion: two arcs. */
+export function MotionIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 12a8 8 0 0 1 14-5.3" />
+      <path d="M20 12a8 8 0 0 1-14 5.3" />
+      <path d="M18 3v4h-4M6 21v-4h4" />
+    </Icon>
+  );
+}
+
+/** Hidden games: an eye with a slash. */
+export function HiddenIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M4 4l16 16" />
+    </Icon>
+  );
+}
+
+/** The menu (three lines): the profile's way to Settings. */
+export function MenuIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </Icon>
+  );
+}
+
+/** Play: a filled triangle (the card's Tap to play, a play count). */
+export function PlayIcon(props: IconProps) {
+  return (
+    <Icon fill="currentColor" stroke="none" {...props}>
+      <path d="M8 5l11 7-11 7z" />
     </Icon>
   );
 }

@@ -2,15 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   PHOTO_MAX_SIDE_PX,
   PHOTO_MIN_SIDE_PX,
+  PHOTO_MAX_BYTES,
+  PHOTO_TYPES,
   SCREENED_PHOTO_PREFIX,
-  isPhotoPath,
   isScreenedPhotoPath,
-  ownPicturePathsOf,
   photoExtension,
-  photoPathsOf,
   screenedPhotoParts,
   screenedPhotoPath,
-  screenedPhotoPathsOf,
 } from './photo';
 import { createMediaResolver } from './media';
 
@@ -26,6 +24,8 @@ describe('a checked picture’s key (step 37)', () => {
     expect(screenedPhotoParts(`photos/${USER}/${SHA}.png`)).toEqual({ user: USER, sha256: SHA, type: 'image/png' });
     expect(PHOTO_MIN_SIDE_PX).toBe(8);
     expect(PHOTO_MAX_SIDE_PX).toBe(1280);
+    expect(PHOTO_TYPES).toEqual(['image/webp', 'image/png']);
+    expect(PHOTO_MAX_BYTES).toBe(200 * 1024);
   });
 
   it('refuses anything else: another prefix, an upper-case or short hash, another extension, a path trick, a URL', () => {
@@ -44,16 +44,6 @@ describe('a checked picture’s key (step 37)', () => {
     ]) {
       expect(isScreenedPhotoPath(bad), String(bad)).toBe(false);
     }
-  });
-
-  it('lists a game’s checked pictures apart from its device pictures, each once', () => {
-    const key = screenedPhotoPath(USER, SHA, 'image/webp');
-    const assets = { runner: key, obstacle: 'photo:p-abcdefghij', coin: key, ground: '/library/runner/ground/neon.svg', jump: 7 };
-    expect(screenedPhotoPathsOf(assets)).toEqual([key]);
-    expect(photoPathsOf(assets)).toEqual(['photo:p-abcdefghij']);
-    expect(ownPicturePathsOf(assets)).toEqual([key, 'photo:p-abcdefghij']);
-    expect(isPhotoPath(key)).toBe(false);
-    expect(ownPicturePathsOf(null)).toEqual([]);
   });
 });
 

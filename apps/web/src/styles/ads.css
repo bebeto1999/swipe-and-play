@@ -1,8 +1,8 @@
-/* Ads between games (step 34): the placeholder house card in every ad slot until a network approves the
-   app. Built like the closing card: a paper sticker tilted on the ink, carrying a lime "Ad" tag (a state,
-   so lime) as the first thing read, the head (Bowlby), one Sofia line and where it comes from; the one
-   action sits level beneath it, never on the tilted sticker: the pink pill across the column (Skip ad,
-   or Continue playing), counting down while it waits (aria-disabled), 52px like the card's Play pill. */
+/* Ads between games (step 34): the placeholder house card in every ad slot until a network approves the app. Afterglow: a
+   dark panel on the ground carrying the cyan "Ad" tag (info, so cyan) as the first thing read, the head in the display face,
+   one line and where it comes from; the one action beneath it: the coral pill across the column (Skip ad, or Continue
+   playing), counting down while it waits (aria-disabled), 56px; the rewarded break's Close the ad a glass pill under it.
+   Tokens only. */
 
 /* The interstitial: a feed card of its own, the slot filling it. */
 .card--ad {
@@ -18,8 +18,8 @@
 
 .card__ad--rewarded {
   z-index: var(--z-raised);
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 .house {
@@ -29,8 +29,8 @@
   gap: var(--space-lg);
   min-height: 0;
   padding: var(--space-lg) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 .house__sticker {
@@ -39,29 +39,22 @@
   width: 100%;
   max-width: 24rem;
   padding: var(--space-lg);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  rotate: -1.5deg;
-}
-
-.house--rewarded .house__sticker {
-  rotate: 1.5deg;
+  border-radius: var(--radius-panel);
 }
 
 .house__tag {
   justify-self: start;
-  rotate: -2deg;
 }
 
 .house__title {
   max-width: none;
   font-size: var(--text-2xl);
-  line-height: 1.05;
+  line-height: 1.08;
 }
 
 .house__line {
   max-width: 32ch;
-  color: var(--color-ink-2);
+  color: var(--color-text-2);
 }
 
 .house__from {
@@ -71,6 +64,7 @@
 }
 
 .house__note {
+  color: var(--color-text-2);
   font-weight: 600;
 }
 
@@ -83,26 +77,10 @@
 
 .house__actions .btn {
   width: 100%;
+}
+
+.house__actions .btn--ghost {
   min-height: 52px;
-}
-
-/* On the ink the ghost carries its own paper ring and type, and every ring gets a white halo under it. */
-.house .btn--ghost {
-  box-shadow: inset 0 0 0 2px var(--color-paper);
-  color: var(--color-paper);
-}
-
-.house .btn--ghost:active:not(:disabled) {
-  background: var(--color-ink-2);
-}
-
-.house .btn:focus-visible {
-  outline-width: 3px;
-  box-shadow: 0 0 0 3px var(--color-white), var(--shadow-card);
-}
-
-.house .btn--ghost:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--color-paper), 0 0 0 3px var(--color-white);
 }
 
 /* The grid's break (step 34): the card in the player's place, no bar (nothing to go back to yet). */

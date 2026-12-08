@@ -1,0 +1,22 @@
+{
+  "id": "tiletrio",
+  "title": "Tile Trio",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#2E8B57",
+    "#3DA06A",
+    "#FF8A3D",
+    "#6B3F1F",
+    "#FFD166",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

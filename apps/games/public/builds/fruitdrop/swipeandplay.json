@@ -1,0 +1,22 @@
+{
+  "id": "fruitdrop",
+  "title": "Fruit Drop",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "silly"
+  ],
+  "category": "physics",
+  "palette": [
+    "#FFE9CF",
+    "#FFD9AE",
+    "#FF7A45",
+    "#B9784A",
+    "#FFE066",
+    "#7A4B2A"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

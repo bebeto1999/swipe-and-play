@@ -1,0 +1,22 @@
+{
+  "id": "puzzle",
+  "title": "Colour Match",
+  "length": "short",
+  "moods": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#1B1530",
+    "#2A2340",
+    "#8B6FE8",
+    "#58A77D",
+    "#F2B33D",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

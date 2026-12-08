@@ -17,7 +17,7 @@ import { DEAL_ME_THESE, MOOD_CARD_LINE, MoodCard, TASTE_TIME_LABEL, TASTE_TITLE 
 // player who has not answered; Deal me these re-deals the games after it; a swipe past it is the skip
 // (logged once, shown once); `?taste=1` and the profile's Change your moods put it first.
 
-const game = (id: string, template: string, tags: string[], length: 'short' | 'medium'): CatalogEntry => ({ id, template, title: id, creator: 'Studio SAP', tags, length, url: `/catalog/${id}.json` });
+const game = (id: string, template: string, tags: string[], length: 'short' | 'medium'): CatalogEntry => ({ id, template, title: id, creator: 'Studio SAP', tags, length, url: `/catalog/${id}.json`, build: `/builds/${id}/` });
 /** Nine games, three per template, moods and lengths that make the picks visible. */
 const INDEX: CatalogIndex = {
   games: [

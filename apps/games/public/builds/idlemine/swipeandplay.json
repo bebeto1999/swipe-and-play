@@ -1,0 +1,21 @@
+{
+  "id": "idlemine",
+  "title": "Idle Mine",
+  "length": "medium",
+  "moods": [
+    "chill"
+  ],
+  "category": "timing",
+  "palette": [
+    "#8ED6FF",
+    "#5B4636",
+    "#FFB627",
+    "#2FA36B",
+    "#FFE066",
+    "#3B2A20"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

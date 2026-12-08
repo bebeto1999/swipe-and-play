@@ -1,0 +1,23 @@
+{
+  "id": "ludorace",
+  "source": "submitted",
+  "title": "Ludo Race",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "chill",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/ludorace/",
+  "preview": {
+    "poster": "/catalog/assets/ludorace/poster.svg",
+    "clip": "/catalog/assets/ludorace/preview.webm",
+    "clips": [
+      "/catalog/assets/ludorace/preview.mp4",
+      "/catalog/assets/ludorace/preview.webm"
+    ],
+    "still": "/catalog/assets/ludorace/preview.webp",
+    "seconds": 7
+  }
+}

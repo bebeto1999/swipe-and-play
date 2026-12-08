@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { MEDIA_CACHE_CONTROL, MEDIA_MANIFEST_VERSION, isMediaKey, isMediaPath, type MediaManifest } from '@sap/shared';
-import { LIBRARY_URL_BASE, libraryEntries, previewClips, type GameEntry, type Library } from '@sap/templates';
+import { previewClips, type GameEntry } from '../entry';
 
 /**
  * The media upload's plan (step 28, `npm run media:upload`): which local files go to the R2 bucket,
@@ -14,13 +14,17 @@ import { LIBRARY_URL_BASE, libraryEntries, previewClips, type GameEntry, type Li
  * (`Cache-Control: public, max-age=31536000, immutable`): a re-recorded clip or a redrawn picture is a
  * new key, the next upload adds it, and the old object stays for players still holding the old manifest
  * (nothing is ever deleted or overwritten).
+ *
+ * 2026-12-07: the built-in library's files, the engine games' drawings and the gated decks' media went with the old
+ * engine; the catalog's media are its games' posters, clips and stills. (Their objects stay in the bucket: nothing is
+ * ever deleted there.)
  */
 
-/** What a file is in the catalog: a preview clip encoding, a clip's still, a game's poster, a library picture or sound, or (v1.2 step 6) a game's own drawing. */
-export type MediaRole = 'clip' | 'still' | 'poster' | 'library' | 'drawing';
+/** What a file is in the catalog: a preview clip encoding, a clip's still or a game's poster. */
+export type MediaRole = 'clip' | 'still' | 'poster';
 
 export interface MediaSource {
-  /** The local path on the feed origin (`/catalog/assets/<id>/preview.mp4`, `/library/<template>/<slot>/<look>.svg`). */
+  /** The local path on the feed origin (`/catalog/assets/<id>/preview.mp4`). */
   path: string;
   role: MediaRole;
 }
@@ -65,73 +69,31 @@ export function mediaType(path: string): string {
 
 export const sha256Hex = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
-const ROLE_PREFIX: Readonly<Record<Exclude<MediaRole, 'library' | 'drawing'>, string>> = { clip: 'clips', still: 'stills', poster: 'posters' };
+const ROLE_PREFIX: Readonly<Record<MediaRole, string>> = { clip: 'clips', still: 'stills', poster: 'posters' };
 
 /**
  * The bucket key of a file: `clips/<id>.<hash8>.mp4` (and `.webm`), `stills/<id>.<hash8>.webp`,
- * `posters/<id>.<hash8>.svg` for a game's preview files under `/catalog/assets/<id>/`, and
- * `library/<template>/<slot>/<look>.<hash8>.<ext>` for the library. Throws on a path that is not
+ * `posters/<id>.<hash8>.svg` for a game's preview files under `/catalog/assets/<id>/`. Throws on a path that is not
  * where its role says it lives.
  */
 export function mediaKey(role: MediaRole, path: string, sha256: string): string {
   if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error(`media: ${path}: not a SHA-256: ${sha256}`);
   const hash = sha256.slice(0, HASH_LENGTH);
   const ext = extensionOf(path);
-  let key: string;
-  if (role === 'library') {
-    const match = new RegExp(`^${LIBRARY_URL_BASE}/([^/]+)/([^/]+)/([^/]+)\\.${ext}$`).exec(path);
-    if (!match) throw new Error(`media: ${path} is not a library file (${LIBRARY_URL_BASE}/<template>/<slot>/<look>.<ext>)`);
-    key = `library/${match[1]}/${match[2]}/${match[3]}.${hash}.${ext}`;
-  } else if (role === 'drawing') {
-    // v1.2 step 6: `drawings/<id>/<slot>.<hash8>.png` for a game's own drawing at `/catalog/assets/<id>/<slot>.png`.
-    const match = /^\/catalog\/assets\/([^/]+)\/([^/.]+)\.png$/.exec(path);
-    if (!match) throw new Error(`media: ${path} is not a game's drawing (/catalog/assets/<id>/<slot>.png)`);
-    key = `drawings/${match[1]}/${match[2]}.${hash}.png`;
-  } else {
-    // The deck media step: a gated deck's preview files (`/catalog/v2/assets/<id>/<file>`) take the same keys (deck ids are never v1 ids).
-    const match = /^\/catalog\/(?:v2\/)?assets\/([^/]+)\/[^/]+$/.exec(path);
-    if (!match) throw new Error(`media: ${path} is not a game's preview file (/catalog/assets/<id>/<file>)`);
-    key = `${ROLE_PREFIX[role]}/${match[1]}.${hash}.${ext}`;
-  }
+  const match = /^\/catalog\/assets\/([^/]+)\/[^/]+$/.exec(path);
+  if (!match) throw new Error(`media: ${path} is not a game's preview file (/catalog/assets/<id>/<file>)`);
+  const key = `${ROLE_PREFIX[role]}/${match[1]}.${hash}.${ext}`;
   if (!isMediaKey(key)) throw new Error(`media: ${path} makes the key ${key}, which the bucket does not take`);
   return key;
 }
 
-/**
- * Every media file the catalog and the library name, in a stable order: per game in hand order its
- * poster, its clip encodings (MP4 first) and its still; then the library's entries. Each path once.
- */
-export function mediaSources(entries: ReadonlyArray<GameEntry>, library: Library): MediaSource[] {
+/** Every media file the catalog names, in a stable order: per game in hand order its poster, its clip encodings (MP4 first) and its still. Each path once. */
+export function mediaSources(entries: ReadonlyArray<GameEntry>): MediaSource[] {
   const sources: MediaSource[] = [];
   const seen = new Set<string>();
   const add = (path: string | undefined, role: MediaRole) => {
     if (!path || seen.has(path)) return;
-    if (!isMediaPath(path)) throw new Error(`media: ${path} is not under /catalog/assets/ or /library/`);
-    seen.add(path);
-    sources.push({ path, role });
-  };
-  for (const entry of entries) {
-    add(entry.preview?.poster, 'poster');
-    // v1.2 step 6: a game's own drawings (the catalog's assets that are not the library's).
-    if (entry.source === 'engine') for (const url of Object.values(entry.assets)) if (url.startsWith('/catalog/assets/')) add(url, 'drawing');
-    for (const clip of previewClips(entry.preview)) add(clip, 'clip');
-    add(entry.preview?.still, 'still');
-  }
-  for (const entry of libraryEntries(library)) add(entry.url, 'library');
-  return sources;
-}
-
-/**
- * The deck media step: every media file the gated catalog's decks name (`apps/web/catalog-v2`, `/catalog/v2/assets/<id>/`),
- * per deck in catalog order its poster, its clip encodings (MP4 first) and its still. They go to the same bucket under the
- * same kind of keys; their manifest is the gated folder's own `media.json`, so a build without the gate names none of them.
- */
-export function deckMediaSources(entries: ReadonlyArray<Pick<GameEntry, 'id' | 'preview'>>): MediaSource[] {
-  const sources: MediaSource[] = [];
-  const seen = new Set<string>();
-  const add = (path: string | undefined, role: MediaRole) => {
-    if (!path || seen.has(path)) return;
-    if (!isMediaPath(path) || !path.startsWith(GATED_CATALOG_URL)) throw new Error(`media: ${path} is not under ${GATED_CATALOG_URL}assets/`);
+    if (!isMediaPath(path) || !path.startsWith('/catalog/assets/')) throw new Error(`media: ${path} is not under /catalog/assets/`);
     seen.add(path);
     sources.push({ path, role });
   };
@@ -146,24 +108,12 @@ export function deckMediaSources(entries: ReadonlyArray<Pick<GameEntry, 'id' | '
 export interface MediaDirs {
   /** `apps/web/public/catalog` (served at `/catalog`). */
   catalogDir: string;
-  /** `apps/web/public/library` (served at `/library`). */
-  libraryDir: string;
-  /** The deck media step: `apps/web/catalog-v2` (served at `/catalog/v2` behind the gate). */
-  gatedDir?: string;
 }
 
-/** The URL prefix of the gated catalog's folder. */
-export const GATED_CATALOG_URL = '/catalog/v2/';
-
 /** Where a local media path lives on disk. */
-export function diskPath(path: string, { catalogDir, libraryDir, gatedDir }: MediaDirs): string {
-  if (path.startsWith(GATED_CATALOG_URL)) {
-    if (!gatedDir) throw new Error(`media: ${path} is in the gated catalog, and no folder was given for it`);
-    return join(gatedDir, ...path.slice(GATED_CATALOG_URL.length).split('/'));
-  }
+export function diskPath(path: string, { catalogDir }: MediaDirs): string {
   if (path.startsWith('/catalog/')) return join(catalogDir, ...path.slice('/catalog/'.length).split('/'));
-  if (path.startsWith(`${LIBRARY_URL_BASE}/`)) return join(libraryDir, ...path.slice(LIBRARY_URL_BASE.length + 1).split('/'));
-  throw new Error(`media: ${path} is not under /catalog/ or ${LIBRARY_URL_BASE}/`);
+  throw new Error(`media: ${path} is not under /catalog/`);
 }
 
 /** A source read from disk: its size, hash, type and key. Throws when the file is missing or empty. */
@@ -176,13 +126,8 @@ export function readMediaFile(source: MediaSource, dirs: MediaDirs): MediaFile {
   return { ...source, file, bytes: bytes.length, sha256, type: mediaType(source.path), key: mediaKey(source.role, source.path, sha256) };
 }
 
-export function collectMedia(entries: ReadonlyArray<GameEntry>, library: Library, dirs: MediaDirs): MediaFile[] {
-  return keyed(mediaSources(entries, library).map((source) => readMediaFile(source, dirs)));
-}
-
-/** The deck media step: the gated decks' media files read from disk (`deckMediaSources`). */
-export function collectDeckMedia(entries: ReadonlyArray<Pick<GameEntry, 'id' | 'preview'>>, dirs: MediaDirs): MediaFile[] {
-  return keyed(deckMediaSources(entries).map((source) => readMediaFile(source, dirs)));
+export function collectMedia(entries: ReadonlyArray<GameEntry>, dirs: MediaDirs): MediaFile[] {
+  return keyed(mediaSources(entries).map((source) => readMediaFile(source, dirs)));
 }
 
 /** The files, refused when two different files make one key. */

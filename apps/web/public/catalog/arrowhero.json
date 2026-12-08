@@ -1,0 +1,23 @@
+{
+  "id": "arrowhero",
+  "source": "submitted",
+  "title": "Arrow Hero",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "aim",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/arrowhero/",
+  "preview": {
+    "poster": "/catalog/assets/arrowhero/poster.svg",
+    "clip": "/catalog/assets/arrowhero/preview.webm",
+    "clips": [
+      "/catalog/assets/arrowhero/preview.mp4",
+      "/catalog/assets/arrowhero/preview.webm"
+    ],
+    "still": "/catalog/assets/arrowhero/preview.webp",
+    "seconds": 7
+  }
+}

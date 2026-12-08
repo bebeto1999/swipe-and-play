@@ -1,19 +1,16 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { APP_NAME, createChallenge, isHandle, tasteSteers, type ReportReason } from '@sap/shared';
-import { ACTIVITY_MINE_SEED_PARAM, Activity } from './activity/Activity';
+import { Activity } from './activity/Activity';
 import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { AdsContext, appAds, type Ads } from './ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
 import { CREATOR_SEED_PARAM, CreatorPage } from './creator/CreatorPage';
-import { STUDIO_PARAM, publishedNote, type PublishedInfo } from './create/route';
-import { RemixContext, STUDIO_REMIX_PARAM, remixRequestOf, requestRemix, type RemixActions } from './create/remixStart';
-import { CATALOG_V2_ALLOWED, catalogV2Page } from './catalog/gate';
 import { PHOTOS_DB_NAME } from './create/photoRefs';
 import { appEvents, exposeEvents } from './events/app';
 import type { Tracker } from './events/track';
 import { trackAppOpen } from './events/visits';
-import { Feed, initialIndex, type FeedSeed, type MoodCardSlot } from './feed/Feed';
+import { Feed, initialIndex, isSeedOverKind, type FeedSeed, type MoodCardSlot, type SeedOverKind } from './feed/Feed';
 import { isTipId, seedAppTutorial } from './feed/tutorial';
 import { gamePrefetcher, prefetchEntry } from './feed/prefetch';
 import { applyPlan, planFeed, planWithMode, planWithTaste, saveFeedTasteAt, type FeedPlan } from './feed/session';
@@ -64,21 +61,19 @@ export const ABOUT_HREF = `/?${WELCOME_PARAM}=1`;
 export const EVENTS_PARAM = 'events';
 /** `/?results=1`: the swipe-versus-grid results of this device (step 18; every build: the owner reads it on testers' phones). */
 export const RESULTS_PARAM = 'results';
-/** `/?library=1`: the gallery of the built-in asset library (dev builds only, step 19). */
-export const LIBRARY_PARAM = 'library';
 /** `/?record=<catalog id>`: the clip recorder's host page, one game framed as the feed frames it and nothing else (dev builds only, step 22). */
 export const RECORD_PARAM = 'record';
+/** The canvas parity step: the record's dev seeds share the param; on the feed they are the seed, not the clip recorder. */
+const RECORD_SEEDS = ['seed', 'mine', 'beaten'];
 
 // The events page exists in dev builds only: in production `import.meta.env.DEV` is false, the branch
 // is dropped and the page's module (and its stylesheet) never reach the bundle.
 const EventsPage = import.meta.env.DEV ? lazy(() => import('./events/EventsPage').then((module) => ({ default: module.EventsPage }))) : null;
-// The library gallery likewise: dev builds only, dropped from production with its stylesheet.
-const LibraryPage = import.meta.env.DEV ? lazy(() => import('./library/LibraryPage').then((module) => ({ default: module.LibraryPage }))) : null;
 // The clip recorder's host page (step 22, `/?record=<id>`): dev builds only, like the two above.
 const RecordPage = import.meta.env.DEV ? lazy(() => import('./record/RecordPage').then((module) => ({ default: module.RecordPage }))) : null;
 // The results page is its own chunk (and stylesheet), loaded only on `/?results=1`.
 const ResultsPage = lazy(() => import('./abtest/ResultsPage').then((module) => ({ default: module.ResultsPage })));
-// Step 35: the Create screens (the game editor) are their own chunk: they carry the templates and zod, which the feed never loads.
+// Step 35: the Create screens are their own chunk (branch app-without-engine: the root and Submit a game; the makers went with the engine).
 const CreatePage = lazy(() => import('./create/Create').then((module) => ({ default: module.Create })));
 
 export interface AppProps {
@@ -114,7 +109,7 @@ interface PendingMove {
   route: TabRoute;
   /** The depth the move lands on (`shell/history.ts`). */
   depth: number;
-  /** The address to show there (Publish: the home on the new game); the route's own otherwise. */
+  /** The address to show there (the mood card: the feed with `?taste=1`); the route's own otherwise. */
   url?: string;
 }
 
@@ -124,6 +119,7 @@ export const REPORT_SEED_PARAM = 'report';
 export const AD_SEED_PARAM = 'ad';
 /** Step 34, the same builds: `?continue=seed` opens the feed's first card in view on its result sticker with the rewarded Continue offer. */
 export const CONTINUE_SEED_PARAM = 'continue';
+/** The canvas parity step, the same builds: `?continue=record` and `?continue=beaten` are the result sticker's drawn states (A2, with `&record=seed` and `&record=beaten`). (Branch app-without-engine: A4's `?remixseed=card`, a remix's credit, went with Studio.) */
 /** v2.0 step 10+, the same builds: `?tip=play|again|like` opens on that first-games tip due at once (with `continue=seed` the end state's). */
 export const TIP_SEED_PARAM = 'tip';
 /** How long the report's thanks stays up. */
@@ -148,8 +144,6 @@ export function creatorOf(search: string): string | null {
   return isHandle(value) ? value : null;
 }
 
-/** Step 35: how long the note after Publish stays up. */
-export const PUBLISH_NOTE_MS = 6000;
 /** Step 25: how long focus waits for the home's first control after onboarding (the ranked feed's first page). */
 export const FOCUS_WAIT_MS = 3000;
 
@@ -169,8 +163,8 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // welcome; Saved and Profile on the right) and a stage. On `/` the stage is the
 // welcome on first open (step 15: until the visitor chooses Play as guest, or with `?welcome=1`),
 // then the feed, a vertical snap scroller of full-screen game cards over the catalog (`/?g=<id>`
-// opens on a game and skips the welcome; `/?debug=1` adds the player's input log to the games for
-// the e2e proofs). `/?host=<catalog id>` keeps the game host demo (a dev route) on a scrolling stage.
+// opens on a game and skips the welcome; `/?debug=1` exposes the perf and event logs for the e2e proofs
+// outside dev builds too). `/?host=<catalog id>` keeps the game host demo (a dev route) on a scrolling stage.
 // Sign in opens the Sign in screen over either screen (step 24: `identity/SignInSheet.tsx`, Google linked to the
 // guest's own user; a gentle prompt after a personal best or a saved game, once a session). Every app open
 // on the welcome or the feed tracks `app-open` (step 16: a first visit or a return); the dev page
@@ -180,8 +174,7 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // test (step 18, `abtest/variant.ts`): each guest's home after the welcome is the feed (`swipe`) or
 // the grid (`grid`, `grid/Grid.tsx`, the same order), decided once per app open (the seeded split of
 // the guest id, or a sticky `?variant=` override) and logged as `variant` right after `app-open`;
-// `/?results=1` (every build) shows this device's numbers per arm. `/?library=1` (dev builds only,
-// step 19) is the gallery of the built-in asset library. The mood question (step 20's screen after Play
+// `/?results=1` (every build) shows this device's numbers per arm. The mood question (step 20's screen after Play
 // as guest; since v1.1 step 5 `socmood` a card in the feed, `taste/MoodCard.tsx`): the feed deals it 4th
 // to a swipe-arm player who has not answered (kept in `sap:taste`; a swipe past it is the skip, shown
 // once); `?taste=1` and the profile's "Change your moods" put it at the feed's top; an answer re-deals the
@@ -252,19 +245,17 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const openReport = useCallback((entry: CatalogEntry) => setReporting(entry), []);
   // Settings opened from the profile is a history entry this page pushed (its Back then pops it).
   const settingsPushed = useRef(false);
-  // Step 35: the note after Publish.
-  const [publishNote, setPublishNote] = useState('');
   // v1.1 step 3: the follows of the signed-in account (Follow on cards and creator pages).
   const follows = followsProp ?? appFollows();
   const search = window.location.search;
   const query = new URLSearchParams(search);
   const eventsPage = EventsPage !== null && query.get(EVENTS_PARAM) === '1';
-  const libraryPage = !eventsPage && LibraryPage !== null && query.get(LIBRARY_PARAM) === '1';
-  const resultsPage = !eventsPage && !libraryPage && query.get(RESULTS_PARAM) === '1';
-  const recordPage = !eventsPage && !libraryPage && !resultsPage && RecordPage !== null && query.has(RECORD_PARAM);
-  const hostDemo = !eventsPage && !libraryPage && !resultsPage && !recordPage && query.has('host');
+  const resultsPage = !eventsPage && query.get(RESULTS_PARAM) === '1';
+  // `?record=seed` and `?record=mine` are the record's seeds (records/source.ts), never a game to record: the feed with them.
+  const recordPage = !eventsPage && !resultsPage && RecordPage !== null && query.has(RECORD_PARAM) && !RECORD_SEEDS.includes(query.get(RECORD_PARAM) ?? '');
+  const hostDemo = !eventsPage && !resultsPage && !recordPage && query.has('host');
   // The tool routes: no welcome, no home, no app open.
-  const devRoute = hostDemo || eventsPage || libraryPage || resultsPage || recordPage;
+  const devRoute = hostDemo || eventsPage || resultsPage || recordPage;
   const debug = query.get('debug') === '1';
   // The welcome: asked for, or a visitor who has not chosen to play yet, unless the URL asks for the
   // mood-and-session screen (step 20: `?taste=1` wins over that default; `?welcome=1` wins over it)
@@ -338,7 +329,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // Step 34: one provider and one frequency policy per app open, for both arms (none on the tool routes).
   const [ads] = useState<Ads | null>(() => (adsProp !== undefined ? adsProp : devRoute ? null : appAds(search)));
   // Step 34: the design lint's seeds (dev and lint builds): a break before the first card, or the first card on its result with the Continue offer.
-  const [feedSeed] = useState<FeedSeed | undefined>(() => (SEED_ALLOWED && !devRoute ? { adBreak: query.get(AD_SEED_PARAM) === 'seed', over: query.get(CONTINUE_SEED_PARAM) === 'seed' } : undefined));
+  const [feedSeed] = useState<FeedSeed | undefined>(() => (SEED_ALLOWED && !devRoute ? { adBreak: query.get(AD_SEED_PARAM) === 'seed', over: isSeedOverKind(query.get(CONTINUE_SEED_PARAM)) ? (query.get(CONTINUE_SEED_PARAM) as SeedOverKind) : false } : undefined));
   // v2.0 step 10+, the design lint's seed (dev and lint builds): the app's tutorial primed for one tip, shown at once.
   useState(() => {
     const tip = query.get(TIP_SEED_PARAM);
@@ -421,13 +412,6 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     // Once per page load.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Step 35: the note after Publish goes after a moment.
-  useEffect(() => {
-    if (!publishNote) return;
-    const timer = setTimeout(() => setPublishNote(''), PUBLISH_NOTE_MS);
-    return () => clearTimeout(timer);
-  }, [publishNote]);
 
   // The report's thanks goes after a moment.
   useEffect(() => {
@@ -705,20 +689,6 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     setRoute({ tab: 'profile', sub: 'settings' });
   };
 
-  // Step 35: Publish puts the game in this device's feed: the home opens on it (`?g=<id>`: the feed and the
-  // grid put a linked creation first) and the note says where it stands (step 36: a game with the
-  // creator's own picture stays on this device). v1.1 step 2: the history goes back to the home first.
-  const showPublished = (id: string, title: string, info?: PublishedInfo) => {
-    const url = tabUrl({ tab: home, sub: null }, window.location.href, home);
-    url.searchParams.set('g', id);
-    const depth = depthOf(window.history.state);
-    setPublishNote(publishedNote(title, info));
-    if (depth > 0) {
-      pending.current = { route: { tab: home, sub: null }, depth: 0, url: url.toString() };
-      window.history.go(-depth);
-    } else settle({ tab: home, sub: null }, url.toString());
-  };
-
   // Settings' way back: to the profile (our entry pops; a page that opened on `?settings=1` swaps it in place).
   const leaveSettings = () => {
     if (settingsPushed.current) {
@@ -758,41 +728,13 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     [follows, signedIn, ownHandle, openCreator],
   );
 
-  // v2.0 step 22 (`e2remix`): the card's Remix door, BEHIND THE CATALOG GATE (Studio games open to players with the rebuilt
-  // catalog; folded away in a production build without the flag): Studio opens on a remix of the card's game, at
-  // `/?create=1&studio=1&remix=<id>` one entry above the tab level, as a tab move from deeper first goes back to it.
-  const openRemix = useRef<(entry: CatalogEntry) => void>(() => undefined);
-  openRemix.current = (entry) => {
-    if (held) return;
-    requestRemix(remixRequestOf(entry));
-    const target: TabRoute = { tab: 'create', sub: null };
-    const url = tabUrl(target, window.location.href, home);
-    url.searchParams.set(STUDIO_PARAM, '1');
-    url.searchParams.set(STUDIO_REMIX_PARAM, entry.id);
-    const depth = depthOf(window.history.state);
-    setCreateKey((key) => key + 1);
-    if (depth > 1) {
-      pending.current = { route: target, depth: 1, url: url.toString() };
-      window.history.go(1 - depth);
-      return;
-    }
-    if (depth < 1) {
-      window.history.pushState(stateAt(1), '', url);
-      settingsPushed.current = false;
-      setCreator(null);
-      setRoute(target);
-      return;
-    }
-    settle(target, url.toString());
-  };
-  const [remixActions] = useState<RemixActions | null>(() => (CATALOG_V2_ALLOWED && catalogV2Page() ? { open: (entry) => openRemix.current(entry) } : null));
-
   // v1.1 step 6 (`soctap`): comments, only for a signed-in account of 16 and over (for anyone else the
   // context is null: no Comment button, no count, no sheet, nothing asked). `?comments=seed` (dev and lint
   // builds) is an in-memory thread that opens over the `g` game's card at load.
   const [commentsSource] = useState<CommentsSource | null>(() => {
     if (commentsProp !== undefined) return commentsProp;
-    if (SEED_ALLOWED && !devRoute && query.get(COMMENTS_SEED_PARAM) === 'seed') return seedComments();
+    // The canvas parity step: `?comments=rail` is the same thread with the sheet shut (A4's rail with its Comments for 16 and over).
+    if (SEED_ALLOWED && !devRoute && (query.get(COMMENTS_SEED_PARAM) === 'seed' || query.get(COMMENTS_SEED_PARAM) === 'rail')) return seedComments();
     return devRoute ? null : appComments();
   });
   const [commenting, setCommenting] = useState<CommentTarget | null>(null);
@@ -901,12 +843,6 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
         <EventsPage events={events} />
       </Suspense>
     );
-  } else if (libraryPage && LibraryPage) {
-    stage = (
-      <Suspense fallback={<p className="feed__note">Opening the library</p>}>
-        <LibraryPage />
-      </Suspense>
-    );
   } else if (resultsPage) {
     stage = (
       <Suspense fallback={<p className="feed__note">Opening the results</p>}>
@@ -914,18 +850,18 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       </Suspense>
     );
   } else if (hostDemo) stage = <HostDemo search={search} />;
-  else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} />;
-  else if (creator) stage = <CreatorPage key={creator} handle={creator} games={catalog} actions={creatorActions} onBack={leaveCreator} onReport={setReportingCreator} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} seed={SEED_ALLOWED && !devRoute && query.get(CREATOR_SEED_PARAM) === 'seed'} />;
+  else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} games={catalog} />;
+  else if (creator) stage = <CreatorPage key={creator} handle={creator} games={catalog} actions={creatorActions} onBack={leaveCreator} onReport={setReportingCreator} paused={held} events={events} reactions={reactions} reports={reports} seed={SEED_ALLOWED && !devRoute && query.get(CREATOR_SEED_PARAM) === 'seed'} />;
   else if (route.tab === 'create') {
     stage = (
-      <Suspense fallback={<p className="feed__note">Opening the editor</p>}>
-        <CreatePage key={createKey} onPublished={showPublished} debug={debug} paused={held} seedAllowed={SEED_ALLOWED} accounts={accounts} reactions={reactions} {...(catalog ? { games: catalog } : {})} />
+      <Suspense fallback={<p className="feed__note">Opening Create</p>}>
+        <CreatePage key={createKey} seedAllowed={SEED_ALLOWED} accounts={accounts} onSignIn={() => setSignIn(true)} />
       </Suspense>
     );
   } else if (route.sub === 'settings') stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} offline={offline} />;
-  else if (route.sub === 'saved') stage = <Saved games={catalog} strip={profileStrip} paused={held} events={events} reactions={reactions} reports={reports} debug={debug} />;
-  else if (route.tab === 'profile') stage = <Profile games={catalog} strip={profileStrip} onSignIn={() => setSignIn(true)} onSettings={openSettings} onMoods={openMoods} onIdentity={() => setIdentityOpen(true)} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} accounts={accounts} />;
-  else if (route.tab === 'activity') stage = <Activity games={catalog} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} debug={debug} account={view} seedMine={SEED_ALLOWED && !devRoute && query.get(ACTIVITY_MINE_SEED_PARAM) === 'seed'} />;
+  else if (route.sub === 'saved') stage = <Saved games={catalog} strip={profileStrip} paused={held} events={events} reactions={reactions} reports={reports} />;
+  else if (route.tab === 'profile') stage = <Profile games={catalog} strip={profileStrip} onSignIn={() => setSignIn(true)} onSettings={openSettings} onMoods={openMoods} onIdentity={() => setIdentityOpen(true)} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} accounts={accounts} />;
+  else if (route.tab === 'activity') stage = <Activity games={catalog} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} />;
   else if (route.tab === 'discover') stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
   else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} seed={feedSeed} moodCard={moodCard} />;
 
@@ -960,9 +896,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
                 <ReportContext.Provider value={devRoute ? null : openReport}>
                   <SignInPromptContext.Provider value={promptOffer}>
                     <CreatorContext.Provider value={devRoute ? null : creatorActions}>
-                      <CommentsContext.Provider value={commentActions}>
-                        <RemixContext.Provider value={devRoute ? null : remixActions}>{stage}</RemixContext.Provider>
-                      </CommentsContext.Provider>
+                      <CommentsContext.Provider value={commentActions}>{stage}</CommentsContext.Provider>
                     </CreatorContext.Provider>
                   </SignInPromptContext.Provider>
                 </ReportContext.Provider>
@@ -973,15 +907,12 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       </main>
       {tabsShown ? (
         // v1.1 step 2: the bottom tab bar; over a game card translucent, faded and inert while a game plays.
-        <TabBar current={route.tab} hrefOf={(tab) => tabHref(tab, window.location.href, home)} onSelect={selectTab} variant={immersive ? 'overlay' : 'solid'} hidden={playing.size > 0} inert={held} />
+        <TabBar current={route.tab} hrefOf={(tab) => tabHref(tab, window.location.href, home)} onSelect={selectTab} variant={immersive ? 'overlay' : 'solid'} hidden={playing.size > 0} inert={held} avatar={view.kind === 'account' ? view.avatar : undefined} />
+
       ) : null}
       {/* Step 32: the report's thanks, a white note under the top bar (a polite live region, empty at rest). */}
       <p className="app__toast" aria-live="polite" data-testid="report-note">
         {reportNote ? <span className="card__note">{reportNote}</span> : null}
-      </p>
-      {/* Step 35: the note after Publish, a white note under the top bar. */}
-      <p className="app__toast" aria-live="polite" data-testid="publish-note">
-        {publishNote ? <span className="card__note">{publishNote}</span> : null}
       </p>
       {/* Step 24: the account's line (signed in, merged, signed out, deleted), a white note under the top bar. */}
       <p className="app__toast" aria-live="polite" data-testid="account-note">

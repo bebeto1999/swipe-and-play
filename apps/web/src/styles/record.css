@@ -5,7 +5,7 @@
   position: fixed;
   inset: 0;
   margin: 0;
-  background: var(--color-ink);
+  background: var(--color-bg);
 }
 
 .record__host {

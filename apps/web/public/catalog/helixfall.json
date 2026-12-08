@@ -1,0 +1,23 @@
+{
+  "id": "helixfall",
+  "source": "submitted",
+  "title": "Helix Fall",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "quick-reflex",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/helixfall/",
+  "preview": {
+    "poster": "/catalog/assets/helixfall/poster.svg",
+    "clip": "/catalog/assets/helixfall/preview.webm",
+    "clips": [
+      "/catalog/assets/helixfall/preview.mp4",
+      "/catalog/assets/helixfall/preview.webm"
+    ],
+    "still": "/catalog/assets/helixfall/preview.webp",
+    "seconds": 7
+  }
+}

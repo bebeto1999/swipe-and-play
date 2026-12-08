@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { tapToPlay, tapToReplay } from './helpers/card';
-import { GAMES_ORIGIN } from './playwright.config';
+import { HANDLE_GAME, catalog, frameOf, gameAt } from './helpers/games';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 import { livePreviews } from './helpers/clips';
@@ -14,7 +12,7 @@ import { livePreviews } from './helpers/clips';
 // resumes; past it the feed glides on, the next card becomes active and the card that left keeps
 // its game paused for a grace of five seconds (a cue says so), so a swipe back within it resumes
 // the same frame where it was; after the grace the host is gone. Escape leaves a game in place
-// (paused, Resume on the chrome). Handle mode: the stand-in game that declares `handleMode` keeps
+// (paused, Resume on the chrome). Handle mode: a game that declares `handleMode` (Yolk Battle) keeps
 // the whole play area (the scroller is locked, a vertical swipe over the game reaches its document
 // and the card stays), and the slim edge handle, tapped or dragged, leaves. Nothing here asserts
 // "still playing" after a wait: the proofs read message and state histories.
@@ -40,16 +38,11 @@ declare global {
 const READY_BUDGET_MS = 10_000;
 /** Mirrors `GRACE_MS` in apps/web/src/feed/GameCard.tsx. */
 const GRACE_MS = 5_000;
-const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-type Entry = { id: string; title: string; handleMode?: boolean };
-const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: Entry[] }).games;
-const game = (i: number) => {
-  const entry = games[i];
-  if (!entry) throw new Error(`no catalog game at ${i}`);
-  return entry;
-};
-const handleGame = games.find((g) => g.handleMode);
-if (!handleGame || game(0).handleMode) throw new Error('the exit proofs need a handle-mode game in the catalog and a plain first game');
+const games = catalog;
+const game = gameAt;
+/** The merge with mMiner (2026-12-08): the last catalog game declares handle mode (Yolk Battle), so Next pages on to the closing card. */
+const handleGame = HANDLE_GAME;
+if (game(0).handleMode) throw new Error('the exit proofs need a plain first game');
 
 const active = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
 const activeTitle = (page: Page) => active(page).getByRole('heading', { level: 2 });
@@ -57,8 +50,6 @@ const activeHost = (page: Page) => page.locator('[data-active="true"] [data-test
 const cardAt = (page: Page, i: number) => page.locator(`[data-index="${i}"] [data-testid="game-card"]`);
 const feed = (page: Page) => page.getByTestId('feed');
 const gameParam = (page: Page) => new URL(page.url()).searchParams.get('g');
-const playFrames = (page: Page) => page.frames().filter((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`));
-const frameOf = (page: Page, id: string) => playFrames(page).find((f) => f.url().includes(encodeURIComponent(`/catalog/${id}.json`)));
 /** Where the scroller sits, in items (1 = the second card exactly). */
 const position = (page: Page) => feed(page).evaluate((el) => Math.round((el.scrollTop / el.clientHeight) * 100) / 100);
 const messagesOf = (where: Page | Frame) => where.evaluate(() => window.__exitMessages);
@@ -151,8 +142,8 @@ test('during play a short swipe peeks and glides back: the card stays active, th
   await expect.poll(() => statesOf(frame)).toMatch(/playing>paused>playing/);
   expect(frame.isDetached()).toBe(false);
   await expect(page.locator('iframe'), 'the running frame and the warm next one, nothing else').toHaveCount(2);
-  // The snap follows the phase: off while the game plays, back once it is over (tap-timing ends on
-  // its own in about three seconds, sooner than a loaded suite gets here: never assert "still playing").
+  // The snap follows the phase: off while the game plays, back once it is over (Pop Parade ends on
+  // its own in about five seconds, sooner than a loaded suite may get here: never assert "still playing").
   const after = await page.evaluate(() => ({ phase: document.querySelector('[data-testid="game-card"][data-active="true"]')?.getAttribute('data-phase'), snap: getComputedStyle(document.querySelector('[data-testid="feed"]')!).scrollSnapType }));
   expect(['playing', 'over']).toContain(after.phase);
   expect(after.snap, 'the snap is off exactly while the game plays').toBe(after.phase === 'playing' ? 'none' : 'y mandatory');
@@ -191,7 +182,7 @@ test('a long swipe during play leaves: the next card is active, the card that le
   await expect(page.locator('iframe'), 'the resumed frame and a fresh warm one').toHaveCount(2);
   expect(await page.locator('[data-testid="game-host"][data-state="playing"]').count()).toBeLessThanOrEqual(1);
   // The swipe was forgiven: no exit for it. The resumed run may since have ended on its own (the
-  // game's pacing: tap-timing loses its lives in about 3 s of play), so an `over` is not a failure.
+  // game's pacing: Pop Parade ends in about 5 s of play), so an `over` is not a failure.
   expect((await lastSample(page, 'play-exit'))?.exit?.reason, 'the swipe was forgiven: the same session goes on').not.toBe('swipe');
   expect(await samplesOf(page, 'play-start'), 'and no new one opened').toHaveLength(1);
 });
@@ -288,7 +279,7 @@ test('a swipe on from the result (v2.0 step 10+: no Next) lands on the next card
   await play(page);
   const card = active(page);
 
-  // The first game (tap-timing) loses its lives on its own: the run closes with the score it reported.
+  // The first game (Pop Parade) ends on its own: the run closes with the score it reported.
   const over = card.getByTestId('over');
   await expect(over).toBeVisible({ timeout: 20_000 });
   const reported = (await messagesOf(page)).find((m) => m.type === 'sap:over');
@@ -324,6 +315,7 @@ test('a swipe on from the result (v2.0 step 10+: no Next) lands on the next card
 });
 
 test('handle mode: the game keeps vertical swipes (the scroller is locked, the card stays, the touch reaches the game), the hint shows once, the edge handle leaves by tap and by drag', async ({ page }) => {
+  test.setTimeout(90_000); // the handle-mode builds are heavy in the headless shell: every step answers slowly while one plays
   await record(page);
   await page.goto(`/?g=${handleGame.id}&debug=1`);
   const card = active(page);
@@ -337,12 +329,14 @@ test('handle mode: the game keeps vertical swipes (the scroller is locked, the c
   await expect(card.getByTestId('handle'), 'no handle in preview').toHaveCount(0);
   const before = await position(page);
 
+  // The hint shows for HINT_MS (4 s) from the start of play; the mMiner handle-mode builds are heavy in the headless shell
+  // (10 to 25 frames a second, measured 2026-12-08), so the steps up to here can outlast it: the page itself watches for it
+  // from before the tap and returns its words the moment it appears.
+  const hintSeen = page.waitForFunction(() => document.querySelector('[data-testid="game-card"][data-active="true"] [data-testid="handle-hint"]')?.textContent ?? null, null, { polling: 'raf', timeout: 20_000 });
   await play(page);
+  expect(await (await hintSeen).jsonValue()).toBe('Vertical swipes belong to this game. Use the edge handle to leave.');
   await expect(feed(page)).toHaveAttribute('data-lock', 'true');
   expect(await feed(page).evaluate((el) => getComputedStyle(el).overflowY)).toBe('hidden');
-  const hint = card.getByTestId('handle-hint');
-  await expect(hint).toBeVisible();
-  await expect(hint).toHaveText('Vertical swipes belong to this game. Use the edge handle to leave.');
   const handle = card.getByTestId('handle');
   await expect(handle).toBeVisible();
   const viewport = page.viewportSize();
@@ -393,9 +387,10 @@ test('handle mode: the game keeps vertical swipes (the scroller is locked, the c
   await expect(card).toHaveAttribute('data-phase', 'paused');
   await expect.poll(() => messagesOf(frame).then((m) => m.filter((x) => x.type === 'sap:pause').length)).toBe(2);
   await expect(feed(page)).not.toHaveAttribute('data-lock', 'true');
-  await expect.poll(() => statesOf(frame)).toMatch(/playing>paused>playing>paused/);
+  // (An mMiner build marks no `body[data-state]`, the engine player's state list: the bridge's pause, resume, pause is the proof.)
+  await expect.poll(() => messagesOf(frame).then((m) => m.filter((x) => x.type === 'sap:pause' || x.type === 'sap:resume').map((x) => x.type))).toEqual(['sap:pause', 'sap:resume', 'sap:pause']);
 
-  // Next on the sticker pages on (the stand-in is the last game: to the closing card): the lock stays
+  // Next on the sticker pages on (the handle-mode game is the last one: to the closing card): the lock stays
   // released, the run closes as next, once.
   await card.getByTestId('paused').getByRole('button', { name: 'Next' }).click();
   await expect(cardAt(page, games.indexOf(handleGame))).toHaveAttribute('data-active', 'false');

@@ -1,0 +1,22 @@
+{
+  "id": "driftline",
+  "title": "Drift Line",
+  "length": "short",
+  "moods": [
+    "quick-reflex",
+    "rhythm"
+  ],
+  "category": "timing",
+  "palette": [
+    "#6FC8FF",
+    "#E2F6FF",
+    "#FF4D5E",
+    "#14284A",
+    "#FFD23C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

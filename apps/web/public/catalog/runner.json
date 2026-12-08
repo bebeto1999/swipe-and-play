@@ -1,0 +1,23 @@
+{
+  "id": "runner",
+  "source": "submitted",
+  "title": "Sky Runner",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "short",
+  "build": "/builds/runner/",
+  "preview": {
+    "poster": "/catalog/assets/runner/poster.svg",
+    "clip": "/catalog/assets/runner/preview.webm",
+    "clips": [
+      "/catalog/assets/runner/preview.mp4",
+      "/catalog/assets/runner/preview.webm"
+    ],
+    "still": "/catalog/assets/runner/preview.webp",
+    "seconds": 7
+  }
+}

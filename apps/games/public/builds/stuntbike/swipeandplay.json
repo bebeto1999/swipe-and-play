@@ -1,0 +1,22 @@
+{
+  "id": "stuntbike",
+  "title": "Stunt Bike",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "physics",
+  "palette": [
+    "#2E3A87",
+    "#F6A35C",
+    "#FF7A1A",
+    "#47357A",
+    "#FFC93C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

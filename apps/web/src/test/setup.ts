@@ -1,5 +1,4 @@
 import { cleanup } from '@testing-library/react';
-import { CREATIONS_KEY_PREFIX, appCreations } from '../create/creations';
 import { afterEach } from 'vitest';
 import { REPORTS_KEY_PREFIX, appReports } from '../moderation/reports';
 import { HISTORY_KEY_PREFIX, appHistory } from '../profile/history';
@@ -22,7 +21,7 @@ afterEach(() => {
   // the settings (a game hidden or a sound turned off by one test never leaks into the next); v1.1 step 1:
   // the offline note's "told" mark.
   try {
-    for (const key of Object.keys(window.localStorage)) if (key.startsWith(HISTORY_KEY_PREFIX) || key.startsWith(CHALLENGES_KEY_PREFIX) || key.startsWith(REPORTS_KEY_PREFIX) || key.startsWith(CREATIONS_KEY_PREFIX) || key === SETTINGS_KEY || key === OFFLINE_TOLD_KEY || key === TUTORIAL_KEY) window.localStorage.removeItem(key);
+    for (const key of Object.keys(window.localStorage)) if (key.startsWith(HISTORY_KEY_PREFIX) || key.startsWith(CHALLENGES_KEY_PREFIX) || key.startsWith(REPORTS_KEY_PREFIX) || key === SETTINGS_KEY || key === OFFLINE_TOLD_KEY || key === TUTORIAL_KEY) window.localStorage.removeItem(key);
   } catch {
     // No storage: the history lived in memory, and the reload below forgets it.
   }
@@ -31,8 +30,6 @@ afterEach(() => {
   appChallenges().reload();
   appReports().reload();
   appSettings().reload();
-  // Step 35: the creator's games (a game published by one test never joins the next one's feed).
-  appCreations().reload();
   // v2.0 step 10+: the first-games tips (a game played by one test is never the next one's first).
   appTutorial().reload();
   document.documentElement.classList.remove(REDUCE_MOTION_CLASS);

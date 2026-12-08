@@ -3,10 +3,10 @@
  * uses it for the dev and preview servers and writes `dist/_headers`, the file Cloudflare Pages reads.
  * Nothing in the app imports it.
  *
- * - The catalog (`/catalog/*`: game JSON, index and assets), the built-in asset library (`/library/*`) and the
- *   asset packs (`/packs/*`, v2.0 step 7) are public data the game origin's player reads: wildcard CORS, CORP cross-origin, a short freshness
- *   with revalidation and no `Vary: Origin`, so the feed's prefetch and the player share one cached copy
- *   (step 11). The only paths another origin may read.
+ * - The catalog (`/catalog/*`: game JSON, index and assets) is public data the game origin reads: wildcard CORS, CORP
+ *   cross-origin, a short freshness with revalidation and no `Vary: Origin`, so the feed's prefetch and the player share one cached copy
+ *   (step 11). The only paths another origin may read. Branch app-without-engine (2026-12-07): the asset library
+ *   (`/library/*`) and the asset packs (`/packs/*`) went with the engine.
  * - The built shell's hashed `/assets/*` are immutable; the HTML, the service worker and the manifest
  *   are revalidated on every load (a new deploy reaches players on their next open).
  * - Every page: the feed's CSP header (below), `nosniff`, a referrer policy, the features the app never
@@ -18,8 +18,8 @@
  * shared data only: a more specific rule's header survives the detach (checked on the live site).
  */
 
-/** The feed origin's paths that the game origin reads: public game data, CORS-readable and cacheable (v2.0 step 7: the asset packs too). */
-export const SHARED_DATA_PATHS = ['/catalog/', '/library/', '/packs/'] as const;
+/** The feed origin's paths that the game origin reads: public game data, CORS-readable and cacheable. */
+export const SHARED_DATA_PATHS = ['/catalog/'] as const;
 export const isSharedData = (url: string | undefined): boolean => SHARED_DATA_PATHS.some((prefix) => url?.startsWith(prefix) === true);
 export const CATALOG_CACHE_CONTROL = 'public, max-age=300, stale-while-revalidate=86400';
 export const ASSETS_CACHE_CONTROL = 'public, max-age=31536000, immutable';
@@ -107,6 +107,33 @@ export function feedCsp({ gamesOrigin, supabaseOrigin, mediaOrigin = null }: Fee
   ].join('; ');
 }
 
+/**
+ * The merge (2026-12-08, docs/merge-mminer.md step 5): mMiner Studio, built by `apps/studio` (base `/studio/`) and served
+ * by this origin at `/studio/*`. The studio never runs game code (play tests and script checks go to the play frame on
+ * the game origin, `/studio-play/`, framed from `frame-src <game origin>`), so its pages get the feed's policy plus
+ * `script-src 'self'`; and `blob:`/`data:` where it shows, loads and reads the creator's own pictures and sounds (kept in
+ * IndexedDB, handed around as `blob:` and `data:` URLs). The mMiner session checked every studio flow under this policy
+ * (MOVE.md). The camera is the one feature it may use that the feed never does (`STUDIO_PERMISSIONS_POLICY`): the face
+ * photo, which the studio opens only for a signed-in account whose profile says 16 and over (the owner's photo rule;
+ * the mMiner session's `apps/studio/src/studio/account.ts`, `cameraAccess`). Never for a frame (`self` only).
+ */
+export const STUDIO_PATH = '/studio/';
+export const STUDIO_PERMISSIONS_POLICY = PERMISSIONS_POLICY.replace('camera=()', 'camera=(self)');
+
+export function studioCsp({ gamesOrigin, supabaseOrigin, mediaOrigin = null }: FeedCspOptions): string {
+  return [
+    "script-src 'self'",
+    `${connectSrc(supabaseOrigin, mediaOrigin)} data: blob:`,
+    ['img-src', "'self'", 'data:', 'blob:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' '),
+    ['media-src', "'self'", 'data:', 'blob:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' '),
+    `frame-src ${new URL(gamesOrigin).origin}`,
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
 /** Headers of every page and file of the feed origin. */
 export function siteHeaders(options: FeedCspOptions, { indexing = SEARCH_INDEXING } = {}): Record<string, string> {
   return {
@@ -121,13 +148,13 @@ export function siteHeaders(options: FeedCspOptions, { indexing = SEARCH_INDEXIN
 /**
  * Headers Cloudflare Pages adds to every response that the feed removes (`! Name` in `_headers`):
  * Pages sends `Access-Control-Allow-Origin: *` on every file by default, and CORS belongs on the
- * shared game data only (the more specific `/catalog/*` and `/library/*` rules put it back; checked
+ * shared game data only (the more specific `/catalog/*` rule puts it back; checked
  * on the live site in step 42).
  */
 export const DETACHED_DEFAULTS = ['Access-Control-Allow-Origin'] as const;
 
-function block(path: string, headers: Record<string, string>, detach: readonly string[] = []): string[] {
-  return [path, ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ...detach.map((name) => `  ! ${name}`), ''];
+function block(path: string, headers: Record<string, string>, detach: readonly string[] = [], replace: readonly string[] = []): string[] {
+  return [path, ...replace.map((name) => `  ! ${name}`), ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ...detach.map((name) => `  ! ${name}`), ''];
 }
 
 /** `_headers` for Cloudflare Pages (the feed origin), written into the build by `apps/web/vite.config.ts`. */
@@ -144,5 +171,9 @@ export function feedHeadersFile(options: FeedCspOptions, { indexing = SEARCH_IND
     ...SHARED_DATA_PATHS.flatMap((prefix) => block(`${prefix}*`, catalogHeaders())),
     '# The hashed bundle.',
     ...block('/assets/*', { 'Cache-Control': ASSETS_CACHE_CONTROL }),
+    "# The merge: mMiner Studio. Its own policy and the camera (its face photo, 16 and over) in place of the feed's (detached",
+    '# first: Pages applies rules in file order, so the two are never joined), and its hashed bundle immutable.',
+    ...block(`${STUDIO_PATH}*`, { 'Content-Security-Policy': studioCsp(options), 'Permissions-Policy': STUDIO_PERMISSIONS_POLICY }, [], ['Content-Security-Policy', 'Permissions-Policy']),
+    ...block(`${STUDIO_PATH}assets/*`, { 'Cache-Control': ASSETS_CACHE_CONTROL }),
   ].join('\n');
 }

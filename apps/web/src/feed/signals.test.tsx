@@ -26,7 +26,7 @@ const CATALOG: CatalogEntry[] = ['tap-timing', 'runner', 'flick'].map((template,
   creator: 'Studio SAP',
   tags: ['one'],
   length: 'short',
-  url: `/catalog/game-${i + 1}.json`,
+  url: `/catalog/game-${i + 1}.json`, build: `/builds/game-${i + 1}/`,
 }));
 const ENTRY = CATALOG[0]!;
 
@@ -46,7 +46,7 @@ function gameIn(iframe: Element | null | undefined) {
   const win = (iframe as HTMLIFrameElement | null | undefined)?.contentWindow;
   if (!win) throw new Error('no game frame');
   vi.spyOn(win, 'postMessage').mockImplementation((() => {}) as typeof win.postMessage);
-  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
   return { say, ready: () => say({ type: 'sap:ready', needsVerticalInput: false }) };
 }
 

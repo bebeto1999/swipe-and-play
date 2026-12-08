@@ -1,0 +1,22 @@
+{
+  "id": "snowoutpost",
+  "title": "Snow Outpost",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill"
+  ],
+  "category": "story",
+  "palette": [
+    "#DCEBF5",
+    "#C4D8E8",
+    "#FF8A2B",
+    "#3F7CC8",
+    "#FFD25A",
+    "#24384C"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

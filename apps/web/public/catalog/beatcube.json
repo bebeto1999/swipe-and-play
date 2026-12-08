@@ -1,0 +1,23 @@
+{
+  "id": "beatcube",
+  "source": "submitted",
+  "title": "Beat Cube",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "rhythm",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/beatcube/",
+  "preview": {
+    "poster": "/catalog/assets/beatcube/poster.svg",
+    "clip": "/catalog/assets/beatcube/preview.webm",
+    "clips": [
+      "/catalog/assets/beatcube/preview.mp4",
+      "/catalog/assets/beatcube/preview.webm"
+    ],
+    "still": "/catalog/assets/beatcube/preview.webp",
+    "seconds": 7
+  }
+}

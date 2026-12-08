@@ -1,0 +1,21 @@
+{
+  "id": "sunnyfarm",
+  "title": "Sunny Farm",
+  "length": "medium",
+  "moods": [
+    "chill"
+  ],
+  "category": "timing",
+  "palette": [
+    "#8CD066",
+    "#6FB04E",
+    "#5DBB3F",
+    "#8B5A33",
+    "#FFD23F",
+    "#4A3420"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

@@ -10,15 +10,10 @@
   "scripts": {
     "dev": "vite --port 5174 --strictPort",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --port 5174 --strictPort",
-    "make:dev-games": "vite-node scripts/make-dev-games.ts"
+    "preview": "vite preview --port 5174 --strictPort"
   },
   "dependencies": {
-    "@sap/deck": "*",
-    "@sap/engine": "*",
-    "@sap/runtime": "*",
-    "@sap/shared": "*",
-    "@sap/templates": "*"
+    "@sap/shared": "*"
   },
   "devDependencies": {
     "vite": "^6.1.0"

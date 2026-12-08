@@ -1,0 +1,23 @@
+{
+  "id": "cardclash",
+  "source": "submitted",
+  "title": "Card Clash",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/cardclash/",
+  "preview": {
+    "poster": "/catalog/assets/cardclash/poster.svg",
+    "clip": "/catalog/assets/cardclash/preview.webm",
+    "clips": [
+      "/catalog/assets/cardclash/preview.mp4",
+      "/catalog/assets/cardclash/preview.webm"
+    ],
+    "still": "/catalog/assets/cardclash/preview.webp",
+    "seconds": 7
+  }
+}

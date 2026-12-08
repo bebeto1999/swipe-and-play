@@ -1,0 +1,22 @@
+{
+  "id": "helixfall",
+  "title": "Helix Fall",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "chill"
+  ],
+  "category": "physics",
+  "palette": [
+    "#1B2A5C",
+    "#2F4C9A",
+    "#3DA5FF",
+    "#FF2D4A",
+    "#FFD23C",
+    "#E9F4FF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

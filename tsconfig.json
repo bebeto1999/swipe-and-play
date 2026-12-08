@@ -17,28 +17,13 @@
       "path": "packages/shared"
     },
     {
-      "path": "packages/templates"
-    },
-    {
-      "path": "packages/deck"
-    },
-    {
-      "path": "packages/deck/convert"
-    },
-    {
-      "path": "packages/runtime"
-    },
-    {
-      "path": "packages/assets"
-    },
-    {
-      "path": "packages/packs"
-    },
-    {
-      "path": "packages/engine"
-    },
-    {
       "path": "packages/sdk"
+    },
+    {
+      "path": "packages/mminer"
+    },
+    {
+      "path": "apps/studio"
     },
     {
       "path": "tools/catalog-form"
@@ -50,7 +35,10 @@
       "path": "tools/submissions"
     },
     {
-      "path": "tools/convert"
+      "path": "tools/review"
+    },
+    {
+      "path": "apps/server"
     }
   ]
 }

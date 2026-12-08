@@ -1,0 +1,23 @@
+{
+  "id": "tiletrio",
+  "source": "submitted",
+  "title": "Tile Trio",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/tiletrio/",
+  "preview": {
+    "poster": "/catalog/assets/tiletrio/poster.svg",
+    "clip": "/catalog/assets/tiletrio/preview.webm",
+    "clips": [
+      "/catalog/assets/tiletrio/preview.mp4",
+      "/catalog/assets/tiletrio/preview.webm"
+    ],
+    "still": "/catalog/assets/tiletrio/preview.webp",
+    "seconds": 7
+  }
+}

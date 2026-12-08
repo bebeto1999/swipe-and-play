@@ -3,7 +3,8 @@ import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:f
 import { dirname, join } from 'node:path';
 import type { Browser, BrowserContext } from '@playwright/test';
 import { CLIP_BUDGET_BYTES, CLIP_FROM, CLIP_SIZE, clipFormatOf, clipType, type ClipFormat } from '@sap/shared';
-import { CLIP_STILL_BUDGET_BYTES, CLIP_STILL_TYPE, PREVIEW_SECONDS, previewClips, type ClipEntry } from '@sap/templates';
+import { CLIP_STILL_BUDGET_BYTES, CLIP_STILL_TYPE, type ClipEntry } from '../clipsSchema';
+import { PREVIEW_SECONDS, previewClips } from '../entry';
 import { bestWindow, frameDifferences, introSpan, type Span } from './liveliness';
 import { catalogPath, sha256, type ClipGame } from './manifest';
 
@@ -62,6 +63,8 @@ export interface RecordOptions {
 const CLOCK_START = new Date('2026-01-01T00:00:00Z');
 /** How long the page may take to load the game and say ready (real time: the clock runs until the take). */
 const READY_TIMEOUT_MS = 30_000;
+/** How far ahead of the page's clock the recorder pauses it, tried in turn when the machine was too slow for the last. */
+const PAUSE_ROOM_MS = [100, 1_000, 5_000] as const;
 /** The longest wait for `first-frame` after `sap:mode preview`, in game time. */
 const FIRST_FRAME_WAIT_SECONDS = 5;
 /** A game that never sends `first-frame` is taken from this long after it turns `playing` (GameCard's `REVEAL_FALLBACK_MS`). */
@@ -155,8 +158,18 @@ export async function recordGame(browser: Browser, game: ClipGame, options: Reco
     if (ready.state !== 'ready') throw new Error(`${game.id}: the host is ${ready.state}${ready.errors.length ? `: ${ready.errors.join('; ')}` : ''}`);
 
     // Freeze the clock, then start the preview: from here the game moves only when a frame is stepped.
-    const now = await page.evaluate(() => Date.now());
-    await context.clock.pauseAt(now + 100);
+    // On a busy machine more than 100 ms can pass between reading the page's clock and pausing it, and a pause in the
+    // past throws ("Cannot fast-forward to the past", 4 of the 79 mMiner games, 2026-12-08): read it again and leave
+    // more room. The game waits for go() meanwhile, so the room changes nothing in the clip.
+    for (const room of PAUSE_ROOM_MS) {
+      const now = await page.evaluate(() => Date.now());
+      try {
+        await context.clock.pauseAt(now + room);
+        break;
+      } catch (error) {
+        if (room === PAUSE_ROOM_MS.at(-1) || !/fast-forward to the past/i.test(String(error))) throw error;
+      }
+    }
     await page.evaluate(() => (window as RecordWindow).__sapRecord?.go());
     const cdp = await context.newCDPSession(page);
     const step = 1000 / fps;

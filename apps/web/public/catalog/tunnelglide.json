@@ -1,0 +1,24 @@
+{
+  "id": "tunnelglide",
+  "source": "submitted",
+  "title": "Tunnel Glide",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "quick-reflex",
+    "aim"
+  ],
+  "length": "medium",
+  "build": "/builds/tunnelglide/",
+  "preview": {
+    "poster": "/catalog/assets/tunnelglide/poster.svg",
+    "clip": "/catalog/assets/tunnelglide/preview.webm",
+    "clips": [
+      "/catalog/assets/tunnelglide/preview.mp4",
+      "/catalog/assets/tunnelglide/preview.webm"
+    ],
+    "still": "/catalog/assets/tunnelglide/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true
+}

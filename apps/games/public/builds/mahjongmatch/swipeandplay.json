@@ -1,0 +1,22 @@
+{
+  "id": "mahjongmatch",
+  "title": "Mahjong Match",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "brainy"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#123B32",
+    "#185244",
+    "#C8402F",
+    "#FFF8E7",
+    "#F6D98B",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

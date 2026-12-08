@@ -1,0 +1,22 @@
+{
+  "id": "holemuncher",
+  "title": "Hole Muncher",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "quick-reflex"
+  ],
+  "category": "physics",
+  "palette": [
+    "#FFE7C7",
+    "#F3D9B1",
+    "#C98D55",
+    "#3B2414",
+    "#FFC93C",
+    "#2A160A"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

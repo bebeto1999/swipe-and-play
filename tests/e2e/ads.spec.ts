@@ -1,30 +1,25 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ADS_ON } from './helpers/ads';
+import { POP_PARADE, SKY_RUNNER } from './helpers/games';
 import { swipe, tap } from './helpers/gestures';
 import { tapToPlay, tapToReplay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
-import { GAMES_ORIGIN } from './playwright.config';
 
 // Ads between games (step 34), on a phone, with the placeholder provider (`?ads=placeholder` wins over
 // the helpers' ads-off hook): the interstitial comes only at a natural break (a run that reached game
 // over, then Next or a swipe on), never in the first games, never after a card left without play; it
-// holds the swipe while it counts down, then skips to the next card. A rewarded Continue in the runner
-// grants an extra life over the bridge. Pacing-independent: the finished runs use the third-party fixture
-// Pop Parade, which ends on its own about five seconds into a run, and the runner, which crashes into its
-// first crate on its own; every wait is on a state, never on a clock.
+// holds the swipe while it counts down, then skips to the next card. Pacing-independent: the finished runs
+// use Pop Parade, which ends on its own about five seconds into a run, and Sky Runner, which runs into a gap
+// on its own; every wait is on a state, never on a clock. (The merge with mMiner, 2026-12-08: the proof of
+// a rewarded Continue went with the engine runner, the one game that declared `rewards: ['continue']`; no
+// catalog build declares a reward, so no game can offer one. The SDK's and the card's unit tests keep it.)
 
 type SeenEvent = { name: string; game?: string; data: Record<string, unknown> };
 const READY_BUDGET_MS = 10_000;
 const OVER_BUDGET_MS = 20_000;
 const COUNTDOWN_BUDGET_MS = 15_000;
-const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string; template: string; source?: string }[] }).games;
-const build = games.find((g) => g.source === 'submitted' || g.source === 'licensed');
-const runner = games.find((g) => g.template === 'runner');
-if (!build || !runner) throw new Error('the catalog has no third-party build or no runner game');
+const build = POP_PARADE;
 
 const adEvents = async (page: Page) => ((await page.evaluate(() => (window as unknown as { __sapEvents?: { recent(): SeenEvent[] } }).__sapEvents?.recent() ?? [])) as SeenEvent[]).filter((e) => e.name === 'ad');
 const activeItem = (page: Page) => page.locator('[data-testid="feed"] > li[data-active="true"]');
@@ -51,12 +46,16 @@ async function finishRuns(page: Page, runs: number, onEach?: (run: number) => Pr
   return sticker;
 }
 
-/** A thumb swipe of 60% of the feed's height from its middle (`up`: on to the next card). */
+/**
+ * A thumb drag of 70% of the feed's height, resting a moment before the lift (`up`: on to the next card). (2026-12-08: a
+ * flick sometimes left the headless shell's fling hanging between two cards, no snap and no `scrollend`, while a heavy
+ * build played nearby; a drag past half a screen that rests snaps on every time: mood.spec's.)
+ */
 async function swipeFeed(page: Page, direction: 'up' | 'down') {
   const box = await page.getByTestId('feed').boundingBox();
   if (!box) throw new Error('the feed has no box');
-  const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * (direction === 'up' ? 0.65 : 0.2)) };
-  await swipe(page, direction, { from, distance: Math.round(box.height * 0.6), steps: 16, durationMs: 240 });
+  const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * (direction === 'up' ? 0.8 : 0.15)) };
+  await swipe(page, direction, { from, distance: Math.round(box.height * 0.7), steps: 16, durationMs: 240, restMs: 120 });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -102,12 +101,14 @@ test('after three finished runs, a swipe on from the result (v2.0 step 10+: no N
 
 test('swiping away from cards left without play never shows a break, even when one is due', async ({ page }) => {
   test.setTimeout(150_000);
-  // The hand order: Pop Parade has a card before it (a link puts its game first in the shuffle).
+  // The hand order, a game that ends on its own with a card before it (a link puts its game first in the shuffle,
+  // and Pop Parade is first in the hand order): Sky Runner, opened in place.
+  const game = SKY_RUNNER;
   await handOrder(page);
-  await page.goto(`/?g=${build.id}&${ADS_ON}`);
+  await page.goto(`/?g=${game.id}&${ADS_ON}`);
   await expect(activeCard(page)).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-  const before = await page.locator(`[data-testid="feed"] > li:has(+ li[data-game="${build.id}"])`).getAttribute('data-game');
-  const after = await page.locator(`[data-testid="feed"] > li[data-game="${build.id}"] + li`).getAttribute('data-game');
+  const before = await page.locator(`[data-testid="feed"] > li:has(+ li[data-game="${game.id}"])`).getAttribute('data-game');
+  const after = await page.locator(`[data-testid="feed"] > li[data-game="${game.id}"] + li`).getAttribute('data-game');
   expect(before && after).toBeTruthy();
   await finishRuns(page, 3);
   await expect(breaks(page), 'three finished runs: a break is due').toHaveCount(1);
@@ -117,36 +118,10 @@ test('swiping away from cards left without play never shows a break, even when o
   await expect(breaks(page)).toHaveCount(0);
   // On past the played card (now back in preview) and the one after: no break anywhere.
   await swipeFeed(page, 'up');
-  await expect(activeItem(page)).toHaveAttribute('data-game', build.id);
+  await expect(activeItem(page)).toHaveAttribute('data-game', game.id);
   await expect(breaks(page)).toHaveCount(0);
   await swipeFeed(page, 'up');
   await expect(activeItem(page)).toHaveAttribute('data-game', after ?? '');
   await expect(breaks(page)).toHaveCount(0);
   expect(await adEvents(page)).toEqual([]);
-});
-
-test('a rewarded Continue in the runner: offered on the game over, watched to the end, grants an extra life over the bridge, once per run', async ({ page }) => {
-  test.setTimeout(150_000);
-  await page.goto(`/?g=${runner.id}&${ADS_ON}&debug=1`);
-  const card = activeCard(page);
-  await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-  const sticker = await finishRuns(page, 1);
-  const offer = sticker.getByTestId('continue-offer');
-  await expect(offer).toHaveText('Watch an ad to continue');
-  expect(await adEvents(page), 'an offer is not an ad').toEqual([]);
-  await tap(page, await centreOf(offer));
-  const ad = card.getByTestId('ad-rewarded');
-  await expect(ad.getByTestId('house-ad')).toHaveAttribute('data-kind', 'rewarded');
-  const reward = ad.getByTestId('ad-reward');
-  await expect(reward).toHaveText('Continue playing', { timeout: COUNTDOWN_BUDGET_MS });
-  await tap(page, await centreOf(reward));
-  // The game took the reward: the run goes on (an extra life), the runner says so in its own state.
-  await expect(card.getByTestId('ad-rewarded')).toHaveCount(0);
-  const frame = page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`) && f.url().includes(encodeURIComponent(`/catalog/${runner.id}.json`)));
-  if (!frame) throw new Error('no runner frame');
-  await expect.poll(() => frame.evaluate(() => (window as unknown as { __sapInspect?: () => Record<string, unknown> }).__sapInspect?.().continues)).toBe(1);
-  await expect.poll(async () => (await adEvents(page)).map((e) => `${e.data.kind}:${e.data.act}:${e.game}`)).toEqual([`rewarded:shown:${runner.id}`, `rewarded:completed:${runner.id}`, `rewarded:granted:${runner.id}`]);
-  // Nobody jumps: the next crate ends the continued run, and no second Continue is offered.
-  await expect(sticker).toBeVisible({ timeout: OVER_BUDGET_MS });
-  await expect(offer).toHaveCount(0);
 });

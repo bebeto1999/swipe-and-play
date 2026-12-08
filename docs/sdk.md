@@ -103,10 +103,10 @@ Why only your build's pages: they run in `sandbox="allow-scripts"` without `allo
 ## What the checker checks
 
 ```
-npm run sap:check -- <build folder | build.zip | native file> [--id <id>] [--json report.json] [--no-compare] [--quiet]
+npm run sap:check -- <build folder | build.zip | native file> [--id <id>] [--json report.json] [--shared <folder>] [--no-compare] [--quiet]
 ```
 
-It serves your build on a local game origin at `/builds/<id>/` with the deployed game origin's headers (the same policy, `apps/games/src/headers.ts`), frames it from a local host page on another origin exactly like the feed does (`sandbox="allow-scripts"`, the same `allow`, no referrer), and runs it headless in Chromium on the Pixel 7 profile (412×915, touch, a phone's user agent). It prints one line per check (PASS, WARN or FAIL, details below each), the verdict, what it measured, and the catalog entry fields it decides. `--json` writes the same as JSON. Exit code 0 when nothing failed, 1 when something did, 2 on a usage error.
+It serves your build on a local game origin at `/builds/<id>/` with the deployed game origin's headers (the same policy, `apps/games/src/headers.ts`), frames it from a local host page on another origin exactly like the feed does (`sandbox="allow-scripts"`, the same `allow`, no referrer), and runs it headless in Chromium on the Pixel 7 profile (412×915, touch, a phone's user agent). It prints one line per check (PASS, WARN or FAIL, details below each), the verdict, what it measured, and the catalog entry fields it decides. `--json` writes the same as JSON. `--shared <folder>` also serves that folder at the game origin's `/assets/`, for a first-party build that loads a file the game origin shares between builds (an mMiner build's engine runtime, `/assets/mminer-runtime-<hash>.js`, `docs/merge-mminer.md` step 4); a developer's build brings everything in its own folder. Exit code 0 when nothing failed, 1 when something did, 2 on a usage error.
 
 | Check | Passes when | Fails (or warns) when |
 |---|---|---|
@@ -117,7 +117,7 @@ It serves your build on a local game origin at `/builds/<id>/` with the deployed
 | Size | Everything downloaded in the first run is at most 15 MB | Over 15 MB fails. |
 | Network | Every request stays on the game origin | Any request to another origin, blocked or not, the feed's origin included, and any WebSocket: fails. Paths outside your folder warn. |
 | Audio | No sound starts before Play (media played unmuted, a Web Audio source started, a media element playing by itself) | Any sound before Play fails. |
-| Vertical swipe | A real finger swipes up over the game during play: the feed scrolls, nothing called `preventDefault` on a touch or pointer start or move, and in three short runs on a fixed clock and seed the drag changed nothing against a still finger | Never a failure: the game is **tagged handle mode** (`handleMode: true`) with the reasons. When two identical runs differ (time or randomness outside the fixed clock and seed) the comparison is skipped and said so. |
+| Vertical swipe | A real finger swipes up over the game during play: the feed scrolls, nothing called `preventDefault` on a touch or pointer start or move, and in short runs on a fixed clock and seed the drag changed nothing against a still finger (taken away at the moment the browser took the swiping finger for the feed's pan, so a game where holding steers is not mistaken for one that reads the drag) | Never a failure: the game is **tagged handle mode** (`handleMode: true`) with the reasons. When two identical runs differ (time or randomness outside the fixed clock and seed) the comparison is skipped and said so. |
 | Preview | Preview mode moves on its own, never ends | A still preview or a `sap:over` in preview fails; a score in preview warns. |
 | Messages | Every `sap:` message is valid; scores and seconds are finite numbers, 0 or more | Malformed messages fail. No game over within 12 s without input, an over below the last score or longer than the run: warnings. |
 | Pause | The game holds still between `sap:pause` and `sap:resume` | It keeps moving: a warning. |

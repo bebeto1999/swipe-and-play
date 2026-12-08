@@ -37,21 +37,11 @@
 // cannot read metrics.player_days or any metrics view (the schema is not exposed) or run the rollup;
 // delete_my_data reports the player-days it removed.
 //
-// Step 35, creator games: a request without a session cannot call submit_game; a game made like the
-// editor's first draft goes through the app's games sync and lands in review under the check user (its
-// name on the card the server's: a guest), listed by my_games() and unreadable through the table; a game
-// with a clip is refused in plain words; withdraw_game() takes the game back (nothing is left); and
-// delete_my_data reports the games it removed.
+// Step 35's creator games (submit_game with an engine game, my_games, withdraw_game) and step 39's creator
+// stats went with the engine on the app-without-engine branch (2026-12-07): they needed an engine game to send.
 //
 // Step 37, picture checks: a client cannot call record_photo_check without the photo check function's
-// secret (42501), submit_game refuses a picture key without an approved screening (22023), and
-// delete_my_data reports the screenings. The function itself is checked live by `npm run check:photos`.
-//
-// Step 39, creator stats: through the app's stats source, the check user's game in review comes back
-// well formed and empty from my_game_stats (two windows, zeros, no rates, nine empty buckets), a game it
-// did not create (the catalog's first) returns no rows from the server, my_games_stats lists its own game
-// only, a request without a session is refused and the exit histogram is unreadable; then the game is
-// withdrawn as before (nothing left).
+// secret (42501). The function itself is checked live by `npm run check:photos`.
 //
 // v1.1 step 2/3: a `nav` event is stored (its migration applied). v1.1 step 3, creators (`checkCreators`):
 // the public creator fields only, the house account's page and games (the seed applied), a guest cannot
@@ -71,10 +61,6 @@ import { MOOD_CARD_AFTER } from '../src/taste/answer';
 import { writeAgeBand } from '../src/identity/account';
 import { randomGuestId } from '../src/identity/guest';
 import { createSupabaseReportsSync } from '../src/supabase/reportsSync';
-import { createSupabaseGamesSync } from '../src/supabase/gamesSync';
-import { createSupabaseStatsSource } from '../src/supabase/statsSource';
-import { EXIT_BUCKETS, MY_GAME_STATS_RPC, STATS_MIN_SAMPLE } from '../src/create/gameStats';
-import { runner, starterGame } from '@sap/templates';
 import { createSupabaseClient, supabaseConfig } from '../src/supabase/client';
 import { createCloudSession } from '../src/supabase/session';
 import { createSupabaseSink } from '../src/supabase/sink';
@@ -230,7 +216,7 @@ async function main(): Promise<void> {
 
   await checkFeed(client, supabaseFeedNext({ client: async () => client, session }), guest, () => session.ready());
 
-  await checkSubmit(client, config, () => session.ready());
+  await checkPictureVerdicts(client);
 
   await checkAccounts(client, config, userId, event.id, navStored ? 2 : 1);
 
@@ -597,137 +583,17 @@ async function checkReports(client: SupabaseClient, next: FeedNext, guest: strin
 }
 
 /**
- * Step 35: a creator game through the app's games sync (`submit_game`), in review, then withdrawn. The id is
- * fresh (`check-` and random letters and digits): it can never be a catalog game's, and the game never
- * reaches a feed (only published games are dealt).
+ * Step 37: a picture's verdict is recorded only by the photo check function (with its secret): a client cannot record one.
+ * (Step 35's creator-game round trip and step 39's creator stats went with the engine on the app-without-engine branch.)
  */
-async function checkSubmit(client: SupabaseClient, config: NonNullable<ReturnType<typeof supabaseConfig>>, ready: Parameters<typeof createSupabaseGamesSync>[0]['ready']): Promise<void> {
-  const id = `check-${randomToken(10).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`;
-  const game = { ...starterGame(runner, { id, creator: 'Someone typed this', title: 'Check run' }) } as unknown as Record<string, unknown>;
-  const sync = createSupabaseGamesSync({ client: async () => client, ready });
-
+async function checkPictureVerdicts(client: SupabaseClient): Promise<void> {
   try {
-    const stranger = createSupabaseClient(config, createClient, { storage: memoryStorage() });
-    const { error } = await stranger.rpc('submit_game', { p_game: game });
-    if (!error) throw new Error('the call was allowed');
-    pass(`a request without a session cannot call submit_game (${error.code ?? 'refused'})`);
-  } catch (error) {
-    fail('submit without a session', error instanceof Error ? error.message : String(error));
-  }
-
-  try {
-    const answer = await sync.submit(game);
-    if (!answer.ok || answer.state !== 'review') throw new Error(`the server answered ${JSON.stringify(answer)}`);
-    const mine = await sync.mine();
-    const row = mine.find((g) => g.id === id);
-    if (!row || row.status !== 'review' || mine.length !== 1) throw new Error(`my_games lists ${JSON.stringify(mine)}`);
-    const { data, error } = await client.from('games').select('id').eq('id', id);
-    if (error) throw new Error(error.message);
-    if ((data ?? []).length !== 0) throw new Error('the game in review is readable through the table');
-    pass(`a creator game sent through the app's games sync landed in review under the check user (${id}), listed by my_games(), unreadable through the table`);
-  } catch (error) {
-    fail('submit a creator game', error instanceof Error ? error.message : String(error));
-  }
-
-  try {
-    const answer = await sync.submit({ ...game, preview: { clip: '/x.mp4' } });
-    if (answer.ok) throw new Error('a game with a clip was accepted');
-    pass(`a game with a creator-supplied clip is refused in plain words ("${answer.message.slice(0, 70)}")`);
-  } catch (error) {
-    fail('refuse a clip', error instanceof Error ? error.message : String(error));
-  }
-
-  // Step 36: a picture from the device (a `photo:` path) never leaves it: the app's sync refuses it before
-  // any request, and the server's submit_game refuses it too (library paths only, until step 37).
-  try {
-    const photo = { ...game, id: `${id}-p`, assets: { ...(game.assets as Record<string, string>), runner: 'photo:p-checkcheck' } };
-    const local = await sync.submit(photo);
-    if (local.ok) throw new Error('the app sent a game with a picture from the device');
-    const { error } = await client.rpc('submit_game', { p_game: photo });
-    if (!error) {
-      await sync.withdraw(photo.id);
-      throw new Error('submit_game took a photo: path');
-    }
-    pass(`a game with a picture from the device (photo:) is never sent by the app ("${local.message.slice(0, 48)}") and submit_game refuses it too (${error.code ?? 'refused'})`);
-  } catch (error) {
-    fail('refuse a picture from the device', error instanceof Error ? error.message : String(error));
-  }
-
-  // Step 37: a checked picture's key is taken only with an approved screening, which only the photo check
-  // function (with its secret) can record: a client cannot record one, and an unscreened key is refused.
-  try {
-    const { data: session } = await client.auth.getSession();
-    const user = session.session?.user.id ?? '';
     const sha = 'c'.repeat(64);
     const forged = await client.rpc('record_photo_check', { p_secret: `not-the-secret-${randomToken(32)}`, p_sha256: sha, p_type: 'image/webp', p_verdict: 'approved' });
-    const unscreened = await client.rpc('submit_game', { p_game: { ...game, id: `${id}-k`, assets: { ...(game.assets as Record<string, string>), runner: `photos/${user}/${sha}.webp` } } });
     if (forged.error?.code !== '42501') throw new Error(`record_photo_check without the secret answered ${forged.error?.code ?? 'ok'}`);
-    if (unscreened.error?.code !== '22023') {
-      await sync.withdraw(`${id}-k`);
-      throw new Error(`submit_game took an unscreened picture (${unscreened.error?.code ?? 'ok'})`);
-    }
-    pass(`a client cannot record a picture verdict without the service's secret (${forged.error.code}), and submit_game refuses an unscreened picture key (${unscreened.error.code})`);
+    pass(`a client cannot record a picture verdict without the service's secret (${forged.error.code})`);
   } catch (error) {
     fail('picture verdicts are the photo check function’s', error instanceof Error ? error.message : String(error));
-  }
-
-  await checkStats(client, config, ready, id);
-
-  try {
-    if (!(await sync.withdraw(id))) throw new Error('withdraw_game said nothing was taken back');
-    if ((await sync.mine()).length !== 0) throw new Error('my_games still lists it');
-    pass('withdraw_game() took the check game back: nothing is left on the server');
-  } catch (error) {
-    fail('withdraw the check game', error instanceof Error ? error.message : String(error));
-  }
-}
-
-/**
- * Step 39: creator stats through the app's own stats source (`my_game_stats`, `my_games_stats`): the check
- * user's game in review comes back well formed and empty (two windows, every count 0, no rate under the
- * small numbers rule, nine empty buckets); a game the check user did not create (the catalog's first)
- * comes back with no rows, from the server itself; my_games_stats lists the check game only; a request
- * without a session is refused; the exit histogram is not readable by a client.
- */
-async function checkStats(client: SupabaseClient, config: NonNullable<ReturnType<typeof supabaseConfig>>, ready: Parameters<typeof createSupabaseStatsSource>[0]['ready'], id: string): Promise<void> {
-  const source = createSupabaseStatsSource({ client: async () => client, ready });
-  const others = JSON.parse(readFileSync(path.join(WEB, 'public', 'catalog', 'index.json'), 'utf8')) as { games: Array<{ id: string }> };
-  const catalogGame = others.games[0]?.id ?? 'neon-metronome';
-
-  try {
-    const rows = await source.game(id);
-    if (rows.map((row) => row.days).join(',') !== '7,28') throw new Error(`the windows read ${JSON.stringify(rows.map((row) => row.days))}`);
-    for (const row of rows) {
-      const counts = [row.impressions, row.previewWatches, row.plays, row.playTaps, row.holds, row.replays, row.quickExits, row.playedReturns, row.comebacks, row.likes, row.saves];
-      const rates = [row.previewRatio, row.playRate, row.holdRate, row.replayRate, row.quickExitRate, row.comebackRate];
-      if (row.status !== 'review' || counts.some((n) => n !== 0) || rates.some((r) => r !== null) || !row.smallSample || row.minSample !== STATS_MIN_SAMPLE) throw new Error(`a window reads ${JSON.stringify(row)}`);
-      if (row.exits.length !== EXIT_BUCKETS.length || row.exits.some((b) => b.left !== 0 || b.over !== 0)) throw new Error(`the histogram reads ${JSON.stringify(row.exits)}`);
-    }
-    pass(`my_game_stats on the check user's own game in review: two windows (7, 28 days), every count 0, no rate under the small numbers rule (${STATS_MIN_SAMPLE}), nine empty buckets`);
-  } catch (error) {
-    fail('stats of the check user’s own game', error instanceof Error ? error.message : String(error));
-  }
-
-  try {
-    const { data, error } = await client.rpc(MY_GAME_STATS_RPC, { p_id: catalogGame });
-    if (error) throw new Error(`${error.code ?? ''} ${error.message} (is supabase/migrations/20261119010000_creator_stats.sql applied?)`);
-    if (!Array.isArray(data) || data.length !== 0) throw new Error(`the server answered ${JSON.stringify(data).slice(0, 200)}`);
-    const all = await source.all();
-    if (all.length !== 2 || all.some((row) => row.game !== id)) throw new Error(`my_games_stats lists ${JSON.stringify(all.map((row) => [row.game, row.days]))}`);
-    pass(`a game the check user did not create (${catalogGame}) has no rows for it; my_games_stats lists its own game only`);
-  } catch (error) {
-    fail('another creator’s stats', error instanceof Error ? error.message : String(error));
-  }
-
-  try {
-    const stranger = createSupabaseClient(config, createClient, { storage: memoryStorage() });
-    const anonymous = await stranger.rpc(MY_GAME_STATS_RPC, { p_id: id });
-    const hist = await client.from('game_exit_hist').select('game').limit(1);
-    if (!anonymous.error) throw new Error('a request without a session read stats');
-    if (!hist.error) throw new Error('the exit histogram was readable');
-    pass(`a request without a session cannot call my_game_stats (${anonymous.error.code ?? 'refused'}); a client cannot read the exit histogram (${hist.error.code ?? 'refused'})`);
-  } catch (error) {
-    fail('stats out of reach', error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -792,7 +658,7 @@ async function checkAccounts(client: SupabaseClient, config: NonNullable<ReturnT
     if (counts?.events !== events || left.count !== 0) throw new Error(`deleted ${JSON.stringify(counts)}, ${String(left.count)} events left`);
     // Step 27: the player-days go too (0 unless the hourly rollup ran during the check).
     if (typeof counts.days !== 'number') throw new Error(`delete_my_data does not report the player-days (${JSON.stringify(counts)}): is the step 27 migration applied?`);
-    // Step 35: and the creator games (0: the check withdrew its own).
+    // Step 35: and the creator games (0: the check sends none since the engine went).
     if (counts.games !== 0) throw new Error(`delete_my_data does not report the games as 0 (${JSON.stringify(counts)}): is the step 35 migration applied?`);
     // Step 37: and the picture screenings (0: this check user never screened one).
     if (counts.photos !== 0) throw new Error(`delete_my_data does not report the picture checks as 0 (${JSON.stringify(counts)}): is the step 37 migration applied?`);

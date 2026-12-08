@@ -1,26 +1,29 @@
-import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { cpSync, createReadStream, existsSync, statSync } from 'node:fs';
+import { join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 // By relative path: a config cannot load a workspace package's TypeScript (`@sap/shared` stays external).
+import { contentTypeOf } from '../../packages/shared/src/contentTypes';
 import { mediaConfig } from '../../packages/shared/src/media';
-import { cspHeader, supabaseOriginFrom, type CspOptions } from './src/csp';
-import { BUILDS_PATH, headersFile, headersFor, matchesPath } from './src/headers';
+import { cspHeader, originListFrom, supabaseOriginFrom, type CspOptions } from './src/csp';
+import { BUILDS_PATH, STUDIO_PLAY_PATH, headersFile, headersFor, matchesPath } from './src/headers';
 
 /**
- * The game origin: the engine player page (/play/) and third-party builds (/builds/<id>/, step 21;
- * the feed frames them with `sandbox="allow-scripts"` alone). It is a separate origin from the feed
- * (5173) so the iframe sandbox stays cross-origin.
+ * The game origin: third-party builds (/builds/<id>/, step 21; the feed frames them with
+ * `sandbox="allow-scripts"` alone) and a plain landing page. It is a separate origin from the feed
+ * (5173) so the iframe sandbox stays cross-origin. 2026-12-07 (the owner's decision): the engine player
+ * page (/play/) went with the old engine. The merge (2026-12-08): the new engine has no player page; its
+ * studio's play frame is /studio-play/ (below) and a published studio game is a build at /u/<id>/ (the
+ * `/u/*` function, src/studioGames.ts), framed by the feed like any build.
  *
  * Every page here carries a Content-Security-Policy (docs/game-host.md): scripts, styles and fonts
  * from this origin only, images and fetches from this origin and the feed origins (the catalog
  * lives there), no plugins, no forms, and `frame-ancestors` limited to the feed origins, so no
  * other site can embed a game. The feed origins are `VITE_HOST_ORIGINS` (comma-separated, the same
- * variable play.ts reads) plus the dev feed origin when unset.
+ * variable the feed's bridge reads) plus the dev feed origin when unset.
  *
  * Dev adds what Vite needs and nothing more: inline styles (the HMR client injects <style> tags and
- * the error overlay), its WebSocket, and 'self' as a frame ancestor for the dev fixture
- * public/dev/scroll.html. The build gets the strict policy twice: as a <meta> in each page (so a
+ * the error overlay), its WebSocket, and 'self' as a frame ancestor. The build gets the strict policy twice: as a <meta> in each page (so a
  * misconfigured host still has the resource rules; frame-ancestors is header-only by spec) and in
  * dist/_headers, the file Cloudflare Pages reads, for the whole header. `vite preview` sends the
  * production header.
@@ -29,17 +32,13 @@ const DEV_WEB_ORIGIN = 'http://localhost:5173'; // DEV_ORIGINS.web in @sap/share
 // Step 40: the production headers moved to src/headers.ts (one source for `_headers`, the preview server and
 // the developer checker's local game origin); re-exported here for the callers of this file.
 export { ASSETS_CACHE_CONTROL, REVALIDATE_CACHE_CONTROL, REVALIDATE_PATHS, SEARCH_INDEXING, headersFile, headersFor } from './src/headers';
-/** Step 42: the dev fixtures (`public/dev/`: test games, the scroll fixture) are for the dev server only and are dropped from every build. */
-export const DEV_FIXTURES_DIR = 'dev';
 
 // The policy itself lives in src/csp.ts since step 28 (unit-tested there); re-exported for the callers of this file.
 export { cspDirectives, cspHeader, supabaseOriginFrom, type CspOptions } from './src/csp';
 
 function feedOriginsFrom(env: Record<string, string>): string[] {
-  const listed = (env.VITE_HOST_ORIGINS ?? '')
-    .split(',')
-    .map((s) => s.trim().replace(/\/+$/, ''))
-    .filter(Boolean);
+  // The merge (/u/*): the list is read by src/csp.ts, as the games function reads its HOST_ORIGINS.
+  const listed = originListFrom(env.VITE_HOST_ORIGINS);
   return listed.length ? listed : [DEV_WEB_ORIGIN];
 }
 
@@ -52,7 +51,8 @@ function csp(feedOrigins: string[], supabaseOrigin: string | null, mediaOrigin: 
       if (options.dev) {
         // Step 41: a third-party build's pages get its own policy (WebAssembly allowed), as in production; CORS
         // in dev is Vite's `cors` (DEV_CORS: localhost and the opaque origin `null`).
-        res.setHeader('Content-Security-Policy', cspHeader({ ...options, build: matchesPath(BUILDS_PATH, req.url ?? '/') }));
+        // The merge: the studio's play frame gets its own policy too ('unsafe-eval', data:/blob:).
+        res.setHeader('Content-Security-Policy', cspHeader({ ...options, build: matchesPath(BUILDS_PATH, req.url ?? '/'), studioPlay: matchesPath(STUDIO_PLAY_PATH, req.url ?? '/') }));
         res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
         res.setHeader('X-Content-Type-Options', 'nosniff');
       } else {
@@ -109,6 +109,51 @@ function publicBuildPages(): Plugin {
 }
 
 /**
+ * The merge (2026-12-08, docs/merge-mminer.md step 5): the mMiner studio's play frame, `packages/mminer/dist-play/`
+ * (`npm run dist -w @sap/mminer`), served at `/studio-play/` (`STUDIO_PLAY_PATH`: its own policy and CORS, src/headers.ts).
+ * The build copies it into `<outDir>/studio-play/` and fails without it (a game origin without the play frame would
+ * leave the studio unable to play anything); the dev server serves the folder itself. The preview server serves the build.
+ */
+export const STUDIO_PLAY_DIR = fileURLToPath(new URL('../../packages/mminer/dist-play', import.meta.url));
+
+function studioPlayFrame(): Plugin {
+  return {
+    name: 'sap:studio-play',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = (req.url ?? '').split(/[?#]/, 1)[0] ?? '';
+        if (!url.startsWith('/studio-play/')) return next();
+        let rel: string;
+        try {
+          rel = decodeURIComponent(url.slice('/studio-play/'.length)) || 'index.html';
+        } catch {
+          return next();
+        }
+        const file = normalize(join(STUDIO_PLAY_DIR, rel));
+        if (!file.startsWith(STUDIO_PLAY_DIR + sep) || !existsSync(file) || !statSync(file).isFile()) {
+          res.statusCode = 404;
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+          res.end(existsSync(STUDIO_PLAY_DIR) ? `Not found: ${url}` : 'The play frame is not built: npm run dist -w @sap/mminer');
+          return;
+        }
+        // The policy was set by sap:csp (studioPlay); CORS as in production (the frame runs as the opaque origin null).
+        // The one Content-Type map (`@sap/shared` `contentTypeOf`; the merge's step 9: this file kept its own until then).
+        res.setHeader('Content-Type', contentTypeOf(file));
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        createReadStream(file).pipe(res);
+      });
+    },
+    writeBundle(options) {
+      if (!existsSync(join(STUDIO_PLAY_DIR, 'index.html')) || !existsSync(join(STUDIO_PLAY_DIR, 'tools.html'))) {
+        throw new Error('packages/mminer/dist-play is missing: run `npm run dist -w @sap/mminer` before building the game origin');
+      }
+      cpSync(STUDIO_PLAY_DIR, join(options.dir ?? 'dist', 'studio-play'), { recursive: true });
+    },
+  };
+}
+
+/**
  * CORS for the opaque-origin build pages (step 21): Vite's default dev allow-list (localhost
  * origins) plus `null`, the origin of a sandboxed document, so a build's module scripts load in its
  * sandboxed frame. Production sends `Access-Control-Allow-Origin: *` on `/assets/*` (public,
@@ -116,99 +161,20 @@ function publicBuildPages(): Plugin {
  */
 export const DEV_CORS = { origin: [/^https?:\/\/(?:(?:[^:]+\.)?localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/, 'null'] };
 
-/**
- * Step 42: Vite copies all of `public/` into the build; the dev fixtures (`public/dev/`, used by the
- * e2e and by hand on the dev server only) do not belong on the deployed game origin (a broken test
- * game, a scroll fixture whose frame the production CSP refuses). Removed from the output after it is written.
- */
-function dropDevFixtures(): Plugin {
-  let outDir = '';
-  return {
-    name: 'sap:drop-dev-fixtures',
-    apply: 'build',
-    configResolved: (config) => void (outDir = resolve(config.root, config.build.outDir)),
-    closeBundle: () => rmSync(resolve(outDir, DEV_FIXTURES_DIR), { recursive: true, force: true }),
-  };
-}
-
 const WEB_DIR = fileURLToPath(new URL('../web', import.meta.url));
-/** v2.0 step 4: the deck fixtures of `@sap/deck`, served in dev only (see `deckFixtures`). */
-const DECK_FIXTURES_DIR = fileURLToPath(new URL('../../packages/deck/fixtures', import.meta.url));
-export const DECK_FIXTURES_PATH = '/dev/decks/';
-
-/**
- * v2.0 step 4 (`e2runtm`): the v2 player plays the deck fixtures (`packages/deck/fixtures/<name>.json`) at
- * `/dev/decks/<name>.json` on the DEV server only (`apply: 'serve'`): the runtime's e2e and a hand test boot
- * them there; nothing is copied, no catalog entry exists and no build or deploy carries them (the first real
- * decks are step 10's).
- */
-function deckFixtures(): Plugin {
-  return {
-    name: 'sap:deck-fixtures',
-    apply: 'serve',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        // v2.0 step 10: the five proven loops live in `fixtures/loops/` (`/dev/decks/loops/<name>.json`).
-        // v2.0 step 11: the Control swap's pair (the runner and the slingshot) in `fixtures/swap/`.
-        // v2.0 step 18: the card kinds' decks (Aim, Beat, Ask, Tell, Dress) in `fixtures/cards/`.
-        // v2.0 step 20c: the catalog's mixed decks in `fixtures/catalog/`.
-        // v2.0 step 21: the progression stickers' test deck in `fixtures/progress/`.
-        const match = /^\/dev\/decks\/((?:(?:loops|swap|cards|catalog|progress)\/)?[a-z][a-z0-9-]*)\.json(?:\?.*)?$/.exec(req.url ?? '');
-        const file = match ? resolve(DECK_FIXTURES_DIR, `${match[1]}.json`) : null;
-        if (!file || !existsSync(file)) {
-          next();
-          return;
-        }
-        res.setHeader('Content-Type', 'application/json');
-        res.setHeader('Cache-Control', 'no-store');
-        res.end(readFileSync(file));
-      });
-    },
-  };
-}
-
-/** v2.0 step 7: the packs, as the web app serves them (`apps/web/public/packs`), for the fixtures in dev only. */
-const PACKS_DIR = fileURLToPath(new URL('../web/public/packs', import.meta.url));
-const PACK_TYPES: Readonly<Record<string, string>> = { json: 'application/json', webp: 'image/webp', wav: 'audio/wav', mp3: 'audio/mpeg' };
-
-/**
- * v2.0 step 7 (`e2asset`): a deck fixture served at `/dev/decks/` resolves its pack against this origin, so the DEV
- * server answers `/packs/<id>/<file>` and `/packs/packs.json` from the web app's public folder (the files the feed
- * origin serves in production under `/packs/*`). Serve only, like `deckFixtures`: nothing is copied into the build.
- */
-function packFiles(): Plugin {
-  return {
-    name: 'sap:pack-files',
-    apply: 'serve',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const match = /^\/packs\/((?:[a-z0-9-]+\/)?[a-z0-9-]+\.(json|webp|wav|mp3))(?:\?.*)?$/.exec(req.url ?? '');
-        const file = match ? resolve(PACKS_DIR, match[1] ?? '') : null;
-        if (!file || !match || !existsSync(file)) {
-          next();
-          return;
-        }
-        res.setHeader('Content-Type', PACK_TYPES[match[2] ?? ''] ?? 'application/octet-stream');
-        res.setHeader('Cache-Control', 'no-store');
-        res.end(readFileSync(file));
-      });
-    },
-  };
-}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const feedOrigins = feedOriginsFrom(env);
   const supabaseEnv = env.VITE_SUPABASE_URL ? env : { ...loadEnv(mode, WEB_DIR, 'VITE_SUPABASE_'), ...env };
   // Step 28: the media bucket, from this app's env or else the web app's (one file configures both), under
-  // the feed's rules (off in test and lint builds and with VITE_MEDIA_OFF). The player reads the base the
-  // define below gives it and the CSP lets that origin in (img-src, media-src, connect-src) and no other.
+  // the feed's rules (off in test and lint builds and with VITE_MEDIA_OFF). The CSP lets that origin in
+  // (img-src, media-src, connect-src) and no other.
   const media = mediaConfig({ ...loadEnv(mode, WEB_DIR, 'VITE_MEDIA_'), ...env, MODE: mode });
   return {
-    plugins: [csp(feedOrigins, supabaseOriginFrom(supabaseEnv, mode), media?.origin ?? null), publicBuildPages(), deckFixtures(), packFiles(), dropDevFixtures()],
-    define: { 'import.meta.env.VITE_MEDIA_BASE': JSON.stringify(media?.base ?? '') },
+    plugins: [csp(feedOrigins, supabaseOriginFrom(supabaseEnv, mode), media?.origin ?? null), publicBuildPages(), studioPlayFrame()],
     server: { port: 5174, strictPort: true, cors: DEV_CORS },
     preview: { port: 5174, strictPort: true, cors: DEV_CORS },
-    build: { rollupOptions: { input: { index: 'index.html', play: 'play/index.html', ...BUILD_PAGES } } },
+    build: { rollupOptions: { input: { index: 'index.html', ...BUILD_PAGES } } },
   };
 });

@@ -40,7 +40,7 @@ export interface HouseCard {
 
 /** The rotation, first one first: the creator tools on the way, then two features players have today. */
 export const HOUSE_CARDS: readonly HouseCard[] = [
-  { id: 'create', title: 'Make your own game', line: 'Pick a template, swap the art, sound and rules, then publish it to the feed. Creator tools are on the way.' },
+  { id: 'create', title: 'Make your own game', line: 'A new game maker is on the way. Made a game already? Send it to us from Create.' },
   { id: 'challenge', title: 'Dare a friend', line: 'After a run, Challenge a friend sends a link with your score to beat. No names, no chat.' },
   { id: 'save', title: 'Keep the good ones', line: 'Tap Save on a game and find it again under Saved, at the top of the screen.' },
 ];

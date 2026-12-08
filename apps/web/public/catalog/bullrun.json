@@ -1,0 +1,23 @@
+{
+  "id": "bullrun",
+  "source": "submitted",
+  "title": "Bull Run",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/bullrun/",
+  "preview": {
+    "poster": "/catalog/assets/bullrun/poster.svg",
+    "clip": "/catalog/assets/bullrun/preview.webm",
+    "clips": [
+      "/catalog/assets/bullrun/preview.mp4",
+      "/catalog/assets/bullrun/preview.webm"
+    ],
+    "still": "/catalog/assets/bullrun/preview.webp",
+    "seconds": 7
+  }
+}

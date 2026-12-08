@@ -1,0 +1,22 @@
+{
+  "id": "cardclash",
+  "title": "Card Clash",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "category": "timing",
+  "palette": [
+    "#1E2747",
+    "#6CC24A",
+    "#3D7BFF",
+    "#FF4B4B",
+    "#FFD23C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

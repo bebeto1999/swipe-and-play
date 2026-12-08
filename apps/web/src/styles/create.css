@@ -1,16 +1,10 @@
-/* Step 35: the Create screens (the game editor), imported by the lazy Create module only. In the Saved,
-   profile and Settings frame: the shell one screen tall, the grid player's 56px bar with a ghost way
-   back, a scrolling body. Your games: the head "Make a game" (Bowlby) and one Sofia line, the pink New
-   game (the screen's one action), then the games as plain rows on dashed rules with a lime state tag.
-   Pick a template: three paper stickers tilted a degree each way, each a live preview (the real game,
-   phone-shaped) beside its name, one line, what players do and a ghost "Use". The editor (since v2.0
-   step 2 "Lite in Style 3": the paused game filling the screen with callouts on its things, a right rail
-   and a bottom bar with the pink Play it beside the cream Publish, see below), then the generated form in
-   plain groups on dashed rules, each a Bowlby head: inputs with the 2px ink edge at the card radius
-   (48px, 16px type), mood and choice chips, the library's looks as small square tiles (pictures) or
-   pills (sounds), ink-ringed when chosen, sliders in ink, the Settings switch, the level list as rows
-   with 40px ghost pills, a plain-words error under any field in the error colour. Tokens only; motion
-   on translate only. */
+/* The Create screens, imported by the lazy Create module only, in Afterglow (docs/afterglow AfterglowCreate and
+   AfterglowSubmit). Branch app-without-engine (2026-12-07): the makers (the editor, the templates, Lite, Studio, a game's
+   stats) went with the engine and their rules with them; what stays: the shell one screen tall, a screen's round back
+   (Submit's), the scrolling body, the head (Unbounded 30px over one muted line), a section's head (Unbounded 16px), the
+   root's glass row to Submit a game, and what Submit a game uses (submit.css carries its own parts): rows on hairlines with
+   a 48px glass thumb and a tag, the form's glass fields (48px, 16px type, focus by outline), chips and choice tiles, a
+   plain-words error under a field in the error colour. Tokens only; no motion of its own. */
 
 .app.app--create {
   height: 100dvh;
@@ -43,782 +37,61 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-/* The scrolling body keeps the second row, with or without a way back above it (v1.1 step 2: Your games,
-   the + Create tab's root, has none). */
-.create__screen > .grid {
+/* The scrolling body keeps the second row, with or without a way back above it (the + Create tab's root has none). */
+.create__screen > .create {
   grid-row: 2;
+  min-height: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-md) var(--gutter) calc(var(--space-xl) + env(safe-area-inset-bottom, 0px));
+}
+
+.create__screen > .create--root {
+  padding-top: var(--space-lg);
 }
 
 .create__body {
-  max-width: 48rem;
+  display: grid;
+  max-width: 40rem;
   margin-inline: auto;
 }
 
-/* v2.0 step 28: the classic v1 templates keep a plain link under New game (ink, underlined, 44px tall to tap). */
-.create__classic {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--color-ink);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* Your games. v2.0 step 27: New game is a ghost under the starters (the root has no pink; the tab's plus is ink there). */
-.create__new {
-  justify-self: start;
-  gap: var(--space-xs);
-  padding: 0 var(--space-lg) 0 var(--space-md);
-}
-
-.create__games {
-  display: grid;
-  gap: var(--space-sm);
-}
-
-.create__section-title {
+.create__title {
   max-width: none;
-  font-size: var(--text-lg);
+  font-size: var(--text-2xl);
 }
 
-.create__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: var(--rule-bar) dashed var(--color-rule);
-}
-
-/* Step 39: the row and, for a published game, its Stats pill share the dashed rule. */
-.create__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  border-bottom: var(--rule-bar) dashed var(--color-rule);
-}
-
-.create__row {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "title state"
-    "line state"
-    "figures state";
-  align-items: center;
-  gap: 0 var(--space-sm);
-  padding: var(--space-sm) var(--space-2xs);
-  color: inherit;
-  text-decoration: none;
-  transition: translate var(--dur-micro) var(--ease-out);
-}
-
-/* Step 39: a published game's Stats (a ghost pill at the app chrome's 40px; the bars alone on narrow phones, the word its name). */
-.create__stats {
-  flex: none;
-  gap: var(--space-2xs);
-  padding: 0 var(--space-md) 0 var(--space-sm);
-  text-decoration: none;
-}
-
-@media (max-width: 26rem) {
-  .create__stats {
-    width: var(--space-xl);
-    padding: 0;
-  }
-
-  .create__stats-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-.create__row:hover {
-  translate: var(--space-2xs) 0;
-}
-
-.create__row:focus-visible {
+.create__title:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.create__row-title {
-  grid-area: title;
-  font-weight: 700;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.create__row-line {
-  grid-area: line;
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
-
-/* v2.0 step 27: a game's plays and hold rate from creator stats, under its line. */
-.create__row-figures {
-  grid-area: figures;
-  color: var(--color-ink);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.45;
-}
-
-.create__state {
-  grid-area: state;
-  justify-self: end;
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.create__state.tag {
-  color: var(--color-ink);
-}
-
-.create__empty-line {
-  max-width: 44ch;
-  color: var(--color-ink-2);
-  line-height: 1.45;
-}
-
-.create__empty {
-  max-width: 26rem;
-  padding: var(--space-md) var(--space-lg);
-  background: var(--color-paper-3);
-  rotate: -1.5deg;
-}
-
-/* Pick a template: stickers with a live preview, tilted one way and the other. */
-.create__templates {
+/* A section: its head in Unbounded at 16px, a muted line under it where it has one. */
+.create__section,
+.create__elsewhere {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-  gap: var(--space-xl) var(--space-lg);
-  margin: 0;
-  padding: var(--space-2xs) var(--space-2xs) var(--space-xl);
-  list-style: none;
-}
-
-.create__template {
-  display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr);
-  gap: var(--space-md);
-  padding: var(--space-sm);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  rotate: -1deg;
-}
-
-.create__template:nth-child(even) {
-  rotate: 1deg;
-}
-
-.create__template-screen {
-  position: relative;
-  aspect-ratio: 9 / 16;
-  overflow: clip;
-  border-radius: calc(var(--radius-card) - 8px);
-  background: var(--color-ink);
-}
-
-.create__template-text {
-  display: grid;
-  align-content: start;
   gap: var(--space-xs);
   min-width: 0;
+  margin-top: calc(var(--space-lg) - var(--space-3xs));
 }
 
-.create__template-name {
+.create__section-title {
   max-width: none;
-  font-size: var(--text-lg);
-}
-
-.create__template-line {
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
-
-.create__template-meta {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.create__use {
-  justify-self: start;
-  margin-top: var(--space-2xs);
-  padding: 0 var(--space-md);
-}
-
-/* v2.0 step 2 (credit0), "Lite in Style 3": the editor IS the paused game. One scroller: the world (the live preview
-   filling the screen above the bar, bled to the edges, the game's own canvas on ink) wearing the way back, the pill,
-   the callouts on the things, the right rail and the Edit/Play chips; then the draft's name, the parts and the form in
-   plain groups on dashed rules; last in the DOM the bottom bar on paper, held at the foot of the scroller while the
-   form scrolls beneath it. Hard 2px offset shadows on the pills and squares over the game (no blur), lime for the
-   selected thing and the open door, the one pink action is Play it. Tokens only; motion on translate alone. */
-.create__screen--world {
-  /* How much of the world stays in view at the top once the form is scrolled: the ground band with the hero and the Edit/Play chips. */
-  --world-peek: 12rem;
-  grid-template-rows: minmax(0, 1fr);
-}
-
-/* No padding on the scroller: the world starts at its top and the bar (sticky, last) ends at its bottom; a scroller's
-   padding would inset the sticky rectangle and leave a band under the bar. */
-.create__screen--world > .grid {
-  grid-row: 1;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.create__editor {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-lg);
-  max-width: 64rem;
-  margin-inline: auto;
-}
-
-.create__head {
-  margin-inline: 0;
-  margin-bottom: 0;
-}
-
-/* The world: as tall as the screen leaves above the bar (`--world-h`, measured by the editor; the fallback is a phone's). It is
-   sticky with a negative top, so once the form is scrolled its bottom band (`--world-peek`) stays in view at the top: the live
-   preview keeps drawing (a cross-origin frame scrolled wholly out of view stops) and the painter's scrub shows there. */
-.world {
-  position: sticky;
-  top: calc(var(--world-peek) - var(--world-h, calc(100dvh - 15rem)));
-  z-index: 3;
-  height: var(--world-h, calc(100dvh - 15rem));
-  min-height: 18rem;
-  margin-inline: calc(-1 * var(--gutter));
-  overflow: clip;
-  background: var(--color-ink);
-}
-
-.world__stage {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
-
-.create__stage-note {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  padding: var(--space-sm) var(--space-xl);
-  color: var(--color-paper);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.4;
-  text-align: center;
-}
-
-/* v1.2 step 5: in Edit a transparent layer over the frame takes the taps (no touch-action: a vertical swipe on it is
-   the page's scroll) and the tapped part wears a sticker ring (white die-cut, ink edge) and its lime tag. */
-.create__tap {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.create__hit {
-  position: absolute;
-  z-index: 2;
-  pointer-events: none;
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 3px var(--color-white), inset 0 0 0 5px var(--color-ink), 0 0 0 2px var(--color-ink);
-}
-
-.create__hit-tag {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: var(--space-3xs) var(--space-xs);
-  border: 2px solid var(--color-white);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-2);
-  box-shadow: var(--shadow-press);
-  color: var(--color-ink);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  white-space: nowrap;
-  rotate: -3deg;
-}
-
-/* The way back floats at the top left: a paper disc, so it reads over any sky. */
-.world__back {
-  position: absolute;
-  top: var(--space-sm);
-  left: var(--space-sm);
-  z-index: 5;
-}
-
-.world__back .sub-back {
-  padding: 0;
-}
-
-.world__back .sub-back__btn {
-  background: var(--color-paper-3);
-  box-shadow: inset 0 0 0 2px var(--color-ink), 2px 2px 0 var(--color-ink);
-}
-
-/* The pill: paper, an ink edge, a hard 2px shadow; it says what to do now (what is wrong, in the error colour). */
-.world__pill {
-  position: absolute;
-  top: var(--space-sm);
-  right: var(--space-sm);
-  left: calc(var(--space-sm) + 44px + var(--space-xs));
-  z-index: 5;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto;
-  padding: var(--space-xs) var(--space-md);
-  border: 2px solid var(--color-ink);
-  border-radius: var(--radius-pill);
-  background: var(--color-paper-3);
-  box-shadow: 2px 2px 0 var(--color-ink);
-  color: var(--color-ink);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  line-height: 1.3;
-  text-align: center;
-}
-
-.world__pill[data-state="stale"] {
-  color: var(--color-error);
-}
-
-/* The callouts: small paper stickers standing on the things the engine drew, moved by translate alone (the frame's
-   boxes change as the game idles); the lime one is the selected thing. A tail points at the thing. */
-.world__callouts {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.callout {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  gap: var(--space-3xs);
-  max-width: 176px;
-  padding: var(--space-2xs) var(--space-xs);
-  border: 2px solid var(--color-ink);
-  border-radius: 12px;
-  background: var(--color-paper-3);
-  box-shadow: 2px 2px 0 var(--color-ink);
-  color: var(--color-ink);
-  text-align: left;
-  translate: var(--x, 0px) var(--y, 0px);
-  cursor: pointer;
-  pointer-events: auto;
-  touch-action: manipulation;
-  transition: translate var(--dur-short) var(--ease-out);
-}
-
-.callout[data-active="true"] {
-  background: var(--color-accent-2);
-}
-
-.callout:hover:not(:disabled) {
-  background: var(--color-paper-2);
-}
-
-.callout[data-active="true"]:hover:not(:disabled) {
-  background: var(--color-accent-2);
-}
-
-.callout:active:not(:disabled) {
-  translate: calc(var(--x, 0px) + 2px) calc(var(--y, 0px) + 2px);
-  box-shadow: 0 0 0 var(--color-ink);
-}
-
-.callout:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.callout:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-.callout__label {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.callout__hint {
-  color: var(--color-ink-2);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.callout::after {
-  content: "";
-  position: absolute;
-  left: var(--tail, 50%);
-  width: 10px;
-  height: 10px;
-  background: inherit;
-  translate: -50% 0;
-  rotate: 45deg;
-}
-
-.callout[data-side="above"]::after {
-  bottom: -7px;
-  border-right: 2px solid var(--color-ink);
-  border-bottom: 2px solid var(--color-ink);
-}
-
-.callout[data-side="below"]::after {
-  top: -7px;
-  border-top: 2px solid var(--color-ink);
-  border-left: 2px solid var(--color-ink);
-}
-
-/* Beside its thing (the hero, who jumps): the tail on the left edge points left. */
-.callout[data-side="beside"]::after {
-  top: var(--tail, 50%);
-  left: -7px;
-  border-bottom: 2px solid var(--color-ink);
-  border-left: 2px solid var(--color-ink);
-  translate: 0 -50%;
-}
-
-.callout[data-side="inside"]::after {
-  content: none;
-}
-
-/* The rail: three 48px paper squares at the bottom right (the thumb's reach, and inside the band that peeks once the form is
-   scrolled): Undo, Shuffle the look, Feel (lime while its sheet is open). */
-.world__rail {
-  position: absolute;
-  right: var(--space-sm);
-  bottom: var(--space-sm);
-  z-index: 5;
-  display: grid;
-  gap: var(--space-xs);
-}
-
-.rail__btn {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: var(--space-3xs);
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 2px solid var(--color-ink);
-  border-radius: 12px;
-  background: var(--color-paper-3);
-  box-shadow: 2px 2px 0 var(--color-ink);
-  color: var(--color-ink);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: translate var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
-}
-
-.rail__btn svg {
-  width: 20px;
-  height: 20px;
-}
-
-.rail__word {
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.rail__btn:hover:not(:disabled) {
-  translate: 0 -1px;
-}
-
-.rail__btn:active:not(:disabled) {
-  translate: 2px 2px;
-  box-shadow: 0 0 0 var(--color-ink);
-}
-
-.rail__btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-/* Open (its sheet is up): a lime ring inside the square, the paper fill kept (the fills that act stay pink and lime tags). */
-.rail__btn[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 4px var(--color-accent-2), 2px 2px 0 var(--color-ink);
-}
-
-.rail__btn:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-/* Edit and Play as two small chips at the foot of the world, paper-filled so they read on any ground; Play again beside them after a run. */
-.world__modes {
-  position: absolute;
-  bottom: var(--space-sm);
-  left: var(--space-sm);
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.world__modes .create__mode {
-  min-height: 36px;
-  padding: 0 var(--space-sm);
-  background: var(--color-paper-3);
-  box-shadow: inset 0 0 0 2px var(--color-ink), 2px 2px 0 var(--color-ink);
-  font-size: var(--text-sm);
-}
-
-.world__modes .create__mode[aria-pressed="true"] {
-  background: var(--color-ink);
-  color: var(--color-paper);
-}
-
-.world__modes .create__again {
-  min-height: 36px;
-  background: var(--color-paper-3);
-  box-shadow: inset 0 0 0 2px var(--color-ink), 2px 2px 0 var(--color-ink);
-}
-
-/* Under the world: the draft's name (Bowlby, a step down from a screen's head) beside Redo. The groups scroll into view under the peeking band. */
-.create__quick,
-.create--editor .create__section,
-.create__danger {
-  scroll-margin-top: calc(var(--world-peek) + var(--space-sm));
-}
-
-.create__quick .grid__head {
-  margin-bottom: 0;
-}
-
-.create__title {
-  font-size: var(--text-xl);
-}
-
-/* The bottom bar on paper, held at the foot of the scroller (last in the DOM, so sticky keeps it at the bottom while the
-   form scrolls beneath): the doors (the one in view lime), then the pink Play it beside the cream Publish, then where
-   Publish stands. It ends flush with the tab bar (the scroller has no padding on this screen). */
-.world__bar {
-  position: sticky;
-  bottom: 0;
-  z-index: var(--z-raised);
-  display: grid;
-  gap: var(--space-xs);
-  margin: var(--space-md) calc(-1 * var(--gutter)) 0;
-  padding: var(--space-xs) var(--gutter) calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
-  border-top: 2px solid var(--color-ink);
-  background: var(--color-paper);
-}
-
-.bar__doors {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: var(--space-xs);
-}
-
-.bar__pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 var(--space-xs);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--color-ink);
-  color: var(--color-ink);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: translate var(--dur-micro) var(--ease-out);
-}
-
-.bar__pill[aria-pressed="true"] {
-  background: var(--color-accent-2);
-}
-
-.bar__pill:hover:not(:disabled) {
-  translate: 0 -1px;
-}
-
-.bar__pill:active:not(:disabled) {
-  translate: 0 1px;
-}
-
-.bar__pill:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.bar__pill:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-.bar__actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-sm);
-  align-items: center;
-}
-
-.bar__play {
-  min-height: 48px;
-  padding: 0 var(--space-lg);
-}
-
-.bar__publish {
-  min-height: 44px;
-  padding: 0 var(--space-lg);
-  background: var(--color-paper-3);
-}
-
-.world__bar .create__held,
-.world__bar .create__error {
-  margin: 0;
-}
-
-/* Wider screens: the world phone-shaped on the left with the bar under it; the name, the parts and the form on the right. */
-@media (min-width: 48rem) {
-  .create__screen--world > .grid {
-    padding-top: var(--space-lg);
-  }
-
-  .create__editor {
-    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-areas:
-      "world quick"
-      "bar form"
-      ". danger";
-    align-items: start;
-    column-gap: var(--space-xl);
-  }
-
-  .world {
-    grid-area: world;
-    position: relative;
-    top: auto;
-    height: auto;
-    aspect-ratio: 9 / 16;
-    margin-inline: 0;
-    border: 4px solid var(--color-white);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-press);
-  }
-
-  .world__bar {
-    grid-area: bar;
-    position: static;
-    margin: 0;
-    padding: var(--space-sm) 0 0;
-    border-top: var(--rule-bar) dashed var(--color-rule);
-  }
-
-  .create__quick {
-    grid-area: quick;
-  }
-
-  .create__form {
-    grid-area: form;
-  }
-
-  .create__danger {
-    grid-area: danger;
-  }
-}
-
-/* v1.2 step 1: where Publish stands. Checking: one ink-2 line (the button says Checking...). Refused: the calm
-   reason in the error colour, Sofia 600, and a ghost Fix it beside it, one tap to the field. */
-.create__publish-state {
-  max-width: 40ch;
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
-
-.create__refusal {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-xs);
-  max-width: 40ch;
-}
-
-.create__refusal-line {
-  color: var(--color-error);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.45;
-}
-
-.create__refusal .btn,
-.create__fix {
-  flex: none;
-  padding: 0 var(--space-md);
-  text-decoration: none;
-}
-
-.create__form {
-  display: grid;
-  gap: var(--space-lg);
-  min-width: 0;
-}
-
-.create__section {
-  display: grid;
-  gap: var(--space-md);
-  min-width: 0;
-  padding-top: var(--space-md);
-  border-top: var(--rule-bar) dashed var(--color-rule);
-}
-
-.create__field {
-  display: grid;
-  gap: var(--space-xs);
-  min-width: 0;
-}
-
-.create__label {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: var(--text-md);
 }
 
 .create__hint {
   max-width: 52ch;
-  color: var(--color-ink-2);
+  color: var(--color-muted);
   font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.create__empty-line {
+  max-width: 44ch;
+  color: var(--color-muted);
+  font-size: var(--text-base);
   line-height: 1.45;
 }
 
@@ -826,31 +99,193 @@
   max-width: 52ch;
   color: var(--color-error);
   font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* The root's way to Submit a game: the artboard's glass row (the upload icon, the title and its muted line, a chevron);
+   the link inside covers the whole row. */
+.create__door {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 68px;
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid transparent;
+  border-radius: var(--radius-tile);
+  background: var(--color-glass-1);
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.create__door:hover {
+  background: var(--color-glass-2);
+}
+
+.create__door:active {
+  background: var(--color-glass-4);
+}
+
+.create__door:has(.create__door-link:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.create__door-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  color: var(--color-text);
+}
+
+.create__door-text {
+  flex: 1;
+  display: grid;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.create__door-link {
+  color: var(--color-text);
+  font-size: var(--text-base);
+  font-weight: 800;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.create__door-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.create__door-link:focus-visible {
+  outline: none;
+}
+
+/* The merge: a guest's game-maker row is a button (it opens Sign in), dressed as the row's link. */
+.create__door-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+}
+
+.create__door-line {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.4;
 }
 
-/* The inputs: a 2px ink edge at the card radius, 48px, 16px type (no zoom on phones), focus by outline. */
-.create__input,
-.create__select {
+.create__door-chevron {
+  flex: none;
+  color: var(--color-quiet);
+}
+
+/* Rows on hairlines: a 48px glass thumb, the title and a muted line, the tag at the right. */
+.create__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.create__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 72px;
+  padding: var(--space-sm) 0;
+  border-bottom: var(--rule-hair) solid var(--color-line);
+}
+
+.create__thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: var(--rule-hair) solid var(--color-line);
+  border-radius: var(--radius-thumb);
+  background: var(--color-glass-2);
+  color: var(--color-text-2);
+}
+
+.create__row {
+  flex: 1;
+  display: grid;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.create__row-title {
+  font-size: var(--text-base);
+  font-weight: 800;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.create__row-line {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.create__state {
+  flex: none;
+  align-self: center;
+}
+
+/* Not accepted: the outlined tag in the error colour. */
+.tag.create__state--no {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+/* The form's parts (Submit a game). */
+.create__field {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.create__label {
+  font-size: var(--text-base);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+/* The inputs: a glass field, its edge at 3:1 against the ground (a field must read as one), 48px, 16px type (no zoom on phones), focus by outline. */
+.create__input {
   width: 100%;
   min-height: 48px;
-  padding: 0 var(--space-sm);
-  border: 2px solid var(--color-ink);
-  border-radius: var(--radius-card);
-  background: var(--color-white);
-  color: var(--color-ink);
+  padding: 0 var(--space-md);
+  border: var(--rule-hair) solid var(--color-line-3);
+  border-radius: var(--radius-choice);
+  background: var(--color-glass-1);
+  color: var(--color-text);
   font-size: var(--text-md);
+  transition: background-color var(--dur-micro) var(--ease-out);
 }
 
-.create__select {
-  flex: 1 1 12rem;
-  width: auto;
-  cursor: pointer;
+.create__input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
 }
 
-.create__input:focus-visible,
-.create__select:focus-visible {
+.create__input:hover {
+  background: var(--color-glass-2);
+}
+
+.create__input:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -859,1337 +294,37 @@
   border-color: var(--color-error);
 }
 
+.create__input:disabled {
+  background: var(--color-glass-1);
+  color: var(--color-muted);
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .create__chipset {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs);
 }
 
-/* The library's looks: a row that scrolls sideways; pictures as 52px square tiles, sounds as pills. */
-.create__looks {
-  display: flex;
-  gap: var(--space-xs);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding: var(--space-2xs) var(--space-2xs) var(--space-xs);
-  scrollbar-width: thin;
+.create__chipset > .chip {
+  min-height: 44px;
 }
 
-.create__chip {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2xs);
-  min-width: 52px;
-  height: 52px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--space-sm);
-  background: var(--color-paper-3);
-  box-shadow: inset 0 0 0 2px var(--color-rule);
-  color: var(--color-ink);
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  transition: translate var(--dur-micro) var(--ease-out);
-}
-
-.create__chip img {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
-  pointer-events: none;
-}
-
-.create__chip--sound,
-.create__chip--none {
-  height: 44px;
-  padding: 0 var(--space-md);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--color-ink);
-}
-
-.create__chip[aria-pressed="true"] {
-  background: var(--color-white);
-  box-shadow: inset 0 0 0 3px var(--color-ink);
-}
-
-.create__chip--sound[aria-pressed="true"],
-.create__chip--none[aria-pressed="true"] {
-  background: var(--color-ink);
-  color: var(--color-paper);
-}
-
-.create__chip:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.create__chip:hover:not(:disabled) {
-  translate: 0 -1px;
-}
-
-.create__chip:active:not(:disabled) {
-  translate: 0 1px;
-}
-
-.create__chip:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.create__looks[data-invalid="true"] .create__chip {
-  box-shadow: inset 0 0 0 2px var(--color-error);
-}
-
-/* A number param: an ink slider and its value. */
-.create__slider {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 5ch;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.create__range {
-  width: 100%;
-  height: 44px;
-  margin: 0;
-  accent-color: var(--color-ink);
-  cursor: pointer;
-}
-
-.create__range:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.create__value {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-}
-
-/* The levels: plain rows on dashed rules, each with its 40px ghost moves. */
-.create__levels-box {
-  display: grid;
-  gap: var(--space-sm);
-}
-
-.create__levels {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: var(--rule-bar) dashed var(--color-rule);
-}
-
-.create__level {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-2xs) var(--space-2xs);
-  border-bottom: var(--rule-bar) dashed var(--color-rule);
-}
-
-.create__level-name {
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.create__level-time {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.create__level-actions {
-  display: flex;
-  gap: var(--space-2xs);
-}
-
-.create__small {
-  min-width: 40px;
-  padding: 0 var(--space-sm);
-}
-
-.create__down svg {
-  rotate: 180deg;
-}
-
-.create__add {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.create__add .btn {
-  padding: 0 var(--space-md);
-}
-
-.create__danger {
-  padding-bottom: var(--space-xl);
-}
-
-.create__delete {
-  padding: 0 var(--space-md);
-}
-
-/* Step 36: the creator's own picture. In a picture field: the picture as the first tile of the looks
-   (the library tile's build) and, under the row, a ghost "Use your own picture" with a camera; under
-   Publish, one ink-2 line that a game with one stays on this device. */
-.create__chip--photo img {
-  object-fit: cover;
-  border-radius: var(--space-2xs);
-}
-
-.create__photo {
-  justify-self: start;
-  gap: var(--space-xs);
-  padding: 0 var(--space-md) 0 var(--space-sm);
-}
-
-.create__held {
-  max-width: 34ch;
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
-
-/* The photo tool: the Sign in sheet's paper sticker (welcome.css), LEVEL (its picture is an input: a tap
-   lands where the finger is), scrolling inside on a short phone. The frame is the slot's shape on a
-   checkerboard (drawn in the canvas from the paper tokens) with the 2px ink edge of an input; the box takes
-   every drag and pinch (`touch-action: none`: the editor, never the feed); then Move and Erase as the mood
-   chips, the Zoom slider in ink, the ghost tools, the consent on a dashed rule (the box in ink, 24px), the
-   pink "Use this picture" across the sticker (the sheet's one action) and a ghost Cancel. */
-.photo.sheet__panel {
-  gap: var(--space-sm);
-  max-width: 30rem;
-  max-height: calc(100dvh - var(--space-md) - var(--space-lg) - env(safe-area-inset-bottom, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  rotate: 0deg;
-}
-
-.photo__line,
-.photo__hint {
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
-
-.photo__box {
-  justify-self: center;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: min(42dvh, 22rem);
-  border: 2px solid var(--color-ink);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-
-.photo__box[data-mode="erase"] {
-  cursor: crosshair;
-}
-
-.photo__box:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.photo__tools {
-  display: grid;
-  gap: var(--space-sm);
-}
-
-.photo__modes,
-.photo__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.photo__zoom {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.photo__label {
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
-.photo__small {
-  padding: 0 var(--space-md);
-}
-
-.photo__consent {
-  display: grid;
-  gap: var(--space-xs);
-  padding-top: var(--space-sm);
-  border-top: var(--rule-bar) dashed var(--color-rule);
-}
-
-.photo__lead {
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.photo__check {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-sm);
-  line-height: 1.45;
-  cursor: pointer;
-}
-
-.photo__checkbox {
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--color-ink);
-  cursor: pointer;
-}
-
-.photo__checkbox:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.photo__note {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.photo__sources,
-.photo__actions {
-  display: grid;
-  gap: var(--space-sm);
-}
-
-.photo__source,
-.photo__use {
-  width: 100%;
-}
-
-.photo__cancel {
-  justify-self: start;
-  padding: 0 var(--space-md);
-}
-
-/* v1.2 step 6: Draw your own. In a picture field and the part sheet: the creator's drawing as a tile among the
-   looks (its pixels kept square: pixelated, never smoothed) and a ghost "Draw your own" with a pencil. The pixel
-   tool is the photo tool's level sheet: the canvas is a square with the input's 2px ink edge over the paper
-   checkerboard (drawn in the canvas from the tokens), the one more `touch-action: none` in the app (the canvas
-   only: one finger draws, the sheet keeps its scroll); the tools as the mood chips, the steps as ghosts, the
-   colours as 44px swatches with the input's ink ring (chosen: a white ring inside a 3px ink one), the pink "Use this
-   drawing" across the sticker (the sheet's one action) and a ghost Cancel. */
-.create__chip--drawing img {
-  object-fit: contain;
-  image-rendering: pixelated;
-}
-
-.draw.sheet__panel {
-  gap: var(--space-sm);
-  max-width: 30rem;
-  max-height: calc(100dvh - var(--space-md) - var(--space-lg) - env(safe-area-inset-bottom, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  rotate: 0deg;
-}
-
-.draw__canvas {
-  justify-self: center;
-  width: min(100%, 22rem, 46dvh);
-  height: auto;
-  aspect-ratio: 1;
-  border: 2px solid var(--color-ink);
-  border-radius: var(--space-2xs);
-  background: var(--color-paper-2);
-  image-rendering: pixelated;
-  cursor: crosshair;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
-.draw__canvas:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.draw__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.draw__tool,
-.draw__step {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-}
-
-.draw__colours,
-.draw__setup {
-  display: grid;
-  gap: var(--space-xs);
-}
-
-.draw__setup {
-  padding-top: var(--space-sm);
-  border-top: var(--rule-bar) dashed var(--color-rule);
-}
-
-.draw__look {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.draw__swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.draw__swatch {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--space-xs);
-  background: var(--swatch, var(--color-paper-3));
-  box-shadow: inset 0 0 0 2px var(--color-ink);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: translate var(--dur-micro) var(--ease-out);
-}
-
-.draw__swatch--clear {
-  background: repeating-conic-gradient(var(--color-paper-2) 0 25%, var(--color-paper-3) 0 50%) 50% / 16px 16px;
-}
-
-.draw__swatch[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 3px var(--color-white), 0 0 0 3px var(--color-ink);
-}
-
-.draw__swatch:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 5px;
-}
-
-.draw__swatch:hover:not(:disabled) {
-  translate: 0 -1px;
-}
-
-.draw__swatch:active:not(:disabled) {
-  translate: 0 1px;
-}
-
-.draw__swatch:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-/* Test on this phone: the grid player's frame, full-screen under the bar. */
-.create__test {
-  min-height: 0;
+/* Choice tiles (the length of a run): one a row on a phone (each sentence on one line), two a row from 40rem. */
+.create__tiles {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-}
-
-/* Step 41: on Your games, under the list (which ends on its own dashed rule): a game made elsewhere goes through Submit a game (a ghost pill). */
-.create__section.create__elsewhere {
-  justify-items: start;
-  gap: var(--space-xs);
-  margin-top: var(--space-xl);
-  padding-top: 0;
-  border-top: 0;
-}
-
-.create__submit {
-  gap: var(--space-2xs);
-  padding: 0 var(--space-md) 0 var(--space-sm);
-  text-decoration: none;
-}
-
-/* v1.2 step 2, the text templates' content: one card per question or scene on the dashed rules, the words
-   with their count as you type, the moves at the card's head; the story's map is a paper-2 band. */
-.create__content {
-  display: grid;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.create__items {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: var(--rule-bar) dashed var(--color-rule);
-}
-
-.create__item {
-  display: grid;
-  gap: var(--space-xs);
-  min-width: 0;
-  padding: var(--space-sm) 0;
-  border-bottom: var(--rule-bar) dashed var(--color-rule);
-}
-
-.create__item-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--space-xs);
 }
 
-.create__item-title {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font-size: var(--text-md);
-  font-weight: 700;
-  line-height: 1.3;
+/* The row height of a choice tile (primitives.css: 48px with .chip--row). */
+.create__tiles > .chip--tile {
+  min-height: 48px;
 }
 
-.create__item-tag {
-  min-height: 28px;
-  border-width: 3px;
-}
-
-.create__charfield {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3xs);
-  min-width: 0;
-}
-
-.create__sublabel {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.create__textarea {
-  min-height: 72px;
-  padding: var(--space-xs) var(--space-sm);
-  line-height: 1.4;
-  resize: vertical;
-}
-
-.create__textarea:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.create__textarea[aria-invalid="true"],
-.create__select[aria-invalid="true"] {
-  border-color: var(--color-error);
-}
-
-.create__count {
-  justify-self: end;
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.create__count[data-full="true"] {
-  color: var(--color-ink);
-}
-
-.create__answers {
-  display: grid;
-  gap: var(--space-xs);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.create__answer {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--space-xs);
-}
-
-.create__radio {
-  width: 24px;
-  height: 24px;
-  margin: var(--space-sm) 0 0;
-  accent-color: var(--color-ink);
-  cursor: pointer;
-}
-
-.create__radio:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.create__answer .create__small,
-.create__choice-to .create__small {
-  margin-top: var(--space-3xs);
-}
-
-.create__add-one {
-  justify-self: start;
-  padding: 0 var(--space-md);
-}
-
-.create__item-notes {
-  display: grid;
-  gap: var(--space-3xs);
-}
-
-/* A story's calm notes: ink-2 on the paper, never the error colour (they are things to do, not mistakes). */
-.create__note {
-  max-width: 52ch;
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.create__map {
-  display: grid;
-  gap: var(--space-xs);
-  padding: var(--space-sm);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
-}
-
-.create__map-list {
-  display: grid;
-  gap: var(--space-3xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.create__map-row {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-xs);
-  width: 100%;
-  min-height: 44px;
-  padding: var(--space-3xs) var(--space-xs);
-  border: 0;
-  border-radius: var(--radius-card);
-  background: transparent;
-  color: var(--color-ink);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.create__map-row:hover {
-  background: var(--color-paper-3);
-}
-
-.create__map-row:active {
-  background: var(--color-paper);
-}
-
-.create__map-row:disabled {
-  cursor: default;
-}
-
-.create__map-row:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.create__map-n {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-ink);
-  color: var(--color-paper);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-[data-state="start"] > .create__map-row .create__map-n,
-[data-state="good"] > .create__map-row .create__map-n {
-  background: var(--color-accent-2);
-  color: var(--color-ink);
-}
-
-.create__map-what {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.create__map-note {
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.create__choices {
-  display: grid;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.create__choice {
-  display: grid;
-  gap: var(--space-2xs);
-  min-width: 0;
-}
-
-.create__choice-to {
-  display: flex;
-  align-items: start;
-  gap: var(--space-xs);
-}
-
-.create__choice-to .create__select {
-  min-width: 0;
-}
-
-.create__ending {
-  display: grid;
-  gap: var(--space-xs);
-  justify-items: start;
-}
-
-/* v1.2 step 4 (crlevel): the advanced tools, behind one ghost entry under the levels. The painter: a palette of
-   chip pills (an ink icon and the word; chosen: ink-filled), then the level's timeline on a paper-2 band, one
-   row per lane of 44px spots on 2px dashed rules, scrolled sideways (overflow-x, the browser's own pan: a
-   vertical drag still scrolls the page); a placed thing is a small white sticker with an ink ring; a spot to
-   look at wears a dotted ink-2 ring. The chosen thing's sticker (Remove, Make it a...), "Watch from" (the
-   editor's slider), the ghost tools. Rule cards: numbered rows on dashed rules and a composer of chip rows. */
-.create__advanced {
-  display: grid;
-  gap: var(--space-sm);
-  padding-top: var(--space-sm);
-  border-top: var(--rule-bar) dashed var(--color-rule);
-}
-
-.create__advanced-entry {
-  justify-self: start;
-  padding: 0 var(--space-md);
-}
-
-.create__advanced-tools {
-  display: grid;
-  gap: var(--space-lg);
-}
-
-.create__sub-title {
-  font-size: var(--text-md);
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.paint,
-.cards {
-  display: grid;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.paint__palette {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.paint__kind {
-  gap: var(--space-2xs);
-  padding: 0 var(--space-sm);
-}
-
-.paint__track {
-  display: grid;
-  gap: var(--space-2xs);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding: var(--space-xs);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
-  scrollbar-width: thin;
-}
-
-.paint__ruler,
-.paint__lane {
-  display: flex;
-  width: max-content;
-}
-
-.paint__tick {
-  flex: none;
-  width: 44px;
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.paint__lane {
-  border-bottom: var(--rule-bar) dashed var(--color-rule);
-}
-
-.paint__spot {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 48px;
-  padding: 0;
-  border: 0;
-  border-left: 1px dashed var(--color-rule);
-  background: transparent;
-  color: var(--color-ink);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.paint__spot:hover {
-  background: var(--color-paper-3);
-}
-
-.paint__spot:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
-}
-
-.paint__spot[data-kind] svg {
-  box-sizing: content-box;
-  padding: var(--space-2xs);
-  border-radius: var(--space-xs);
-  background: var(--color-white);
-  box-shadow: inset 0 0 0 2px var(--color-ink);
-}
-
-.paint__spot[aria-pressed="true"] svg {
-  background: var(--color-accent-2);
-}
-
-.paint__spot[data-warn] svg {
-  outline: 2px dotted var(--color-ink-2);
-  outline-offset: 2px;
-}
-
-.paint__selected {
-  display: grid;
-  gap: var(--space-xs);
-  justify-self: start;
-  padding: var(--space-sm);
-  background: var(--color-paper-3);
-}
-
-.paint__selected-line {
-  font-weight: 700;
-}
-
-.paint__selected-actions,
-.paint__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.paint__tools .btn {
-  gap: var(--space-2xs);
-}
-
-.paint__redo {
-  scale: -1 1;
-}
-
-.paint__watch {
-  grid-template-columns: auto minmax(0, 1fr) 6ch;
-  gap: var(--space-sm);
-}
-
-.paint__warnings {
-  display: grid;
-  gap: var(--space-2xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cards__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: var(--rule-bar) dashed var(--color-rule);
-}
-
-.cards__card {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-2xs);
-  border-bottom: var(--rule-bar) dashed var(--color-rule);
-}
-
-.cards__number {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-ink);
-  color: var(--color-paper);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.cards__sentence {
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.cards__composer {
-  display: grid;
-  gap: var(--space-xs);
-  padding: var(--space-sm);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
-}
-
-.cards__add {
-  justify-self: start;
-  padding: 0 var(--space-md);
-}
-
-/* Under the world (v2.0 step 2): the draft's name beside Redo, then the parts as chips (the keyboard's way to the sheets). */
-.quick {
-  display: grid;
-  gap: var(--space-md);
-  min-width: 0;
-}
-
-.quick__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-xs);
-}
-
-.quick__group {
-  display: grid;
-  gap: var(--space-xs);
-  min-width: 0;
-}
-
-/* A sideways row: the browser's own pan scrolls it (a vertical swipe stays the page's). */
-.quick__row {
-  display: flex;
-  gap: var(--space-xs);
-  min-width: 0;
-  margin-inline: calc(-1 * var(--space-2xs));
-  padding: var(--space-2xs);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-}
-
-.quick__row--wrap {
-  flex-wrap: wrap;
-  overflow-x: visible;
-}
-
-.quick__chip {
-  flex: none;
-}
-
-.quick__feel {
-  display: grid;
-  gap: var(--space-2xs);
-}
-
-.quick__feel-name {
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-/* "Custom": a value the form set that no feel word names: a state, so lime. */
-.quick__custom {
-  display: inline-flex;
-  align-self: center;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 var(--space-sm);
-  border: 2px solid var(--color-white);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent-2);
-  box-shadow: var(--shadow-press);
-  color: var(--color-ink);
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
-.partsheet__close {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-ink);
-  box-shadow: inset 0 0 0 2px var(--color-ink);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.partsheet__close:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* The level chips: a sideways row; a chip is the Controls' chip with its number on a small ink disc, its ⋯ a
-   44px round ghost. Pressed and held, it lifts (a degree, the hard shadow) and takes its place under the finger. */
-.levelchips {
-  display: grid;
-  gap: var(--space-xs);
-  min-width: 0;
-}
-
-.levelchips__row {
-  display: flex;
-  gap: var(--space-sm);
-  min-width: 0;
-  margin: 0 calc(-1 * var(--space-2xs));
-  padding: var(--space-2xs) var(--space-2xs) var(--space-xs);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  list-style: none;
-}
-
-.levelchip {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-3xs);
-}
-
-.levelchip__main {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-height: 44px;
-  padding: 0 var(--space-md) 0 var(--space-xs);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--color-ink);
-  color: var(--color-ink);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  /* Sideways moves are the row's (scrolled by the chip) or the drag's; up and down stay the page's. */
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  transition: translate var(--dur-micro) var(--ease-out);
-}
-
-.levelchip__main[aria-pressed="true"] {
-  background: var(--color-ink);
-  color: var(--color-paper);
-}
-
-.levelchip__n {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--color-ink);
-  color: var(--color-paper);
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
-.levelchip__main[aria-pressed="true"] .levelchip__n {
-  background: var(--color-paper);
-  color: var(--color-ink);
-}
-
-.levelchip[data-lifted="true"] .levelchip__main {
-  translate: 0 -3px;
-  rotate: -3deg;
-  background: var(--color-paper-3);
-  box-shadow: inset 0 0 0 2px var(--color-ink), var(--shadow-card);
-  color: var(--color-ink);
-}
-
-.levelchip__more {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-ink);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.levelchip__more[aria-expanded="true"] {
-  box-shadow: inset 0 0 0 2px var(--color-ink);
-}
-
-.levelchip__add {
-  gap: var(--space-2xs);
-  padding: 0 var(--space-md);
-  touch-action: manipulation;
-}
-
-.levelchip__add[aria-disabled="true"] {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.levelchip__main:focus-visible,
-.levelchip__more:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-.levelchips__menu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  padding: var(--space-sm);
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
-}
-
-/* The part's sheet: the report sheet's paper sticker, LEVEL, at the foot of the screen over the tab bar. Not
-   modal (no scrim): the held preview above keeps playing each pick. It scrolls inside on a short phone. */
-.partsheet {
-  position: fixed;
-  right: var(--gutter);
-  bottom: calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
-  left: var(--gutter);
-  z-index: var(--z-sticky-nav);
-  display: grid;
-  gap: var(--space-sm);
-  max-width: 30rem;
-  max-height: min(56dvh, 34rem);
-  margin-inline: auto;
-  padding: var(--space-md);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-}
-
-.partsheet__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-
-.partsheet__title {
-  max-width: none;
-  margin: 0;
-  font-size: var(--text-xl);
-}
-
-.partsheet__looks {
-  flex-wrap: wrap;
-}
-
-.partsheet__fields {
-  display: grid;
-  gap: var(--space-sm);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .levelchip__main {
-    transition: none;
+@media (min-width: 40rem) {
+  .create__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-
-/* Wider screens: the sheet sits over the form's column, clear of the held preview on the left. */
-@media (min-width: 48rem) {
-  .partsheet {
-    right: max(var(--gutter), calc((100% - 64rem) / 2));
-    left: auto;
-    width: min(30rem, calc(100% - 22rem - 3 * var(--gutter)));
-    margin-inline: 0;
-  }
-}
-
-/* v2.0 step 27: the Create tab's root. Your games' rows wrap so a row's ⋯ opens its band under it; the ⋯ is the round
-   ghost of the way back (44px, a 2px inset ink ring); its band is paper-2 at 12px, Report a brick's build. */
-/* (`.create__item` is also the text templates' content card, a grid with padding, later in this file: the root's rows say flex
-   again; the fix after step 27: Studio's home rows (`.studio`) too, which that rule had left tall.) */
-.create__root .create__item,
-.studio .create__item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-xs);
-  padding: 0;
-}
-
-/* The row takes the line beside its Fix and ⋯ (a basis of 0, so it never wraps under them); the band wraps under all three. */
-.create__root .create__item > .create__row,
-.studio .create__item > .create__row {
-  flex: 1 1 0;
-}
-
-.create__more-btn {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-ink);
-  box-shadow: inset 0 0 0 2px var(--color-ink);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: translate var(--dur-micro) var(--ease-out);
-}
-
-.create__more-btn:hover:not(:disabled) {
-  translate: 0 -1px;
-}
-
-.create__more-btn:active:not(:disabled) {
-  translate: 0 1px;
-  background: var(--color-paper-2);
-}
-
-.create__more-btn[aria-expanded="true"] {
-  background: var(--color-paper-2);
-  box-shadow: inset 0 0 0 3px var(--color-ink);
-}
-
-.create__more-btn:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.create__more-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.create__menu {
-  flex: 1 0 100%;
-  display: grid;
-  gap: var(--space-sm);
-  margin: 0 0 var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: 12px;
-  background: var(--color-paper-2);
-}
-
-.create__menu-line {
-  max-width: 52ch;
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.45;
-}
-
-.create__menu-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.create__menu-btn {
-  gap: var(--space-2xs);
-  padding: 0 var(--space-md);
-  text-decoration: none;
-}
-
-.create__menu-btn.create__stats {
-  width: auto;
-  padding: 0 var(--space-md) 0 var(--space-sm);
-}
-
-/* The starters: after Your games under the list's own last dashed rule (no second rule); first (a child with no games) with none. */
-.create__section.create__starters {
-  justify-items: stretch;
-  padding-top: 0;
-  border-top: 0;
-}
-
-.create__starters--first {
-  display: grid;
-  gap: var(--space-md);
-  min-width: 0;
-}
-
-.create__remix-word {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  color: var(--color-ink);
-  font-weight: 700;
-}
-
-.create__root > .create__games + .create__section,
-.create__root > .create__section {
-  margin-top: var(--space-lg);
-}
-
-/* v2.0 step 20b, behind the catalog gate: Pick a template's new templates, one a first-party deck, under the five. */
-.create__deck-templates {
-  display: block;
-  min-width: 0;
-  margin-top: var(--space-xl);
-}
-
-.create__deck-templates .create__template-text {
-  grid-template-columns: minmax(0, 1fr);
-  overflow-wrap: anywhere;
-}
-

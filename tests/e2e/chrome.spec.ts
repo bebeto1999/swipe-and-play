@@ -1,13 +1,11 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
 import { adsOff } from './helpers/ads';
 import { OFFLINE_TOLD_KEY, tab, tabBar } from './helpers/chrome';
+import { POP_PARADE, frameOf } from './helpers/games';
 import { tap } from './helpers/gestures';
 import { cardTap, tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
-import { GAMES_ORIGIN } from './playwright.config';
 
 // v1.1 step 1 (`socnobar`): the feed chrome, on a phone at the board's 412x915 and a small 375x667.
 // No top bar on the feed: the card's top edge is the screen's and the game frame covers the screen;
@@ -21,18 +19,9 @@ import { GAMES_ORIGIN } from './playwright.config';
 const READY_BUDGET_MS = 10_000;
 /** The band the board measured: the top bar and the Offline ready pill covered it on the live site. */
 const TOP_BAND_PX = 130;
-/**
- * v1.1 step 3's sticker on the first card (Neon Metronome, its title on two lines, two mood tags and the
- * length), measured before v1.1 step 4: its box on screen (tilted) and its own height. The lighter sticker
- * must stay within half of each.
- */
-const OLD_STICKER: Record<number, { box: number; layout: number }> = { 412: { box: 240, layout: 232 }, 375: { box: 239, layout: 232 } };
-/** The lighter sticker with the mood tag on its top edge (124px measured at both widths): about half the old box. */
-const STICKER_WITH_MOOD_PX = 128;
-const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string }[] }).games;
-const first = games[0];
-if (!first) throw new Error('the catalog is empty');
+/** The creator line at the card's foot: one row (44px measured at both widths, Afterglow). */
+const CREATOR_ROW_PX = 44;
+const first = POP_PARADE;
 
 const activeCard = (page: Page) => page.locator('[data-active="true"] [data-testid="game-card"]');
 const activeFrame = (page: Page) => page.locator('[data-active="true"] [data-testid="game-host"] iframe');
@@ -125,50 +114,52 @@ for (const viewport of [
       expect(sticker && sticker.y + sticker.height <= barBox.y, 'the sticker clear of the bar').toBe(true);
     });
 
-    test('v1.1 step 4: the lighter sticker is at most half the old one: a one-line title ending in the length (v2.0 step 24: the creator in its own pill at the foot), one mood on its edge', async ({ page }) => {
+    // Afterglow (2026-12-07, the owner's approved restyle, GameCard.tsx and styles/feed.css) replaced v1.1 step 4's lighter
+    // sticker (a tilted paper sticker, at most half v1.1 step 3's, a one-line ellipsized title ending in the length): the
+    // game's facts are one row of glass chips at the top (the length, the first mood), and the creator line and the title
+    // (two lines at most) sit at the foot. This proof checks that layout instead of the old sticker's measures.
+    test('Afterglow: the sticker is one row of chips at the top (the length, one mood); the creator line and a title of two lines at most sit at the foot, clear of the tab bar', async ({ page }) => {
       await page.goto('/');
       const card = activeCard(page);
       await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
-      await page.evaluate(() => Promise.all([document.fonts.ready, document.fonts.load('16px "Bowlby One SC"'), document.fonts.load('700 16px "Sofia Sans"')]));
+      await page.evaluate(() => document.fonts.ready);
       const sticker = card.getByTestId('card-sticker');
+      await expect(sticker.getByTestId('card-mood'), 'one mood').toHaveCount(1);
       const box = await sticker.boundingBox();
-      const layout = await sticker.evaluate((el) => (el as HTMLElement).offsetHeight);
-      if (!box) throw new Error('no sticker');
-      const old = OLD_STICKER[viewport.width];
-      if (!old) throw new Error('no measure for this width');
-      expect(Math.round(box.height), `the sticker on screen: at most half of v1.1 step 3's ${old.box}px`).toBeLessThanOrEqual(Math.floor(old.box / 2));
-      expect(layout, `its own height: at most half of ${old.layout}px`).toBeLessThanOrEqual(Math.floor(old.layout / 2));
-      // The mood tag rides on the top edge: with it the facts still take about half the old height.
-      const mood = await card.getByTestId('card-mood').boundingBox();
-      if (!mood) throw new Error('no mood tag');
-      expect(Math.round(box.y + box.height - Math.min(box.y, mood.y)), 'the sticker with its mood tag').toBeLessThanOrEqual(STICKER_WITH_MOOD_PX);
-      expect(mood.y + mood.height / 2 <= box.y + 16, 'the tag on the top edge, not a row of its own').toBe(true);
+      const length = await sticker.getByTestId('card-length').boundingBox();
+      const mood = await sticker.getByTestId('card-mood').boundingBox();
+      if (!box || !length || !mood) throw new Error('no sticker');
+      expect(box.y + box.height, 'the chips at the top of the card').toBeLessThanOrEqual(TOP_BAND_PX);
+      expect(Math.round(box.height), 'one row').toBeLessThanOrEqual(Math.round(Math.max(length.height, mood.height)) + 1);
+      expect(Math.abs(length.y + length.height / 2 - (mood.y + mood.height / 2)), 'side by side').toBeLessThanOrEqual(2);
+      expect(mood.x, 'the length first, then the mood').toBeGreaterThanOrEqual(length.x + length.width);
 
-      // The title: one line in the small display size (its own height: the sticker is tilted), ending in the length tag;
-      // v2.0 step 24: the creator line is one row in the creator pill at the foot, its Follow last.
+      // The foot: the creator line (one row, its Follow last), then the title, up to two lines in the display face.
       const title = card.getByRole('heading', { level: 2 });
-      const lines = await title.evaluate((el) => ({ height: (el as HTMLElement).offsetHeight, size: parseFloat(getComputedStyle(el).fontSize), wrap: getComputedStyle(el).whiteSpace, end: getComputedStyle(el).textOverflow }));
-      expect(lines.height, 'one line').toBeLessThanOrEqual(lines.size * 1.3);
-      expect([lines.wrap, lines.end]).toEqual(['nowrap', 'ellipsis']);
       const line = card.getByTestId('card-creator').getByTestId('creator-line');
       const row = await line.boundingBox();
-      const length = await sticker.getByTestId('card-length').boundingBox();
       const titleBox = await title.boundingBox();
       const follow = await line.getByTestId('follow').boundingBox();
-      if (!row || !length || !follow || !titleBox) throw new Error('no creator line');
-      expect(await line.evaluate((el) => (el as HTMLElement).offsetHeight), 'one row').toBeLessThanOrEqual(44);
-      expect(row.y, 'the creator pill at the foot, under the sticker').toBeGreaterThan(box.y + box.height);
-      expect(length.x, 'the length after the title').toBeGreaterThan(titleBox.x + titleBox.width - 1);
-      expect(length.x + length.width <= box.x + box.width && length.height < follow.height, 'a small tag inside the sticker').toBe(true);
+      const bar = await tabBar(page).boundingBox();
+      if (!row || !titleBox || !follow || !bar) throw new Error('no creator line, title or tab bar');
+      expect(Math.round(row.height), 'one row').toBeLessThanOrEqual(CREATOR_ROW_PX);
+      expect(follow.x + follow.width, 'Follow inside the creator line').toBeLessThanOrEqual(row.x + row.width + 1);
+      expect(row.y, 'the creator line at the foot, under the chips').toBeGreaterThan(viewport.height / 2);
+      expect(titleBox.y, 'the title under the creator line').toBeGreaterThanOrEqual(row.y + row.height - 1);
+      expect(titleBox.y + titleBox.height, 'the title clear of the tab bar').toBeLessThanOrEqual(bar.y + 1);
+      const lines = await title.evaluate((el) => ({ height: (el as HTMLElement).offsetHeight, lineHeight: parseFloat(getComputedStyle(el).lineHeight), clamp: getComputedStyle(el).webkitLineClamp }));
+      expect(lines.clamp, 'clamped to two lines').toBe('2');
+      expect(lines.height, 'two lines at most').toBeLessThanOrEqual(lines.lineHeight * 2 + 1);
 
-      // A title too long for the line ends in an ellipsis on screen; the card's name is still the whole title.
-      const long = 'The Extremely Long Midnight Rooftop Runner Championship';
+      // A title too long for two lines is clamped on screen; the card's name is still the whole title.
+      const long = 'The Extremely Long Midnight Rooftop Runner Championship Of The Whole Wide World';
       const shown = await title.evaluate((el, text) => {
         el.textContent = text;
-        return { clipped: el.scrollWidth > el.clientWidth, height: (el as HTMLElement).offsetHeight };
+        return { clipped: el.scrollHeight > el.clientHeight + 1, height: (el as HTMLElement).offsetHeight, bottom: el.getBoundingClientRect().bottom };
       }, long);
-      expect(shown.clipped, 'ellipsized').toBe(true);
-      expect(shown.height, 'still one line').toBeLessThanOrEqual(lines.size * 1.3);
+      expect(shown.clipped, 'clamped').toBe(true);
+      expect(shown.height, 'still two lines at most').toBeLessThanOrEqual(lines.lineHeight * 2 + 1);
+      expect(shown.bottom, 'still clear of the tab bar').toBeLessThanOrEqual(bar.y + 1);
       await expect(page.getByRole('article', { name: long })).toHaveCount(1);
     });
 
@@ -183,8 +174,9 @@ for (const viewport of [
       const card = activeCard(page);
       await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
       await expect(cardTap(card)).toHaveCount(1);
-      // The sticker's own spot (its title): nothing starts (a settle past v1.1 step 6's double-tap wait: a tap that would play does so by then).
-      await tap(page, await centreOf(card.getByRole('heading', { level: 2 })));
+      // The sticker's own spot (Afterglow: its chips at the top; the title at the foot takes no tap, a tap there plays): nothing
+      // starts (a settle past v1.1 step 6's double-tap wait: a tap that would play does so by then).
+      await tap(page, await centreOf(card.getByTestId('card-sticker')));
       await page.waitForTimeout(300);
       await expect(card).toHaveAttribute('data-phase', 'preview');
 
@@ -193,7 +185,7 @@ for (const viewport of [
       await tap(page, spot);
       await expect(card).toHaveAttribute('data-phase', 'playing');
       await expect(cardTap(card), 'no layer once the game runs (v2.0 step 10+: it comes back on the end state)').toHaveCount(0);
-      const frame = page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`) && f.url().includes(encodeURIComponent(`/catalog/${first.id}.json`)));
+      const frame = frameOf(page, first.id);
       if (!frame) throw new Error('the first game has no frame');
       // The same spot again is the game's own: the touch starts in the game's document, not the app's (pacing-free:
       // the run may have ended on its own meanwhile, the frame is still what lies there).

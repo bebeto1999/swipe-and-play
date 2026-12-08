@@ -1,0 +1,23 @@
+{
+  "id": "wordwheel",
+  "source": "submitted",
+  "title": "Word Wheel",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/wordwheel/",
+  "preview": {
+    "poster": "/catalog/assets/wordwheel/poster.svg",
+    "clip": "/catalog/assets/wordwheel/preview.webm",
+    "clips": [
+      "/catalog/assets/wordwheel/preview.mp4",
+      "/catalog/assets/wordwheel/preview.webm"
+    ],
+    "still": "/catalog/assets/wordwheel/preview.webp",
+    "seconds": 7
+  }
+}

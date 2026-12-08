@@ -1,0 +1,23 @@
+{
+  "id": "armymerge",
+  "source": "submitted",
+  "title": "Army Merge",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "chill",
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/armymerge/",
+  "preview": {
+    "poster": "/catalog/assets/armymerge/poster.svg",
+    "clip": "/catalog/assets/armymerge/preview.webm",
+    "clips": [
+      "/catalog/assets/armymerge/preview.mp4",
+      "/catalog/assets/armymerge/preview.webm"
+    ],
+    "still": "/catalog/assets/armymerge/preview.webp",
+    "seconds": 7
+  }
+}

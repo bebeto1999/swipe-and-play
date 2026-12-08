@@ -1,0 +1,22 @@
+{
+  "id": "eggbasket",
+  "title": "Egg Basket",
+  "length": "medium",
+  "moods": [
+    "rhythm",
+    "quick-reflex"
+  ],
+  "category": "timing",
+  "palette": [
+    "#2A9D8F",
+    "#CDD5C0",
+    "#FFF3C4",
+    "#3A4236",
+    "#FFE066",
+    "#1E241C"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

@@ -1,21 +1,12 @@
 // The fix after v2.0 step 25: the host shows the result. In the feed card the result sticker says how a run ended, so the
 // game's own over paper ("Game over" or "You did it!", the score, step 21's progress news) would be a second verdict on the
-// same screen, partly under the creator pill and the sticker. A page opened BY THE CARD (`?host=card` on the player page)
-// draws only its dim at game over and hands the paper's words to the card instead, as `sap:event over-words` just before
-// `sap:over`. Every other host (Studio's world and Try it, Lite's preview, the clip recorder, the dev play page, an HTML5
-// export) keeps its paper: it has no sticker. Plain TS: the main bundle, the game origin and both players share it.
+// same screen, partly under the creator pill and the sticker. A game may hand the paper's words to the card instead, as
+// `sap:event over-words` just before `sap:over`, and draw only its dim at game over.
+// The merge's step 9 (2026-12-08): the old engine's player page, which learned it was the card's from `?host=card`
+// (`HOST_PARAM`, `CARD_HOST`, `isCardHost`), is gone; a build page is framed as it is, so the card reads the event from any
+// game that sends it.
 
-/** The player page's query parameter that names its host, and the feed card's value. */
-export const HOST_PARAM = 'host';
-export const CARD_HOST = 'card';
-
-/** True when the player page's query names the feed card as its host (`?host=card`). */
-export function isCardHost(search: string | URLSearchParams): boolean {
-  const params = typeof search === 'string' ? new URLSearchParams(search) : search;
-  return params.get(HOST_PARAM) === CARD_HOST;
-}
-
-/** The `sap:event` that carries the paper's words to the card (sent only to a card host, in a run of play, before `sap:over`). */
+/** The `sap:event` that carries the paper's words to the card (in a run of play, before `sap:over`). */
 export const OVER_WORDS_EVENT = 'over-words';
 
 /**

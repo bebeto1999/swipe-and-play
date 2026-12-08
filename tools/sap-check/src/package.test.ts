@@ -1,8 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildExternal } from '@sap/catalog-form';
-import { validateEntry } from '@sap/templates';
+import { buildExternal, validateEntry } from '@sap/catalog-form';
 import { afterAll, describe, expect, it } from 'vitest';
 import { FIXTURES_DIR } from './fixtures';
 import { fieldProblems, packageBuild, packageDefinition, PackageError } from './package';
@@ -31,7 +30,7 @@ describe('the package entry', () => {
       '--moods: 1 to 3 different moods, comma-separated',
       '--moods: "happy" is not a mood (chill, quick-reflex, aim, rhythm, brainy, silly)',
       '--length: short or medium (a run up to 60 s, or up to 5 minutes)',
-      '--category: one of timing, runner, physics',
+      '--category: one of timing, runner, physics, quiz, story',
     ]);
     expect(() => packageDefinition({ ...FIELDS, moods: [] }, { handleMode: false })).toThrow(PackageError);
   });

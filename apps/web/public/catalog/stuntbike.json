@@ -1,0 +1,23 @@
+{
+  "id": "stuntbike",
+  "source": "submitted",
+  "title": "Stunt Bike",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/stuntbike/",
+  "preview": {
+    "poster": "/catalog/assets/stuntbike/poster.svg",
+    "clip": "/catalog/assets/stuntbike/preview.webm",
+    "clips": [
+      "/catalog/assets/stuntbike/preview.mp4",
+      "/catalog/assets/stuntbike/preview.webm"
+    ],
+    "still": "/catalog/assets/stuntbike/preview.webp",
+    "seconds": 7
+  }
+}

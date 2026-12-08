@@ -15,9 +15,7 @@
   },
   "dependencies": {
     "@sap/catalog-form": "*",
-    "@sap/engine": "*",
     "@sap/games": "*",
-    "@sap/shared": "*",
-    "@sap/templates": "*"
+    "@sap/shared": "*"
   }
 }

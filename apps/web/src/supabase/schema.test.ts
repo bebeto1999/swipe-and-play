@@ -2,15 +2,17 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES, EVENT_NAMES, FEED_SLOTS, GAME_LENGTHS, GAME_SOURCES, MOODS, REPORT_REASONS, VARIANT_ARMS } from '@sap/shared';
-import { MANIFESTS, templateShape } from '@sap/templates';
 import { AGE_BANDS } from '../identity/age';
-import { EXIT_BUCKETS, MY_GAME_REMIXES_RPC, STATS_MIN_SAMPLE } from '../create/gameStats';
-import { SUBMIT_LIMIT_CONSTRAINT } from './gamesSync';
+// Branch app-without-engine (2026-12-07): the client modules these names came from (create/gameStats.ts,
+// supabase/gamesSync.ts, @sap/templates) went with the engine; the migrations stay, so their values are spelled here.
+const SUBMIT_LIMIT_CONSTRAINT = 'games_daily_limit';
+const MY_GAME_REMIXES_RPC = 'my_game_remixes';
+const STATS_MIN_SAMPLE = 20;
 import { SUBMISSIONS_PER_DAY, SUBMISSION_STATUSES } from '@sap/shared';
 import { AVATARS, COUNTS_MIN, HANDLE_BLOCKED_SEGMENTS, HANDLE_BLOCKED_WORDS, HANDLE_MAX, HANDLE_MIN, HANDLE_PATTERN, HANDLE_PLATFORM_WORDS, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, RESERVED_HANDLES } from '@sap/shared';
 import { COMMENT_FLAGS, COMMENT_MAX, COMMENT_REPORTS_PER_DAY, COMMENT_STATUSES, COMMENT_VERDICTS, COMMENTS_PER_DAY } from '@sap/shared';
 import { PUBLISH_ATTEMPT_REASONS, PUBLISH_LIMIT_CONSTRAINT, PUBLISHES_PER_DAY } from '@sap/shared';
-import { RECORD_CLAIMS_PER_DAY } from '@sap/shared';
+import { BEST_JUMP_FACTOR, BEST_JUMP_RANK, BEST_MIN_SECONDS, BEST_REPORT_ANSWERS, BEST_REPORTS_PER_DAY, BEST_REPORTS_TO_HIDE, BEST_RUN_SLACK_MINUTES, BEST_RUN_WINDOW_MAX_MINUTES, BEST_RUN_WINDOW_MINUTES, RECORD_CLAIMS_PER_DAY, RECORD_REASONS } from '@sap/shared';
 import { isPermanentError } from './rows';
 
 /**
@@ -71,7 +73,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best']);
     // v2.0 step 30: the creator's activity, for signed-in users only.
     expect(sql).toContain('revoke all on function public.my_creator_activity(integer) from public, anon;');
     expect(sql).toContain('grant execute on function public.my_creator_activity(integer) to authenticated;');
@@ -91,6 +93,31 @@ describe('the migrations', () => {
     }
     expect(sql).toContain('revoke all on function public.feed_next(text, integer, boolean, bigint, text, integer) from public, anon;');
     expect(sql).toContain('grant execute on function public.feed_next(text, integer, boolean, bigint, text, integer) to authenticated;');
+  });
+
+  it('the merge (2026-12-08): the old engine games’ removal is granted to nobody; the AI allowance is the AI function’s alone, for accounts, charged before anything is sent', () => {
+    const removal = readFileSync(join(DIR, '20261208010000_remove_engine_games.sql'), 'utf8');
+    expect(removal).toContain('revoke all on function private.remove_engine_games() from public, anon, authenticated;');
+    expect(removal).toContain("where g.source = 'engine'");
+    const ai = readFileSync(join(DIR, '20261208020000_ai_allowance.sql'), 'utf8');
+    expect(ai).toContain('revoke all on function public.take_ai_tokens(text, integer) from public, anon;');
+    expect(ai).toContain('grant execute on function public.take_ai_tokens(text, integer) to authenticated;');
+    expect(ai).toContain('revoke all on table private.ai_usage from public, anon, authenticated;');
+    expect(ai).toContain('revoke all on function public.ai_tokens_left() from public, anon;');
+    // The settle needs the secret but no session (a long answer can outlive the player's token): a ticket, settled once.
+    expect(ai).toContain('revoke all on function public.settle_ai_tokens(text, uuid, integer) from public;');
+    expect(ai).toContain('grant execute on function public.settle_ai_tokens(text, uuid, integer) to anon, authenticated;');
+    expect(ai).toContain('revoke all on table private.ai_open from public, anon, authenticated;');
+    expect(ai).toContain('delete from private.ai_open o where o.id = p_ticket returning');
+    expect(ai).toMatch(/when 'open_per_account' then 4 /);
+    expect(ai).toContain('grant execute on function public.ai_tokens_left() to authenticated;');
+    expect(ai).toContain("if not private.photo_check_secret_ok(p_secret) then");
+    expect(ai).toContain("p.kind = 'account' and p.deleted_at is null");
+    expect(ai).toMatch(/when 'tokens_per_account_day' then 300000 /);
+    expect(ai).toMatch(/when 'tokens_all_day' then 3000000 /);
+    expect(ai).toMatch(/when 'tokens_per_request' then 100000 /);
+    // check_violation (23514): the function answers 429 limit; "per account" tells the account's day from the app's.
+    expect(ai).toMatch(/'ai limit: at most % tokens a day per account'[\s\S]*?errcode = 'check_violation'/);
   });
 
   it('qualify every UPDATE and DELETE with WHERE: API requests run under pg_safeupdate (step 25), triggers and the functions clients call included', () => {
@@ -186,13 +213,8 @@ describe('the migrations', () => {
     expect(slots).toEqual(new Set(FEED_SLOTS));
   });
 
-  it('step 35: creator games go in by submit_game only, in review, checked against the templates as @sap/templates sees them; delete_my_data takes them', () => {
-    // The shapes the server checks are the manifests' (templateShape), template by template.
-    // v1.2 step 2: the last definition is in force (it added quiz and story).
-    const body = [...sql.matchAll(/create or replace function private\.template_shape\(p_template text\)[\s\S]*?\n\$\$;/g)].at(-1)?.[0] ?? '';
-    const shapes = Object.fromEntries([...body.matchAll(/when '([a-z-]+)' then '(\{.*?\})'::jsonb/g)].map((m) => [m[1], JSON.parse(m[2] ?? '{}') as unknown]));
-    expect(Object.keys(shapes)).toEqual(MANIFESTS.map((m) => m.id));
-    for (const manifest of MANIFESTS) expect(shapes[manifest.id], manifest.id).toEqual(templateShape(manifest));
+  it('step 35: creator games go in by submit_game only, in review; delete_my_data takes them', () => {
+    // Branch app-without-engine: the check of private.template_shape against @sap/templates' manifests went with the engine.
     // Stored in review, under the caller, never published by the call; the daily limit refuses for good (23514).
     const submit = /create or replace function public\.submit_game\(p_game jsonb\)[\s\S]*?\n\$\$;/.exec(sql)?.[0] ?? '';
     expect(submit).toContain('security definer');
@@ -280,9 +302,6 @@ describe('the migrations', () => {
     expect(table).not.toMatch(/user_id|\bwho\b|session/);
     expect(sql).toContain('revoke all on table public.game_exit_hist from public, anon, authenticated;');
     expect(sql).not.toMatch(/grant [^;]*on table public\.game_exit_hist/);
-    // Its buckets are the screen's.
-    const buckets = /bucket smallint not null check \(bucket in \(([^)]*)\)/.exec(sql)?.[1] ?? '';
-    expect(buckets.split(',').map((b) => Number(b.trim()))).toEqual(EXIT_BUCKETS.map((b) => b.from));
     // The last aggregation keeps every count of step 26's and fills the histogram over the same window.
     const aggregations = [...sql.matchAll(/create or replace function private\.aggregate_events_hourly\([\s\S]*?\n\$\$;/g)].map((m) => m[0]);
     const columns = (body: string) => /insert into public\.event_hourly as h \(([^)]*)\)/.exec(body)?.[1]?.split(',').map((c) => c.trim()) ?? [];
@@ -512,6 +531,73 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(rank).toContain('b.best <= v_record');
     expect(rank).toContain("'players', v_players, 'beaten', v_beaten");
     expect(sql.slice(sql.lastIndexOf('create or replace function public.delete_my_data()'))).toContain('delete from private.record_claims where user_id = v_user;');
+  });
+
+  it('global best scores (2026-12-08): claim_best and report_best for accounts with their own session (no secret); the old gate minus the engine; the checks’ numbers and words @sap/shared’s; a hidden best shows nowhere; delete_my_data takes the reports', () => {
+    const file = readFileSync(join(DIR, '20261208040000_best_scores.sql'), 'utf8');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    for (const fn of ['public.claim_best(text, double precision, double precision)', 'public.report_best(text)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon;`);
+      expect(file).toContain(`grant execute on function ${fn} to authenticated;`);
+    }
+    for (const fn of ['private.best_setting(text)', 'private.record_gate(text)', 'private.best_review()', 'private.release_best(bigint)', 'private.drop_held(bigint, text)', 'private.remove_record(text, text)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
+    }
+    expect(file).toContain('alter table private.best_reports enable row level security;');
+    expect(file).toContain('revoke all on table private.best_reports from public, anon, authenticated;');
+    // The replay's two doors are gone; the claim wants an account (never an anonymous JWT), a recent play-start, the limit.
+    expect(file).toContain('drop function if exists public.open_record_claim(text, text, double precision);');
+    expect(file).toContain('drop function if exists public.close_record_claim(text, bigint, text, text, jsonb, double precision);');
+    const claim = body(file, 'create or replace function public.claim_best(');
+    expect(claim).not.toMatch(/secret/);
+    expect(claim).toContain("->> 'is_anonymous'");
+    expect(claim).toContain("p.kind = 'account' and p.deleted_at is null");
+    expect(claim).toContain("e.name = 'play-start' and e.received_at > pg_catalog.now() - v_window");
+    expect(claim).toContain('private.record_claims_per_day()');
+    expect(claim).toContain("pg_catalog.hashtextextended('public.claim_best:' || v_user::text, 0)");
+    expect(claim).toContain('b.user_id <> v_user');
+    // The run's window: max(30 minutes, the seconds + 10 minutes), at most 3 hours; nothing above 0 to compare with holds.
+    expect(claim).toContain('v_window := least(');
+    expect(claim).toContain("pg_catalog.make_interval(secs => p_seconds) + pg_catalog.make_interval(mins => private.best_setting('run_window_slack_minutes')::integer)");
+    expect(claim).toContain("pg_catalog.make_interval(mins => private.best_setting('run_window_max_minutes')::integer)");
+    expect(claim).toContain("if v_reference is null or v_reference <= 0 or p_score > v_reference * private.best_setting('jump_factor') then");
+    // Its answer's words are @sap/shared's: best, held, or refused with one of RECORD_REASONS (held is its own verdict).
+    const words = new Set([...claim.matchAll(/'reason', '([a-z-]+)'|v_reason := '([a-z-]+)'/g)].map((m) => m[1] ?? m[2]));
+    expect(words).toEqual(new Set(RECORD_REASONS.filter((reason) => reason !== 'held')));
+    expect(claim).toContain("jsonb_build_object('verdict', 'held')");
+    expect(claim).toContain("jsonb_build_object('verdict', 'best', 'best', jsonb_build_object(");
+    const report = body(file, 'create or replace function public.report_best(');
+    expect(new Set([...report.matchAll(/return '([a-z]+)';/g)].map((m) => m[1]))).toEqual(new Set(BEST_REPORT_ANSWERS));
+    // 20 reports a day per account, one at a time.
+    expect(report).toContain("pg_catalog.hashtextextended('public.report_best:' || v_user::text, 0)");
+    expect(report).toContain("b.reporter = v_user and b.at > pg_catalog.now() - interval '1 day'");
+    expect(report).toContain("if v_count >= private.best_setting('reports_per_day') then");
+    // The numbers.
+    const setting = (name: string) => new RegExp(`when '${name}' then ([0-9]+) `).exec(file)?.[1];
+    expect(setting('run_window_minutes')).toBe(String(BEST_RUN_WINDOW_MINUTES));
+    expect(setting('min_seconds')).toBe(String(BEST_MIN_SECONDS));
+    expect(setting('jump_factor')).toBe(String(BEST_JUMP_FACTOR));
+    expect(setting('jump_rank')).toBe(String(BEST_JUMP_RANK));
+    expect(setting('reports_to_hide')).toBe(String(BEST_REPORTS_TO_HIDE));
+    expect(setting('run_window_slack_minutes')).toBe(String(BEST_RUN_SLACK_MINUTES));
+    expect(setting('run_window_max_minutes')).toBe(String(BEST_RUN_WINDOW_MAX_MINUTES));
+    expect(setting('reports_per_day')).toBe(String(BEST_REPORTS_PER_DAY));
+    expect(RECORD_CLAIMS_PER_DAY).toBe(20);
+    // The gate in force: the old one minus its engine-only conditions.
+    const gate = body(sql, 'create or replace function private.record_gate(');
+    expect(gate).not.toContain("g.source = 'engine'");
+    expect(gate).not.toContain('definition is not null');
+    expect(gate).toContain('>= private.counts_min()');
+    expect(gate).toContain("coalesce(p.age_band, 'teen') <> 'adult'");
+    // A best hidden by reports shows nowhere: not in the reads, not a rung, not in the creator's activity.
+    expect(body(sql, 'create or replace function public.records_for(')).toContain('where private.record_gate(g.id) and r.hidden_at is null');
+    expect(body(sql, 'create or replace function public.score_rank(')).toContain('r.hidden_at is null');
+    expect(body(sql, 'create or replace function public.my_creator_activity(')).toContain('gr.hidden_at is null');
+    // Delete my data: the reports go before the claims they point at.
+    const del = body(sql, 'create or replace function public.delete_my_data()');
+    expect(del).toContain('delete from private.best_reports where reporter = v_user;');
+    expect(del.indexOf('delete from private.best_reports b where b.claim in')).toBeLessThan(del.indexOf('delete from private.record_claims where user_id = v_user;'));
+    expect(del).toContain('delete from public.reviews where user_id = v_user;');
   });
 
   it('v2.0 step 22: a remix is checked by remix_issue (the parent up, no "no remix", the chain the parent’s as it reads today); every player reads chains as they read today; a game’s remixes only for its creator', () => {

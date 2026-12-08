@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import type { StudioCatalog } from '../catalog/studioGames';
+import { useStudioGames } from '../catalog/useStudioGames';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { GamePlayer } from '../grid/GamePlayer';
@@ -8,6 +10,7 @@ import { useOpenGame } from '../grid/openGame';
 import { perf as appPerf, type Perf } from '../perf/perf';
 import {
   appReactions,
+  REACTION_KINDS,
   type ReactionEntry,
   type ReactionKind,
   type ReactionsStore,
@@ -19,9 +22,10 @@ import { SubBack } from '../shell/SubBack';
 
 /**
  * Saved (step 29): the player's own list (`/?saved=1`); since v1.1 step 2 the Profile tab's Saved
- * sub-tab (the app hands it the sub-tabs as `strip`, where the "Back to the feed" bar was). The
- * games saved on a card's rail, newest first, as the grid's poster tiles; a second filter chip shows
- * the liked ones. A tap opens the game in the same card and GameHost as the feed (the grid's player:
+ * sub-tab (the app hands it the sub-tabs as `strip`, at the top). Afterglow (AfterglowSaved): the head
+ * "Saved games" with how many at its right, one muted line, the Saved and Liked chips, then the games
+ * saved on a card's rail, newest first, as tall posters two a row (an 18px radius, the title in 800,
+ * the creator muted); the Liked chip shows the liked ones. A tap opens the game in the same card and GameHost as the feed (the grid's player:
  * its Back to Saved; Escape and the browser's Back go back too); the list stays behind it with
  * its scroll. Only one game runs: the feed (or the grid) is not mounted while this screen shows. The
  * list is the device's (`social/reactions.ts`): no network, no counts but the player's own.
@@ -70,6 +74,9 @@ export const SAVED_EMPTY: Record<ReactionKind, { title: string; line: string }> 
 export const savedWanted = (search: string): boolean =>
   new URLSearchParams(search).get(SAVED_PARAM) === '1';
 
+/** How many, at the head's right. */
+export const savedCount = (count: number): string => (count === 1 ? '1 game' : `${count} games`);
+
 /** The line under the head: how many, and the order. */
 export function savedLine(kind: ReactionKind, count: number): string {
   const verb = kind === 'save' ? 'saved' : 'liked';
@@ -99,7 +106,6 @@ export interface SavedProps {
   reactions?: ReactionsStore;
   events?: Tracker;
   perf?: Perf;
-  debug?: boolean;
   gamesOrigin?: string;
   /** The app holds the open game still (the Sign in sheet is over it). */
   paused?: boolean;
@@ -107,6 +113,8 @@ export interface SavedProps {
   initialFilter?: ReactionKind;
   /** Step 32: the games reported on this device are left out (an open one closes); the app's store by default. */
   reports?: ReportsStore;
+  /** The merge with mMiner: where a saved or liked Studio game the catalog does not carry is fetched by id; the app's by default (`null`: none). */
+  studio?: StudioCatalog | null;
 }
 
 type Lookup =
@@ -114,10 +122,14 @@ type Lookup =
   | { status: 'failed'; message: string }
   | { status: 'found'; games: CatalogEntry[] };
 
-export function Saved({ games, ...rest }: SavedProps) {
+export function Saved({ games, studio, ...rest }: SavedProps) {
   const [lookup, setLookup] = useState<Lookup>(() =>
     games ? { status: 'found', games } : { status: 'loading' },
   );
+  // The merge with mMiner: a saved or liked Studio game older than the newest the catalog carries still lists.
+  const reactions = useReactions(rest.reactions ?? appReactions());
+  const named = REACTION_KINDS.flatMap((kind) => reactions.list(kind).map((item) => item.game));
+  const listed = useStudioGames(lookup.status === 'found' ? lookup.games : null, named, studio);
 
   useEffect(() => {
     if (games) {
@@ -145,10 +157,10 @@ export function Saved({ games, ...rest }: SavedProps) {
       </p>
     );
   }
-  return <SavedList games={lookup.games} {...rest} />;
+  return <SavedList games={listed ?? lookup.games} {...rest} />;
 }
 
-export interface SavedListProps extends Omit<SavedProps, 'games'> {
+export interface SavedListProps extends Omit<SavedProps, 'games' | 'studio'> {
   games: CatalogEntry[];
 }
 
@@ -162,7 +174,6 @@ export function SavedList({
   reactions: reactionsProp,
   events: eventsProp,
   perf = appPerf,
-  debug = false,
   gamesOrigin,
   paused = false,
   initialFilter = 'save',
@@ -213,10 +224,17 @@ export function SavedList({
           data-filter={filter}
         >
           <div className="saved__body">
-            <div className="grid__head">
-              <h2 className="grid__title" id={titleId}>
-                {SAVED_TITLE}
-              </h2>
+            <div className="grid__head saved__head">
+              <div className="saved__title-row">
+                <h2 className="grid__title" id={titleId}>
+                  {SAVED_TITLE}
+                </h2>
+                {listed.length ? (
+                  <span className="saved__count" data-testid="saved-count">
+                    {savedCount(listed.length)}
+                  </span>
+                ) : null}
+              </div>
               <p className="grid__line" data-testid="saved-line">
                 {listed.length
                   ? savedLine(filter, listed.length)
@@ -229,7 +247,7 @@ export function SavedList({
                   key={kind}
                   ref={i === 0 ? firstChip : undefined}
                   type="button"
-                  className="saved__filter"
+                  className="chip saved__filter"
                   aria-pressed={filter === kind}
                   data-filter={kind}
                   onClick={() => setFilter(kind)}
@@ -269,7 +287,6 @@ export function SavedList({
           perf={perf}
           events={events}
           reactions={reactions}
-          debug={debug}
           gamesOrigin={gamesOrigin}
           paused={paused}
         />

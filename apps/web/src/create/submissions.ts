@@ -10,8 +10,10 @@ import {
   type SubmissionStatus,
   type ZipProblem,
 } from '@sap/shared';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { NAME_POLICY, submissionTitleProblem } from '@sap/shared/names';
 import type { AccountView } from '../identity/account';
+import type { AgeBand } from '../identity/age';
 import { appCloud } from '../supabase/cloud';
 import { timeoutSignal } from '../supabase/photosApi';
 import { SUBMISSIONS_PATH } from '../supabase/submissionsApi';
@@ -35,6 +37,18 @@ export function submitAccess(view: AccountView): SubmitAccess {
   if (view.kind !== 'account') return 'guest';
   if (view.band === 'adult') return 'allowed';
   return view.band === 'teen' ? 'teen' : 'unknown';
+}
+
+/**
+ * The account's age band as its profile says (step 36: read again when Create opens; another device may have answered
+ * younger, the owner may have corrected it); null when the profile has none. Moved here from the photo tool's rules when
+ * the makers went (branch app-without-engine): Submit a game is its one reader now.
+ */
+export async function readAccountBand(client: Pick<SupabaseClient, 'from'>, account: string): Promise<AgeBand | null> {
+  const { data, error } = await client.from('profiles').select('age_band').eq('id', account).maybeSingle();
+  if (error) throw new Error(error.message);
+  const band = (data as { age_band?: unknown } | null)?.age_band;
+  return band === 'teen' || band === 'adult' ? band : null;
 }
 
 /** One row of "Your submissions": an uploaded build or a game made in Create. */

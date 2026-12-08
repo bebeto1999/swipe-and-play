@@ -14,5 +14,14 @@
   "r2": {
     "bucket": "swipeandplay-media",
     "cors": "infra/r2-cors.json"
+  },
+  "server": {
+    "$comment": "The merge (2026-12-08), hosting: the web app and the review job on the owner's Ubuntu server, deployed by npm run deploy:server (scripts/deploy-server.mjs, docs/server.md) once the merge is finished. host is the ssh alias, path the folder for the releases, port the web container's on 127.0.0.1 (never 8080: the owner's main site). origin: the owner picked play.sholagames.com (2026-12-08); it is the one setting that moves the review's web origin and the release's checks to the new address (docs/server.md lists what else must name it: R2 CORS, Supabase Auth URLs, Google's origins, the game origin's frame-ancestors). web.origin above stays the Pages site until then.",
+    "host": "sholagames-server",
+    "path": "~/sites/swipeandplay",
+    "port": 8081,
+    "origin": "https://play.sholagames.com",
+    "keepReleases": 5,
+    "envDir": "/etc/swipeandplay"
   }
 }

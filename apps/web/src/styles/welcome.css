@@ -1,145 +1,119 @@
-/* The welcome (step 15) and the Sign in sheet. The welcome is built like a feed card on the sheet: a
-   tilted paper sticker holding the tagline as the head in Bowlby and one line in Sofia, then, level
-   beneath it like the card's Play row, the pink Play as guest pill across the column (the screen's one
-   action, 52px like the card's Play) and a ghost Sign in. The sheet is a second paper sticker over the
-   ink scrim, tilted the other way, with one ghost pill back. Nothing moves on load (design.md: still);
-   the pills keep the system's hover and press. Tokens only. */
-
+/* The welcome (step 15; Afterglow 2026-12-07, AfterglowWelcome): under the wordmark row, the catalog's posters fanned at the
+   top (tilted a few degrees each way, fading into the ground under the head), then at the foot the tagline as the head in
+   Unbounded (one sentence a line), one muted line, the coral Play as guest across the column (56px, the screen's one action)
+   and a glass Sign in beneath. Nothing moves on load. The sheets are primitives.css's. Tokens only. */
 .stage.stage--welcome {
+  align-content: stretch;
   justify-items: center;
-  padding-block: var(--space-lg) calc(var(--space-xl) + env(safe-area-inset-bottom, 0px));
+  padding-block: 0 calc(var(--space-xl) + env(safe-area-inset-bottom, 0px));
 }
 
 .welcome {
-  display: grid;
-  gap: var(--space-lg);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   width: 100%;
   max-width: 26rem;
+  min-height: 100%;
 }
 
-.welcome__sticker {
+/* The fan: three posters of the catalog, 160x220 at a 20px radius, the middle one lower and in front; the ground's fade
+   over their feet carries the head. It gives way on a short screen (at most a third of it), so Play as guest stays above
+   the fold on a 375x667 phone; the posters' feet go under the fade. */
+.welcome__fan {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: min(300px, 33dvh);
+  margin-inline: calc(-1 * var(--gutter));
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.welcome__fan::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 45%;
+  background: linear-gradient(to bottom, var(--color-bg-clear), var(--color-bg) 70%);
+}
+
+.welcome__poster {
+  position: absolute;
+  top: var(--space-xl);
+  width: 160px;
+  height: 220px;
+  border-radius: var(--radius-card);
+  object-fit: cover;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-float);
+}
+
+.welcome__poster:nth-child(1) {
+  left: calc(50% - 180px);
+  rotate: -8deg;
+}
+
+.welcome__poster:nth-child(2) {
+  left: calc(50% + 20px);
+  top: var(--space-md);
+  rotate: 6deg;
+}
+
+.welcome__poster:nth-child(3) {
+  left: calc(50% - 80px);
+  top: calc(var(--space-3xl) + var(--space-md));
+  rotate: -2deg;
+}
+
+/* One or two posters: the pair sits closer to the middle. */
+.welcome__fan[data-count="1"] .welcome__poster {
+  left: calc(50% - 80px);
+  rotate: -4deg;
+}
+
+.welcome__head {
   display: grid;
-  gap: var(--space-md);
-  padding: var(--space-lg);
-  margin-inline: var(--space-2xs);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  rotate: -1.5deg;
+  gap: var(--space-sm);
 }
 
 .welcome__title {
   max-width: none;
   font-size: var(--text-3xl);
-  line-height: 1.02;
+  line-height: 1.05;
 }
 
-/* One sentence of the tagline a line: Swipe. / Play. / No more choosing. */
 .welcome__title-line {
   display: block;
 }
 
 .welcome__line {
-  max-width: 34ch;
-  color: var(--color-ink-2);
-  font-size: var(--text-lg);
-  line-height: 1.45;
+  max-width: 36ch;
+  color: var(--color-muted);
+  font-size: var(--text-md);
+  line-height: 1.5;
 }
 
 .welcome__actions {
   display: grid;
   gap: var(--space-sm);
+  margin-top: calc(var(--space-lg) + var(--space-2xs));
 }
 
 .welcome__play {
   width: 100%;
-  min-height: 52px;
   font-size: var(--text-lg);
 }
 
 .welcome__sign-in {
-  justify-self: center;
-  min-height: 44px;
+  width: 100%;
+  min-height: 52px;
+  font-size: var(--text-md);
+  font-weight: 700;
 }
 
-/* Wider screens: the sticker takes the card's width (the feed's phone-shaped column), the head a step up. */
 @media (min-width: 60rem) {
   .welcome {
     max-width: 30rem;
-  }
-
-  .welcome__sticker {
-    padding: var(--space-xl);
-  }
-
-  .welcome__title {
-    font-size: var(--text-4xl);
-  }
-}
-
-/* The Sign in sheet: over everything, the rest of the app inert behind it. A bottom sheet on a phone
-   (the thumb's reach), centred on wider screens. */
-.sheet {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
-  display: grid;
-  align-content: end;
-  justify-items: center;
-  padding: var(--space-md) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
-  color: var(--color-paper);
-}
-
-/* The scrim: the ink at 60% (the card's dim), its own layer so the sticker on it stays opaque. */
-.sheet::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--color-ink);
-  opacity: 0.6;
-}
-
-.sheet__panel {
-  position: relative;
-  display: grid;
-  gap: var(--space-sm);
-  width: 100%;
-  max-width: 26rem;
-  padding: var(--space-lg);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  rotate: 1deg;
-}
-
-.sheet__title {
-  max-width: none;
-  font-size: var(--text-2xl);
-}
-
-.sheet__body {
-  display: grid;
-  gap: var(--space-xs);
-}
-
-.sheet__list {
-  display: grid;
-  gap: var(--space-2xs);
-  margin: 0;
-  padding-inline-start: var(--space-lg);
-  font-weight: 600;
-}
-
-.sheet__note {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
-
-.sheet__back {
-  justify-self: start;
-  min-height: 44px;
-}
-
-@media (min-width: 40rem) {
-  .sheet {
-    align-content: center;
   }
 }

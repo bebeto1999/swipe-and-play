@@ -1,7 +1,8 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { extname, join, resolve, sep } from 'node:path';
+import { join, resolve, sep } from 'node:path';
+import { contentTypeOf } from '@sap/shared';
 import { headersFor } from '@sap/games/headers';
 import { HOST_PAGE, HOST_SCRIPT } from './host-page';
 
@@ -13,6 +14,10 @@ import { HOST_PAGE, HOST_SCRIPT } from './host-page';
  * another site, as the live feed is) serves a page that frames the build like the feed does
  * (`sandbox="allow-scripts"`, the same `allow`, no referrer) and records what it says.
  * Every response the game origin sends is logged with its size: the build's transfer.
+ *
+ * With a shared folder, the game origin also serves it at `/assets/`, where the deployed game origin keeps
+ * files every build may share (an engine runtime at a hashed name, `docs/merge-mminer.md` step 4), so a
+ * build that points at `/assets/<file>` is checked as it will run.
  */
 export interface Served {
   path: string;
@@ -35,42 +40,6 @@ export interface CheckServers {
   close(): Promise<void>;
 }
 
-/** Content types the way Cloudflare Pages sends them for the files a web build carries. */
-const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.htm': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json',
-  '.map': 'application/json',
-  '.wasm': 'application/wasm',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.avif': 'image/avif',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg',
-  '.oga': 'audio/ogg',
-  '.wav': 'audio/wav',
-  '.m4a': 'audio/mp4',
-  '.aac': 'audio/aac',
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.otf': 'font/otf',
-  '.txt': 'text/plain; charset=utf-8',
-  '.xml': 'application/xml',
-};
-
-export const contentType = (file: string): string => TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream';
-
 const listen = (server: Server, host: string): Promise<number> =>
   new Promise((done, fail) => {
     server.once('error', fail);
@@ -83,11 +52,15 @@ const closeServer = (server: Server): Promise<void> =>
     server.close(() => done());
   });
 
-/** Starts both origins for one build folder. */
-export async function startServers(dir: string, id: string): Promise<CheckServers> {
+/** Where the game origin keeps the files builds share (`/assets/`). */
+export const SHARED_PATH = '/assets/';
+
+/** Starts both origins for one build folder (and the shared folder at `/assets/`, when given). */
+export async function startServers(dir: string, id: string, shared: string | null = null): Promise<CheckServers> {
   const root = resolve(dir);
   const buildPath = `/builds/${id}/`;
   const served: Served[] = [];
+  const mounts = [{ prefix: buildPath, root }, ...(shared ? [{ prefix: SHARED_PATH, root: resolve(shared) }] : [])];
 
   const host = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
@@ -118,12 +91,13 @@ export async function startServers(dir: string, id: string): Promise<CheckServer
       res.writeHead(400).end();
       return done(400);
     }
-    if (!path.startsWith(buildPath)) {
+    const mount = mounts.find((m) => path.startsWith(m.prefix));
+    if (!mount) {
       res.writeHead(404).end();
       return done(404);
     }
-    let file = resolve(root, `.${sep}${path.slice(buildPath.length)}`);
-    if (file !== root && !file.startsWith(root + sep)) {
+    let file = resolve(mount.root, `.${sep}${path.slice(mount.prefix.length)}`);
+    if (file !== mount.root && !file.startsWith(mount.root + sep)) {
       res.writeHead(403).end();
       return done(403);
     }
@@ -133,7 +107,8 @@ export async function startServers(dir: string, id: string): Promise<CheckServer
       return done(404);
     }
     const size = statSync(file).size;
-    const type = contentType(file);
+    // The one Content-Type map the game origin and the review use (`@sap/shared`; the merge's step 9: this file kept its own until then).
+    const type = contentTypeOf(file);
     const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
     let start = 0;
     let end = size - 1;

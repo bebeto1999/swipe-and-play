@@ -1,0 +1,22 @@
+{
+  "id": "doubleup",
+  "title": "Double Up",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#1B1830",
+    "#2B2747",
+    "#A46BFF",
+    "#9EC5FF",
+    "#F5C842",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

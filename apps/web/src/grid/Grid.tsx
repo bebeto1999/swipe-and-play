@@ -3,10 +3,7 @@ import type { Challenge, EventDataMap } from '@sap/shared';
 import { AdCard } from '../ads/AdCard';
 import { useAds, type Ads } from '../ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
-import { CATALOG_V2_ALLOWED, catalogV2Page } from '../catalog/gate';
 import type { CardPhase, CardStatus } from '../feed/GameCard';
-import { appCreations, type CreationsStore } from '../create/creations';
-import { useWithCreations } from '../create/useCreations';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { createSeenGames, impressionScore } from '../events/visits';
@@ -28,7 +25,7 @@ import { DiscoverShelves } from './DiscoverShelves';
  * so the two arms differ only in how a game is found. Tiles in a responsive grid (two columns on a
  * phone, more on wider screens), each the game's poster, title and creator; a tap opens the game
  * full screen in the same card the feed uses (`GameCard` standalone: the same preview, Play pill,
- * result and Paused stickers, the same GameHost), under a bar with Back to the grid. Escape and the
+ * result and Paused panels, the same GameHost), under a bar with Back to the grid. Escape and the
  * browser's Back (the open game is a history entry) go back too; the grid keeps its scroll position
  * behind the game. Only the open game has a frame: one game runs at a time, the tiles are pictures.
  *
@@ -50,7 +47,7 @@ import { DiscoverShelves } from './DiscoverShelves';
  * interstitial card shows in the player's place first; its skip (or Next game) returns to the grid,
  * focus on the game's tile. Never after a game left without a finished run.
  */
-export const GRID_TITLE = 'Pick a game';
+export const GRID_TITLE = 'Discover';
 /**
  * v2.0 step 26 (`jcj28me`): Discover as shelves. Above the grid, horizontal shelves of the same tiles (`DiscoverShelves.tsx`,
  * `shelves.ts`): New this week, By mood (with a Change link), Made in Studio, Remixes of games you liked, then step 20b's
@@ -67,7 +64,7 @@ export const IMPRESSION_RATIO = 0.5;
 export const GRID_GAME_STATE = 'sapGridGame';
 
 export interface GridProps {
-  /** Adds `debug=1` to the player page. */
+  /** `/?debug=1`: exposes the perf log (`window.__sapPerf`) outside dev builds too. */
   debug?: boolean;
   /** Passed through to the card (tests). */
   gamesOrigin?: string;
@@ -91,28 +88,22 @@ export interface GridProps {
   ads?: Ads | null;
   /** Step 25: where the ranked order comes from (`feed_next`); the app's by default, `null`: the device's own order. */
   ranking?: FeedNext | null;
-  /** Step 35: the creator's games published on this device join the grid as they join the feed. The app's store by default. */
-  creations?: CreationsStore;
 }
 
 type Lookup = { status: 'loading' } | { status: 'empty' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
 
 const found = (games: CatalogEntry[]): Lookup => (games.length ? { status: 'found', games } : { status: 'empty' });
 
-export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions, challenge, reports, ads, ranking, creations }: GridProps) {
+export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, events, reactions, challenge, reports, ads, ranking }: GridProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   const listed = lookup.status === 'found' ? lookup.games : null;
   // Step 25: the feed's order for the same plan (the server's ranked deal when there is one).
   const arranged = useArrangedGames(listed, order, ranking === undefined ? appFeedNext() : ranking);
-  // Step 32: the games hidden on this device leave the dealt order (the rest keep theirs).
-  // Step 35: the device's own published creations join it (a linked one first).
-  const mixed = useWithCreations(arranged?.status === 'ready' ? arranged.games : null, creations ?? appCreations());
-  const visible = useVisibleGames(mixed, reports ?? appReports());
-  // v2.0 step 20b: the Classic shelf's games, in the catalog's hand order, only while the gate is on (folded away in production).
-  const classicAll = useMemo(() => (CATALOG_V2_ALLOWED && catalogV2Page() && listed ? listed.filter((g) => g.classic) : null), [listed]);
-  const classic = useVisibleGames(classicAll, reports ?? appReports());
-  // v2.0 step 26: the shelves' source: every game the app loaded (and this device's own creations), the reported ones out.
-  const shelfGames = useVisibleGames(useWithCreations(listed, creations ?? appCreations()), reports ?? appReports());
+  // Step 32: the games hidden on this device leave the dealt order (the rest keep theirs). Branch app-without-engine
+  // (2026-12-07): the device's own published creations (step 35) and the gated Classic shelf (v2.0 step 20b) went with the engine.
+  const visible = useVisibleGames(arranged?.status === 'ready' ? arranged.games : null, reports ?? appReports());
+  // v2.0 step 26: the shelves' source: every game the app loaded, the reported ones out.
+  const shelfGames = useVisibleGames(listed, reports ?? appReports());
 
   useEffect(() => {
     if (games) {
@@ -145,7 +136,7 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
     );
   }
   if (!arranged || arranged.status !== 'ready' || !visible) return null;
-  return <GridList games={visible} classic={classic ?? undefined} shelfGames={shelfGames ?? undefined} feedOrder={arranged.feedOrder} slots={arranged.slots} more={arranged.more} onMore={arranged.onMore} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} ads={ads} />;
+  return <GridList games={visible} shelfGames={shelfGames ?? undefined} feedOrder={arranged.feedOrder} slots={arranged.slots} more={arranged.more} onMore={arranged.onMore} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} ads={ads} />;
 }
 
 export interface GridListProps {
@@ -277,7 +268,7 @@ export function GridList({ games, classic, shelfGames, feedOrder, debug = false,
           </h2>
           <p className="grid__line">{games.length === 1 ? 'One game.' : `${games.length} games.`} Tap one to play it.</p>
         </div>
-        <DiscoverShelves games={shelved} classic={classic ?? null} reactions={reactions} onOpen={openTile} />
+        <DiscoverShelves games={shelved} classic={classic ?? null} onOpen={openTile} />
         {shelved.length || classic?.length ? (
           <h3 className="shelf__title grid__all" id={allId}>
             {ALL_GAMES_TITLE}
@@ -299,7 +290,6 @@ export function GridList({ games, classic, shelfGames, feedOrder, debug = false,
           perf={perf}
           events={events}
           reactions={reactions}
-          debug={debug}
           gamesOrigin={gamesOrigin}
           paused={paused}
           challenge={challenge?.game === open.id ? challenge : undefined}

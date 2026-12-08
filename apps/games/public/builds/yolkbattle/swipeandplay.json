@@ -1,0 +1,22 @@
+{
+  "id": "yolkbattle",
+  "title": "Yolk Battle",
+  "length": "medium",
+  "moods": [
+    "aim",
+    "silly"
+  ],
+  "category": "timing",
+  "palette": [
+    "#FFE2B8",
+    "#FFF4E6",
+    "#FF9A3C",
+    "#E8464A",
+    "#FFC93C",
+    "#3A1E0A"
+  ],
+  "needsVerticalInput": true,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

@@ -64,12 +64,16 @@ async function holdEvents(page: Page) {
   });
 }
 
-/** A thumb swipe on the feed (feed.spec's): 60% of its height from below the middle. */
+/**
+ * A thumb drag on the feed: 70% of its height, resting a moment before the lift. (2026-12-08: a flick, feed.spec's 60%
+ * swipe, sometimes left the headless shell's fling hanging, the scroller resting between two cards with no snap and no
+ * `scrollend`, on these cards: helpers/gestures.ts `restMs`. A drag past half a screen that rests snaps on every time.)
+ */
 async function swipeFeed(page: Page, direction: 'up' | 'down') {
   const box = await feed(page).boundingBox();
   if (!box) throw new Error('the feed has no box');
-  const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * (direction === 'up' ? 0.65 : 0.2)) };
-  await swipe(page, direction, { from, distance: Math.round(box.height * 0.6), steps: 16, durationMs: 240 });
+  const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * (direction === 'up' ? 0.8 : 0.15)) };
+  await swipe(page, direction, { from, distance: Math.round(box.height * 0.7), steps: 16, durationMs: 240, restMs: 120 });
 }
 
 /** Swipes up until the item at `index` is the active one. */
@@ -153,7 +157,7 @@ test('the 4th card is the mood card: six moods, three lengths, Deal me these; no
     if (!deal || !bar || !head) throw new Error('no boxes');
     expect(head.y, `${size.width}x${size.height}: the head on screen`).toBeGreaterThanOrEqual(0);
     expect(deal.y + deal.height, `${size.width}x${size.height}: Deal me these above the tab bar`).toBeLessThanOrEqual(bar.y);
-    expect(deal.height).toBeLessThanOrEqual(52);
+    expect(deal.height, 'Afterglow (2026-12-07): the 56px primary button').toBeLessThanOrEqual(56);
   }
   expect(await named(page, 'impression').then((all) => all.map((e) => e.data.position)), 'the card is no impression').toEqual([0, 1, 2]);
 });

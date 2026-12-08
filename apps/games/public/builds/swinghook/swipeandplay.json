@@ -1,0 +1,22 @@
+{
+  "id": "swinghook",
+  "title": "Swing Hook",
+  "length": "medium",
+  "moods": [
+    "aim",
+    "quick-reflex"
+  ],
+  "category": "physics",
+  "palette": [
+    "#7EC8F2",
+    "#FFF4E4",
+    "#FF6B35",
+    "#4CC85A",
+    "#FFD84D",
+    "#1D2142"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

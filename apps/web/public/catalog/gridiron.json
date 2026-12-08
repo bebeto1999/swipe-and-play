@@ -1,0 +1,23 @@
+{
+  "id": "gridiron",
+  "source": "submitted",
+  "title": "Gridiron Drive",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/gridiron/",
+  "preview": {
+    "poster": "/catalog/assets/gridiron/poster.svg",
+    "clip": "/catalog/assets/gridiron/preview.webm",
+    "clips": [
+      "/catalog/assets/gridiron/preview.mp4",
+      "/catalog/assets/gridiron/preview.webm"
+    ],
+    "still": "/catalog/assets/gridiron/preview.webp",
+    "seconds": 7
+  }
+}

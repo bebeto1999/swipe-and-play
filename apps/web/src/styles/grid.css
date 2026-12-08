@@ -1,12 +1,12 @@
-/* The grid (step 18): the control arm of the swipe-versus-grid test, a portal-style home over the
-   same catalog in the same order as the feed. Tiles are paper stickers on the sheet (a white die-cut
-   on the hard shadow, tilted a degree, alternately one way and the other): the poster on top, the
-   title and the creator beneath in Sofia. Two columns on a phone, three from 40rem, four from 60rem,
-   five from 80rem. A tile opens the game over the grid: the feed's own card, standalone, filling the
-   screen with no bar (v1.1 step 1: the app's top bar steps aside too; the way back is a translucent
-   round Back over the card's top left, shell.css). Since v1.1 step 2 the grid is the Discover tab for
-   every player (the grid arm's home). The grid stays laid out behind the game (hidden,
-   inert) so it keeps its scroll position. Tokens only; motion on translate and rotate only. */
+/* Discover (step 18's grid; Afterglow's AfterglowDiscover, approved 2026-12-07): the tab bar's second tab and the grid arm's
+   home, over the same catalog in the same order as the feed. The head "Discover" (Unbounded) and one muted line; the shelves
+   (v2.0 step 26), each an Unbounded head over a row of 148px posters that swipes sideways and snaps, the next one peeking in at
+   the screen's edge; By mood's Change opens its moods as a sideways row of the shared glass chips (the one picked light); then
+   "All games", posters two a row on a phone (three from 40rem, four from 60rem, five from 80rem). A poster: the game's poster
+   at a 16px radius, the title in Manrope 800, the creator muted. A tile opens the game over the grid: the feed's own card,
+   standalone, filling the screen; the grid stays laid out behind it (unseen, inert) so it keeps its scroll. The .grid, head,
+   title and line here are the shared page frame of every list screen (Create, Submit, Settings, Saved, Activity, the
+   profile, a creator's page). Tokens only; hover brightens, a press dims; nothing moves. */
 
 /* The shell in grid form: one screen tall like the feed; the grid scrolls inside the stage. */
 .app.app--grid {
@@ -33,6 +33,7 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
+/* A list screen's scrolling page. */
 .grid {
   min-height: 0;
   overflow-x: clip;
@@ -52,10 +53,11 @@
   margin-inline: auto;
 }
 
+/* A page's head: Unbounded at 30px, one muted line under it. */
 .grid__head {
   display: grid;
-  gap: var(--space-2xs);
-  margin-bottom: var(--space-lg);
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
 }
 
 .grid__title {
@@ -64,14 +66,18 @@
 }
 
 .grid__line {
-  color: var(--color-ink-2);
-  font-weight: 600;
+  max-width: 44ch;
+  color: var(--color-muted);
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 1.45;
 }
 
 .grid__list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-lg) var(--space-md);
+  gap: var(--space-md) var(--space-sm);
+  margin-block: 0;
   padding: 0;
   list-style: none;
 }
@@ -85,7 +91,7 @@
 @media (min-width: 60rem) {
   .grid__list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-xl) var(--space-lg);
+    gap: var(--space-lg) var(--space-md);
   }
 }
 
@@ -100,16 +106,12 @@
   min-width: 0;
 }
 
-/* v2.0 step 26 (`jcj28me`, the Engine UI/UX canvas's A3): Discover's shelves above the grid. Each shelf is one head (the grid's
-   heading face at `--text-xl`, By mood's with its Change link) over a row of the grid's own poster tiles that swipes sideways
-   inside itself and snaps to a tile; the row runs to the screen's edges (out through the gutter) so the next tile peeks in at
-   the right edge, and a phone shows no scrollbar (a mouse keeps one). The page never scrolls sideways. No pink: the Change link
-   is ink, its mood chips are the mood card's ink chips, the Studio tag is lime. Step 20b's Classic shelf is the last of them. */
+/* ---------- The shelves (v2.0 step 26) ---------- */
 .shelf {
   display: grid;
   gap: var(--space-2xs);
   max-width: 76rem;
-  margin: 0 auto var(--space-lg);
+  margin: 0 auto var(--space-md);
 }
 
 .shelf__head {
@@ -123,38 +125,40 @@
 .shelf__title {
   min-width: 0;
   max-width: none;
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   overflow-wrap: anywhere;
 }
 
-/* By mood's Change: a link in ink (a 44px target), never a filled control. */
+/* By mood's Change: a quiet muted word (a 44px target), never a filled control. */
 .shelf__change {
   flex: none;
   min-height: 44px;
   padding: 0 var(--space-2xs);
   border: 0;
+  border-radius: var(--radius-control);
   background: transparent;
-  color: var(--color-ink);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-base);
   font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
   cursor: pointer;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: translate var(--dur-micro) var(--ease-out);
+  transition: color var(--dur-micro) var(--ease-out);
 }
 
-.shelf__change:hover {
-  translate: 0 -1px;
+.shelf__change:hover,
+.shelf__change[aria-expanded="true"] {
+  color: var(--color-text);
 }
 
 .shelf__change:active {
-  translate: 0 1px;
+  color: var(--color-text-2);
 }
 
 .shelf__change:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .shelf__change:disabled {
@@ -162,20 +166,32 @@
   opacity: 0.45;
 }
 
+/* The moods: a sideways row of the shared mood chips, running to the screen's edges; the picked one light. */
 .shelf__moods {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-xs);
-  padding: var(--space-2xs) 0 var(--space-xs);
+  margin: 0 calc(-1 * var(--gutter));
+  padding: var(--space-2xs) var(--gutter) var(--space-xs);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.shelf__moods::-webkit-scrollbar {
+  display: none;
+}
+
+.shelf__moods .mood {
+  flex: none;
 }
 
 .shelf__list {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(9rem, 42%);
-  gap: var(--space-md);
+  grid-auto-columns: 148px;
+  gap: var(--space-sm);
   margin: 0 calc(-1 * var(--gutter));
-  padding: var(--space-xs) var(--gutter) var(--space-md);
+  padding: var(--space-xs) var(--gutter) var(--space-sm);
   list-style: none;
   overflow-x: auto;
   overflow-y: hidden;
@@ -184,7 +200,7 @@
   scroll-padding-inline: var(--gutter);
 }
 
-/* A phone (a finger) swipes the row: no scrollbar; the tile cut by the edge says there is more. */
+/* A phone (a finger) swipes the row: no scrollbar; the poster cut by the edge says there is more. */
 @media (pointer: coarse) {
   .shelf__list {
     scrollbar-width: none;
@@ -195,15 +211,9 @@
   }
 }
 
-@media (min-width: 40rem) {
-  .shelf__list {
-    grid-auto-columns: minmax(10rem, 24%);
-  }
-}
-
 @media (min-width: 60rem) {
   .shelf__list {
-    grid-auto-columns: minmax(10rem, 18%);
+    grid-auto-columns: 180px;
   }
 }
 
@@ -213,109 +223,84 @@
   scroll-snap-align: start;
 }
 
-.shelf__item:nth-child(even) .tile {
-  rotate: 1deg;
-}
-
-.shelf__item .tile:hover {
-  translate: 0 -2px;
-  rotate: 0deg;
-}
-
-.shelf__item .tile:active {
-  translate: 4px 5px;
-  rotate: 0deg;
-  box-shadow: var(--shadow-press);
+/* A shelf's poster is a little squarer than the grid's (148 by 186 on a phone). */
+.shelf__item .tile__poster {
+  aspect-ratio: 4 / 5;
 }
 
 /* Under the shelves, the grid of every game keeps its own head. */
 .grid__all {
   max-width: 76rem;
-  margin: 0 auto var(--space-sm);
+  margin: var(--space-xs) auto var(--space-sm);
 }
 
-/* A tile: a paper sticker, the poster across its top, the facts beneath. The whole tile is the link. */
+/* ---------- A tile: the poster, the title and the creator under it; the whole tile is the link ---------- */
 .tile {
   position: relative;
   display: grid;
-  grid-template-rows: auto auto 1fr;
   align-content: start;
   gap: var(--space-3xs);
-  padding-bottom: var(--space-sm);
-  border: 4px solid var(--color-white);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
+  min-width: 0;
+  border-radius: var(--radius-tile);
+  color: var(--color-text);
   text-decoration: none;
-  overflow: clip;
-  rotate: -1deg;
   touch-action: manipulation;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: translate var(--dur-micro) var(--ease-out), rotate var(--dur-micro) var(--ease-out);
-}
-
-.grid__item:nth-child(even) .tile {
-  rotate: 1deg;
-}
-
-/* Hover lifts the sticker 2px and a degree; a press pushes it onto its shadow. */
-.grid__item .tile:hover {
-  translate: 0 -2px;
-  rotate: 0deg;
-}
-
-.grid__item .tile:active {
-  translate: 4px 5px;
-  rotate: 0deg;
-  box-shadow: var(--shadow-press);
 }
 
 .tile:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-/* v2.0 step 26: a Studio game's lime tag on the poster's top left corner, tilted like the card's mood tag. */
-.tile__tag {
-  position: absolute;
-  top: var(--space-xs);
-  left: var(--space-xs);
-  z-index: 1;
-  min-height: 28px;
-  rotate: -3deg;
-  pointer-events: none;
+  outline-offset: 2px;
 }
 
 .tile__poster {
   display: block;
   width: 100%;
   aspect-ratio: 3 / 4;
+  margin-bottom: var(--space-xs);
   object-fit: cover;
-  background: var(--color-ink);
+  border-radius: var(--radius-tile);
+  background: var(--color-raised);
+  pointer-events: none;
+  transition: opacity var(--dur-micro) var(--ease-out);
+}
+
+.tile:hover .tile__poster {
+  opacity: 0.88;
+}
+
+.tile:active .tile__poster {
+  opacity: 0.72;
+}
+
+/* v2.0 step 26: a game made by a player in Studio: the cyan tag on the poster's top left corner. */
+.tile__tag {
+  position: absolute;
+  top: var(--space-xs);
+  left: var(--space-xs);
+  z-index: 1;
   pointer-events: none;
 }
 
 .tile__title {
   display: block;
-  padding: var(--space-xs) var(--space-sm) 0;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: var(--text-base);
+  font-weight: 800;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .tile__by {
   display: block;
-  padding: 0 var(--space-sm);
   color: var(--color-muted);
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
-/* The player: over the grid, the feed's card filling it (v1.1 step 1: no bar; the Back is a round over
-   the card's top left, `.player-corner` in shell.css; v1.1 step 2: the tab bar over its foot). */
+/* ---------- The player: over the list, the feed's card filling it (the way back a round over its top left, shell.css) ---------- */
 .grid-player {
   position: absolute;
   inset: 0;
@@ -323,14 +308,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  background: var(--color-paper);
+  background: var(--color-bg);
 }
 
 .grid-player__card {
   grid-row: 1;
-}
-
-/* The standalone card offers no Next (its Back and the tab bar are the way out): its stickers' pills go full width. */
-.card--standalone .card__result-actions {
-  grid-template-columns: minmax(0, 1fr);
 }

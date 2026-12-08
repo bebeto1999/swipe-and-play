@@ -8,6 +8,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./names": "./src/names.ts",
-    "./catalog-v2": "./src/catalog-v2.ts"
+    "./bridge": "./src/bridge.ts"
   }
 }

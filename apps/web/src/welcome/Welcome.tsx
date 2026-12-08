@@ -4,12 +4,14 @@ import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { GAME_PARAM } from '../feed/Feed';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
+import { previewUrl, type CatalogEntry } from '../catalog/catalog';
+import { mediaCrossOrigin } from '../media/media';
 
 /**
  * Welcome (step 15, the prototype's "welcome" screen): the first thing a visitor sees. The promise in
- * the locked system's voice (the tagline as the head, one line on what this is), one pink pill that
- * starts playing as a guest and a ghost Sign in that opens the Sign in screen (accounts since
- * step 24). Value before commitment: nothing here asks for anything.
+ * Afterglow (2026-12-07, AfterglowWelcome): the catalog's posters fanned at the top, the tagline as the head in Unbounded
+ * (one sentence a line), one muted line on what this is, the coral Play as guest across the column and a glass Sign in
+ * that opens the Sign in sheet (accounts since step 24). Value before commitment: nothing here asks for anything.
  *
  * Shown once: Play as guest writes `WELCOME_KEY` in `localStorage` and the app opens on the feed
  * from then on (since v1.1 step 5 straight onto the first game: the mood question is the feed's 4th card). `?welcome=1` shows it again (the wordmark in the top bar links there: the About
@@ -69,9 +71,17 @@ export interface WelcomeProps {
    * none: the profile carries "Change your moods" (the mood question is a feed card now).
    */
   onTaste?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /**
+   * Afterglow (2026-12-07, AfterglowWelcome): the catalog's games, whose posters (up to three) lie fanned above the head,
+   * drawn for the eye. None loaded yet, or none with a poster: no fan.
+   */
+  games?: readonly CatalogEntry[];
 }
 
-export function Welcome({ onPlay, onSignIn, events, onTaste }: WelcomeProps) {
+/** How many posters the welcome fans out above its head. */
+export const WELCOME_POSTERS = 3;
+
+export function Welcome({ onPlay, onSignIn, events, onTaste, games }: WelcomeProps) {
   const titleId = useId();
   const playAsGuest = () => {
     (events ?? appEvents()).track('welcome-play', {});
@@ -79,9 +89,21 @@ export function Welcome({ onPlay, onSignIn, events, onTaste }: WelcomeProps) {
   };
   // The tagline's three sentences stacked, one a line; the spaces keep the head's text whole.
   const lines = TAGLINE.split(/(?<=\.)\s+/);
+  const posters = (games ?? [])
+    .map((game) => ({ id: game.id, src: previewUrl(game, game.preview?.poster) }))
+    .filter((poster): poster is { id: string; src: string } => Boolean(poster.src))
+    .slice(0, WELCOME_POSTERS);
   return (
     <section className="welcome" aria-labelledby={titleId} data-testid="welcome">
-      <div className="welcome__sticker diecut">
+      {posters.length ? (
+        // The catalog's own posters, fanned (drawn for the eye: the head says what this is).
+        <div className="welcome__fan" aria-hidden="true" data-testid="welcome-fan" data-count={posters.length}>
+          {posters.map((poster) => (
+            <img key={poster.id} className="welcome__poster" src={poster.src} crossOrigin={mediaCrossOrigin(poster.src)} alt="" decoding="async" draggable={false} />
+          ))}
+        </div>
+      ) : null}
+      <div className="welcome__head">
         <h2 className="welcome__title" id={titleId}>
           {lines.map((line, i) => (
             <Fragment key={line}>

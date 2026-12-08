@@ -1,0 +1,22 @@
+{
+  "id": "cliffdash",
+  "source": "submitted",
+  "title": "Cliff Dash",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "quick-reflex"
+  ],
+  "length": "short",
+  "build": "/builds/cliffdash/",
+  "preview": {
+    "poster": "/catalog/assets/cliffdash/poster.svg",
+    "clip": "/catalog/assets/cliffdash/preview.webm",
+    "clips": [
+      "/catalog/assets/cliffdash/preview.mp4",
+      "/catalog/assets/cliffdash/preview.webm"
+    ],
+    "still": "/catalog/assets/cliffdash/preview.webp",
+    "seconds": 7
+  }
+}

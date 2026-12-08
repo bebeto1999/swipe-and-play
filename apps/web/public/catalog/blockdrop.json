@@ -1,0 +1,23 @@
+{
+  "id": "blockdrop",
+  "source": "submitted",
+  "title": "Block Drop",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/blockdrop/",
+  "preview": {
+    "poster": "/catalog/assets/blockdrop/poster.svg",
+    "clip": "/catalog/assets/blockdrop/preview.webm",
+    "clips": [
+      "/catalog/assets/blockdrop/preview.mp4",
+      "/catalog/assets/blockdrop/preview.webm"
+    ],
+    "still": "/catalog/assets/blockdrop/preview.webp",
+    "seconds": 7
+  }
+}

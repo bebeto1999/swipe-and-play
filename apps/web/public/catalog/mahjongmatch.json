@@ -1,0 +1,23 @@
+{
+  "id": "mahjongmatch",
+  "source": "submitted",
+  "title": "Mahjong Match",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "chill",
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/mahjongmatch/",
+  "preview": {
+    "poster": "/catalog/assets/mahjongmatch/poster.svg",
+    "clip": "/catalog/assets/mahjongmatch/preview.webm",
+    "clips": [
+      "/catalog/assets/mahjongmatch/preview.mp4",
+      "/catalog/assets/mahjongmatch/preview.webm"
+    ],
+    "still": "/catalog/assets/mahjongmatch/preview.webp",
+    "seconds": 7
+  }
+}

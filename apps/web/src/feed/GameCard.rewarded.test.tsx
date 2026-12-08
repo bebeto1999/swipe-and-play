@@ -16,7 +16,7 @@ import { GameCard, WATCH_TO_CONTINUE, type GameCardProps } from './GameCard';
 // MessageEvents whose `source` is the frame's window (the GameHost.test pattern).
 
 const GAMES = 'http://games.test';
-const RUNNER: CatalogEntry = { id: 'moon-hop', template: 'runner', title: 'Moon Hop', creator: 'Studio SAP', tags: ['quick-reflex'], length: 'medium', url: '/catalog/moon-hop.json' };
+const RUNNER: CatalogEntry = { id: 'moon-hop', template: 'runner', title: 'Moon Hop', creator: 'Studio SAP', tags: ['quick-reflex'], length: 'medium', url: '/catalog/moon-hop.json', build: '/builds/moon-hop/' };
 
 afterEach(() => {
   vi.useRealTimers();
@@ -34,7 +34,7 @@ function mount(props: Partial<GameCardProps> & { ads?: Ads | null } = {}) {
   if (!win) throw new Error('no game frame');
   const posted: unknown[] = [];
   vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
-  const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+  const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
   /** The game says ready (declaring `rewards`), the player taps Play, the run ends. */
   const playToOver = (rewards: string[] | null = ['continue'], over: Record<string, unknown> = {}) => {
     fromGame({ type: 'sap:ready', needsVerticalInput: false, ...(rewards ? { rewards } : {}) });

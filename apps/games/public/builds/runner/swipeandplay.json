@@ -1,0 +1,22 @@
+{
+  "id": "runner",
+  "title": "Sky Runner",
+  "length": "short",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "runner",
+  "palette": [
+    "#8CC1EC",
+    "#DCEBF7",
+    "#FF8A1F",
+    "#58A77D",
+    "#FFD27A",
+    "#1E2A3A"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

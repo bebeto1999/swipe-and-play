@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { swipe } from './helpers/gestures';
 import { tapToPlay } from './helpers/card';
-import { GAMES_ORIGIN } from './playwright.config';
+import { buildFrames, buildUrl, catalog, frameOf as buildFrameOf, gameAt, gameIdOf } from './helpers/games';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 import { livePreviews } from './helpers/clips';
@@ -26,24 +24,17 @@ declare global {
 }
 
 const READY_BUDGET_MS = 10_000;
-const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string }[] }).games;
-if (games.length < 4) throw new Error('the feed proofs need at least four catalog games');
-const game = (i: number) => {
-  const entry = games[i];
-  if (!entry) throw new Error(`no catalog game at ${i}`);
-  return entry;
-};
-const jsonOf = (i: number) => encodeURIComponent(`/catalog/${game(i).id}.json`);
+const games = catalog;
+if (games.length < 6) throw new Error('the feed proofs need at least six catalog games');
+const game = gameAt;
 
 const active = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
 const activeTitle = (page: Page) => active(page).getByRole('heading', { level: 2 });
 const activeHost = (page: Page) => page.locator('[data-active="true"] [data-testid="game-host"]');
 const gameParam = (page: Page) => new URL(page.url()).searchParams.get('g');
-const playFrames = (page: Page) => page.frames().filter((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`));
-const frameOf = (page: Page, i: number) => playFrames(page).find((f) => f.url().includes(jsonOf(i)));
+const frameOf = (page: Page, i: number) => buildFrameOf(page, game(i).id);
 /** The catalog ids of the game frames on the page, sorted. */
-const frameIds = (page: Page) => playFrames(page).map((f) => games.find((g) => f.url().includes(encodeURIComponent(`/catalog/${g.id}.json`)))?.id ?? f.url()).sort();
+const frameIds = (page: Page) => buildFrames(page).map(gameIdOf).sort();
 /** The frames in the DOM at card `i`: the active one and the warm next one, when a next exists. */
 const framesAt = (i: number) => (i + 1 < games.length ? 2 : 1);
 /** Where the scroller sits, in items (1 = the second card exactly). */
@@ -145,6 +136,10 @@ test('a finger swipe up moves to the second card, whose game is the one running;
 });
 
 test('the keyboard pages: ArrowDown / j / PageDown on, ArrowUp / k back, Home first, End to the closing card; focus follows', async ({ page }) => {
+  // Reduced motion: each key's move is at once (base.css). The merge with mMiner (2026-12-08): with the heavy builds
+  // previewing live the headless shell draws few frames, and a smooth key move sometimes stalled part-way under the
+  // parallel suite (the card never settled); the keys and their order are what this proves, not the glide.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(activeTitle(page)).toHaveText(game(0).title);
 
@@ -184,12 +179,20 @@ test('the keyboard pages: ArrowDown / j / PageDown on, ArrowUp / k back, Home fi
   await expect(page.locator('iframe')).toHaveCount(2);
 });
 
-test('swiping through the whole catalog reaches the closing card; its button goes back to the first game', async ({ page }) => {
-  // Twelve swipes, each loading the next warm frame from the dev server while five other workers do the same.
-  test.setTimeout(120_000);
-  await page.goto('/');
-  await expect(activeTitle(page)).toHaveText(game(0).title);
-  for (let i = 1; i < games.length; i += 1) {
+test('swiping on through the last cards reaches the closing card; its button goes back to the first game', async ({ page }) => {
+  // The merge with mMiner (2026-12-08): 81 games are too many swipes for one test (each loads the next warm frame from the
+  // dev server while other workers do the same): the feed opens on a link a few cards before the end (the hand order
+  // opens a link in place) and swipes on from there, each card in turn. The last cards preview heavy builds live (Yolk
+  // Battle, last, is 3D): in the headless shell every touch event of a swipe waits on a busy renderer, so the few swipes
+  // take a minute or more under the parallel suite (measured 2026-12-08), hence the long budget.
+  test.setTimeout(240_000);
+  // Reduced motion: the closing card's way back to the first game is at once (base.css), not a glide over 81 screens.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const from = games.length - 4;
+  await page.goto(`/?g=${game(from).id}`);
+  await expect(activeTitle(page)).toHaveText(game(from).title);
+  await expect.poll(() => position(page)).toBe(from);
+  for (let i = from + 1; i < games.length; i += 1) {
     await swipeFeed(page, 'up');
     await expect(activeTitle(page)).toHaveText(game(i).title);
     await expect(page.locator('iframe')).toHaveCount(framesAt(i));
@@ -217,8 +220,8 @@ test('/?g=<id> opens on that game, a reload returns to the card in view, and /?h
   await expect(activeTitle(page)).toHaveText(game(2).title);
   await expect.poll(() => position(page)).toBe(2);
   await expect(page.locator('iframe')).toHaveCount(framesAt(2));
-  await expect.poll(() => playFrames(page).map((f) => f.url())).toContainEqual(expect.stringContaining(jsonOf(2)));
-  await expect(activeHost(page).locator('iframe')).toHaveAttribute('src', new RegExp(jsonOf(2).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  await expect.poll(() => buildFrames(page).map(gameIdOf)).toContainEqual(game(2).id);
+  await expect(activeHost(page).locator('iframe')).toHaveAttribute('src', buildUrl(game(2)));
 
   await page.keyboard.press('ArrowDown');
   await expect(activeTitle(page)).toHaveText(game(3).title);
@@ -227,8 +230,8 @@ test('/?g=<id> opens on that game, a reload returns to the card in view, and /?h
   await expect(activeTitle(page)).toHaveText(game(3).title);
   await expect.poll(() => position(page)).toBe(3);
 
-  await page.goto('/?host=dune-dash');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Dune Dash');
+  await page.goto(`/?host=${game(0).id}`);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(game(0).title);
   await expect(page.getByTestId('game-card')).toHaveCount(0);
   await expect(page.getByTestId('game-host')).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
 });
@@ -254,7 +257,6 @@ test('a swipe is never prevented, over the game or over the chrome, and nothing 
   const overPreview = (await page.evaluate(() => window.__feedTouches)).slice(before);
   expect(overPreview.filter((t) => t.type === 'touchstart').length, 'the swipe went over the preview').toBeGreaterThanOrEqual(1);
   expect(overPreview.every((t) => !t.defaultPrevented), 'no touch event was prevented over the preview').toBe(true);
-  expect(await frame.evaluate(() => window.__sapInputs ?? [])).toEqual([]);
   await expect(activeTitle(page)).toHaveText(game(0).title);
   await expect.poll(() => position(page)).toBe(0);
   await expect(active(page), 'a swipe is not a tap: no game started').toHaveAttribute('data-phase', 'preview');
@@ -291,7 +293,7 @@ test('the result’s quiet Next (v2.0 step 10+: the keyboard’s, out of sight) 
   await tapToPlay(page, active(page));
   await expect(active(page)).toHaveAttribute('data-phase', 'playing');
 
-  // The first game (tap-timing) loses its lives on its own: the result sticker, its quiet Next live.
+  // The first game (Pop Parade) ends on its own: the result sticker, its quiet Next live.
   const over = active(page).getByTestId('over');
   await expect(over).toBeVisible({ timeout: 20_000 });
   const next = over.getByRole('button', { name: 'Next' });

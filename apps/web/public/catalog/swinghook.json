@@ -1,0 +1,23 @@
+{
+  "id": "swinghook",
+  "source": "submitted",
+  "title": "Swing Hook",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "aim",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/swinghook/",
+  "preview": {
+    "poster": "/catalog/assets/swinghook/poster.svg",
+    "clip": "/catalog/assets/swinghook/preview.webm",
+    "clips": [
+      "/catalog/assets/swinghook/preview.mp4",
+      "/catalog/assets/swinghook/preview.webm"
+    ],
+    "still": "/catalog/assets/swinghook/preview.webp",
+    "seconds": 7
+  }
+}

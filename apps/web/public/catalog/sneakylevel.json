@@ -1,0 +1,23 @@
+{
+  "id": "sneakylevel",
+  "source": "submitted",
+  "title": "Sneaky Level",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "silly",
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/sneakylevel/",
+  "preview": {
+    "poster": "/catalog/assets/sneakylevel/poster.svg",
+    "clip": "/catalog/assets/sneakylevel/preview.webm",
+    "clips": [
+      "/catalog/assets/sneakylevel/preview.mp4",
+      "/catalog/assets/sneakylevel/preview.webm"
+    ],
+    "still": "/catalog/assets/sneakylevel/preview.webp",
+    "seconds": 7
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "heartmaze",
+  "title": "Heart Maze",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#2C0A36",
+    "#4A1550",
+    "#FF3D8B",
+    "#FF7EB3",
+    "#FFC93C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": true,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

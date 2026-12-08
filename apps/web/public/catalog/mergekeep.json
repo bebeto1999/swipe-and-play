@@ -1,0 +1,23 @@
+{
+  "id": "mergekeep",
+  "source": "submitted",
+  "title": "Merge Keep",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "brainy",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/mergekeep/",
+  "preview": {
+    "poster": "/catalog/assets/mergekeep/poster.svg",
+    "clip": "/catalog/assets/mergekeep/preview.webm",
+    "clips": [
+      "/catalog/assets/mergekeep/preview.mp4",
+      "/catalog/assets/mergekeep/preview.webm"
+    ],
+    "still": "/catalog/assets/mergekeep/preview.webp",
+    "seconds": 7
+  }
+}

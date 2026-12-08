@@ -1,0 +1,22 @@
+{
+  "id": "patience",
+  "title": "Patience",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "brainy"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#17714A",
+    "#0F5A39",
+    "#C4314B",
+    "#FFFDF7",
+    "#F6C453",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

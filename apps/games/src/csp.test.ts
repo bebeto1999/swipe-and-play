@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILD_SCRIPT_SRC, cspDirectives, cspHeader, supabaseOriginFrom } from './csp';
+import { BUILD_SCRIPT_SRC, STUDIO_PLAY_SCRIPT_SRC, cspDirectives, cspHeader, supabaseOriginFrom } from './csp';
 
 const WEB = 'https://swipeandplay.pages.dev';
 const SUPABASE = 'https://ref.supabase.co';
@@ -43,6 +43,36 @@ describe('the game origin CSP', () => {
     expect(Object.values(build).flat()).not.toContain("'unsafe-inline'");
     expect(build['worker-src']).toEqual(["'none'"]);
     expect(cspHeader({ ...options, build: true })).toBe(cspHeader(options).replace("script-src 'self';", "script-src 'self' 'wasm-unsafe-eval';"));
+  });
+
+  it('the merge (the owner’s decision 1, 2026-12-08): the studio’s play frame adds eval and data:/blob:, fetches nowhere else, and nothing more', () => {
+    const options = { feedOrigins: [WEB], dev: false, supabaseOrigin: SUPABASE, mediaOrigin: MEDIA };
+    const origin = cspDirectives(options);
+    const play = cspDirectives({ ...options, studioPlay: true });
+    expect(STUDIO_PLAY_SCRIPT_SRC).toBe("'unsafe-eval'");
+    expect(play['script-src']).toEqual(["'self'", "'unsafe-eval'"]);
+    expect(play['img-src']).toEqual(["'self'", 'data:', 'blob:', WEB, MEDIA]);
+    expect(play['media-src']).toEqual(["'self'", 'blob:', 'data:', WEB, MEDIA]);
+    // Fetches: this origin and the URLs the studio hands in, never the feed, Supabase or the bucket.
+    expect(play['connect-src']).toEqual(["'self'", 'data:', 'blob:']);
+    // Framed by the web origin only; no workers, no inline code, no plugins, no forms, no frames of its own.
+    expect(play['frame-ancestors']).toEqual([WEB]);
+    expect(play['worker-src']).toEqual(["'none'"]);
+    expect(Object.values(play).flat()).not.toContain("'unsafe-inline'");
+    // MOVE.md ask 1: its own sandbox (an opaque origin for the full-screen tab too), scripts and pointer lock only.
+    expect(play['sandbox']).toEqual(['allow-scripts', 'allow-pointer-lock']);
+    expect(origin['sandbox']).toBeUndefined();
+    expect(cspDirectives({ ...options, build: true })['sandbox']).toBeUndefined();
+    expect(cspHeader({ ...options, studioPlay: true })).toMatch(/; sandbox allow-scripts allow-pointer-lock$/);
+    expect(cspHeader({ ...options, studioPlay: true }, { frameAncestors: false })).not.toMatch(/sandbox|frame-ancestors/);
+    const same = (d: Record<string, string[]>) => Object.fromEntries(Object.entries(d).filter(([name]) => !['script-src', 'img-src', 'media-src', 'connect-src', 'sandbox'].includes(name)));
+    expect(same(play)).toEqual(same(origin));
+    // Never anywhere else: the origin's pages and the builds keep no eval.
+    expect(Object.values(origin).flat()).not.toContain("'unsafe-eval'");
+    expect(Object.values(cspDirectives({ ...options, build: true })).flat()).not.toContain("'unsafe-eval'");
+    expect(() => cspDirectives({ ...options, build: true, studioPlay: true })).toThrow();
+    // In dev, Vite's socket as well.
+    expect(cspDirectives({ feedOrigins: ['http://localhost:5173'], dev: true, studioPlay: true })['connect-src']).toEqual(["'self'", 'data:', 'blob:', 'ws://localhost:5174']);
   });
 
   it('adds only what Vite needs in dev', () => {

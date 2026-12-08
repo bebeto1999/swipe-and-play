@@ -1,0 +1,22 @@
+{
+  "id": "lastsquad",
+  "title": "Last Squad",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "runner",
+  "palette": [
+    "#7EC3F0",
+    "#9AA3B2",
+    "#3D7BFF",
+    "#FF4D5E",
+    "#FFD23C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

@@ -1,4 +1,4 @@
-import { isGameMessage } from '@sap/engine/bridge';
+import { isGameMessage } from '@sap/shared/bridge';
 import type { Observations } from './observe';
 import { IDLE_SECONDS, READY_TIMEOUT_MS, VIEWPORT } from './observe';
 

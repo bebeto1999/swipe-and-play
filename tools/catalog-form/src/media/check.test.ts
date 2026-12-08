@@ -2,7 +2,6 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { LIBRARY_DIR, builtLibrary } from '@sap/assets';
 import { CATALOG_DEFINITIONS } from '../definitions';
 import { buildCatalog } from '../form';
 import { mediaProblems, mediaSummary, readMediaManifest, writeMediaManifest } from './check';
@@ -12,18 +11,18 @@ const CATALOG_DIR = join(__dirname, '..', '..', '..', '..', 'apps', 'web', 'publ
 const SHA = 'ab'.repeat(32);
 const file = (path: string, role: MediaFile['role'], sha256 = SHA): MediaFile => ({ path, role, file: path, bytes: 10, sha256, type: 'video/mp4', key: mediaKey(role, path, sha256) });
 const clip = file('/catalog/assets/a/preview.mp4', 'clip');
-const sprite = file('/library/runner/hero/neon.svg', 'library');
+const poster = file('/catalog/assets/a/poster.svg', 'poster');
 
 describe('the media check (step 28, npm run catalog:check)', () => {
   it('passes when every file has its current key', () => {
-    expect(mediaProblems([clip, sprite], buildMediaManifest([clip, sprite]))).toEqual([]);
-    expect(mediaSummary([clip, sprite])).toContain('2 files');
+    expect(mediaProblems([clip, poster], buildMediaManifest([clip, poster]))).toEqual([]);
+    expect(mediaSummary([clip, poster])).toContain('2 files');
   });
 
   it('fails when the manifest is missing, invalid, or lacks a published game’s clip', () => {
     expect(mediaProblems([clip], null)).toEqual([expect.stringMatching(/^missing: catalog\/media\.json/)]);
     expect(mediaProblems([clip], { version: 1, objects: { 'x': 'y' } })).toEqual([expect.stringMatching(/^invalid:/)]);
-    expect(mediaProblems([clip, sprite], buildMediaManifest([sprite]))).toEqual([expect.stringContaining('/catalog/assets/a/preview.mp4 has no entry')]);
+    expect(mediaProblems([clip, poster], buildMediaManifest([poster]))).toEqual([expect.stringContaining('/catalog/assets/a/preview.mp4 has no entry')]);
   });
 
   it('fails when a clip was re-recorded since its upload (its hash, so its key, changed)', () => {
@@ -35,7 +34,7 @@ describe('the media check (step 28, npm run catalog:check)', () => {
   });
 
   it('fails on an entry for a file the catalog no longer names', () => {
-    expect(mediaProblems([clip], buildMediaManifest([clip, sprite]))).toEqual([expect.stringContaining('no longer names')]);
+    expect(mediaProblems([clip], buildMediaManifest([clip, poster]))).toEqual([expect.stringContaining('no longer names')]);
   });
 });
 
@@ -51,8 +50,8 @@ describe('the manifest on disk', () => {
     expect(readMediaManifest(dir)).toEqual(buildMediaManifest([clip]));
   });
 
-  it('covers every clip, still, poster and library file of the committed catalog, as on disk (else run npm run media:upload)', () => {
-    const files = collectMedia(buildCatalog(CATALOG_DEFINITIONS).entries, builtLibrary().library, { catalogDir: CATALOG_DIR, libraryDir: LIBRARY_DIR });
+  it('covers every clip, still and poster of the committed catalog, as on disk (else run npm run media:upload)', () => {
+    const files = collectMedia(buildCatalog(CATALOG_DEFINITIONS).entries, { catalogDir: CATALOG_DIR });
     expect(mediaProblems(files, readMediaManifest(CATALOG_DIR))).toEqual([]);
   });
 });

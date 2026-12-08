@@ -1,0 +1,229 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { request as httpRequest, type IncomingHttpHeaders } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { REVIEW_FORM_OVERHEAD_BYTES, REVIEW_MAX_BYTES } from '@sap/shared';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { compileRoutes, listFunctionFiles, type FunctionFile, type FunctionModule } from './routes';
+import { MAX_BODY_BYTES, createWebServer, type RunningServer } from './server';
+import { loadSite, type Site } from './static';
+
+let dir = '';
+let site: Site;
+const running: RunningServer[] = [];
+
+beforeAll(() => {
+  dir = mkdtempSync(path.join(tmpdir(), 'sap-server-'));
+  mkdirSync(path.join(dir, 'assets'));
+  writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>app</title>');
+  writeFileSync(path.join(dir, 'assets', 'a-1.js'), 'x');
+  writeFileSync(path.join(dir, '_headers'), '/*\n  X-Robots-Tag: noindex\n  ! Access-Control-Allow-Origin\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n');
+  site = loadSite(dir);
+});
+afterEach(async () => {
+  await Promise.all(running.splice(0).map((server) => server.stop(1000)));
+});
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+async function start(files: FunctionFile[], options: { maxBodyBytes?: number } = {}) {
+  const lines: string[] = [];
+  const server = createWebServer({ site, routes: compileRoutes(files), env: {}, release: 'test-1', log: (line) => lines.push(line), ...(options.maxBodyBytes ? { maxBodyBytes: options.maxBodyBytes } : {}) });
+  running.push(server);
+  await new Promise<void>((resolve) => server.server.listen(0, '127.0.0.1', () => resolve()));
+  const port = (server.server.address() as AddressInfo).port;
+  return { server, lines, port, base: `http://127.0.0.1:${port}` };
+}
+
+interface RawAnswer {
+  status: number;
+  headers: IncomingHttpHeaders;
+  body: string;
+}
+
+/** A plain HTTP/1.1 request (chunked when `chunks` is given without a length), tolerant of a server that closes early. */
+function raw(port: number, options: { method?: string; path: string; headers?: Record<string, string>; chunks?: Buffer[] }): Promise<RawAnswer> {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest({ host: '127.0.0.1', port, method: options.method ?? 'GET', path: options.path, headers: options.headers ?? {} }, (res) => {
+      const parts: Buffer[] = [];
+      res.on('data', (chunk: Buffer) => parts.push(chunk));
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(parts).toString('utf8') }));
+      res.on('error', reject);
+    });
+    req.on('error', () => undefined);
+    for (const chunk of options.chunks ?? []) req.write(chunk);
+    req.end();
+  });
+}
+
+const fn = (file: string, module: FunctionModule): FunctionFile => ({ file, module });
+
+describe('the server', () => {
+  it('answers its health route with the release', async () => {
+    const { base } = await start([]);
+    const response = await fetch(`${base}/healthz`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({ ok: true, release: 'test-1' });
+  });
+
+  it('takes a body as big as a studio build for review, and no bigger', () => {
+    expect(MAX_BODY_BYTES).toBeGreaterThanOrEqual(REVIEW_MAX_BYTES + REVIEW_FORM_OVERHEAD_BYTES);
+    expect(MAX_BODY_BYTES).toBeLessThan(REVIEW_MAX_BYTES + 1024 * 1024);
+  });
+
+  it('refuses a declared body over the limit before any function reads it', async () => {
+    let called = false;
+    const { port } = await start([fn('api/upload.ts', { onRequestPost: () => ((called = true), new Response('read')) })], { maxBodyBytes: 1024 });
+    const answer = await raw(port, { method: 'POST', path: '/api/upload', headers: { 'content-length': '2000' }, chunks: [Buffer.alloc(2000)] });
+    expect(answer.status).toBe(413);
+    expect(JSON.parse(answer.body)).toEqual({ error: 'too-big' });
+    expect(answer.headers.connection).toBe('close');
+    expect(called).toBe(false);
+  });
+
+  it('cuts a chunked body where it passes the limit, whatever the function answered', async () => {
+    let seen = '';
+    const { port } = await start(
+      [
+        fn('api/upload.ts', {
+          onRequestPost: async ({ request }: { request: Request }) => {
+            try {
+              await request.formData();
+              return new Response('read');
+            } catch (error) {
+              seen = (error as Error).name;
+              // What apps/api's reviews.ts answers when the form cannot be read: replaced by 413 here.
+              return Response.json({ error: 'fields', fields: ['build'] }, { status: 422 });
+            }
+          },
+        }),
+      ],
+      { maxBodyBytes: 1024 },
+    );
+    const answer = await raw(port, { method: 'POST', path: '/api/upload', headers: { 'content-type': 'multipart/form-data; boundary=x', 'transfer-encoding': 'chunked' }, chunks: [Buffer.alloc(600, 97), Buffer.alloc(600, 97), Buffer.alloc(600, 97)] });
+    expect(answer.status).toBe(413);
+    expect(JSON.parse(answer.body)).toEqual({ error: 'too-big' });
+    expect(seen).not.toBe('');
+  });
+
+  it('streams a body under the limit to the function', async () => {
+    const { port } = await start([fn('api/upload.ts', { onRequestPost: async ({ request }: { request: Request }) => new Response(String((await request.arrayBuffer()).byteLength)) })], { maxBodyBytes: 1024 });
+    expect((await raw(port, { method: 'POST', path: '/api/upload', headers: { 'transfer-encoding': 'chunked' }, chunks: [Buffer.alloc(500), Buffer.alloc(500)] })).body).toBe('1000');
+    expect((await raw(port, { method: 'POST', path: '/api/upload', headers: { 'content-length': '1024' }, chunks: [Buffer.alloc(1024)] })).body).toBe('1024');
+  });
+
+  it('streams an answer through chunk by chunk (the AI maker), never gathering it', async () => {
+    let release!: () => void;
+    const later = new Promise<void>((resolve) => (release = resolve));
+    let secondSent = false;
+    const { port } = await start([
+      fn('api/stream.ts', {
+        onRequest: () =>
+          new Response(
+            new ReadableStream<Uint8Array>({
+              async start(controller) {
+                controller.enqueue(new TextEncoder().encode('event: first\n\n'));
+                await later;
+                secondSent = true;
+                controller.enqueue(new TextEncoder().encode('event: second\n\n'));
+                controller.close();
+              },
+            }),
+            { headers: { 'content-type': 'text/event-stream' } },
+          ),
+      }),
+    ]);
+    const received = await new Promise<{ firstAlone: boolean; all: string; headers: IncomingHttpHeaders }>((resolve, reject) => {
+      const req = httpRequest({ host: '127.0.0.1', port, path: '/api/stream' }, (res) => {
+        let all = '';
+        let firstAlone = false;
+        res.on('data', (chunk: Buffer) => {
+          all += chunk.toString('utf8');
+          if (all.includes('first') && !all.includes('second')) {
+            firstAlone = !secondSent;
+            release();
+          }
+        });
+        res.on('end', () => resolve({ firstAlone, all, headers: res.headers }));
+      });
+      req.on('error', reject);
+      req.end();
+    });
+    expect(received.firstAlone).toBe(true);
+    expect(received.all).toBe('event: first\n\nevent: second\n\n');
+    expect(received.headers['transfer-encoding']).toBe('chunked');
+    expect(received.headers['content-type']).toBe('text/event-stream');
+  });
+
+  it('hands the function the visitor\'s address and the public URL', async () => {
+    const { port } = await start([
+      fn('api/echo.ts', { onRequest: ({ request }: { request: Request }) => Response.json({ ip: request.headers.get('cf-connecting-ip'), url: request.url, method: request.method }) }),
+    ]);
+    const answer = await raw(port, { path: '/api/echo?x=1', headers: { host: 'play.sholagames.com', 'cf-connecting-ip': '203.0.113.9', 'x-forwarded-proto': 'https' } });
+    expect(JSON.parse(answer.body)).toEqual({ ip: '203.0.113.9', url: 'https://play.sholagames.com/api/echo?x=1', method: 'GET' });
+    const bad = await raw(port, { path: '/api/echo', headers: { host: 'evil.test/other' } });
+    expect(JSON.parse(bad.body).url).toBe('http://localhost/api/echo');
+  });
+
+  it('answers 405 with Allow, 404 under /api, and 500 for a function that throws', async () => {
+    const { base, lines } = await start([fn('api/only-post.ts', { onRequestPost: () => new Response('ok') }), fn('api/broken.ts', { onRequest: () => Promise.reject(new Error('boom')) })]);
+    const wrong = await fetch(`${base}/api/only-post`);
+    expect(wrong.status).toBe(405);
+    expect(wrong.headers.get('allow')).toBe('POST');
+    expect(await wrong.json()).toEqual({ error: 'method' });
+    const missing = await fetch(`${base}/api/nothing-here`);
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({ error: 'not-found' });
+    const broken = await fetch(`${base}/api/broken`);
+    expect(broken.status).toBe(500);
+    expect(await broken.json()).toEqual({ error: 'server' });
+    expect(lines.some((line) => line.includes('/api/broken threw Error: boom'))).toBe(true);
+  });
+
+  it('tracks the functions\' waitUntil work, logs a failure, and waits for it when stopping', async () => {
+    let finish!: () => void;
+    const { base, server, lines } = await start([
+      fn('api/later.ts', {
+        onRequest: ({ waitUntil }: { waitUntil(p: Promise<unknown>): void }) => {
+          waitUntil(new Promise<void>((resolve) => (finish = resolve)));
+          waitUntil(Promise.reject(new Error('settle failed')));
+          return new Response('answered');
+        },
+      }),
+    ]);
+    expect(await (await fetch(`${base}/api/later`)).text()).toBe('answered');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(server.pending()).toBe(1);
+    expect(lines).toContain('waitUntil: failed settle failed');
+    setTimeout(() => finish(), 100);
+    await server.stop(5000);
+    expect(server.pending()).toBe(0);
+  });
+
+  it('serves the built app around the functions, with _headers', async () => {
+    const { base } = await start([]);
+    const home = await fetch(`${base}/anything/at/all`);
+    expect(home.status).toBe(200);
+    expect(await home.text()).toContain('<title>app</title>');
+    expect(home.headers.get('x-robots-tag')).toBe('noindex');
+    expect(home.headers.has('access-control-allow-origin')).toBe(false);
+    const asset = await fetch(`${base}/assets/a-1.js`, { method: 'HEAD' });
+    expect(asset.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(asset.headers.get('content-length')).toBe('1');
+  });
+
+  it('runs apps/api\'s real functions with the env it is given', async () => {
+    const FUNCTIONS = path.resolve(__dirname, '..', '..', 'api', 'functions');
+    const files = await Promise.all(listFunctionFiles(FUNCTIONS).map(async (file) => fn(file, (await import(pathToFileURL(path.join(FUNCTIONS, file)).href)) as FunctionModule)));
+    const { base } = await start(files);
+    const health = await fetch(`${base}/api/ai/health`);
+    expect(await health.json()).toEqual({ ok: true, mode: 'offline', model: 'claude-opus-5-5' });
+    const check = await fetch(`${base}/api/photos/check`, { method: 'POST', body: new Uint8Array(10) });
+    expect(check.status).toBe(503);
+    expect(await check.json()).toEqual({ error: 'not-configured' });
+    const wrong = await fetch(`${base}/api/reviews`, { method: 'PUT' });
+    expect(wrong.status).toBe(405);
+  });
+});

@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe } from './helpers/gestures';
 import { cardTap, tapToPlay, tapToReplay } from './helpers/card';
-import { GAMES_ORIGIN } from './playwright.config';
+import { POP_PARADE, frameOf } from './helpers/games';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 import { livePreviews } from './helpers/clips';
@@ -12,7 +10,7 @@ import { livePreviews } from './helpers/clips';
 // paging) fills the viewport under the top bar with no page scroll either way, the game runs behind
 // it in preview, no Play pill (v2.0 step 10+: one tap on the screen plays, the preview has the room), a
 // finger tap on the screen switches the embedded game to play mode in place (the chrome fades and goes
-// inert), the result comes back when the game ends on its own (tap-timing loses its lives without input:
+// inert), the result comes back when the game ends on its own (Pop Parade, first in the hand order, ends without input:
 // nothing here asserts "still playing" in play mode) with no Play again or Next on screen, a tap on it
 // plays again, Enter on the focused (quiet) Play plays and focus shows it, and a vertical swipe over the
 // card is left to the browser (the input rule).
@@ -28,9 +26,8 @@ declare global {
 }
 
 const READY_BUDGET_MS = 10_000;
-const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-const first = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: { id: string; title: string; creator: string; tags: string[]; length: 'short' | 'medium' }[] }).games[0];
-if (!first) throw new Error('the catalog index has no games');
+/** The first card in the hand order: Pop Parade, the reference build (helpers/games.ts). */
+const first = POP_PARADE;
 
 /** In every frame: bridge messages, the player page's state list and the touch events. */
 async function record(page: Page) {
@@ -62,7 +59,7 @@ async function record(page: Page) {
 
 const messagesOf = (where: Page | Frame) => where.evaluate(() => window.__cardMessages);
 /** The first game's frame (the next card's held frame shares the page since step 11). */
-const gameFrame = (page: Page) => page.frames().find((f) => f.url().startsWith(`${GAMES_ORIGIN}/play/`) && f.url().includes(encodeURIComponent(`/catalog/${first.id}.json`)));
+const gameFrame = (page: Page) => frameOf(page, first.id);
 /** The card on screen: the feed keeps a window of cards in the DOM, one of them active. */
 const activeCard = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
 const activeHost = (page: Page) => page.locator('[data-active="true"] [data-testid="game-host"]');
@@ -173,7 +170,7 @@ test('a finger tap on the screen plays the game in place; the chrome fades; the 
   await expect.poll(() => chrome.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
   await expect(card.getByTestId('score')).toBeVisible();
 
-  // Tap-timing loses its lives on its own: the result sticker, with the score the game reported.
+  // Pop Parade's balloons escape on their own: the result sticker, with the score the game reported.
   const over = card.getByTestId('over');
   await expect(over).toBeVisible({ timeout: 20_000 });
   await expect(card).toHaveAttribute('data-phase', 'over');
@@ -248,7 +245,6 @@ test('a vertical swipe over the card is left to the browser and tells the game n
   const touches = [...(await page.evaluate(() => window.__cardTouches)), ...(await frame.evaluate(() => window.__cardTouches))];
   expect(touches.filter((t) => t.type === 'touchstart').length, 'the swipes landed').toBeGreaterThanOrEqual(2);
   expect(touches.every((t) => !t.defaultPrevented), 'no touch event was prevented').toBe(true);
-  expect(await frame.evaluate(() => window.__sapInputs ?? [])).toEqual([]);
   await expect(activeHost(page)).toHaveAttribute('data-state', 'playing'); // preview keeps playing
   await expect(activeCard(page)).toHaveAttribute('data-phase', 'preview');
 });

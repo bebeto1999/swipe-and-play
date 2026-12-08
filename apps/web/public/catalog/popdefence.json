@@ -1,0 +1,23 @@
+{
+  "id": "popdefence",
+  "source": "submitted",
+  "title": "Pop Defence",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "chill",
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/popdefence/",
+  "preview": {
+    "poster": "/catalog/assets/popdefence/poster.svg",
+    "clip": "/catalog/assets/popdefence/preview.webm",
+    "clips": [
+      "/catalog/assets/popdefence/preview.mp4",
+      "/catalog/assets/popdefence/preview.webm"
+    ],
+    "still": "/catalog/assets/popdefence/preview.webp",
+    "seconds": 7
+  }
+}

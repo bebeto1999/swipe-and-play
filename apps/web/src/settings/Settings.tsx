@@ -1,7 +1,10 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode, type SVGProps } from 'react';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import type { StudioCatalog } from '../catalog/studioGames';
+import { useStudioGames } from '../catalog/useStudioGames';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
+import { BinIcon, CloseIcon, DataIcon, FeedIcon, HiddenIcon, LockIcon, MotionIcon, OfflineIcon, PencilIcon, SearchIcon, ShieldIcon, SoundIcon, StarIcon } from '../feed/icons';
 import { SubBack } from '../shell/SubBack';
 import { appReports, reportedCreator, type ReportsStore } from '../moderation/reports';
 import { creatorLabel } from '../social/CreatorLine';
@@ -14,7 +17,7 @@ import { useSettings } from './useSettings';
 /**
  * Settings (step 32, `/?settings=1`): reached from the profile (its head's Settings pill), never from
  * the top bar (it stays two entries wide). In place of the home like Saved and the profile, under the
- * grid player's bar with "Back to your profile". Five plain groups on dashed rules:
+ * grid player's bar with "Back to your profile". The groups:
  * - Feed: "Personalized feed" (`prefs.ts`: off, the same shuffle for everyone, `feed-order.mode`
  *   `non-personalized`);
  * - Sound: game sound on or off, sent to every game (a running one included);
@@ -25,10 +28,14 @@ import { useSettings } from './useSettings';
  * - Hidden games: the games reported on this device, each with Unhide (its report stays queued);
  * - Your data: "Clear everything on this device", asked first (a tilted paper sticker, Keep it focused);
  * then a short plain-language note on privacy.
- * v2.0 step 30 (`kq0kpj0`): a Creator group FIRST: "Let others remix my new games" (the remix default of a new
- * game's deck), "Open my games in Studio" (a Lite game's row on Create's root), and the Studio tier line (free
- * for everyone during the beta; `docs/engine-v2/README.md` step 21b). Kept on this device like the rest.
+ * v2.0 step 30 (`kq0kpj0`): a Creator group FIRST: "Open my games in Studio" (a Lite game's row on Create's root) and
+ * the Studio tier line (free for everyone during the beta; `docs/engine-v2/README.md` step 21b). Kept on this device like
+ * the rest. Its "Let others remix my new games" went with the old engine (the merge's step 9).
  * Each change is tracked as `settings {key, value}`, nothing else. No pink: nothing here is the one action.
+ * Afterglow (2026-12-07, docs/afterglow AfterglowSettings): the round back and the head in one row, a search that filters
+ * the rows by their name and line (nothing found: one muted line), and the same settings grouped into glass lists on
+ * hairlines (Your games, Playing, Offline, Hidden games, Your data, Your privacy): each row an icon, its name and line,
+ * and a switch, an Unhide or nothing. Settings the artboard draws that the app does not have yet are not drawn.
  */
 export const SETTINGS_PARAM = 'settings';
 /** Dev and design-lint builds only: `/?settings=1&seed=<id>` hides that game first (the lint renders the Unhide list). */
@@ -42,15 +49,22 @@ export const BACK_TO_PROFILE_FROM_SETTINGS = 'Back to your profile';
 
 /** One switch's words: its name and the line under it. */
 export const SETTING_TEXT: Readonly<Record<SettingName, { group: string; name: string; line: string }>> = {
-  personalized: { group: 'Feed', name: 'Personalized feed', line: 'Uses your mood picks and the games you’ve seen on this device. Off, you get the same shuffle as everyone.' },
-  sound: { group: 'Sound', name: 'Game sound', line: 'Sound effects in every game. Off, games play silently.' },
-  reduceMotion: { group: 'Motion', name: 'Reduce motion', line: 'Stops the app’s own animations and smooth scrolling.' },
+  personalized: { group: 'Playing', name: 'Personalized feed', line: 'Uses your mood picks and the games you’ve seen on this device. Off, you get the same shuffle as everyone.' },
+  sound: { group: 'Playing', name: 'Game sound', line: 'Sound effects in every game. Off, games play silently.' },
+  reduceMotion: { group: 'Playing', name: 'Reduce motion', line: 'Stops the app’s own animations and smooth scrolling.' },
   // v2.0 step 30: the Creator group.
-  remixOpen: { group: 'Creator', name: 'Let others remix my new games', line: 'A new game you make can be remixed by other players once it’s live. Off, each new game starts with “No remix”; Studio’s This game changes it per game.' },
-  openInStudio: { group: 'Creator', name: 'Open my games in Studio', line: 'A game made with Lite’s three questions opens in Studio from Create. Off, it opens in Lite; its ⋯ still offers Studio.' },
+  openInStudio: { group: 'Your games', name: 'Open my games in Studio', line: 'A game made with Lite’s three questions opens in Studio from Create. Off, it opens in Lite; its ⋯ still offers Studio.' },
 };
-/** v2.0 step 30: the Creator group's head and its tier line (the Studio tier is free for everyone during the beta). */
-export const CREATOR_GROUP = 'Creator';
+/** v2.0 step 30: the Creator group's head (Afterglow: "Your games") and its tier line (the Studio tier is free for everyone during the beta). */
+export const CREATOR_GROUP = 'Your games';
+/**
+ * 2026-12-07: the makers (Studio, Lite) left the app with the old engine (`docs/merge-mminer.md`), so the Creator
+ * group is not drawn: its rows would set things nothing reads. The settings stay kept (`prefs.ts`); the group comes
+ * back, reworded, with the new engine's studio.
+ */
+export const CREATOR_GROUP_SHOWN = false;
+/** Afterglow: the head of the feed, sound and motion switches. */
+export const PLAYING_GROUP = 'Playing';
 export const STUDIO_TIER_LINE = 'Studio tier: free for everyone during the beta.';
 export const STUDIO_TIER_NOTE = 'Every creator gets the whole of Studio: soft shadows, more things and cards, your own drawings. Nothing to buy.';
 /** The Motion switch's line when the device already asks for less motion. */
@@ -84,6 +98,14 @@ export const PRIVACY_LINES = [
 /** Whether the URL asks for Settings. */
 export const settingsWanted = (search: string): boolean => new URLSearchParams(search).get(SETTINGS_PARAM) === '1';
 
+/** Afterglow: the search over the rows (its field's name, its clear button, the line when nothing matches). */
+export const SETTINGS_SEARCH = 'Search settings';
+export const SETTINGS_SEARCH_CLEAR = 'Clear the search';
+export const settingsNoMatch = (query: string): string => `No settings match “${query}”.`;
+
+/** Words compared without case or curly quotes. */
+const fold = (text: string): string => text.toLocaleLowerCase().replace(/[’‘]/g, "'");
+
 export interface SettingsProps {
   /** The bar's way back ("Back to your profile"). */
   backLabel: string;
@@ -99,9 +121,11 @@ export interface SettingsProps {
   systemReducedMotion?: boolean;
   /** v1.1 step 1: whether the app opens offline on this device (the app's); read from the page's service worker without it. */
   offline?: boolean;
+  /** The merge with mMiner: where a hidden Studio game the catalog does not carry is fetched by id (its title); the app's by default (`null`: none). */
+  studio?: StudioCatalog | null;
 }
 
-export function Settings({ backLabel, onBack, onClear, games: given, settings: settingsProp, reports: reportsProp, events: eventsProp, systemReducedMotion, offline: offlineProp }: SettingsProps) {
+export function Settings({ backLabel, onBack, onClear, games: given, settings: settingsProp, reports: reportsProp, events: eventsProp, systemReducedMotion, offline: offlineProp, studio }: SettingsProps) {
   const store = settingsProp ?? appSettings();
   const current = useSettings(store);
   const reports = useReports(reportsProp ?? appReports());
@@ -115,6 +139,9 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
   const offlineFound = useOfflineReady(false);
   const offline = offlineProp ?? offlineFound;
   const confirmId = useId();
+  const searchId = useId();
+  const [query, setQuery] = useState('');
+  const searchField = useRef<HTMLInputElement>(null);
   const [games, setGames] = useState<CatalogEntry[] | null>(given ?? null);
   const [systemMotion, setSystemMotion] = useState(() => systemReducedMotion ?? systemReducesMotion());
   const [confirming, setConfirming] = useState(false);
@@ -157,9 +184,12 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
     if (store.set(name, on)) events.track('settings', settingsEventData(name, on));
   };
 
-  const byId = new Map((games ?? []).map((game) => [game.id, game]));
+  // The merge with mMiner: a hidden Studio game older than the newest the catalog carries is fetched by id for its title.
+  const reported = reports.hidden();
+  const listed = useStudioGames(games, reported.map(({ game }) => game), studio);
+  const byId = new Map((listed ?? []).map((game) => [game.id, game]));
   // v1.1 step 3: a creator reported here is listed too ("@handle"), unhidden the same way.
-  const hidden = reports.hidden().flatMap(({ game }): Array<Pick<CatalogEntry, 'id' | 'title'>> => {
+  const hidden = reported.flatMap(({ game }): Array<Pick<CatalogEntry, 'id' | 'title'>> => {
     const handle = reportedCreator(game);
     if (handle) return [{ id: game, title: creatorLabel(handle) }];
     const entry = byId.get(game);
@@ -188,111 +218,201 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
   };
 
   const motionOn = current.reduceMotion || systemMotion;
+  const motionLine = systemMotion ? SYSTEM_MOTION_LINE : SETTING_TEXT.reduceMotion.line;
+
+  // The search: a row shows when its group's name, its own name or its line holds the words.
+  const q = fold(query.trim());
+  const has = (...words: string[]) => !q || words.some((word) => fold(word).includes(q));
+  const show = (group: string, ...words: string[]) => has(group) || has(...words);
+  const studioShown = show(CREATOR_GROUP, SETTING_TEXT.openInStudio.name, SETTING_TEXT.openInStudio.line);
+  const tierShown = show(CREATOR_GROUP, STUDIO_TIER_LINE, STUDIO_TIER_NOTE);
+  const personalShown = show(PLAYING_GROUP, SETTING_TEXT.personalized.name, SETTING_TEXT.personalized.line);
+  const soundShown = show(PLAYING_GROUP, SETTING_TEXT.sound.name, SETTING_TEXT.sound.line);
+  const motionShown = show(PLAYING_GROUP, SETTING_TEXT.reduceMotion.name, motionLine);
+  const offlineShown = show(OFFLINE_TITLE, offlineStatusLine(offline), offline ? OFFLINE_READY_LINE : OFFLINE_WAITING_LINE);
+  const hiddenAll = has(HIDDEN_TITLE, HIDDEN_LINE);
+  const hiddenShown = hiddenAll ? hidden : hidden.filter((entry) => has(entry.title));
+  const hiddenGroupShown = hiddenAll || hiddenShown.length > 0;
+  const dataShown = confirming || show(DATA_TITLE, CLEAR_EVERYTHING);
+  const privacyShown = has(PRIVACY_TITLE) ? PRIVACY_LINES : PRIVACY_LINES.filter((line) => has(line));
+  const creatorShown = CREATOR_GROUP_SHOWN && (studioShown || tierShown);
+  const playingShown = personalShown || soundShown || motionShown;
+  const nothing = !creatorShown && !playingShown && !offlineShown && !hiddenGroupShown && !dataShown && privacyShown.length === 0;
+
+  const clearSearch = () => {
+    setQuery('');
+    searchField.current?.focus({ preventScroll: true });
+  };
 
   return (
     <div className="settings-home" data-testid="settings-home">
       <div className="settings__screen">
-        <SubBack label={backLabel} onBack={onBack} name={SETTINGS_ENTRY} />
-        <section className="grid settings" aria-labelledby={titleId} data-testid="settings">
+        <div className="settings__top">
+          <SubBack label={backLabel} onBack={onBack} name={SETTINGS_ENTRY} />
+          <h2 ref={title} className="settings__title" id={titleId} tabIndex={-1}>
+            {SETTINGS_TITLE}
+          </h2>
+        </div>
+        <section className="settings" aria-labelledby={titleId} data-testid="settings">
           <div className="settings__body">
-            <div className="grid__head">
-              <h2 ref={title} className="grid__title" id={titleId} tabIndex={-1}>
-                {SETTINGS_TITLE}
-              </h2>
-              <p className="grid__line">{SETTINGS_LINE}</p>
+            <p className="settings__intro">{SETTINGS_LINE}</p>
+
+            {/* Afterglow: the search filters the rows below by their name and line. */}
+            <div className="settings__search" role="search">
+              <label className="visually-hidden" htmlFor={searchId}>
+                {SETTINGS_SEARCH}
+              </label>
+              <SearchIcon className="settings__search-icon" width={18} height={18} />
+              <input
+                ref={searchField}
+                id={searchId}
+                className="settings__search-input"
+                type="search"
+                placeholder={SETTINGS_SEARCH}
+                autoComplete="off"
+                enterKeyHint="search"
+                value={query}
+                data-testid="settings-search"
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              {query ? (
+                <button type="button" className="settings__search-clear" aria-label={SETTINGS_SEARCH_CLEAR} data-testid="settings-search-clear" onClick={clearSearch}>
+                  <CloseIcon width={18} height={18} />
+                </button>
+              ) : null}
             </div>
+            <p className="settings__none" role="status" data-testid="settings-none">
+              {q && nothing ? settingsNoMatch(query.trim()) : ''}
+            </p>
 
-            {/* v2.0 step 30: the Creator group first: the remix default, Open my games in Studio, the tier line. */}
-            <section className="settings__group" aria-labelledby={creatorId} data-testid="settings-creator">
-              <h3 className="settings__group-title" id={creatorId}>
-                {CREATOR_GROUP}
-              </h3>
-              <SettingSwitch name="remixOpen" on={current.remixOpen} onFlip={() => flip('remixOpen')} />
-              <SettingSwitch name="openInStudio" on={current.openInStudio} onFlip={() => flip('openInStudio')} />
-              <p className="settings__status" data-testid="settings-tier">
-                {STUDIO_TIER_LINE}
-              </p>
-              <p className="settings__line">{STUDIO_TIER_NOTE}</p>
-            </section>
-            <SettingGroup title={SETTING_TEXT.personalized.group}>
-              <SettingSwitch name="personalized" on={current.personalized} onFlip={() => flip('personalized')} />
-            </SettingGroup>
-            <SettingGroup title={SETTING_TEXT.sound.group}>
-              <SettingSwitch name="sound" on={current.sound} onFlip={() => flip('sound')} />
-            </SettingGroup>
-            <SettingGroup title={SETTING_TEXT.reduceMotion.group}>
-              <SettingSwitch name="reduceMotion" on={motionOn} locked={systemMotion} line={systemMotion ? SYSTEM_MOTION_LINE : undefined} onFlip={() => flip('reduceMotion')} />
-            </SettingGroup>
+            {/* v2.0 step 30: the Creator group first ("Your games"): Open my games in Studio, the tier line. */}
+            {creatorShown ? (
+              <section className="settings__group" aria-labelledby={creatorId} data-testid="settings-creator">
+                <h3 className="settings__group-title" id={creatorId}>
+                  {CREATOR_GROUP}
+                </h3>
+                <ul className="settings__list" role="list">
+                  {studioShown ? <SettingSwitch name="openInStudio" icon={PencilIcon} on={current.openInStudio} onFlip={() => flip('openInStudio')} /> : null}
+                  {tierShown ? (
+                    <SettingRow icon={StarIcon}>
+                      <span className="settings__text">
+                        <span className="settings__name" data-testid="settings-tier">
+                          {STUDIO_TIER_LINE}
+                        </span>
+                        <span className="settings__line">{STUDIO_TIER_NOTE}</span>
+                      </span>
+                    </SettingRow>
+                  ) : null}
+                </ul>
+              </section>
+            ) : null}
 
-            <section className="settings__group" aria-labelledby={offlineId} data-testid="settings-offline">
-              <h3 className="settings__group-title" id={offlineId}>
-                {OFFLINE_TITLE}
-              </h3>
-              <p className="settings__status" data-testid="offline-status" data-ready={offline ? 'true' : 'false'}>
-                {offlineStatusLine(offline)}
-              </p>
-              <p className="settings__line">{offline ? OFFLINE_READY_LINE : OFFLINE_WAITING_LINE}</p>
-            </section>
+            {playingShown ? (
+              <SettingGroup title={PLAYING_GROUP}>
+                {personalShown ? <SettingSwitch name="personalized" icon={FeedIcon} on={current.personalized} onFlip={() => flip('personalized')} /> : null}
+                {soundShown ? <SettingSwitch name="sound" icon={SoundIcon} on={current.sound} onFlip={() => flip('sound')} /> : null}
+                {motionShown ? <SettingSwitch name="reduceMotion" icon={MotionIcon} on={motionOn} locked={systemMotion} line={systemMotion ? SYSTEM_MOTION_LINE : undefined} onFlip={() => flip('reduceMotion')} /> : null}
+              </SettingGroup>
+            ) : null}
 
-            <section className="settings__group" aria-labelledby={hiddenId} data-testid="settings-hidden">
-              <h3 className="settings__group-title" id={hiddenId}>
-                {HIDDEN_TITLE}
-              </h3>
-              <p className="settings__line">{HIDDEN_LINE}</p>
-              {hidden.length ? (
-                <ul className="settings__hidden" role="list" aria-labelledby={hiddenId}>
-                  {hidden.map((entry) => (
-                    <li key={entry.id} className="settings__hidden-item" data-game={entry.id} data-testid="hidden-game">
-                      <span className="settings__hidden-title">{entry.title}</span>
-                      <button type="button" className="btn btn--ghost settings__unhide" aria-label={`${UNHIDE} ${entry.title}`} data-testid="unhide" onClick={() => unhide(entry)}>
-                        {UNHIDE}
+            {offlineShown ? (
+              <section className="settings__group" aria-labelledby={offlineId} data-testid="settings-offline">
+                <h3 className="settings__group-title" id={offlineId}>
+                  {OFFLINE_TITLE}
+                </h3>
+                <ul className="settings__list" role="list">
+                  <SettingRow icon={OfflineIcon}>
+                    <span className="settings__text">
+                      <span className="settings__name" data-testid="offline-status" data-ready={offline ? 'true' : 'false'}>
+                        {offlineStatusLine(offline)}
+                      </span>
+                      <span className="settings__line">{offline ? OFFLINE_READY_LINE : OFFLINE_WAITING_LINE}</span>
+                    </span>
+                  </SettingRow>
+                </ul>
+              </section>
+            ) : null}
+
+            {hiddenGroupShown ? (
+              <section className="settings__group" aria-labelledby={hiddenId} data-testid="settings-hidden">
+                <h3 className="settings__group-title" id={hiddenId}>
+                  {HIDDEN_TITLE}
+                </h3>
+                <ul className="settings__list" role="list" aria-labelledby={hiddenId}>
+                  {hiddenShown.length ? (
+                    hiddenShown.map((entry) => (
+                      <SettingRow key={entry.id} icon={HiddenIcon} game={entry.id} testId="hidden-game">
+                        <span className="settings__text">
+                          <span className="settings__name settings__name--title">{entry.title}</span>
+                        </span>
+                        <button type="button" className="settings__quiet" aria-label={`${UNHIDE} ${entry.title}`} data-testid="unhide" onClick={() => unhide(entry)}>
+                          {UNHIDE}
+                        </button>
+                      </SettingRow>
+                    ))
+                  ) : (
+                    <SettingRow icon={HiddenIcon}>
+                      <span className="settings__text">
+                        <span className="settings__line settings__line--alone" data-testid="hidden-empty">
+                          {games ? HIDDEN_EMPTY : 'Finding your hidden games'}
+                        </span>
+                      </span>
+                    </SettingRow>
+                  )}
+                </ul>
+                <p className="settings__note">{HIDDEN_LINE}</p>
+              </section>
+            ) : null}
+
+            {dataShown ? (
+              <section className="settings__group" aria-labelledby={dataId}>
+                <h3 className="settings__group-title" id={dataId}>
+                  {DATA_TITLE}
+                </h3>
+                {confirming ? (
+                  <div className="settings__confirm" role="group" aria-labelledby={confirmId} data-testid="settings-confirm" onKeyDown={onConfirmKey}>
+                    <h4 className="settings__confirm-title" id={confirmId}>
+                      {CLEAR_EVERYTHING_CONFIRM.title}
+                    </h4>
+                    <p className="settings__confirm-line">{CLEAR_EVERYTHING_CONFIRM.line}</p>
+                    <div className="settings__confirm-actions">
+                      <button ref={keep} type="button" className="btn btn--ghost" onClick={cancel} disabled={clearing}>
+                        {CLEAR_EVERYTHING_CONFIRM.no}
+                      </button>
+                      <button type="button" className="btn btn--ghost settings__danger" data-testid="clear-everything-yes" onClick={clear} disabled={clearing}>
+                        {clearing ? CLEARING : CLEAR_EVERYTHING_CONFIRM.yes}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <ul className="settings__list" role="list">
+                    <li className="settings__item">
+                      <button ref={clearButton} type="button" className="settings__row settings__action" data-testid="clear-everything" onClick={() => setConfirming(true)}>
+                        <span className="settings__icon">
+                          <BinIcon width={20} height={20} />
+                        </span>
+                        <span className="settings__name">{CLEAR_EVERYTHING}</span>
                       </button>
                     </li>
+                  </ul>
+                )}
+              </section>
+            ) : null}
+
+            {privacyShown.length ? (
+              <section className="settings__group settings__about" aria-labelledby={privacyId} data-testid="settings-privacy">
+                <h3 className="settings__group-title" id={privacyId}>
+                  {PRIVACY_TITLE}
+                </h3>
+                <ul className="settings__list" role="list">
+                  {privacyShown.map((line) => (
+                    <SettingRow key={line} icon={PRIVACY_ICONS[PRIVACY_LINES.indexOf(line)] ?? ShieldIcon}>
+                      <p className="settings__text settings__words">{line}</p>
+                    </SettingRow>
                   ))}
                 </ul>
-              ) : (
-                <p className="settings__empty" data-testid="hidden-empty">
-                  {games ? HIDDEN_EMPTY : 'Finding your hidden games'}
-                </p>
-              )}
-            </section>
-
-            <section className="settings__group" aria-labelledby={dataId}>
-              <h3 className="settings__group-title" id={dataId}>
-                {DATA_TITLE}
-              </h3>
-              {confirming ? (
-                <div className="profile__confirm diecut" role="group" aria-labelledby={confirmId} data-testid="settings-confirm" onKeyDown={onConfirmKey}>
-                  <h4 className="profile__confirm-title" id={confirmId}>
-                    {CLEAR_EVERYTHING_CONFIRM.title}
-                  </h4>
-                  <p className="profile__confirm-line">{CLEAR_EVERYTHING_CONFIRM.line}</p>
-                  <div className="profile__confirm-actions">
-                    <button ref={keep} type="button" className="btn btn--ghost" onClick={cancel} disabled={clearing}>
-                      {CLEAR_EVERYTHING_CONFIRM.no}
-                    </button>
-                    <button type="button" className="btn btn--ghost" data-testid="clear-everything-yes" onClick={clear} disabled={clearing}>
-                      {clearing ? CLEARING : CLEAR_EVERYTHING_CONFIRM.yes}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button ref={clearButton} type="button" className="btn btn--ghost settings__clear" data-testid="clear-everything" onClick={() => setConfirming(true)}>
-                  {CLEAR_EVERYTHING}
-                </button>
-              )}
-            </section>
-
-            <section className="settings__group settings__about" aria-labelledby={privacyId} data-testid="settings-privacy">
-              <h3 className="settings__group-title" id={privacyId}>
-                {PRIVACY_TITLE}
-              </h3>
-              {PRIVACY_LINES.map((line) => (
-                <p key={line} className="settings__line">
-                  {line}
-                </p>
-              ))}
-            </section>
+              </section>
+            ) : null}
             <p className="visually-hidden" aria-live="polite" data-testid="settings-note">
               {note}
             </p>
@@ -303,6 +423,11 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
   );
 }
 
+type SettingIcon = ComponentType<Omit<SVGProps<SVGSVGElement>, 'children'>>;
+
+/** The privacy lines' icons: what this device keeps, what reaches the server, what is never done. */
+const PRIVACY_ICONS: readonly SettingIcon[] = [DataIcon, LockIcon, ShieldIcon];
+
 function SettingGroup({ title, children }: { title: string; children: ReactNode }) {
   const id = useId();
   return (
@@ -310,13 +435,28 @@ function SettingGroup({ title, children }: { title: string; children: ReactNode 
       <h3 className="settings__group-title" id={id}>
         {title}
       </h3>
-      {children}
+      <ul className="settings__list" role="list">
+        {children}
+      </ul>
     </section>
+  );
+}
+
+/** One row of a glass list: the 24px icon, then the row's words and control. */
+function SettingRow({ icon: Icon, game, testId, setting, children }: { icon: SettingIcon; game?: string; testId?: string; setting?: SettingName; children: ReactNode }) {
+  return (
+    <li className="settings__item settings__row" data-game={game} data-testid={testId} data-setting={setting}>
+      <span className="settings__icon">
+        <Icon width={20} height={20} />
+      </span>
+      {children}
+    </li>
   );
 }
 
 interface SettingSwitchProps {
   name: SettingName;
+  icon: SettingIcon;
   on: boolean;
   onFlip: () => void;
   /** The device decides (the system's reduced motion): shown, not changeable. */
@@ -325,21 +465,21 @@ interface SettingSwitchProps {
   line?: string;
 }
 
-/** One setting: its name and line, and a switch (`role="switch"`, 56 by 44, the track 32px). */
-function SettingSwitch({ name, on, onFlip, locked = false, line }: SettingSwitchProps) {
+/** One setting: its icon, its name and line, and a switch (`role="switch"`, 56 by 44, the track 52 by 32). */
+function SettingSwitch({ name, icon, on, onFlip, locked = false, line }: SettingSwitchProps) {
   const id = useId();
   const lineId = useId();
   const text = SETTING_TEXT[name];
   return (
-    <div className="setting" data-setting={name}>
-      <div className="setting__text">
-        <label className="setting__name" htmlFor={id}>
+    <SettingRow icon={icon} setting={name}>
+      <span className="settings__text">
+        <label className="settings__name" htmlFor={id}>
           {text.name}
         </label>
-        <p className="setting__line" id={lineId}>
+        <span className="settings__line" id={lineId}>
           {line ?? text.line}
-        </p>
-      </div>
+        </span>
+      </span>
       <button
         type="button"
         id={id}
@@ -357,6 +497,6 @@ function SettingSwitch({ name, on, onFlip, locked = false, line }: SettingSwitch
           <span className="switch__knob" />
         </span>
       </button>
-    </div>
+    </SettingRow>
   );
 }

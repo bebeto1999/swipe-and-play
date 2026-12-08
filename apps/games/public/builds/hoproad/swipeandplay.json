@@ -1,0 +1,22 @@
+{
+  "id": "hoproad",
+  "title": "Hop Road",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "runner",
+  "palette": [
+    "#8BD86A",
+    "#7ACB5B",
+    "#FF8A3D",
+    "#4B4F5C",
+    "#FFE27A",
+    "#2A1E1A"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

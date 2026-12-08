@@ -8,13 +8,14 @@ import { appHistory } from './profile/history';
 import { appChallenges } from './social/challenges';
 import { appReactions } from './social/reactions';
 import { appCloud, startCloud } from './supabase/cloud';
-import { appCreations } from './create/creations';
 import { appFollows } from './social/follows';
-// Self-hosted faces (latin subsets) so the PWA keeps the theme offline. See design.md.
-import '@fontsource/bowlby-one-sc/latin-400.css';
-import '@fontsource/sofia-sans/latin-400.css';
-import '@fontsource/sofia-sans/latin-600.css';
-import '@fontsource/sofia-sans/latin-700.css';
+// Self-hosted faces (latin subsets) so the PWA keeps the theme offline. Afterglow (2026-12-07): Unbounded 700 for the
+// heads, Manrope 500 to 800 for everything else. See design.md.
+import '@fontsource/unbounded/latin-700.css';
+import '@fontsource/manrope/latin-500.css';
+import '@fontsource/manrope/latin-600.css';
+import '@fontsource/manrope/latin-700.css';
+import '@fontsource/manrope/latin-800.css';
 import './styles/app.css';
 
 const root = document.getElementById('root');
@@ -48,7 +49,7 @@ if (cloud) {
       // On the way to Google again (another device's account), or signed in with the seams just run.
       if (finished.outcome === 'leaving' || finished.outcome === 'linked' || finished.outcome === 'merged') return;
     } else await accounts.resume();
-    const result = await startCloud(cloud, { reactions: appReactions(), reports: appReports(), history: appHistory(), challenges: appChallenges(), creations: appCreations(), follows: appFollows(), onAccountLost: () => accounts.lost() });
+    const result = await startCloud(cloud, { reactions: appReactions(), reports: appReports(), history: appHistory(), challenges: appChallenges(), follows: appFollows(), onAccountLost: () => accounts.lost() });
     if (import.meta.env.DEV && result.error) console.info(`[sap:cloud] start: ${result.error}`);
   })();
 }

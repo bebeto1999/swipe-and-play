@@ -1,0 +1,21 @@
+{
+  "id": "cliffdash",
+  "title": "Cliff Dash",
+  "length": "short",
+  "moods": [
+    "quick-reflex"
+  ],
+  "category": "runner",
+  "palette": [
+    "#9CCFCB",
+    "#F4DDB0",
+    "#E8833A",
+    "#6E9A4A",
+    "#FFD34A",
+    "#28201A"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

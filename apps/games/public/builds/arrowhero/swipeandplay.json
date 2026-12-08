@@ -1,0 +1,22 @@
+{
+  "id": "arrowhero",
+  "title": "Arrow Hero",
+  "length": "medium",
+  "moods": [
+    "aim",
+    "quick-reflex"
+  ],
+  "category": "timing",
+  "palette": [
+    "#24361F",
+    "#79B465",
+    "#2F9E5A",
+    "#6B5640",
+    "#FFD23C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "followme",
+  "source": "submitted",
+  "title": "Follow Me",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "brainy",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/followme/",
+  "preview": {
+    "poster": "/catalog/assets/followme/poster.svg",
+    "clip": "/catalog/assets/followme/preview.webm",
+    "clips": [
+      "/catalog/assets/followme/preview.mp4",
+      "/catalog/assets/followme/preview.webm"
+    ],
+    "still": "/catalog/assets/followme/preview.webp",
+    "seconds": 7
+  }
+}

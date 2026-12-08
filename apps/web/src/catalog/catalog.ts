@@ -1,13 +1,13 @@
 /**
  * The first-party catalog as the feed reads it: `/catalog/index.json` on the feed origin, written
- * by `tools/catalog-form` (`buildCatalog`). One entry per game, in hand order; `url` is the game
- * JSON, root-relative to the feed origin. The game origin's player fetches it cross-origin, so the
- * feed always hands it over as an absolute URL (see `GameHost`).
+ * by `tools/catalog-form` (`buildCatalog`). One entry per game, in hand order; `url` is the entry's
+ * JSON, root-relative to the feed origin (its previews' URLs are relative to it); `build` is the page
+ * GameHost frames on the game origin.
  */
 import { ENGINE_SOURCE, isThirdPartySource, type GameSource } from '@sap/shared';
 import { loadAppMedia, mediaUrl } from '../media/media';
-import { creatorEntriesWithin, withCreatorGames } from './creatorGames';
-import { CATALOG_V2_ALLOWED, catalogV2Page } from './gate';
+import { appStudioCatalog } from '../supabase/studioGamesSource';
+import { linkedStudioGame, withStudioGames, type StudioCatalog } from './studioGames';
 /**
  * The card's preview (step 12), as the game JSON and the index carry it: a short muted clip
  * (MP4 or WebM) and a poster, URLs relative to the game JSON like its assets, and the clip's length.
@@ -25,10 +25,10 @@ export interface CatalogPreview {
 export interface CatalogEntry {
   id: string;
   /**
-   * Where the game comes from (step 21): absent or `engine` for a game made in the built-in engine
-   * (`url` is its game JSON, run by the engine player); `submitted` or `licensed` for a third-party
-   * HTML5 build (`build` is its page on the game origin; `url` is its entry JSON, which nothing at
-   * runtime needs). The card, the grid, the order and the events treat both alike.
+   * Where the game comes from (step 21): `submitted` or `licensed` for an HTML5 build (`build` is its page on the
+   * game origin; `url` is its entry JSON, which nothing at runtime needs). Branch app-without-engine (2026-12-08): the
+   * old engine's games (`engine`, or no source) are gone; GameHost frames an entry without a known source exactly
+   * like a submitted build, or not at all. The card, the grid, the order and the events treat every game alike.
    */
   source?: GameSource;
   /** A third-party game's template is `THIRD_PARTY_TEMPLATE` (`html5`): the form writes it, the order groups by it. */
@@ -61,16 +61,10 @@ export interface CatalogEntry {
    */
   handleMode?: boolean;
   /**
-   * A third-party build's page (step 21): a root-relative path on the game origin (`/builds/<id>/`),
-   * framed by GameHost with `sandbox="allow-scripts"` alone. Absent for engine games.
+   * The game's build page (step 21): a root-relative path on the game origin (`/builds/<id>/`, a studio game's
+   * `/u/<id>/`), framed by GameHost with `sandbox="allow-scripts"` alone. Without it the game is not framed.
    */
   build?: string;
-  /**
-   * Step 35: the game JSON itself, for an engine game with no URL the game origin could fetch: a creation
-   * published on this device (`create/creations.ts`) or the editor's draft. GameHost hands it to the player
-   * over the bridge (the inline route, `sap:game`); `url` is then unused and nothing is prefetched.
-   */
-  game?: Record<string, unknown>;
   /**
    * v2.0 step 20, set only while the catalog gate is on (`gate.ts`; never in the live feed until the owner's switch): a
    * first-party deck new to the catalog, dealt into the feed's exploration slots (`trial`); a v1 game the player page plays
@@ -86,25 +80,15 @@ export interface CatalogEntry {
   shelf?: string;
   lite?: string[];
   /**
-   * v2.0 step 22 (`e2remix`): a remix's credit (the game it opened and the chain of credit, oldest first, ending with that
-   * game; each credit's name and title as the server reads them today), shown on the card under the creator line; and the
-   * maker's "no remix" (the card's Remix door says so). Set from a published deck's JSON (`checkCreatorGame`).
-   */
-  remix?: { of: string; chain: Array<{ id: string; creator: string; title?: string }> };
-  noRemix?: boolean;
-  /**
    * v2.0 step 26 (`jcj28me`, Discover's shelves): the UTC day the game came in (`YYYY-MM-DD`): a gated deck's `entered`, a
    * published creator game's publish day (`creator_games.published_at`), a creation's publish day on this device. Absent for
    * the published v1 catalog (never "new this week"). And whether it is a published Studio game (a deck made in Studio by a
    * player: "Made in Studio" and the lime Studio tag on its tile).
+   * The merge with mMiner (2026-12-08): a game made in mMiner Studio and published by the review (`studioGames.ts`) has
+   * `studio` and, as `added`, the day it was published; the feed deals it one card in five after the opening (`feed/order.ts`).
    */
   added?: string;
   studio?: boolean;
-}
-
-/** Step 35: a game handed to the player as JSON (a creation on this device), not fetched from a URL. */
-export function isInline(entry: Pick<CatalogEntry, 'game'>): boolean {
-  return entry.game !== undefined;
 }
 
 /** A submitted or licensed build (step 21), not an engine game. */
@@ -123,24 +107,37 @@ export interface CatalogIndex {
 
 export const CATALOG_INDEX_URL = '/catalog/index.json';
 
+export interface CatalogLoadOptions {
+  /** Where the published Studio games come from; the app's (Supabase, when configured) by default, null: none (tests pass a fake). */
+  studio?: StudioCatalog | null;
+  /** The page's query string (the page's own by default): a deep link's Studio game (`?g=u-...`) joins even when it is not among the newest. */
+  search?: string;
+}
+
 /**
  * Fetches the catalog index from the feed origin. Throws on a network or HTTP failure. Step 28: with a
  * media base it also reads the media manifest, in parallel, and returns once both are in, so the cards
  * and tiles render with their R2 URLs from the start (a manifest that cannot be read leaves them local).
+ * The merge with mMiner (2026-12-08): the published Studio games join after the catalog's own (`studioGames.ts`: the
+ * newest `STUDIO_GAMES_MAX`, and the one a deep link names when it is not among them), read in parallel with the index
+ * and never waited for longer than `STUDIO_GAMES_WAIT_MS`; without Supabase, or when that read fails, the index alone.
  */
-export async function loadCatalogIndex(signal?: AbortSignal): Promise<CatalogIndex> {
+export async function loadCatalogIndex(signal?: AbortSignal, options: CatalogLoadOptions = {}): Promise<CatalogIndex> {
   const media = loadAppMedia();
-  // v1.1 step 3: the published creator games join the catalog (`creatorGames.ts`; none without a server).
-  const creators = creatorEntriesWithin();
+  const studio = options.studio === undefined ? appStudioCatalog() : options.studio;
+  const link = studio ? linkedStudioGame(options.search ?? window.location.search) : null;
+  // Both never reject (none on a failure) and settle within the wait.
+  const joining = studio ? Promise.all([studio.newest(), link ? studio.byIds([link]) : Promise.resolve([])]).then(([newest, linked]) => [...newest, ...linked]) : null;
   // The deck media fix: never a stale index from the HTTP cache (`no-cache` revalidates: a 304 when it has not changed).
+  // Branch app-without-engine (2026-12-07): the published creator games (v1.1 step 3) and the gated v2 catalog (v2.0
+  // step 20) no longer join the index: they were engine games.
   const response = await fetch(new URL(CATALOG_INDEX_URL, window.location.href).toString(), { signal, cache: 'no-cache' });
   if (!response.ok) throw new Error(`The catalog index answered ${response.status}`);
-  let index = (await response.json()) as CatalogIndex;
-  // v2.0 step 20: the gated catalog over the published one, on a page whose gate is on (folded away in production).
-  if (CATALOG_V2_ALLOWED && catalogV2Page()) index = await (await import('./v2')).withCatalogV2(index, signal);
+  const index = (await response.json()) as CatalogIndex;
   await media;
-  const published = await creators;
-  return published.length ? { games: withCreatorGames(index.games, published) } : index;
+  if (!joining || !Array.isArray(index?.games)) return index;
+  const games = withStudioGames(index.games, await joining);
+  return games === index.games ? index : { ...index, games };
 }
 
 /** The absolute URL of a catalog game's JSON, the form the game origin needs. */

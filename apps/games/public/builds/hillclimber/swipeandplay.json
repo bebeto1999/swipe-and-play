@@ -1,0 +1,22 @@
+{
+  "id": "hillclimber",
+  "title": "Hill Climber",
+  "length": "medium",
+  "moods": [
+    "silly",
+    "chill"
+  ],
+  "category": "physics",
+  "palette": [
+    "#69C3FF",
+    "#DDF4FF",
+    "#3FAE49",
+    "#8A5A33",
+    "#FFD23C",
+    "#14161B"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

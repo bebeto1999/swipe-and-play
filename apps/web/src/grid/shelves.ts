@@ -5,18 +5,18 @@ import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
 /**
  * v2.0 step 26 (`jcj28me`, from the Engine UI/UX canvas's A3): Discover as shelves. Above the grid, horizontal shelves of the
  * same poster tiles, each from what the app already reads (the catalog it loaded, the published creator games, this device's
- * own creations and likes): New this week, By mood (with a Change link), Made in Studio (a lime Studio tag on the tile),
- * Remixes of games you liked, then step 20b's Classic (behind the catalog gate). A shelf with nothing on it is not drawn, so
- * with the catalog gate OFF Discover shows only the shelves that have games (By mood, and New this week once a creator
- * publishes). Pure: `Grid.tsx` draws them, `shelves.test.ts` proves them.
+ * own creations): New this week, By mood (with a Change link), Made in Studio (a lime Studio tag on the tile), then step
+ * 20b's Classic (behind the catalog gate). A shelf with nothing on it is not drawn, so with the catalog gate OFF Discover
+ * shows only the shelves that have games (By mood, and New this week once a creator publishes). Pure: `Grid.tsx` draws them,
+ * `shelves.test.ts` proves them. The merge with mMiner (2026-12-08): Made in Studio holds the games published from the game
+ * maker (`catalog/studioGames.ts`); the old engine's "Remixes of games you liked" shelf went with remixing.
  */
-export const SHELF_IDS = ['new', 'mood', 'studio', 'remixes', 'classic'] as const;
+export const SHELF_IDS = ['new', 'mood', 'studio', 'classic'] as const;
 export type ShelfId = (typeof SHELF_IDS)[number];
 
 export const SHELF_TITLES: Record<Exclude<ShelfId, 'mood'>, string> = {
   new: 'New this week',
   studio: 'Made in Studio',
-  remixes: 'Remixes of games you liked',
   classic: 'Classic',
 };
 /** By mood's head names the mood it shows ("By mood: Silly"); its Change link opens the moods that have games. */
@@ -44,8 +44,6 @@ export interface ShelfInput {
   games: readonly CatalogEntry[];
   /** Today, `YYYY-MM-DD` (UTC). */
   today: string;
-  /** The games this player liked (the reactions store's likes on this device). */
-  liked: ReadonlySet<string>;
   /** The mood By mood shows (null: none has games). */
   mood: MoodId | null;
   /** The Classic shelf's games (step 20b: only while the catalog gate is on), in the catalog's hand order. */
@@ -65,12 +63,6 @@ export function isNewThisWeek(entry: Pick<CatalogEntry, 'added'>, today: string)
   const now = dayNumber(today);
   if (at === null || now === null) return false;
   return at <= now && now - at < NEW_DAYS;
-}
-
-/** A remix whose chain of credit (or the game it opened) holds a game this player liked. */
-export function remixesLiked(entry: Pick<CatalogEntry, 'remix' | 'id'>, liked: ReadonlySet<string>): boolean {
-  if (!entry.remix || liked.has(entry.id)) return false;
-  return liked.has(entry.remix.of) || entry.remix.chain.some((c) => liked.has(c.id));
 }
 
 /** Newest first (a missing date last), then the order given. */
@@ -104,15 +96,14 @@ export function startMood(games: readonly CatalogEntry[], picked: MoodId | null,
   return best;
 }
 
-/** Every shelf with games on it, in the box's order (New this week, By mood, Made in Studio, Remixes of games you liked) then Classic. */
-export function discoverShelves({ games, today, liked, mood, classic }: ShelfInput): Shelf[] {
+/** Every shelf with games on it, in the box's order (New this week, By mood, Made in Studio) then Classic. */
+export function discoverShelves({ games, today, mood, classic }: ShelfInput): Shelf[] {
   // A game retired by hold rate leaves the feed's deal and is not put forward on a shelf (Classic keeps it: step 20b).
   const live = games.filter((g) => !g.retired);
   const shelves: Shelf[] = [
     { id: 'new', title: SHELF_TITLES.new, games: newestFirst(live.filter((g) => isNewThisWeek(g, today))) },
     { id: 'mood', title: mood ? moodShelfTitle(mood) : '', games: mood ? live.filter((g) => g.tags.includes(mood)) : [] },
     { id: 'studio', title: SHELF_TITLES.studio, games: newestFirst(live.filter((g) => g.studio === true)) },
-    { id: 'remixes', title: SHELF_TITLES.remixes, games: newestFirst(live.filter((g) => remixesLiked(g, liked))) },
     { id: 'classic', title: SHELF_TITLES.classic, games: [...(classic ?? [])] },
   ];
   // Classic keeps every one of its games (step 20b: where they stay reachable while retirement thins the feed).

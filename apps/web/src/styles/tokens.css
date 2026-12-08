@@ -1,22 +1,39 @@
+/* Afterglow (approved 2026-12-07, docs/afterglow/README.md): the one source of the app's colours, faces, sizes and radii.
+   Dark violet ground, light type, glass surfaces (white at a low alpha on a hairline), ONE coral action, cyan for records,
+   bests, info and the Creator tag, green for wins and challenges. Every other stylesheet reads these names only. */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
-  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem; --text-4xl: 2.488rem;
-  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  /* The type scale: 11px tab labels, 13px lines, 15px row titles, 16px body and fields, 18px section heads, 22px sheet heads,
+     30px page heads and the card's title, 52px the result's one figure. */
+  --text-2xs: 0.6875rem; --text-xs: 0.75rem; --text-sm: 0.8125rem; --text-base: 0.9375rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.375rem; --text-2xl: 1.875rem; --text-3xl: 2.5rem; --text-4xl: 3.25rem;
+  --text-display-s: 1.375rem; --text-display: 1.875rem; --text-section: 1.125rem; --text-title: 0.9375rem; --text-lead: 0.9375rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
-  --color-win: oklch(46.5% 0.13 140);
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --color-paper: oklch(95.7% 0.013 82); --color-paper-2: oklch(92.8% 0.021 79); --color-paper-3: oklch(99.4% 0.007 89);
-  --color-ink: oklch(21% 0.011 81); --color-ink-2: oklch(30% 0.013 78); --color-muted: oklch(50% 0.017 64);
-  --color-rule: oklch(89.7% 0.02 80); --color-white: oklch(99.5% 0.003 82);
-  --color-accent: oklch(56% 0.225 2); --color-accent-deep: oklch(49% 0.205 2); --color-accent-2: oklch(87.6% 0.179 119); --color-slot: oklch(95% 0.021 355);
-  --color-accent-ink: oklch(99.5% 0.003 82); --color-focus: oklch(56% 0.225 2);
-  --font-display: "Bowlby One SC", "Arial Black", sans-serif; --font-body: "Sofia Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: "Sofia Sans", ui-sans-serif, system-ui, sans-serif;
-  --radius-card: 18px; --radius-pill: 999px; --rule-hair: 1px; --rule-bar: 2px;
-  --shadow-card: 5px 6px 0 var(--color-ink); --shadow-press: 1px 1px 0 var(--color-ink);
-  --tracking-display: 0.005em; --display-weight: 400;
+
+  /* Ground and type. */
+  --color-bg: #0E0A14; --color-sheet: #1A1424; --color-raised: #231B30; --color-bg-clear: rgba(14, 10, 20, 0);
+  --color-text: #F6F1FF; --color-text-2: #D9D0E6; --color-muted: #B9AECB; --color-faint: rgba(246, 241, 255, 0.62); --color-quiet: rgba(246, 241, 255, 0.45);
+  /* The one action, and the two marks. */
+  --color-accent: #FF6A4D; --color-accent-hover: #FF8166; --color-accent-ink: #1A0B07;
+  --color-info: #7EE0FF; --color-info-ink: #0E0A14; --color-win: #6EDC8C; --color-win-ink: #0E0A14; --color-win-line: rgba(110, 220, 140, 0.55);
+  /* Glass: white at a low alpha over the ground or a game, on a hairline. 1 rests, 2 a control, 3 a chip on a game, 4 pressed. */
+  --color-glass-1: rgba(255, 255, 255, 0.06); --color-glass-2: rgba(255, 255, 255, 0.1); --color-glass-3: rgba(255, 255, 255, 0.14); --color-glass-4: rgba(255, 255, 255, 0.16);
+  --color-line: rgba(255, 255, 255, 0.1); --color-line-2: rgba(255, 255, 255, 0.2); --color-line-3: rgba(255, 255, 255, 0.45); --color-hairline: rgba(255, 255, 255, 0.07);
+  /* A picked chip turns light: the text colour as its fill, the ground's ink on it. */
+  --color-picked: #F6F1FF; --color-picked-ink: #0E0A14;
+  /* Over a game: the card's dims, the foot's fade under the words, the scrim under a sheet. */
+  --color-dim: rgba(14, 10, 20, 0.62); --color-fade: rgba(14, 10, 20, 0.96); --color-scrim: rgba(8, 5, 12, 0.66); --color-shadow: rgba(0, 0, 0, 0.6);
+  --color-error: #FF9AA2; --color-focus: #F6F1FF;
+  /* The drawn avatars' tones (a glyph on a disc): coral, cyan, green, violet, with their glyph inks. */
+  --color-tone-violet: #3F2560; --color-tone-dark: #0E0A14;
+
+  --font-display: "Unbounded", "Arial Black", sans-serif; --font-body: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 700; --tracking-display: -0.01em;
+
+  --radius-sheet: 28px; --radius-panel: 24px; --radius-card: 18px; --radius-tile: 16px; --radius-control: 12px; --radius-choice: 14px; --radius-thumb: 12px; --radius-pill: 999px;
+  --rule-hair: 1px; --rule-bar: 2px;
+  --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.45); --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.4);
 }

@@ -1,0 +1,22 @@
+{
+  "id": "tunnelglide",
+  "title": "Tunnel Glide",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "aim"
+  ],
+  "category": "runner",
+  "palette": [
+    "#05010C",
+    "#1B0B36",
+    "#B44CFF",
+    "#38E1FF",
+    "#FFE066",
+    "#F4F0FF"
+  ],
+  "needsVerticalInput": true,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

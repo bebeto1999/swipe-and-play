@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { COMMENT_MAX, commentBodyProblem } from '@sap/shared';
-import { BinIcon, CloseIcon, FlagIcon } from '../feed/icons';
+import { CloseIcon } from '../feed/icons';
 import { Avatar } from '../identity/Avatar';
 import { creatorLabel } from './CreatorLine';
 import { COMMENT_COPY, commentAge, commentLeft, postProblemLine, type CommentRow, type CommentTarget, type CommentsSource } from './comments';
@@ -15,6 +15,9 @@ import { COMMENT_COPY, commentAge, commentLeft, postProblemLine, type CommentRow
  * (the sheet's one action) and one calm line when a comment can't go up ("That comment can't be posted.",
  * never the reason). Modal like every sheet: the app makes the rest inert, keys stop at it, Escape, the
  * scrim and Close close it; focus starts on the field (or Close without one) and goes back to Comment.
+ * Afterglow (2026-12-07, AfterglowComments): the primitives' sheet: the head with a round glass Close, the muted lead,
+ * the thread on hairlines (a 34px avatar, the @handle and its muted age, the words, quiet Report and Delete), and the
+ * composer in one row: a pill glass field and the coral Post, the count and any line under it.
  */
 export interface CommentSheetProps {
   game: CommentTarget;
@@ -133,7 +136,7 @@ export function CommentSheet({ game, source, me, onClose, onChanged, now = () =>
         if (event.target === event.currentTarget) close.current();
       }}
     >
-      <section className="sheet__panel comments diecut" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={leadId}>
+      <section className="sheet__panel comments" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={leadId}>
         <div className="comments__head">
           <h2 className="sheet__title comments__title" id={titleId}>
             {COMMENT_COPY.title}
@@ -197,13 +200,11 @@ export function CommentSheet({ game, source, me, onClose, onChanged, now = () =>
                         <div className="comment__acts">
                           {mine ? null : (
                             <button type="button" className="comment__act" data-testid="comment-report" aria-label={`${COMMENT_COPY.report} ${creatorLabel(row.handle)}’s comment`} onClick={() => setAsking({ id: row.id, what: 'report' })}>
-                              <FlagIcon />
                               {COMMENT_COPY.report}
                             </button>
                           )}
                           {deletable ? (
                             <button type="button" className="comment__act" data-testid="comment-delete" aria-label={`${COMMENT_COPY.delete} ${mine ? 'your' : `${creatorLabel(row.handle)}’s`} comment`} onClick={() => setAsking({ id: row.id, what: 'delete' })}>
-                              <BinIcon />
                               {COMMENT_COPY.delete}
                             </button>
                           ) : null}
@@ -221,32 +222,34 @@ export function CommentSheet({ game, source, me, onClose, onChanged, now = () =>
             <label className="visually-hidden" htmlFor={fieldId}>
               {COMMENT_COPY.field}
             </label>
-            <textarea
-              ref={field}
-              id={fieldId}
-              className="comments__field"
-              rows={2}
-              maxLength={COMMENT_MAX}
-              placeholder={COMMENT_COPY.field}
-              value={text}
-              aria-describedby={`${leftId}${line ? ` ${lineId}` : ''}`}
-              data-testid="comment-field"
-              onChange={(event) => {
-                setText(event.target.value);
-                if (line) setLine('');
-              }}
-            />
             <div className="comments__row">
-              <p className="comments__left" id={leftId} data-testid="comment-left">
-                {commentLeft(text)}
-              </p>
+              <textarea
+                ref={field}
+                id={fieldId}
+                className="comments__field"
+                rows={1}
+                maxLength={COMMENT_MAX}
+                placeholder={COMMENT_COPY.field}
+                value={text}
+                aria-describedby={`${leftId}${line ? ` ${lineId}` : ''}`}
+                data-testid="comment-field"
+                onChange={(event) => {
+                  setText(event.target.value);
+                  if (line) setLine('');
+                }}
+              />
               <button type="submit" className="btn btn--primary comments__post" aria-disabled={posting || commentBodyProblem(text) !== null ? 'true' : undefined} data-testid="comment-post">
                 {posting ? COMMENT_COPY.posting : COMMENT_COPY.post}
               </button>
             </div>
-            <p className="comments__line" id={lineId} role="status" data-testid="comment-line">
-              {line}
-            </p>
+            <div className="comments__under">
+              <p className="comments__line" id={lineId} role="status" data-testid="comment-line">
+                {line}
+              </p>
+              <p className="comments__left" id={leftId} data-testid="comment-left">
+                {commentLeft(text)}
+              </p>
+            </div>
           </form>
         ) : (
           <p className="comments__quiet comments__nohandle" data-testid="comment-handle">

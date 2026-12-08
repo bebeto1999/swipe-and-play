@@ -5,22 +5,19 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { CLIP_FPS, DEV_ORIGINS } from '@sap/shared';
-import { validateClipManifest, type ClipManifest } from '@sap/templates';
 import ffmpegStatic from 'ffmpeg-static';
 import { CATALOG_BASE, catalogPath, clipGames, emptyClipManifest, entryProblems, readClipManifest, withClip, writeClipManifest, type ClipGame } from './clips/manifest';
 import { recordGame } from './clips/record';
-import { CATALOG_V2_BASE, CATALOG_V2_DIR, buildDeckCatalog, sunsetsOnDisk } from './deckCatalog';
+import { validateClipManifest, type ClipManifest } from './clipsSchema';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { buildCatalog } from './form';
 
-// The clip recorder's command line (step 22): `npm run catalog:clips [-- --force] [-- --decks] [-- id ...]`.
+// The clip recorder's command line (step 22): `npm run catalog:clips [-- --force] [-- id ...]`.
 // Records, from real play, the clip of every catalog game whose clip, still or manifest entry is
 // missing, empty or stale (every named game, or every game, with --force) and writes
 // apps/web/public/catalog/assets/<id>/preview.{mp4,webm,webp} and catalog/clips.json. See
-// clips/record.ts for how. The deck media step: the GATED catalog's decks too (apps/web/catalog-v2: their
-// assets/<id>/preview.{mp4,webm,webp} and the gated clips.json), each played through the v2 player as the feed
-// frames it, from the record page with the dev server's gate on (`/?record=<id>&catalog=v2`); `--decks` records
-// the decks alone. The web and game dev servers are reused when they run (the web one must be
+// clips/record.ts for how. (2026-12-07: the gated catalog's decks went with the old engine.) The web and game
+// dev servers are reused when they run (the web one must be
 // the DEV server: /?record= is a dev route), else started here and stopped at the end.
 // Env: SAP_WEB_ORIGIN (default the dev feed origin), FFMPEG_PATH (default ffmpeg-static's binary),
 // SAP_CLIPS_WORK (scratch for the raw takes; default a fresh folder in the system temp, removed after).
@@ -37,7 +34,6 @@ const TAKE_SECONDS = 20;
 const args = process.argv.slice(2).filter((a) => a !== '--');
 const force = args.includes('--force');
 const keep = args.includes('--keep');
-const decksOnly = args.includes('--decks');
 const takeAt = args.indexOf('--take');
 const takeSeconds = takeAt >= 0 ? Number(args[takeAt + 1]) : TAKE_SECONDS;
 const ids = args.filter((a, i) => !a.startsWith('--') && !(takeAt >= 0 && i === takeAt + 1));
@@ -49,7 +45,6 @@ function fail(message: string): never {
 
 if (!Number.isFinite(takeSeconds) || takeSeconds < 8) fail('--take wants a number of seconds, at least 8');
 const built = buildCatalog(CATALOG_DEFINITIONS);
-const decks = buildDeckCatalog(built.games, undefined, sunsetsOnDisk());
 
 /** One catalog the recorder fills: its folder, the URL prefix it is served at, its games and its own clips.json. */
 interface Target {
@@ -76,22 +71,9 @@ function manifestOf(dir: string, base: string, label: string): ClipManifest {
   return emptyClipManifest();
 }
 
-const targets: Target[] = [
-  ...(decksOnly ? [] : [{ label: 'catalog', dir: CATALOG_DIR, base: CATALOG_BASE, games: clipGames(built.entries), order: built.entries.map((e) => e.id), recorded: built.recorded, manifest: manifestOf(CATALOG_DIR, CATALOG_BASE, 'catalog') }]),
-  {
-    label: 'gated decks',
-    dir: CATALOG_V2_DIR,
-    base: CATALOG_V2_BASE,
-    games: clipGames(decks.entries),
-    order: decks.entries.map((e) => e.id),
-    recorded: decks.recorded,
-    manifest: manifestOf(CATALOG_V2_DIR, CATALOG_V2_BASE, 'gated catalog'),
-    // The dev server's gate on the record page: the gated index, the deck through the v2 player in the card's frame.
-    pageUrl: (game) => `${WEB}/?record=${encodeURIComponent(game.id)}&catalog=v2`,
-  },
-];
+const targets: Target[] = [{ label: 'catalog', dir: CATALOG_DIR, base: CATALOG_BASE, games: clipGames(built.entries), order: built.entries.map((e) => e.id), recorded: built.recorded, manifest: manifestOf(CATALOG_DIR, CATALOG_BASE, 'catalog') }];
 const allGames = targets.flatMap((t) => t.games);
-for (const id of ids) if (!allGames.some((g) => g.id === id)) fail(`"${id}" is not a catalog game or deck with a clip`);
+for (const id of ids) if (!allGames.some((g) => g.id === id)) fail(`"${id}" is not a catalog game with a clip`);
 
 /** A game needs recording when forced, or when any of its files is missing or empty, or its manifest entry is absent or stale. */
 function needsRecording(target: Target, game: ClipGame): boolean {
@@ -106,7 +88,7 @@ function needsRecording(target: Target, game: ClipGame): boolean {
 const wanted = targets.map((target) => ({ target, games: target.games.filter((g) => (ids.length === 0 || ids.includes(g.id)) && needsRecording(target, g)) }));
 const count = wanted.reduce((n, w) => n + w.games.length, 0);
 if (count === 0) {
-  console.log(`catalog:clips: every clip is recorded (${targets.map((t) => `${t.games.length} ${t.label === 'catalog' ? 'games' : 'decks'}`).join(', ')}); use --force to record again`);
+  console.log(`catalog:clips: every clip is recorded (${targets.map((t) => `${t.games.length} games`).join(', ')}); use --force to record again`);
   process.exit(0);
 }
 const ffmpeg = process.env.FFMPEG_PATH ?? ffmpegStatic;
@@ -141,7 +123,7 @@ function stopServers(): void {
 }
 process.on('exit', stopServers);
 await ensureServer(WEB, '@sap/web');
-await ensureServer(`${GAMES}/play/`, '@sap/games');
+await ensureServer(`${GAMES}/`, '@sap/games');
 
 // A relative SAP_CLIPS_WORK is taken from where npm was run (INIT_CWD), not from this workspace.
 const workRoot = process.env.SAP_CLIPS_WORK ? resolve(process.env.INIT_CWD ?? process.cwd(), process.env.SAP_CLIPS_WORK) : mkdtempSync(join(tmpdir(), 'sap-clips-'));

@@ -1,21 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { RECORD_RUN_EVENT, takesRecord, type GameRecord } from '@sap/shared';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { takesRecord, type BestReportAnswer, type GameRecord, type RecordReason } from '@sap/shared';
 import { readRecord, rememberRecord, type RecordSource } from './source';
 
 /**
- * v2.0 step 23: what a card knows of its game's record, and what a run did to it. The one hook the feed card (and step 24's
- * card v2, step 25's result sticker v2) reads; its words are `@sap/shared` `records.ts`, its tag and lines `RecordTag.tsx`.
+ * What a card knows of its game's best score, and what a run did to it (global best scores, 2026-12-08; v2.0 step 23's
+ * hook). The one hook the feed card reads; its words are `@sap/shared` `records.ts`, its tag and lines `RecordTag.tsx`.
  *
- * - `record`: the game's record once the card has been on screen (null: none to show: under the 20-play gate, a teen's game,
- *   not an engine game, or no server);
+ * - `record`: the game's best once the card has been on screen (null: none to show: under the 20-play gate, a teen's game,
+ *   hidden by reports, or no server);
  * - `armed`: the player armed a challenge against it (the tag's "Beat 1,300"): the card shows the target until the run ends;
- * - `outcome`, after a run of play: `fell` (an account's run took it: "You did it!", the claim on its way to the server's
- *   replay, then `kept`, or `refused`: not kept, and the heading is Game over again), `guest` (a guest's run would have: the record is an account's), `stands` (the record still
- *   stands: the next rung). A run the game origin sent no recording for (a v1 engine game with the v2 switch off) cannot be
- *   checked, so it takes nothing and the result says nothing of the record.
+ * - `outcome`, after a run of play: `fell` (an account's run beat it: "You did it!", the claim on its way to `claim_best`
+ *   with the run's score and seconds, then `kept`, or `refused`: not shown, with the server's word when it gave one, `held`
+ *   included, and the heading is Game over again), `guest` (a guest's run would have: the best is an account's), `stands` (the
+ *   best still stands: the next rung);
+ * - `report`: reports the shown best (`report_best`), offered only to a signed-in account on someone else's best, and only
+ *   where the source can take a report (absent otherwise: the tag offers no Report).
  */
 export type RecordOutcome =
-  | { kind: 'fell'; was: GameRecord; score: number; claim: 'sending' | 'kept' | 'refused' }
+  | { kind: 'fell'; was: GameRecord; score: number; claim: 'sending' | 'kept' | 'refused'; reason?: RecordReason }
   | { kind: 'guest'; was: GameRecord; score: number }
   | { kind: 'stands'; record: GameRecord; score: number };
 
@@ -24,19 +26,18 @@ export interface CardRecord {
   outcome: RecordOutcome | null;
   armed: boolean;
   arm(): void;
-  /** The host's `sap:event` (the run's recording, before its over). */
-  onEvent(name: string, data: unknown): void;
-  /** A run of play ended with `score`. */
-  onOver(score: number): void;
+  /** A run of play ended with `score` after `seconds` of play. */
+  onOver(score: number, seconds: number): void;
   /** A new run starts (Play again, a fresh card): the outcome goes, the target stays armed. */
   reset(): void;
+  /** Reports the best shown on the game (absent: a guest, the player's own best, none shown, or no source that takes reports). */
+  report?: () => Promise<BestReportAnswer>;
 }
 
 export function useCardRecord(game: string, source: RecordSource | null, active: boolean): CardRecord {
   const [record, setRecord] = useState<GameRecord | null>(null);
   const [outcome, setOutcome] = useState<RecordOutcome | null>(null);
   const [armed, setArmed] = useState(false);
-  const run = useRef<unknown>(null);
   const live = useRef(true);
   const latest = useRef(record);
   latest.current = record;
@@ -62,25 +63,18 @@ export function useCardRecord(game: string, source: RecordSource | null, active:
     };
   }, [source, game, active]);
 
-  const onEvent = useCallback((name: string, data: unknown) => {
-    if (name === RECORD_RUN_EVENT && typeof data === 'object' && data !== null) run.current = data;
-  }, []);
-
   const onOver = useCallback(
-    (score: number) => {
+    (score: number, seconds: number) => {
       const was = latest.current;
-      const recording = run.current;
-      run.current = null;
       setArmed(false);
       if (!was || !source) return setOutcome(null);
       if (!takesRecord(was, score)) return setOutcome(was.score === null ? null : { kind: 'stands', record: was, score });
-      if (!recording) return setOutcome(null);
       void source.account().then((account) => {
         if (!live.current) return;
         if (!account) return setOutcome({ kind: 'guest', was, score });
         setOutcome({ kind: 'fell', was, score, claim: 'sending' });
         source
-          .claim(game, score, recording)
+          .claim(game, score, seconds)
           .then((answer) => {
             if (!live.current) return;
             if (answer.ok) {
@@ -88,7 +82,7 @@ export function useCardRecord(game: string, source: RecordSource | null, active:
               setRecord(answer.record);
               setOutcome({ kind: 'fell', was, score, claim: 'kept' });
             } else {
-              setOutcome({ kind: 'fell', was, score, claim: 'refused' });
+              setOutcome({ kind: 'fell', was, score, claim: 'refused', reason: answer.reason });
             }
           })
           .catch(() => {
@@ -101,11 +95,31 @@ export function useCardRecord(game: string, source: RecordSource | null, active:
   );
 
   const reset = useCallback(() => {
-    run.current = null;
     setOutcome(null);
   }, []);
 
   const arm = useCallback(() => setArmed(true), []);
 
-  return { record, outcome, armed, arm, onEvent, onOver, reset };
+  // Whether this device may report the best it shows: asked once someone else's best is on screen.
+  const [account, setAccount] = useState(false);
+  const reportable = Boolean(source?.report && record && record.score !== null && !record.mine);
+  useEffect(() => {
+    if (!source || !reportable) return;
+    let on = true;
+    source
+      .account()
+      .then((yes) => {
+        if (on) setAccount(yes);
+      })
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [source, reportable]);
+  const report = useMemo(() => {
+    const send = source?.report;
+    return send && reportable && account ? () => send.call(source, game) : undefined;
+  }, [source, reportable, account, game]);
+
+  return { record, outcome, armed, arm, onOver, reset, report };
 }

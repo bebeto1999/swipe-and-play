@@ -1,10 +1,9 @@
-/* Activity (v1.1 step 2, `soctabs`): the tab bar's fourth tab, in the profile's frame (one screen tall,
-   the list scrolling inside the stage) and built from its parts: the head "Activity" (Bowlby) and one
-   Sofia line, then "Challenges" (Bowlby, a step down) as the profile's plain rows on dashed rules (a
-   small poster, the title, one sentence, the day), one ink-2 line under them when a sent score's fate is
-   on a friend's phone, and "Likes on your games" with its one honest line. Empty: the profile's paper
-   sticker tilted -1.5deg, what fills it in one line, nothing that pushes. A row opens its game over the
-   list in the grid's player. No pink: nothing here is the screen's one action. Tokens only. */
+/* Activity (v1.1 step 2; Afterglow's AfterglowActivity, approved 2026-12-07): the tab bar's fourth tab, one screen tall with
+   the list scrolling inside the stage. The head "Activity" (Unbounded) and one muted line; each group an Unbounded head at
+   16px over the profile's rows (a 48px poster at a 12px radius with a small mark on its corner: green flag for a friend's
+   challenge, a plane for a score sent; the title in 800, one muted line, the day at the right, on hairlines); one muted line
+   under them when a sent score's fate is on a friend's phone. Empty: the raised panel, what fills it in one line, nothing
+   that pushes. A row opens its game over the list in the grid's player. Tokens only. */
 
 .app.app--activity {
   height: 100dvh;
@@ -43,47 +42,40 @@
 }
 
 .activity__body {
-  max-width: 76rem;
+  max-width: 40rem;
   margin-inline: auto;
 }
 
 .activity__section {
-  margin-top: var(--space-xl);
-}
-
-.activity__section:first-of-type {
-  margin-top: 0;
+  margin-top: var(--space-lg);
 }
 
 .activity__section-title {
   max-width: none;
-  margin-bottom: var(--space-md);
-  font-size: var(--text-lg);
+  margin-bottom: var(--space-2xs);
+  font-size: var(--text-md);
+}
+
+/* The rows' corner marks: green for a friend's challenge, the light text for a score sent. */
+.activity__section [data-kind="received"] .profile__badge {
+  color: var(--color-win);
 }
 
 .activity__note {
-  max-width: 40rem;
+  max-width: 44ch;
   margin-top: var(--space-sm);
-  color: var(--color-ink-2);
+  color: var(--color-muted);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.45;
 }
 
-.activity__section-title + .activity__note {
-  margin-top: 0;
-}
-
-/* Nothing yet: the profile's empty sticker, tilted a degree and a half, one line on how it fills. */
+/* Nothing yet: the raised panel, one line on how it fills. */
 .activity__empty {
   display: grid;
   gap: var(--space-xs);
-  max-width: 26rem;
+  max-width: 28rem;
   padding: var(--space-md) var(--space-lg);
-  margin-inline: var(--space-2xs);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  rotate: -1.5deg;
 }
 
 .activity__empty-title {
@@ -92,13 +84,12 @@
 }
 
 .activity__empty-line {
-  max-width: 34ch;
-  color: var(--color-ink-2);
+  max-width: 40ch;
+  color: var(--color-text-2);
+  font-size: var(--text-base);
   line-height: 1.45;
 }
 
 .activity__empty + .activity__section {
   margin-top: var(--space-xl);
 }
-
-/* v2.0 step 30 (`kq0kpj0`): "Your games" above Challenges, the same plain rows and the same note style; no new rule. */

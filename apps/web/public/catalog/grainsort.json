@@ -1,0 +1,24 @@
+{
+  "id": "grainsort",
+  "source": "submitted",
+  "title": "Grain Sort",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "chill",
+    "aim"
+  ],
+  "length": "medium",
+  "build": "/builds/grainsort/",
+  "preview": {
+    "poster": "/catalog/assets/grainsort/poster.svg",
+    "clip": "/catalog/assets/grainsort/preview.webm",
+    "clips": [
+      "/catalog/assets/grainsort/preview.mp4",
+      "/catalog/assets/grainsort/preview.webm"
+    ],
+    "still": "/catalog/assets/grainsort/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true
+}

@@ -1,0 +1,22 @@
+{
+  "id": "followme",
+  "title": "Follow Me",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "silly"
+  ],
+  "category": "runner",
+  "palette": [
+    "#9ED8F5",
+    "#FFF4E4",
+    "#FF7A59",
+    "#6DBE45",
+    "#FFD84D",
+    "#3B2A1A"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

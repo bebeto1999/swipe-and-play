@@ -1,0 +1,22 @@
+{
+  "id": "brainbits",
+  "title": "Brain Bits",
+  "length": "short",
+  "moods": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#17123D",
+    "#231B57",
+    "#A77BFF",
+    "#FF5C8A",
+    "#FFD166",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

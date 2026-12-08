@@ -31,11 +31,8 @@ export interface CreatorPageData {
   /** Total plays and followers, or null: under `COUNTS_MIN`, a teen creator, or nothing known. */
   plays: number | null;
   followers: number | null;
-  /**
-   * v2.0 step 30: the published games that remix one of theirs (anywhere in the chain of credit), or null: the creator's
-   * plays under `COUNTS_MIN`, a teen creator, or an older server (`20261127040000_creator_activity.sql` not applied).
-   */
-  remixes: number | null;
+  // (The merge's step 9: v2.0 step 30's `remixes` figure, which `public.creator_page` may still send, is not read: remixing
+  // went with the old engine.)
   /** Whether the viewer follows (the server's word; the device's follows store is what the pill shows). */
   following: boolean;
 }
@@ -75,13 +72,13 @@ export interface CreatorGameRow {
 
 /**
  * v2.0 step 30 (`kq0kpj0`): what happened to the signed-in creator's own published games, as `public.my_creator_activity`
- * tells it (the migration `20261127040000_creator_activity.sql`): a published remix of one of them (the remixer as the
- * remix's own card names them: a handle, else the name on the card) or a record taken on one of them by someone else (the
- * holder's handle only with a public creator page, else null, "a player"; a teen's game keeps no record, so none comes).
+ * tells it (the migration `20261127040000_creator_activity.sql`, re-made by `20261208040000_best_scores.sql`): a best score
+ * taken on one of them by someone else (the holder's handle only with a public creator page, else null, "a player"; a teen's
+ * game keeps none, so none comes). The merge's step 9: the server may still send a `remix` row (a published remix of an old
+ * engine game, until the deploy's migration removes those games); remixing went with the old engine, so that kind, like
+ * any other unknown kind, is left out quietly.
  */
-export type CreatorActivityRow =
-  | { kind: 'remix'; game: string; title: string; remix: string; remixTitle: string; byHandle: string | null; byName: string; at: number }
-  | { kind: 'record'; game: string; title: string; byHandle: string | null; score: number; at: number };
+export type CreatorActivityRow = { kind: 'record'; game: string; title: string; byHandle: string | null; score: number; at: number };
 
 export type HandleCheck = HandleProblem | 'taken' | null;
 
@@ -96,7 +93,7 @@ export interface SocialSource {
   setIdentity(handle: string, avatar: string): Promise<IdentityResult>;
   /** The signed-in account's handle and avatar as the server keeps them (null: none picked yet). */
   myIdentity(): Promise<{ handle: string; avatar: string } | null>;
-  /** v2.0 step 30: the caller's creator activity (remixes of and records on their games), newest first; absent on an older stand-in. */
+  /** v2.0 step 30: the caller's creator activity (best scores on their games), newest first; absent on an older stand-in. */
   creatorActivity?(): Promise<CreatorActivityRow[]>;
 }
 
@@ -119,13 +116,11 @@ export function parseCreatorPage(json: unknown): CreatorPageData | null {
     games,
     plays: count(json.plays),
     followers: count(json.followers),
-    // v2.0 step 30: the server gates it (the plays gate, never a teen); here any whole number reads, none for an older server.
-    remixes: typeof json.remixes === 'number' && Number.isFinite(json.remixes) && json.remixes >= 0 ? Math.floor(json.remixes) : null,
     following: json.following === true,
   };
 }
 
-/** v2.0 step 30: `public.my_creator_activity`'s rows, the ones that read (a row of another shape is left out), newest first. */
+/** v2.0 step 30: `public.my_creator_activity`'s rows, the ones that read (a row of another shape or kind, `remix` included, is left out), newest first. */
 export function parseCreatorActivity(json: unknown): CreatorActivityRow[] {
   if (!Array.isArray(json)) return [];
   const when = (value: unknown): number | null => {
@@ -139,11 +134,6 @@ export function parseCreatorActivity(json: unknown): CreatorActivityRow[] {
       if (!isRecord(row) || typeof row.game !== 'string' || typeof row.title !== 'string') return [];
       const at = when(row.at);
       if (at === null) return [];
-      if (row.kind === 'remix' && typeof row.remix === 'string') {
-        const byName = typeof row.by_name === 'string' && row.by_name.trim() ? row.by_name : handle(row.by_handle);
-        if (!byName) return [];
-        return [{ kind: 'remix', game: row.game, title: row.title, remix: row.remix, remixTitle: typeof row.remix_title === 'string' ? row.remix_title : row.title, byHandle: handle(row.by_handle), byName, at }];
-      }
       if (row.kind === 'record' && typeof row.score === 'number' && Number.isFinite(row.score)) {
         return [{ kind: 'record', game: row.game, title: row.title, byHandle: handle(row.by_handle), score: row.score, at }];
       }
@@ -209,7 +199,6 @@ export function houseCreatorPage(games: readonly CatalogEntry[]): CreatorPageDat
     games: games.filter((game) => game.creatorHandle === HOUSE_HANDLE).map((game) => ({ id: game.id, title: game.title, ...(game.source ? { source: game.source } : {}), template: game.template })),
     plays: null,
     followers: null,
-    remixes: null,
     following: false,
   };
 }
@@ -228,7 +217,6 @@ export function localCreatorPage(handle: string, games: readonly CatalogEntry[])
     games: theirs.map((game) => ({ id: game.id, title: game.title, template: game.template })),
     plays: null,
     followers: null,
-    remixes: null,
     following: false,
   };
 }
@@ -245,7 +233,23 @@ export function appSocial(): SocialSource | null {
   const cloud = appCloud();
   if (cloud) return cloud.social;
   if (import.meta.env.DEV && typeof window !== 'undefined' && window.__sapSocial) return window.__sapSocial;
+  if ((import.meta.env.DEV || import.meta.env.MODE === 'lint') && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get(COUNTS_SEED_PARAM) === 'seed') return seededCounts();
   return null;
+}
+
+/** The canvas parity step (dev and lint builds): `?counts=seed` gives every game A4's drawn counts (1,240 likes, 212 saves). */
+export const COUNTS_SEED_PARAM = 'counts';
+
+function seededCounts(): SocialSource {
+  return {
+    creatorPage: async () => null,
+    counts: async (ids) => new Map(ids.map((id) => [id, { plays: 4820, likes: 1240, saves: 212 }])),
+    scoreRank: async () => null,
+    creatorGames: async () => [],
+    checkHandle: async () => null,
+    setIdentity: async () => ({ ok: false, problem: 'account' }),
+    myIdentity: async () => null,
+  };
 }
 
 /** "1,240", "12.5K", "3.4M": a count short enough for the rail (en-US grouping, like the scores). */

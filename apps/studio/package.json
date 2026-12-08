@@ -1,0 +1,41 @@
+{
+  "name": "@sap/studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "mMiner Studio, Swipe & Play's creation tool: make games on a phone (editor, AI maker, play tests) and publish them.",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:studio": "vite --host",
+    "dev:ai": "node --env-file-if-exists=../../.env --env-file-if-exists=.env server/ai-server.mjs",
+    "build": "npm run dist -w @sap/mminer && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "typecheck": "tsc -b && tsc -p tsconfig.test.json",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/theme-one-dark": "^6.1.3",
+    "@codemirror/view": "^6.44.2",
+    "@preact/signals": "^2.11.4",
+    "@sap/mminer": "*",
+    "@supabase/supabase-js": "^2.119.0",
+    "playcanvas": "^2.24.3",
+    "preact": "^10.29.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.11",
+    "sharp": "^0.35.6",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

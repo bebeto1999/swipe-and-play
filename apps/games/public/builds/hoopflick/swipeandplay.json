@@ -1,0 +1,22 @@
+{
+  "id": "hoopflick",
+  "title": "Hoop Flick",
+  "length": "medium",
+  "moods": [
+    "aim",
+    "quick-reflex"
+  ],
+  "category": "timing",
+  "palette": [
+    "#0B1020",
+    "#1F4FA8",
+    "#FF8A1F",
+    "#C98B4E",
+    "#FFD23C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": true,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

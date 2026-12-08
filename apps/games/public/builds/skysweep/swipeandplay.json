@@ -1,0 +1,22 @@
+{
+  "id": "skysweep",
+  "title": "Sky Sweep",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "aim"
+  ],
+  "category": "timing",
+  "palette": [
+    "#07041A",
+    "#1A1446",
+    "#FFB020",
+    "#3DD6FF",
+    "#FF5A7A",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

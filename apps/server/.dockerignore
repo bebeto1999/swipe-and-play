@@ -1,0 +1,6 @@
+# The web container's build context is the release's web/ folder (scripts/deploy-server.mjs): dist/server.mjs and site/.
+# Anything else that ends up there stays out of the image.
+*
+!dist/server.mjs
+!site/
+**/.DS_Store

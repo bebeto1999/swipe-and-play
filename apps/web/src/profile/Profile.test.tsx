@@ -24,7 +24,7 @@ const CATALOG: CatalogEntry[] = ['tap-timing', 'runner', 'flick', 'tap-timing'].
   creator: `Maker ${i + 1}`,
   tags: [],
   length: 'short',
-  url: `/catalog/game-${i + 1}.json`,
+  url: `/catalog/game-${i + 1}.json`, build: `/builds/game-${i + 1}/`,
   preview: { poster: `/catalog/assets/game-${i + 1}/poster.svg` },
 }));
 
@@ -69,7 +69,7 @@ function gameIn() {
   if (!win) throw new Error('no game frame');
   const posted: unknown[] = [];
   vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
-  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
   return { posted, say, ready: () => say({ type: 'sap:ready', needsVerticalInput: false }) };
 }
 

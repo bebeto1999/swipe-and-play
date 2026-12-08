@@ -33,7 +33,7 @@ describe("the checker's two origins", () => {
     // An encoded slash keeps the URL parser from folding the dots: the server must refuse the decoded path.
     expect((await fetch(`${servers.gameOrigin}/builds/good/..%2f..%2fsrc%2fserver.ts`)).status).toBe(403);
     expect((await fetch(`${servers.gameOrigin}/builds/good/../../src/server.ts`)).status).toBe(404);
-    expect((await fetch(`${servers.gameOrigin}/play/`)).status).toBe(404);
+    expect((await fetch(`${servers.gameOrigin}/catalog/index.json`)).status).toBe(404);
     expect((await fetch(`${servers.buildUrl}nothing.js`)).status).toBe(404);
     expect(servers.served.find((s) => s.path === '/builds/good/game.js')).toMatchObject({ status: 206, bytes: 10 });
   });
@@ -45,5 +45,28 @@ describe("the checker's two origins", () => {
     expect(script).toContain("frame.setAttribute('sandbox', 'allow-scripts')");
     expect(script).toContain("'accelerometer; gyroscope; autoplay'");
     expect(script).toContain('event.source !== frame.contentWindow');
+  });
+});
+
+describe('the game origin with a shared folder', () => {
+  it('serves it at /assets/ with the deployed headers, and nothing outside it', async () => {
+    const servers = await startServers(join(FIXTURES_DIR, 'good'), 'good', join(FIXTURES_DIR, 'wasm'));
+    try {
+      const shared = await fetch(`${servers.gameOrigin}/assets/index.html`);
+      expect(shared.status).toBe(200);
+      const production = { feedOrigins: [servers.hostOrigin], dev: false, supabaseOrigin: null, mediaOrigin: null };
+      for (const [name, value] of Object.entries(headersFor('/assets/index.html', production))) expect(shared.headers.get(name), name).toBe(value);
+      expect((await fetch(`${servers.gameOrigin}/assets/..%2f..%2fsrc%2fserver.ts`)).status).toBe(403);
+      expect((await fetch(`${servers.buildUrl}game.js`)).status).toBe(200);
+      expect(servers.served.find((s) => s.path === '/assets/index.html')).toMatchObject({ status: 200 });
+    } finally {
+      await servers.close();
+    }
+    const plain = await startServers(join(FIXTURES_DIR, 'good'), 'good');
+    try {
+      expect((await fetch(`${plain.gameOrigin}/assets/index.html`)).status).toBe(404);
+    } finally {
+      await plain.close();
+    }
   });
 });

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { CheckIcon } from '../feed/icons';
 import type { Accounts } from './account';
 import { AGE_BRACKETS, AGE_BRACKET_LABELS, underAgeOnDevice, type AgeBracket } from './age';
 import { appAccounts } from './appAccounts';
@@ -15,6 +16,9 @@ import { useAccount } from './useAccount';
  * Modal like before: the app makes everything behind it `inert`, the scrim, Not now and Escape close
  * it, keys stop at the sheet so the feed does not page and a card does not take Escape under it. Focus
  * goes to Not now on open (the safe answer) and returns to the control that opened it on close.
+ * Afterglow (2026-12-07, AfterglowSignIn): the primitives' sheet: the head, the muted lead, the three gains each with a
+ * cyan tick, the age question over three choice tiles, the coral Continue with Google, a quiet Not now, and the guest
+ * and privacy lines muted at the foot.
  */
 export const SIGN_IN_TITLE = 'Keep your games';
 export const SIGN_IN_LEAD = 'An account keeps them on any device:';
@@ -48,6 +52,7 @@ export function SignInSheet({ onClose, accounts: accountsProp }: SignInSheetProp
   const bodyId = useId();
   const ageId = useId();
   const problemId = useId();
+  const footId = useId();
   const back = useRef<HTMLButtonElement>(null);
   const keepPlaying = useRef<HTMLButtonElement>(null);
   const close = useRef(onClose);
@@ -120,7 +125,7 @@ export function SignInSheet({ onClose, accounts: accountsProp }: SignInSheetProp
         if (event.target === event.currentTarget) close.current();
       }}
     >
-      <section className="sheet__panel sign-in diecut" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId} data-phase={phase}>
+      <section className="sheet__panel sign-in" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={phase === 'under-13' ? bodyId : `${bodyId} ${footId}`} data-phase={phase}>
         <h2 className="sheet__title" id={titleId}>
           {SIGN_IN_TITLE}
         </h2>
@@ -135,14 +140,16 @@ export function SignInSheet({ onClose, accounts: accountsProp }: SignInSheetProp
           </>
         ) : (
           <>
-            <div className="sheet__body" id={bodyId}>
-              <p>{SIGN_IN_LEAD}</p>
-              <ul className="sheet__list">
+            <div className="sheet__body sign-in__body" id={bodyId}>
+              <p className="sheet__lead">{SIGN_IN_LEAD}</p>
+              <ul className="sheet__list sign-in__gives">
                 {SIGN_IN_GIVES.map((give) => (
-                  <li key={give}>{give}</li>
+                  <li key={give} className="sign-in__give">
+                    <CheckIcon className="sign-in__tick" width={18} height={18} strokeWidth={2.6} />
+                    {give}
+                  </li>
                 ))}
               </ul>
-              <p className="sheet__note">{SIGN_IN_GUEST_NOTE}</p>
             </div>
             <div className="sign-in__age" role="group" aria-labelledby={ageId} data-testid="sign-in-age">
               <p className="sign-in__question" id={ageId}>
@@ -150,7 +157,7 @@ export function SignInSheet({ onClose, accounts: accountsProp }: SignInSheetProp
               </p>
               <div className="sign-in__ages">
                 {AGE_BRACKETS.map((value) => (
-                  <button key={value} type="button" className="mood sign-in__chip" aria-pressed={bracket === value} data-age={value} disabled={leaving} onClick={() => pick(value)}>
+                  <button key={value} type="button" className="chip chip--tile sign-in__chip" aria-pressed={bracket === value} data-age={value} disabled={leaving} onClick={() => pick(value)}>
                     {AGE_BRACKET_LABELS[value]}
                   </button>
                 ))}
@@ -171,10 +178,13 @@ export function SignInSheet({ onClose, accounts: accountsProp }: SignInSheetProp
             >
               {leaving ? OPENING_GOOGLE : CONTINUE_WITH_GOOGLE}
             </button>
-            <button ref={back} type="button" className="btn btn--ghost sheet__back" onClick={() => close.current()}>
+            <button ref={back} type="button" className="btn sign-in__later" onClick={() => close.current()}>
               {SIGN_IN_BACK}
             </button>
-            <p className="sheet__note">{SIGN_IN_PRIVACY}</p>
+            <div className="sign-in__foot" id={footId}>
+              <p className="sheet__note">{SIGN_IN_GUEST_NOTE}</p>
+              <p className="sheet__note">{SIGN_IN_PRIVACY}</p>
+            </div>
           </>
         )}
       </section>

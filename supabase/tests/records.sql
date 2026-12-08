@@ -1,3 +1,9 @@
+-- SUPERSEDED (the merge's step 9, 2026-12-08): 20261208040000_best_scores.sql drops open_record_claim and
+-- close_record_claim, which this file calls, so it FAILS on any database that has the best-scores migration. It is valid
+-- only as the dry run of 20261127030000_records.sql BEFORE best_scores.sql goes up (paste the migrations up to records.sql
+-- and this file as ONE query: the closing error rolls them all back). Once best_scores.sql is in, the test of the records
+-- is supabase/tests/best_scores.sql (docs/supabase.md, "Global best scores").
+--
 -- v2.0 step 23 (`srp0dt9`): the replay-verified record per game (20261127030000_records.sql: game_records, record_claims,
 -- record_gate, record_handle, records_for, open_record_claim, close_record_claim, score_rank's rungs, remove_record,
 -- delete_my_data). Run in the SQL editor of the DEV project (snlqgkthdmxovzfccoko) after the migrations, 20261127020000_

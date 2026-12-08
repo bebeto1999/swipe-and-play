@@ -1,6 +1,4 @@
 import { flag, tasteCode, tasteSteers, type EventDataMap, type FeedAlgo, type FeedModeName, type SapEvent, type Taste } from '@sap/shared';
-import { dealExplore } from '@sap/shared/catalog-v2';
-import { CATALOG_V2_ALLOWED } from '../catalog/gate';
 import type { Tracker } from '../events/track';
 import { readSeenGames } from '../events/visits';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
@@ -225,19 +223,9 @@ export function tasteAtOf(plan: FeedPlan): number | undefined {
  * `tasteAt` cards re-deals only the cards after them (`retasteOrder` over the order without it).
  */
 export function applyPlan<T extends OrderEntry>(games: readonly T[], plan: FeedPlan): T[] {
-  // v2.0 step 20, only while the catalog gate is on (folded away in production, `catalog/gate.ts`): the new decks are
-  // trial games dealt into the exploration slots and a retired game leaves the deal (a deep link to either still opens it first).
-  if (CATALOG_V2_ALLOWED && games.some((g) => gatedMark(g, 'trial') || gatedMark(g, 'retired'))) {
-    const linked = (g: T) => g.id === plan.first;
-    const trial = games.filter((g) => gatedMark(g, 'trial') && !gatedMark(g, 'retired') && !linked(g));
-    const rest = games.filter((g) => (!gatedMark(g, 'trial') && !gatedMark(g, 'retired')) || linked(g));
-    return dealExplore(applyPlanAs(rest, plan), trial, plan.seed);
-  }
+  // (v2.0 step 20's gated deal of trial decks and retired games went with the engine: branch app-without-engine.)
   return applyPlanAs(games, plan);
 }
-
-/** v2.0 step 20: a gated catalog's mark on an entry (`CatalogEntry.trial`, `.retired`). */
-const gatedMark = (game: OrderEntry, mark: 'trial' | 'retired'): boolean => (game as { trial?: boolean; retired?: boolean })[mark] === true;
 
 function applyPlanAs<T extends OrderEntry>(games: readonly T[], plan: FeedPlan): T[] {
   if (plan.algo === HAND_ALGO) return games.slice();

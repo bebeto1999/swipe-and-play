@@ -1,0 +1,23 @@
+{
+  "id": "poolbreak",
+  "source": "submitted",
+  "title": "Pool Break",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "aim",
+    "chill"
+  ],
+  "length": "medium",
+  "build": "/builds/poolbreak/",
+  "preview": {
+    "poster": "/catalog/assets/poolbreak/poster.svg",
+    "clip": "/catalog/assets/poolbreak/preview.webm",
+    "clips": [
+      "/catalog/assets/poolbreak/preview.mp4",
+      "/catalog/assets/poolbreak/preview.webm"
+    ],
+    "still": "/catalog/assets/poolbreak/preview.webp",
+    "seconds": 7
+  }
+}

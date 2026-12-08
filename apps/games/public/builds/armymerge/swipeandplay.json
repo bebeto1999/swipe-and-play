@@ -1,0 +1,22 @@
+{
+  "id": "armymerge",
+  "title": "Army Merge",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "brainy"
+  ],
+  "category": "physics",
+  "palette": [
+    "#8ECFFF",
+    "#E2C48A",
+    "#3D7BFF",
+    "#E8423F",
+    "#FFD23C",
+    "#1A1E34"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

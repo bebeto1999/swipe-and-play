@@ -2,9 +2,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CLIP_BUDGET_BYTES } from '@sap/shared';
-import { CLIP_MANIFEST_FILE, type ClipEntry, type GameEntry } from '@sap/templates';
 import { afterEach, describe, expect, it } from 'vitest';
-import { CLIP_PREVIEW, DEFINITIONS } from '../definitions';
+import { CLIP_MANIFEST_FILE, type ClipEntry } from '../clipsSchema';
+import { CLIP_PREVIEW, EXTERNAL_DEFINITIONS, type ExternalDefinition } from '../definitions';
+import type { GameEntry } from '../entry';
 import { buildCatalog, checkCatalog } from '../form';
 import { catalogPath, clipGames, clipProblems, emptyClipManifest, sha256, withClip, writeClipManifest } from './manifest';
 
@@ -17,7 +18,9 @@ afterEach(() => {
   dir = '';
 });
 
-const def = () => ({ ...structuredClone(DEFINITIONS[0]!), preview: { ...CLIP_PREVIEW } });
+const def = (): ExternalDefinition => ({ ...structuredClone(EXTERNAL_DEFINITIONS[0]!), preview: { ...CLIP_PREVIEW } });
+// Three builds for the ordering test: the two outside builds and a third made from the first under its own id and title.
+const threeDefs = (): ExternalDefinition[] => [...EXTERNAL_DEFINITIONS.map((d) => ({ ...d, preview: { ...CLIP_PREVIEW } })), { ...def(), id: 'third-build', title: 'Third Build', build: '/builds/third-build/' }];
 
 function recorded(game: GameEntry, sizes: { mp4?: number; webm?: number; webp?: number } = {}): ClipEntry {
   const file = (url: string, size: number) => {
@@ -52,6 +55,7 @@ describe('the clip manifest on disk (step 22)', () => {
     expect(clipGames(built.entries).map((g) => g.id)).toEqual([game.id]);
     writeClipManifest(dir, withClip(emptyClipManifest(), recorded(game), [game.id]));
     expect(clipProblems(dir, built.entries)).toEqual([]);
+    expect(catalogPath(game.preview!.still!)).toBe(`assets/${game.id}/preview.webp`);
   });
 
   it('reports a game without an entry, a file that is not the one described, and a file over the budget', () => {
@@ -94,7 +98,7 @@ describe('the clip manifest on disk (step 22)', () => {
 
   it('keeps one entry per game in catalog order, replacing a game’s old entry and dropping games that left', () => {
     dir = mkdtempSync(join(tmpdir(), 'sap-clips-'));
-    const games = buildCatalog(DEFINITIONS.slice(0, 3).map((d) => ({ ...d, preview: { ...CLIP_PREVIEW } }))).entries;
+    const games = buildCatalog(threeDefs()).entries;
     const [a, b, c] = games.map((g) => recorded(g));
     let manifest = withClip(emptyClipManifest(), c!, games.map((g) => g.id));
     manifest = withClip(manifest, a!, games.map((g) => g.id));
@@ -106,41 +110,5 @@ describe('the clip manifest on disk (step 22)', () => {
       [c!.id, 0.5],
     ]);
     expect(withClip(manifest, a!, [a!.id]).clips.map((e) => e.id), 'games no longer in the catalog go').toEqual([a!.id]);
-  });
-});
-
-describe('a gated catalog’s clips (the deck media step)', () => {
-  it('holds the decks’ clips.json to the same rules under the gated folder’s own prefix', () => {
-    dir = mkdtempSync(join(tmpdir(), 'sap-clips-'));
-    const at = '/catalog/v2/assets/puff-flyer/';
-    const deck = { id: 'puff-flyer', preview: { poster: `${at}poster.svg`, clips: [`${at}preview.mp4`, `${at}preview.webm`], still: `${at}preview.webp`, seconds: 7 } };
-    const file = (url: string, size: number) => {
-      const bytes = Buffer.alloc(size, 7);
-      const path = join(dir, url.replace(/^\/catalog\/v2\//, ''));
-      mkdirSync(join(path, '..'), { recursive: true });
-      writeFileSync(path, bytes);
-      return { url, bytes: size, sha256: sha256(bytes) };
-    };
-    const entry: ClipEntry = {
-      id: deck.id,
-      files: [
-        { type: 'video/mp4; codecs="avc1.4D401F"', ...file(`${at}preview.mp4`, 1000) },
-        { type: 'video/webm; codecs="vp9"', ...file(`${at}preview.webm`, 1000) },
-      ],
-      still: { type: 'image/webp', ...file(`${at}preview.webp`, 100) },
-      seconds: 7,
-      window: { from: 2, to: 9 },
-      liveliness: 0.4,
-      recordedAt: '2026-11-27T09:00:00.000Z',
-      from: 'real-play',
-      take: { seconds: 20, fps: 25, firstFrame: true },
-    };
-    writeClipManifest(dir, withClip(emptyClipManifest(), entry, [deck.id]));
-    expect(catalogPath(`${at}preview.mp4`, '/catalog/v2/')).toBe('assets/puff-flyer/preview.mp4');
-    expect(clipProblems(dir, [deck], { base: '/catalog/v2/' })).toEqual([]);
-    // Read as the published catalog's, the same files are in the wrong folder.
-    expect(clipProblems(dir, [deck]).join('\n')).toMatch(/not in the game's folder \/catalog\/assets\/puff-flyer\//);
-    writeFileSync(join(dir, 'assets', 'puff-flyer', 'preview.webm'), Buffer.alloc(1000, 8));
-    expect(clipProblems(dir, [deck], { base: '/catalog/v2/' })).toEqual(['stale: assets/puff-flyer/preview.webm is not the file clips.json describes (record it again: npm run catalog:clips -- --force puff-flyer)']);
   });
 });

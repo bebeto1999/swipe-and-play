@@ -1,0 +1,22 @@
+{
+  "id": "snakearena",
+  "title": "Snake Arena",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "chill"
+  ],
+  "category": "timing",
+  "palette": [
+    "#070915",
+    "#1A2045",
+    "#2FD27A",
+    "#FF7AB6",
+    "#FFD23C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

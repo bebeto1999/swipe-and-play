@@ -1,0 +1,22 @@
+{
+  "id": "blockburst",
+  "title": "Block Burst",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#07051C",
+    "#3A1A78",
+    "#4F7CFF",
+    "#FF5FCB",
+    "#FFD60A",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

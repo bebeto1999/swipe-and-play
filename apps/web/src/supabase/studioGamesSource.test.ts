@@ -1,0 +1,140 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { describe, expect, it } from 'vitest';
+import { STUDIO_GAMES_COLUMNS, STUDIO_GAMES_MAX } from '../catalog/studioGames';
+import { appStudioCatalog, createSupabaseStudioGames } from './studioGamesSource';
+
+// The merge with mMiner (2026-12-08): the published Studio games read from public.games on a fake client (no network):
+// the players' read narrowed to the review's rows, newest first, capped, with a deadline; every row checked on the device.
+
+interface Call {
+  table: string;
+  columns?: string;
+  filters: Array<[string, string, unknown]>;
+  order: Array<[string, unknown]>;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+interface Answer {
+  data?: unknown;
+  error?: { message: string; code?: string } | null;
+  status?: number;
+}
+
+/** A client that records each chain and answers it with `answer` (which may never settle). */
+function fakeClient(answer: (call: Call) => Answer | Promise<Answer>) {
+  const calls: Call[] = [];
+  const client = {
+    from(table: string) {
+      return {
+        select(columns?: string) {
+          const call: Call = { table, columns, filters: [], order: [] };
+          calls.push(call);
+          const chain = {
+            eq: (column: string, value: unknown) => (call.filters.push(['eq', column, value]), chain),
+            like: (column: string, value: unknown) => (call.filters.push(['like', column, value]), chain),
+            in: (column: string, value: unknown) => (call.filters.push(['in', column, value]), chain),
+            order: (column: string, options: unknown) => (call.order.push([column, options]), chain),
+            limit: (n: number) => ((call.limit = n), chain),
+            abortSignal: (signal: AbortSignal) => ((call.signal = signal), chain),
+            then<A, B>(resolve: (value: { data: unknown; error: Answer['error']; status: number }) => A, reject?: (reason: unknown) => B) {
+              return Promise.resolve()
+                .then(() => answer(call))
+                .then((r) => ({ data: r.data ?? null, error: r.error ?? null, status: r.status ?? (r.error ? 400 : 200) }))
+                .then(resolve, reject);
+            },
+          };
+          return chain;
+        },
+      };
+    },
+  };
+  return { client: client as unknown as SupabaseClient, calls };
+}
+
+const row = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  source: 'submitted',
+  template: 'html5',
+  title: `Game ${id}`,
+  creator: 'mia_plays',
+  creator_handle: 'mia_plays',
+  category: 'timing',
+  moods: ['chill'],
+  length: 'short',
+  build_url: `/u/${id}/`,
+  handle_mode: false,
+  status: 'published',
+  created_at: '2026-12-08T10:00:00+00:00',
+  ...over,
+});
+
+const NARROW: Array<[string, string, unknown]> = [
+  ['eq', 'source', 'submitted'],
+  ['eq', 'template', 'html5'],
+  ['eq', 'status', 'published'],
+  ['like', 'id', 'u-%'],
+];
+
+describe('the studio games on Supabase', () => {
+  it('newest: the players’ read of public.games, narrowed to the review’s rows, newest first, at most 50, with a deadline; rows that do not read dropped', async () => {
+    const fake = fakeClient(() => ({ data: [row('u-bbbbbbbbbbbb'), row('u-aaaaaaaaaaaa', { build_url: 'https://evil.example/' }), row('pop-parade'), row('u-cccccccccccc')] }));
+    const games = await createSupabaseStudioGames({ client: async () => fake.client }).newest(STUDIO_GAMES_MAX);
+    expect(games.map((g) => g.id)).toEqual(['u-bbbbbbbbbbbb', 'u-cccccccccccc']);
+    expect(games[0]).toMatchObject({ source: 'submitted', template: 'html5', build: '/u/u-bbbbbbbbbbbb/', studio: true, added: '2026-12-08' });
+    expect(fake.calls).toHaveLength(1);
+    const [call] = fake.calls;
+    expect(call?.table).toBe('games');
+    expect(call?.columns).toBe(STUDIO_GAMES_COLUMNS);
+    expect(call?.filters).toEqual(NARROW);
+    expect(call?.order).toEqual([
+      ['created_at', { ascending: false }],
+      ['id', { ascending: true }],
+    ]);
+    expect(call?.limit).toBe(50);
+    expect(call?.signal).toBeInstanceOf(AbortSignal);
+    expect(call?.signal?.aborted).toBe(false);
+  });
+
+  it('reads only columns players are granted (never who sent it), and filters on none it is not', () => {
+    const columns = STUDIO_GAMES_COLUMNS.split(',').map((c) => c.trim());
+    const granted = ['id', 'source', 'template', 'title', 'creator', 'creator_handle', 'category', 'moods', 'length', 'definition', 'build_url', 'preview', 'handle_mode', 'status', 'created_at', 'updated_at'];
+    for (const column of [...columns, ...NARROW.map(([, c]) => c)]) expect(granted, column).toContain(column);
+    for (const hidden of ['submitted_by', 'published_at', 'creator_hidden']) expect(columns).not.toContain(hidden);
+  });
+
+  it('never asks for more than the cap', async () => {
+    const fake = fakeClient(() => ({ data: [] }));
+    const studio = createSupabaseStudioGames({ client: async () => fake.client });
+    await studio.newest(500);
+    await studio.newest(0);
+    expect(fake.calls.map((c) => c.limit)).toEqual([50, 1]);
+  });
+
+  it('a refused read rejects (the catalog reads it as none)', async () => {
+    const fake = fakeClient(() => ({ error: { message: 'permission denied for table games', code: '42501' }, status: 401 }));
+    await expect(createSupabaseStudioGames({ client: async () => fake.client }).newest(10)).rejects.toThrow('permission denied');
+    await expect(createSupabaseStudioGames({ client: () => Promise.reject(new Error('no client')) }).newest(10)).rejects.toThrow('no client');
+  });
+
+  it('a read past its deadline is aborted and rejects', async () => {
+    const fake = fakeClient(() => new Promise<Answer>(() => undefined));
+    await expect(createSupabaseStudioGames({ client: async () => fake.client, timeoutMs: 20 }).newest(10)).rejects.toThrow('20 ms');
+    expect(fake.calls[0]?.signal?.aborted).toBe(true);
+  });
+
+  it('by id: the same narrowed read for the studio ids asked (each once), none asked for nothing, rows not asked for dropped', async () => {
+    const fake = fakeClient(() => ({ data: [row('u-aaaaaaaaaaaa'), row('u-ffffffffffff')] }));
+    const studio = createSupabaseStudioGames({ client: async () => fake.client });
+    expect(await studio.byIds(['pop-parade', 'u-NOT-AN-ID'])).toEqual([]);
+    expect(fake.calls).toHaveLength(0);
+    const games = await studio.byIds(['u-aaaaaaaaaaaa', 'pop-parade', 'u-aaaaaaaaaaaa', 'u-bbbbbbbbbbbb']);
+    expect(games.map((g) => g.id)).toEqual(['u-aaaaaaaaaaaa']);
+    expect(fake.calls[0]?.filters).toEqual([...NARROW, ['in', 'id', ['u-aaaaaaaaaaaa', 'u-bbbbbbbbbbbb']]]);
+    expect(fake.calls[0]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('is none in the app without Supabase', () => {
+    expect(appStudioCatalog()).toBeNull();
+  });
+});

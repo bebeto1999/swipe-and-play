@@ -1,0 +1,22 @@
+{
+  "id": "chessclub",
+  "source": "submitted",
+  "title": "Chess Club",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/chessclub/",
+  "preview": {
+    "poster": "/catalog/assets/chessclub/poster.svg",
+    "clip": "/catalog/assets/chessclub/preview.webm",
+    "clips": [
+      "/catalog/assets/chessclub/preview.mp4",
+      "/catalog/assets/chessclub/preview.webm"
+    ],
+    "still": "/catalog/assets/chessclub/preview.webp",
+    "seconds": 7
+  }
+}

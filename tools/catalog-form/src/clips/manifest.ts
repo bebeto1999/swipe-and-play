@@ -2,12 +2,13 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CLIP_BUDGET_BYTES, CLIP_FPS } from '@sap/shared';
-import { CLIP_MANIFEST_FILE, CLIP_MANIFEST_VERSION, CLIP_STILL_BUDGET_BYTES, previewClips, validateClipManifest, type ClipEntry, type ClipManifest, type GameEntry } from '@sap/templates';
+import { CLIP_MANIFEST_FILE, CLIP_MANIFEST_VERSION, CLIP_STILL_BUDGET_BYTES, validateClipManifest, type ClipEntry, type ClipManifest } from '../clipsSchema';
+import { previewClips, type GameEntry } from '../entry';
 
 /**
  * The clip manifest on disk (step 22): `clips.json` beside `index.json`, written by the recorder
  * (`record.ts`) and read by the catalog check (`checkCatalog` → `clipProblems`). The schema is
- * `@sap/templates` `clips.ts`; this module keeps the files and the manifest in step.
+ * `clipsSchema.ts`; this module keeps the files and the manifest in step.
  */
 
 /** The SHA-256 of a file's bytes, lower-case hex. */

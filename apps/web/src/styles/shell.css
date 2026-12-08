@@ -1,25 +1,21 @@
-/* The shell's chrome (v1.1 step 1 `socnobar`, v1.1 step 2 `soctabs`). Where a game owns the screen (the
-   feed, and a game opened over Discover, Saved, the profile, Activity or Create's test) there is no top
-   bar: the card fills the screen from the top safe area down and the game runs full-bleed. Since step 2
-   a bottom tab bar (Feed, Discover, + Create, Activity, Profile) sits on every screen after onboarding:
-   in the shell's flow under the other screens (paper under a dashed rule), and over a game card the one
-   translucent band of the app (the dim's 60% ink, white icons and words) so the game keeps the whole
-   screen behind it; it fades and steps aside while a game plays (opacity only; reduced motion ends it at
-   once, base.css and settings.css) and comes back with the sticker. An opened game keeps one small round
-   Back at its top left (fading in play) and, in play, a faint pause corner at its top right. A screen
-   inside a tab keeps one small round way back. "Offline ready" is a one-time white note in the app's
-   toast place. Tokens only. */
+/* The shell's chrome (v1.1 step 1 `socnobar`, v1.1 step 2 `soctabs`; Afterglow 2026-12-07). Where a game owns the screen (the
+   feed, and a game opened over Discover, Saved, the profile, Activity or Create) there is no wordmark row: the card fills the
+   screen from the top safe area down and the game runs full-bleed. The bottom tab bar (Feed, Discover, Create, Activity,
+   Profile) sits on every screen after the welcome: the dark ground under a hairline, in the shell's flow under the other
+   screens and fixed over a game card's foot; it fades and steps aside while a game plays (opacity only; reduced motion ends
+   it at once) and comes back with the result. An opened game keeps one round glass Back at its top left and, in play, a faint
+   pause corner at its top right. A screen inside a tab keeps one round glass way back. The app's notes (a report's thanks,
+   the account's line, the offline note) are one glass note at the top. Tokens only. */
 
 :root {
   /* The corner row over an opened game, from the card's top edge: 8px, then a 44px round. The card's own
      notes there (Link copied, the sign-in prompt) start under it. */
   --overlay-row: calc(var(--space-xs) + 44px);
-  /* The tab bar's own height (the 48px tabs and 4px above and below), the safe area under it. */
-  --tabbar-height: calc(48px + var(--space-xs));
+  /* The tab bar's own height (56px tabs, 4px above, 8px below), the safe area under it. */
+  --tabbar-height: calc(56px + var(--space-sm));
 }
 
-/* No top bar: the stage is the whole screen. Its top padding keeps the card under a notch's safe area
-   (zero on most phones, where the card's top edge is the screen's). */
+/* No wordmark row: the stage is the whole screen. Its top padding keeps the card under a notch's safe area. */
 .app.app--immersive {
   grid-template-rows: minmax(0, 1fr);
 }
@@ -28,46 +24,47 @@
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* The screens that are not a game, with the tab bar: the top bar, the stage, the bar in the flow. */
+/* The other screens: the wordmark row, the screen, the tab bar. */
 .app.app--tabs:not(.app--immersive) {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-/* The app's notes (the report's thanks, Publish, the account's line, the offline note) start under the
-   corner row where there is no top bar. */
+/* The app's notes start under the corner row where there is no wordmark row. */
 .app.app--immersive > .app__toast {
   top: calc(var(--overlay-row) + var(--space-sm) + env(safe-area-inset-top, 0px));
 }
 
-/* Over a game card the tab bar lies on the card's foot: the card's chrome (the panel, the rail, the Play
-   pill, the result and Paused stickers) sits on it, the game keeps the screen under it. */
+/* Over a game card the bar lies over the card's foot: the card's chrome (the creator, the title, the rail, the result) keeps
+   clear of it. */
 .app.app--tabs .card__chrome {
   padding-bottom: calc(var(--space-md) + var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
 }
 
-/* An opened game's chrome starts under its corner row (the Back round): v2.0 step 24 put the game's sticker at the card's top,
-   and the card's own notes (Link copied, the sign-in prompt) follow under it. */
+/* An opened game: the chrome starts under the Back round's row. */
 .card--standalone .card__chrome {
-  padding-top: var(--overlay-row);
+  padding-top: calc(var(--overlay-row) + var(--space-sm));
 }
 
-/* The ad card's sticker and pill stay clear of the bar over its foot. */
+/* The house ad card, over the bar's height too. */
 .app.app--tabs .house {
   padding-bottom: calc(var(--space-lg) + var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
 }
 
-/* The tab bar: five equal tabs in the card's column (a phone's width, centred on wider screens). */
+/* The bar (AfterglowFeed): five tabs a row, each an icon over its 11px word in the faint light, the shown one in full light;
+   Create a coral rounded square with a dark plus. */
 .tabbar {
   position: relative;
   z-index: var(--z-sticky);
-  padding: var(--space-2xs) calc(var(--space-xs) + env(safe-area-inset-right, 0px)) calc(var(--space-2xs) + env(safe-area-inset-bottom, 0px)) calc(var(--space-xs) + env(safe-area-inset-left, 0px));
+  padding: var(--space-2xs) calc(var(--space-xs) + env(safe-area-inset-right, 0px)) calc(var(--space-xs) + env(safe-area-inset-bottom, 0px)) calc(var(--space-xs) + env(safe-area-inset-left, 0px));
+  border-top: var(--rule-hair) solid var(--color-hairline);
+  background: var(--color-bg);
+  color: var(--color-faint);
   transition: opacity var(--dur-short) var(--ease-out);
 }
 
 .tabbar__list {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-2xs);
   max-width: 30rem;
   margin: 0 auto;
   padding: 0;
@@ -79,20 +76,13 @@
   min-width: 0;
 }
 
-/* In the flow on the screens that are not a game: paper under a dashed rule, like the top bar's, pinned
-   to the screen's foot (sticky: the shell itself never scrolls, so it stays in its row while the screen's
-   list scrolls above it). */
+/* Under the other screens: pinned to the screen's foot (the shell itself never scrolls). */
 .tabbar--solid {
   position: sticky;
   bottom: 0;
-  border-top: var(--rule-bar) dashed var(--color-rule);
-  background: var(--color-paper);
-  color: var(--color-ink);
 }
 
-/* Over a game card: fixed to the screen's foot in the card's column, the dim's ink at 60% behind white
-   icons and words (a pseudo-element, so they stay white and opaque): it reads on a light game and a dark
-   one, and it is the one band of the app over a game. */
+/* Over a game card: fixed over the card's foot, the same ground (the game keeps the screen above it). */
 .tabbar--overlay {
   position: fixed;
   left: 0;
@@ -100,103 +90,101 @@
   bottom: 0;
   max-width: 30rem;
   margin-inline: auto;
-  color: var(--color-white);
 }
 
-.tabbar--overlay::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--color-ink);
-  opacity: 0.6;
-  pointer-events: none;
-}
-
-/* A game in play: the bar fades with the card's chrome (and is inert: every touch is the game's). */
 .tabbar[data-hidden="true"] {
   opacity: 0;
 }
 
-/* A tab: the icon over its word, at least 48px a side, the whole cell the target. */
 .tabbar__tab {
   position: relative;
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: var(--space-3xs);
+  gap: var(--space-2xs);
   min-width: 48px;
-  min-height: 48px;
-  padding: var(--space-3xs) 0;
-  border-radius: var(--radius-card);
+  min-height: 56px;
+  padding: 0;
+  border-radius: var(--radius-control);
   color: inherit;
   text-decoration: none;
   touch-action: manipulation;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: translate var(--dur-micro) var(--ease-out);
+  transition: color var(--dur-micro) var(--ease-out);
+}
+
+.tabbar__tab:hover,
+.tabbar__tab[aria-current="page"] {
+  color: var(--color-text);
 }
 
 .tabbar__tab:active {
-  translate: 0 1px;
+  color: var(--color-muted);
 }
 
-/* The ring inside the tab's own cell, so it reads on the paper and on the band. */
 .tabbar__tab:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }
 
-.tabbar--overlay .tabbar__tab:focus-visible {
-  outline-color: var(--color-white);
-}
-
-/* The icon's pill (a chip): empty at rest; the shown tab's is filled (a chosen chip: ink on the paper, paper on the band). */
 .tabbar__pill {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 28px;
-  border-radius: var(--radius-pill);
+  height: 30px;
 }
 
 .tabbar__label {
-  font-size: var(--text-xs);
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: 600;
   line-height: 1.1;
   white-space: nowrap;
 }
 
-.tabbar--solid .tabbar__tab[aria-current="page"] .tabbar__pill {
-  background: var(--color-ink);
-  color: var(--color-paper);
+/* The shown tab's word in full light and a step bolder. */
+.tabbar__tab[aria-current="page"] .tabbar__label {
+  font-weight: 800;
 }
 
-.tabbar--overlay .tabbar__tab[aria-current="page"] .tabbar__pill {
-  background: var(--color-white);
-  color: var(--color-ink);
-}
-
-/* + Create, dead centre: the plus on a pink sticker with the white ring and the hard shadow, the app's
-   one standing action. Its tab shown, the sticker turns ink (a chosen chip), so the screen's own action
-   (New game) keeps the one pink fill there. */
+/* Create: a 46x30 coral rounded square with a dark plus, the app's one standing action; light with the dark plus while its
+   own tab shows. */
 .tabbar__tab--create .tabbar__pill {
-  border: 2px solid var(--color-white);
+  width: 46px;
+  border-radius: calc(var(--radius-control) - var(--space-3xs));
   background: var(--color-accent);
   color: var(--color-accent-ink);
-  box-shadow: var(--shadow-press);
-}
-
-.tabbar--solid .tabbar__tab--create[aria-current="page"] .tabbar__pill,
-.tabbar--overlay .tabbar__tab--create[aria-current="page"] .tabbar__pill {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  transition: background-color var(--dur-micro) var(--ease-out);
 }
 
 .tabbar__tab--create:hover .tabbar__pill {
-  translate: 0 -1px;
+  background: var(--color-accent-hover);
 }
 
-/* An opened game's corner (its Back at the top left): over the card, in the card's column. */
+.tabbar__tab--create[aria-current="page"] .tabbar__pill {
+  background: var(--color-picked);
+  color: var(--color-picked-ink);
+}
+
+/* The Profile tab wears the player's avatar (24px), ringed in light while its tab shows. */
+.tabbar__avatar {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: var(--rule-bar) solid transparent;
+  border-radius: 50%;
+}
+
+.tabbar__avatar .avatar {
+  width: 22px;
+  height: 22px;
+}
+
+.tabbar__tab[aria-current="page"] .tabbar__avatar {
+  border-color: var(--color-text);
+}
+
+/* An opened game's corner row: the Back round at the top left, over the card, fading with the chrome during play. */
 .player-corner {
   position: absolute;
   top: 0;
@@ -212,13 +200,12 @@
   transition: opacity var(--dur-short) var(--ease-out);
 }
 
-/* In play the Back fades with the card's chrome (and is inert: it would sit on the engine's lives). */
 .player-corner[data-hidden="true"] {
   opacity: 0;
 }
 
-/* One round over a game: 44px, its ring white, its fill the dim's ink at 60% (a pseudo-element, so the
-   icon itself stays white and opaque), the icon white. Dark on a light game, ringed on a dark one. */
+/* The corner round over a game (AfterglowResult's Back): 44px, glass on a light hairline, the icon in full light. It reads on a
+   dark game and, with the dim under its glass, on a light one. */
 .corner-icon {
   position: relative;
   display: grid;
@@ -226,17 +213,17 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 2px solid var(--color-white);
+  border: var(--rule-hair) solid var(--color-line-2);
   border-radius: 50%;
-  background: transparent;
-  color: var(--color-white);
+  background: var(--color-dim);
+  color: var(--color-text);
   text-decoration: none;
   pointer-events: auto;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: translate var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+  transition: background-color var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out);
 }
 
 .corner-icon::before {
@@ -244,8 +231,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--color-ink);
-  opacity: 0.6;
+  background: var(--color-glass-2);
 }
 
 .corner-icon > svg {
@@ -253,17 +239,16 @@
 }
 
 .corner-icon:hover:not(:disabled) {
-  translate: 0 -2px;
+  border-color: var(--color-line-3);
 }
 
 .corner-icon:active:not(:disabled) {
-  translate: 1px 1px;
+  background: var(--color-fade);
 }
 
-/* The ring sits right on the white ring, so it reads whatever the game behind. */
 .corner-icon:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 0;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .corner-icon:disabled {
@@ -271,8 +256,7 @@
   opacity: 0.45;
 }
 
-/* The pause corner of an opened game in play: the top right, in the top band the SDK keeps for the app
-   (never the engine's lives at the top left), faint until a finger or the keyboard finds it. */
+/* The pause corner of an opened game in play: the top right, faint until a finger or the keyboard finds it. */
 .card__pause {
   position: absolute;
   top: var(--space-xs);
@@ -292,7 +276,7 @@
   right: calc(var(--space-sm) + 44px + var(--space-xs) + env(safe-area-inset-right, 0px));
 }
 
-/* A screen inside a tab: one small round way back to the tab's root, at the top left. */
+/* A screen inside a tab: one round glass way back to the tab's root, at the top left (AfterglowSaved, AfterglowSubmit). */
 .sub-back {
   display: flex;
   align-items: center;
@@ -305,22 +289,21 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 0;
+  border: var(--rule-hair) solid var(--color-line-2);
   border-radius: 50%;
-  background: transparent;
-  color: var(--color-ink);
-  box-shadow: inset 0 0 0 2px var(--color-ink);
+  background: var(--color-glass-1);
+  color: var(--color-text);
   cursor: pointer;
   touch-action: manipulation;
-  transition: translate var(--dur-micro) var(--ease-out);
+  transition: background-color var(--dur-micro) var(--ease-out);
 }
 
 .sub-back__btn:hover:not(:disabled) {
-  translate: -2px 0;
+  background: var(--color-glass-3);
 }
 
 .sub-back__btn:active:not(:disabled) {
-  translate: 1px 1px;
+  background: var(--color-glass-4);
 }
 
 .sub-back__btn:focus-visible {
@@ -333,51 +316,7 @@
   opacity: 0.45;
 }
 
-/* The Profile tab's sub-tabs (Played, Saved): the Controls' chips in the row the Back bar had. */
-.subtabs {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-height: 56px;
-  padding: var(--space-xs) var(--gutter) calc(var(--space-xs) - var(--rule-bar));
-  border-bottom: var(--rule-bar) dashed var(--color-rule);
-}
-
-.subtabs__chip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 var(--space-md);
-  border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 2px var(--color-ink);
-  color: var(--color-ink);
-  font-weight: 600;
-  line-height: 1.2;
-  text-decoration: none;
-  white-space: nowrap;
-  touch-action: manipulation;
-  transition: translate var(--dur-micro) var(--ease-out);
-}
-
-.subtabs__chip:hover {
-  translate: 0 -1px;
-}
-
-.subtabs__chip:active {
-  translate: 0 1px;
-}
-
-.subtabs__chip[aria-current="page"] {
-  background: var(--color-ink);
-  color: var(--color-paper);
-}
-
-.subtabs__chip:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-/* The one-time offline note: the card note's white sticker with its line and a round ghost Dismiss. */
+/* The one-time offline note: the app's glass note with its line and a round Dismiss. */
 .app__toast .offline-toast {
   display: inline-flex;
   align-items: center;
@@ -395,21 +334,20 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 0;
+  border: var(--rule-hair) solid var(--color-line-2);
   border-radius: 50%;
-  background: transparent;
-  color: var(--color-ink);
-  box-shadow: inset 0 0 0 2px var(--color-ink);
+  background: var(--color-glass-1);
+  color: var(--color-text);
   cursor: pointer;
-  transition: translate var(--dur-micro) var(--ease-out);
+  transition: background-color var(--dur-micro) var(--ease-out);
 }
 
 .offline-toast__dismiss:hover:not(:disabled) {
-  translate: 0 -1px;
+  background: var(--color-glass-3);
 }
 
 .offline-toast__dismiss:active:not(:disabled) {
-  translate: 1px 1px;
+  background: var(--color-glass-4);
 }
 
 .offline-toast__dismiss:focus-visible {
@@ -420,4 +358,63 @@
 .offline-toast__dismiss:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+
+/* The app's notes (a report's thanks, the account's line, the offline note): one glass note under the wordmark row (under the
+   corner row where there is none), out of the flow, a polite live region that is empty (and lets touches through) at rest. */
+.app__toast {
+  position: fixed;
+  top: calc(44px + var(--space-md) + env(safe-area-inset-top, 0px));
+  left: var(--gutter);
+  right: var(--gutter);
+  z-index: var(--z-toast);
+  display: grid;
+  justify-items: center;
+  max-width: none;
+  margin: 0;
+  pointer-events: none;
+}
+
+.app__toast .card__note {
+  max-width: 34ch;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  user-select: text;
+}
+
+/* The card that took a reported card's place slides up into it once (transform only). */
+@keyframes card-arrive {
+  from {
+    transform: translateY(var(--space-xl));
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+.feed__item[data-arrived="true"] > .card {
+  animation: card-arrive var(--dur-short) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed__item[data-arrived="true"] > .card {
+    animation: none;
+  }
+}
+
+/* The in-app "Reduce motion" (the class on the root): base.css's Floor rule for the system setting, again. */
+.reduce-motion *:not(.keep-motion),
+.reduce-motion *:not(.keep-motion)::before,
+.reduce-motion *:not(.keep-motion)::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+.reduce-motion .rail__icon[data-pop="true"],
+.reduce-motion .feed__item[data-arrived="true"] > .card,
+.reduce-motion .heart-burst {
+  animation: none;
 }

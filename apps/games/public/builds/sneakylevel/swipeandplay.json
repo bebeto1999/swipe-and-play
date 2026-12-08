@@ -1,0 +1,22 @@
+{
+  "id": "sneakylevel",
+  "title": "Sneaky Level",
+  "length": "medium",
+  "moods": [
+    "silly",
+    "brainy"
+  ],
+  "category": "runner",
+  "palette": [
+    "#1E1630",
+    "#2E2248",
+    "#F7C548",
+    "#C9A2FF",
+    "#FF6B6B",
+    "#FFF6E6"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

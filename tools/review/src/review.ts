@@ -1,0 +1,167 @@
+/**
+ * The merge (2026-12-08), step 7: the automated review of one build made in mMiner Studio. Pure apart from
+ * the photo screening, which is passed in (the job calls Workers AI; the tests pass their own).
+ *
+ * In order, and nothing of the creator's ever runs:
+ * 1. the build (`verifySapBuild`, `@sap/mminer/export/sap-verify`): read out of `game.js`, rebuilt from its
+ *    own project byte for byte, the engine one the game origin hosts, the feed's limits; scripts are only
+ *    PARSED, each function body on its own, by acorn (`parseBody`), never by `new Function`;
+ * 2. the words: the title, the texts players read and the strings in the scripts, through the comment
+ *    filter's word list (`screenWords`) and the names check (`nameProblems`, another game's name);
+ * 3. the pictures, only when 1 and 2 passed (the screening has a daily allowance): a `face` needs a
+ *    publisher of 16 and over; every other own picture (images inside own models included) is screened once
+ *    per distinct bytes; under 16, a picture the screening calls a real person is refused.
+ *
+ * The verdict is `published` (the files to put up and the listing), `refused` (calm reasons the creator reads,
+ * never a filter's flag or score) or `error` (the screening could not answer: the review is tried again).
+ */
+import { parse } from 'acorn';
+import { verifySapBuild, type SapPhoto, type SapVerifyOptions } from '@sap/mminer/export/sap-verify';
+import type { SapListing } from '@sap/mminer/export/swipeandplay';
+import { CATEGORIES, MOODS, REVIEW_REASONS_MAX, REVIEW_REASON_TEXT_MAX, type ReviewReason, type ReviewRefusal } from '@sap/shared';
+import { nameProblems } from '@sap/shared/names';
+import { CONTACT_ASKS, OTHER_APPS, screenWords } from '@sap/api/src/commentFilter';
+
+/** The publisher's age band as `profiles.age_band` holds it, read by the job when it claims the review. */
+export type Band = 'adult' | 'teen';
+
+/** What the screening said about one picture. */
+export interface PhotoScreen {
+  /** A clean pass of every question (`screen.ts` `readVerdict`): nothing sexual, violent, hateful, no child, not several people. */
+  approved: boolean;
+  /** The picture shows at least one real person (decides for a publisher under 16). */
+  person: boolean;
+}
+/** Screens one picture; throws when the model cannot answer (the review ends in `error`, not `refused`). */
+export type ScreenPhoto = (photo: SapPhoto) => Promise<PhotoScreen>;
+
+/** What the review needs besides the build: the game origin's SDK, the library's hashes, the hosted engines. */
+export type ReviewInputs = Pick<SapVerifyOptions, 'sdk' | 'library' | 'runtimes'>;
+
+export interface ReviewOptions extends ReviewInputs {
+  band: Band;
+  screen: ScreenPhoto;
+}
+
+export type ReviewOutcome =
+  | { verdict: 'published'; title: string; listing: SapListing; files: Record<string, Uint8Array> }
+  | { verdict: 'refused'; title: string | null; reasons: ReviewRefusal[] }
+  | { verdict: 'error'; title: string | null; message: string };
+
+/**
+ * The parser `verifySapBuild` gets: one script's function body as it ships in `game.js`, parsed on its own as a
+ * classic script (so a body that would close its function does not parse), never run. Its error, or null.
+ */
+export function parseBody(body: string): string | null {
+  try {
+    parse(body, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true });
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+/**
+ * A script's strings are often data (`"G.111111111.G"`, `".S....w.cc..E."`: levels), so of the word screen's flags
+ * they are held to the word list, emails, links written as links (a scheme or `www.`) and asks to talk on another
+ * app; the phone, @name and bare-domain patterns stay for the texts players read.
+ */
+const SCRIPT_FLAGS = new Set(['word', 'email']);
+const SCRIPT_LINK = /(?:\b[a-z][a-z0-9+.-]*:\/\/|\bwww\.)/i;
+/** Asks to talk elsewhere and other apps' names, read on plain words (`fb` left out: in code it is often a framebuffer). */
+const SCRIPT_APPS = OTHER_APPS.filter((app) => app !== 'fb');
+function scriptContactAsk(text: string): boolean {
+  const plain = ` ${text.toLowerCase().replace(/[^a-z]+/g, ' ').trim()} `;
+  return SCRIPT_APPS.some((app) => plain.includes(` ${app} `)) || CONTACT_ASKS.some((ask) => plain.includes(` ${ask} `));
+}
+
+/** The reasons of the words: the title, the texts players read and the scripts' strings. */
+export function wordReasons(title: string, texts: ReadonlyArray<{ where: string; text: string }>, scriptStrings: ReadonlyArray<{ where: string; text: string }>): ReviewRefusal[] {
+  const out: ReviewRefusal[] = [];
+  if (screenWords(title).flags.length || nameProblems([{ text: title, title: true }]).length) out.push({ reason: 'title' });
+  for (const { where, text } of texts) {
+    if (text.trim() === title.trim()) continue; // the title, checked above
+    if (screenWords(text).flags.length) out.push({ reason: 'words', text: where });
+    if (nameProblems([text]).length) out.push({ reason: 'name', text: where });
+  }
+  for (const { where, text } of scriptStrings) {
+    if (screenWords(text).flags.some((flag) => SCRIPT_FLAGS.has(flag)) || SCRIPT_LINK.test(text) || scriptContactAsk(text)) out.push({ reason: 'words', text: where });
+    if (nameProblems([text]).length) out.push({ reason: 'name', text: where });
+  }
+  return out;
+}
+
+/** Same reason and text once, the texts cut, at most `REVIEW_REASONS_MAX`. */
+export function tidyReasons(reasons: readonly ReviewRefusal[]): ReviewRefusal[] {
+  const seen = new Set<string>();
+  const out: ReviewRefusal[] = [];
+  for (const { reason, text } of reasons) {
+    const cut = text === undefined ? undefined : text.slice(0, REVIEW_REASON_TEXT_MAX);
+    const id = `${reason}\u0000${cut ?? ''}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(cut === undefined ? { reason } : { reason, text: cut });
+    if (out.length === REVIEW_REASONS_MAX) break;
+  }
+  return out;
+}
+
+/** The name shown for a picture in a reason: its file, and the image's number inside a model. */
+const pictureName = (photo: SapPhoto): string => (photo.image === undefined ? photo.file : `${photo.file} (picture ${photo.image + 1})`);
+
+/** The build's `swipeandplay.json` (rebuilt byte for byte by the build check, so it is the project's), or null. */
+function readListing(files: Record<string, Uint8Array>): SapListing | null {
+  try {
+    const listing = JSON.parse(new TextDecoder().decode(files['swipeandplay.json'])) as unknown;
+    return typeof listing === 'object' && listing !== null ? (listing as SapListing) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The game's row needs what the feed sorts and shows by: a title of 1 to 60 characters, a category, at most 3 known moods, a length. */
+export function listingReasons(title: string, listing: SapListing | null): ReviewRefusal[] {
+  const out: ReviewRefusal[] = [];
+  const shown = title.trim();
+  if (!shown || shown.length > 60 || /[\u0000-\u001f\u007f]/.test(title)) out.push({ reason: 'title' });
+  if (!listing) return out;
+  if (!(CATEGORIES as readonly string[]).includes(listing.category ?? '')) out.push({ reason: 'build', text: 'Pick what kind of game it is (its category) before publishing.' });
+  const moods = Array.isArray(listing.moods) ? listing.moods : [];
+  if (moods.length > 3 || new Set(moods).size !== moods.length || moods.some((mood) => !(MOODS as readonly string[]).includes(mood))) out.push({ reason: 'build', text: 'Pick at most three moods from the list.' });
+  if (listing.length !== 'short' && listing.length !== 'medium') out.push({ reason: 'build', text: 'Pick a length: short or medium.' });
+  return out;
+}
+
+export async function reviewBuild(files: Record<string, Uint8Array>, opts: ReviewOptions): Promise<ReviewOutcome> {
+  const verified = await verifySapBuild(files, { sdk: opts.sdk, library: opts.library, runtimes: opts.runtimes, parse: parseBody });
+  const manifest = verified.manifest;
+  const title = manifest?.title ?? null;
+  const reasons: ReviewRefusal[] = verified.problems.map((problem) => ({ reason: 'build' as ReviewReason, text: problem.text }));
+  if (manifest) reasons.push(...listingReasons(manifest.title, readListing(files)), ...wordReasons(manifest.title, manifest.texts, manifest.scriptStrings));
+  if (!verified.ok || !manifest || reasons.length) return { verdict: 'refused', title, reasons: tidyReasons(reasons.length ? reasons : [{ reason: 'build', text: 'The build could not be read.' }]) };
+
+  // The pictures, once the rest passed.
+  const screened = new Map<string, PhotoScreen>();
+  for (const photo of verified.photos) {
+    if (photo.use === 'face' && opts.band !== 'adult') {
+      reasons.push({ reason: 'face', text: pictureName(photo) });
+      continue;
+    }
+    let screen = screened.get(photo.sha256);
+    if (!screen) {
+      try {
+        screen = await opts.screen(photo);
+      } catch (error) {
+        return { verdict: 'error', title, message: `The picture check could not answer: ${error instanceof Error ? error.message : String(error)}` };
+      }
+      screened.set(photo.sha256, screen);
+    }
+    if (!screen.approved) reasons.push({ reason: 'picture', text: pictureName(photo) });
+    else if (screen.person && opts.band !== 'adult') reasons.push({ reason: 'person', text: pictureName(photo) });
+  }
+  if (reasons.length) return { verdict: 'refused', title, reasons: tidyReasons(reasons) };
+
+  const listing = readListing(files);
+  if (!listing) return { verdict: 'refused', title, reasons: [{ reason: 'build', text: 'swipeandplay.json is missing or not JSON.' }] };
+  return { verdict: 'published', title: manifest.title, listing, files };
+}

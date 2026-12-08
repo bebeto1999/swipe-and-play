@@ -1,0 +1,78 @@
+# Swipe And Play on the owner's Ubuntu server (docs/server.md): the web app (the `web` container: the built app and the
+# server functions, apps/server) and the automated review (the `review` container: tools/review). scripts/deploy-server.mjs
+# copies this file into each release (~/sites/swipeandplay/releases/<stamp>/) beside the two build folders and a `.env`
+# of public values it writes (the release's stamp, the port, the origins, the Supabase URL, the bucket's name).
+#
+# - Nothing listens on a public address: `web` is published on 127.0.0.1 only, where the Cloudflare Tunnel's hostname
+#   rule reaches it (HTTPS ends at Cloudflare); `review` has no port at all (it only calls out). No ufw change.
+# - The settings, secrets included, are in /etc/swipeandplay/web.env and review.env (mode 600, typed by the owner on the
+#   server; infra/server/*.env.example list the names). The release's `.env` values win over them.
+# - Run from the release folder (activate.sh does): sudo docker compose --project-directory <release> -f <release>/compose.yml up -d --build
+#   The project's name is fixed, so every release replaces the same two containers.
+name: swipeandplay
+
+x-locked-down: &locked-down
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 256
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  web:
+    <<: *locked-down
+    build: ./web
+    image: swipeandplay-web:latest
+    env_file:
+      - ${SAP_ENV_DIR:-/etc/swipeandplay}/web.env
+    environment:
+      PORT: "8080"
+      SAP_SITE_DIR: /app/site
+      SAP_RELEASE: ${SAP_RELEASE:?the release's .env (written by scripts/deploy-server.mjs) is missing}
+      SUPABASE_URL: ${SUPABASE_URL:?the release's .env names no SUPABASE_URL}
+      R2_BUCKET: ${R2_BUCKET:?the release's .env names no R2_BUCKET}
+    ports:
+      - "127.0.0.1:${SAP_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    mem_limit: 512m
+    cpus: 2
+    stop_grace_period: 30s
+
+  review:
+    <<: *locked-down
+    build: ./review
+    image: swipeandplay-review:latest
+    env_file:
+      - ${SAP_ENV_DIR:-/etc/swipeandplay}/review.env
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:?the release's .env names no SUPABASE_URL}
+      R2_BUCKET: ${R2_BUCKET:?the release's .env names no R2_BUCKET}
+      SAP_WEB_ORIGIN: ${SAP_WEB_ORIGIN:?the release's .env names no SAP_WEB_ORIGIN}
+      SAP_GAMES_ORIGIN: ${SAP_GAMES_ORIGIN:?the release's .env names no SAP_GAMES_ORIGIN}
+    # `--check` claims nothing: it reads the studio's SDK and library list from the web origin and asks the bucket for a
+    # key that is not there. Seldom, so it costs nearly nothing; Docker only shows the result (it restarts nothing).
+    healthcheck:
+      test: ["CMD", "node", "review-worker.mjs", "--check"]
+      interval: 15m
+      timeout: 60s
+      retries: 2
+      start_period: 2m
+    mem_limit: 1g
+    cpus: 1
+    # SIGTERM lets the review under way finish (a cut review goes back to the queue after 15 minutes anyway).
+    stop_grace_period: 2m

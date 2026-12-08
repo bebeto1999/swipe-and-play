@@ -1,36 +1,35 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LIBRARY_DIR, builtLibrary, checkLibrary } from '@sap/assets';
 import { CATEGORIES, GAME_MOODS_MAX, MOODS, THIRD_PARTY_TEMPLATE, isBuildPath, isHandle, isThirdPartySource } from '@sap/shared';
-import { describeIssues, validateEntry } from '@sap/templates';
 import { CATALOG_DEFINITIONS } from './definitions';
+import { describeIssues, validateEntry } from './entry';
 import { INDEX_FILE, buildCatalog, checkCatalog } from './form';
 
 /**
  * The Supabase games mirror from the catalog (step 25, `npm run games:sql`): `public.games` holds the
  * catalog the feed ranks (`public.feed_next` deals published rows only), and no client may write it
  * (there is no service key either), so the mirror is filled by SQL pasted into the dashboard's SQL
- * editor. This turns `apps/web/public/catalog/index.json` (and each engine game's JSON, the row's
- * `definition`) into one idempotent upsert: deterministic (index order, no timestamps, no secrets),
+ * editor. This turns `apps/web/public/catalog/index.json` into one idempotent upsert: deterministic (index order, no timestamps, no secrets),
  * new rows `published`, existing rows updated only when a field changed and never re-published (a
  * moderator's `hidden` or `review` stands). A game taken out of the catalog stays in the mirror: set
  * its status by hand (`docs/supabase.md`). Re-run it and apply the file whenever the catalog changes;
  * `npm run catalog` writes it and `npm run catalog:check` (and a unit test) fail while it is stale.
  *
  * Step 33, the technical floor: a game reaches the mirror (and so the feed) only from a catalog that
- * passes `npm run catalog:check` (`catalogFloor`: the library and every catalog file exactly what the
- * definitions build, each clip present and within budget), and each game's own JSON must pass the
- * engine's validator (`validateEntry`: the template's schema, the input rule, the length band; a build's
- * entry). `writeGamesSql` refuses to write otherwise. The catalog e2e (`tests/e2e/catalog.spec.ts`:
+ * passes `npm run catalog:check` (`catalogFloor`: every catalog file exactly what the definitions build,
+ * each clip present and within budget), and each game's own entry JSON must pass `validateEntry`.
+ * `writeGamesSql` refuses to write otherwise. The catalog e2e (`tests/e2e/catalog.spec.ts`:
  * every game of the index loads, says ready and plays) is the rest of the floor: it runs over the same
  * index before any commit (`npm test`). Third-party builds get the same floor from step 40's checker.
+ *
+ * 2026-12-07: the engine games left the catalog with the old engine (their rows carried their game JSON as
+ * `definition`); only builds remain, each with a null definition and its build path. Their rows already in the
+ * mirror stay there (a game taken out of the catalog stays in the mirror): hide them by hand.
  */
 export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const GAMES_SQL_FILE = join(REPO_ROOT, 'supabase', 'seed', 'games.sql');
 export const GAMES_SQL_CATALOG_DIR = join(REPO_ROOT, 'apps', 'web', 'public', 'catalog');
-/** The mirror's limit on a definition (`games.definition`, 64 KB of JSON text). */
-export const DEFINITION_MAX_BYTES = 65_536;
 
 /** A line of the catalog index, as the generator reads it. */
 export interface MirrorIndexEntry {
@@ -71,14 +70,13 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/;
 const TEMPLATE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,31}$/;
 const BUILD_URL = /^\/[A-Za-z0-9][A-Za-z0-9_./-]*$/;
 
-/** The row for an index entry; `readGame` reads an engine game's JSON by its catalog URL. Throws when the mirror's checks would refuse it. */
-export function mirrorRow(entry: MirrorIndexEntry, readGame: (url: string) => unknown): MirrorRow {
+/** The row for an index entry (an outside build). Throws when the mirror's checks would refuse it. */
+export function mirrorRow(entry: MirrorIndexEntry): MirrorRow {
   const where = `games.sql: ${entry.id}`;
   if (!ID.test(entry.id)) throw new Error(`${where}: the id does not fit the mirror`);
-  const thirdParty = isThirdPartySource(entry.source);
   const source = entry.source ?? 'engine';
-  if (source !== 'engine' && !thirdParty) throw new Error(`${where}: unknown source ${source}`);
-  const template = thirdParty ? THIRD_PARTY_TEMPLATE : entry.template;
+  if (!isThirdPartySource(source)) throw new Error(`${where}: ${source === 'engine' ? 'an engine game (the old engine was removed on 2026-12-07)' : `unknown source ${source}`}`);
+  const template = THIRD_PARTY_TEMPLATE;
   if (!TEMPLATE.test(template)) throw new Error(`${where}: the template does not fit the mirror`);
   for (const [field, text] of [['title', entry.title], ['creator', entry.creator]] as const) {
     if (text.length < 1 || text.length > 80) throw new Error(`${where}: the ${field} must be 1 to 80 characters`);
@@ -87,16 +85,9 @@ export function mirrorRow(entry: MirrorIndexEntry, readGame: (url: string) => un
   const moods = entry.tags ?? [];
   if (moods.length > GAME_MOODS_MAX || moods.some((mood) => !(MOODS as readonly string[]).includes(mood))) throw new Error(`${where}: moods ${moods.join(', ')}`);
   if (entry.length !== 'short' && entry.length !== 'medium') throw new Error(`${where}: unknown length ${entry.length}`);
-  let definition: unknown = null;
-  let buildUrl: string | null = null;
-  if (thirdParty) {
-    if (!entry.build || !isBuildPath(entry.build) || !BUILD_URL.test(entry.build)) throw new Error(`${where}: a build needs its path`);
-    buildUrl = entry.build;
-  } else {
-    definition = readGame(entry.url);
-    if (!definition || typeof definition !== 'object' || Array.isArray(definition)) throw new Error(`${where}: the game JSON is not an object`);
-    if (Buffer.byteLength(JSON.stringify(definition), 'utf8') > DEFINITION_MAX_BYTES) throw new Error(`${where}: the game JSON is over 64 KB`);
-  }
+  if (!entry.build || !isBuildPath(entry.build) || !BUILD_URL.test(entry.build)) throw new Error(`${where}: a build needs its path`);
+  const definition: unknown = null;
+  const buildUrl = entry.build;
   if (entry.creatorHandle !== undefined && !isHandle(entry.creatorHandle)) throw new Error(`${where}: the creator handle does not fit the mirror`);
   return { id: entry.id, source, template, title: entry.title, creator: entry.creator, creatorHandle: entry.creatorHandle ?? null, category: entry.category, moods: [...moods], length: entry.length, definition, buildUrl, preview: entry.preview ?? null, handleMode: entry.handleMode === true };
 }
@@ -157,17 +148,17 @@ export function gamesSql(rows: readonly MirrorRow[]): string {
 }
 
 /**
- * Step 33: the engine's floor for one catalog game, its own JSON (`/catalog/<id>.json`: an engine game,
- * or a build's entry) through `validateEntry`, agreeing with its index line. Throws naming the game.
+ * Step 33: the floor for one catalog game, its own entry JSON (`/catalog/<id>.json`) through `validateEntry`,
+ * agreeing with its index line. Throws naming the game.
  */
 export function checkFloor(entry: MirrorIndexEntry, readGame: (url: string) => unknown): void {
   const where = `games.sql: ${entry.id}`;
   const checked = validateEntry(readGame(entry.url));
-  if (!checked.ok) throw new Error(`${where} does not pass the engine's validator: ${describeIssues(checked.issues)}`);
+  if (!checked.ok) throw new Error(`${where} does not pass the entry validator: ${describeIssues(checked.issues)}`);
   if (checked.value.id !== entry.id || checked.value.source !== (entry.source ?? 'engine')) throw new Error(`${where}: its JSON names another game or source`);
 }
 
-/** The SQL for the catalog in `dir` (its `index.json` and each game's JSON, which must pass the engine's validator). */
+/** The SQL for the catalog in `dir` (its `index.json` and each game's entry JSON, which must pass `validateEntry`). */
 export function gamesSqlFromDisk(dir: string = GAMES_SQL_CATALOG_DIR): string {
   const index = JSON.parse(readFileSync(join(dir, INDEX_FILE), 'utf8')) as { games: MirrorIndexEntry[] };
   const readGame = (url: string) => {
@@ -178,17 +169,17 @@ export function gamesSqlFromDisk(dir: string = GAMES_SQL_CATALOG_DIR): string {
   return gamesSql(
     index.games.map((entry) => {
       checkFloor(entry, readGame);
-      return mirrorRow(entry, readGame);
+      return mirrorRow(entry);
     }),
   );
 }
 
 /**
- * Step 33: what `npm run catalog:check` says about the committed catalog (the library and the catalog
- * against the definitions, the clips against `clips.json`); empty when it passes.
+ * Step 33: what `npm run catalog:check` says about the committed catalog (the catalog against the
+ * definitions, the clips against `clips.json`); empty when it passes.
  */
 export function catalogFloor(): string[] {
-  return [...checkLibrary(LIBRARY_DIR, builtLibrary()), ...checkCatalog(GAMES_SQL_CATALOG_DIR, buildCatalog(CATALOG_DEFINITIONS))];
+  return checkCatalog(GAMES_SQL_CATALOG_DIR, buildCatalog(CATALOG_DEFINITIONS));
 }
 
 /** Thrown by `writeGamesSql` when the catalog does not pass the floor. */

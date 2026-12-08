@@ -13,10 +13,10 @@
 //   valid zip, and nothing lands in the bucket under their prefix;
 // - SQL through the API: open_submission without the service secret (42501), the table unreadable, the
 //   owner's review_submissions with a wrong secret (42501);
-// - one list (GET /api/submissions): empty, then the player's creator game sent through the app's games
-//   sync shows as a creator game in review, then it is withdrawn and the list is empty again;
+// - one list (GET /api/submissions): empty for a new player, through the app's own client (the engine's creator
+//   game beside the builds went with the engine on the app-without-engine branch, 2026-12-07);
 // - the owner: review_submissions answers the owner's review secret (the CLI's client), and the owner's R2
-//   key lists submissions/ and downloads an object (a library file, compared with its public copy);
+//   key lists submissions/ and downloads an object (a catalog poster or clip, compared with its public copy);
 // - DELETE /api/submissions answers for the player (0 deleted); delete_my_data reports `submissions: 0`.
 // Each run leaves three anonymous users and their profiles, marked deleted, in the dev project. Prints one
 // PASS or FAIL line per check.
@@ -25,7 +25,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { runner, starterGame } from '@sap/templates';
 import { storedZip } from '@sap/shared';
 import { createR2Client, readR2Env } from '@sap/catalog-form/r2';
 import { createReviewApi } from '@sap/submissions';
@@ -34,7 +33,6 @@ import { writeAgeBand } from '../src/identity/account';
 import { randomGuestId } from '../src/identity/guest';
 import { randomToken } from '../src/events/track';
 import { createSupabaseClient, supabaseConfig, type SupabaseConfig } from '../src/supabase/client';
-import { createSupabaseGamesSync } from '../src/supabase/gamesSync';
 import { createCloudSession } from '../src/supabase/session';
 import { SUBMISSIONS_PATH } from '../src/supabase/submissionsApi';
 
@@ -153,21 +151,14 @@ async function main(): Promise<void> {
     fail('submissions are the function’s and the owner’s alone', why(error));
   }
 
-  // 4. One list: a creator game shows up beside the builds, then goes.
+  // 4. One list: a new player's is empty (the engine's creator games, once listed beside the builds, went with the engine).
   const api = createSubmissionsApi({ token: () => adult.token(), fetch: (input, init) => fetch(new URL(String(input), ORIGIN).href, init) });
-  const sync = createSupabaseGamesSync({ client: async () => adult.client, ready: adult.ready });
-  const id = `check-${randomToken(10).toLowerCase().replace(/[^a-z0-9]/g, 'x')}`;
   try {
     const empty = await api.list();
-    const answer = await sync.submit(starterGame(runner, { id, creator: 'x', title: 'Submissions check' }) as unknown as Record<string, unknown>);
-    const listed = await api.list();
-    const row = listed.find((item) => item.id === id);
-    if (empty.length !== 0 || !answer.ok || listed.length !== 1 || row?.kind !== 'game' || row.status !== 'review') throw new Error(`before ${JSON.stringify(empty)}, after ${JSON.stringify(listed)}`);
-    if (!(await sync.withdraw(id)) || (await api.list()).length !== 0) throw new Error('the withdrawn game is still listed');
-    pass('GET /api/submissions lists the player’s creator game (kind game, in review) beside its builds through the app’s own client; withdrawn, the list is empty again');
+    if (empty.length !== 0) throw new Error(`a new player's list reads ${JSON.stringify(empty)}`);
+    pass('GET /api/submissions answers a new player with an empty list through the app’s own client');
   } catch (error) {
-    await sync.withdraw(id).catch(() => false);
-    fail('one list for builds and creator games', why(error));
+    fail('the submissions list', why(error));
   }
 
   // 5. The owner's side (the CLI's): the review secret, and the R2 key reading the bucket.
@@ -184,8 +175,9 @@ async function main(): Promise<void> {
     if (!bucket || !r2.ok) throw new Error(r2.ok ? 'no bucket' : r2.problem);
     const listed = await bucket.list('submissions/');
     const media = JSON.parse(readFileSync(path.join(WEB, 'public', 'catalog', 'media.json'), 'utf8')) as { objects: Record<string, string> };
-    const key = Object.values(media.objects).find((k) => k.startsWith('library/') && k.endsWith('.svg'));
-    if (!key) throw new Error('no library object in media.json');
+    const keys = Object.values(media.objects);
+    const key = keys.find((k) => k.startsWith('posters/')) ?? keys[0];
+    if (!key) throw new Error('no object in media.json');
     const got = await bucket.get(key);
     const base = env.VITE_MEDIA_BASE?.trim().replace(/\/+$/, '');
     const publicCopy = base ? new Uint8Array(await (await fetch(`${base}/${key}`)).arrayBuffer()) : null;

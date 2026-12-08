@@ -10,7 +10,9 @@
  *   listeners, marked `__sapSdk`, are not counted);
  * - `sound`: every attempt to make a sound (`HTMLMediaElement.play` unmuted, a Web Audio source started,
  *   a media element found playing by itself) with the time;
- * - `locks`: screen orientation locks it asked for.
+ * - `locks`: screen orientation locks it asked for;
+ * - `cancels()`: how many times the browser took a finger away from the frame (`pointercancel`: a pan the
+ *   browser started, or a touch the checker cancelled), so the comparison runs can line up their fingers.
  *
  * With a `seed` it also replaces `Math.random` by a seeded generator, so two runs on Playwright's fake
  * clock can be compared frame for frame. It must stay self-contained: Playwright sends its source text.
@@ -66,6 +68,7 @@ export interface Probe extends ProbeData {
   layout(): ProbeLayout;
   touchActionAt(x: number, y: number): ProbeTouchAction;
   handlers(): number;
+  cancels(): number;
 }
 
 export function instrument(args: ProbeArgs): void {
@@ -103,6 +106,9 @@ export function instrument(args: ProbeArgs): void {
   document.addEventListener('securitypolicyviolation', (event) => {
     data.csp.push({ directive: event.effectiveDirective || event.violatedDirective, blocked: event.blockedURI, at: now() });
   });
+  // Added before the listener wrapper below, so it is never counted as the game's own.
+  let cancels = 0;
+  window.addEventListener('pointercancel', () => (cancels += 1), { capture: true, passive: true });
 
   const INPUT = new Set(['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mousemove', 'mouseup', 'click']);
   const CLAIMS = new Set(['touchstart', 'touchmove', 'pointerdown', 'pointermove', 'mousedown', 'mousemove']);
@@ -204,6 +210,9 @@ export function instrument(args: ProbeArgs): void {
       const props = ['ontouchstart', 'ontouchend', 'onpointerdown', 'onpointerup', 'onmousedown', 'onmouseup', 'onclick'];
       const targets: unknown[] = [window, document, ...Array.from(document.querySelectorAll('*')).slice(0, 5000)];
       return targets.filter((target) => props.some((prop) => typeof (target as Record<string, unknown>)[prop] === 'function')).length;
+    },
+    cancels() {
+      return cancels;
     },
   };
   // The arrays are shared: what the wrappers push is what the checker reads.

@@ -21,11 +21,11 @@ export function TutorialTip({ tip, standalone = false, onSkip }: TutorialTipProp
   return (
     <div className="card__tip" aria-hidden="true" data-testid="tip" data-tip={tip}>
       <p className="card__note card__tip-line">
-        {tip === 'like' ? <HeartIcon width={20} height={20} /> : <TapIcon width={20} height={20} />}
+        {tip === 'like' ? <HeartIcon width={22} height={22} /> : <TapIcon width={22} height={22} />}
         <span>{words}</span>
       </p>
       <button type="button" className="corner-icon card__tip-skip" tabIndex={-1} aria-label={SKIP_TIPS} data-testid="tip-skip" onClick={onSkip}>
-        <CloseIcon width={20} height={20} />
+        <CloseIcon width={18} height={18} strokeWidth={2.4} />
       </button>
     </div>
   );

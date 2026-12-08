@@ -1,0 +1,23 @@
+{
+  "id": "colourcards",
+  "source": "submitted",
+  "title": "Colour Cards",
+  "creator": "Swipe And Play",
+  "category": "quiz",
+  "tags": [
+    "silly",
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/colourcards/",
+  "preview": {
+    "poster": "/catalog/assets/colourcards/poster.svg",
+    "clip": "/catalog/assets/colourcards/preview.webm",
+    "clips": [
+      "/catalog/assets/colourcards/preview.mp4",
+      "/catalog/assets/colourcards/preview.webm"
+    ],
+    "still": "/catalog/assets/colourcards/preview.webp",
+    "seconds": 7
+  }
+}

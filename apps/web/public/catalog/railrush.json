@@ -1,0 +1,22 @@
+{
+  "id": "railrush",
+  "source": "submitted",
+  "title": "Rail Rush",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "quick-reflex"
+  ],
+  "length": "short",
+  "build": "/builds/railrush/",
+  "preview": {
+    "poster": "/catalog/assets/railrush/poster.svg",
+    "clip": "/catalog/assets/railrush/preview.webm",
+    "clips": [
+      "/catalog/assets/railrush/preview.mp4",
+      "/catalog/assets/railrush/preview.webm"
+    ],
+    "still": "/catalog/assets/railrush/preview.webp",
+    "seconds": 7
+  }
+}

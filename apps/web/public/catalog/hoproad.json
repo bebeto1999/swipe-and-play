@@ -1,0 +1,23 @@
+{
+  "id": "hoproad",
+  "source": "submitted",
+  "title": "Hop Road",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/hoproad/",
+  "preview": {
+    "poster": "/catalog/assets/hoproad/poster.svg",
+    "clip": "/catalog/assets/hoproad/preview.webm",
+    "clips": [
+      "/catalog/assets/hoproad/preview.mp4",
+      "/catalog/assets/hoproad/preview.webm"
+    ],
+    "still": "/catalog/assets/hoproad/preview.webp",
+    "seconds": 7
+  }
+}

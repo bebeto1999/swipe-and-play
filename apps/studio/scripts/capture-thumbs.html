@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capture example pictures</title>
+<style>
+  body { margin: 0; padding: 16px; background: #14161B; color: #F2F3F5; font: 13px Inter, system-ui, sans-serif; }
+  h1 { font: 700 18px 'Space Grotesk', Inter, sans-serif; margin: 0 0 4px; }
+  #log { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
+  #log figure { margin: 0; font-size: 11px; color: #A6ACB8; }
+  #log img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; background: #2A2E37; display: block; }
+  #stage { position: fixed; left: 0; top: 0; width: 390px; height: 844px; overflow: hidden; pointer-events: none; opacity: 0.01; }
+  #stage iframe { width: 780px; height: 1688px; border: 0; transform: scale(0.5); transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<h1>Example pictures</h1>
+<div id="status">Starting…</div>
+<div id="log"></div>
+<div id="stage"></div>
+<script type="module" src="./capture-thumbs.ts"></script>
+</body>
+</html>

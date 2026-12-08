@@ -1,0 +1,23 @@
+{
+  "id": "paintgrab",
+  "source": "submitted",
+  "title": "Paint Grab",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/paintgrab/",
+  "preview": {
+    "poster": "/catalog/assets/paintgrab/poster.svg",
+    "clip": "/catalog/assets/paintgrab/preview.webm",
+    "clips": [
+      "/catalog/assets/paintgrab/preview.mp4",
+      "/catalog/assets/paintgrab/preview.webm"
+    ],
+    "still": "/catalog/assets/paintgrab/preview.webp",
+    "seconds": 7
+  }
+}

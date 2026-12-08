@@ -31,8 +31,8 @@ const UPLOAD = 'npm run media:upload';
  * How the manifest differs from the media the catalog names: one line per file without an entry
  * (never uploaded: the app would load it from the feed origin), per file whose entry names another key
  * (its bytes changed since the upload: the app would load the OLD object), and per entry for a file the
- * catalog no longer names. Empty when every published game's clip, still and poster and every library
- * file is in the bucket as it is on disk.
+ * catalog no longer names. Empty when every published game's clip, still and poster is in the bucket as
+ * it is on disk.
  */
 export function mediaProblems(files: ReadonlyArray<MediaFile>, json: unknown, where: string = `catalog/${MEDIA_MANIFEST_FILE}`): string[] {
   if (json === null) return [`missing: ${where} (${UPLOAD} writes it)`];
@@ -56,6 +56,5 @@ export function mediaProblems(files: ReadonlyArray<MediaFile>, json: unknown, wh
 export function mediaSummary(files: ReadonlyArray<MediaFile>, where: string = MEDIA_MANIFEST_FILE): string {
   const count = (role: MediaFile['role']) => files.filter((f) => f.role === role).length;
   const bytes = files.reduce((sum, f) => sum + f.bytes, 0);
-  if (count('library') === 0 && count('drawing') === 0) return `media: ${files.length} files in ${where}, all in the bucket as on disk (clips ${count('clip')}, stills ${count('still')}, posters ${count('poster')}; ${sizeText(bytes)})`;
-  return `media: ${files.length} files in ${where}, all in the bucket as on disk (clips ${count('clip')}, stills ${count('still')}, posters ${count('poster')}, library ${count('library')}${count('drawing') ? `, drawings ${count('drawing')}` : ''}; ${sizeText(bytes)})`;
+  return `media: ${files.length} files in ${where}, all in the bucket as on disk (clips ${count('clip')}, stills ${count('still')}, posters ${count('poster')}; ${sizeText(bytes)})`;
 }

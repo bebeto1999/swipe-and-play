@@ -6,24 +6,15 @@
  * bundle, the function, the recorder and `media.ts` (which the Vite configs load by relative path) share it.
  */
 
-/** The function's route on the web origin. */
-export const PUBLISH_PATH = '/api/games/publish';
+// Branch app-without-engine (2026-12-08, the merge's step 9): the publish function (`POST /api/games/publish`) and its
+// reasons went with the engine (a studio game is published by the review: `reviews.ts`). What stays: the SQL's knobs the
+// schema test still reads, and the creator media keys the media resolver and the photo delete know.
+
 /** Games one account may publish in 24 hours (each costs the text filter's model calls); the SQL knob `publishes_per_day`. */
 export const PUBLISHES_PER_DAY = 10;
 /** The SQLSTATE 23514 constraint the daily limit raises with. */
 export const PUBLISH_LIMIT_CONSTRAINT = 'games_publish_daily_limit';
 
-/**
- * Why a game was not published, as a calm category the creator reads (never the filter's flags):
- * `title` and `words` (the text filter), `picture` (a picture not approved, or a picture for a creator who
- * may not use one), `game` (the template's rules: the editor never sends such a game), `limit` (the daily
- * limit), `paused` (a report on the game or its creator waits for the review), `removed` (taken down by the
- * review), `owner` (the id is another player's), `account` (guests cannot publish for everyone); v2.0 step 22: `remix` (a
- * remix whose parent is not up any more, says no remix, or whose credit is not the parent's as it reads today).
- */
-export const PUBLISH_REASONS = ['title', 'words', 'picture', 'game', 'limit', 'paused', 'removed', 'owner', 'account', 'remix'] as const;
-export type PublishReason = (typeof PUBLISH_REASONS)[number];
-export const isPublishReason = (value: unknown): value is PublishReason => typeof value === 'string' && (PUBLISH_REASONS as readonly string[]).includes(value);
 /** The reasons the SQL records on a refused attempt (the text filter's and the checks'). */
 export const PUBLISH_ATTEMPT_REASONS = ['title', 'words', 'picture', 'game'] as const;
 

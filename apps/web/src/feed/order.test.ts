@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { THIRD_PARTY_TEMPLATE } from '@sap/shared';
-import { NEW_PLAYER_SEEN, NON_PERSONALIZED, PERSONALIZED, OPENING_SIZE, catalogHash, linkFirst, mulberry32, openingFor, orderFeed, orderKey, seenAmong, shuffle, spreadTemplates, tasteCost, varietyOpening, retasteOrder, variantKeyOf, type OrderEntry, type Taste } from './order';
+import { NEW_PLAYER_SEEN, NON_PERSONALIZED, PERSONALIZED, OPENING_SIZE, STUDIO_EVERY, catalogHash, dealStudio, isStudioSlot, linkFirst, mulberry32, openingFor, orderFeed, orderKey, seenAmong, shuffle, spreadTemplates, studioOrder, tasteCost, varietyOpening, retasteOrder, variantKeyOf, type OrderEntry, type OrderOptions, type Taste } from './order';
 
 // The feed order of step 17 (v0.1: a logged shuffle), with step 20's taste in the opening. The
 // catalog as of step 20 (13 games: 4 tap-timing, 4 runner, 5 flick, their moods and lengths,
@@ -435,30 +435,19 @@ describe('order: the mood card re-deals the rest (v1.1 step 5)', () => {
   });
 });
 
-describe('order: the live catalog with the text templates (v1.2 step 2)', () => {
-  // The catalog on disk: five engine templates (quiz and story added) and the html5 key, 20 games.
+describe('order: the live catalog (branch app-without-engine, 2026-12-07)', () => {
+  // The catalog on disk: the engine games went with the engine (the owner's decision); the outside builds stay, one key.
   const live = (JSON.parse(readFileSync(join(__dirname, '..', '..', 'public', 'catalog', 'index.json'), 'utf8')) as { games: OrderEntry[] }).games;
-  const keys = new Set(live.map(orderKey));
 
-  it('has six variety keys: the five templates and the builds’ html5', () => {
-    expect(keys).toEqual(new Set(['tap-timing', 'runner', 'flick', 'quiz', 'story', THIRD_PARTY_TEMPLATE]));
-    expect(live.filter((g) => g.template === 'quiz')).toHaveLength(3);
-    expect(live.filter((g) => g.template === 'story')).toHaveLength(3);
+  it('holds the outside builds only: one variety key, html5', () => {
+    expect(live.length).toBeGreaterThan(0);
+    expect(new Set(live.map(orderKey))).toEqual(new Set([THIRD_PARTY_TEMPLATE]));
   });
 
-  it('a new player’s opening deals five different keys; nowhere two of a kind in a row, new or returning', () => {
+  it('lists every game once, new or returning', () => {
     for (const seed of SEEDS) {
-      const order = orderFeed(live, { seed, isNewPlayer: true });
-      expect(new Set(order.slice(0, OPENING_SIZE).map(orderKey)).size, `seed ${seed}`).toBe(OPENING_SIZE);
-      expect(repeats(order.map(orderKey)), `new, seed ${seed}`).toBe(0);
-      expect(repeats(orderFeed(live, { seed, isNewPlayer: false }).map(orderKey)), `returning, seed ${seed}`).toBe(0);
+      for (const isNewPlayer of [true, false]) expect([...orderFeed(live, { seed, isNewPlayer }).map((g) => g.id)].sort(), `seed ${seed}`).toEqual(live.map((g) => g.id).sort());
     }
-  });
-
-  it('the text templates take their turn in the opening like any other key', () => {
-    const opened = new Map<string, number>();
-    for (const seed of SEEDS) for (const key of new Set(orderFeed(live, { seed, isNewPlayer: true }).slice(0, OPENING_SIZE).map(orderKey))) opened.set(key, (opened.get(key) ?? 0) + 1);
-    for (const key of ['quiz', 'story']) expect(opened.get(key) ?? 0, key).toBeGreaterThan(SEEDS.length / 2);
   });
 });
 
@@ -505,18 +494,97 @@ describe('order: the spread counts template plus variant (v1.2 step 3)', () => {
       expect(ids(tagged)).toEqual(ids(plain));
     }
   });
+});
 
-  it('the live catalog: its four variant games carry their variants, and the deal never puts one template and variant twice in a row', () => {
-    const live = (JSON.parse(readFileSync(join(__dirname, '..', '..', 'public', 'catalog', 'index.json'), 'utf8')) as { games: OrderEntry[] }).games;
-    expect(Object.fromEntries(live.filter((g) => g.variant).map((g) => [g.id, g.variant]))).toEqual({
-      'candy-limbo': 'duck+magnet',
-      'lava-leap': 'double-jump+towers+shield',
-      'tide-lanes': 'three+holds',
-      'mesa-gusts': 'moving+wind',
-    });
-    for (const seed of SEEDS) {
-      expect(repeats(vkeys(orderFeed(live, { seed, isNewPlayer: true }))), `seed ${seed}`).toBe(0);
-      expect(repeats(vkeys(orderFeed(live, { seed, isNewPlayer: false }))), `seed ${seed}`).toBe(0);
+describe('order: published Studio games, one card in five after the opening (the merge with mMiner, 2026-12-08)', () => {
+  const studio = (n: number): OrderEntry => ({ id: `u-${n.toString(16).padStart(12, '0')}`, template: THIRD_PARTY_TEMPLATE, source: 'submitted', studio: true, tags: ['silly'], length: 'short' });
+  const STUDIO = Array.from({ length: 6 }, (_, i) => studio(i + 1));
+  const isStudio = (g: OrderEntry) => g.studio === true;
+  const places = (order: readonly OrderEntry[]) => order.flatMap((g, i) => (isStudio(g) ? [i] : []));
+  const HTML5 = Array.from({ length: 40 }, (_, i) => game(`h${String(i).padStart(2, '0')}`, THIRD_PARTY_TEMPLATE, { source: 'submitted' }));
+  const AIM: Taste = { moods: ['aim'] };
+  const SEEN = ['dune-dash', 'moon-hop', 'backyard-hoops', 'ring-of-fire', 'pinball-alley', 'rope-drop'];
+
+  it('deals the Studio places: every fifth card from the sixth, never in the opening, the rest after the catalog', () => {
+    expect(STUDIO_EVERY).toBe(5);
+    expect([0, 4, 5, 6, 9, 10, 15, 20].map(isStudioSlot)).toEqual([false, false, true, false, false, true, true, true]);
+    expect(dealStudio(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'], ['S1', 'S2'])).toEqual(['a', 'b', 'c', 'd', 'e', 'S1', 'f', 'g', 'h', 'i', 'S2', 'j']);
+    // From card 3 of an order (the mood card's re-deal): the places stay where the whole order has them.
+    expect(dealStudio(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'], ['S1', 'S2'], 3)).toEqual(['a', 'b', 'S1', 'c', 'd', 'e', 'f', 'S2', 'g', 'h', 'i', 'j']);
+    expect(dealStudio(['a'], ['S1', 'S2'])).toEqual(['a', 'S1', 'S2']);
+    expect(dealStudio([], ['S1'])).toEqual(['S1']);
+    expect(dealStudio(['a', 'b'], [])).toEqual(['a', 'b']);
+  });
+
+  it('orders a feed with Studio games: each game once, the Studio ones at their places only, new or returning, any seed', () => {
+    for (const seed of SEEDS.slice(0, 60)) {
+      for (const isNewPlayer of [true, false]) {
+        const order = orderFeed([...CATALOG, ...STUDIO], { seed, isNewPlayer, seen: SEEN });
+        expect(new Set(ids(order)).size).toBe(CATALOG.length + STUDIO.length);
+        // 13 catalog games: places 5, 10 and 15, then the catalog has run out and the rest follow.
+        expect(places(order), `seed ${seed}`).toEqual([5, 10, 15, 16, 17, 18]);
+      }
+    }
+    // Today's catalog shape (outside builds only, one key): one card in five while the catalog lasts, never two side by side.
+    const many = Array.from({ length: 12 }, (_, i) => studio(i + 1));
+    expect(places(orderFeed([...HTML5, ...many], { seed: 7, isNewPlayer: true }))).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 49, 50, 51]);
+    expect(places(orderFeed([...HTML5, ...STUDIO.slice(0, 3)], { seed: 7, isNewPlayer: false }))).toEqual([5, 10, 15]);
+  });
+
+  it('leaves the catalog’s own order as it is without them, under every rule (new, returning, seen, taste, not personalized, a link)', () => {
+    for (const seed of SEEDS.slice(0, 40)) {
+      const rules: OrderOptions[] = [
+        { seed, isNewPlayer: true },
+        { seed, isNewPlayer: false, seen: SEEN },
+        { seed, isNewPlayer: true, taste: AIM },
+        { seed, isNewPlayer: false, seen: SEEN, taste: { moods: ['brainy'], time: 'couple' } },
+        { seed, isNewPlayer: false, seen: SEEN, mode: NON_PERSONALIZED },
+        { seed, isNewPlayer: true, first: 'moon-hop' },
+      ];
+      for (const options of rules) {
+        const merged = orderFeed([...STUDIO, ...CATALOG], options);
+        expect(ids(merged.filter((g) => !isStudio(g))), JSON.stringify(options)).toEqual(ids(orderFeed(CATALOG, options)));
+      }
+    }
+  });
+
+  it('orders the Studio games among themselves: the seed’s own stream, unseen before seen (personalized only), whatever order they came in', () => {
+    const a = orderFeed([...CATALOG, ...STUDIO], { seed: 11, isNewPlayer: true }).filter(isStudio);
+    const b = orderFeed([...STUDIO].reverse().concat(CATALOG), { seed: 11, isNewPlayer: true }).filter(isStudio);
+    expect(ids(a)).toEqual(ids(b));
+    expect(ids(a)).toEqual(ids(studioOrder(STUDIO, 11)));
+    // Sessions meet different creators first (the newest is not always the first one dealt).
+    expect(new Set(SEEDS.slice(0, 40).map((seed) => ids(studioOrder(STUDIO, seed))[0])).size).toBeGreaterThan(3);
+    const seen = [STUDIO[0]?.id ?? '', STUDIO[1]?.id ?? ''];
+    const returning = orderFeed([...CATALOG, ...STUDIO], { seed: 11, isNewPlayer: false, seen }).filter(isStudio);
+    expect(ids(returning).slice(-2).sort()).toEqual([...seen].sort());
+    const plain = orderFeed([...CATALOG, ...STUDIO], { seed: 11, isNewPlayer: false, seen, mode: NON_PERSONALIZED }).filter(isStudio);
+    expect(ids(plain)).toEqual(ids(studioOrder(STUDIO, 11)));
+  });
+
+  it('puts a deep link’s Studio game first, the rest in the seed’s order', () => {
+    const target = STUDIO[3]?.id ?? '';
+    for (const seed of SEEDS.slice(0, 20)) {
+      const linked = orderFeed([...CATALOG, ...STUDIO], { seed, isNewPlayer: true, first: target });
+      expect(linked[0]?.id).toBe(target);
+      expect(ids(linked.slice(1))).toEqual(ids(orderFeed([...CATALOG, ...STUDIO], { seed, isNewPlayer: true })).filter((id) => id !== target));
+    }
+  });
+
+  it('the mood card’s re-deal keeps the cards before it, the Studio places and their order, and re-deals the catalog as without them', () => {
+    for (const seed of SEEDS.slice(0, 40)) {
+      for (const at of [1, 2, 3, 4]) {
+        for (const isNewPlayer of [true, false]) {
+          const options = { seed, isNewPlayer, seen: SEEN };
+          const base = orderFeed([...CATALOG, ...STUDIO], options);
+          const re = retasteOrder(base, at, AIM, { seen: SEEN, isNewPlayer });
+          expect(new Set(ids(re)).size).toBe(CATALOG.length + STUDIO.length);
+          expect(ids(re.slice(0, at))).toEqual(ids(base.slice(0, at)));
+          expect(places(re)).toEqual(places(base));
+          expect(ids(re.filter(isStudio))).toEqual(ids(base.filter(isStudio)));
+          expect(ids(re.filter((g) => !isStudio(g)))).toEqual(ids(retasteOrder(orderFeed(CATALOG, options), at, AIM, { seen: SEEN, isNewPlayer })));
+        }
+      }
     }
   });
 });

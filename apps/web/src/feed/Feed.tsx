@@ -5,8 +5,6 @@ import { AdCard } from '../ads/AdCard';
 import { useAds, type Ads } from '../ads/ads';
 import { AD_LABEL } from '../ads/placeholder';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
-import { appCreations, type CreationsStore } from '../create/creations';
-import { useWithCreations } from '../create/useCreations';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { createVisitSignals } from '../events/visits';
@@ -83,11 +81,34 @@ export const AD_ANNOUNCEMENT = 'Ad break';
 export interface FeedSeed {
   /** The feed opens on a placeholder break before the first card. */
   adBreak?: boolean;
-  /** The card the feed opens on starts on its result sticker (`SEED_OVER`), offering Continue. */
-  over?: boolean;
+  /** The card the feed opens on starts on its result sticker (`SEED_OVERS`: `seed` offers Continue). */
+  over?: SeedOverKind | false;
 }
 /** The seeded result: a run that scored and ended. */
 export const SEED_OVER = { score: 42, seconds: 18.5 } as const;
+/**
+ * The seeded results (`?continue=<kind>`, dev and lint builds): `seed` the design lint's (step 34, offering Continue); since the
+ * canvas parity step the result sticker's drawn states (A2): `record`, the record stands (38 in 32 s, a new best over the
+ * player's 30, the leaderboard's top 10 at 980: with `&record=seed`), and `beaten`, the record falls (1,340 in 58 s over
+ * @sam's 1,300: with `&record=beaten`, an account whose claim is kept).
+ */
+export type SeedOverKind = 'seed' | 'record' | 'beaten';
+export interface SeedOver {
+  score: number;
+  seconds: number;
+  /** The player's best before this run (the result's "New best"). */
+  prevBest?: number;
+  /** The leaderboard's rungs under the record (the result's "Next rung"). */
+  ladder?: { top10?: number; top3?: number; record?: number };
+  /** The game offers Continue (the lint's seed). */
+  offerContinue?: boolean;
+}
+export const SEED_OVERS: Record<SeedOverKind, SeedOver> = {
+  seed: { ...SEED_OVER, offerContinue: true },
+  record: { score: 38, seconds: 32, prevBest: 30, ladder: { top10: 980, top3: 1200, record: 1300 } },
+  beaten: { score: 1340, seconds: 58 },
+};
+export const isSeedOverKind = (value: string | null): value is SeedOverKind => value === 'seed' || value === 'record' || value === 'beaten';
 
 /** Step 34: the break in the scroller, an item of its own after the game `after` (null: before the first). */
 export interface AdBreakItem {
@@ -183,7 +204,7 @@ export const END_TITLE = 'You’ve played them all';
 export const MORE_TITLE = 'Finding more games';
 
 export interface FeedProps {
-  /** Adds `debug=1` to the player pages (`/?debug=1`, for the e2e proofs). */
+  /** `/?debug=1` (for the e2e proofs): exposes the perf log (`window.__sapPerf`) outside dev builds too. */
   debug?: boolean;
   /** Passed through to every GameCard (tests). */
   gamesOrigin?: string;
@@ -218,11 +239,6 @@ export interface FeedProps {
    * default, `null`: the device's own order (tests pass a fake).
    */
   ranking?: FeedNext | null;
-  /**
-   * Step 35: the creator's games published on this device join the dealt order (`withCreations`: a linked
-   * one first, else every fifth card after the opening). The app's store by default.
-   */
-  creations?: CreationsStore;
   /** v1.1 step 5: the mood card (`MoodCardSlot`); none without it. */
   moodCard?: MoodCardSlot;
 }
@@ -233,17 +249,16 @@ function found(games: CatalogEntry[]): Lookup {
   return games.length ? { status: 'found', games } : { status: 'empty' };
 }
 
-export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports, ads, seed, ranking, creations, moodCard }: FeedProps) {
+export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports, ads, seed, ranking, moodCard }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
   // Keyed on the list itself (a repeat `found` of the same games keeps the same order object, so
   // the memoised cards and the feed's handlers keep their identity).
   const listed = lookup.status === 'found' ? lookup.games : null;
   // Step 25: the server's ranked deal when there is one for this plan, else the device's own order.
   const arranged = useArrangedGames(listed, order, ranking === undefined ? appFeedNext() : ranking);
-  // Step 35: the device's own published creations join the dealt order (the same list while there are none).
-  const mixed = useWithCreations(arranged?.status === 'ready' ? arranged.games : null, creations ?? appCreations());
-  // Step 32: the games hidden on this device leave the dealt order (the same list while none is hidden).
-  const visible = useVisibleGames(mixed, reports ?? appReports());
+  // Step 32: the games hidden on this device leave the dealt order (the same list while none is hidden). Branch
+  // app-without-engine (2026-12-07): the creator's games published on this device (step 35) no longer join it: they were engine games.
+  const visible = useVisibleGames(arranged?.status === 'ready' ? arranged.games : null, reports ?? appReports());
 
   useEffect(() => {
     if (games) {
@@ -874,7 +889,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
           return (
             <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-game={entry.id} data-active={isActive ? 'true' : 'false'} data-arrived={isActive && arrived?.id === entry.id ? 'true' : undefined} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
               {i >= first && i <= last ? (
-                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} events={events} debug={debug} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} challenge={challenge?.game === entry.id ? challenge : undefined} ads={ads} seedOver={seededOver === entry.id ? SEED_OVER : undefined} />
+                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} events={events} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} challenge={challenge?.game === entry.id ? challenge : undefined} ads={ads} seedOver={seededOver === entry.id && seed?.over ? SEED_OVERS[seed.over] : undefined} />
               ) : (
                 <div className="card card--blank" aria-hidden="true" />
               )}

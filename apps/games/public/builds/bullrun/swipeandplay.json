@@ -1,0 +1,22 @@
+{
+  "id": "bullrun",
+  "title": "Bull Run",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "timing",
+  "palette": [
+    "#D7263D",
+    "#CDD5C0",
+    "#FFE9B8",
+    "#3A4236",
+    "#FFD23C",
+    "#1E241C"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

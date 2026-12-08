@@ -1,0 +1,1075 @@
+{
+ "animations": [
+  {
+   "id": "hero-run",
+   "name": "Hero run",
+   "set": "Characters",
+   "file": "pack/hero-run.webp",
+   "bytes": 68598,
+   "frames": 6,
+   "frameWidth": 151,
+   "frameHeight": 192,
+   "fps": 12,
+   "loop": true
+  },
+  {
+   "id": "hero-idle",
+   "name": "Hero idle",
+   "set": "Characters",
+   "file": "pack/hero-idle.webp",
+   "bytes": 35908,
+   "frames": 4,
+   "frameWidth": 129,
+   "frameHeight": 192,
+   "fps": 5,
+   "loop": true
+  },
+  {
+   "id": "hero-jump",
+   "name": "Hero jump",
+   "set": "Characters",
+   "file": "pack/hero-jump.webp",
+   "bytes": 32614,
+   "frames": 3,
+   "frameWidth": 153,
+   "frameHeight": 192,
+   "fps": 8,
+   "loop": false
+  },
+  {
+   "id": "slime-hop",
+   "name": "Slime hop",
+   "set": "Enemies",
+   "file": "pack/slime-hop.webp",
+   "bytes": 25506,
+   "frames": 3,
+   "frameWidth": 202,
+   "frameHeight": 160,
+   "fps": 6,
+   "loop": true
+  },
+  {
+   "id": "slime-defeat",
+   "name": "Slime defeat",
+   "set": "Enemies",
+   "file": "pack/slime-defeat.webp",
+   "bytes": 25498,
+   "frames": 3,
+   "frameWidth": 208,
+   "frameHeight": 160,
+   "fps": 8,
+   "loop": false
+  },
+  {
+   "id": "bat-fly",
+   "name": "Bat flap",
+   "set": "Enemies",
+   "file": "pack/bat-fly.webp",
+   "bytes": 34700,
+   "frames": 4,
+   "frameWidth": 216,
+   "frameHeight": 160,
+   "fps": 12,
+   "loop": true
+  },
+  {
+   "id": "bee-fly",
+   "name": "Bee flap",
+   "set": "Enemies",
+   "file": "pack/bee-fly.webp",
+   "bytes": 32412,
+   "frames": 4,
+   "frameWidth": 174,
+   "frameHeight": 160,
+   "fps": 14,
+   "loop": true
+  },
+  {
+   "id": "coin-spin",
+   "name": "Coin spin",
+   "set": "Pickups",
+   "file": "pack/coin-spin.webp",
+   "bytes": 18726,
+   "frames": 4,
+   "frameWidth": 123,
+   "frameHeight": 128,
+   "fps": 10,
+   "loop": true
+  },
+  {
+   "id": "gem-twinkle",
+   "name": "Gem twinkle",
+   "set": "Pickups",
+   "file": "pack/gem-twinkle.webp",
+   "bytes": 21580,
+   "frames": 4,
+   "frameWidth": 138,
+   "frameHeight": 128,
+   "fps": 8,
+   "loop": true
+  },
+  {
+   "id": "explosion",
+   "name": "Explosion",
+   "set": "Effects",
+   "file": "pack/explosion.webp",
+   "bytes": 60362,
+   "frames": 6,
+   "frameWidth": 223,
+   "frameHeight": 192,
+   "fps": 14,
+   "loop": false
+  }
+ ],
+ "images": [
+  {
+   "id": "items-heart",
+   "name": "Heart",
+   "set": "Items",
+   "file": "pack/items-heart.webp",
+   "bytes": 5438,
+   "width": 128,
+   "height": 111
+  },
+  {
+   "id": "items-star",
+   "name": "Star",
+   "set": "Items",
+   "file": "pack/items-star.webp",
+   "bytes": 6576,
+   "width": 128,
+   "height": 123
+  },
+  {
+   "id": "items-ruby",
+   "name": "Ruby",
+   "set": "Items",
+   "file": "pack/items-ruby.webp",
+   "bytes": 5496,
+   "width": 128,
+   "height": 109
+  },
+  {
+   "id": "items-emerald",
+   "name": "Emerald",
+   "set": "Items",
+   "file": "pack/items-emerald.webp",
+   "bytes": 7190,
+   "width": 123,
+   "height": 128
+  },
+  {
+   "id": "items-key",
+   "name": "Key",
+   "set": "Items",
+   "file": "pack/items-key.webp",
+   "bytes": 7646,
+   "width": 119,
+   "height": 128
+  },
+  {
+   "id": "items-potion",
+   "name": "Potion",
+   "set": "Items",
+   "file": "pack/items-potion.webp",
+   "bytes": 6786,
+   "width": 99,
+   "height": 128
+  },
+  {
+   "id": "items-shield",
+   "name": "Shield",
+   "set": "Items",
+   "file": "pack/items-shield.webp",
+   "bytes": 7990,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "items-sword",
+   "name": "Sword",
+   "set": "Items",
+   "file": "pack/items-sword.webp",
+   "bytes": 6346,
+   "width": 124,
+   "height": 128
+  },
+  {
+   "id": "items-bomb",
+   "name": "Bomb",
+   "set": "Items",
+   "file": "pack/items-bomb.webp",
+   "bytes": 5888,
+   "width": 107,
+   "height": 128
+  },
+  {
+   "id": "items-small-chest",
+   "name": "Small chest",
+   "set": "Items",
+   "file": "pack/items-small-chest.webp",
+   "bytes": 8398,
+   "width": 128,
+   "height": 112
+  },
+  {
+   "id": "items-apple",
+   "name": "Apple",
+   "set": "Items",
+   "file": "pack/items-apple.webp",
+   "bytes": 6254,
+   "width": 116,
+   "height": 128
+  },
+  {
+   "id": "items-mushroom",
+   "name": "Mushroom",
+   "set": "Items",
+   "file": "pack/items-mushroom.webp",
+   "bytes": 6716,
+   "width": 128,
+   "height": 121
+  },
+  {
+   "id": "items-lightning",
+   "name": "Lightning",
+   "set": "Items",
+   "file": "pack/items-lightning.webp",
+   "bytes": 6042,
+   "width": 95,
+   "height": 128
+  },
+  {
+   "id": "items-clock",
+   "name": "Clock",
+   "set": "Items",
+   "file": "pack/items-clock.webp",
+   "bytes": 9196,
+   "width": 119,
+   "height": 128
+  },
+  {
+   "id": "items-magnet",
+   "name": "Magnet",
+   "set": "Items",
+   "file": "pack/items-magnet.webp",
+   "bytes": 7090,
+   "width": 128,
+   "height": 123
+  },
+  {
+   "id": "items-crystal",
+   "name": "Crystal",
+   "set": "Items",
+   "file": "pack/items-crystal.webp",
+   "bytes": 7090,
+   "width": 119,
+   "height": 128
+  },
+  {
+   "id": "tiles-grass-block",
+   "name": "Grass block",
+   "set": "Tiles",
+   "file": "pack/tiles-grass-block.webp",
+   "bytes": 5680,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-dirt-block",
+   "name": "Dirt block",
+   "set": "Tiles",
+   "file": "pack/tiles-dirt-block.webp",
+   "bytes": 6072,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-stone-block",
+   "name": "Stone block",
+   "set": "Tiles",
+   "file": "pack/tiles-stone-block.webp",
+   "bytes": 5600,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-brick-block",
+   "name": "Brick block",
+   "set": "Tiles",
+   "file": "pack/tiles-brick-block.webp",
+   "bytes": 5452,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-plank-block",
+   "name": "Plank block",
+   "set": "Tiles",
+   "file": "pack/tiles-plank-block.webp",
+   "bytes": 6836,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-ice-block",
+   "name": "Ice block",
+   "set": "Tiles",
+   "file": "pack/tiles-ice-block.webp",
+   "bytes": 7300,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-lava-block",
+   "name": "Lava block",
+   "set": "Tiles",
+   "file": "pack/tiles-lava-block.webp",
+   "bytes": 7638,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-spikes",
+   "name": "Spikes",
+   "set": "Tiles",
+   "file": "pack/tiles-spikes.webp",
+   "bytes": 5828,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-ladder",
+   "name": "Ladder",
+   "set": "Tiles",
+   "file": "pack/tiles-ladder.webp",
+   "bytes": 7240,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-door",
+   "name": "Door",
+   "set": "Tiles",
+   "file": "pack/tiles-door.webp",
+   "bytes": 6896,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-goal-flag",
+   "name": "Goal flag",
+   "set": "Tiles",
+   "file": "pack/tiles-goal-flag.webp",
+   "bytes": 5684,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-spring",
+   "name": "Spring",
+   "set": "Tiles",
+   "file": "pack/tiles-spring.webp",
+   "bytes": 6578,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-crate",
+   "name": "Crate",
+   "set": "Tiles",
+   "file": "pack/tiles-crate.webp",
+   "bytes": 6886,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-cloud-platform",
+   "name": "Cloud platform",
+   "set": "Tiles",
+   "file": "pack/tiles-cloud-platform.webp",
+   "bytes": 6456,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-bridge-plank",
+   "name": "Bridge plank",
+   "set": "Tiles",
+   "file": "pack/tiles-bridge-plank.webp",
+   "bytes": 9266,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "tiles-sign",
+   "name": "Sign",
+   "set": "Tiles",
+   "file": "pack/tiles-sign.webp",
+   "bytes": 6786,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "interface-play-button",
+   "name": "Play button",
+   "set": "Interface",
+   "file": "pack/interface-play-button.webp",
+   "bytes": 6168,
+   "width": 126,
+   "height": 128
+  },
+  {
+   "id": "interface-pause-button",
+   "name": "Pause button",
+   "set": "Interface",
+   "file": "pack/interface-pause-button.webp",
+   "bytes": 6410,
+   "width": 126,
+   "height": 128
+  },
+  {
+   "id": "interface-settings-button",
+   "name": "Settings button",
+   "set": "Interface",
+   "file": "pack/interface-settings-button.webp",
+   "bytes": 5836,
+   "width": 126,
+   "height": 128
+  },
+  {
+   "id": "interface-home-button",
+   "name": "Home button",
+   "set": "Interface",
+   "file": "pack/interface-home-button.webp",
+   "bytes": 6364,
+   "width": 126,
+   "height": 128
+  },
+  {
+   "id": "interface-restart-button",
+   "name": "Restart button",
+   "set": "Interface",
+   "file": "pack/interface-restart-button.webp",
+   "bytes": 7140,
+   "width": 124,
+   "height": 128
+  },
+  {
+   "id": "interface-close-button",
+   "name": "Close button",
+   "set": "Interface",
+   "file": "pack/interface-close-button.webp",
+   "bytes": 6194,
+   "width": 124,
+   "height": 128
+  },
+  {
+   "id": "interface-sound-button",
+   "name": "Sound button",
+   "set": "Interface",
+   "file": "pack/interface-sound-button.webp",
+   "bytes": 6560,
+   "width": 126,
+   "height": 128
+  },
+  {
+   "id": "interface-help-button",
+   "name": "Help button",
+   "set": "Interface",
+   "file": "pack/interface-help-button.webp",
+   "bytes": 6502,
+   "width": 124,
+   "height": 128
+  },
+  {
+   "id": "interface-three-stars",
+   "name": "Three stars",
+   "set": "Interface",
+   "file": "pack/interface-three-stars.webp",
+   "bytes": 5040,
+   "width": 128,
+   "height": 46
+  },
+  {
+   "id": "interface-empty-star",
+   "name": "Empty star",
+   "set": "Interface",
+   "file": "pack/interface-empty-star.webp",
+   "bytes": 5520,
+   "width": 128,
+   "height": 121
+  },
+  {
+   "id": "interface-wooden-panel",
+   "name": "Wooden panel",
+   "set": "Interface",
+   "file": "pack/interface-wooden-panel.webp",
+   "bytes": 5496,
+   "width": 128,
+   "height": 93
+  },
+  {
+   "id": "interface-blue-panel",
+   "name": "Blue panel",
+   "set": "Interface",
+   "file": "pack/interface-blue-panel.webp",
+   "bytes": 3360,
+   "width": 128,
+   "height": 83
+  },
+  {
+   "id": "interface-progress-bar",
+   "name": "Progress bar",
+   "set": "Interface",
+   "file": "pack/interface-progress-bar.webp",
+   "bytes": 2420,
+   "width": 128,
+   "height": 36
+  },
+  {
+   "id": "interface-health-bar",
+   "name": "Health bar",
+   "set": "Interface",
+   "file": "pack/interface-health-bar.webp",
+   "bytes": 3234,
+   "width": 128,
+   "height": 45
+  },
+  {
+   "id": "interface-trophy-badge",
+   "name": "Trophy badge",
+   "set": "Interface",
+   "file": "pack/interface-trophy-badge.webp",
+   "bytes": 7910,
+   "width": 128,
+   "height": 121
+  },
+  {
+   "id": "interface-lock",
+   "name": "Lock",
+   "set": "Interface",
+   "file": "pack/interface-lock.webp",
+   "bytes": 5742,
+   "width": 110,
+   "height": 128
+  },
+  {
+   "id": "space-player-ship",
+   "name": "Player ship",
+   "set": "Space",
+   "file": "pack/space-player-ship.webp",
+   "bytes": 8116,
+   "width": 128,
+   "height": 118
+  },
+  {
+   "id": "space-red-ship",
+   "name": "Red ship",
+   "set": "Space",
+   "file": "pack/space-red-ship.webp",
+   "bytes": 8600,
+   "width": 128,
+   "height": 118
+  },
+  {
+   "id": "space-alien-saucer",
+   "name": "Alien saucer",
+   "set": "Space",
+   "file": "pack/space-alien-saucer.webp",
+   "bytes": 6504,
+   "width": 128,
+   "height": 85
+  },
+  {
+   "id": "space-alien-fighter",
+   "name": "Alien fighter",
+   "set": "Space",
+   "file": "pack/space-alien-fighter.webp",
+   "bytes": 8220,
+   "width": 128,
+   "height": 112
+  },
+  {
+   "id": "space-enemy-drone",
+   "name": "Enemy drone",
+   "set": "Space",
+   "file": "pack/space-enemy-drone.webp",
+   "bytes": 8690,
+   "width": 128,
+   "height": 108
+  },
+  {
+   "id": "space-boss-ship",
+   "name": "Boss ship",
+   "set": "Space",
+   "file": "pack/space-boss-ship.webp",
+   "bytes": 9352,
+   "width": 128,
+   "height": 122
+  },
+  {
+   "id": "space-small-asteroid",
+   "name": "Small asteroid",
+   "set": "Space",
+   "file": "pack/space-small-asteroid.webp",
+   "bytes": 7304,
+   "width": 128,
+   "height": 123
+  },
+  {
+   "id": "space-big-asteroid",
+   "name": "Big asteroid",
+   "set": "Space",
+   "file": "pack/space-big-asteroid.webp",
+   "bytes": 8054,
+   "width": 128,
+   "height": 121
+  },
+  {
+   "id": "space-blue-laser",
+   "name": "Blue laser",
+   "set": "Space",
+   "file": "pack/space-blue-laser.webp",
+   "bytes": 6422,
+   "width": 85,
+   "height": 128
+  },
+  {
+   "id": "space-red-laser",
+   "name": "Red laser",
+   "set": "Space",
+   "file": "pack/space-red-laser.webp",
+   "bytes": 4012,
+   "width": 48,
+   "height": 128
+  },
+  {
+   "id": "space-plasma-ball",
+   "name": "Plasma ball",
+   "set": "Space",
+   "file": "pack/space-plasma-ball.webp",
+   "bytes": 8394,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "space-missile",
+   "name": "Missile",
+   "set": "Space",
+   "file": "pack/space-missile.webp",
+   "bytes": 4540,
+   "width": 54,
+   "height": 128
+  },
+  {
+   "id": "space-shield-bubble",
+   "name": "Shield bubble",
+   "set": "Space",
+   "file": "pack/space-shield-bubble.webp",
+   "bytes": 9758,
+   "width": 125,
+   "height": 128
+  },
+  {
+   "id": "space-double-shot",
+   "name": "Double shot",
+   "set": "Space",
+   "file": "pack/space-double-shot.webp",
+   "bytes": 8558,
+   "width": 128,
+   "height": 128
+  },
+  {
+   "id": "space-fuel-can",
+   "name": "Fuel can",
+   "set": "Space",
+   "file": "pack/space-fuel-can.webp",
+   "bytes": 7454,
+   "width": 116,
+   "height": 128
+  },
+  {
+   "id": "space-sparkle",
+   "name": "Sparkle",
+   "set": "Space",
+   "file": "pack/space-sparkle.webp",
+   "bytes": 7854,
+   "width": 116,
+   "height": 128
+  },
+  {
+   "id": "bg-forest",
+   "name": "Forest background",
+   "set": "Backgrounds",
+   "file": "pack/bg-forest.webp",
+   "bytes": 49920,
+   "width": 540,
+   "height": 960
+  },
+  {
+   "id": "bg-space",
+   "name": "Space background",
+   "set": "Backgrounds",
+   "file": "pack/bg-space.webp",
+   "bytes": 20416,
+   "width": 540,
+   "height": 960
+  },
+  {
+   "id": "bg-underwater",
+   "name": "Underwater background",
+   "set": "Backgrounds",
+   "file": "pack/bg-underwater.webp",
+   "bytes": 48468,
+   "width": 540,
+   "height": 960
+  },
+  {
+   "id": "art-blob-runner",
+   "name": "Blob runner",
+   "set": "Game art",
+   "file": "runner-hero.webp",
+   "bytes": 11426,
+   "width": 256,
+   "height": 222
+  },
+  {
+   "id": "art-star-coin",
+   "name": "Star coin",
+   "set": "Game art",
+   "file": "runner-coin.webp",
+   "bytes": 9172,
+   "width": 157,
+   "height": 160
+  },
+  {
+   "id": "art-crystal-spikes",
+   "name": "Crystal spikes",
+   "set": "Game art",
+   "file": "runner-spikes.webp",
+   "bytes": 13624,
+   "width": 206,
+   "height": 256
+  },
+  {
+   "id": "art-cloud",
+   "name": "Cloud",
+   "set": "Game art",
+   "file": "runner-cloud.webp",
+   "bytes": 9154,
+   "width": 384,
+   "height": 233
+  },
+  {
+   "id": "art-block-tile",
+   "name": "Block tile (tintable)",
+   "set": "Game art",
+   "file": "block-tile.webp",
+   "bytes": 1746,
+   "width": 256,
+   "height": 256
+  },
+  {
+   "id": "art-block-burst-logo",
+   "name": "Block Burst logo",
+   "set": "Game art",
+   "file": "blockburst-logo.webp",
+   "bytes": 66540,
+   "width": 640,
+   "height": 421
+  },
+  {
+   "id": "art-shuttle-rush-logo",
+   "name": "Shuttle Rush logo",
+   "set": "Game art",
+   "file": "shuttlerush-logo.webp",
+   "bytes": 60170,
+   "width": 640,
+   "height": 428
+  },
+  {
+   "id": "bg-sky",
+   "name": "Sky background",
+   "set": "Backgrounds",
+   "file": "runner-bg.webp",
+   "bytes": 18584,
+   "width": 537,
+   "height": 960
+  },
+  {
+   "id": "bg-night-blocks",
+   "name": "Starry night background",
+   "set": "Backgrounds",
+   "file": "blockburst-bg.webp",
+   "bytes": 5936,
+   "width": 537,
+   "height": 960
+  }
+ ],
+ "models": [
+  {
+   "id": "crate",
+   "name": "Wooden crate",
+   "set": "Props",
+   "file": "models/crate.glb",
+   "thumb": "pack/thumb-crate.webp",
+   "bytes": 301300,
+   "height": 0.9,
+   "animated": false,
+   "bounds": {
+    "centre": [
+     0,
+     0.45,
+     0
+    ],
+    "size": [
+     0.9848,
+     0.9,
+     0.9852
+    ]
+   },
+   "forward": "+z"
+  },
+  {
+   "id": "chest",
+   "name": "Treasure chest",
+   "set": "Props",
+   "file": "models/chest.glb",
+   "thumb": "pack/thumb-chest.webp",
+   "bytes": 187144,
+   "height": 0.7,
+   "animated": false,
+   "bounds": {
+    "centre": [
+     0,
+     0.35,
+     0
+    ],
+    "size": [
+     0.8357,
+     0.7,
+     0.6277
+    ]
+   },
+   "forward": "+z"
+  },
+  {
+   "id": "boulder",
+   "name": "Mossy boulder",
+   "set": "Nature",
+   "file": "models/boulder.glb",
+   "thumb": "pack/thumb-boulder.webp",
+   "bytes": 172176,
+   "height": 1,
+   "animated": false,
+   "bounds": {
+    "centre": [
+     0,
+     0.5,
+     0
+    ],
+    "size": [
+     1.7981,
+     1,
+     0.9135
+    ]
+   },
+   "forward": "+z"
+  },
+  {
+   "id": "barrel",
+   "name": "Barrel",
+   "set": "Props",
+   "file": "models/barrel.glb",
+   "thumb": "pack/thumb-barrel.webp",
+   "bytes": 499340,
+   "height": 1.1,
+   "animated": false,
+   "bounds": {
+    "centre": [
+     0,
+     0.55,
+     0
+    ],
+    "size": [
+     1.1058,
+     1.1,
+     1.1119
+    ]
+   },
+   "forward": "+z"
+  },
+  {
+   "id": "mushroom",
+   "name": "Toadstool",
+   "set": "Nature",
+   "file": "models/mushroom.glb",
+   "thumb": "pack/thumb-mushroom.webp",
+   "bytes": 1654400,
+   "height": 1.2,
+   "animated": false,
+   "bounds": {
+    "centre": [
+     0,
+     0.6,
+     0
+    ],
+    "size": [
+     1.3008,
+     1.2,
+     1.2884
+    ]
+   },
+   "forward": "+z"
+  },
+  {
+   "id": "crystals",
+   "name": "Crystal cluster",
+   "set": "Nature",
+   "file": "models/crystals.glb",
+   "thumb": "pack/thumb-crystals.webp",
+   "bytes": 495748,
+   "height": 1,
+   "animated": false,
+   "bounds": {
+    "centre": [
+     0,
+     0.5,
+     0
+    ],
+    "size": [
+     0.8231,
+     1,
+     0.8084
+    ]
+   },
+   "forward": "+z"
+  },
+  {
+   "id": "cactus",
+   "name": "Cactus",
+   "set": "Nature",
+   "file": "models/cactus.glb",
+   "thumb": "pack/thumb-cactus.webp",
+   "bytes": 284484,
+   "height": 1.6,
+   "animated": false,
+   "bounds": {
+    "centre": [
+     0,
+     0.8,
+     0
+    ],
+    "size": [
+     1.5358,
+     1.6,
+     0.7634
+    ]
+   },
+   "forward": "+z"
+  },
+  {
+   "id": "signpost",
+   "name": "Signpost",
+   "set": "Props",
+   "file": "models/signpost.glb",
+   "thumb": "pack/thumb-signpost.webp",
+   "bytes": 259692,
+   "height": 1.5,
+   "animated": false,
+   "bounds": {
+    "centre": [
+     0,
+     0.75,
+     0
+    ],
+    "size": [
+     1.6215,
+     1.5,
+     0.3915
+    ]
+   },
+   "forward": "+z"
+  },
+  {
+   "id": "trophy",
+   "name": "Golden trophy",
+   "set": "Props",
+   "file": "models/trophy.glb",
+   "thumb": "pack/thumb-trophy.webp",
+   "bytes": 317068,
+   "height": 0.9,
+   "animated": false,
+   "bounds": {
+    "centre": [
+     0,
+     0.45,
+     0
+    ],
+    "size": [
+     0.652,
+     0.9,
+     0.3911
+    ]
+   },
+   "forward": "+z"
+  },
+  {
+   "id": "tree",
+   "name": "Cartoon tree",
+   "set": "Nature",
+   "file": "models/tree.glb",
+   "thumb": "pack/thumb-tree.webp",
+   "bytes": 579648,
+   "height": 4,
+   "animated": false,
+   "bounds": {
+    "centre": [
+     0,
+     2,
+     0
+    ],
+    "size": [
+     3.5553,
+     4,
+     2.9674
+    ]
+   },
+   "forward": "+z"
+  },
+  {
+   "id": "hero-static",
+   "name": "Hero statue",
+   "set": "Characters",
+   "file": "models/hero-static.glb",
+   "thumb": "pack/thumb-hero-static.webp",
+   "bytes": 296404,
+   "height": 1.3,
+   "animated": false,
+   "bounds": {
+    "centre": [
+     0,
+     0.65,
+     0
+    ],
+    "size": [
+     1.1366,
+     1.3,
+     0.5089
+    ]
+   },
+   "forward": "+z"
+  },
+  {
+   "id": "hero-rigged",
+   "name": "Hero (animated)",
+   "set": "Characters",
+   "file": "pack/hero-rigged.glb",
+   "thumb": "pack/thumb-hero-rigged.webp",
+   "bytes": 2166060,
+   "height": 1.3,
+   "animated": true
+  }
+ ]
+}

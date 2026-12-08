@@ -29,7 +29,7 @@ const ENTRY: CatalogEntry = {
   creatorHandle: 'swipeandplay',
   tags: ['rhythm', 'quick-reflex', 'neon'],
   length: 'short',
-  url: '/catalog/neon-metronome.json',
+  url: '/catalog/neon-metronome.json', build: '/builds/neon-metronome/',
 };
 
 /** The same game with a poster (step 12): the live preview over a picture. */
@@ -42,7 +42,7 @@ const CLIPPED: CatalogEntry = {
   creator: 'Studio SAP',
   tags: ['runner'],
   length: 'short',
-  url: '/catalog/dune-dash.json',
+  url: '/catalog/dune-dash.json', build: '/builds/dune-dash/',
   preview: {
     clip: '/catalog/assets/dune-dash/preview.webm',
     clips: ['/catalog/assets/dune-dash/preview.mp4', '/catalog/assets/dune-dash/preview.webm'],
@@ -66,7 +66,7 @@ function mount(props: Partial<GameCardProps> = {}) {
   const fromGame = (data: unknown) => {
     if (!win) throw new Error('no game frame to speak for');
     act(() => {
-      window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win }));
+      window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win }));
     });
   };
   const ready = () => fromGame({ type: 'sap:ready', needsVerticalInput: false });
@@ -156,13 +156,13 @@ describe('GameCard: the lighter sticker (v1.1 step 4)', () => {
     return css.slice(at, css.indexOf('}', at));
   };
 
-  it('puts the title on one line in the scale’s small display size, ellipsized on screen; the card’s name stays the whole title', () => {
+  it('puts the title on at most two lines in the display size (Afterglow), clamped on screen; the card’s name stays the whole title', () => {
     const { card } = mount({ entry: LONG });
     const title = within(card).getByRole('heading', { level: 2 });
     expect(title.textContent).toBe(LONG.title);
     expect(screen.getByRole('article', { name: LONG.title })).toBe(card);
     const css = rule('.card__title');
-    for (const declaration of ['white-space: nowrap', 'text-overflow: ellipsis', 'overflow: clip', 'font-size: var(--text-display-s)']) expect(css).toContain(declaration);
+    for (const declaration of ['-webkit-line-clamp: 2', 'overflow: hidden', 'font-size: var(--text-display)']) expect(css).toContain(declaration);
   });
 
   it('shows one mood, the first, as a lime tag on the sticker; a game without moods shows none', () => {
@@ -173,8 +173,9 @@ describe('GameCard: the lighter sticker (v1.1 step 4)', () => {
     expect(mood.dataset.tag).toBe(ENTRY.tags[0]);
     expect(within(card).queryByText('Quick reflexes')).toBeNull();
     expect(within(card).queryByRole('list', { name: 'Tags' }), 'no list of tags any more').toBeNull();
-    // In reading order: the title (with its length), the mood; v2.0 step 24: the sticker holds only the game (no creator line).
-    expect([...sticker.children].map((el) => el.getAttribute('data-testid') ?? el.className)).toEqual(['card__title-row', 'card-mood']);
+    // In reading order: the length, the mood (Afterglow: the glass chips of the top row; the title went to the foot under the
+    // creator line); v2.0 step 24: the sticker holds only the game (no creator line).
+    expect([...sticker.children].map((el) => el.getAttribute('data-testid') ?? el.className)).toEqual(['card-length', 'card-mood']);
     expect(within(sticker).queryByTestId('creator-line')).toBeNull();
     unmount();
     const bare = mount({ entry: { ...ENTRY, tags: [] } });
@@ -194,13 +195,15 @@ describe('GameCard: the lighter sticker (v1.1 step 4)', () => {
       expect(line.closest('[data-testid="card-creator"]')).not.toBeNull();
       expect(line.querySelector('.avatar')).not.toBeNull();
       expect(line.lastElementChild, 'Follow ends the creator pill').toBe(within(line).getByTestId('follow'));
-      const row = within(card).getByRole('heading', { level: 2 }).parentElement!;
+      // Afterglow: the length is the first glass chip of the top row (the card's sticker); the title is at the foot.
+      const row = within(card).getByTestId('card-sticker');
       const tag = within(row).getByTestId('card-length');
       expect(tag.dataset.length).toBe(length);
       expect(tag.textContent).toBe(LENGTH_LABEL[length]);
       expect(tag.firstChild?.textContent, 'what the eye reads').toBe(LENGTH_TAG[length]);
       expect(tag.querySelector('.visually-hidden')?.textContent).toBe(' game');
-      expect(row.lastElementChild).toBe(tag);
+      expect(row.firstElementChild).toBe(tag);
+
       unmount();
     }
   });
@@ -611,12 +614,13 @@ describe('GameCard: the first-games tips (v2.0 step 10+)', () => {
 
 describe('GameCard: the game behind it', () => {
   it('hosts the game eagerly in preview on entry, covering it while it loads', () => {
-    const { card, iframe, posted, ready, phase } = mount({ debug: true });
+    const { card, iframe, posted, ready, phase } = mount();
     expect(iframe?.getAttribute('loading')).toBe('eager');
     expect(iframe?.getAttribute('title')).toBe('Neon Metronome');
-    expect(iframe?.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin');
-    expect(iframe?.getAttribute('src')).toContain(encodeURIComponent(new URL('/catalog/neon-metronome.json', window.location.href).toString()));
-    expect(iframe?.getAttribute('src')).toContain('debug=1');
+    // The merge's step 9: every game is framed as a third party's build page, whatever its source says (never
+    // `allow-same-origin`, never the old engine's play page).
+    expect(iframe?.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(iframe?.getAttribute('src')).toBe(`${GAMES}/builds/neon-metronome/`);
     expect(phase()).toBe('loading');
     expect(card.getAttribute('aria-busy')).toBe('true');
     expect(within(card).getByText('Loading the game')).toBeDefined();
@@ -641,7 +645,7 @@ describe('GameCard: the game behind it', () => {
     expect(within(card).getByTestId('score').textContent).toBe('12');
   });
 
-  it('hosts a third-party build like an engine game: its page, sandbox="allow-scripts", the opaque bridge, the same phases (step 21)', () => {
+  it('hosts a submitted build: its page, sandbox="allow-scripts", the opaque bridge, the same phases (step 21)', () => {
     const build: CatalogEntry = { ...POSTERED, id: 'pop-parade', source: 'submitted', template: 'html5', title: 'Pop Parade', url: '/catalog/pop-parade.json', build: '/builds/pop-parade/' };
     const { card, iframe, posted, phase } = mount({ entry: build });
     expect(iframe?.getAttribute('src')).toBe(`${GAMES}/builds/pop-parade/`);
@@ -719,7 +723,7 @@ describe('GameCard: the game behind it', () => {
     if (!win) throw new Error('no new frame');
     const posted: unknown[] = [];
     vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
-    act(() => void window.dispatchEvent(new MessageEvent('message', { data: { type: 'sap:ready', needsVerticalInput: false }, origin: GAMES, source: win })));
+    act(() => void window.dispatchEvent(new MessageEvent('message', { data: { type: 'sap:ready', needsVerticalInput: false }, origin: 'null', source: win })));
     expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
     expect(phase()).toBe('preview');
   });
@@ -736,10 +740,10 @@ describe('GameCard: the game behind it', () => {
 
 describe('GameCard: the warm next card (step 11)', () => {
   it('mounts the host held and eager while inactive, covers it while it loads, sends nothing on ready, and starts the same frame on activation', () => {
-    const { card, iframe, posted, ready, phase, rerender } = mount({ active: false, warm: true, debug: true });
+    const { card, iframe, posted, ready, phase, rerender } = mount({ active: false, warm: true });
     expect(iframe).not.toBeNull();
     expect(iframe?.getAttribute('loading')).toBe('eager');
-    expect(iframe?.getAttribute('src')).toContain('debug=1');
+    expect(iframe?.getAttribute('src')).toBe(`${GAMES}/builds/neon-metronome/`);
     expect(card.getAttribute('data-active')).toBe('false');
     expect(card.getAttribute('data-warm')).toBe('true');
     expect(card.querySelector('[data-testid="game-host"]')?.getAttribute('data-held')).toBe('true');
@@ -751,7 +755,7 @@ describe('GameCard: the warm next card (step 11)', () => {
     expect(within(card).queryByText('Loading the game')).toBeNull();
     expect(card.querySelector('[data-testid="game-host"]')?.getAttribute('data-state')).toBe('ready');
 
-    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} debug active warm={false} />);
+    rerender(<GameCard entry={ENTRY} gamesOrigin={GAMES} active warm={false} />);
     expect(document.querySelector('iframe'), 'the same frame').toBe(iframe);
     expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
     expect(phase()).toBe('preview');
@@ -778,7 +782,7 @@ describe('GameCard: the warm next card (step 11)', () => {
     if (!win) throw new Error('no new frame');
     const posted: unknown[] = [];
     vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
-    act(() => void window.dispatchEvent(new MessageEvent('message', { data: { type: 'sap:ready', needsVerticalInput: false }, origin: GAMES, source: win })));
+    act(() => void window.dispatchEvent(new MessageEvent('message', { data: { type: 'sap:ready', needsVerticalInput: false }, origin: 'null', source: win })));
     expect(posted).toEqual([]);
     expect(phase()).toBe('preview');
     expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
@@ -886,7 +890,7 @@ describe('GameCard: the preview before the game (step 12)', () => {
   });
 
   it('a clip game plays a muted looping inline video while active and keeps the host held until Play; the first play frame swaps them', () => {
-    const { card, iframe, posted, ready, fromGame, phase } = mount({ entry: CLIPPED, debug: true });
+    const { card, iframe, posted, ready, fromGame, phase } = mount({ entry: CLIPPED });
     expect(card.getAttribute('data-preview')).toBe('clip');
     const clip = video(card);
     if (!clip) throw new Error('no clip video');
@@ -1596,7 +1600,7 @@ describe('GameCard: report, sound and play state for the app (step 32)', () => {
     const card = screen.getByTestId('game-card');
     const win = (document.querySelector('iframe') as HTMLIFrameElement).contentWindow as Window;
     vi.spyOn(win, 'postMessage').mockImplementation((() => undefined) as typeof win.postMessage);
-    const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+    const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
     say({ type: 'sap:ready', needsVerticalInput: false });
     expect(calls, 'a preview is not play').toEqual([]);
     act(() => within(card).getByRole('button', { name: 'Play' }).click());

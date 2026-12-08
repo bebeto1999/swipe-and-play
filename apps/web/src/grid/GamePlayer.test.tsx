@@ -15,7 +15,7 @@ import { GamePlayer } from './GamePlayer';
 // the run in place: the Paused sticker, the Back again.
 
 const GAMES = 'http://games.test';
-const ENTRY: CatalogEntry = { id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'Studio SAP', tags: [], length: 'short', url: '/catalog/dune-dash.json' };
+const ENTRY: CatalogEntry = { id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'Studio SAP', tags: [], length: 'short', url: '/catalog/dune-dash.json', build: '/builds/dune-dash/' };
 const reactions = () => createReactionsStore({ storage: null, owner: () => 'guest-under-test' });
 
 /** Speaks for the card's frame (the GameCard.test pattern). */
@@ -24,7 +24,7 @@ function gameIn() {
   if (!win) throw new Error('no game frame');
   const posted: unknown[] = [];
   vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
-  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: GAMES, source: win })));
+  const say = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
   return { posted, say, ready: (needsVerticalInput = false) => say({ type: 'sap:ready', needsVerticalInput }) };
 }
 

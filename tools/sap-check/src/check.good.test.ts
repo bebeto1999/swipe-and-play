@@ -4,7 +4,8 @@ import { checkBuild } from './check';
 import { FIXTURES_DIR } from './fixtures';
 
 // The checker on its fixture builds, in Playwright's headless shell (each check is its own browser).
-// The good build and the vertical-drag build run the full check, the fake-clock comparison included.
+// The good build, the hold-to-steer build and the vertical-drag build run the full check, the fake-clock
+// comparison included.
 const statuses = (checks: ReadonlyArray<{ id: string; status: string }>) => Object.fromEntries(checks.map((c) => [c.id, c.status]));
 
 describe('the checker on a good build', () => {
@@ -45,5 +46,16 @@ describe('the checker on a game that uses vertical drags', () => {
     expect(report.verdict).toBe('warn');
     expect(report.handleMode).toBe(true);
     expect(report.suggested).toEqual({ id: 'vertical', source: 'submitted', build: '/builds/vertical/', handleMode: true });
+  });
+});
+
+describe('the checker on a hold-to-steer game that lets vertical pans through', () => {
+  it('is not tagged handle mode: the still finger is taken away when the swiping one was', async () => {
+    const report = await checkBuild(join(FIXTURES_DIR, 'hold'));
+    const vertical = report.checks.find((c) => c.id === 'vertical');
+    expect(vertical?.status).toBe('pass');
+    expect(vertical?.summary).toContain('not claimed or used');
+    expect(report.handleMode).toBe(false);
+    expect(report.suggested).toEqual({ id: 'hold', source: 'submitted', build: '/builds/hold/' });
   });
 });

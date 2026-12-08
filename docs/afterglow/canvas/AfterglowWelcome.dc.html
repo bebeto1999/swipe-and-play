@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Afterglow: Welcome</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:"Manrope",ui-sans-serif,system-ui,sans-serif;color:#F6F1FF}
+a{color:#F6F1FF}a:hover{color:#FF6A4D}
+.hd{font-family:"Unbounded","Arial Black",sans-serif;font-weight:700;margin:0;letter-spacing:-.01em}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0E0A14; box-sizing: border-box">
+
+  <svg aria-hidden="true" viewBox="0 0 390 844" width="390" height="844" style="position: absolute; inset: 0">
+    <g transform="rotate(-8 90 230)">
+      <rect x="10" y="120" width="160" height="220" rx="20" fill="#3F2560"></rect>
+      <circle cx="120" cy="220" r="34" fill="#FF8A5B"></circle>
+      <path d="M10 280 Q70 244 120 272 T170 266 L170 340 L10 340 Z" fill="#170F25"></path>
+      <ellipse cx="56" cy="290" rx="18" ry="11" fill="#6EDC8C"></ellipse>
+    </g>
+    <g transform="rotate(6 300 200)">
+      <rect x="220" y="80" width="160" height="220" rx="20" fill="#1F2A5C"></rect>
+      <path d="M278 300 L296 160 L304 160 L322 300 Z" fill="#7EE0FF" opacity=".55"></path>
+      <circle cx="342" cy="126" r="18" fill="#FF8A5B"></circle>
+    </g>
+    <g transform="rotate(-2 200 330)">
+      <rect x="118" y="230" width="160" height="220" rx="20" fill="#4A1D6E"></rect>
+      <g fill="#FF6A4D"><rect x="138" y="350" width="20" height="50" rx="5"></rect><rect x="170" y="320" width="20" height="80" rx="5"></rect><rect x="202" y="292" width="20" height="108" rx="5"></rect><rect x="234" y="334" width="20" height="66" rx="5"></rect></g>
+    </g>
+    <g fill="#F6F1FF" opacity=".6"><circle cx="40" cy="80" r="1.6"></circle><circle cx="196" cy="60" r="1.3"></circle><circle cx="370" cy="330" r="1.5"></circle><circle cx="28" cy="400" r="1.2"></circle></g>
+  </svg>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 250px; height: 300px; background: linear-gradient(to bottom, rgba(14,10,20,0), #0E0A14 62%)"></div>
+
+  <span class="hd" style="position: absolute; left: 20px; top: 24px; font-size: 15px">Swipe And Play</span>
+
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 40px; display: flex; flex-direction: column">
+    <h1 class="hd" style="font-size: 40px; line-height: 1.05"><span style="display: block">Swipe.</span><span style="display: block">Play.</span><span style="display: block">No more choosing.</span></h1>
+    <p style="margin: 14px 0 0; font-size: 16px; font-weight: 500; line-height: 1.5; color: #B9AECB">One tiny game per screen, ready the moment it appears: swipe up for the next, no account needed.</p>
+    <button style="margin-top: 28px; min-height: 56px; border: 0; border-radius: 999px; background: #FF6A4D; color: #1A0B07; font-family: inherit; font-weight: 800; font-size: 17px; cursor: pointer">Play as guest</button>
+    <button aria-haspopup="dialog" style="margin-top: 12px; min-height: 52px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; background: rgba(255,255,255,.08); color: #F6F1FF; font-family: inherit; font-weight: 700; font-size: 16px; cursor: pointer">Sign in</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

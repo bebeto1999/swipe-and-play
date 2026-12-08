@@ -1,0 +1,22 @@
+{
+  "id": "ludorace",
+  "title": "Ludo Race",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "silly"
+  ],
+  "category": "quiz",
+  "palette": [
+    "#3B2618",
+    "#8A5A36",
+    "#FF5A5F",
+    "#22B8A6",
+    "#FFD23C",
+    "#FBF3E4"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

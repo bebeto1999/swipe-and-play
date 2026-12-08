@@ -1,104 +1,107 @@
-/* Accounts (step 24): the Sign in screen (the Sign in sheet of step 15 made real), the gentle prompt
-   after a personal best or a saved game, and the profile's signed-in parts. The sheet keeps welcome.css's
-   paper sticker over the ink scrim (a bottom sheet on phones): what an account gives, the age question
-   as chips (design.md's chips: 44px pills with the 2px inset ink rule, the picked one ink-filled), the
-   pink Continue with Google across the sticker (the sheet's one action) and a ghost Not now. The prompt
-   is a white note sticker at the top of the card with two ghost pills: no pink, the card keeps the
-   screen's one action. Nothing moves on load; the controls keep the system's hover and press. Tokens only. */
+/* The Sign in sheet (step 24), in Afterglow (docs/afterglow AfterglowSignIn): the primitives' sheet (the raised colour from
+   the foot, the grabber, the scrim): the head, the muted lead, what an account gives as three lines each with a cyan tick,
+   the age question over three choice tiles in a row (glass; the picked one light), one line in the error colour when
+   something is missing, the coral Continue with Google (the sheet's one action), a quiet Not now (text only, 48px), then
+   the guest and privacy lines muted and centred at the foot. Under 13: one line and the coral Keep playing. Nothing moves
+   on load; the controls keep their hover and press. Tokens only. */
 
-.sign-in {
-  gap: var(--space-sm);
-  /* A short phone (320x568) cannot show the whole sticker: it scrolls inside, the scrim stays put. */
-  max-height: calc(100dvh - var(--space-md) - var(--space-lg) - env(safe-area-inset-bottom, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
+.sign-in.sheet__panel {
+  gap: 0;
+  padding-inline: calc(var(--space-md) + var(--space-2xs));
+}
+
+.sign-in__body {
+  margin-top: var(--space-xs);
+}
+
+.sign-in__gives {
+  gap: var(--space-xs);
+  margin-top: var(--space-2xs);
+}
+
+.sign-in__give {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--space-xs) + var(--space-3xs));
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sign-in__tick {
+  flex: none;
+  margin-top: var(--space-3xs);
+  color: var(--color-info);
 }
 
 .sign-in__age {
   display: grid;
-  gap: var(--space-xs);
-  padding-top: var(--space-xs);
-  border-top: var(--rule-bar) dashed var(--color-rule);
+  gap: calc(var(--space-xs) + var(--space-3xs));
+  margin-top: var(--space-lg);
 }
 
 .sign-in__question {
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: 800;
+  line-height: 1.3;
 }
 
+/* The three ages: choice tiles in a row, 48px, the words centred. */
 .sign-in__ages {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-xs);
 }
 
-/* The age chips are the mood chips of taste.css (`.mood`: 44px pills with the 2px inset ink rule,
-   the picked one ink-filled, faded while the sign-in is on its way). */
-
-.sign-in__problem,
-.profile__problem {
-  color: var(--color-error);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.sign-in__google {
-  width: 100%;
-  margin-top: var(--space-2xs);
-}
-
-.sign-in__line {
-  color: var(--color-ink-2);
-  line-height: 1.45;
-}
-
-/* The gentle prompt: a white note sticker at the top of the card whose best or save offered it (the
-   share note's place: clear of the rail, the Play row, and an opened game's corner row), one line and
-   two ghost pills. Touches pass through around it. v2.0 step 24: at the top of the chrome's free row, under the game's
-   sticker and its tags (the card's top is the sticker's now), as the share note. */
-.card__chrome > .card__prompt {
-  grid-area: 2 / 1 / 3 / 3;
-  align-self: start;
-  position: relative;
-  z-index: 3;
-  display: grid;
-  justify-items: center;
-  pointer-events: none;
-}
-
-.prompt {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-xs);
-  max-width: 24rem;
-  padding: var(--space-sm) var(--space-md);
-  border: 4px solid var(--color-white);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-press);
-  background: var(--color-paper-3);
-  color: var(--color-ink);
-  pointer-events: auto;
-}
-
-.prompt__line {
+.chip.sign-in__chip {
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--space-2xs) var(--space-2xs);
   font-weight: 700;
   text-align: center;
 }
 
-.prompt__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-xs);
-}
-
-.prompt__sign-in,
-.prompt__dismiss {
-  padding: 0 var(--space-md);
-}
-
-/* The profile: Delete my data sits under Clear my history. */
-.profile__clear + .profile__clear,
-.profile__clear + .profile__confirm,
-.profile__confirm + .profile__clear {
+.sign-in__problem {
   margin-top: var(--space-sm);
+  color: var(--color-error);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.sign-in__google {
+  width: 100%;
+  margin-top: var(--space-lg);
+}
+
+/* Not now: the quiet way out, words only (a 48px target), under the one action. */
+.btn.sign-in__later {
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--space-xs);
+  border-color: transparent;
+  background: transparent;
+  font-weight: 700;
+}
+
+.btn.sign-in__later:hover:not(:disabled) {
+  background: var(--color-glass-1);
+}
+
+.btn.sign-in__later:active:not(:disabled) {
+  background: var(--color-glass-2);
+}
+
+.sign-in__foot {
+  display: grid;
+  gap: var(--space-2xs);
+  margin-top: var(--space-sm);
+  text-align: center;
+}
+
+.sign-in__line {
+  margin-top: var(--space-xs);
+  color: var(--color-muted);
+  font-size: var(--text-base);
+  line-height: 1.45;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { COUNTS_MIN, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { COUNTS_BATCH, createCountsCache } from './counts';
-import { formatCount, houseCreatorPage, localCreatorPage, parseCounts, parseCreatorGames, parseCreatorPage, parseScoreRank, type SocialSource } from './creators';
+import { formatCount, houseCreatorPage, localCreatorPage, parseCounts, parseCreatorActivity, parseCreatorGames, parseCreatorPage, parseScoreRank, type SocialSource } from './creators';
 import { createFollowsStore, followsKey, type FollowChange } from './follows';
 import { memoryKeyValue } from '../test/supabase';
 
@@ -13,11 +13,9 @@ const game = (id: string, creatorHandle?: string): CatalogEntry => ({ id, templa
 describe('creator pages', () => {
   it('reads the server’s page; a count under the threshold reads as none', () => {
     const page = parseCreatorPage({ handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'c-1', title: 'Run', source: 'engine', template: 'runner' }, { nope: 1 }], plays: 120, followers: COUNTS_MIN - 1, following: true });
-    expect(page).toEqual({ handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'c-1', title: 'Run', source: 'engine', template: 'runner' }], plays: 120, followers: null, remixes: null, following: true });
-    // v2.0 step 30: the third figure as the server gates it (any whole number reads; an older server sends none).
-    expect(parseCreatorPage({ handle: 'mia_plays', avatar: 'star-pink', games: [], plays: 120, followers: 40, remixes: 3 })?.remixes).toBe(3);
-    expect(parseCreatorPage({ handle: 'mia_plays', avatar: 'star-pink', games: [], plays: 120, remixes: 0 })?.remixes).toBe(0);
-    expect(parseCreatorPage({ handle: 'mia_plays', avatar: 'star-pink', games: [], plays: 120, remixes: 'many' })?.remixes).toBeNull();
+    expect(page).toEqual({ handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'c-1', title: 'Run', source: 'engine', template: 'runner' }], plays: 120, followers: null, following: true });
+    // The merge's step 9: v2.0 step 30's third figure (remixes), which the server may still send, is not read.
+    expect(parseCreatorPage({ handle: 'mia_plays', avatar: 'star-pink', games: [], plays: 120, followers: 40, remixes: 3 })).not.toHaveProperty('remixes');
     expect(parseCreatorPage(null)).toBeNull();
     expect(parseCreatorPage({ handle: 'Not A Handle', avatar: 'x', games: [] })).toBeNull();
   });
@@ -27,6 +25,21 @@ describe('creator pages', () => {
     expect(houseCreatorPage(catalog)).toMatchObject({ handle: HOUSE_HANDLE, name: HOUSE_NAME, avatar: HOUSE_AVATAR, house: true, plays: null, followers: null, games: [{ id: 'neon' }, { id: 'dune' }] });
     expect(localCreatorPage('mia_plays', catalog)?.games.map((g) => g.id)).toEqual(['mine']);
     expect(localCreatorPage('nobody_here', catalog)).toBeNull();
+  });
+
+  it('reads the creator’s activity: best scores newest first; a remix row (the old engine’s) or any unknown kind is left out quietly', () => {
+    const rows = [
+      { kind: 'record', game: 'u-aaaaaaaaaaaa', title: 'Old', by_handle: null, score: 12, at: '2026-12-01T10:00:00Z' },
+      { kind: 'remix', game: 'c-1', title: 'Run', remix: 'c-2', remix_title: 'Run Again', by_handle: 'kofi', by_name: 'kofi', at: '2026-12-03T10:00:00Z' },
+      { kind: 'record', game: 'u-bbbbbbbbbbbb', title: 'New', by_handle: 'mia_plays', score: 40, at: '2026-12-02T10:00:00Z' },
+      { kind: 'something-new', game: 'u-cccccccccccc', title: 'Later', at: '2026-12-04T10:00:00Z' },
+      { kind: 'record', game: 'u-dddddddddddd', title: 'No time', score: 1 },
+    ];
+    expect(parseCreatorActivity(rows)).toEqual([
+      { kind: 'record', game: 'u-bbbbbbbbbbbb', title: 'New', byHandle: 'mia_plays', score: 40, at: Date.parse('2026-12-02T10:00:00Z') },
+      { kind: 'record', game: 'u-aaaaaaaaaaaa', title: 'Old', byHandle: null, score: 12, at: Date.parse('2026-12-01T10:00:00Z') },
+    ]);
+    expect(parseCreatorActivity(null)).toEqual([]);
   });
 });
 

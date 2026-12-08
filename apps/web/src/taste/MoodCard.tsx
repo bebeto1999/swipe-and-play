@@ -3,6 +3,7 @@ import { MOODS, MOOD_LABELS, TASTE_MOODS_MAX, TASTE_TIMES, TASTE_TIME_LABELS, ty
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { toggleMood, toggleTime, trackTaste, type TasteAnswer } from './answer';
+import { CheckIcon } from '../feed/icons';
 
 /**
  * The mood card (v1.1 step 5, `socmood`): the step 20 question as a card in the feed, not a gate before
@@ -16,10 +17,9 @@ import { toggleMood, toggleTime, trackTaste, type TasteAnswer } from './answer';
  * re-deals the cards after it (`retasteOrder`, and the ranked feed's next page with the picks). The swipe
  * past it is the feed's to see (`Feed.tsx`): it logs `taste {skipped}` once and drops the card.
  *
- * Built like the closing card and the house ad card, on the ink: a paper sticker tilted 1.5deg carrying
- * the question (Bowlby) and one line, then LEVEL beneath it the chips (the Controls' chips turned for the
- * ink: a 2px paper rule, the picked ones paper-filled with ink type) and the pink pill across the column.
- * Controls never sit on the tilted sticker (gate 39b). Styles: `styles/taste.css`.
+ * Afterglow (2026-12-07, docs/afterglow/canvas/AfterglowMood): on the ground, the question in Unbounded and one muted
+ * line, then the six moods as glass tiles two a row (picked: light with a tick), "How long have you got?" over three
+ * tiles, and the coral Deal me these across the column. Styles: `styles/taste.css`.
  */
 export const TASTE_TITLE = 'What’s your mood?';
 export const MOOD_CARD_LINE = 'Pick up to three and the next games fit. Or swipe on.';
@@ -65,7 +65,7 @@ export function MoodCard({ active = true, initial, onDone, events }: MoodCardPro
   return (
     <section className="card card--mood" aria-labelledby={titleId} data-testid="mood-card" data-active={active ? 'true' : 'false'}>
       <div className="mood-ask">
-        <div className="mood-ask__sticker diecut">
+        <div className="mood-ask__head">
           <h2 className="mood-ask__title" id={titleId}>
             {TASTE_TITLE}
           </h2>
@@ -77,8 +77,9 @@ export function MoodCard({ active = true, initial, onDone, events }: MoodCardPro
           {MOODS.map((mood) => {
             const on = moods.includes(mood);
             return (
-              <button key={mood} type="button" className="mood" data-mood={mood} aria-pressed={on} aria-disabled={full && !on ? true : undefined} onClick={() => toggle(mood)}>
+              <button key={mood} type="button" className="mood mood--tile" data-mood={mood} aria-pressed={on} aria-disabled={full && !on ? true : undefined} onClick={() => toggle(mood)}>
                 {MOOD_LABELS[mood]}
+                {on ? <CheckIcon width={18} height={18} strokeWidth={2.8} /> : null}
               </button>
             );
           })}
@@ -87,9 +88,9 @@ export function MoodCard({ active = true, initial, onDone, events }: MoodCardPro
           <p className="mood-ask__label" id={timeId}>
             {TASTE_TIME_LABEL}
           </p>
-          <div className="mood-ask__chips">
+          <div className="mood-ask__times">
             {TASTE_TIMES.map((value) => (
-              <button key={value} type="button" className="mood" data-time={value} aria-pressed={time === value} onClick={() => setTime((now) => toggleTime(now, value))}>
+              <button key={value} type="button" className="mood mood--time" data-time={value} aria-pressed={time === value} onClick={() => setTime((now) => toggleTime(now, value))}>
                 {TASTE_TIME_LABELS[value]}
               </button>
             ))}

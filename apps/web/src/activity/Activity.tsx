@@ -1,9 +1,10 @@
-import { useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { Challenge } from '@sap/shared';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
-import { appCreations, type CreationsStore } from '../create/creations';
-import { useCreations } from '../create/useCreations';
+import type { StudioCatalog } from '../catalog/studioGames';
+import { useStudioGames } from '../catalog/useStudioGames';
 import { appEvents } from '../events/app';
+import { FlagIcon, PlaneIcon } from '../feed/icons';
 import type { Tracker } from '../events/track';
 import { GamePlayer } from '../grid/GamePlayer';
 import { useOpenGame } from '../grid/openGame';
@@ -16,12 +17,6 @@ import { formatScore } from '../social/challengeLink';
 import { appChallenges, receivedOutcome, type ChallengeRecord, type ChallengesStore } from '../social/challenges';
 import type { ReactionsStore } from '../social/reactions';
 import { useChallenges } from '../social/useChallenges';
-import { appCounts, type CountsCache } from '../social/counts';
-import { appSocial, formatCount, type CreatorActivityRow, type SocialSource } from '../social/creators';
-import { checkCreatorRows } from '../catalog/creatorGames';
-import { readStudioGames, type StudioGameRow } from '../create/rootGames';
-import type { AccountView } from '../identity/account';
-import { ACTIVITY_YOUR_GAMES, YOUR_GAMES_NOTE, deviceEntries, liveRows, serverRows, yourGameRows, type YourGameRow } from './yourGames';
 
 /**
  * Activity (v1.1 step 2, `soctabs`): the tab bar's fourth tab (`/?activity=1`), what happened around the
@@ -31,35 +26,24 @@ import { ACTIVITY_YOUR_GAMES, YOUR_GAMES_NOTE, deviceEntries, liveRows, serverRo
  * on the friend's phone (the events carry no challenge id, by design: `docs/challenges.md`), so the
  * list says so in one line instead of guessing. Likes on the player's own games: the server counts them
  * for the creator's stats (step 39), but other players' apps do not deal creator games yet (v1.1 step 3),
- * so every like so far is the creator's own: one honest line, no count. Empty (nothing yet): the
- * profile's paper sticker with one line on how it fills. A row opens its game over the list in the
- * grid's player (a received challenge with its target on the card), like the profile's rows.
+ * so every like so far is the creator's own: one honest line, no count. Afterglow (AfterglowActivity): the head and its
+ * muted line, then the group as the profile's rows (a 48px poster with a small mark on its corner, a flag for a friend's
+ * challenge, a plane for a score sent; the title, one muted line, the day at the right, on hairlines). Empty (nothing yet):
+ * the raised panel with one line on how it fills. A row opens its game over the list in the grid's player (a received
+ * challenge with its target on the card), like the profile's rows.
  * Nothing here is tracked beyond what an opened card tracks itself.
- * v2.0 step 30 (`kq0kpj0`): a "Your games" group ABOVE Challenges (`yourGames.ts`): "<title> is live." from the device,
- * "@sam remixed <title>." and "@sam took the record on <title> with 1,240." from the server for an account (no row, no
- * error, on a server without the migration). Dev and lint: `&mine=seed` shows the three rows on the catalog's first game.
+ * Branch app-without-engine (2026-12-07): v2.0 step 30's "Your games" group and the "Likes on your games" line were about
+ * the creator's own games, made in the makers that went with the engine; they come back with the new engine's makers.
  */
 export const ACTIVITY_TITLE = 'Activity';
-export const ACTIVITY_LINE = 'What happened with your challenges and your games, newest first. Kept on this device.';
+export const ACTIVITY_LINE = 'What happened with your challenges, newest first. Kept on this device.';
 export const ACTIVITY_EMPTY = {
   title: 'Nothing here yet',
   line: 'Send a friend a challenge from a game’s result, or open one a friend sent you: what happens shows up here.',
 };
 export const ACTIVITY_CHALLENGES = 'Challenges';
-/** v2.0 step 30, dev and design-lint builds only: `?activity=1&mine=seed` shows the three "Your games" rows (the lint renders them). */
-export const ACTIVITY_MINE_SEED_PARAM = 'mine';
 /** Under the list when it holds a sent challenge: the friend's answer is not on this device. */
 export const SENT_NOTE = 'Whether a friend beats a score you sent shows on their phone, not here: there is no shared scoreboard yet.';
-export const LIKES_TITLE = 'Likes on your games';
-export const LIKES_LINES = {
-  /** No game of the player's is published yet. */
-  none: 'Publish a game from Create and the likes it gets from other players show here.',
-  /** v1.1 step 3: published, but no game of the player's has the 20 plays real counts wait for. */
-  waiting: 'Likes show here once a game of yours has 20 plays: before that, no number is shown.',
-} as const;
-
-/** v1.1 step 3: the real likes of the player's games that have counts (the server's, from 20 plays). */
-export const likesCountLine = (likes: number): string => (likes === 0 ? 'No likes on your games yet.' : `Your games have ${formatCount(likes)} ${likes === 1 ? 'like' : 'likes'}.`);
 export const BACK_TO_ACTIVITY = 'Back to Activity';
 /** The history state key of a game opened from Activity: the browser's Back closes it. */
 export const ACTIVITY_GAME_STATE = 'sapActivityGame';
@@ -96,57 +80,32 @@ export function activityItems(records: readonly ChallengeRecord[], games: readon
     .sort((a, b) => b.at - a.at);
 }
 
-/** The likes line: none published yet, the real count (v1.1 step 3: games with 20 plays), or waiting for it. */
-export const likesLine = (published: number, likes: number | null = null): string => (published === 0 ? LIKES_LINES.none : likes === null ? LIKES_LINES.waiting : likesCountLine(likes));
-
-/** v1.1 step 3: the likes of `ids` the server counts (null while none of them has real counts). */
-export function usePublishedLikes(ids: readonly string[], cache: CountsCache = appCounts()): number | null {
-  useSyncExternalStore(cache.subscribe, cache.version, cache.version);
-  const key = ids.join(',');
-  useEffect(() => {
-    for (const id of key ? key.split(',') : []) cache.request(id);
-  }, [cache, key]);
-  let total: number | null = null;
-  for (const id of ids) {
-    const counts = cache.get(id);
-    if (counts) total = (total ?? 0) + counts.likes;
-  }
-  return total;
-}
-
 export interface ActivityProps {
   /** The catalog as published (tests, or what the app loaded); loaded from `/catalog/index.json` without it. */
   games?: CatalogEntry[];
   challenges?: ChallengesStore;
-  /** The creator's games on this device (the likes line); the app's store by default. */
-  creations?: CreationsStore;
   reports?: ReportsStore;
   reactions?: ReactionsStore;
   history?: HistoryStore;
   events?: Tracker;
   perf?: Perf;
-  debug?: boolean;
   gamesOrigin?: string;
   /** The app holds the open game still (a sheet is over it). */
   paused?: boolean;
   /** The clock the days are read against (tests). */
   now?: () => number;
-  /** v1.1 step 3: where the real likes come from; the app's counts by default (tests pass theirs). */
-  counts?: CountsCache;
-  /** v2.0 step 30: the server's social calls (the creator's activity); the app's by default, `null` for none. */
-  social?: SocialSource | null;
-  /** v2.0 step 30: who is signed in (the app's view): the server is asked for an account alone; a teen's record rows are dropped. */
-  account?: AccountView;
-  /** v2.0 step 30: this device's Studio games (the live ones' rows); read from storage by default. */
-  studioGames?: () => StudioGameRow[];
-  /** Dev and design-lint builds: `&mine=seed`: three stand-in rows on the catalog's first game. */
-  seedMine?: boolean;
+  /** The merge with mMiner: where a Studio game a challenge names is fetched by id when the catalog does not carry it; the app's by default (`null`: none). */
+  studio?: StudioCatalog | null;
 }
 
 type Lookup = { status: 'loading' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
 
-export function Activity({ games, ...rest }: ActivityProps) {
+export function Activity({ games, studio, ...rest }: ActivityProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? { status: 'found', games } : { status: 'loading' }));
+  // The merge with mMiner: a challenge on a Studio game older than the newest the catalog carries still lists it.
+  const challenges = useChallenges(rest.challenges ?? appChallenges());
+  const named = challenges.list().map((record) => record.game);
+  const listed = useStudioGames(lookup.status === 'found' ? lookup.games : null, named, studio);
 
   useEffect(() => {
     if (games) {
@@ -171,82 +130,24 @@ export function Activity({ games, ...rest }: ActivityProps) {
       </p>
     );
   }
-  return <ActivityView games={lookup.games} {...rest} />;
+  return <ActivityView games={listed ?? lookup.games} {...rest} />;
 }
 
-export interface ActivityViewProps extends Omit<ActivityProps, 'games'> {
+export interface ActivityViewProps extends Omit<ActivityProps, 'games' | 'studio'> {
   games: CatalogEntry[];
 }
 
 /** The list over a loaded catalog, and the player over it when a row is open. */
-export function ActivityView({ games: published, challenges: challengesProp, creations: creationsProp, counts: countsProp, reports, reactions, history, events: eventsProp, perf = appPerf, debug = false, gamesOrigin, paused = false, now = Date.now, social: socialProp, account, studioGames = readStudioGames, seedMine = false }: ActivityViewProps) {
+export function ActivityView({ games: published, challenges: challengesProp, reports, reactions, history, events: eventsProp, perf = appPerf, gamesOrigin, paused = false, now = Date.now }: ActivityViewProps) {
   // A game reported on this device is left out (and an open one closes).
   const games = useVisibleGames(published, reports ?? appReports());
   const challenges = useChallenges(challengesProp ?? appChallenges());
-  const creations = useCreations(creationsProp ?? appCreations());
-  // v1.1 step 3: real likes on the player's published games, once one has 20 plays.
-  const mine = creations.published();
-  const likes = usePublishedLikes(mine.map((c) => c.id), countsProp ?? appCounts());
   const events = eventsProp ?? appEvents();
   const titleId = useId();
   const listId = useId();
-  const likesId = useId();
-  const mineId = useId();
   const [dare, setDare] = useState<Challenge | null>(null);
   const { openId, open, back } = useOpenGame(ACTIVITY_GAME_STATE, '[data-testid="activity-player"] .card__play');
-  // v2.0 step 30: "Your games": the device's live rows at once, the server's remix and record rows for an account.
-  const social = socialProp === undefined ? appSocial() : socialProp;
-  const studio = useMemo(() => studioGames(), [studioGames, creations]);
-  const live = useMemo(() => liveRows(creations.list(), studio), [creations, studio]);
-  const [fromServer, setFromServer] = useState<{ rows: YourGameRow[]; entries: CatalogEntry[] }>({ rows: [], entries: [] });
-  const band = account?.kind === 'account' ? account.band : undefined;
-  useEffect(() => {
-    if (account?.kind !== 'account' || !social?.creatorActivity) return;
-    let on = true;
-    const ask = social.creatorActivity.bind(social);
-    void (async () => {
-      let rows: CreatorActivityRow[] = [];
-      try {
-        rows = await ask();
-      } catch {
-        return; // an older server, or offline: the device's rows alone
-      }
-      const read = serverRows(rows, band);
-      const known = deviceEntries(creations.list(), studio);
-      const missing = [...new Set(read.map((r) => r.game).filter((id) => !known.has(id) && !published.some((g) => g.id === id)))];
-      let entries: CatalogEntry[] = [];
-      if (missing.length) {
-        try {
-          entries = await checkCreatorRows(await social.creatorGames(missing));
-        } catch {
-          entries = [];
-        }
-      }
-      if (on) setFromServer({ rows: read, entries });
-    })();
-    return () => {
-      on = false;
-    };
-  }, [account?.kind, band, social, creations, studio, published]);
-  const seeded = useMemo<YourGameRow[]>(() => {
-    const first = published[0];
-    if (!seedMine || !first) return [];
-    const t = now();
-    return yourGameRows([
-      { kind: 'record', game: first.id, title: first.title, at: t - 3_600_000, line: `@sam took the record on ${first.title} with 1,240.`, key: 'seed:record' },
-      { kind: 'remix', game: first.id, title: first.title, at: t - 86_400_000, line: `@kofi remixed ${first.title}.`, key: 'seed:remix' },
-      { kind: 'live', game: first.id, title: first.title, at: t - 2 * 86_400_000, line: `${first.title} is live.`, key: 'seed:live' },
-    ]);
-  }, [seedMine, published, now]);
-  const mineEntries = useMemo(() => {
-    const map = deviceEntries(creations.list(), studio);
-    for (const entry of fromServer.entries) map.set(entry.id, entry);
-    for (const entry of games) if (!map.has(entry.id)) map.set(entry.id, entry);
-    return map;
-  }, [creations, studio, fromServer.entries, games]);
-  const mineRows = useMemo(() => yourGameRows(seeded, live, fromServer.rows).filter((row) => mineEntries.has(row.game)), [seeded, live, fromServer.rows, mineEntries]);
-  const mineOpened = openId === null ? null : (mineEntries.get(openId) ?? null);
-  const opened = openId === null ? null : (games.find((game) => game.id === openId) ?? mineOpened);
+  const opened = openId === null ? null : (games.find((game) => game.id === openId) ?? null);
   const items = activityItems(challenges.list(), games);
   const sent = items.some((item) => item.record.kind === 'sent');
   const today = now();
@@ -274,52 +175,11 @@ export function ActivityView({ games: published, challenges: challengesProp, cre
               <p className="grid__line">{ACTIVITY_LINE}</p>
             </div>
 
-            {mineRows.length ? (
-              <section className="activity__section" aria-labelledby={mineId} data-testid="activity-mine">
-                <h3 className="activity__section-title" id={mineId}>
-                  {ACTIVITY_YOUR_GAMES}
-                </h3>
-                <ol className="profile__history" role="list" aria-labelledby={mineId}>
-                  {mineRows.map((row, i) => {
-                    const entry = mineEntries.get(row.game);
-                    if (!entry) return null;
-                    return (
-                      <li key={row.key} className="profile__row-item" data-game={row.game} data-kind={row.kind}>
-                        <ProfileRow
-                          entry={entry}
-                          line={row.line}
-                          at={row.at}
-                          today={today}
-                          eager={i < 6}
-                          testId="activity-mine-row"
-                          onOpen={(el) => {
-                            setDare(null);
-                            open(entry.id, el);
-                          }}
-                        />
-                      </li>
-                    );
-                  })}
-                </ol>
-                <p className="activity__note" data-testid="activity-mine-note">
-                  {YOUR_GAMES_NOTE}
-                </p>
-              </section>
-            ) : null}
-
             {empty ? (
-              <>
-                {mineRows.length ? (
-                  // v2.0 step 30: with rows above, the empty sticker is the challenges' and says so with their head.
-                  <h3 className="activity__section-title" id={listId}>
-                    {ACTIVITY_CHALLENGES}
-                  </h3>
-                ) : null}
-                <div className="activity__empty diecut" data-testid="activity-empty">
-                  <h3 className="activity__empty-title">{ACTIVITY_EMPTY.title}</h3>
-                  <p className="activity__empty-line">{ACTIVITY_EMPTY.line}</p>
-                </div>
-              </>
+              <div className="activity__empty diecut" data-testid="activity-empty">
+                <h3 className="activity__empty-title">{ACTIVITY_EMPTY.title}</h3>
+                <p className="activity__empty-line">{ACTIVITY_EMPTY.line}</p>
+              </div>
             ) : (
               <section className="activity__section" aria-labelledby={listId} data-testid="activity-challenges">
                 <h3 className="activity__section-title" id={listId}>
@@ -335,6 +195,7 @@ export function ActivityView({ games: published, challenges: challengesProp, cre
                         today={today}
                         eager={i < 6}
                         testId="activity-row"
+                        badge={record.kind === 'received' ? <FlagIcon width={12} height={12} strokeWidth={2.6} /> : <PlaneIcon width={12} height={12} strokeWidth={2.6} />}
                         onOpen={(row) => {
                           setDare(record.kind === 'received' ? { game: record.game, target: record.target, id: record.id, issuedAt: record.issuedAt } : null);
                           open(entry.id, row);
@@ -351,14 +212,6 @@ export function ActivityView({ games: published, challenges: challengesProp, cre
               </section>
             )}
 
-            <section className="activity__section" aria-labelledby={likesId} data-testid="activity-likes">
-              <h3 className="activity__section-title" id={likesId}>
-                {LIKES_TITLE}
-              </h3>
-              <p className="activity__note" data-testid="activity-likes-line">
-                {likesLine(mine.length, likes)}
-              </p>
-            </section>
           </div>
         </section>
       </div>
@@ -374,7 +227,6 @@ export function ActivityView({ games: published, challenges: challengesProp, cre
           history={history}
           challenge={dare && dare.game === opened.id ? dare : undefined}
           challenges={challenges}
-          debug={debug}
           gamesOrigin={gamesOrigin}
           paused={paused}
         />

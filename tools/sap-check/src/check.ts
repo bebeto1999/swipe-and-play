@@ -44,6 +44,8 @@ export interface CheckOptions {
   id?: string;
   /** Run the fake-clock comparison of the vertical-swipe check (default true). */
   compare?: boolean;
+  /** A folder served at `/assets/` on the game origin beside the build (a shared engine runtime). */
+  shared?: string | null;
   log?: (line: string) => void;
   now?: () => Date;
 }
@@ -122,7 +124,8 @@ export async function checkBuild(path: string, options: CheckOptions = {}): Prom
   if (input.kind !== 'html5') return refusedReport(input, id, now());
   try {
     options.log?.(`sap:check: ${input.from === 'zip' ? 'unpacked' : 'serving'} ${input.files} files (${Math.round(input.bytes / 1024)} KB) as /builds/${id}/`);
-    const observed = await observeBuild(input.dir, id, { compare: options.compare, log: options.log });
+    if (options.shared) options.log?.(`sap:check: serving ${options.shared} as /assets/`);
+    const observed = await observeBuild(input.dir, id, { compare: options.compare, shared: options.shared, log: options.log });
     return reportOf(input, id, observed, now());
   } finally {
     input.dispose();

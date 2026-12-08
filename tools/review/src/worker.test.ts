@@ -1,0 +1,227 @@
+/**
+ * The review job's loop and its services, with the network faked: a queued build is published (its files up,
+ * index.html last, the game's row fields from its listing) or refused; a missing or changed zip, a screening
+ * that cannot answer or a failure mid-way ends in `error`; the account rule comes from the claim; the
+ * services send what Supabase, R2 and Workers AI expect.
+ */
+import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { strToU8, zipSync } from 'fflate';
+import { contentTypeOf, type ReviewRefusal } from '@sap/shared';
+import { usedAssetIds } from '@sap/mminer/export/assets';
+import { assembleSapFiles, projectForFeed } from '@sap/mminer/export/swipeandplay';
+import { EXAMPLES } from '@sap/mminer/examples';
+import { repoInputs } from './inputs';
+import { readSettings } from './main';
+import { PERSON_AT, photoScreen, r2Bucket, readJob, showsPerson, supabaseJobs, workersAiScreen, type GameFields, type Job } from './services';
+import { GAME_FILE_CACHE_CONTROL, reviewOne, run, type WorkerDeps } from './worker';
+
+const REPO = fileURLToPath(new URL('../../../', import.meta.url));
+const INPUTS = repoInputs(REPO);
+const RUNTIME_URL = [...INPUTS.runtimes].sort().at(-1) ?? '';
+const REVIEW = '8f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f9';
+const USER = '0b6c3f0e-1d2a-4c5b-9e8f-7a6b5c4d3e2f';
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+
+/** The zip the studio uploads for the first example. */
+function exampleZip(): { zip: Uint8Array; title: string } {
+  const example = EXAMPLES[0]!.make();
+  const p = projectForFeed(example);
+  const used = usedAssetIds(p);
+  const assets: Record<string, Uint8Array> = {};
+  for (const a of p.assets) {
+    const url = a.meta.url;
+    if (!used.has(a.id) || typeof url !== 'string') continue;
+    const file = `${REPO}packages/mminer/media/${url.replace(/^\.?\//, '')}`;
+    if (existsSync(file)) assets[a.id] = new Uint8Array(readFileSync(file));
+  }
+  return { zip: zipSync(assembleSapFiles(example, { runtime: '', runtimeUrl: RUNTIME_URL, sdk: INPUTS.sdk, assets })), title: example.name };
+}
+
+interface Finished { id: string; verdict: string; reasons: readonly ReviewRefusal[]; game: GameFields | null }
+
+function fakes(job: Partial<Job> | null, zip: Uint8Array | null, screen: WorkerDeps['screen'] = async () => ({ approved: true, person: false }), finishAs?: string) {
+  const finished: Finished[] = [];
+  const puts: Array<{ key: string; type: string; cache: string }> = [];
+  const deleted: string[] = [];
+  const logs: string[] = [];
+  let claimed = false;
+  const deps: WorkerDeps = {
+    jobs: {
+      async claim() {
+        if (claimed || !job) return null;
+        claimed = true;
+        return { id: REVIEW, user: USER, key: `reviews/${USER}/${zip ? sha256(zip) : 'x'}.zip`, sha256: zip ? sha256(zip) : 'x', band: 'teen', accountOk: true, ...job };
+      },
+      async finish(id, verdict, reasons, game) { finished.push({ id, verdict, reasons, game }); return finishAs ?? verdict; },
+    },
+    bucket: {
+      async get() { return zip; },
+      async put(key, _bytes, type, cache) { puts.push({ key, type, cache }); },
+      async delete(keys) { deleted.push(...keys); },
+    },
+    inputs: async () => INPUTS,
+    screen,
+    log: (line) => logs.push(line),
+  };
+  return { deps, finished, puts, deleted, logs };
+}
+
+describe('the review job', () => {
+  it('publishes a queued build: every file up under games/<id>/, index.html last, then the row', async () => {
+    const { zip, title } = exampleZip();
+    const { deps, finished, puts, deleted } = fakes({}, zip);
+    expect(await reviewOne(deps)).toEqual({ idle: false, id: REVIEW, verdict: 'published' });
+    expect(deleted).toEqual([]);
+    expect(puts.length).toBeGreaterThan(5);
+    expect(puts.every((p) => p.key.startsWith('games/u-8f1e2d3c4b5a/') && p.cache === GAME_FILE_CACHE_CONTROL)).toBe(true);
+    expect(puts.at(-1)).toEqual({ key: 'games/u-8f1e2d3c4b5a/index.html', type: 'text/html; charset=utf-8', cache: GAME_FILE_CACHE_CONTROL });
+    // Each file is stored with the type of the one shared map (the merge's step 9), the game origin's fallback too.
+    expect(puts.filter((p) => p.type !== contentTypeOf(p.key))).toEqual([]);
+    expect(finished).toEqual([{ id: REVIEW, verdict: 'published', reasons: [], game: { title, moods: expect.any(Array), length: expect.stringMatching(/^(short|medium)$/), category: expect.any(String), handleMode: expect.any(Boolean) } }]);
+    expect(await reviewOne(deps)).toEqual({ idle: true });
+  }, 60_000);
+
+  it('takes the files back when the account may no longer publish at the finish, or the finish fails', async () => {
+    const { zip } = exampleZip();
+    const late = fakes({}, zip, undefined, 'refused');
+    expect(await reviewOne(late.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'refused' });
+    expect(late.deleted.sort()).toEqual(late.puts.map((p) => p.key).sort());
+    const failing = fakes({}, zip);
+    failing.deps.jobs.finish = async (id, verdict, reasons, game) => {
+      failing.finished.push({ id, verdict, reasons, game });
+      if (verdict === 'published') throw new Error('finish_review answered 400');
+      return verdict;
+    };
+    expect(await reviewOne(failing.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'error' });
+    expect(failing.deleted.length).toBe(failing.puts.length);
+    expect(failing.finished.map((f) => f.verdict)).toEqual(['published', 'error']);
+  }, 60_000);
+
+  it('refuses an account that may not publish, without reading the zip', async () => {
+    for (const job of [{ accountOk: false }, { band: 'child' }, { band: null }]) {
+      const { deps, finished, puts } = fakes(job, null);
+      await reviewOne(deps);
+      expect(finished).toEqual([{ id: REVIEW, verdict: 'refused', reasons: [{ reason: 'account' }], game: null }]);
+      expect(puts).toEqual([]);
+    }
+  });
+
+  it('ends in error when the zip is missing or is not the one uploaded', async () => {
+    const missing = fakes({}, null);
+    await reviewOne(missing.deps);
+    expect(missing.finished.map((f) => f.verdict)).toEqual(['error']);
+    const { zip } = exampleZip();
+    const other = fakes({ sha256: 'f'.repeat(64) }, zip);
+    await reviewOne(other.deps);
+    expect(other.finished.map((f) => f.verdict)).toEqual(['error']);
+    expect(other.puts).toEqual([]);
+  });
+
+  it('refuses a file that is not a zip, and a changed build, with nothing put up', async () => {
+    const junk = fakes({}, strToU8('not a zip at all'));
+    await reviewOne(junk.deps);
+    expect(junk.finished).toEqual([{ id: REVIEW, verdict: 'refused', reasons: [{ reason: 'build', text: expect.stringContaining('zip') }], game: null }]);
+    const files = { 'index.html': strToU8('<!doctype html><title>x</title>'), 'game.js': strToU8('alert(1)') };
+    const changed = fakes({}, zipSync(files));
+    await reviewOne(changed.deps);
+    expect(changed.finished[0]?.verdict).toBe('refused');
+    expect(changed.puts).toEqual([]);
+  });
+
+  it('closes a review that failed mid-way as error, and keeps going after a queue failure', async () => {
+    const { zip } = exampleZip();
+    const broken = fakes({}, zip);
+    broken.deps.bucket.put = async () => { throw new Error('R2 is down'); };
+    expect(await reviewOne(broken.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'error' });
+    expect(broken.finished.map((f) => f.verdict)).toEqual(['error']);
+
+    const stop = new AbortController();
+    const waits: number[] = [];
+    let calls = 0;
+    const flaky = fakes(null, null);
+    flaky.deps.jobs.claim = async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('Supabase is down');
+      if (calls === 3) stop.abort();
+      return null;
+    };
+    await run(flaky.deps, { pollSeconds: 10, signal: stop.signal, sleep: async (ms) => { waits.push(ms); } });
+    expect(waits).toEqual([20_000, 10_000, 10_000]);
+    expect(flaky.logs[0]).toContain('Supabase is down');
+  });
+
+  it('serves each kind of file with its type', () => {
+    expect(contentTypeOf('game.js')).toBe('text/javascript; charset=utf-8');
+    expect(contentTypeOf('assets/a1.GLB')).toBe('model/gltf-binary');
+    expect(contentTypeOf('assets/x.bin')).toBe('application/octet-stream');
+  });
+});
+
+describe('the services', () => {
+  const answer = (body: unknown, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
+
+  it('reads a claim strictly, and an empty queue as null', () => {
+    expect(readJob([])).toBeNull();
+    expect(readJob(null)).toBeNull();
+    expect(readJob([{ id: REVIEW, user_id: USER, key: 'k', sha256: 's', band: 'adult', account_ok: true }])).toEqual({ id: REVIEW, user: USER, key: 'k', sha256: 's', band: 'adult', accountOk: true });
+    expect(readJob({ id: REVIEW, user_id: USER, key: 'k', sha256: 's', band: null, account_ok: 'yes' })).toEqual({ id: REVIEW, user: USER, key: 'k', sha256: 's', band: null, accountOk: false });
+    expect(() => readJob([{ id: REVIEW }])).toThrow();
+  });
+
+  it('calls claim_review and finish_review with the job secret and the publishable key', async () => {
+    const sent: Array<{ url: string; init: RequestInit }> = [];
+    const jobs = supabaseJobs({ url: 'https://p.supabase.co/', key: 'pk', secret: 'job-secret', fetch: async (url, init) => { sent.push({ url: String(url), init: init ?? {} }); return answer(sent.length === 1 ? [] : { id: REVIEW, status: 'refused' }); } });
+    expect(await jobs.claim()).toBeNull();
+    expect(await jobs.finish(REVIEW, 'refused', [{ reason: 'title' }], { title: 'X' })).toBe('refused');
+    await jobs.finish(REVIEW, 'error', [], null);
+    expect(sent.map((s) => s.url)).toEqual(['https://p.supabase.co/rest/v1/rpc/claim_review', 'https://p.supabase.co/rest/v1/rpc/finish_review', 'https://p.supabase.co/rest/v1/rpc/finish_review']);
+    expect(JSON.parse(String(sent[2]!.init.body)).p_reasons).toBeNull();
+    expect((sent[0]!.init.headers as Record<string, string>).apikey).toBe('pk');
+    expect(JSON.parse(String(sent[1]!.init.body))).toEqual({ p_secret: 'job-secret', p_id: REVIEW, p_verdict: 'refused', p_reasons: [{ reason: 'title' }], p_game: { title: 'X' } });
+    const refusing = supabaseJobs({ url: 'https://p.supabase.co', key: 'pk', secret: 'wrong', fetch: async () => answer({ message: 'not allowed' }, 403) });
+    await expect(refusing.claim()).rejects.toThrow('403');
+  });
+
+  it('signs R2 requests, reads a missing object as null', async () => {
+    const seen: Request[] = [];
+    const bucket = r2Bucket({ endpoint: 'https://acc.r2.cloudflarestorage.com', bucket: 'swipeandplay-media', accessKeyId: 'id', secretAccessKey: 'secret', fetch: async (request) => { seen.push(request as Request); return answer('', seen.length === 1 || seen.length === 4 ? 404 : 200); } });
+    expect(await bucket.get('reviews/a b.zip')).toBeNull();
+    await bucket.put('games/u-8f1e2d3c4b5a/index.html', strToU8('<html>'), 'text/html; charset=utf-8', GAME_FILE_CACHE_CONTROL);
+    expect(seen[0]!.url).toBe('https://acc.r2.cloudflarestorage.com/swipeandplay-media/reviews/a%20b.zip');
+    expect(seen[1]!.method).toBe('PUT');
+    expect(seen[1]!.headers.get('authorization')).toMatch(/^AWS4-HMAC-SHA256 Credential=id\//);
+    expect(seen[1]!.headers.get('cache-control')).toBe(GAME_FILE_CACHE_CONTROL);
+    await bucket.delete(['games/u-8f1e2d3c4b5a/game.js', 'games/u-8f1e2d3c4b5a/index.html']);
+    expect(seen.slice(2).map((r) => r.method)).toEqual(['DELETE', 'DELETE']);
+  });
+
+  it('reads the screening as the photo API does, and a person when one or several are likely (unreadable: yes)', () => {
+    const output = (one: number, several: number, sexual = 0.01) => ({ answers: {
+      sexual: { type: 'noul', noul: sexual }, violence: { type: 'noul', noul: 0.01 }, hate: { type: 'noul', noul: 0.01 }, child: { type: 'noul', noul: 0.01 },
+      people: { type: 'choice', probabilities: { none: 1 - one - several, one, several } },
+    } });
+    expect(photoScreen(output(0.02, 0.01))).toEqual({ approved: true, person: false });
+    expect(photoScreen(output(0.9, 0.01))).toEqual({ approved: true, person: true });
+    expect(photoScreen(output(0.02, 0.01, 0.8))).toEqual({ approved: false, person: false });
+    expect(showsPerson(output(PERSON_AT, 0))).toBe(true);
+    expect(showsPerson({})).toBe(true);
+    expect(photoScreen({}).approved).toBe(false);
+  });
+
+  it('sends only the picture to Workers AI and fails when it does not succeed', async () => {
+    const sent: Array<{ url: string; body: unknown }> = [];
+    const screen = workersAiScreen({ account: 'acc', token: 'tok', fetch: async (url, init) => { sent.push({ url: String(url), body: JSON.parse(String(init?.body)) }); return answer({ success: sent.length === 1, result: {} }); } });
+    const photo = { file: 'assets/a.png', sha256: 'x', mime: 'image/png', bytes: strToU8('png'), use: 'sprite' as const };
+    expect(await screen(photo)).toEqual({ approved: false, person: true });
+    await expect(screen(photo)).rejects.toThrow('did not succeed');
+    expect(sent[0]!.url).toBe('https://api.cloudflare.com/client/v4/accounts/acc/ai/run/@cf/cloudflare/clef');
+    expect(sent[0]!.body).toEqual(expect.objectContaining({ images: [{ content_type: 'image/png', base64: expect.any(String) }] }));
+  });
+
+  it('names every missing setting', () => {
+    expect(readSettings({})).toEqual({ missing: expect.arrayContaining(['SUPABASE_URL', 'REVIEW_JOB_SECRET', 'CF_AI_TOKEN']) });
+  });
+});

@@ -1,0 +1,23 @@
+{
+  "id": "collection",
+  "source": "submitted",
+  "title": "Midnight Parcel",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/collection/",
+  "preview": {
+    "poster": "/catalog/assets/collection/poster.svg",
+    "clip": "/catalog/assets/collection/preview.webm",
+    "clips": [
+      "/catalog/assets/collection/preview.mp4",
+      "/catalog/assets/collection/preview.webm"
+    ],
+    "still": "/catalog/assets/collection/preview.webp",
+    "seconds": 7
+  }
+}

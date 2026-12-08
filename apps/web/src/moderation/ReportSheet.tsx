@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { REPORT_NOTE_MAX, REPORT_REASONS, REPORT_REASON_LABELS, isReportReason, type ReportReason } from '@sap/shared';
+import { CheckIcon } from '../feed/icons';
 
 /**
  * The report sheet (step 32): one step from a card's rail Report, for any game on any screen (the
@@ -9,12 +10,17 @@ import { REPORT_NOTE_MAX, REPORT_REASONS, REPORT_REASON_LABELS, isReportReason, 
  * queues the report for step 33's review and says thanks. Built like the Sign in sheet: modal (the app
  * makes the rest inert and holds the game under it still), keys stop at it, Escape, the scrim and
  * Cancel close it; focus starts on the select and returns to Report on a cancel.
+ * Afterglow (2026-12-07, AfterglowReport): the reasons are a radio group of choice tiles, two a row (native radios inside
+ * their labels, so the arrows move between them as ever; picked, the tile turns light with a tick), named "What’s wrong?";
+ * focus starts on the group's first reason (the picked one once there is one). Nothing picked on Report and hide: the
+ * group is marked invalid and says "Pick a reason first." under it.
  */
 export const REPORT_TITLE = 'Report this game';
 /** v1.1 step 3: the same sheet on a creator's page. */
 export const REPORT_CREATOR_TITLE = 'Report this creator';
 export const reportCreatorLead = (name: string): string => `Tell us what’s wrong with ${name}. Their page and games disappear from this device right away.`;
 export const REPORT_REASON_LABEL = 'What’s wrong?';
+/** The select's empty choice before Afterglow; kept for callers (the radio group starts with nothing picked). */
 export const REPORT_REASON_UNSAID = 'Pick a reason';
 export const REPORT_NOTE_LABEL = 'Anything else? (optional)';
 export const REPORT_NOTE_HINT = 'Only the review team reads this. Other players never see it.';
@@ -49,7 +55,7 @@ export function ReportSheet({ title, onReport, onCancel, target = 'game' }: Repo
   const noteId = useId();
   const hintId = useId();
   const errorId = useId();
-  const select = useRef<HTMLSelectElement>(null);
+  const reasons = useRef<HTMLDivElement>(null);
   const [reason, setReason] = useState<ReportReason | ''>('');
   const [note, setNote] = useState('');
   const [missing, setMissing] = useState(false);
@@ -58,8 +64,11 @@ export function ReportSheet({ title, onReport, onCancel, target = 'game' }: Repo
   // The control that opened the sheet (Report on the rail), read once at the first render.
   const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
 
+  /** Focus into the reasons: the picked one, else the first (as a radio group takes the Tab). */
+  const focusReasons = () => (reasons.current?.querySelector<HTMLInputElement>('input:checked') ?? reasons.current?.querySelector<HTMLInputElement>('input'))?.focus({ preventScroll: true });
+
   useEffect(() => {
-    select.current?.focus({ preventScroll: true });
+    focusReasons();
     // On a cancel the app has lifted `inert` in the same commit, so Report can take focus again; after
     // a report its card is gone (the app moves focus on).
     return () => {
@@ -68,7 +77,7 @@ export function ReportSheet({ title, onReport, onCancel, target = 'game' }: Repo
   }, [opener]);
 
   // Keys stop at the sheet: the feed does not page and a card does not take Escape under it. Typing,
-  // the select's arrows and Tab are the browser's own and still work.
+  // the radios' arrows and Tab are the browser's own and still work.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       event.stopPropagation();
@@ -84,7 +93,7 @@ export function ReportSheet({ title, onReport, onCancel, target = 'game' }: Repo
     event.preventDefault();
     if (!reason) {
       setMissing(true);
-      select.current?.focus({ preventScroll: true });
+      focusReasons();
       return;
     }
     onReport(reason, note);
@@ -98,7 +107,7 @@ export function ReportSheet({ title, onReport, onCancel, target = 'game' }: Repo
         if (event.target === event.currentTarget) cancel.current();
       }}
     >
-      <section className="sheet__panel report diecut" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={leadId}>
+      <section className="sheet__panel report" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={leadId}>
         <h2 className="sheet__title" id={titleId}>
           {target === 'creator' ? REPORT_CREATOR_TITLE : REPORT_TITLE}
         </h2>
@@ -106,37 +115,44 @@ export function ReportSheet({ title, onReport, onCancel, target = 'game' }: Repo
           {target === 'creator' ? reportCreatorLead(title) : reportLead(title)}
         </p>
         <form className="report__form" onSubmit={submit} noValidate>
-          <label className="report__label" htmlFor={reasonId}>
-            {REPORT_REASON_LABEL}
-          </label>
-          <select
-            ref={select}
-            id={reasonId}
-            className="report__select"
-            value={reason}
-            required
-            aria-invalid={missing && !reason ? true : undefined}
-            aria-describedby={missing && !reason ? errorId : undefined}
-            data-testid="report-reason"
-            onChange={(event) => {
-              const value = event.target.value;
-              setReason(isReportReason(value) ? value : '');
-            }}
-          >
-            <option value="" disabled>
-              {REPORT_REASON_UNSAID}
-            </option>
-            {REPORT_REASONS.map((value) => (
-              <option key={value} value={value}>
-                {REPORT_REASON_LABELS[value]}
-              </option>
-            ))}
-          </select>
-          {missing && !reason ? (
-            <p className="report__error" id={errorId} role="alert">
-              {REPORT_PICK_ONE}
+          <div className="report__reasons">
+            <p className="report__label" id={reasonId}>
+              {REPORT_REASON_LABEL}
             </p>
-          ) : null}
+            <div
+              ref={reasons}
+              className="report__choices"
+              role="radiogroup"
+              aria-labelledby={reasonId}
+              aria-required="true"
+              aria-invalid={missing && !reason ? true : undefined}
+              aria-describedby={missing && !reason ? errorId : undefined}
+              data-testid="report-reason"
+            >
+              {REPORT_REASONS.map((value) => (
+                <label key={value} className="chip chip--tile report__choice" data-reason={value}>
+                  <input
+                    type="radio"
+                    className="report__radio"
+                    name={reasonId}
+                    value={value}
+                    checked={reason === value}
+                    onChange={(event) => {
+                      const picked = event.target.value;
+                      if (isReportReason(picked)) setReason(picked);
+                    }}
+                  />
+                  {REPORT_REASON_LABELS[value]}
+                  {reason === value ? <CheckIcon className="report__tick" width={18} height={18} strokeWidth={2.8} /> : null}
+                </label>
+              ))}
+            </div>
+            {missing && !reason ? (
+              <p className="report__error" id={errorId} role="alert">
+                {REPORT_PICK_ONE}
+              </p>
+            ) : null}
+          </div>
           <label className="report__label" htmlFor={noteId}>
             {REPORT_NOTE_LABEL}
           </label>

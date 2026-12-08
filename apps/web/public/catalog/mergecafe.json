@@ -1,0 +1,23 @@
+{
+  "id": "mergecafe",
+  "source": "submitted",
+  "title": "Merge Café",
+  "creator": "Swipe And Play",
+  "category": "story",
+  "tags": [
+    "chill",
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/mergecafe/",
+  "preview": {
+    "poster": "/catalog/assets/mergecafe/poster.svg",
+    "clip": "/catalog/assets/mergecafe/preview.webm",
+    "clips": [
+      "/catalog/assets/mergecafe/preview.mp4",
+      "/catalog/assets/mergecafe/preview.webm"
+    ],
+    "still": "/catalog/assets/mergecafe/preview.webp",
+    "seconds": 7
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "tankbrawl",
+  "source": "submitted",
+  "title": "Tank Brawl",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "aim",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/tankbrawl/",
+  "preview": {
+    "poster": "/catalog/assets/tankbrawl/poster.svg",
+    "clip": "/catalog/assets/tankbrawl/preview.webm",
+    "clips": [
+      "/catalog/assets/tankbrawl/preview.mp4",
+      "/catalog/assets/tankbrawl/preview.webm"
+    ],
+    "still": "/catalog/assets/tankbrawl/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true
+}

@@ -1,0 +1,22 @@
+{
+  "id": "kartclash",
+  "title": "Kart Clash",
+  "length": "medium",
+  "moods": [
+    "silly",
+    "quick-reflex"
+  ],
+  "category": "timing",
+  "palette": [
+    "#E8C27A",
+    "#DDB36A",
+    "#FF5A4F",
+    "#5BC8FF",
+    "#FFD23C",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "mMiner 0.1.0",
+  "sdk": "1.0.0",
+  "runtime": "/assets/mminer-runtime-a3465215.js"
+}

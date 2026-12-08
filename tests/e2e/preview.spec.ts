@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
 import { swipe } from './helpers/gestures';
 import { tapToPlay } from './helpers/card';
-import { GAMES_ORIGIN } from './playwright.config';
+import { POP_PARADE, catalog, frameOf as buildFrameOf, gameAt, type CatalogEntry } from './helpers/games';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 
@@ -18,6 +16,10 @@ import { skipWelcome } from './helpers/welcome';
 // fallback: when no source of a clip can load, the card previews live, its poster first and the frame
 // revealed only once drawn; when the MP4 cannot load, the WebM plays. Nothing here asserts "still
 // playing" in play mode.
+// The merge with mMiner (2026-12-08): every catalog game is a third-party build (Pop Parade first, Meldrop
+// second, then the mMiner games), so the engine game's proofs run on Pop Parade and the build's on Drift Line,
+// the first mMiner game. "Never ticking" went with the engine's `__sapTicks` hook (and a build owns its loop:
+// the mMiner builds draw while they wait); "one game runs" is proven by the modes each host told its frame.
 
 type PreviewSeen = { type: string; [key: string]: unknown };
 type RevealStep = { at: number; what: string };
@@ -30,22 +32,19 @@ declare global {
 }
 
 const READY_BUDGET_MS = 10_000;
-const CATALOG = path.resolve(__dirname, '../../apps/web/public/catalog/index.json');
-type Entry = { id: string; title: string; source?: string; build?: string; preview?: { clip?: string; clips?: string[]; still?: string; poster?: string; seconds?: number } };
-const games = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: Entry[] }).games;
-const engineGame = games[0];
-const afterFirst = games[1];
-const buildAt = games.findIndex((g) => g.source === 'submitted' || g.source === 'licensed');
-const buildGame = games[buildAt];
-if (!engineGame || !afterFirst || !buildGame?.build) throw new Error('the preview proofs need two engine games first and a third-party build');
-if (!games.every((g) => g.preview?.clips?.length === 2 && g.preview.still && g.preview.poster)) throw new Error('step 22: every catalog game has its clip (MP4 and WebM) and its still');
+type Entry = CatalogEntry;
+/** The first card in hand order (our reference build: it marks its state on `body[data-state]`). */
+const firstGame = POP_PARADE;
+const afterFirst = gameAt(1);
+/** A developer's build (the first mMiner game in hand order). */
+const buildGame = gameAt(2);
+if (!catalog.every((g) => g.preview?.clips?.length === 2 && g.preview.still && g.preview.poster)) throw new Error('step 22: every catalog game has its clip (MP4 and WebM) and its still');
 
 const active = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');
 const activeTitle = (page: Page) => active(page).getByRole('heading', { level: 2 });
 const activeHost = (page: Page) => page.locator('[data-active="true"] [data-testid="game-host"]');
 const cardAt = (page: Page, i: number) => page.locator(`[data-index="${i}"] [data-testid="game-card"]`);
-const gameFrames = (page: Page) => page.frames().filter((f) => f.url().startsWith(`${GAMES_ORIGIN}/`));
-const frameOf = (page: Page, entry: Entry) => gameFrames(page).find((f) => (entry.build ? f.url().startsWith(`${GAMES_ORIGIN}${entry.build}`) : f.url().includes(encodeURIComponent(`/catalog/${entry.id}.json`))));
+const frameOf = (page: Page, entry: Entry) => buildFrameOf(page, entry.id);
 const annotate = (type: string, value: unknown) => test.info().annotations.push({ type, description: String(value) });
 
 /** In every frame: the bridge messages that arrive there; in the feed page: the order of host starts and reveals. */
@@ -73,7 +72,6 @@ async function record(page: Page) {
 }
 
 const modesSentTo = (frame: Frame) => frame.evaluate(() => (window.__previewMessages ?? []).filter((m) => m.type === 'sap:mode'));
-const ticksOf = (frame: Frame) => frame.evaluate(() => window.__sapTicks ?? 0);
 const videoState = (video: Locator) =>
   video.evaluate((el: HTMLVideoElement) => ({ paused: el.paused, currentTime: el.currentTime, muted: el.muted, loop: el.loop, playsInline: el.playsInline, preload: el.preload, hidden: el.hidden, readyState: el.readyState, duration: el.duration, currentSrc: el.currentSrc }));
 const lastWatch = (page: Page) => page.evaluate(() => window.__sapPerf?.last('preview-watch')) as Promise<WatchSample | undefined>;
@@ -126,24 +124,22 @@ test.beforeEach(async ({ page }) => {
   await handOrder(page);
 });
 
-test('an engine game plays its recorded clip while active and keeps its frame held until Play; the first play frame swaps the clip for the game', async ({ page }) => {
+test('the first game plays its recorded clip while active and keeps its frame held until Play; the first play frame swaps the clip for the game', async ({ page }) => {
   await record(page);
-  const { card, video } = await clipCardPlaying(page, engineGame);
-  await expectRecordedClip(page, engineGame, video);
+  const { card, video } = await clipCardPlaying(page, firstGame);
+  await expectRecordedClip(page, firstGame, video);
   await expect(card.locator('img.card__poster')).toHaveAttribute('src', /poster\.svg$/);
   await expect(card.locator('video')).toHaveCount(1);
 
-  // The host: loaded and ready behind the clip, told nothing, never ticking; the card is in preview.
+  // The host: loaded and ready behind the clip, told nothing (Pop Parade waits for its mode); the card is in preview.
   const host = activeHost(page);
   await expect(host).toHaveAttribute('data-held', 'true');
   await expect(host).toHaveAttribute('data-state', 'ready', { timeout: READY_BUDGET_MS });
-  const frame = frameOf(page, engineGame);
+  const frame = frameOf(page, firstGame);
   if (!frame) throw new Error('the clip game has no frame');
   expect(await modesSentTo(frame), 'a clip game is told nothing until Play').toEqual([]);
-  const ticks = await ticksOf(frame);
   await page.waitForTimeout(300);
-  expect(await ticksOf(frame), 'the held frame never runs a frame').toBe(ticks);
-  expect(ticks).toBe(0);
+  expect(await frame.evaluate(() => document.body.dataset.state), 'the held game never started').toBe('ready');
   await expect(card).toHaveAttribute('data-phase', 'preview');
   await expect(card).not.toHaveAttribute('data-revealed', 'true');
   expect(await page.locator('[data-testid="game-host"][data-state="playing"]').count(), 'no game runs while a clip plays').toBe(0);
@@ -157,7 +153,7 @@ test('an engine game plays its recorded clip while active and keeps its frame he
   await expect.poll(() => videoState(video)).toMatchObject({ paused: true, hidden: true });
   const watched = await lastWatch(page);
   annotate('preview-watch-on-play', JSON.stringify(watched));
-  expect(watched).toMatchObject({ gameId: engineGame.id, watch: { kind: 'clip', ended: 'play' } });
+  expect(watched).toMatchObject({ gameId: firstGame.id, watch: { kind: 'clip', ended: 'play' } });
   expect(watched?.watch?.seconds ?? 0).toBeGreaterThanOrEqual(5);
   expect(watched?.watch?.ratio ?? 0).toBeGreaterThan(0);
 });
@@ -167,14 +163,13 @@ test('a third-party build plays its recorded clip while active, its sandboxed fr
   const { card, video } = await clipCardPlaying(page, buildGame);
   await expectRecordedClip(page, buildGame, video);
   const host = activeHost(page);
-  await expect(host).toHaveAttribute('data-source', buildGame.source ?? '');
+  await expect(host).toHaveAttribute('data-source', 'submitted');
   await expect(host).toHaveAttribute('data-held', 'true');
   await expect(host).toHaveAttribute('data-state', 'ready', { timeout: READY_BUDGET_MS });
   await expect(card.locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts');
   const frame = frameOf(page, buildGame);
   if (!frame) throw new Error('the build has no frame');
-  expect(await frame.evaluate(() => document.body.dataset.state), 'the build waits, told nothing').toBe('ready');
-  expect(await modesSentTo(frame)).toEqual([]);
+  expect(await modesSentTo(frame), 'the build waits, told nothing').toEqual([]);
 
   await tapToPlay(page, active(page));
   await expect(card).toHaveAttribute('data-phase', 'playing');
@@ -186,28 +181,28 @@ test('a third-party build plays its recorded clip while active, its sandboxed fr
 
 test('with clips, one game runs at a time: in preview every frame is held, the active and the warm one; Play runs exactly one', async ({ page }) => {
   await record(page);
-  await clipCardPlaying(page, engineGame);
+  await clipCardPlaying(page, firstGame);
   await expect(cardAt(page, 1)).toHaveAttribute('data-warm', 'true');
   await expect(page.locator('[data-testid="game-host"][data-state="ready"][data-held="true"]'), 'the active and the warm frame, both held').toHaveCount(2, { timeout: READY_BUDGET_MS });
-  const first = frameOf(page, engineGame);
+  const first = frameOf(page, firstGame);
   const warm = frameOf(page, afterFirst);
   if (!first || !warm) throw new Error('two frames expected');
-  const before = [await ticksOf(first), await ticksOf(warm)];
   await page.waitForTimeout(300);
-  expect([await ticksOf(first), await ticksOf(warm)], 'no game loop runs in preview').toEqual(before);
-  expect(before).toEqual([0, 0]);
+  expect([await modesSentTo(first), await modesSentTo(warm)], 'no game is told a mode in preview').toEqual([[], []]);
+  expect(await first.evaluate(() => document.body.dataset.state), 'the first game waits').toBe('ready');
 
   await tapToPlay(page, active(page));
   await expect(active(page)).toHaveAttribute('data-revealed', 'true', { timeout: READY_BUDGET_MS });
-  const playing = await ticksOf(first);
-  await expect.poll(() => ticksOf(first), { message: 'the played game runs' }).toBeGreaterThan(playing);
-  expect(await ticksOf(warm), 'the warm frame still never ran').toBe(0);
+  await expect(activeHost(page), 'the played game runs').toHaveAttribute('data-state', 'playing');
+  await expect.poll(() => first.evaluate(() => document.body.dataset.state)).toBe('playing');
+  expect(await modesSentTo(first)).toEqual([{ type: 'sap:mode', mode: 'play' }]);
+  expect(await modesSentTo(warm), 'the warm frame is still told nothing').toEqual([]);
   expect(await page.locator('[data-testid="game-host"][data-held="true"]').count(), 'the warm one stays held').toBe(1);
 });
 
 test('swiping away stops the clip and records the watch ratio; a warm clip card never autoplays', async ({ page }) => {
   await record(page);
-  await clipCardPlaying(page, engineGame);
+  await clipCardPlaying(page, firstGame);
 
   const next = cardAt(page, 1);
   await expect(next).toHaveAttribute('data-warm', 'true');
@@ -229,7 +224,7 @@ test('swiping away stops the clip and records the watch ratio; a warm clip card 
   }).not.toBe('playing');
   const sample = await lastWatch(page);
   annotate('preview-watch-on-leave', JSON.stringify(sample));
-  expect(sample).toMatchObject({ gameId: engineGame.id, watch: { kind: 'clip', ended: 'left', skipped: false } });
+  expect(sample).toMatchObject({ gameId: firstGame.id, watch: { kind: 'clip', ended: 'left', skipped: false } });
   expect(sample?.ms ?? 0).toBeGreaterThanOrEqual(1200);
   expect(sample?.watch?.ratio ?? 0).toBeGreaterThan(0);
   expect(sample?.watch?.ratio ?? 2).toBeLessThanOrEqual(1);
@@ -243,9 +238,9 @@ test('swiping away stops the clip and records the watch ratio; a warm clip card 
 test('under reduced motion a clip game shows its poster and the Play pill, no moving video; Play still starts the game', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await record(page);
-  await page.goto(`/?g=${engineGame.id}&debug=1`);
+  await page.goto(`/?g=${firstGame.id}&debug=1`);
   const card = active(page);
-  await expect(card.getByRole('heading', { level: 2 })).toHaveText(engineGame.title);
+  await expect(card.getByRole('heading', { level: 2 })).toHaveText(firstGame.title);
   await expect(card).toHaveAttribute('data-preview', 'poster');
   await expect(card.locator('video')).toHaveCount(0);
   await expect(card.locator('img.card__poster')).toBeVisible();
@@ -255,7 +250,7 @@ test('under reduced motion a clip game shows its poster and the Play pill, no mo
   const host = activeHost(page);
   await expect(host).toHaveAttribute('data-held', 'true');
   await expect(host).toHaveAttribute('data-state', 'ready', { timeout: READY_BUDGET_MS });
-  const frame = frameOf(page, engineGame);
+  const frame = frameOf(page, firstGame);
   if (!frame) throw new Error('the clip game has no frame');
   expect(await modesSentTo(frame)).toEqual([]);
 
@@ -288,12 +283,12 @@ test.describe('when a clip cannot load', () => {
   // The routes below must see the clip requests: the service worker would answer them first.
   test.use({ serviceWorkers: 'block' });
 
-  test('no source loads: the live engine preview takes over, its poster first and the frame revealed only once it has drawn', async ({ page }) => {
+  test('no source loads: the live preview takes over, its poster first and the frame revealed only once it has drawn', async ({ page }) => {
     await page.route(/\/catalog\/assets\/.+\.(mp4|webm)$/, (route) => route.abort());
     await record(page);
     await page.goto('/?debug=1');
     const card = active(page);
-    await expect(card.getByRole('heading', { level: 2 })).toHaveText(engineGame.title);
+    await expect(card.getByRole('heading', { level: 2 })).toHaveText(firstGame.title);
     await expect(card).toHaveAttribute('data-poster', 'true');
     const poster = card.locator('img.card__poster');
     await expect(poster).toBeVisible();
@@ -308,8 +303,8 @@ test.describe('when a clip cannot load', () => {
     await expect.poll(() => host.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
     await expect(poster, 'the poster stays under the frame').toBeVisible();
     const steps = await page.evaluate(() => window.__previewReveals.map((s) => s.what));
-    const started = steps.indexOf(`host-playing:${engineGame.title}`);
-    const revealed = steps.indexOf(`revealed:${engineGame.title}`);
+    const started = steps.indexOf(`host-playing:${firstGame.title}`);
+    const revealed = steps.indexOf(`revealed:${firstGame.title}`);
     expect(started, 'the host started').toBeGreaterThanOrEqual(0);
     expect(revealed, 'the reveal came after the start, on the first drawn frame').toBeGreaterThan(started);
     const firstFrames = (await page.evaluate(() => window.__previewMessages)).filter((m) => m.type === 'sap:event' && m.name === 'first-frame');
@@ -326,7 +321,7 @@ test.describe('when a clip cannot load', () => {
 
   test('the MP4 cannot load: the WebM plays instead, the frame still held', async ({ page }) => {
     await page.route(/\/catalog\/assets\/.+\.mp4$/, (route) => route.abort());
-    const { card, video } = await clipCardPlaying(page, engineGame);
+    const { card, video } = await clipCardPlaying(page, firstGame);
     expect((await videoState(video)).currentSrc).toMatch(/preview\.webm$/);
     await expect(card).toHaveAttribute('data-preview', 'clip');
     await expect(activeHost(page)).toHaveAttribute('data-held', 'true');

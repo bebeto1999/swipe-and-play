@@ -2,13 +2,15 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { AVATARS, HANDLE_MAX, HANDLE_PROBLEM_WORDS, defaultAvatar, handleProblem, normalizeHandle, type HandleProblem } from '@sap/shared';
 import type { SocialSource } from '../social/creators';
 import type { Accounts } from './account';
-import { Avatar } from './Avatar';
+import { Avatar, avatarGround } from './Avatar';
 import { useAccount } from './useAccount';
 
 /**
  * v1.1 step 3: an account's creator identity, a handle and a library avatar, picked right after its first
- * sign-in (the app opens this sheet then) and changed later from the profile. The sheet's build is the Sign
- * in sheet's (a paper sticker over the scrim, modal, keys stop here, Escape and the scrim close it). The
+ * sign-in (the app opens this sheet then) and changed later from the profile (Edit profile). Afterglow's sheet (the
+ * raised panel from the foot with its grabber, over the scrim; modal, keys stop here, Escape and the scrim close it): the
+ * preview, the handle in a glass field with its "@", the avatars as a radio group of rounds (the picked one ringed in the
+ * light text), the coral Save and a quiet Not now. The
  * handle's rules are `@sap/shared`'s (`handleProblem`, the server's own `private.handle_issue`); a taken
  * handle is the server's to say (`check_handle` as the player types, `set_creator_identity` on Save).
  * Avatars come from the library only, for every age (no photos: the decision of v1.1 step 3). Guests never
@@ -40,10 +42,10 @@ export const AVATAR_NAMES: Readonly<Record<string, string>> = {
   smile: 'Smile',
 };
 
-/** An avatar's name for assistive tech ("Star, pink"). */
+/** An avatar's name for assistive tech ("Star, coral": the ground it is drawn on). */
 export const avatarName = (id: string): string => {
   const [glyph = '', tone = ''] = id.split('-');
-  return `${AVATAR_NAMES[glyph] ?? glyph}, ${tone}`;
+  return `${AVATAR_NAMES[glyph] ?? glyph}, ${avatarGround(tone)}`;
 };
 
 export interface AvatarPickerProps {
@@ -258,7 +260,7 @@ export function CreatorIdentitySheet({ accounts: accountsProp, social, onClose, 
         if (event.target === event.currentTarget) close.current();
       }}
     >
-      <section ref={panel} className="sheet__panel identity diecut" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId} onKeyDown={(event) => event.stopPropagation()}>
+      <section ref={panel} className="sheet__panel identity" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId} onKeyDown={(event) => event.stopPropagation()}>
         <h2 className="sheet__title" id={titleId}>
           {IDENTITY_TITLE}
         </h2>
@@ -282,7 +284,7 @@ export function CreatorIdentitySheet({ accounts: accountsProp, social, onClose, 
         <button type="button" className="btn btn--primary identity__save" data-testid="identity-save" aria-disabled={blocked ? 'true' : undefined} onClick={() => void save()}>
           {saving ? IDENTITY_SAVING : IDENTITY_SAVE}
         </button>
-        <button type="button" className="btn btn--ghost sheet__back" data-testid="identity-later" onClick={() => close.current()}>
+        <button type="button" className="btn btn--ghost sheet__back identity__later" data-testid="identity-later" onClick={() => close.current()}>
           {IDENTITY_LATER}
         </button>
       </section>

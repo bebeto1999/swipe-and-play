@@ -1,4 +1,4 @@
-import { HOST_MESSAGE_TYPES, isGameMessage } from '@sap/engine/bridge';
+import { HOST_MESSAGE_TYPES, isGameMessage } from '@sap/shared/bridge';
 import { describe, expect, it, vi } from 'vitest';
 import { REWARD_KINDS as SHARED_REWARDS } from '@sap/shared';
 import { createSdk, readHostMessage, REWARD_KINDS, SAFE_AREA_HANDLE_PX, SAFE_AREA_TOP_PX, SAP, SDK_HOST_TYPES, SDK_LISTENER_MARK, SDK_VERSION, type SdkHost } from './sdk';

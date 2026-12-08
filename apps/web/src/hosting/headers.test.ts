@@ -5,6 +5,8 @@ import {
   DETACHED_DEFAULTS,
   REVALIDATE_PATHS,
   SEARCH_INDEXING,
+  STUDIO_PATH,
+  STUDIO_PERMISSIONS_POLICY,
   catalogHeaders,
   connectSrc,
   feedCsp,
@@ -14,6 +16,7 @@ import {
   mediaSrc,
   metaCsp,
   siteHeaders,
+  studioCsp,
 } from './headers';
 
 const GAMES = 'https://games.example.dev';
@@ -99,18 +102,54 @@ describe('the feed origin headers (step 42)', () => {
     expect(all?.detach).toEqual([...DETACHED_DEFAULTS]);
     for (const path of REVALIDATE_PATHS) expect(rule(path)?.headers).toEqual({ 'Cache-Control': 'no-cache' });
     expect(rule('/catalog/*')?.headers).toEqual(catalogHeaders());
-    expect(rule('/library/*')?.headers).toEqual(catalogHeaders());
-    expect(rule('/packs/*')?.headers).toEqual(catalogHeaders());
+    // Branch app-without-engine (2026-12-07): /library/* and /packs/* went with the engine.
+    expect(rule('/library/*')).toBeUndefined();
+    expect(rule('/packs/*')).toBeUndefined();
     expect(rule('/catalog/*')?.headers['Cache-Control']).toBe(CATALOG_CACHE_CONTROL);
     expect(rule('/assets/*')?.headers).toEqual({ 'Cache-Control': ASSETS_CACHE_CONTROL });
-    expect(rules.map((r) => r.path)).toEqual(['/*', ...REVALIDATE_PATHS, '/catalog/*', '/library/*', '/packs/*', '/assets/*']);
+    expect(rules.map((r) => r.path)).toEqual(['/*', ...REVALIDATE_PATHS, '/catalog/*', '/assets/*', '/studio/*', '/studio/assets/*']);
+  });
+
+  it('the merge: the studio at /studio/ gets the feed policy plus script-src self and blob:/data: for its own media, in place of the feed’s', () => {
+    const options = { gamesOrigin: GAMES, supabaseOrigin: SUPABASE, mediaOrigin: MEDIA };
+    expect(STUDIO_PATH).toBe('/studio/');
+    expect(studioCsp(options).split('; ')).toEqual([
+      "script-src 'self'",
+      `connect-src 'self' ${SUPABASE} ${MEDIA} data: blob:`,
+      `img-src 'self' data: blob: ${MEDIA}`,
+      `media-src 'self' data: blob: ${MEDIA}`,
+      `frame-src ${GAMES}`,
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ]);
+    // Never eval or inline scripts: game code runs in the play frame on the game origin only.
+    expect(studioCsp(options)).not.toMatch(/unsafe/);
+    const text = feedHeadersFile(options);
+    const studio = parseHeaders(text).find((r) => r.path === '/studio/*');
+    // The camera for the face photo (the studio opens it for accounts of 16 and over), for the page itself only; the rest stays off.
+    expect(STUDIO_PERMISSIONS_POLICY).toBe('camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
+    expect(studio?.headers).toEqual({ 'Content-Security-Policy': studioCsp(options), 'Permissions-Policy': STUDIO_PERMISSIONS_POLICY });
+    expect(studio?.detach).toEqual(['Content-Security-Policy', 'Permissions-Policy']);
+    expect(parseHeaders(text)[0]?.headers['Permissions-Policy']).toBe('camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    // The detaches come BEFORE the rule's own values (Pages applies rules in file order): one value each, never joined.
+    const at = text.indexOf('/studio/*\n');
+    expect(text.slice(at).split('\n').slice(1, 5)).toEqual([
+      '  ! Content-Security-Policy',
+      '  ! Permissions-Policy',
+      `  Content-Security-Policy: ${studioCsp(options)}`,
+      `  Permissions-Policy: ${STUDIO_PERMISSIONS_POLICY}`,
+    ]);
+    expect(parseHeaders(text).find((r) => r.path === '/studio/assets/*')?.headers).toEqual({ 'Cache-Control': ASSETS_CACHE_CONTROL });
   });
 
   it('never sets one header in two rules that can match the same path (Pages would join the values)', () => {
     const rules = parseHeaders(feedHeadersFile({ gamesOrigin: GAMES, supabaseOrigin: SUPABASE }));
     const everywhere = Object.keys(rules[0]?.headers ?? {});
     for (const rule of rules.slice(1)) {
-      for (const name of Object.keys(rule.headers)) expect(everywhere, `${rule.path} ${name}`).not.toContain(name);
+      // A rule may set a header of /* only after detaching it (the studio's own policy).
+      for (const name of Object.keys(rule.headers)) if (!rule.detach.includes(name)) expect(everywhere, `${rule.path} ${name}`).not.toContain(name);
     }
     // The specific paths never overlap one another.
     const specific = rules.slice(1).map((r) => r.path);
@@ -119,8 +158,8 @@ describe('the feed origin headers (step 42)', () => {
 
   it('knows the shared data paths', () => {
     expect(isSharedData('/catalog/index.json')).toBe(true);
-    expect(isSharedData('/library/library.json')).toBe(true);
-    expect(isSharedData('/packs/neon/pack.json')).toBe(true);
+    expect(isSharedData('/library/library.json')).toBe(false);
+    expect(isSharedData('/packs/neon/pack.json')).toBe(false);
     expect(isSharedData('/assets/index.js')).toBe(false);
     expect(isSharedData(undefined)).toBe(false);
   });

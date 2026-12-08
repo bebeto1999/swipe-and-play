@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HOUSE_HANDLE } from '@sap/shared';
 import { App } from './App';
@@ -114,7 +114,9 @@ describe('creators in the app (v1.1 step 3)', () => {
     act(() => within(page).getByTestId('creator-report').click());
     const sheet = await screen.findByTestId('report-sheet');
     expect(within(sheet).getByRole('heading').textContent).toBe('Report this creator');
-    fireEvent.change(within(sheet).getByTestId('report-reason'), { target: { value: 'hateful' } });
+    // Afterglow: the reasons are a radio group of chips (a select before).
+    act(() => within(within(sheet).getByTestId('report-reason')).getAllByRole<HTMLInputElement>('radio').find((r) => r.value === 'hateful')!.click());
+
     act(() => within(sheet).getByTestId('report-submit').click());
     expect(reports.isHidden(creatorReportTarget('mia_plays'))).toBe(true);
     expect(reports.queue()).toEqual([expect.objectContaining({ game: '@mia_plays', reason: 'hateful' })]);

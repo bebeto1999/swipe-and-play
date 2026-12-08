@@ -1,0 +1,23 @@
+{
+  "id": "nightswarm",
+  "source": "submitted",
+  "title": "Night Swarm",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "chill",
+    "aim"
+  ],
+  "length": "medium",
+  "build": "/builds/nightswarm/",
+  "preview": {
+    "poster": "/catalog/assets/nightswarm/poster.svg",
+    "clip": "/catalog/assets/nightswarm/preview.webm",
+    "clips": [
+      "/catalog/assets/nightswarm/preview.mp4",
+      "/catalog/assets/nightswarm/preview.webm"
+    ],
+    "still": "/catalog/assets/nightswarm/preview.webp",
+    "seconds": 7
+  }
+}

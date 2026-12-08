@@ -1,0 +1,23 @@
+{
+  "id": "kartclash",
+  "source": "submitted",
+  "title": "Kart Clash",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "silly",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/kartclash/",
+  "preview": {
+    "poster": "/catalog/assets/kartclash/poster.svg",
+    "clip": "/catalog/assets/kartclash/preview.webm",
+    "clips": [
+      "/catalog/assets/kartclash/preview.mp4",
+      "/catalog/assets/kartclash/preview.webm"
+    ],
+    "still": "/catalog/assets/kartclash/preview.webp",
+    "seconds": 7
+  }
+}

@@ -1,0 +1,3 @@
+# The image takes the bundle only (npm run bundle -w @sap/review): never the sources, node_modules or anything else.
+*
+!dist/review-worker.mjs
