@@ -1,12 +1,17 @@
 /**
  * Studio state: the open project (immutable updates with undo), selection, tool and scene.
- * Autosaves to IndexedDB. Everything is signals so screens re-render on change.
+ * Everything is signals so screens re-render on change.
+ *
+ * Saving (the owner, 2026-12-09): a game reaches My projects only when the creator saves it by hand.
+ * A new game, an opened example or an AI-made game is a draft until then: `kept` is false, and its
+ * changes go to one draft slot (meta `draft`), so a reload or a closed tab does not lose it, but it
+ * is not listed. Once saved, the game autosaves to IndexedDB as before.
  */
 import { signal, computed, batch, effect } from '@preact/signals';
 import type { Project, Scene, SceneObject, Script, BehaviourRef, Rule, Asset } from '@sap/mminer/core/schema';
 import { findScene } from '@sap/mminer/core/schema';
 import { clone } from '@sap/mminer/core/defaults';
-import { saveProject } from '@sap/mminer/storage/db';
+import { deleteProject, saveProject, setMeta } from '@sap/mminer/storage/db';
 import { cloudSync } from '@sap/mminer/storage/sync';
 import { track } from './metrics';
 
@@ -18,6 +23,12 @@ export const selectedId = signal<string | null>(null);
 export const tool = signal<Tool>('move');
 export const snap = signal<boolean>(true);
 export const saved = signal<'saved' | 'saving' | 'unsaved'>('saved');
+/** The open game is in My projects. False for a draft: a new game, an example or an AI-made game not saved yet. */
+export const kept = signal(true);
+/** A draft worth asking about before it is left: changed since it opened, or made by the AI. */
+export const draftWorth = signal(false);
+/** What the draft slot holds (meta `draft`). */
+export interface Draft { project: Project; worth: boolean; }
 export const toast = signal<{ text: string; bad?: boolean; at: number } | null>(null);
 export const developer = computed(() => project.value?.settings.developer ?? false);
 export const aiMode = signal<'unknown' | 'claude' | 'offline'>('unknown');
@@ -55,9 +66,15 @@ export function showToast(text: string, bad = false) {
   setTimeout(() => { if (toast.value && Date.now() - toast.value.at >= 2400) toast.value = null; }, 2500);
 }
 
-/** Opens a project in the studio. */
-export function openProject(p: Project) {
+/**
+ * Opens a project in the studio. `draft`: not in My projects until the creator saves it (keepProject);
+ * `worth`: ask before leaving it even if it is not changed (an AI-made game).
+ */
+export function openProject(p: Project, opts: { draft?: boolean; worth?: boolean } = {}) {
+  const draft = !!opts.draft;
   batch(() => {
+    kept.value = !draft;
+    draftWorth.value = draft && !!opts.worth;
     project.value = p;
     sceneId.value = p.scenes.some((s) => s.id === p.start) ? p.start : p.scenes[0]?.id ?? '';
     // Prefer a scene with gameplay (the one with most objects) for editing.
@@ -68,11 +85,46 @@ export function openProject(p: Project) {
     refreshUndoFlags();
     saved.value = 'saved';
   });
+  // One draft at a time: opening a game replaces the slot, opening a saved game empties it.
+  void writeDraftSlot(draft && draftWorth.peek() ? p : null);
 }
 
 export function closeProject() {
-  project.value = null;
-  selectedId.value = null;
+  batch(() => {
+    project.value = null;
+    selectedId.value = null;
+    kept.value = true;
+    draftWorth.value = false;
+  });
+  void writeDraftSlot(null);
+}
+
+async function writeDraftSlot(p: Project | null) {
+  try { await setMeta<Draft | null>('draft', p ? { project: p, worth: true } : null); } catch { /* storage full: the draft lives in memory only */ }
+}
+
+/** Saves the open game to My projects (the creator's Save). A draft becomes a saved game that autosaves from then on. */
+export async function keepProject(): Promise<boolean> {
+  const p = project.peek();
+  if (!p) return false;
+  const first = !kept.peek();
+  if (saveTimer) clearTimeout(saveTimer);
+  saved.value = 'saving';
+  try { await saveProject(p); }
+  catch { saved.value = 'unsaved'; showToast('Could not save on this device', true); return false; }
+  batch(() => { kept.value = true; draftWorth.value = false; saved.value = 'saved'; });
+  void writeDraftSlot(null);
+  if (cloudSync.enabled) void cloudSync.push(p);
+  if (first) { track('project_saved', { example: p.example ?? null }); showToast('Saved to My projects'); }
+  return true;
+}
+
+/** Drops the open draft: never listed, and any files imported into it are deleted. A saved game is left alone. */
+export async function discardDraft(): Promise<void> {
+  const p = project.peek();
+  if (!p || kept.peek()) return;
+  closeProject();
+  try { await deleteProject(p.id); } catch { /* nothing stored under it */ }
 }
 
 /**
@@ -95,6 +147,7 @@ export function update(fn: (draft: Project) => void, label = ''): void {
   lastLabel = label; lastLabelAt = now;
   project.value = draft;
   saved.value = 'unsaved';
+  if (!kept.peek()) draftWorth.value = true;
   refreshUndoFlags();
 }
 
@@ -106,6 +159,7 @@ export function undo() {
   project.value = prev;
   lastLabel = '';
   saved.value = 'unsaved';
+  if (!kept.peek()) draftWorth.value = true;
   refreshUndoFlags();
   showToast('Undone');
 }
@@ -118,15 +172,20 @@ export function redo() {
   project.value = next;
   lastLabel = '';
   saved.value = 'unsaved';
+  if (!kept.peek()) draftWorth.value = true;
   refreshUndoFlags();
 }
 
-// ---- autosave ----
+// ---- autosave: a saved game to My projects, a draft to the draft slot only ----
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 effect(() => {
   const p = project.value;
   if (!p || saved.value !== 'unsaved') return;
   if (saveTimer) clearTimeout(saveTimer);
+  if (!kept.value) {
+    saveTimer = setTimeout(() => { if (!kept.peek() && draftWorth.peek()) void writeDraftSlot(project.peek() ?? p); }, 600);
+    return;
+  }
   saveTimer = setTimeout(async () => {
     saved.value = 'saving';
     try {
@@ -139,9 +198,10 @@ effect(() => {
   }, 600);
 });
 
+/** Saves a saved game's last changes now. A draft stays a draft: only the creator's Save lists it. */
 export async function saveNow() {
   const p = project.value;
-  if (!p) return;
+  if (!p || !kept.peek()) return;
   if (saveTimer) clearTimeout(saveTimer);
   saved.value = 'saving';
   await saveProject(p);

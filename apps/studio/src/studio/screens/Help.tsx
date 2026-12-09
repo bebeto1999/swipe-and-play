@@ -88,7 +88,7 @@ function Privacy() {
     <>
       <Label>Your data</Label>
       <div class="mm-card" style={{ gap: 8, lineHeight: 1.45 }}>
-        <p style={{ margin: 0 }}>No account. Your games stay in this browser until you export them.</p>
+        <p style={{ margin: 0 }}>No account. The games you save stay in this browser until you export them.</p>
         <p style={{ margin: 0 }}>Nothing is uploaded; the AI service only receives the sentence you write and a summary of the scene when it is configured. Without it, the offline writer answers on this device.</p>
         <p style={{ margin: 0 }}>Face photos stay on this device as part of your game; this feature is for ages 16 and over.</p>
         <p style={{ margin: 0 }}>mMiner hosts no games. An exported file is yours to publish, and it sends nothing anywhere while it plays.</p>

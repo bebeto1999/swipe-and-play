@@ -2,8 +2,10 @@ import { badmintonProject } from '@sap/mminer/examples/badminton';
 import { EXAMPLES, type Example } from '@sap/mminer/examples';
 import { newProject } from '@sap/mminer/core/defaults';
 import { addMissingPolish } from '@sap/mminer/library/polish';
-import { getThumb, listProjects, loadProject, saveProject, type ProjectSummary } from '@sap/mminer/storage/db';
+import type { Project } from '@sap/mminer/core/schema';
+import { getThumb, listProjects, loadProject, type ProjectSummary } from '@sap/mminer/storage/db';
 import { openProject, showToast } from '../../store';
+import { readyToLeave } from '../../leave';
 import { go } from '../../router';
 import { track } from '../../metrics';
 import { publicUrl } from './Picture';
@@ -24,7 +26,18 @@ export async function loadProjectCards(): Promise<ProjectCardData[]> {
   }));
 }
 
+/**
+ * A game the creator starts here (empty, an example or AI-made): developer mode on (the owner,
+ * 2026-12-09), and a draft, in My projects only once they save it. `worth`: ask before leaving it
+ * even unchanged.
+ */
+export function openDraft(p: Project, worth = false) {
+  p.settings.developer = true;
+  openProject(p, { draft: true, worth });
+}
+
 export async function openSaved(id: string) {
+  if (!(await readyToLeave())) return;
   const p = await loadProject(id);
   if (!p) { showToast('That game is gone', true); return; }
   openProject(p);
@@ -33,23 +46,26 @@ export async function openSaved(id: string) {
 
 export async function openExample(id: string) {
   const ex = EXAMPLES.find((e) => e.id === id);
+  if (!(await readyToLeave())) return;
   const p = ex ? ex.make() : badmintonProject();
   p.example ??= ex?.id;
-  await saveProject(p);
   track('project_created', { example: id });
-  openProject(p);
+  openDraft(p);
   go('scene');
 }
 
 export async function createEmpty(mode: '3d' | '2d') {
+  if (!(await readyToLeave())) return;
   const p = newProject(mode === '2d' ? 'My 2D game' : 'My game', mode);
   // A new game starts polished: a soft "Go!" start now; Logic › Polish offers the rest as the game grows.
   addMissingPolish(p);
-  await saveProject(p);
   track('project_created', { example: null });
-  openProject(p);
+  openDraft(p);
   go('scene');
 }
 
-/** The "Make a game with AI" flow lives at #/create (CreateWithAI screen). */
-export function goCreateWithAI() { location.hash = '#/create'; }
+/** The "Make a game with AI" flow lives at #/create (CreateWithAI screen). Its game replaces the open one, so that one is settled first. */
+export async function goCreateWithAI() {
+  if (!(await readyToLeave())) return;
+  location.hash = '#/create';
+}

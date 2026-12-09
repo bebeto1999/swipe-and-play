@@ -13,7 +13,7 @@ import { estimateFeedBytes, readiness } from '@sap/mminer/export/readiness';
 import type { FeedCheck } from '@sap/mminer/export/swipeandplay';
 import { buildSapPackage } from '@sap/mminer/export/swipeandplay-build';
 import { warmProject } from '../play/frame';
-import { showToast } from '../store';
+import { keepProject, kept, showToast } from '../store';
 import { track } from '../metrics';
 import { accessToken, currentAccount, SIGN_IN_URL, type Account } from '../account';
 import {
@@ -86,6 +86,8 @@ export function PublishPanel({ p, problems, blocked }: { p: Project; problems: F
     try {
       const token = await accessToken();
       if (!token) { setAcct({ kind: 'guest' }); setSendError(sendWords('session')); return; }
+      // A published game stays editable: an unsaved draft goes to My projects first (keepProject says so).
+      if (!kept.peek() && !(await keepProject())) return;
       await warmProject(p);
       // The same project always packs to the same zip, so sending it again finds its review.
       const built = await buildSapPackage(p, { sharedRuntime: true });

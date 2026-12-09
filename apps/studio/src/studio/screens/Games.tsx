@@ -9,6 +9,7 @@ import { ProjectList } from './games/Projects';
 import { createEmpty, goCreateWithAI, loadProjectCards, openSaved, type ProjectCardData } from './games/actions';
 import { ago } from './games/model';
 import { accountsOn } from '../account';
+import { kept, project } from '../store';
 
 /**
  * First screen. Home shows three entries: Make a game with AI (#/create), Examples (#/games/examples,
@@ -30,6 +31,9 @@ function Home() {
   // Newest examples with a picture first.
   const mosaic = [...withPics.slice().reverse(), ...EXAMPLES.filter((e) => !e.image)].slice(0, 4);
   const recent = list?.[0];
+  // An unsaved draft still open (back here without leaving it, or after a reload): continue it first.
+  const draft = project.value && !kept.value ? project.value : null;
+  const draftEx = draft?.example ? EXAMPLES.find((e) => e.id === draft.example) : undefined;
   const create = async (mode: '3d' | '2d') => { setBusy(true); try { await createEmpty(mode); } finally { setBusy(false); } };
 
   return (
@@ -70,7 +74,19 @@ function Home() {
           </button>
         </div>
 
-        {recent ? (
+        {draft ? (
+          <>
+            <div class="mm-label">Continue</div>
+            <button class="mm-continue" onClick={() => go('scene')} aria-label={`Continue ${draft.name}, not saved yet`}>
+              <Picture src={publicUrl(draftEx?.image)} color={draftEx?.color ?? '#5B7CFA'} name={draft.name} mode={draft.mode} size="sm" />
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <b style={{ fontFamily: 'var(--font-head)', fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{draft.name}</b>
+                <span class="mm-muted" style={{ fontSize: 12 }}>{draft.mode.toUpperCase()} · not saved yet</span>
+              </span>
+              <span class="mm-icon-btn is-surface" aria-hidden="true"><Icon.play size={16} /></span>
+            </button>
+          </>
+        ) : recent ? (
           <>
             <div class="mm-label">Continue</div>
             <button class="mm-continue" onClick={() => void openSaved(recent.id)} aria-label={`Continue ${recent.name}`}>
@@ -90,8 +106,8 @@ function Home() {
           <Button variant="ghost" icon="sprite" disabled={busy} onClick={() => void create('2d')}>New 2D game</Button>
         </div>
         <div class="mm-hint">{accountsOn()
-          ? 'Games stay in this browser. Publish sends a game to the Swipe & Play review; Export gives you an HTML file you own.'
-          : 'Games stay in this browser until you export them. No account, no upload. Export gives you an HTML file you own.'}</div>
+          ? 'Save a game to keep it in My projects, in this browser. Publish sends a game to the Swipe & Play review; Export gives you an HTML file you own.'
+          : 'Save a game to keep it in My projects, in this browser, until you export it. No account, no upload. Export gives you an HTML file you own.'}</div>
       </div>
     </>
   );

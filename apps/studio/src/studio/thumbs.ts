@@ -7,7 +7,7 @@
 import { effect } from '@preact/signals';
 import type * as pc from 'playcanvas';
 import { setThumb } from '@sap/mminer/storage/db';
-import { project, saved } from './store';
+import { project, saved, kept } from './store';
 
 const W = 180, H = 225, MAX_BYTES = 30_000;
 let source: (() => string | null) | null = null;
@@ -40,7 +40,8 @@ export function setThumbSource(fn: (() => string | null) | null) { source = fn; 
 /** Take the picture now (e.g. before the viewport goes away). */
 export function captureThumbNow(force = false) {
   const p = project.peek();
-  if (!p || !source) return;
+  // A draft has no card in My projects yet: its picture is taken once it is saved.
+  if (!p || !source || !kept.peek()) return;
   // An example nobody has changed yet keeps the example's own (better framed) picture.
   if (p.example && p.updatedAt - p.createdAt < 1000) return;
   const t = Date.now();

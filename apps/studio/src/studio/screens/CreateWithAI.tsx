@@ -9,12 +9,13 @@
  */
 import { signal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
-import { loadProject, saveProject } from '@sap/mminer/storage/db';
 import { buildsLeft, clarify, makeGame, MakerError, type MakeProgress } from '@/ai/game-maker';
 import type { GameOutline } from '@/ai/game-plan';
 import type { ClarifyAnswer, ClarifyQuestion } from '@/ai/game-types';
 import { aiHealth } from '@/ai/client';
-import { aiMode, aiTokensLeft, openProject, project, setScene, showToast } from '../store';
+import { aiMode, aiTokensLeft, project, setScene, showToast } from '../store';
+import { openGameById } from '../session';
+import { openDraft } from './games/actions';
 import { go } from '../router';
 import { IconButton, TopBar } from '../components/ui';
 import { Icon } from '../components/icons';
@@ -163,8 +164,8 @@ async function build() {
     });
     if (flow.value.phase !== 'building') return;
     result.project.name = result.project.name || f.outline?.title || 'My game';
-    await saveProject(result.project);
-    openProject(result.project);
+    // A draft worth asking about: it reaches My projects when the creator saves it.
+    openDraft(result.project, true);
     const left = [...(result.review?.problems ?? []), ...result.test.errors, ...(result.test.findings ?? [])];
     set({
       phase: 'ready', projectId: result.project.id,
@@ -198,7 +199,7 @@ export function CreateWithAIScreen() {
       if (aiMode.value === 'unknown' || aiMode.value === 'offline') await aiHealth();
       // Back after a reload: reopen the finished game.
       const cur = flow.value;
-      if (cur.phase === 'ready' && cur.projectId && !project.value) { const p = await loadProject(cur.projectId); if (p) openProject(p); }
+      if (cur.phase === 'ready' && cur.projectId && !project.value) await openGameById(cur.projectId);
     })();
   }, []);
   useEffect(() => {
@@ -408,7 +409,7 @@ function Ready() {
   if (!r) return null;
   const open = async (where: 'play' | 'scene') => {
     let p = project.value;
-    if (!p || p.id !== f.projectId) { const loaded = f.projectId ? await loadProject(f.projectId) : undefined; if (!loaded) { showToast('That game is gone', true); return; } openProject(loaded); p = loaded; }
+    if (!p || p.id !== f.projectId) { const loaded = f.projectId ? await openGameById(f.projectId) : undefined; if (!loaded) { showToast('That game is gone', true); return; } p = loaded; }
     if (where === 'play') setScene(p.start);
     go(where);
   };

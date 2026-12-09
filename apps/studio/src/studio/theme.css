@@ -91,6 +91,9 @@ select option { background: var(--surface); }
 .mm-sheet .mm-handle { width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.22); margin: 0 auto; }
 .mm-sheet-title { font-family: var(--font-head); font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
 .mm-sheet-sub { font-size: 12px; color: var(--muted); }
+/* The save prompt (leave.tsx): a sheet over a scrim, above the coach and the tab bar. */
+.mm-modal { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(8,6,12,.6); }
+.mm-modal-sheet { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 
 .mm-tabbar { flex: none; height: 76px; background: var(--bg); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; padding: 0 4px; padding-bottom: env(safe-area-inset-bottom); }
 .mm-tab { height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 600; color: rgba(246,241,255,.62); }

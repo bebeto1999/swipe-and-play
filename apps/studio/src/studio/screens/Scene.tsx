@@ -6,7 +6,8 @@ import { project, scene, selected, selectedId, select, tool, snap, saved, update
 import { go } from '../router';
 import { Button, Chip, IconButton, Sheet, TopBar } from '../components/ui';
 import { Icon } from '../components/icons';
-import { saveNow } from '../store';
+import { keepProject, kept } from '../store';
+import { readyToLeave } from '../leave';
 import { captureThumbNow, setThumbSource, snapshotApp } from '../thumbs';
 
 const LOOK_ORDER: LookId[] = ['sunny', 'night', 'neon', 'studio', 'flat'];
@@ -70,9 +71,10 @@ export function SceneScreen() {
 
   return (
     <>
-      <TopBar title={p.name} subtitle={`${s.name} · ${LOOK_NAMES[s.look]} · ${saved.value === 'saved' ? 'saved' : saved.value === 'saving' ? 'saving…' : 'unsaved'}`}
-        left={<IconButton icon="back" label="My games" onClick={() => { void saveNow(); go('games'); }} />}
+      <TopBar title={p.name} subtitle={`${s.name} · ${LOOK_NAMES[s.look]} · ${!kept.value ? 'not saved yet' : saved.value === 'saved' ? 'saved' : saved.value === 'saving' ? 'saving…' : 'unsaved'}`}
+        left={<IconButton icon="back" label="My games" onClick={() => void readyToLeave().then((ok) => { if (ok) go('games'); })} />}
         right={<>
+          {!kept.value ? <Button size="sm" variant="accent" title="Save to My projects" onClick={() => void keepProject()}>Save</Button> : null}
           <IconButton icon="undo" label="Undo" onClick={undo} disabled={!canUndo.value} size={20} />
           <IconButton icon="play" label="Play test" variant="surface" size={18} onClick={() => go('play')} />
           <IconButton icon="export" label="Export HTML" variant="primary" onClick={() => go('export')} />

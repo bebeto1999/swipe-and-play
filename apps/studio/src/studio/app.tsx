@@ -23,6 +23,7 @@ import { CreateWithAIScreen } from './screens/CreateWithAI';
 import { aiHealth } from '@/ai/client';
 import { restoreLastProject } from './session';
 import { Coach } from './coach';
+import { SavePrompt } from './leave';
 
 const WITH_TABS = new Set(['scene', 'objects', 'logic', 'assets', 'flow', 'inspect', 'rule', 'variables', 'screen', 'polish']);
 
@@ -73,6 +74,7 @@ export function App() {
       {body}
       {p && r.screen !== 'create' ? <Coach /> : null}
       {tabs ? <TabBar /> : null}
+      <SavePrompt />
       <Toast />
     </div>
   );
