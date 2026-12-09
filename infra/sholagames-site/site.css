@@ -20,5 +20,7 @@ ul.list{padding-left:1.25rem;margin:.6rem 0}
 ul.list li{margin:.4rem 0}
 .card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:1.25rem;margin-top:2rem}
 .card h2{margin-top:0}
+.cta{display:inline-block;margin-top:.4rem;padding:.65rem 1.5rem;border-radius:999px;background:var(--link);color:var(--bg);font-weight:700;text-decoration:none}
+.cta:hover{background:#bae6fd}
 footer{border-top:1px solid var(--line)}
 footer .bar{color:var(--muted);font-size:.9rem}

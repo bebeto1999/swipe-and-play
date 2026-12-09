@@ -39,6 +39,8 @@ declare
   g uuid := gen_random_uuid();
   x uuid := gen_random_uuid();
   v_result jsonb;
+  v_word text; -- what an owner's tool answered: called in its own statement, as an if that also reads a table sees the table from before the call
+  v_n integer;
   v_case record;
   v_id bigint;
   v_id2 bigint;
@@ -292,10 +294,12 @@ begin
     raise exception 'FAIL 6: Ben''s 200 gave %', v_result;
   end if;
   v_id2 := (select c2.id from private.record_claims c2 where c2.user_id = e and c2.game = 'sqlbest-few' and c2.verdict = 'held');
-  if private.release_best(v_id2) <> 'beaten' or pg_temp.shown('sqlbest-few') <> 200 or (select c2.verdict from private.record_claims c2 where c2.id = v_id2) <> 'beaten' then
+  v_word := private.release_best(v_id2);
+  if v_word <> 'beaten' or pg_temp.shown('sqlbest-few') <> 200 or (select c2.verdict from private.record_claims c2 where c2.id = v_id2) <> 'beaten' then
     raise exception 'FAIL 6: a held 151 under a shown 200 was not beaten';
   end if;
-  if private.release_best(v_id) <> 'best' or pg_temp.shown('sqlbest-open') <> 361 or (select r.claim from public.game_records r where r.game = 'sqlbest-open') <> v_id then
+  v_word := private.release_best(v_id);
+  if v_word <> 'best' or pg_temp.shown('sqlbest-open') <> 361 or (select r.claim from public.game_records r where r.game = 'sqlbest-open') <> v_id then
     raise exception 'FAIL 6: Ana''s held 361 was not released over 360';
   end if;
   v_result := pg_temp.read_anon(v_admin, array['sqlbest-open']);
@@ -303,7 +307,8 @@ begin
     raise exception 'FAIL 6: the released best reads %', v_result;
   end if;
   v_id3 := (select c2.id from private.record_claims c2 where c2.user_id = e and c2.game = 'sqlbest-free' and c2.verdict = 'held');
-  if private.release_best(v_id3) <> 'best' or pg_temp.shown('sqlbest-free') <> 1000000 or (select r.user_id from public.game_records r where r.game = 'sqlbest-free') <> e then
+  v_word := private.release_best(v_id3);
+  if v_word <> 'best' or pg_temp.shown('sqlbest-free') <> 1000000 or (select r.user_id from public.game_records r where r.game = 'sqlbest-free') <> e then
     raise exception 'FAIL 6: Eve''s held first best on Free Hop was not released';
   end if;
   v_result := pg_temp.claim(v_admin, b, 'sqlbest-few', 601, 15);
@@ -316,7 +321,8 @@ begin
     raise exception 'FAIL 6: drop_held without a reason';
   exception when sqlstate '22023' then null;
   end;
-  if private.drop_held(v_id2, 'too good to be true') <> 'dropped' or (select c2.verdict || ':' || c2.note from private.record_claims c2 where c2.id = v_id2) <> 'dropped:too good to be true' then
+  v_word := private.drop_held(v_id2, 'too good to be true');
+  if v_word <> 'dropped' or (select c2.verdict || ':' || c2.note from private.record_claims c2 where c2.id = v_id2) <> 'dropped:too good to be true' then
     raise exception 'FAIL 6: the drop';
   end if;
   begin
@@ -368,7 +374,8 @@ begin
   if (v_result ->> 'reports')::integer <> 3 or not (v_result ->> 'hidden')::boolean or (v_result ->> 'claim')::bigint <> v_id then
     raise exception 'FAIL 7: the owner''s list reads %', v_result;
   end if;
-  if private.release_best(v_id) <> 'shown' or pg_temp.read_anon(v_admin, array['sqlbest-open']) -> 0 ->> 'score' <> '361'
+  v_word := private.release_best(v_id);
+  if v_word <> 'shown' or pg_temp.read_anon(v_admin, array['sqlbest-open']) -> 0 ->> 'score' <> '361'
     or exists (select 1 from private.best_reports r where r.claim = v_id and r.closed_at is null) then
     raise exception 'FAIL 7: the owner''s release did not show it again';
   end if;
@@ -384,7 +391,8 @@ begin
     raise exception 'FAIL 7: remove_record without a reason';
   exception when sqlstate '22023' then null;
   end;
-  if private.remove_record('sqlbest-open', 'a test') <> 1 or (select c2.verdict || ':' || c2.note from private.record_claims c2 where c2.id = v_id) <> 'removed:a test'
+  v_n := private.remove_record('sqlbest-open', 'a test');
+  if v_n <> 1 or (select c2.verdict || ':' || c2.note from private.record_claims c2 where c2.id = v_id) <> 'removed:a test'
     or exists (select 1 from private.best_reports r where r.game = 'sqlbest-open' and r.closed_at is null) then
     raise exception 'FAIL 7: the removal';
   end if;

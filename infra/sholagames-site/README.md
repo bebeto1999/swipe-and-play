@@ -4,7 +4,7 @@ The files served at https://sholagames.com, as they are live. The owner asked fo
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The homepage: Shola Games, and Swipe And Play coming soon at play.sholagames.com. |
+| `index.html` | The homepage: Shola Games, and Swipe And Play with a Play now button to play.sholagames.com (live since the cutover, 2026-12-09). |
 | `about.html`, `contact.html` | About the studio (Senegal); the contact address sholagames@gmail.com. |
 | `privacy.html` | The privacy policy for this site and for Swipe And Play, written for launch with ads only. |
 | `site.css` | The four pages' shared style. |
@@ -27,7 +27,7 @@ ssh sholagames-server 'chmod 644 ~/sites/hello/html/*'
 
 3. Check: `curl -sI https://sholagames.com/<file>` answers 200.
 
-Backups so far: `~/sites/hello/index.html.bak-20261208` (the first placeholder) and `~/sites/hello/backup-html-20261208-pages/` (before these pages).
+Backups so far: `~/sites/hello/index.html.bak-20261208` (the first placeholder), `~/sites/hello/backup-html-20261208-pages/` (before these pages) and `~/sites/hello/backup-html-20261209-playnow/` (before the Play now button).
 
 ## What must hold
 

@@ -317,7 +317,7 @@ begin
       ('a game field of its own', 'published', null, v_listing || '{"id":"lantern-leap"}'),
       ('an empty title', 'published', null, jsonb_set(v_listing, '{title}', '"   "')),
       ('a title of 61', 'published', null, jsonb_set(v_listing, '{title}', to_jsonb(repeat('t', 61)))),
-      ('a title with a control character', 'published', null, jsonb_set(v_listing, '{title}', to_jsonb(e'Lantern\nLeap'))),
+      ('a title with a control character', 'published', null, jsonb_set(v_listing, '{title}', to_jsonb(e'Lantern\nLeap'::text))),
       ('four moods', 'published', null, jsonb_set(v_listing, '{moods}', '["chill","aim","silly","rhythm"]')),
       ('an unknown mood', 'published', null, jsonb_set(v_listing, '{moods}', '["spooky"]')),
       ('a mood twice', 'published', null, jsonb_set(v_listing, '{moods}', '["aim","aim"]')),
