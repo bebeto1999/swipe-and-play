@@ -28,10 +28,12 @@
 alter table public.games add column if not exists readiness jsonb;
 
 alter table public.games drop constraint if exists games_readiness_shape;
+-- coalesce: a missing field makes the test null, which a check would let through.
 alter table public.games add constraint games_readiness_shape check (
-  readiness is null or (
+  readiness is null or coalesce(
     jsonb_typeof(readiness) = 'object' and jsonb_typeof(readiness -> 'score') = 'number'
-    and jsonb_typeof(readiness -> 'passed') = 'boolean' and jsonb_typeof(readiness -> 'checks') = 'array'
+    and jsonb_typeof(readiness -> 'passed') = 'boolean' and jsonb_typeof(readiness -> 'checks') = 'array',
+    false
   )
 );
 
