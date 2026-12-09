@@ -63,11 +63,11 @@ describe('the feed’s media resolver (step 28)', () => {
     expect(mediaUrl('/catalog/index.json')).toBe('/catalog/index.json');
   });
 
-  it('gives the grid’s tile its R2 poster, asked for with CORS', () => {
+  it('gives the grid’s tile its R2 still (the game’s own picture, 2026-12-09), asked for with CORS', () => {
     onR2();
     const { container } = render(<GameTile entry={entry} href="/?g=dune-dash" onOpen={() => undefined} />);
     const img = container.querySelector('img.tile__poster');
-    expect(img?.getAttribute('src')).toBe(`${BASE}/posters/dune-dash.11223344.svg`);
+    expect(img?.getAttribute('src')).toBe(`${BASE}/stills/dune-dash.55667788.webp`);
     expect(img?.getAttribute('crossorigin')).toBe('anonymous');
   });
 });

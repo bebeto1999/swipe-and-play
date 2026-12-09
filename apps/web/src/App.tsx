@@ -49,6 +49,7 @@ import { ARRIVAL_PARAM, arrivalOf } from './social/share';
 import { deeperState, depthOf, stateAt } from './shell/history';
 import { ImmersiveContext } from './shell/immersive';
 import { OfflineToast } from './shell/OfflineToast';
+import { InstallOffer } from './shell/InstallOffer';
 import { useOfflineReady } from './shell/offline';
 import { TabBar } from './shell/TabBar';
 import { homeTab, namesTab, routeOf, sameRoute, tabHref, tabUrl, type Tab, type TabRoute } from './shell/tabs';
@@ -260,7 +261,13 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // The welcome: asked for, or a visitor who has not chosen to play yet, unless the URL asks for the
   // mood-and-session screen (step 20: `?taste=1` wins over that default; `?welcome=1` wins over it)
   // or names a tab or a screen in one (step 29's `?saved=1`, step 30's `?profile=1`, v1.1 step 2's tabs).
-  const [welcome, setWelcome] = useState(() => !devRoute && welcomeWanted(search) && (query.get(WELCOME_PARAM) === '1' || (!tasteWanted(search) && !namesTab(search) && creatorOf(search) === null)));
+  // 2026-12-09 (the owner): a signed-in device goes straight to its home; only `?welcome=1` (the wordmark) shows it the welcome.
+  const [welcome, setWelcome] = useState(
+    () =>
+      !devRoute &&
+      welcomeWanted(search) &&
+      (query.get(WELCOME_PARAM) === '1' || (accounts.view().kind !== 'account' && !tasteWanted(search) && !namesTab(search) && creatorOf(search) === null)),
+  );
   // v1.1 step 5: `?taste=1` (the profile's "Change your moods", tests, the lint): the feed with the mood card at its top.
   const [moodTop, setMoodTop] = useState(() => !devRoute && !welcome && tasteWanted(search));
   // How the visitor arrived, read once from the URL the app opened on (step 29: `?s=share`).
@@ -920,6 +927,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       </p>
       {/* v1.1 step 1: "Offline ready", once per install, never during play (the tool routes have none). */}
       {devRoute ? null : <OfflineToast ready={offline} playing={playing.size > 0} />}
+      {/* 2026-12-09: the install offer (`shell/install.ts`), between games, never on the welcome or under a sheet. */}
+      {devRoute ? null : <InstallOffer playing={playing.size > 0} blocked={onboarding || held} />}
       {signIn ? <SignInSheet onClose={() => setSignIn(false)} accounts={accounts} /> : null}
       {reporting ? <ReportSheet title={reporting.title} onReport={submitReport} onCancel={() => setReporting(null)} /> : null}
       {reportingCreator ? <ReportSheet target="creator" title={creatorLabel(reportingCreator)} onReport={submitCreatorReport} onCancel={() => setReportingCreator(null)} /> : null}

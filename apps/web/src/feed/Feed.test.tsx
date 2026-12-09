@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
-import { AD_ANNOUNCEMENT, END_TITLE, FEED_MOVE_GRACE_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, indexAt, initialIndex, isAdBreakItem, isGameItem, isMoodCardItem, keyTarget, MOOD_CARD_ID, positionOf, prefetchTargets, supportsScrollEnd, warmIndexOf, windowAround, withAdBreak, withMoodCard, type FeedProps } from './Feed';
+import { AD_ANNOUNCEMENT, END_TITLE, FEED_FENCE_MS, FEED_MOVE_GRACE_MS, FEED_REST_MAX_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, fenceTop, indexAt, initialIndex, isAdBreakItem, isGameItem, isMoodCardItem, keyTarget, MOOD_CARD_ID, positionOf, prefetchTargets, supportsScrollEnd, warmIndexOf, windowAround, withAdBreak, withMoodCard, type FeedProps } from './Feed';
 import { DEAL_ME_THESE, TASTE_TITLE } from '../taste/MoodCard';
 import { GRACE_MS, HANDLE_LABEL, PAUSED_CUE, WATCH_TO_CONTINUE } from './GameCard';
 import { createAds } from '../ads/ads';
@@ -428,6 +428,110 @@ describe('Feed: leaving a game (step 13)', () => {
     expect(feed.getAttribute('data-lock')).toBeNull();
     settleAt(1);
     expect(activeTitle()).toBe('Game 2');
+  });
+
+  it('fences a swipe during play at one card either way: past a neighbour the scroller goes back onto it (the owner’s 2026-12-09 report)', () => {
+    const count = CATALOG.length + 1; // the games and the closing card
+    expect(fenceTop(3 * HEIGHT, 3, HEIGHT, count), 'on the playing card').toBeNull();
+    expect(fenceTop(3.4 * HEIGHT, 3, HEIGHT, count), 'a peek').toBeNull();
+    expect(fenceTop(4 * HEIGHT, 3, HEIGHT, count), 'on the next card').toBeNull();
+    expect(fenceTop(4 * HEIGHT + 1, 3, HEIGHT, count), 'rounding').toBeNull();
+    expect(fenceTop(2 * HEIGHT, 3, HEIGHT, count), 'on the previous card').toBeNull();
+    expect(fenceTop(5.6 * HEIGHT, 3, HEIGHT, count), 'a fling that ran past the next card').toBe(4 * HEIGHT);
+    expect(fenceTop(0.7 * HEIGHT, 3, HEIGHT, count), 'a fling that ran past the previous card').toBe(2 * HEIGHT);
+    expect(fenceTop(3 * HEIGHT, 0, HEIGHT, count), 'from the first card').toBe(HEIGHT);
+    expect(fenceTop(12 * HEIGHT, 11, HEIGHT, count), 'the last game: the closing card is its neighbour').toBeNull();
+    expect(fenceTop(9 * HEIGHT, 11, HEIGHT, count)).toBe(10 * HEIGHT);
+    expect(fenceTop(5 * HEIGHT, 3, 0, count), 'no height: no fence').toBeNull();
+  });
+
+  it('a hard fling during play moves exactly one card, on and back: the scroller never rests past the neighbour, so nothing glides back over skipped cards', () => {
+    vi.useFakeTimers();
+    try {
+      const m = mount('/?g=game-4');
+      expect(m.activeTitle()).toBe('Game 4');
+      const fourth = gameIn(m.frameAt(3));
+      const fifth = gameIn(m.frameAt(4));
+      fourth.ready();
+      fifth.ready();
+      act(() => within(m.activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
+      expect(m.feed.getAttribute('data-play')).toBe('true');
+      scrollTo.mockClear();
+
+      // On (a swipe up, the owner's): the fling ran on to the middle of the 6th card (with the snap off nothing stopped it before).
+      dragTo(m.feed, 3 * HEIGHT + 2.6 * HEIGHT);
+      expect(scrollTo, 'put back on the next card at once').toHaveBeenLastCalledWith({ top: 4 * HEIGHT, behavior: 'instant' });
+      expect(m.feed.scrollTop).toBe(4 * HEIGHT);
+      expect(m.feed.getAttribute('data-fence'), 'the momentum is dropped').toBe('true');
+      expect(fourth.posted.at(-1), 'the peek holds the game still').toEqual(PAUSE);
+      settleAtTop(m.feed, m.feed.scrollTop);
+      expect(m.activeTitle(), 'one card on').toBe('Game 5');
+      expect(m.param()).toBe('game-5');
+      expect(scrollTo.mock.calls.filter(([options]) => options.behavior !== 'instant'), 'no glide back from past the card').toHaveLength(0);
+      act(() => void vi.advanceTimersByTime(FEED_FENCE_MS));
+      expect(m.feed.getAttribute('data-fence'), 'the scroller is free again').toBeNull();
+      expect(m.feed.getAttribute('data-play'), 'the new card is in preview').toBeNull();
+
+      // Back (a swipe down), during play on the new card: the fling ran past the 4th card, up to the 2nd; back onto the 4th, within its
+      // grace. The finger is still on the game's frame (its card reports it): the fence holds until it lifts.
+      gameIn(m.frameAt(5)).ready();
+      act(() => within(m.activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
+      expect(m.feed.getAttribute('data-play')).toBe('true');
+      scrollTo.mockClear();
+      fifth.say({ type: 'sap:event', name: 'finger', data: { down: true } });
+      dragTo(m.feed, 4 * HEIGHT - 2.7 * HEIGHT);
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 3 * HEIGHT, behavior: 'instant' });
+      expect(m.feed.scrollTop).toBe(3 * HEIGHT);
+      expect(m.feed.getAttribute('data-fence')).toBe('true');
+      settleAtTop(m.feed, m.feed.scrollTop);
+      expect(m.activeTitle(), 'one card back').toBe('Game 4');
+      expect(m.param()).toBe('game-4');
+      expect(scrollTo.mock.calls.filter(([options]) => options.behavior !== 'instant')).toHaveLength(0);
+      expect(fourth.posted.at(-1), 'back within its grace: the same run goes on').toEqual(RESUME);
+      expect(m.feed.getAttribute('data-play')).toBe('true');
+      act(() => void vi.advanceTimersByTime(FEED_FENCE_MS * 3));
+      expect(m.feed.getAttribute('data-fence'), 'the finger is still down: no scroll past the card yet').toBe('true');
+      fifth.say({ type: 'sap:event', name: 'finger', data: { down: false } });
+      act(() => void vi.advanceTimersByTime(FEED_FENCE_MS));
+      expect(m.feed.getAttribute('data-fence'), 'lifted: the scroller is free again').toBeNull();
+      expect(running()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a finger the page never hears lift cannot hold the fence past the rest cap', () => {
+    vi.useFakeTimers();
+    try {
+      const { feed, first } = playFirst();
+      first.say({ type: 'sap:event', name: 'finger', data: { down: true } });
+      dragTo(feed, 2.5 * HEIGHT);
+      expect(feed.scrollTop).toBe(HEIGHT);
+      expect(feed.getAttribute('data-fence')).toBe('true');
+      act(() => void vi.advanceTimersByTime(FEED_REST_MAX_MS - 100));
+      expect(feed.getAttribute('data-fence')).toBe('true');
+      act(() => void vi.advanceTimersByTime(FEED_FENCE_MS + 100));
+      expect(feed.getAttribute('data-fence')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a scroll in preview is never fenced (the snap’s scroll-snap-stop stops it at each card there)', () => {
+    const { feed, settleAt, activeTitle } = mount();
+    dragTo(feed, 3 * HEIGHT);
+    expect(scrollTo, 'preview: the browser’s snap, untouched').not.toHaveBeenCalled();
+    expect(feed.getAttribute('data-fence')).toBeNull();
+    settleAt(1);
+    expect(activeTitle()).toBe('Game 2');
+  });
+
+  it('during play a scroll within one card of the playing card is never fenced', () => {
+    const { feed } = playFirst();
+    scrollTo.mockClear();
+    for (const top of [PEEK_PAUSE_PX, 300, 450, HEIGHT - 1, HEIGHT]) dragTo(feed, top);
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(feed.getAttribute('data-fence')).toBeNull();
   });
 
   it('during play a drag off the card holds the game still (the peek), and a settle short of half a screen glides back and lets it go on', () => {

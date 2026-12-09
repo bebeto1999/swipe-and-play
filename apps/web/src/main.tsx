@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { appAccounts } from './identity/appAccounts';
 import { readAuthReturn, returnUrl } from './identity/authReturn';
+import { landingAfterSignIn } from './identity/landing';
+import { listenForInstall } from './shell/install';
+import { markWelcomed } from './welcome/Welcome';
 import { appReports } from './moderation/reports';
 import { appHistory } from './profile/history';
 import { appChallenges } from './social/challenges';
@@ -21,13 +24,19 @@ import './styles/app.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
 
+// 2026-12-09: the browser's install prompt is kept from the start for the app's own offer (`shell/install.ts`).
+listenForInstall();
+
 // Step 24: back from Google? Read what came back BEFORE the first render and put the page back where
 // the player was (or the same address without the sign-in parameters), so every screen and deep link
 // (`/?g=<id>`, `/?profile=1`) opens as usual and nothing of the sign-in stays in the address bar.
+// 2026-12-09 (the owner): a sign-in lands on the feed (`landingAfterSignIn`: Create stays Create), and the welcome is
+// done with: signing in was the player's choice to play.
 const authReturn = readAuthReturn(window.location.href);
 if (authReturn) {
   const back = appAccounts().backFor();
-  window.history.replaceState(window.history.state, '', returnUrl(window.location.href, back));
+  markWelcomed();
+  window.history.replaceState(window.history.state, '', returnUrl(window.location.href, landingAfterSignIn(back)));
 }
 
 createRoot(root).render(

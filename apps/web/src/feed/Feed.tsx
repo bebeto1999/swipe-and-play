@@ -45,7 +45,12 @@ import { useArrangedGames } from './useRanked';
  *   the feed glides back to the playing card and the game resumes, past it the feed glides on to
  *   the next card and commits there (the card that left keeps its game paused for its grace). In
  *   handle mode (`data-lock`, a game that needs vertical input) the scroller is locked while the
- *   game plays: the card's edge handle, Escape and the keys are the way out.
+ *   game plays: the card's edge handle, Escape and the keys are the way out. One swipe moves one
+ *   card at most (the owner's report, 2026-12-09: with the snap off, a hard fling ran past several
+ *   cards and the feed then glided back to the one after the game): during play the scroller ends at
+ *   the next card (feed.css takes the items after it out of the flow, so a fling stops there), and a
+ *   fling that runs past the previous card is put back on it, its momentum dropped (`fenceTop`). In
+ *   preview the snap's `scroll-snap-stop: always` does the same.
  * - the landing rule (step 14): the swipe (or a key) lands on the next card, the skip; Escape and
  *   the handle stop the game in place (the card's Paused sticker: Resume, Play again, Next) and
  *   Next or a second Escape page on through `onNext`, as Next on the result does. The settle itself
@@ -182,6 +187,15 @@ export const FEED_WINDOW = { before: 1, after: 8 } as const;
 export const PLAY_EXIT_FRACTION = 0.5;
 /** During play, a scroll offset beyond this many pixels is a peek: the game holds still until the scroller settles. */
 export const PEEK_PAUSE_PX = 8;
+/**
+ * How long the fence holds the scroller still at least (`data-fence`, no user scroll) once a fling during play ran
+ * past a neighbour: long enough for the browser to drop the fling's momentum (Chrome stops a fling whose scroll is
+ * not taken, Safari ends it with the scroll), short enough that the next swipe is never kept waiting. A finger still
+ * on the glass keeps it (checked again every `FEED_FENCE_MS`, `FEED_REST_MAX_MS` at most).
+ */
+export const FEED_FENCE_MS = 150;
+/** A scroll position this many pixels past a neighbour is rounding, not a fling that ran on. */
+const FENCE_SLACK_PX = 1;
 /** The query parameter that names the active game: `/?g=<id>` (defined beside the session's order, which reads it too). */
 export { GAME_PARAM };
 /** Without `scrollend`, the scroller counts as settled this long after its last scroll event. */
@@ -333,6 +347,20 @@ export function exitTarget(offset: number, height: number, fraction: number = PL
   return 0;
 }
 
+/**
+ * During play, the farthest a swipe may carry the scroller: one card either way from the playing card at `index`
+ * (of `count` items, the closing card included). Returns where to put the scroller back when `top` ran past a
+ * neighbour (a fling with the snap off), or null when it is within reach. One swipe, one card, at any speed.
+ */
+export function fenceTop(top: number, index: number, height: number, count: number): number | null {
+  if (!(height > 0) || count <= 0) return null;
+  const min = Math.max(0, index - 1) * height;
+  const max = Math.max(0, Math.min(count - 1, index + 1)) * height;
+  if (top < min - FENCE_SLACK_PX) return min;
+  if (top > max + FENCE_SLACK_PX) return max;
+  return null;
+}
+
 /** The cards kept in the DOM around the active index: `[index - before, index + after]`, clamped. */
 export function windowAround(index: number, total: number, window: { before: number; after: number } = FEED_WINDOW): { first: number; last: number } {
   return { first: Math.max(0, index - window.before), last: Math.min(total - 1, index + window.after) };
@@ -459,6 +487,8 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
   const total = items.length;
   const endIndex = total; // the closing card
   const count = total + 1;
+  const countRef = useRef(count);
+  countRef.current = count;
   const [index, setIndex] = useState(() => (adSlot?.after === null || mood?.at === 0 ? 0 : Math.min(initialIndex(items, window.location.search), endIndex)));
   // Step 34, the design lint's seed: the card the feed opens on starts on its result.
   const [seededOver] = useState(() => (seed?.over ? (items[index]?.id ?? null) : null));
@@ -771,20 +801,66 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
 
   // The peek (step 13): during play, a scroll offset past PEEK_PAUSE_PX holds the game still until
   // the scroller settles (back on the card: it resumes; on the next card: its grace keeps it paused).
-  // Passive, read-only: the scroll itself stays the browser's.
+  // Passive, never prevented: the scroll itself stays the browser's.
+  // The fence (the owner's report, 2026-12-09): with the snap off during play, a hard fling would run on
+  // past several cards before the settle glided it back to the neighbour. Down, feed.css ends the scroller
+  // at the next card; up there is no such end, so a scroll that ran past the previous card is put back on
+  // it at once, and the scroller takes no user scroll (`data-fence`) for `FEED_FENCE_MS` and for as long
+  // as a finger stays on the glass (the feed's own, or a game frame's as its card reports it), capped by
+  // `FEED_REST_MAX_MS`: that drops the fling's momentum, and a scroll that would only run on past the
+  // card waits for the lift. The settle then commits there as for any long swipe: one card, never more.
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
+    let release: ReturnType<typeof setTimeout> | null = null;
+    let fencedAt = 0;
+    let feedFinger = false;
+    const fingersDown = () => feedFinger || (tracker.current?.fingers ?? 0) > 0;
+    const unfence = () => {
+      if (release !== null) clearTimeout(release);
+      release = null;
+      el.removeAttribute('data-fence');
+    };
+    const hold = () => {
+      release = null;
+      if (fingersDown() && performance.now() - fencedAt < FEED_REST_MAX_MS) {
+        release = setTimeout(hold, FEED_FENCE_MS);
+        return;
+      }
+      unfence();
+    };
     const onScroll = () => {
       if (!playingRef.current) return;
-      const offset = Math.abs(el.scrollTop - indexRef.current * el.clientHeight);
+      const height = el.clientHeight;
+      const fence = fenceTop(el.scrollTop, indexRef.current, height, countRef.current);
+      if (fence !== null) {
+        if (!el.hasAttribute('data-fence')) fencedAt = performance.now();
+        el.setAttribute('data-fence', 'true');
+        scrollFeedTo(el, fence, 'instant');
+        if (release !== null) clearTimeout(release);
+        release = setTimeout(hold, FEED_FENCE_MS);
+      }
+      const offset = Math.abs(el.scrollTop - indexRef.current * height);
       const peek = offset > PEEK_PAUSE_PX;
       if (peek === peekingRef.current) return;
       peekingRef.current = peek;
       setPeeking(peek);
     };
+    // The feed's own touches (passive, never prevented); a touch over a game frame is reported by its card.
+    const onTouch = (event: TouchEvent) => {
+      feedFinger = event.type === 'touchstart' || (event.touches?.length ?? 0) > 0;
+    };
     el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
+    el.addEventListener('touchstart', onTouch, { passive: true });
+    el.addEventListener('touchend', onTouch, { passive: true });
+    el.addEventListener('touchcancel', onTouch, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      el.removeEventListener('touchstart', onTouch);
+      el.removeEventListener('touchend', onTouch);
+      el.removeEventListener('touchcancel', onTouch);
+      unfence();
+    };
   }, []);
 
   const goTo = useCallback(

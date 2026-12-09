@@ -54,9 +54,33 @@
 /* Leaving a game is deliberate (step 13): while the active card's game is in play the snap is off,
    so a drag shows the next card as a peek and the scroller rests where the finger left it; the feed
    then glides back to the playing card, or on to the next one once the rest is half a screen past it
-   (PLAY_EXIT_FRACTION in Feed.tsx). The scroll stays the browser's own. */
+   (PLAY_EXIT_FRACTION in Feed.tsx). The scroll stays the browser's own.
+   One card per swipe (the owner's report, 2026-12-09: a hard fling during play ran past several cards,
+   then glided back to the one after the game): with the snap off nothing stopped the fling, so during
+   play the scroller ends at the next card. The items after it leave the flow (the next card, warm,
+   stays), so a fling runs into the scroller's end there, no matter its speed, with no bounce or stretch
+   past it; they come back, below the card in view, the moment play stops. The way back up has no such
+   end without moving every item: Feed.tsx fences it (`fenceTop`). */
 .feed[data-play="true"] {
   scroll-snap-type: none;
+  overscroll-behavior-y: none;
+}
+
+.feed[data-play="true"] > .feed__item--active + .feed__item ~ .feed__item {
+  display: none;
+}
+
+/* A card further on that holds a game frame (the warm one behind the mood card, a card left in its grace) keeps its
+   box: a frame is never hidden under a running game. The scroller then reaches past the next card, and the fence in
+   Feed.tsx bounds it there instead. */
+.feed[data-play="true"] > .feed__item--active + .feed__item ~ .feed__item:has(> [data-warm="true"], > [data-grace="true"]) {
+  display: grid;
+}
+
+/* The fence's moment (Feed.tsx `fenceTop`): a fling that ran past the neighbour during play is put back
+   on it, and its momentum dropped, by a scroller that takes no user scroll for a beat. */
+.feed[data-fence="true"] {
+  overflow-y: hidden;
 }
 
 /* Handle mode during play: the game owns the vertical swipe, so the scroller is locked. Hidden, not

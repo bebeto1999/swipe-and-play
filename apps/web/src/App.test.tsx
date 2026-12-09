@@ -784,6 +784,24 @@ describe('accounts in the app (step 24)', () => {
   }
   const save = (events: ReturnType<typeof testTracker>) => act(() => void events.track('save', {}, { game: 'neon-metronome', template: 'tap-timing' }));
 
+  it('2026-12-09: a signed-in device that never pressed Play as guest opens on the feed, not the welcome; ?welcome=1 still shows it', async () => {
+    window.localStorage.removeItem(WELCOME_KEY);
+    const first = render(<App events={testTracker()} reactions={createReactionsStore({ storage: null })} reports={createReportsStore({ storage: null })} accounts={accountsFor('account')} />);
+    expect(await screen.findByRole('list', { name: 'Games' })).toBeTruthy();
+    expect(screen.queryByTestId('welcome')).toBeNull();
+    first.unmount();
+
+    window.history.replaceState({}, '', '/?welcome=1');
+    render(<App events={testTracker()} reactions={createReactionsStore({ storage: null })} reports={createReportsStore({ storage: null })} accounts={accountsFor('account')} />);
+    expect(await screen.findByTestId('welcome')).toBeTruthy();
+  });
+
+  it('2026-12-09: a guest who never pressed Play as guest still gets the welcome first', async () => {
+    window.localStorage.removeItem(WELCOME_KEY);
+    render(<App events={testTracker()} reactions={createReactionsStore({ storage: null })} reports={createReportsStore({ storage: null })} accounts={accountsFor('guest')} />);
+    expect(await screen.findByTestId('welcome')).toBeTruthy();
+  });
+
   it('after a saved game a guest is offered, once a session, to keep their bests on any device; Not now, and nothing more', async () => {
     const events = testTracker();
     render(<App events={events} reactions={createReactionsStore({ storage: null })} reports={createReportsStore({ storage: null })} accounts={accountsFor('guest')} />);

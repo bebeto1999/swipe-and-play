@@ -158,3 +158,14 @@ export function previewUrl(entry: Pick<CatalogEntry, 'url'>, href: string | unde
     return undefined;
   }
 }
+
+/**
+ * The pictures a small view of a game shows (Discover's tiles, the profile's rows, the welcome fan), best first: the
+ * still (a real frame of the game, the clip's first) and then the poster (for a submitted build, a drawing made from its
+ * palette: the same balloons for every game, 2026-12-09 owner: "the game preview should be shown"). A view moves to the
+ * next one when a picture fails to load; none left is its empty block.
+ */
+export function pictureUrls(entry: Pick<CatalogEntry, 'url' | 'preview'>): string[] {
+  const urls = [previewUrl(entry, entry.preview?.still), previewUrl(entry, entry.preview?.poster)];
+  return urls.filter((url, i): url is string => Boolean(url) && urls.indexOf(url) === i);
+}

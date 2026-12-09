@@ -157,8 +157,19 @@ export function supabaseFeedNext(source: { client: () => Promise<SupabaseClient>
 
 let appNext: FeedNext | null | undefined;
 
-/** The app's `feed_next`, or null when Supabase is not configured (tests, the e2e, the lint, `VITE_SUPABASE_OFF`). */
+/**
+ * 2026-12-09, the owner: "the feed should be shuffled". The ranked feed is OFF. With today's few plays its scores put the
+ * same handful of games first for everyone (and its first ten cards come only from the games already proven), so every
+ * visit opened on nearly the same cards, and the grid listed only the ten dealt so far. The feed and the grid deal the
+ * device's own order instead (`shuffle-v1`, `order.ts`): a new seeded shuffle each tab session, the games seen before
+ * after the unseen ones, a Studio game one card in five. `feed_next` stays on the server and this module stays tested:
+ * set this back to true once there are enough plays for its ranking to mean something.
+ */
+export const RANKED_FEED_ON: boolean = false;
+
+/** The app's `feed_next`, or null when the ranked feed is off (`RANKED_FEED_ON`) or Supabase is not configured (tests, the e2e, the lint, `VITE_SUPABASE_OFF`). */
 export function appFeedNext(): FeedNext | null {
+  if (!RANKED_FEED_ON) return null;
   if (appNext === undefined) {
     const cloud = appCloud();
     appNext = cloud ? supabaseFeedNext(cloud) : null;

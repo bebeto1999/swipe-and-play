@@ -69,7 +69,8 @@ export function TabBar({ current, hrefOf, onSelect, variant = 'solid', hidden = 
                 )}
               </span>
 
-              <span className="tabbar__label">{TAB_LABELS[tab]}</span>
+              {/* Icons alone on screen (2026-12-09 owner: players know these icons); the word stays the link's name for a screen reader. */}
+              <span className="tabbar__label visually-hidden">{TAB_LABELS[tab]}</span>
             </a>
           </li>
         ))}

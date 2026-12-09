@@ -1,5 +1,5 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
-import { previewUrl, type CatalogEntry } from '../catalog/catalog';
+import { pictureUrls, type CatalogEntry } from '../catalog/catalog';
 import { mediaCrossOrigin } from '../media/media';
 import { GAME_PARAM } from '../feed/session';
 import { STUDIO_TAG } from './shelves';
@@ -43,8 +43,9 @@ export function gameHref(id: string): string {
 }
 
 export function GameTile({ entry, href, eager = false, onOpen, detail, studio = false, testId = 'tile' }: GameTileProps) {
-  const [posterFailed, setPosterFailed] = useState(false);
-  const poster = posterFailed ? undefined : previewUrl(entry, entry.preview?.poster);
+  // The game's own picture (its still) first, the drawn poster when that fails (`pictureUrls`).
+  const [failed, setFailed] = useState(0);
+  const poster = pictureUrls(entry)[failed];
   return (
     <a
       className="tile"
@@ -59,6 +60,7 @@ export function GameTile({ entry, href, eager = false, onOpen, detail, studio = 
     >
       {poster ? (
         <img
+          key={poster}
           className="tile__poster"
           src={poster}
           crossOrigin={mediaCrossOrigin(poster)}
@@ -66,7 +68,7 @@ export function GameTile({ entry, href, eager = false, onOpen, detail, studio = 
           decoding="async"
           loading={eager ? 'eager' : 'lazy'}
           draggable={false}
-          onError={() => setPosterFailed(true)}
+          onError={() => setFailed((n) => n + 1)}
         />
       ) : (
         <span className="tile__poster tile__poster--none" aria-hidden="true" />

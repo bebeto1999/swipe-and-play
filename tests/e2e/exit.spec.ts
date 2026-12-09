@@ -99,6 +99,44 @@ async function swipeFeed(page: Page, direction: 'up' | 'down', fraction = 0.6, p
   await swipe(page, direction, { from, distance: Math.round(box.height * fraction), ...pace });
 }
 
+/**
+ * A hard fling over the feed (the owner's 2026-12-09 report: "I swipe up with force, I move quick, skip some games").
+ * The headless shell leaves no momentum after a touch flick (measured 2026-12-09: with the snap off the scroller stops
+ * where the finger lifts), so the finger plays the fling's travel itself: a quick drag that carries on past the edge of
+ * the glass, `screens` of the feed's height, as far as a hard fling carries the scroller on a phone. Before the fix it
+ * ran the scroller 2.2 screens on and the settle glided it back to the neighbour, the owner's "skip, then return".
+ */
+async function flingFeed(page: Page, direction: 'up' | 'down', screens = 2.2) {
+  const box = await feed(page).boundingBox();
+  if (!box) throw new Error('the feed has no box');
+  const steps = 12;
+  const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * (direction === 'up' ? 0.9 : 0.1)) };
+  await swipe(page, direction, { from, distance: Math.round(box.height * screens), steps, durationMs: steps * 16, restMs: 100 });
+}
+
+/**
+ * From now on, every place the scroller passes through, in items (1 = the second card exactly): read on every scroll
+ * event in the capture phase, before the feed's own listener can put it back.
+ */
+async function watchTravel(page: Page) {
+  await feed(page).evaluate((el) => {
+    const travel: number[] = [Math.round((el.scrollTop / el.clientHeight) * 100) / 100];
+    (window as unknown as { __feedTravel: number[] }).__feedTravel = travel;
+    window.addEventListener('scroll', (event) => {
+      if (event.target === el) travel.push(Math.round((el.scrollTop / el.clientHeight) * 100) / 100);
+    }, { capture: true, passive: true });
+  });
+}
+const travelOf = (page: Page) => page.evaluate(() => (window as unknown as { __feedTravel: number[] }).__feedTravel);
+
+/** A wheel (or trackpad) fling over the feed: `screens` of its height in one scroll, up (back) or down (on). */
+async function wheelFeed(page: Page, direction: 'up' | 'down', screens = 2.5) {
+  const box = await feed(page).boundingBox();
+  if (!box) throw new Error('the feed has no box');
+  await page.mouse.move(Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2));
+  await page.mouse.wheel(0, Math.round(box.height * screens) * (direction === 'up' ? -1 : 1));
+}
+
 /** The first card's game ready and in preview; returns its frame. */
 async function firstCard(page: Page) {
   await page.goto('/?debug=1');
@@ -185,6 +223,47 @@ test('a long swipe during play leaves: the next card is active, the card that le
   // game's pacing: Pop Parade ends in about 5 s of play), so an `over` is not a failure.
   expect((await lastSample(page, 'play-exit'))?.exit?.reason, 'the swipe was forgiven: the same session goes on').not.toBe('swipe');
   expect(await samplesOf(page, 'play-start'), 'and no new one opened').toHaveLength(1);
+});
+
+test('a hard fling during play moves exactly one card, either way: the scroller never runs on past the neighbour and back (the owner’s 2026-12-09 report)', async ({ page }) => {
+  // Fruit Drop and Drift Line, light builds (a heavy one makes every touch event of a long drag wait on a busy
+  // renderer in the headless shell), deep enough in the list that both ways have cards beyond the neighbour. Still
+  // slow under the parallel suite (47 s measured 2026-12-09), hence the long budget.
+  test.setTimeout(90_000);
+  const at = 3;
+  await page.goto(`/?g=${game(at).id}&debug=1`);
+  await expect(activeTitle(page)).toHaveText(game(at).title);
+  await expect.poll(() => position(page)).toBe(at);
+  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  await play(page);
+
+  // Back, hard: the card above, never more. The way up has no end to run into: the feed puts the scroller back on the
+  // card the moment it ran past (the fence), and it rests there; nothing glides back over the cards it passed. (The
+  // wheel plays the fling here: over a playing frame the headless shell acks a long touch drag so slowly that the
+  // finger outlasts the fence's rest cap, which no thumb on glass does.) Before the fix: 2.5 screens back, then a glide
+  // over a screen and a half to the card above.
+  await watchTravel(page);
+  await wheelFeed(page, 'up');
+  await expect(activeTitle(page)).toHaveText(game(at - 1).title);
+  await expect.poll(() => position(page)).toBe(at - 1);
+  await expect.poll(() => gameParam(page)).toBe(game(at - 1).id);
+  const back = await travelOf(page);
+  expect(back.filter((p) => p < at - 1 - 0.01).length, `put back at once, no glide from past the card (${back.join(' ')})`).toBeLessThanOrEqual(1);
+  await expect(feed(page), 'the fence lets go').not.toHaveAttribute('data-fence', 'true');
+
+  // On, hard, a thumb's fling during play on that card: the next card, and the scroller never went past it (feed.css
+  // ends the scroller there during play), so it never showed the cards after it nor glided back over them. Before the
+  // fix: 2.2 screens on, past two cards, then back. (The headless shell gives a touch flick no momentum: the finger plays the
+  // fling's travel, dragged on past the edge of the glass.)
+  await play(page);
+  await watchTravel(page);
+  await flingFeed(page, 'up');
+  await expect(activeTitle(page)).toHaveText(game(at).title);
+  await expect.poll(() => position(page)).toBe(at);
+  await expect.poll(() => gameParam(page)).toBe(game(at).id);
+  const on = await travelOf(page);
+  expect(Math.max(...on), `never past the next card (${on.join(' ')})`).toBeLessThanOrEqual(at + 0.01);
+  await expect(feed(page)).not.toHaveAttribute('data-fence', 'true');
 });
 
 test('after the grace the host of the card that left is gone and the card is back in preview', async ({ page }) => {

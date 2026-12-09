@@ -1,6 +1,6 @@
 import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import type { Challenge } from '@sap/shared';
-import { loadCatalogIndex, previewUrl, type CatalogEntry } from '../catalog/catalog';
+import { loadCatalogIndex, pictureUrls, type CatalogEntry } from '../catalog/catalog';
 import type { StudioCatalog } from '../catalog/studioGames';
 import { useStudioGames } from '../catalog/useStudioGames';
 import { mediaCrossOrigin } from '../media/media';
@@ -737,8 +737,9 @@ export interface ProfileRowProps {
 
 /** A row of the profile's lists (recent games, step 31's challenges; v1.1 step 2 Activity's too): a small poster, the title, one line, the day; the whole row is the link. */
 export function ProfileRow({ entry, line, at, today, eager = false, testId, badge, onOpen }: ProfileRowProps) {
-  const [posterFailed, setPosterFailed] = useState(false);
-  const poster = posterFailed ? undefined : previewUrl(entry, entry.preview?.poster);
+  // The game's own picture (its still) first, the drawn poster when that fails (`pictureUrls`).
+  const [failed, setFailed] = useState(0);
+  const poster = pictureUrls(entry)[failed];
   return (
     <a
       className="profile__row"
@@ -752,7 +753,7 @@ export function ProfileRow({ entry, line, at, today, eager = false, testId, badg
     >
       <span className="profile__thumb-box">
         {poster ? (
-          <img className="profile__thumb" src={poster} crossOrigin={mediaCrossOrigin(poster)} alt="" decoding="async" loading={eager ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed(true)} />
+          <img key={poster} className="profile__thumb" src={poster} crossOrigin={mediaCrossOrigin(poster)} alt="" decoding="async" loading={eager ? 'eager' : 'lazy'} draggable={false} onError={() => setFailed((n) => n + 1)} />
         ) : (
           <span className="profile__thumb profile__thumb--none" aria-hidden="true" />
         )}

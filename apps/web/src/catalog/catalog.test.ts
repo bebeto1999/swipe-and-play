@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { absoluteGameUrl, isThirdParty, previewUrl, sourceOf, type CatalogEntry } from './catalog';
+import { absoluteGameUrl, isThirdParty, pictureUrls, previewUrl, sourceOf, type CatalogEntry } from './catalog';
 
 const entry: Pick<CatalogEntry, 'url'> = { url: '/catalog/dune-dash.json' };
 
@@ -15,6 +15,15 @@ describe('catalog URLs', () => {
     expect(previewUrl(entry, undefined)).toBeUndefined();
     expect(previewUrl(entry, '')).toBeUndefined();
     expect(previewUrl({ url: 'http://[bad' }, 'poster.svg')).toBeUndefined();
+  });
+
+  it('2026-12-09: a small view shows the game’s own picture (its still) first, then the drawn poster', () => {
+    const o = window.location.origin;
+    const both = { ...entry, preview: { poster: '/catalog/assets/dune-dash/poster.svg', still: '/catalog/assets/dune-dash/preview.webp' } };
+    expect(pictureUrls(both)).toEqual([`${o}/catalog/assets/dune-dash/preview.webp`, `${o}/catalog/assets/dune-dash/poster.svg`]);
+    expect(pictureUrls({ ...entry, preview: { poster: '/p.svg' } })).toEqual([`${o}/p.svg`]);
+    expect(pictureUrls({ ...entry, preview: { poster: '/same.webp', still: '/same.webp' } }), 'once').toEqual([`${o}/same.webp`]);
+    expect(pictureUrls(entry)).toEqual([]);
   });
 });
 

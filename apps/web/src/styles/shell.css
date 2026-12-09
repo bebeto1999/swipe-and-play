@@ -11,8 +11,8 @@
   /* The corner row over an opened game, from the card's top edge: 8px, then a 44px round. The card's own
      notes there (Link copied, the sign-in prompt) start under it. */
   --overlay-row: calc(var(--space-xs) + 44px);
-  /* The tab bar's own height (56px tabs, 4px above, 8px below), the safe area under it. */
-  --tabbar-height: calc(56px + var(--space-sm));
+  /* The tab bar's own height (48px tabs, 4px above, 8px below), the safe area under it. Icons only since 2026-12-09. */
+  --tabbar-height: calc(48px + var(--space-sm));
 }
 
 /* No wordmark row: the stage is the whole screen. Its top padding keeps the card under a notch's safe area. */
@@ -50,7 +50,8 @@
   padding-bottom: calc(var(--space-lg) + var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
 }
 
-/* The bar (AfterglowFeed): five tabs a row, each an icon over its 11px word in the faint light, the shown one in full light;
+/* The bar (AfterglowFeed): five tabs a row, each an icon in the faint light (its word kept for screen readers only, the
+   owner's 2026-12-09 ask), the shown one in full light;
    Create a coral rounded square with a dark plus. */
 .tabbar {
   position: relative;
@@ -101,9 +102,8 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: var(--space-2xs);
   min-width: 48px;
-  min-height: 56px;
+  min-height: 48px;
   padding: 0;
   border-radius: var(--radius-control);
   color: inherit;
@@ -417,4 +417,104 @@
 .reduce-motion .feed__item[data-arrived="true"] > .card,
 .reduce-motion .heart-burst {
   animation: none;
+}
+
+/* The install offer (shell/InstallOffer.tsx, 2026-12-09): a raised panel over the foot of the screen, above the tab bar,
+   the app's icon, its title and line, then Not now (glass) and Install (coral) on their own row. */
+.install-offer {
+  position: fixed;
+  z-index: var(--z-sticky-nav);
+  left: calc(var(--space-sm) + env(safe-area-inset-left, 0px));
+  right: calc(var(--space-sm) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--tabbar-height) + var(--space-sm) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: var(--space-md);
+  border: var(--rule-hair) solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-float);
+  color: var(--color-text);
+  animation: install-offer-in var(--dur-long) var(--ease-out);
+}
+
+@keyframes install-offer-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .install-offer { animation: none; }
+}
+
+.install-offer__icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.install-offer__text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.install-offer__title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 800;
+}
+
+.install-offer__line {
+  margin: var(--space-3xs) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.install-offer__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+  width: 100%;
+}
+
+.install-offer__install,
+.install-offer__later {
+  min-height: 44px;
+  padding: 0 var(--space-lg);
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.install-offer__install {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.install-offer__install:hover {
+  background: var(--color-accent-hover);
+}
+
+.install-offer__later {
+  background: var(--color-glass-2);
+  color: var(--color-text);
+}
+
+.install-offer__later:hover {
+  background: var(--color-glass-3);
+}
+
+.install-offer__install:focus-visible,
+.install-offer__later:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }

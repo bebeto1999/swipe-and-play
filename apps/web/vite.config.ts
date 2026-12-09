@@ -103,8 +103,8 @@ export default defineConfig(({ mode }) => {
           scope: '/',
           display: 'standalone',
           orientation: 'portrait',
-          background_color: '#f5f0e7',
-          theme_color: '#f5f0e7',
+          background_color: '#0E0A14', // Afterglow's --color-bg (2026-12-09: the installed app's splash, dark like the app)
+          theme_color: '#0E0A14',
           icons: [
             { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
             { src: 'icons/maskable.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },

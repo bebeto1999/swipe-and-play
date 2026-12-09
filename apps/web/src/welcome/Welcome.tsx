@@ -4,7 +4,7 @@ import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { GAME_PARAM } from '../feed/Feed';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
-import { previewUrl, type CatalogEntry } from '../catalog/catalog';
+import { pictureUrls, type CatalogEntry } from '../catalog/catalog';
 import { mediaCrossOrigin } from '../media/media';
 
 /**
@@ -90,7 +90,7 @@ export function Welcome({ onPlay, onSignIn, events, onTaste, games }: WelcomePro
   // The tagline's three sentences stacked, one a line; the spaces keep the head's text whole.
   const lines = TAGLINE.split(/(?<=\.)\s+/);
   const posters = (games ?? [])
-    .map((game) => ({ id: game.id, src: previewUrl(game, game.preview?.poster) }))
+    .map((game) => ({ id: game.id, src: pictureUrls(game)[0] })) // the game's own picture, else its poster
     .filter((poster): poster is { id: string; src: string } => Boolean(poster.src))
     .slice(0, WELCOME_POSTERS);
   return (
