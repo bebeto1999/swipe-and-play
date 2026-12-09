@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { moodLabel, type MoodId } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
+import type { GameStats } from '../feed/thompson';
 import { readTaste } from '../taste/answer';
 import { GameTile, tileHref } from './GameTile';
 import { MOOD_CHANGE, MOOD_CHANGE_LABEL, MOOD_PICK_LABEL, discoverShelves, moodsWithGames, readDiscoverMood, saveDiscoverMood, startMood, utcToday, type Shelf } from './shelves';
@@ -20,16 +21,18 @@ export interface DiscoverShelvesProps {
   classic?: readonly CatalogEntry[] | null;
   /** Today (tests); the UTC day by default. */
   today?: string;
+  /** The session's records (2026-12-09): the Players' picks shelf. */
+  stats?: GameStats | null;
   onOpen: (id: string, tile: HTMLAnchorElement) => void;
 }
 
-export function DiscoverShelves({ games, classic, today, onOpen }: DiscoverShelvesProps) {
+export function DiscoverShelves({ games, classic, today, stats, onOpen }: DiscoverShelvesProps) {
   const [picked, setPicked] = useState<MoodId | null>(() => readDiscoverMood());
   const [taste] = useState(() => readTaste()?.moods ?? []);
   const mood = useMemo(() => startMood(games, picked, taste), [games, picked, taste]);
   const moods = useMemo(() => moodsWithGames(games), [games]);
   const day = today ?? utcToday();
-  const shelves = useMemo(() => discoverShelves({ games, today: day, mood, classic }), [games, day, mood, classic]);
+  const shelves = useMemo(() => discoverShelves({ games, today: day, mood, classic, stats }), [games, day, mood, classic, stats]);
   const pick = (next: MoodId) => {
     setPicked(next);
     saveDiscoverMood(next);

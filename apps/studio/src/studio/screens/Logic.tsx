@@ -12,6 +12,7 @@ import { Button, Empty, IconButton, StatusCard, TopBar } from '../components/ui'
 import { Icon } from '../components/icons';
 import { track } from '../metrics';
 import { groupsIn, objectsInRule, polishDescription, prettyRef } from '../logic/catalog';
+import { polishReport } from '@sap/mminer/library/polish';
 
 type FilterKey = 'all' | 'scripts' | `group:${string}` | `obj:${string}`;
 
@@ -109,12 +110,14 @@ export function LogicScreen({ filter }: { filter?: string }) {
     { key: 'scripts', label: 'Scripts' },
   ];
   const activeLabel = chips.find((c) => c.key === active)?.label ?? 'All';
+  const polishMissing = polishReport(p).filter((t) => t.state === 'missing').length;
 
   return (
     <>
       <TopBar title="Logic" subtitle={`${s.name} · ${rules.length} rule${rules.length === 1 ? '' : 's'}, ${scripts.length} script${scripts.length === 1 ? '' : 's'}`}
         right={<>
           <Button variant="ghost" size="sm" onClick={() => go('variables')}>Variables</Button>
+          <Button variant="ghost" size="sm" icon="sparkle" title={polishMissing ? `${polishMissing} polish touch${polishMissing === 1 ? '' : 'es'} can be added` : 'How the game feels'} onClick={() => go('polish')}>{polishMissing ? `Polish ${polishMissing}` : 'Polish'}</Button>
           <IconButton icon="play" label="Play test" variant="surface" size={18} onClick={() => go('play')} />
         </>} />
 

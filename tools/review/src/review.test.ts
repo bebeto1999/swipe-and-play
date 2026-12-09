@@ -13,7 +13,8 @@ import type { Project, SceneObject } from '@sap/mminer/core/schema';
 import { usedAssetIds } from '@sap/mminer/export/assets';
 import { assembleSapFiles, projectForFeed } from '@sap/mminer/export/swipeandplay';
 import { EXAMPLES } from '@sap/mminer/examples';
-import { listingReasons, parseBody, reviewBuild, tidyReasons, wordReasons, type PhotoScreen, type ReviewOptions } from './review';
+import { READINESS_IDS, READY_MAX_BYTES, readiness, readinessRecord } from '@sap/mminer/export/readiness';
+import { listingReasons, parseBody, readinessOf, reviewBuild, tidyReasons, wordReasons, type PhotoScreen, type ReviewOptions } from './review';
 import { repoInputs } from './inputs';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -156,6 +157,28 @@ describe('the automated review', () => {
     // A new studio project has no category: refused until its creator picks one.
     expect(reasonsOf(await reviewBuild(gameWithWords('Sky Hop', 'Go!', null), options('adult')))).toEqual(['build']);
     expect(reasonsOf(await reviewBuild(gameWithWords('Sky Hop', 'Go!'), options('adult')))).toBe('published');
+  });
+
+  it('works out a published game\'s readiness from its build (advice: a game that is not ready is still published)', async () => {
+    const ex = EXAMPLES[0]!.make();
+    const files = build(ex, shippedBytes(ex));
+    const outcome = await reviewBuild(files, options('adult'));
+    expect(outcome.verdict).toBe('published');
+    const bytes = Object.values(files).reduce((n, b) => n + b.byteLength, 0);
+    if (outcome.verdict === 'published') expect(outcome.readiness).toEqual(readinessRecord(readiness(projectForFeed(ex), { bytes })));
+
+    // A bare new game: no sound, no end, nothing that says what to do, the default title, no cover. Published all the same.
+    const bare = await reviewBuild(build(studioProject('My game'), {}), options('teen'));
+    expect(bare.verdict).toBe('published');
+    if (bare.verdict === 'published') {
+      expect(bare.readiness).toMatchObject({ passed: false, score: 29 });
+      expect(bare.readiness!.checks).toEqual(READINESS_IDS.map((id) => ({ id, ok: id === 'light' || id === 'portrait' })));
+    }
+    // Refused builds carry none; a build without a project has none.
+    expect('readiness' in (await reviewBuild(gameWithWords('Shit Runner', 'Go!'), options('adult')))).toBe(false);
+    expect(readinessOf(null, files)).toBeNull();
+    // The build's real bytes decide "loads light".
+    expect(readinessOf(ex, { 'big.bin': new Uint8Array(READY_MAX_BYTES + 1) })!.checks.find((c) => c.id === 'light')!.ok).toBe(false);
   });
 
   it('keeps reasons short: each once, cut, at most 20', () => {

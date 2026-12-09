@@ -18,6 +18,9 @@ export const REVIEWS_PATH = '/api/reviews';
 export const REVIEW_MAX_BYTES = 15 * 1024 * 1024;
 /** Swipe & Play's REVIEWS_PER_DAY. */
 export const REVIEWS_PER_DAY = 5;
+/** Swipe & Play's REVIEWS_PER_DAY_NEW and NEW_CREATOR_DAYS (2026-12-09): a new creator's limit, until a game of theirs is a week old. */
+export const REVIEWS_PER_DAY_NEW = 2;
+export const NEW_CREATOR_DAYS = 7;
 /** How often the studio asks while a review is queued or under way. */
 export const REVIEW_POLL_MS = 10_000;
 
@@ -164,7 +167,7 @@ export function sendWords(problem: SendProblem): string {
     case 'not-allowed': return 'This account cannot publish games. Publishing is for accounts of 13 and over: check your age on your Swipe & Play profile.';
     case 'too-big': return 'The build is over 15 MB. Remove some files in Assets, then publish.';
     case 'fields': case 'zip': return 'The build did not arrive whole. Publish again.';
-    case 'limit': return `You have sent ${REVIEWS_PER_DAY} games for review today. Publish this one tomorrow.`;
+    case 'limit': return `That's all the games you can send for review today. New creators can send ${REVIEWS_PER_DAY_NEW} a day; ${NEW_CREATOR_DAYS} days after your first game goes live, you can send ${REVIEWS_PER_DAY}. Publish this one tomorrow.`;
     case 'unavailable': return 'Publishing is not answering right now. Try again in a few minutes.';
     case 'not-configured': return 'Publishing is not switched on here yet.';
     case 'network': return 'Your game did not send. Check your connection and try again.';

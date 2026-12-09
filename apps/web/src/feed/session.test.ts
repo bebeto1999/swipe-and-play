@@ -36,8 +36,8 @@ describe('session: the plan for an app open', () => {
     const plan = planner();
     const tab = memory();
     const first = plan(tab);
-    expect(first, 'step 32: personalized unless the player turned it off').toEqual({ algo: SHUFFLE_ALGO, mode: PERSONALIZED, seed: 1111, seen: [] });
-    expect(readFeedSession(tab)).toEqual({ seed: 1111, seen: [] });
+    expect(first, 'step 32: personalized unless the player turned it off').toEqual({ algo: SHUFFLE_ALGO, mode: PERSONALIZED, seed: 1111, seen: [], stats: null });
+    expect(readFeedSession(tab), '2026-12-09: without Supabase the session decides no records at once').toEqual({ seed: 1111, seen: [], stats: null });
     expect(plan(tab, { navigation: 'reload' }).seed, 'a reload keeps the seed').toBe(1111);
     expect(plan(tab, { navigation: 'back_forward' }).seed, 'Back into the app keeps it').toBe(1111);
     expect(plan(memory()).seed, 'another tab, another session').toBe(2222);
@@ -62,7 +62,7 @@ describe('session: the plan for an app open', () => {
     expect(reloaded).toMatchObject({ seed: 1111, first: 'b2' });
     expect(plan(tab, { search: '?g=a3' })).toMatchObject({ seed: 1111, first: 'a3' });
     expect(plan(tab, { search: '' }).first, 'a bare open in the same tab: no linked game').toBeUndefined();
-    expect(readFeedSession(tab)).toEqual({ seed: 1111, seen: [] });
+    expect(readFeedSession(tab), '2026-12-09: without Supabase the session decides no records at once').toEqual({ seed: 1111, seen: [], stats: null });
     expect(applyPlan(GAMES, plan(tab, { search: '?g=c2' }))[0]?.id).toBe('c2');
   });
 
@@ -109,7 +109,7 @@ describe('session: the plan for an app open', () => {
   it('uses the page’s sessionStorage and localStorage by default', () => {
     const plan = planFeed({ search: '?g=a1', hooks: null, navigation: 'navigate', seed: () => 77 });
     expect(plan).toMatchObject({ seed: 77, first: 'a1' });
-    expect(JSON.parse(window.sessionStorage.getItem(FEED_SESSION_KEY) ?? '{}')).toEqual({ seed: 77, seen: [], first: 'a1' });
+    expect(JSON.parse(window.sessionStorage.getItem(FEED_SESSION_KEY) ?? '{}')).toEqual({ seed: 77, seen: [], first: 'a1', stats: null });
   });
 
   it('draws unsigned 32-bit seeds and reads the navigation type', () => {

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { STUDIO_GAMES_COLUMNS, STUDIO_GAMES_MAX } from '../catalog/studioGames';
+import { STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_READINESS, STUDIO_GAMES_MAX } from '../catalog/studioGames';
 import { appStudioCatalog, createSupabaseStudioGames } from './studioGamesSource';
 
 // The merge with mMiner (2026-12-08): the published Studio games read from public.games on a fake client (no network):
@@ -98,9 +98,34 @@ describe('the studio games on Supabase', () => {
 
   it('reads only columns players are granted (never who sent it), and filters on none it is not', () => {
     const columns = STUDIO_GAMES_COLUMNS.split(',').map((c) => c.trim());
-    const granted = ['id', 'source', 'template', 'title', 'creator', 'creator_handle', 'category', 'moods', 'length', 'definition', 'build_url', 'preview', 'handle_mode', 'status', 'created_at', 'updated_at'];
+    // readiness: granted by 20261209030000_readiness.sql (the polish plan, point 3).
+    const granted = ['id', 'source', 'template', 'title', 'creator', 'creator_handle', 'category', 'moods', 'length', 'definition', 'build_url', 'preview', 'handle_mode', 'status', 'created_at', 'updated_at', 'readiness'];
     for (const column of [...columns, ...NARROW.map(([, c]) => c)]) expect(granted, column).toContain(column);
     for (const hidden of ['submitted_by', 'published_at', 'creator_hidden']) expect(columns).not.toContain(hidden);
+    expect(columns.at(-1)).toBe('readiness');
+    expect(STUDIO_GAMES_COLUMNS_BEFORE_READINESS.split(',').map((c) => c.trim())).toEqual(columns.slice(0, -1));
+  });
+
+  it('reads the readiness (ready when it passed); a database without the column yet is read again without it, from then on', async () => {
+    const fake = fakeClient((call) =>
+      call.columns?.includes('readiness') ? { error: { message: 'column games.readiness does not exist', code: '42703' }, status: 400 } : { data: [row('u-bbbbbbbbbbbb')] },
+    );
+    const studio = createSupabaseStudioGames({ client: async () => fake.client });
+    expect((await studio.newest(STUDIO_GAMES_MAX)).map((g) => g.id)).toEqual(['u-bbbbbbbbbbbb']);
+    expect(fake.calls.map((c) => c.columns)).toEqual([STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_READINESS]);
+    expect(fake.calls[1]?.filters).toEqual(NARROW);
+    expect((await studio.byIds(['u-bbbbbbbbbbbb'])).map((g) => g.id)).toEqual(['u-bbbbbbbbbbbb']);
+    expect(fake.calls.map((c) => c.columns).slice(2)).toEqual([STUDIO_GAMES_COLUMNS_BEFORE_READINESS]);
+
+    const now = fakeClient(() => ({ data: [row('u-bbbbbbbbbbbb', { readiness: { score: 86, passed: true, checks: [] } }), row('u-cccccccccccc', { readiness: null })] }));
+    const games = await createSupabaseStudioGames({ client: async () => now.client }).newest(STUDIO_GAMES_MAX);
+    expect(games.map((g) => [g.id, g.ready])).toEqual([['u-bbbbbbbbbbbb', true], ['u-cccccccccccc', undefined]]);
+    expect(now.calls).toHaveLength(1);
+
+    // Any other failure is not read again.
+    const other = fakeClient(() => ({ error: { message: 'permission denied', code: '42501' }, status: 401 }));
+    await expect(createSupabaseStudioGames({ client: async () => other.client }).newest(STUDIO_GAMES_MAX)).rejects.toThrow('permission denied');
+    expect(other.calls).toHaveLength(1);
   });
 
   it('never asks for more than the cap', async () => {

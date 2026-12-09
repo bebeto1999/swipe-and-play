@@ -1,7 +1,9 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CreateRoot, MAKER_COPY, ROOT_COPY, STUDIO_URL } from './CreateRoot';
+import { YOUR_GAMES_COPY, seedReactionsSource } from './reactions';
 import { SUBMIT_COPY } from './submissions';
+import { CHALLENGE_COPY } from './WeeklyChallenge';
 
 // Branch app-without-engine (2026-12-07): the old makers went with the engine. The merge (2026-12-08): the game maker
 // (mMiner Studio at /studio/) is back above "Made a game elsewhere?" with Submit a game.
@@ -10,7 +12,7 @@ describe('CreateRoot', () => {
     render(<CreateRoot onSubmit={vi.fn()} />);
     const root = screen.getByTestId('create');
     expect(within(root).getByRole('heading', { level: 2 }).textContent).toBe(ROOT_COPY.title);
-    expect(within(root).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([MAKER_COPY.title, SUBMIT_COPY.entryTitle]);
+    expect(within(root).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([MAKER_COPY.title, CHALLENGE_COPY.title, SUBMIT_COPY.entryTitle]);
     expect(screen.queryByTestId('create-yours')).toBeNull();
     expect(screen.queryByTestId('create-starters')).toBeNull();
     expect(screen.queryByTestId('create-new')).toBeNull();
@@ -67,5 +69,26 @@ describe('CreateRoot', () => {
     render(<CreateRoot onSubmit={vi.fn()} backLabel="Back to your profile" onBack={onBack} />);
     act(() => screen.getByRole('button', { name: /Back to your profile/ }).click());
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  // The owner's polish plan, point 4 (2026-12-09): an account's games, how players react and the advice, between the game
+  // maker and "Made a game elsewhere?"; never for a guest (only accounts make games), never without a source.
+  it('an account sees "Your games" between the game maker and Submit a game; a guest never does', async () => {
+    const source = seedReactionsSource(Date.parse('2026-12-09T12:00:00Z'));
+    const { unmount } = render(<CreateRoot onSubmit={vi.fn()} maker="account" reactions={source} />);
+    const root = screen.getByTestId('create');
+    const heads = within(root).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    expect(heads.indexOf(MAKER_COPY.title)).toBeGreaterThanOrEqual(0);
+    // The polish plan, point 5: this week's challenge sits between the game maker and Your games.
+    expect(heads.indexOf(CHALLENGE_COPY.title)).toBe(heads.indexOf(MAKER_COPY.title) + 1);
+    expect(heads.indexOf(YOUR_GAMES_COPY.title)).toBe(heads.indexOf(CHALLENGE_COPY.title) + 1);
+    expect(heads.indexOf(SUBMIT_COPY.entryTitle)).toBeGreaterThan(heads.indexOf(YOUR_GAMES_COPY.title));
+    expect(await screen.findAllByTestId('your-game')).toHaveLength(3);
+    unmount();
+    const guest = render(<CreateRoot onSubmit={vi.fn()} maker="guest" reactions={source} />);
+    expect(screen.queryByTestId('your-games')).toBeNull();
+    guest.unmount();
+    render(<CreateRoot onSubmit={vi.fn()} maker="account" />);
+    expect(screen.queryByTestId('your-games')).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { THIRD_PARTY_TEMPLATE } from '@sap/shared';
-import { STUDIO_GAMES_COLUMNS, STUDIO_GAMES_MAX, STUDIO_ID_PREFIX, createStudioCatalog, isStudioGameId, studioEntries, type StudioCatalog, type StudioGamesSource } from '../catalog/studioGames';
+import { STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_READINESS, STUDIO_GAMES_MAX, STUDIO_ID_PREFIX, createStudioCatalog, isStudioGameId, studioEntries, type StudioCatalog, type StudioGamesSource } from '../catalog/studioGames';
 import { appSupabase } from './client';
 import { cloudError } from './session';
 
@@ -39,17 +39,32 @@ async function withDeadline<T>(ms: number, run: (signal: AbortSignal) => Promise
   }
 }
 
+/** Postgres' undefined_column: the database does not have `games.readiness` yet (20261209030000_readiness.sql). */
+const UNDEFINED_COLUMN = '42703';
+
 export function createSupabaseStudioGames(options: SupabaseStudioGamesOptions): StudioGamesSource {
   const timeoutMs = options.timeoutMs ?? STUDIO_READ_TIMEOUT_MS;
+  // The polish plan, point 3 (2026-12-09): the readiness column is read once the database has it; until then the read
+  // goes again without it (and from then on, on this page), so the Studio games never go missing for it.
+  let columns = STUDIO_GAMES_COLUMNS;
   const published = (client: SupabaseClient) =>
-    client.from(STUDIO_GAMES_TABLE).select(STUDIO_GAMES_COLUMNS).eq('source', 'submitted').eq('template', THIRD_PARTY_TEMPLATE).eq('status', 'published').like('id', `${STUDIO_ID_PREFIX}%`);
+    client.from(STUDIO_GAMES_TABLE).select(columns).eq('source', 'submitted').eq('template', THIRD_PARTY_TEMPLATE).eq('status', 'published').like('id', `${STUDIO_ID_PREFIX}%`);
+  /** One read; again with the older columns when the database answers that readiness is not a column. */
+  const read = async <T>(run: () => PromiseLike<{ data: T; error: unknown; status: number }>): Promise<T> => {
+    let answer = await run();
+    if (answer.error && columns !== STUDIO_GAMES_COLUMNS_BEFORE_READINESS && cloudError(answer.error, answer.status).code === UNDEFINED_COLUMN) {
+      columns = STUDIO_GAMES_COLUMNS_BEFORE_READINESS;
+      answer = await run();
+    }
+    if (answer.error) throw cloudError(answer.error, answer.status);
+    return answer.data;
+  };
   return {
     newest(limit) {
       const size = Math.max(1, Math.min(STUDIO_GAMES_MAX, Math.floor(limit)));
       return withDeadline(timeoutMs, async (signal) => {
         const client = await options.client();
-        const { data, error, status } = await published(client).order('created_at', { ascending: false }).order('id', { ascending: true }).limit(size).abortSignal(signal);
-        if (error) throw cloudError(error, status);
+        const data = await read(() => published(client).order('created_at', { ascending: false }).order('id', { ascending: true }).limit(size).abortSignal(signal));
         return studioEntries(data, size);
       });
     },
@@ -58,8 +73,7 @@ export function createSupabaseStudioGames(options: SupabaseStudioGamesOptions): 
       if (!wanted.length) return Promise.resolve([]);
       return withDeadline(timeoutMs, async (signal) => {
         const client = await options.client();
-        const { data, error, status } = await published(client).in('id', wanted).abortSignal(signal);
-        if (error) throw cloudError(error, status);
+        const data = await read(() => published(client).in('id', wanted).abortSignal(signal));
         return studioEntries(data).filter((game) => wanted.includes(game.id));
       });
     },

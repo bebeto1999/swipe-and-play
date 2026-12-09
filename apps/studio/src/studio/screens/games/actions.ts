@@ -1,6 +1,7 @@
 import { badmintonProject } from '@sap/mminer/examples/badminton';
 import { EXAMPLES, type Example } from '@sap/mminer/examples';
 import { newProject } from '@sap/mminer/core/defaults';
+import { addMissingPolish } from '@sap/mminer/library/polish';
 import { getThumb, listProjects, loadProject, saveProject, type ProjectSummary } from '@sap/mminer/storage/db';
 import { openProject, showToast } from '../../store';
 import { go } from '../../router';
@@ -42,6 +43,8 @@ export async function openExample(id: string) {
 
 export async function createEmpty(mode: '3d' | '2d') {
   const p = newProject(mode === '2d' ? 'My 2D game' : 'My game', mode);
+  // A new game starts polished: a soft "Go!" start now; Logic › Polish offers the rest as the game grows.
+  addMissingPolish(p);
   await saveProject(p);
   track('project_created', { example: null });
   openProject(p);

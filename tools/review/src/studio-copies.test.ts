@@ -6,7 +6,7 @@
  * listingReasons fails here instead of drifting.
  */
 import { describe, expect, it } from 'vitest';
-import { REVIEWS_PATH, REVIEWS_PER_DAY, REVIEW_MAX_BYTES, REVIEW_REASONS, REVIEW_STATUSES } from '@sap/shared';
+import { NEW_CREATOR_DAYS, REVIEWS_PATH, REVIEWS_PER_DAY, REVIEWS_PER_DAY_NEW, REVIEW_MAX_BYTES, REVIEW_REASONS, REVIEW_STATUSES } from '@sap/shared';
 import { NAME_POLICY } from '@sap/shared/names';
 import { newProject } from '@sap/mminer/core/defaults';
 import type { FeedCategory, FeedMood, Project } from '@sap/mminer/core/schema';
@@ -19,6 +19,8 @@ describe("the studio's copies of the review's names", () => {
     expect(studio.REVIEWS_PATH).toBe(REVIEWS_PATH);
     expect(studio.REVIEW_MAX_BYTES).toBe(REVIEW_MAX_BYTES);
     expect(studio.REVIEWS_PER_DAY).toBe(REVIEWS_PER_DAY);
+    expect(studio.REVIEWS_PER_DAY_NEW).toBe(REVIEWS_PER_DAY_NEW);
+    expect(studio.NEW_CREATOR_DAYS).toBe(NEW_CREATOR_DAYS);
     expect([...studio.REVIEW_STATUSES]).toEqual([...REVIEW_STATUSES]);
     expect([...studio.REVIEW_REASONS]).toEqual([...REVIEW_REASONS]);
     expect(studio.NAME_POLICY).toBe(NAME_POLICY);

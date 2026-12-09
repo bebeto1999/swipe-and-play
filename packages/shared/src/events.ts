@@ -97,9 +97,11 @@ type NoData = Record<string, never>;
  * catalog (`apps/web/src/feed/order.ts`); `hand` is the catalog's hand order, the deterministic
  * switch for the e2e and the design lint (`?order=hand`). A changed rule gets a new version. Step 25:
  * `ranked-v1` is the server's ranked feed (`public.feed_next`, `docs/supabase.md`); when it cannot be
- * had the device deals `shuffle-v1` as before. Append only.
+ * had the device deals `shuffle-v1` as before. 2026-12-09: `thompson-v1` is the device's rules over a Thompson-sampled base
+ * (the games' records from `public.game_stats()`, `apps/web/src/feed/thompson.ts`), steered during the visit (`steer.ts`).
+ * Append only.
  */
-export const FEED_ALGOS = ['shuffle-v1', 'hand', 'ranked-v1'] as const;
+export const FEED_ALGOS = ['shuffle-v1', 'hand', 'ranked-v1', 'thompson-v1'] as const;
 export type FeedAlgo = (typeof FEED_ALGOS)[number];
 /**
  * Whether the order may use the player (step 32: the Settings screen's "Personalized feed"):

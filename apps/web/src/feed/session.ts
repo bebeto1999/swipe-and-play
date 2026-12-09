@@ -2,7 +2,10 @@ import { flag, tasteCode, tasteSteers, type EventDataMap, type FeedAlgo, type Fe
 import type { Tracker } from '../events/track';
 import { readSeenGames } from '../events/visits';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
-import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, SHUFFLE_ALGO, catalogHash, openingFor, orderFeed, retasteOrder, seenAmong, type OrderEntry } from './order';
+import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, SHUFFLE_ALGO, THOMPSON_ALGO, catalogHash, openingFor, orderFeed, orderScores, retasteOrder, seenAmong, type OrderEntry } from './order';
+import { appGameStats, readStatsCache } from './stats';
+import { addSignal, parseSteps, steerTail, type SteerStep } from './steer';
+import { parseGameStats, type GameStats } from './thompson';
 
 /**
  * The feed's order for a session (step 17): the plan that `order.ts` turns into an order, made once
@@ -52,6 +55,13 @@ export interface FeedSession {
    * those keep their places and the taste re-deals the rest (`retasteOrder`), so a reload deals the same.
    */
   tasteAt?: number;
+  /**
+   * 2026-12-09, the feed's Stage 1: the games' records the session deals from (`thompson.ts`), frozen for the tab session;
+   * null: none (the plain shuffle); absent: not decided yet (`FeedPlan.statsPending`).
+   */
+  stats?: GameStats | null;
+  /** 2026-12-09: the signals the visit gave so far, in order (`steer.ts`): a reload re-ranks the same way. */
+  steer?: SteerStep[];
 }
 
 /** The session plus the rule and the mode: what the feed applies and logs. */
@@ -63,7 +73,30 @@ export interface FeedPlan extends FeedSession {
    * `sap:taste`), not from the tab session: the app adds them (`planWithTaste`) once it knows them.
    */
   taste?: Taste;
+  /** 2026-12-09: the records are on their way (a first visit): the feed and the grid wait (`useArrangedGames`), at most `STATS_WAIT_MS`. */
+  statsPending?: true;
 }
+
+/**
+ * 2026-12-09: the plan with the session's decided records (`stats.ts`): the Thompson order with records, the plain shuffle
+ * without; undefined (still undecided) keeps the plan. The hand order stays the hand order.
+ */
+export function planWithStats(plan: FeedPlan, stats: GameStats | null | undefined): FeedPlan {
+  if (stats === undefined) return plan;
+  const { statsPending: _pending, stats: _old, ...rest } = plan;
+  const algo = plan.algo === HAND_ALGO ? HAND_ALGO : stats ? THOMPSON_ALGO : SHUFFLE_ALGO;
+  return { ...rest, algo, stats: plan.algo === HAND_ALGO ? null : stats };
+}
+
+/** 2026-12-09: the plan with the visit's signals (`steer.ts`); the same plan object when they are the same. */
+export function planWithSteer(plan: FeedPlan, steps: readonly SteerStep[]): FeedPlan {
+  if ((plan.steer ?? []).length === steps.length && (plan.steer ?? []).every((step, i) => step === steps[i])) return plan;
+  const { steer: _old, ...rest } = plan;
+  return steps.length ? { ...rest, steer: steps.slice() } : rest;
+}
+
+/** 2026-12-09: whether the visit's signals re-rank the order: the Thompson order, personalized. */
+export const steerable = (plan: FeedPlan): boolean => plan.algo === THOMPSON_ALGO && plan.mode !== NON_PERSONALIZED;
 
 /**
  * The plan with the player's taste (none: without one). The seed, the seen games and the link stay.
@@ -132,7 +165,16 @@ export function readFeedSession(storage: KeyValueStore | null): FeedSession | nu
     const value = JSON.parse(raw) as Partial<FeedSession> | null;
     if (!value || !isSeed(value.seed) || !Array.isArray(value.seen) || !value.seen.every((id) => typeof id === 'string')) return null;
     const at = value.tasteAt;
-    return { seed: value.seed, seen: value.seen, ...(typeof value.first === 'string' && value.first ? { first: value.first } : {}), ...(typeof at === 'number' && Number.isInteger(at) && at > 0 ? { tasteAt: at } : {}) };
+    const stats = value.stats === null ? null : value.stats === undefined ? undefined : parseGameStats(value.stats);
+    const steer = parseSteps(value.steer);
+    return {
+      seed: value.seed,
+      seen: value.seen,
+      ...(typeof value.first === 'string' && value.first ? { first: value.first } : {}),
+      ...(typeof at === 'number' && Number.isInteger(at) && at > 0 ? { tasteAt: at } : {}),
+      ...(stats !== undefined ? { stats } : {}),
+      ...(steer.length ? { steer } : {}),
+    };
   } catch {
     return null;
   }
@@ -147,6 +189,23 @@ export function saveFeedTasteAt(at: number | undefined, storage: KeyValueStore |
   if (!session || !storage) return false;
   const { tasteAt: _old, ...rest } = session;
   writeFeedSession(storage, at !== undefined && at > 0 ? { ...rest, tasteAt: at } : rest);
+  return true;
+}
+
+/** 2026-12-09: keeps the session's decided records in the tab session (a reload deals from the same). False when nothing was stored. */
+export function saveFeedStats(stats: GameStats | null, storage: KeyValueStore | null = safeSessionStorage()): boolean {
+  const session = readFeedSession(storage);
+  if (!session || !storage) return false;
+  writeFeedSession(storage, { ...session, stats });
+  return true;
+}
+
+/** 2026-12-09: keeps the visit's signals in the tab session. False when nothing was stored. */
+export function saveFeedSteer(steps: readonly SteerStep[], storage: KeyValueStore | null = safeSessionStorage()): boolean {
+  const session = readFeedSession(storage);
+  if (!session || !storage) return false;
+  const { steer: _old, ...rest } = session;
+  writeFeedSession(storage, steps.length ? { ...rest, steer: steps.slice() } : rest);
   return true;
 }
 
@@ -179,6 +238,8 @@ export interface PlanOptions {
   hooks?: { order?: string; seed?: number } | null;
   /** Step 32: the player's "Personalized feed" setting; on by default (`planWithMode` changes it later). */
   personalized?: boolean;
+  /** 2026-12-09: whether the app fetches the games' records (`stats.ts`); with Supabase by default. Without, the session has none. */
+  fetchesStats?: boolean;
 }
 
 /**
@@ -196,17 +257,33 @@ export function planFeed(options: PlanOptions): FeedPlan {
   const hookSeed = hooks?.seed;
   const forced = isSeed(hookSeed) ? hookSeed : undefined;
   let session: FeedSession;
+  const local = options.local === undefined ? safeLocalStorage() : options.local;
+  const fetches = options.fetchesStats ?? appGameStats() !== null;
   if (stored) {
     // The same tab session: a reload or Back keeps its first game; a new navigation names its own.
     const first = navigation === 'reload' || navigation === 'back_forward' ? stored.first : link;
-    session = { seed: forced ?? stored.seed, seen: stored.seen, ...(first ? { first } : {}), ...(stored.tasteAt ? { tasteAt: stored.tasteAt } : {}) };
+    session = {
+      seed: forced ?? stored.seed,
+      seen: stored.seen,
+      ...(first ? { first } : {}),
+      ...(stored.tasteAt ? { tasteAt: stored.tasteAt } : {}),
+      // 2026-12-09: the session's records and signals, as decided (a session from before them: none).
+      ...(stored.stats !== undefined ? { stats: stored.stats } : fetches ? {} : { stats: null }),
+      ...(stored.steer ? { steer: stored.steer } : {}),
+    };
   } else {
-    const local = options.local === undefined ? safeLocalStorage() : options.local;
-    session = { seed: forced ?? (options.seed ?? randomSeed)() >>> 0, seen: readSeenGames(local), ...(link ? { first: link } : {}) };
+    // 2026-12-09: a new session deals from the device's copy of the records at once; without one it waits for the fetch.
+    const cached = hand ? null : readStatsCache(local);
+    session = {
+      seed: forced ?? (options.seed ?? randomSeed)() >>> 0,
+      seen: readSeenGames(local),
+      ...(link ? { first: link } : {}),
+      ...(cached ? { stats: cached } : fetches && !hand ? {} : { stats: null }),
+    };
   }
   writeFeedSession(storage, session);
-  const algo = hand ? HAND_ALGO : SHUFFLE_ALGO;
-  return { algo, mode: modeFor(algo, options.personalized ?? true), ...session };
+  const algo = hand ? HAND_ALGO : session.stats ? THOMPSON_ALGO : SHUFFLE_ALGO;
+  return { algo, mode: modeFor(algo, options.personalized ?? true), ...session, ...(session.stats === undefined && !hand ? { statsPending: true as const } : {}) };
 }
 
 /** Whether the plan may use the player's taste and seen games (step 32). */
@@ -230,10 +307,28 @@ export function applyPlan<T extends OrderEntry>(games: readonly T[], plan: FeedP
 function applyPlanAs<T extends OrderEntry>(games: readonly T[], plan: FeedPlan): T[] {
   if (plan.algo === HAND_ALGO) return games.slice();
   const isNewPlayer = openingFor(games, plan.seen) === 'variety';
-  const options = { seed: plan.seed, isNewPlayer, seen: plan.seen, first: plan.first, mode: plan.mode };
+  const stats = plan.algo === THOMPSON_ALGO ? plan.stats : null;
+  const options = { seed: plan.seed, isNewPlayer, seen: plan.seen, first: plan.first, mode: plan.mode, stats };
   const at = tasteAtOf(plan);
-  if (at !== undefined) return retasteOrder(orderFeed(games, options), at, plan.taste, { seen: plan.seen, isNewPlayer });
-  return orderFeed(games, { ...options, ...(plan.taste ? { taste: plan.taste } : {}) });
+  const retaste = (order: T[]) => (at !== undefined ? retasteOrder(order, at, plan.taste, { seen: plan.seen, isNewPlayer }) : order);
+  let order = at !== undefined ? orderFeed(games, options) : orderFeed(games, { ...options, ...(plan.taste ? { taste: plan.taste } : {}) });
+  const steps = steerable(plan) ? (plan.steer ?? []) : [];
+  if (!steps.length) return retaste(order);
+  // 2026-12-09: the visit's signals, replayed in order; the mood card's re-deal where it came among them (`t`).
+  const byId = new Map(games.map((game) => [game.id, game] as const));
+  const scores = orderScores(games, plan.seed, stats);
+  const seen = new Set(plan.seen);
+  let weights = new Map<string, number>();
+  let retasted = at === undefined;
+  for (const step of steps) {
+    if (!retasted && step.t) {
+      order = retaste(order);
+      retasted = true;
+    }
+    weights = addSignal(weights, byId.get(step.game), step.s);
+    order = steerTail(order, step.at, weights, scores, seen);
+  }
+  return retasted ? order : retaste(order);
 }
 
 /**

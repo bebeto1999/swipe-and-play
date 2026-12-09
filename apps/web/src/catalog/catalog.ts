@@ -89,6 +89,11 @@ export interface CatalogEntry {
    */
   added?: string;
   studio?: boolean;
+  /**
+   * The polish plan, point 3 (2026-12-09): a published Studio game whose "Ready to publish?" passed when the review
+   * worked it out (`public.games.readiness`, `studioGames.ts`). Absent otherwise: advice, never a reason to leave a game out.
+   */
+  ready?: true;
 }
 
 /** A submitted or licensed build (step 21), not an engine game. */

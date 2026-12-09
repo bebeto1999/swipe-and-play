@@ -1,5 +1,7 @@
 import { MOODS, isMood, moodLabel, type MoodId } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
+import { playersPicks } from '../feed/picks';
+import type { GameStats } from '../feed/thompson';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
 
 /**
@@ -11,11 +13,13 @@ import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
  * `shelves.test.ts` proves them. The merge with mMiner (2026-12-08): Made in Studio holds the games published from the game
  * maker (`catalog/studioGames.ts`); the old engine's "Remixes of games you liked" shelf went with remixing.
  */
-export const SHELF_IDS = ['new', 'mood', 'studio', 'classic'] as const;
+export const SHELF_IDS = ['new', 'picks', 'mood', 'studio', 'classic'] as const;
 export type ShelfId = (typeof SHELF_IDS)[number];
 
 export const SHELF_TITLES: Record<Exclude<ShelfId, 'mood'>, string> = {
   new: 'New this week',
+  // 2026-12-09, point 5 of the polish plan: the players' games players keep playing (`feed/picks.ts`).
+  picks: 'Players’ picks',
   studio: 'Made in Studio',
   classic: 'Classic',
 };
@@ -48,6 +52,8 @@ export interface ShelfInput {
   mood: MoodId | null;
   /** The Classic shelf's games (step 20b: only while the catalog gate is on), in the catalog's hand order. */
   classic?: readonly CatalogEntry[] | null;
+  /** The session's records (`game_stats`): Players' picks needs them, and is not shown without. */
+  stats?: GameStats | null;
 }
 
 const DAY_MS = 86_400_000;
@@ -96,12 +102,13 @@ export function startMood(games: readonly CatalogEntry[], picked: MoodId | null,
   return best;
 }
 
-/** Every shelf with games on it, in the box's order (New this week, By mood, Made in Studio) then Classic. */
-export function discoverShelves({ games, today, mood, classic }: ShelfInput): Shelf[] {
+/** Every shelf with games on it, in the box's order (New this week, Players' picks, By mood, Made in Studio) then Classic. */
+export function discoverShelves({ games, today, mood, classic, stats }: ShelfInput): Shelf[] {
   // A game retired by hold rate leaves the feed's deal and is not put forward on a shelf (Classic keeps it: step 20b).
   const live = games.filter((g) => !g.retired);
   const shelves: Shelf[] = [
     { id: 'new', title: SHELF_TITLES.new, games: newestFirst(live.filter((g) => isNewThisWeek(g, today))) },
+    { id: 'picks', title: SHELF_TITLES.picks, games: playersPicks(live, stats) },
     { id: 'mood', title: mood ? moodShelfTitle(mood) : '', games: mood ? live.filter((g) => g.tags.includes(mood)) : [] },
     { id: 'studio', title: SHELF_TITLES.studio, games: newestFirst(live.filter((g) => g.studio === true)) },
     { id: 'classic', title: SHELF_TITLES.classic, games: [...(classic ?? [])] },

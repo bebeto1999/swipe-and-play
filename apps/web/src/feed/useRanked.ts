@@ -49,8 +49,9 @@ export function useArrangedGames(listed: CatalogEntry[] | null, plan: FeedPlan |
   const loading = ranked?.loading ?? false;
   return useMemo((): Arranged | null => {
     if (!order) return null;
-    if (state.status === 'waiting') return { status: 'waiting' };
+    // 2026-12-09: a first visit waits for the games' records (at most `STATS_WAIT_MS`), so the order never changes under the player.
+    if (state.status === 'waiting' || plan?.statsPending) return { status: 'waiting' };
     return { status: 'ready', ...order, more, loading, ...(ranked && deal ? { onMore: deal.more } : {}) };
     // `ranked` and `state` change with `more`, `loading` and `order`; `deal` with the plan.
-  }, [order, state.status, more, loading, ranked !== null, deal]);
+  }, [order, state.status, more, loading, ranked !== null, deal, plan?.statsPending]);
 }

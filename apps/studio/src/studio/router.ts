@@ -2,7 +2,7 @@ import { signal, computed } from '@preact/signals';
 
 export type Screen =
   | 'games' | 'scene' | 'inspect' | 'describe' | 'logic' | 'objects' | 'assets' | 'flow' | 'play' | 'export'
-  | 'code' | 'help' | 'settings' | 'rule' | 'screen' | 'variables' | 'create';
+  | 'code' | 'help' | 'settings' | 'rule' | 'screen' | 'variables' | 'create' | 'polish';
 
 export interface Route { screen: Screen; id?: string; sub?: string; }
 

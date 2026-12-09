@@ -28,7 +28,12 @@ export const STUDIO_GAMES_TTL_MS = 5 * 60_000;
  * The columns read: only ones granted to players (supabase/migrations/20261119040000_creators.sql), never
  * `submitted_by`. `published_at` is not granted: `created_at` stands for it (`finish_review` writes both the same).
  */
-export const STUDIO_GAMES_COLUMNS = 'id, source, template, title, creator, creator_handle, category, moods, length, build_url, handle_mode, status, created_at';
+export const STUDIO_GAMES_COLUMNS = 'id, source, template, title, creator, creator_handle, category, moods, length, build_url, handle_mode, status, created_at, readiness';
+/**
+ * The same without `readiness` (supabase/migrations/20261209030000_readiness.sql): read instead while a database does not
+ * have the column yet, so the Studio games never go missing for it.
+ */
+export const STUDIO_GAMES_COLUMNS_BEFORE_READINESS = STUDIO_GAMES_COLUMNS.replace(/, readiness$/, '');
 /** Every studio game's id starts so (the server's read narrows to them; `STUDIO_GAME_ID_PATTERN` decides on the device). */
 export const STUDIO_ID_PREFIX = 'u-';
 /** The deep link's parameter: `/?g=<id>` (the feed's `GAME_PARAM`, `feed/session.ts`; kept apart so the catalog needs no feed module). */
@@ -70,7 +75,7 @@ export function utcDayOf(value: unknown): string | null {
  * `html5` and `published`, the build exactly `/u/<id>/`, a title and a creator, a handle or none, a known category and
  * length, moods as a list (the ones this app knows are kept, each once, at most `GAME_MOODS_MAX`), handle mode a
  * boolean, a publish time. The entry's `build` is made from the id; its `url` (which nothing at runtime reads for a
- * build) is the same page, absolute on the game origin.
+ * build) is the same page, absolute on the game origin. `ready` when its readiness passed (`isReadyRecord`).
  */
 export function studioEntryOf(row: unknown, gamesOrigin: string = GAMES_ORIGIN): CatalogEntry | null {
   if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
@@ -94,6 +99,7 @@ export function studioEntryOf(row: unknown, gamesOrigin: string = GAMES_ORIGIN):
   if (typeof r.handle_mode !== 'boolean') return null;
   const added = utcDayOf(r.created_at);
   if (!added) return null;
+  const ready = isReadyRecord(r.readiness);
   return {
     id,
     source: 'submitted',
@@ -109,7 +115,17 @@ export function studioEntryOf(row: unknown, gamesOrigin: string = GAMES_ORIGIN):
     ...(r.handle_mode ? { handleMode: true } : {}),
     added,
     studio: true,
+    ...(ready ? { ready: true as const } : {}),
   };
+}
+
+/**
+ * The polish plan, point 3 (2026-12-09): whether a row's `readiness` (`{score, passed, checks}`, written by
+ * `finish_review` from the review's "Ready to publish?") passed. Anything else (null, an older row, a shape that does not
+ * read) is not ready, and the game is listed all the same.
+ */
+export function isReadyRecord(readiness: unknown): boolean {
+  return !!readiness && typeof readiness === 'object' && !Array.isArray(readiness) && (readiness as Record<string, unknown>).passed === true;
 }
 
 /** The rows that read, in the order given, each id once, at most `max`; anything but a list reads as none. */

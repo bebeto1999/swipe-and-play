@@ -8,6 +8,7 @@ import {
   STUDIO_GAMES_MAX,
   STUDIO_LINK_PARAM,
   createStudioCatalog,
+  isReadyRecord,
   isStudioGameId,
   linkedStudioGame,
   studioEntries,
@@ -99,6 +100,19 @@ describe('a studio game row as a catalog entry', () => {
     expect(entry?.title).toBe('Meteor Mop');
     expect(studioEntryOf(row({ creator_handle: undefined, moods: [] }), ORIGIN)?.tags).toEqual([]);
     expect(studioEntryOf(row({ category: 'story', length: 'medium' }), ORIGIN)).toMatchObject({ category: 'story', length: 'medium' });
+  });
+
+  it('is ready when the review’s readiness passed (the polish plan, point 3); never dropped for it', () => {
+    const readiness = (passed: unknown) => ({ score: 86, passed, checks: [{ id: 'light', ok: true }] });
+    expect(studioEntryOf(row({ readiness: readiness(true) }), ORIGIN)?.ready).toBe(true);
+    for (const value of [readiness(false), readiness('true'), null, undefined, [], 'passed', { passed: 1 }]) {
+      const entry = studioEntryOf(row({ readiness: value }), ORIGIN);
+      expect(entry, JSON.stringify(value)).not.toBeNull();
+      expect(entry).not.toHaveProperty('ready');
+    }
+    expect(studioEntries([row({ readiness: readiness(true) }), row({ id: 'u-0123456789ac', build_url: '/u/u-0123456789ac/' })], 50, ORIGIN).map((g) => g.ready)).toEqual([true, undefined]);
+    expect(isReadyRecord(readiness(true))).toBe(true);
+    expect(isReadyRecord(readiness(false))).toBe(false);
   });
 
   it('drops a row whose build is anything but /u/<its id>/ (never the row’s text)', () => {

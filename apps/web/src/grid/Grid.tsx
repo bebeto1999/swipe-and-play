@@ -18,6 +18,7 @@ import { GamePlayer } from './GamePlayer';
 import { GameTile, tileHref } from './GameTile';
 import { useOpenGame } from './openGame';
 import { DiscoverShelves } from './DiscoverShelves';
+import type { GameStats } from '../feed/thompson';
 
 /**
  * Grid (step 18): the control arm of the swipe-versus-grid test, a portal-style home (Poki,
@@ -136,10 +137,12 @@ export function Grid({ debug = false, gamesOrigin, games, order, perf, paused, e
     );
   }
   if (!arranged || arranged.status !== 'ready' || !visible) return null;
-  return <GridList games={visible} shelfGames={shelfGames ?? undefined} feedOrder={arranged.feedOrder} slots={arranged.slots} more={arranged.more} onMore={arranged.onMore} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} ads={ads} />;
+  return <GridList games={visible} shelfGames={shelfGames ?? undefined} stats={order?.stats} feedOrder={arranged.feedOrder} slots={arranged.slots} more={arranged.more} onMore={arranged.onMore} debug={debug} gamesOrigin={gamesOrigin} perf={perf} paused={paused} events={events} reactions={reactions} challenge={challenge} ads={ads} />;
 }
 
 export interface GridListProps {
+  /** The session's records (2026-12-09): Discover's Players' picks shelf (`feed/picks.ts`). */
+  stats?: GameStats | null;
   /** The games in the session's order. */
   games: CatalogEntry[];
   /** v2.0 step 20b, behind the catalog gate: the Classic shelf's games (none: no shelf). */
@@ -167,7 +170,7 @@ export interface GridListProps {
 }
 
 /** The grid over a loaded, ordered list, and the player over it when a tile is open. */
-export function GridList({ games, classic, shelfGames, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions, challenge, ads: adsProp, slots, more = false, onMore }: GridListProps) {
+export function GridList({ games, classic, shelfGames, stats, feedOrder, debug = false, gamesOrigin, perf = appPerf, paused = false, events: eventsProp, reactions, challenge, ads: adsProp, slots, more = false, onMore }: GridListProps) {
   const events = eventsProp ?? appEvents();
   const ads = useAds(adsProp);
   const titleId = useId();
@@ -268,7 +271,7 @@ export function GridList({ games, classic, shelfGames, feedOrder, debug = false,
           </h2>
           <p className="grid__line">{games.length === 1 ? 'One game.' : `${games.length} games.`} Tap one to play it.</p>
         </div>
-        <DiscoverShelves games={shelved} classic={classic ?? null} onOpen={openTile} />
+        <DiscoverShelves games={shelved} classic={classic ?? null} stats={stats} onOpen={openTile} />
         {shelved.length || classic?.length ? (
           <h3 className="shelf__title grid__all" id={allId}>
             {ALL_GAMES_TITLE}

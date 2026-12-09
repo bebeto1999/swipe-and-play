@@ -221,7 +221,11 @@ begin
   end if;
   passed := passed || 'a review opens uploading (keyed reviews/<user>/<sha256>.zip, its size), closes into the queue with the secret (another player P0002 and drops nothing); the same zip again is the same review; a failed store drops it'::text;
 
-  -- 6. The daily limit: 5 a day; the 6th refused with 23514 reviews_daily_limit; the same zip still answers.
+  -- 6. The daily limit: 5 a day; the 6th refused with 23514 reviews_daily_limit; the same zip still answers. Since
+  -- 20261209040000_new_creators.sql a creator is new (2 a day: supabase/tests/new_creators.sql) until a published game of
+  -- theirs is a week old, so this player gets one first.
+  insert into public.games (id, source, template, title, creator, category, moods, length, build_url, status, submitted_by, created_at)
+  values ('u-11a170000011', 'submitted', 'html5', 'Limit Hop', 'a player', 'runner', '{}', 'short', '/u/u-11a170000011/', 'published', l, now() - interval '8 days');
   for i in 1..5 loop
     v_result := pg_temp.open(v_admin, l, false, v_secret, jsonb_set(v_build, '{sha256}', to_jsonb(pg_temp.sha(i))));
     if v_result ->> 'status' is distinct from 'uploading' then

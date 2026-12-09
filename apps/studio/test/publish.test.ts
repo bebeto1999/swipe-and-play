@@ -140,10 +140,11 @@ describe('what the creator reads', () => {
     expect(reasonWords({ reason: 'build', text: 'game.js was changed.' })).toContain('game.js was changed.');
   });
 
-  it('words for every send problem; the daily limit names five', () => {
+  it('words for every send problem; the daily limit names both limits (2 while new, then 5)', () => {
     const all: SendProblem[] = ['session', 'not-allowed', 'too-big', 'fields', 'zip', 'limit', 'unavailable', 'not-configured', 'network', 'other'];
     for (const p of all) expect(sendWords(p).length, p).toBeGreaterThan(0);
-    expect(sendWords('limit')).toMatch(/5 games/);
+    expect(sendWords('limit')).toMatch(/send 2 a day/);
+    expect(sendWords('limit')).toMatch(/7 days after your first game goes live, you can send 5/);
   });
 
   it('the rules carry Swipe & Play\'s names policy', () => {

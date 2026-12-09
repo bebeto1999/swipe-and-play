@@ -4,10 +4,12 @@
  * feed zip with the shared engine (buildSapPackage(p, {sharedRuntime: true})), sends it to the review
  * (publish.ts) and follows where it stands: waiting, being reviewed, published (with a link to its card in
  * the app's feed), or not published with calm reasons. The listing (title, kind of game, moods, length) is checked here first, so it never
- * comes back as a refusal.
+ * comes back as a refusal. Above the button, "Ready to publish?" (the polish plan, point 3): a score and advice, never
+ * a block (the button does not wait for it).
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Project } from '@sap/mminer/core/schema';
+import { estimateFeedBytes, readiness } from '@sap/mminer/export/readiness';
 import type { FeedCheck } from '@sap/mminer/export/swipeandplay';
 import { buildSapPackage } from '@sap/mminer/export/swipeandplay-build';
 import { warmProject } from '../play/frame';
@@ -19,6 +21,7 @@ import {
   sendWords, statusLine, statusWords, TEEN_PICTURE_RULE, type Review,
 } from '../publish';
 import { Button } from '../components/ui';
+import { ReadinessCard } from './Readiness';
 
 const unknownAccount: Account = { kind: 'account', id: '', band: null };
 
@@ -31,6 +34,8 @@ export function PublishPanel({ p, problems, blocked }: { p: Project; problems: F
   const [review, setReview] = useState<Review | null>(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
+  // Advice only: the same checklist the review stores with the game, the build's size estimated here.
+  const ready = useMemo(() => readiness(p, { bytes: estimateFeedBytes(p) }), [p]);
 
   const checkAccount = () => {
     setAcct(null);
@@ -134,6 +139,7 @@ export function PublishPanel({ p, problems, blocked }: { p: Project; problems: F
       {problems.map((c, i) => (
         <div key={i} class="mm-card is-bad" style={{ padding: '8px 10px', borderRadius: 10, lineHeight: 1.4 }}><b style={{ color: 'var(--red-text)' }}>Before publishing</b> <span class="mm-muted">{c.text}</span></div>
       ))}
+      <ReadinessCard r={ready} />
       <button class="mm-btn is-primary is-block" style={{ height: 48, borderRadius: 14 }} disabled={sending || blocked || problems.length > 0 || !rulesOk} title={blocked ? 'Fix the checks above first' : undefined} onClick={() => void publish()} data-testid="publish-send">
         {sending ? 'Sending…' : review ? 'Publish again' : 'Publish to Swipe & Play'}
       </button>

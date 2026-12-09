@@ -384,6 +384,7 @@
 }
 
 /* A chip over the game: glass over a dim, so its light words read on a bright frame too. */
+.card__mark,
 .card__length-tag,
 .tag.card__mood {
   display: inline-flex;
@@ -398,6 +399,18 @@
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+/* 2026-12-09, the polish plan: a player's game in its trial, "New" (feed/trial.ts), or a players' pick (feed/picks.ts). */
+.card__mark {
+  border-color: var(--color-win-line);
+  color: var(--color-win);
+}
+
+.card__mark[data-mark='pick'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .tag.card__mood {

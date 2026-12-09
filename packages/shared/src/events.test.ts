@@ -82,7 +82,8 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('feed-order', { algo: 'hand', mode: 'non-personalized', seed: 0, catalog: '0a1b2c3d', opening: 'variety' }))).toEqual([]);
     // Step 20's taste code took 12 of the 27 bytes left (285); v1.1 step 5's tasteAt 12 more: 297.
     expect(eventBytes(event('feed-order')), 'the largest realistic feed-order').toBeLessThanOrEqual(EVENT_MAX_BYTES);
-    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], algo: 'ranked' } as never))).toEqual(['data.algo: one of shuffle-v1, hand, ranked-v1']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], algo: 'ranked' } as never))).toEqual(['data.algo: one of shuffle-v1, hand, ranked-v1, thompson-v1']);
+    expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], algo: 'thompson-v1' })), '2026-12-09: the Thompson order').toEqual([]);
     // Step 32: the Settings screen's switch: `personalized` (the default) or `non-personalized`.
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], mode: 'personalized' }))).toEqual([]);
     expect(issuesOf(event('feed-order', { ...SAMPLES['feed-order'], mode: 'profiled' } as never))).toEqual(['data.mode: one of non-personalized, personalized']);

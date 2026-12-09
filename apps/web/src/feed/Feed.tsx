@@ -16,6 +16,8 @@ import { MoodCard, TASTE_TITLE } from '../taste/MoodCard';
 import { GameCard, type CardStatus } from './GameCard';
 import { gamePrefetcher, prefetchEntry, type Prefetcher } from './prefetch';
 import { FEED_PAGE_AHEAD, appFeedNext, type FeedNext, type RankedCard } from './ranked';
+import { inTrial, utcToday } from './trial';
+import { playersPicks, type CardMark } from './picks';
 import { GAME_PARAM, trackFeedOrder, type FeedPlan } from './session';
 import { createSettleTracker, type SettleTracker } from './settle';
 import { useArrangedGames } from './useRanked';
@@ -270,6 +272,17 @@ export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, per
   const listed = lookup.status === 'found' ? lookup.games : null;
   // Step 25: the server's ranked deal when there is one for this plan, else the device's own order.
   const arranged = useArrangedGames(listed, order, ranking === undefined ? appFeedNext() : ranking);
+  // 2026-12-09, the polish plan: a player's game wears "New" in its trial (point 1, `trial.ts`) and "Players' pick" once
+  // players keep playing it (point 5, `picks.ts`).
+  const marks = useMemo(() => {
+    const out = new Map<string, CardMark>();
+    if (arranged?.status !== 'ready') return out;
+    const today = utcToday();
+    const stats = order?.stats;
+    for (const game of arranged.games) if (inTrial(game, stats, today)) out.set(game.id, 'new');
+    for (const game of playersPicks(arranged.games, stats)) out.set(game.id, 'pick');
+    return out;
+  }, [arranged, order?.stats]);
   // Step 32: the games hidden on this device leave the dealt order (the same list while none is hidden). Branch
   // app-without-engine (2026-12-07): the creator's games published on this device (step 35) no longer join it: they were engine games.
   const visible = useVisibleGames(arranged?.status === 'ready' ? arranged.games : null, reports ?? appReports());
@@ -309,6 +322,7 @@ export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, per
   return (
     <FeedList
       games={visible}
+      marks={marks}
       feedOrder={arranged.feedOrder}
       slots={arranged.slots}
       more={arranged.more}
@@ -405,7 +419,11 @@ function scrollFeedTo(el: HTMLElement, top: number, behavior?: ScrollBehavior) {
   else el.scrollTop = top; // jsdom has no Element.scrollTo
 }
 
+const NO_MARKS: ReadonlyMap<string, CardMark> = new Map();
+
 export interface FeedListProps {
+  /** 2026-12-09, the polish plan: the chip each player's game wears ("New" or "Players' pick"; `trial.ts`, `picks.ts`). */
+  marks?: ReadonlyMap<string, CardMark>;
   games: CatalogEntry[];
   debug?: boolean;
   gamesOrigin?: string;
@@ -456,7 +474,7 @@ const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false };
 const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode && a.rewarding === b.rewarding;
 
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
-export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder, challenge, ads: adsProp, seed, slots, more = false, onMore, moodCard }: FeedListProps) {
+export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder, challenge, ads: adsProp, seed, slots, more = false, onMore, moodCard }: FeedListProps) {
   const events = eventsProp ?? appEvents();
   // Step 34: the app's ads (none without them: no break is ever armed).
   const ads = useAds(adsProp);
@@ -965,7 +983,7 @@ export function FeedList({ games, debug = false, gamesOrigin, prefetcher = gameP
           return (
             <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-game={entry.id} data-active={isActive ? 'true' : 'false'} data-arrived={isActive && arrived?.id === entry.id ? 'true' : undefined} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
               {i >= first && i <= last ? (
-                <GameCard entry={entry} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} events={events} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} challenge={challenge?.game === entry.id ? challenge : undefined} ads={ads} seedOver={seededOver === entry.id && seed?.over ? SEED_OVERS[seed.over] : undefined} />
+                <GameCard entry={entry} mark={marks.get(entry.id)} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} events={events} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} challenge={challenge?.game === entry.id ? challenge : undefined} ads={ads} seedOver={seededOver === entry.id && seed?.over ? SEED_OVERS[seed.over] : undefined} />
               ) : (
                 <div className="card card--blank" aria-hidden="true" />
               )}

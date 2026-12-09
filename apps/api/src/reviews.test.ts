@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { REVIEW_MAX_BYTES, REVIEW_REASONS, REVIEW_REASONS_MAX, REVIEW_REASON_TEXT_MAX, REVIEW_STALE_MINUTES, REVIEW_STATUSES, REVIEWS_PER_DAY, storedZip } from '@sap/shared';
+import { NEW_CREATOR_DAYS, REVIEW_MAX_BYTES, REVIEW_REASONS, REVIEW_REASONS_MAX, REVIEW_REASON_TEXT_MAX, REVIEW_STALE_MINUTES, REVIEW_STATUSES, REVIEWS_PER_DAY, REVIEWS_PER_DAY_NEW, storedZip } from '@sap/shared';
 import { sha256Hex } from './image';
 import { REVIEW_CACHE_CONTROL, handleReviews } from './reviews';
 import { OTHER, SECRET, USER, envWith, fakeBucket, fakeSupabase, type FakeUser } from './testing';
@@ -260,6 +260,11 @@ describe('the reviews migration spells the shared names (packages/shared/src/rev
     expect(sql).toContain(`continue when jsonb_array_length(v_out) >= ${REVIEW_REASONS_MAX};`);
     expect(sql).toContain(`, ${REVIEW_REASON_TEXT_MAX})), '')`);
     expect(sql).toMatch(new RegExp(`when 'reviews_per_day' then ${REVIEWS_PER_DAY} `));
+    // 2026-12-09: the new creator's limit, in the migration that redefines the knobs and open_review.
+    const newCreators = readFileSync(join(__dirname, '..', '..', '..', 'supabase', 'migrations', '20261209040000_new_creators.sql'), 'utf8');
+    expect(newCreators).toMatch(new RegExp(`when 'reviews_per_day' then ${REVIEWS_PER_DAY} `));
+    expect(newCreators).toMatch(new RegExp(`when 'reviews_per_day_new' then ${REVIEWS_PER_DAY_NEW} `));
+    expect(newCreators).toMatch(new RegExp(`when 'new_creator_days' then ${NEW_CREATOR_DAYS} `));
     expect(sql).toContain(`v_stale constant interval := interval '${REVIEW_STALE_MINUTES} minutes';`);
     expect(sql).toContain(`bytes integer not null check (bytes between 22 and ${REVIEW_MAX_BYTES})`);
     expect(sql).toContain(`v_bytes not between 22 and ${REVIEW_MAX_BYTES} then`);

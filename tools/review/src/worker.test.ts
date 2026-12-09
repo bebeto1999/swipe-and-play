@@ -16,7 +16,8 @@ import { EXAMPLES } from '@sap/mminer/examples';
 import { repoInputs } from './inputs';
 import { readSettings } from './main';
 import { PERSON_AT, photoScreen, r2Bucket, readJob, showsPerson, supabaseJobs, workersAiScreen, type GameFields, type Job } from './services';
-import { GAME_FILE_CACHE_CONTROL, reviewOne, run, type WorkerDeps } from './worker';
+import { GAME_FILE_CACHE_CONTROL, gameFields, reviewOne, run, type WorkerDeps } from './worker';
+import { READINESS_IDS } from '@sap/mminer/export/readiness';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const INPUTS = repoInputs(REPO);
@@ -80,8 +81,33 @@ describe('the review job', () => {
     expect(puts.at(-1)).toEqual({ key: 'games/u-8f1e2d3c4b5a/index.html', type: 'text/html; charset=utf-8', cache: GAME_FILE_CACHE_CONTROL });
     // Each file is stored with the type of the one shared map (the merge's step 9), the game origin's fallback too.
     expect(puts.filter((p) => p.type !== contentTypeOf(p.key))).toEqual([]);
-    expect(finished).toEqual([{ id: REVIEW, verdict: 'published', reasons: [], game: { title, moods: expect.any(Array), length: expect.stringMatching(/^(short|medium)$/), category: expect.any(String), handleMode: expect.any(Boolean) } }]);
+    // The game's readiness goes with its row (the polish plan, point 3: games.readiness), ids and oks only.
+    const readiness = { score: expect.any(Number), passed: true, checks: READINESS_IDS.map((id) => ({ id, ok: expect.any(Boolean) })) };
+    expect(finished).toEqual([{ id: REVIEW, verdict: 'published', reasons: [], game: { title, moods: expect.any(Array), length: expect.stringMatching(/^(short|medium)$/), category: expect.any(String), handleMode: expect.any(Boolean), readiness } }]);
     expect(await reviewOne(deps)).toEqual({ idle: true });
+  }, 60_000);
+
+  it('sends the readiness only when the review worked it out', () => {
+    const listing = { id: 'x', title: 'Sky Hop', length: 'short', moods: ['chill'], category: 'runner', needsVerticalInput: false, engine: 'mMiner', sdk: '1' } as const;
+    const fields = { title: 'Sky Hop', moods: ['chill'], length: 'short', category: 'runner', handleMode: false };
+    expect(gameFields('Sky Hop', { ...listing, moods: ['chill'] })).toEqual(fields);
+    expect(gameFields('Sky Hop', { ...listing, moods: ['chill'] }, null)).toEqual(fields);
+    const readiness = { score: 86, passed: true, checks: [{ id: 'light', ok: true }] };
+    expect(gameFields('Sky Hop', { ...listing, moods: ['chill'] }, readiness)).toEqual({ ...fields, readiness });
+  });
+
+  it('finishes again without the readiness when the database does not take it yet (the migration not applied)', async () => {
+    const { zip } = exampleZip();
+    const older = fakes({}, zip);
+    older.deps.jobs.finish = async (id, verdict, reasons, game) => {
+      older.finished.push({ id, verdict, reasons, game });
+      if (game && 'readiness' in game) throw new Error('finish_review answered 400: {"code":"22023","message":"finish_review: game: readiness: not a field of a published game"}');
+      return verdict;
+    };
+    expect(await reviewOne(older.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'published' });
+    expect(older.finished.map((f) => [f.verdict, f.game && 'readiness' in f.game])).toEqual([['published', true], ['published', false]]);
+    expect(older.deleted).toEqual([]);
+    expect(older.logs.some((line) => line.includes('without it'))).toBe(true);
   }, 60_000);
 
   it('takes the files back when the account may no longer publish at the finish, or the finish fails', async () => {

@@ -13,7 +13,9 @@ import { trackAppOpen } from './events/visits';
 import { Feed, initialIndex, isSeedOverKind, type FeedSeed, type MoodCardSlot, type SeedOverKind } from './feed/Feed';
 import { isTipId, seedAppTutorial } from './feed/tutorial';
 import { gamePrefetcher, prefetchEntry } from './feed/prefetch';
-import { applyPlan, planFeed, planWithMode, planWithTaste, saveFeedTasteAt, type FeedPlan } from './feed/session';
+import { applyPlan, planFeed, planWithMode, planWithStats, planWithSteer, planWithTaste, saveFeedStats, saveFeedSteer, saveFeedTasteAt, steerable, type FeedPlan } from './feed/session';
+import { appGameStats, useSessionStats } from './feed/stats';
+import { useSteering, type SteeringNow } from './feed/steer';
 import { PlayingContext } from './feed/playing';
 import { HostDemo } from './game/HostDemo';
 import { Grid } from './grid/Grid';
@@ -21,7 +23,7 @@ import { ACCOUNT_NOTES, type Accounts } from './identity/account';
 import { CreatorIdentitySheet } from './identity/CreatorIdentitySheet';
 import { underAgeOnDevice } from './identity/age';
 import { appAccounts } from './identity/appAccounts';
-import { appGuestStore, forgetGuest, getGuest, getGuestId, isNewGuest } from './identity/guest';
+import { appGuestStore, forgetGuest, getGuest, getGuestId, isNewGuest, safeLocalStorage } from './identity/guest';
 import { SignInPromptContext, createSignInPrompt, promptReason, type PromptOffer } from './identity/prompt';
 import { SignInSheet } from './identity/SignInSheet';
 import { useAccount } from './identity/useAccount';
@@ -318,9 +320,19 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // The plan changes with what the taste says, not with the answer object (a skip after none changes nothing).
   const taste = tasteOf(answer);
   const tasteKey = JSON.stringify(taste ?? null);
+  // 2026-12-09, the feed's Stage 1: the games' records (Thompson sampling), decided once for the tab session (a first visit
+  // waits for them a moment), and fetched fresh for the next visit; then the visit's own signals (fast skips, long plays).
+  const sessionStats = useSessionStats(
+    basePlan ? { initial: basePlan.statsPending ? undefined : (basePlan.stats ?? null), fetch: basePlan.algo === 'hand' ? null : appGameStats(), local: safeLocalStorage(), decided: (decided) => void saveFeedStats(decided) } : null,
+  );
+  const steerNow = useRef<SteeringNow>({ enabled: false, onFeed: false, tasteApplied: false });
+  const steps = useSteering(devRoute ? null : events, { initial: basePlan?.steer ?? [], now: () => steerNow.current, save: (next) => void saveFeedSteer(next) });
   // Step 32: the Settings screen's "Personalized feed" decides the mode (off: the taste and the seen games do not count).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const plan = useMemo(() => (basePlan ? planWithMode(planWithTaste(basePlan, taste, tasteAt), settings.personalized) : null), [basePlan, tasteKey, tasteAt, settings.personalized]);
+  const plan = useMemo(
+    () => (basePlan ? planWithMode(planWithTaste(planWithSteer(planWithStats(basePlan, sessionStats), steps), taste, tasteAt), settings.personalized) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [basePlan, sessionStats, steps, tasteKey, tasteAt, settings.personalized],
+  );
   // The guest's arm of the swipe-versus-grid test, once per app open (stored per guest; `?variant=` overrides and sticks).
   const [variant] = useState<Variant | null>(() => (devRoute ? null : decideVariant({ search, guestId: getGuestId() })));
   // v1.1 step 2: the arm decides the HOME tab only (swipe: the Feed, grid: Discover, the same grid); both arms see the same tab bar.
@@ -833,6 +845,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   };
 
   const screen = welcome ? 'welcome' : creator ? 'creator' : screenOf(route);
+  // 2026-12-09: what the visit's signals read when they come (`steer.ts`): on with the Thompson order, personalized, on the feed.
+  steerNow.current = { enabled: plan !== null && steerable(plan), onFeed: screen === 'feed', tasteApplied: plan?.tasteAt !== undefined };
   // A sheet is over the app (Sign in, step 32's report, v1.1 step 3's creator report and handle): the rest is inert and the game under it holds still.
   const held = signIn || reporting !== null || reportingCreator !== null || identityOpen || commenting !== null;
   // Step 24: who may be offered the prompt right now (read when a best or a save happens).

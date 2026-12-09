@@ -14,8 +14,14 @@
  *
  * The verdict is `published` (the files to put up and the listing), `refused` (calm reasons the creator reads,
  * never a filter's flag or score) or `error` (the screening could not answer: the review is tried again).
+ *
+ * A published game also carries its readiness (the owner's polish plan, point 3, 2026-12-09): the studio's "Ready to
+ * publish?" checklist (`@sap/mminer/export/readiness`) computed again here from the project the build carries and the
+ * build's real bytes, stored with the game (`public.games.readiness`). Advice only: it never refuses a game.
  */
 import { parse } from 'acorn';
+import type { Project } from '@sap/mminer/core/schema';
+import { readiness, readinessRecord, type ReadinessRecord } from '@sap/mminer/export/readiness';
 import { verifySapBuild, type SapPhoto, type SapVerifyOptions } from '@sap/mminer/export/sap-verify';
 import type { SapListing } from '@sap/mminer/export/swipeandplay';
 import { CATEGORIES, MOODS, REVIEW_REASONS_MAX, REVIEW_REASON_TEXT_MAX, type ReviewReason, type ReviewRefusal } from '@sap/shared';
@@ -44,7 +50,7 @@ export interface ReviewOptions extends ReviewInputs {
 }
 
 export type ReviewOutcome =
-  | { verdict: 'published'; title: string; listing: SapListing; files: Record<string, Uint8Array> }
+  | { verdict: 'published'; title: string; listing: SapListing; files: Record<string, Uint8Array>; readiness: ReadinessRecord | null }
   | { verdict: 'refused'; title: string | null; reasons: ReviewRefusal[] }
   | { verdict: 'error'; title: string | null; message: string };
 
@@ -163,5 +169,19 @@ export async function reviewBuild(files: Record<string, Uint8Array>, opts: Revie
 
   const listing = readListing(files);
   if (!listing) return { verdict: 'refused', title, reasons: [{ reason: 'build', text: 'swipeandplay.json is missing or not JSON.' }] };
-  return { verdict: 'published', title: manifest.title, listing, files };
+  return { verdict: 'published', title: manifest.title, listing, files, readiness: readinessOf(verified.project, files) };
+}
+
+/**
+ * The published game's readiness: the studio's checklist on the project the build carries, with the build's real bytes
+ * (every file in it). Null when it cannot be worked out (never a reason to refuse or fail the review).
+ */
+export function readinessOf(project: Project | null, files: Record<string, Uint8Array>): ReadinessRecord | null {
+  if (!project) return null;
+  try {
+    const bytes = Object.values(files).reduce((n, b) => n + b.byteLength, 0);
+    return readinessRecord(readiness(project, { bytes }));
+  } catch {
+    return null;
+  }
 }

@@ -21,6 +21,12 @@ export const REVIEW_MAX_BYTES = 15 * 1024 * 1024;
 export const REVIEW_FORM_OVERHEAD_BYTES = 64 * 1024;
 /** Builds one account may send for review in 24 hours (each may cost up to 12 picture screenings); the SQL knob `reviews_per_day`. */
 export const REVIEWS_PER_DAY = 5;
+/**
+ * The polish plan, 2026-12-09: a new creator's limit (`reviews_per_day_new`) until a published game of theirs has been out
+ * `NEW_CREATOR_DAYS` days (`new_creator_days`; 20261209040000_new_creators.sql).
+ */
+export const REVIEWS_PER_DAY_NEW = 2;
+export const NEW_CREATOR_DAYS = 7;
 /** A review left `reviewing` this long (the job stopped mid-way) goes back to the queue. */
 export const REVIEW_STALE_MINUTES = 15;
 

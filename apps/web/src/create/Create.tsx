@@ -6,7 +6,9 @@ import { appGuestStore } from '../identity/guest';
 import { useAccount } from '../identity/useAccount';
 import { deeperState } from '../shell/history';
 import { appCloud } from '../supabase/cloud';
+import { appReactionsSource } from './appReactions';
 import { CreateRoot } from './CreateRoot';
+import type { ReactionsSource } from './reactions';
 import { createUrl, createViewOf, createWanted, type CreateView } from './route';
 import { Submit } from './Submit';
 import { appSubmissionsApi, readAccountBand, submitAccess, type SubmissionsApi, type SubmitAccess } from './submissions';
@@ -45,10 +47,12 @@ export interface CreateProps {
   submitAccess?: SubmitAccess;
   /** The merge: opens the app's Sign in (a guest's way to the game maker). */
   onSignIn?: () => void;
+  /** The polish plan, point 4: an account's numbers and advice (the app's, `appReactionsSource()`, by default; null: none here). */
+  reactions?: ReactionsSource | null;
   now?: () => number;
 }
 
-export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now, accounts: accountsProp, submissions: submissionsProp, submitAccess: submitAccessProp, onSignIn }: CreateProps) {
+export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now, accounts: accountsProp, submissions: submissionsProp, submitAccess: submitAccessProp, onSignIn, reactions: reactionsProp }: CreateProps) {
   const [view, setView] = useState<CreateView>(() => createViewOf(window.location.search));
 
   // Who may upload: a signed-in account whose profile says 16 and over. The band the device keeps is read again from
@@ -76,6 +80,8 @@ export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now,
 
   // Step 41: the submissions function, and who may upload.
   const [submissions] = useState<SubmissionsApi | null>(() => (submissionsProp === undefined ? appSubmissionsApi({ seedAllowed }) : submissionsProp));
+  // The polish plan, point 4: the account's numbers and advice on the root.
+  const [reactions] = useState<ReactionsSource | null>(() => (reactionsProp === undefined ? appReactionsSource({ seedAllowed }) : reactionsProp));
   const uploadAccess: SubmitAccess = submitAccessProp ?? submitAccess(account.kind === 'account' && serverBand ? { ...account, band: serverBand } : account);
 
   // Back and forward between the Create screens.
@@ -110,6 +116,7 @@ export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now,
           onSubmit={() => go({ kind: 'submit' }, 'push')}
           maker={account.kind === 'account' ? 'account' : 'guest'}
           {...(onSignIn ? { onSignIn } : {})}
+          reactions={reactions}
         />
       ) : null}
       {view.kind === 'submit' ? <Submit access={uploadAccess} api={submissions} onBack={() => back({ kind: 'home' })} now={now} /> : null}

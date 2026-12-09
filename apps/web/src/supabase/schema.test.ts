@@ -14,6 +14,7 @@ import { COMMENT_FLAGS, COMMENT_MAX, COMMENT_REPORTS_PER_DAY, COMMENT_STATUSES, 
 import { PUBLISH_ATTEMPT_REASONS, PUBLISH_LIMIT_CONSTRAINT, PUBLISHES_PER_DAY } from '@sap/shared';
 import { BEST_JUMP_FACTOR, BEST_JUMP_RANK, BEST_MIN_SECONDS, BEST_REPORT_ANSWERS, BEST_REPORTS_PER_DAY, BEST_REPORTS_TO_HIDE, BEST_RUN_SLACK_MINUTES, BEST_RUN_WINDOW_MAX_MINUTES, BEST_RUN_WINDOW_MINUTES, RECORD_CLAIMS_PER_DAY, RECORD_REASONS } from '@sap/shared';
 import { isPermanentError } from './rows';
+import { ADVICE_MIN_PLAYERS } from '../create/reactions';
 
 /**
  * The migrations (supabase/migrations/*.sql) spell out the closed lists of @sap/shared in their
@@ -73,14 +74,14 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions']);
     // v2.0 step 30: the creator's activity, for signed-in users only.
     expect(sql).toContain('revoke all on function public.my_creator_activity(integer) from public, anon;');
     expect(sql).toContain('grant execute on function public.my_creator_activity(integer) to authenticated;');
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
     // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's; step 37: the picture recorder (secret-gated).
-    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()', 'public.submit_game(jsonb)', 'public.my_games()', 'public.withdraw_game(text)', 'public.record_photo_check(text, text, text, text, text[], text)', 'public.my_game_stats(text)', 'public.my_games_stats()', 'public.open_submission(text, jsonb)', 'public.close_submission(text, bigint, boolean)', 'public.my_submissions()']) {
+    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()', 'public.submit_game(jsonb)', 'public.my_games()', 'public.withdraw_game(text)', 'public.record_photo_check(text, text, text, text, text[], text)', 'public.my_game_stats(text)', 'public.my_games_stats()', 'public.open_submission(text, jsonb)', 'public.close_submission(text, bigint, boolean)', 'public.my_submissions()', 'public.my_games_reactions()']) {
       expect(sql).toContain(`revoke all on function ${fn} from public, anon;`);
       expect(sql).toContain(`grant execute on function ${fn} to authenticated;`);
     }
@@ -93,6 +94,10 @@ describe('the migrations', () => {
     }
     expect(sql).toContain('revoke all on function public.feed_next(text, integer, boolean, bigint, text, integer) from public, anon;');
     expect(sql).toContain('grant execute on function public.feed_next(text, integer, boolean, bigint, text, integer) to authenticated;');
+    // 2026-12-09, the feed's Stage 1: the games' records ([shown, held] per game, nothing personal) are for every caller, anon
+    // included: a first visit reads them before its anonymous session is ready.
+    expect(sql).toContain('revoke all on function public.game_stats() from public;');
+    expect(sql).toContain('grant execute on function public.game_stats() to anon, authenticated;');
   });
 
   it('the merge (2026-12-08): the old engine games’ removal is granted to nobody; the AI allowance is the AI function’s alone, for accounts, charged before anything is sent', () => {
@@ -321,6 +326,45 @@ describe('the migrations', () => {
       expect(body, fn).toContain(`raise exception '${fn} needs a signed-in user' using errcode = '42501';`);
       expect(body, fn).toMatch(/private\.creator_game_stats\(v_user, /);
     }
+  });
+
+  it('2026-12-09, creator numbers with plain advice: the caller’s own games from game_scores, signed-in callers only, the advice’s minimum the client’s', () => {
+    const advice = readFileSync(join(DIR, '20261209020000_creator_advice.sql'), 'utf8');
+    const body = /create or replace function public\.my_games_reactions\(\)[\s\S]*?\n\$\$;/.exec(advice)?.[0] ?? '';
+    expect(body).toContain('security definer');
+    expect(body).toContain("set search_path = ''");
+    expect(body).toContain('v_user uuid := auth.uid();');
+    expect(body).toContain("raise exception 'my_games_reactions needs a signed-in user' using errcode = '42501';");
+    // Rows of the caller's games only; the typical numbers are medians over published games, never a game's row.
+    expect(body).toContain('where g.submitted_by = v_user');
+    expect(body).toContain("where g.status = 'published'");
+    expect(body).toContain('percentile_cont(0.5) within group');
+    expect(body).toContain(`v_min constant integer := ${ADVICE_MIN_PLAYERS};`);
+    expect(body).toContain('v_min_games constant integer := 5;');
+    // From the durable scores, never raw events.
+    expect(body).toContain('from public.game_scores s');
+    expect(body).not.toMatch(/public\.events\b/);
+    expect(advice).toContain('revoke all on function public.my_games_reactions() from public, anon;');
+    expect(advice).toContain('grant execute on function public.my_games_reactions() to authenticated;');
+    expect(advice).not.toMatch(/grant [^;]*to anon/);
+  });
+
+  it('2026-12-09, "Ready to publish?": games.readiness for players to read; finish_review (the last one, the job secret’s alone) stores it made tidy and never refuses for it', () => {
+    const ready = readFileSync(join(DIR, '20261209030000_readiness.sql'), 'utf8');
+    expect(ready).toContain('alter table public.games add column if not exists readiness jsonb;');
+    expect(ready).toContain('grant select (readiness) on table public.games to anon, authenticated;');
+    expect(ready).toContain('revoke all on function private.review_readiness(jsonb) from public, anon, authenticated;');
+    // The finish_review in force is this one, with the same signature and grants as 20261208030000_reviews.sql's.
+    const last = sql.slice(sql.lastIndexOf('create or replace function public.finish_review('));
+    expect(ready).toContain(last.slice(0, last.indexOf('\n$$;')));
+    expect(ready).toContain('create or replace function public.finish_review(p_secret text, p_id uuid, p_verdict text, p_reasons jsonb default null, p_game jsonb default null)');
+    expect(ready).toContain('revoke all on function public.finish_review(text, uuid, text, jsonb, jsonb) from public;');
+    expect(ready).toContain('grant execute on function public.finish_review(text, uuid, text, jsonb, jsonb) to anon, authenticated;');
+    expect(last).toContain('if not private.review_job_secret_ok(p_secret) then');
+    expect(last).toContain("private.review_game_issue(case when jsonb_typeof(p_game) = 'object' then p_game - 'readiness' else p_game end)");
+    expect(last).toContain("private.review_readiness(p_game -> 'readiness')");
+    // open_review is not this migration's.
+    expect(ready).not.toContain('function public.open_review');
   });
 
   it('v1.1 step 3: the handle rules and the avatars are @sap/shared’s; the public creator fields only; counts from COUNTS_MIN; bests and handles go with delete_my_data', () => {

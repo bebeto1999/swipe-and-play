@@ -17,13 +17,14 @@ import { HelpScreen } from './screens/Help';
 import { SettingsScreen } from './screens/Settings';
 import { RuleScreen } from './screens/Rule';
 import { VariablesScreen } from './screens/Variables';
+import { PolishScreen } from './screens/Polish';
 import { ScreenEditor } from './screens/ScreenEditor';
 import { CreateWithAIScreen } from './screens/CreateWithAI';
 import { aiHealth } from '@/ai/client';
 import { restoreLastProject } from './session';
 import { Coach } from './coach';
 
-const WITH_TABS = new Set(['scene', 'objects', 'logic', 'assets', 'flow', 'inspect', 'rule', 'variables', 'screen']);
+const WITH_TABS = new Set(['scene', 'objects', 'logic', 'assets', 'flow', 'inspect', 'rule', 'variables', 'screen', 'polish']);
 
 export function App() {
   const r = route.value;
@@ -60,6 +61,7 @@ export function App() {
       case 'settings': body = <SettingsScreen />; break;
       case 'rule': body = <RuleScreen ruleId={r.id} />; break;
       case 'variables': body = <VariablesScreen />; break;
+      case 'polish': body = <PolishScreen />; break;
       case 'screen': body = <ScreenEditor screenId={r.id} />; break;
       case 'create': body = <CreateWithAIScreen />; break;
       default: body = <GamesScreen />;

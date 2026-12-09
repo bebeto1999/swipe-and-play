@@ -9,6 +9,7 @@
  * pass-through (claude.ts): each step is one streamed answer, read and checked here.
  */
 import type { Project } from '@sap/mminer/core/schema';
+import { addMissingPolish, polishName } from '@sap/mminer/library/polish';
 import { aiMode, aiTokensLeft } from '@/studio/store';
 import { API_DOC } from './api-doc.js';
 import { capabilitySheet } from './capabilities';
@@ -321,6 +322,10 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
     try { await warmScripts((plan.scripts ?? []).map((s) => ({ from: 'ai' as const, lang: 'js' as const, source: String(s?.source ?? ''), name: String(s?.name ?? '') }))); } catch { /* the test play below reports a frame that does not answer */ }
     let built = buildProjectFromPlan(plan);
     try { if (await warmProject(built.project)) built = buildProjectFromPlan(plan); } catch { /* as above */ }
+    // The platform's share of the polish: sounds, sparkles, a gentle shake, a soft start and end, a ramp
+    // (whatever the plan left out), before the game is tested, so the bots play the polished game.
+    const polished = addMissingPolish(built.project);
+    if (polished.length) built.fixes.push(`Polish added: ${polished.map(polishName).join(', ')}.`);
     say({ stage: 'test', round, detail: 'Errors, then two bots play it' });
     const test = await safeTest(tester, built.project, true);
     say({ stage: 'look', round, detail: 'Phone-size pictures of every scene' });

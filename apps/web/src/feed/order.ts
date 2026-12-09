@@ -1,5 +1,6 @@
 import { SHORT_TIME, TASTE_MOODS_MAX, THIRD_PARTY_TEMPLATE, isThirdPartySource, tasteSteers, variantKey, type FeedAlgo, type FeedModeName, type FeedOpeningName, type Taste } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
+import { sampleScores, thompsonOrder, type GameStats } from './thompson';
 
 /**
  * The feed's order, stage v0.1 of the recommendation feed (step 17, `vjnli5q`): no algorithm, the
@@ -55,6 +56,8 @@ import type { CatalogEntry } from '../catalog/catalog';
  * link's game still goes first, a Studio game too. The mood card's re-deal (`retasteOrder`) keeps the same rule.
  */
 export const SHUFFLE_ALGO = 'shuffle-v1' satisfies FeedAlgo;
+/** 2026-12-09, the feed's Stage 1: the same rules over a Thompson-sampled base instead of the plain shuffle (`thompson.ts`): the session had the games' records. */
+export const THOMPSON_ALGO = 'thompson-v1' satisfies FeedAlgo;
 /** The catalog's hand order, unchanged: the deterministic switch (`?order=hand`) for the e2e and the design lint. */
 export const HAND_ALGO = 'hand' satisfies FeedAlgo;
 /** Step 32: the Settings screen's "Personalized feed" off: nothing about the player shapes the order (the EU DSA and UK Children's Code want it kept). */
@@ -103,9 +106,14 @@ export function dealStudio<T>(catalog: readonly T[], studio: readonly T[], from:
   return out;
 }
 
-/** The merge with mMiner: the Studio games' own order for a seed: a shuffle on their own stream, unseen before seen. */
-export function studioOrder<T extends OrderEntry>(games: readonly T[], seed: number, seen: ReadonlySet<string> = new Set()): T[] {
-  const shuffled = shuffle(games, mulberry32((seed ^ STUDIO_SEED_SALT) >>> 0));
+/**
+ * The merge with mMiner: the Studio games' own order for a seed: a shuffle on their own stream, unseen before seen.
+ * 2026-12-09: with the games' records, Thompson-sampled on that stream instead (`thompson.ts`): a new creator game has a
+ * wide draw, so it gets its trial; one players leave sinks.
+ */
+export function studioOrder<T extends OrderEntry>(games: readonly T[], seed: number, seen: ReadonlySet<string> = new Set(), stats?: GameStats | null): T[] {
+  const random = mulberry32((seed ^ STUDIO_SEED_SALT) >>> 0);
+  const shuffled = stats ? thompsonOrder(games, stats, random) : shuffle(games, random);
   return [...shuffled.filter((game) => !seen.has(game.id)), ...shuffled.filter((game) => seen.has(game.id))];
 }
 
@@ -127,6 +135,11 @@ export interface OrderOptions {
    * visit's order for the seed); `personalized` (the default) uses them.
    */
   mode?: FeedModeName;
+  /**
+   * 2026-12-09: the games' records (`thompson.ts`): the base the rules deal from is Thompson-sampled from them on the
+   * seed's stream instead of shuffled. Not personal (every player's records alike), so kept when not personalized.
+   */
+  stats?: GameStats | null;
 }
 
 /** What the variety rules group a game by: its template, and its source when it has one (step 21). */
@@ -335,13 +348,15 @@ export function linkFirst<T extends OrderEntry>(order: readonly T[], id: string)
 /** The feed order for a session: see the module comment. Every game exactly once. */
 export function orderFeed<T extends OrderEntry>(games: readonly T[], given: OrderOptions): T[] {
   // Step 32: not personalized: nothing about the player, the same order for everyone with this seed.
-  const options: OrderOptions = given.mode === NON_PERSONALIZED ? { seed: given.seed, isNewPlayer: true, ...(given.first !== undefined ? { first: given.first } : {}) } : given;
+  const options: OrderOptions =
+    given.mode === NON_PERSONALIZED
+      ? { seed: given.seed, isNewPlayer: true, ...(given.first !== undefined ? { first: given.first } : {}), ...(given.stats ? { stats: given.stats } : {}) }
+      : given;
   // The merge with mMiner: the catalog's games alone go through the rules below; the Studio games are dealt in after.
   const base = baseOf(games);
-  const shuffled = shuffle(
-    base.filter((game) => !isStudioGame(game)),
-    mulberry32(options.seed),
-  );
+  const catalog = base.filter((game) => !isStudioGame(game));
+  const random = mulberry32(options.seed);
+  const shuffled = options.stats ? thompsonOrder(catalog, options.stats, random) : shuffle(catalog, random);
   const seen = new Set(options.seen ?? []);
   // A returning player's taste opening draws on the games not seen before only (the seen ones stay last).
   const opening = options.isNewPlayer
@@ -368,9 +383,24 @@ export function orderFeed<T extends OrderEntry>(games: readonly T[], given: Orde
   );
   const order = dealStudio(
     [...opening, ...fresh, ...old],
-    studioOrder(base.filter(isStudioGame), options.seed, seen),
+    studioOrder(base.filter(isStudioGame), options.seed, seen, options.stats),
   );
   return options.first ? linkFirst(order, options.first) : order;
+}
+
+/**
+ * 2026-12-09: each game's Thompson draw for a seed, exactly the draws `orderFeed` dealt from (the catalog's games on the
+ * seed's stream, the Studio games on theirs, each in id order). The steering during the visit (`steer.ts`) re-ranks by
+ * them. Empty without records.
+ */
+export function orderScores(games: readonly OrderEntry[], seed: number, stats: GameStats | null | undefined): Map<string, number> {
+  if (!stats) return new Map();
+  const base = baseOf(games);
+  const ids = (list: readonly OrderEntry[]) => list.map((game) => game.id);
+  return new Map([
+    ...sampleScores(ids(base.filter((game) => !isStudioGame(game))), stats, mulberry32(seed)),
+    ...sampleScores(ids(base.filter(isStudioGame)), stats, mulberry32((seed ^ STUDIO_SEED_SALT) >>> 0)),
+  ]);
 }
 
 /** What `retasteOrder` needs of the player besides the order: the games seen before and whether the opening is a new player's. */

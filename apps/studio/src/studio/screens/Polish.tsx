@@ -1,0 +1,75 @@
+/**
+ * Polish: the small touches that make a game feel good (a sound on taps, sparkles where you score, a thud
+ * and a small shake when you lose a life, a soft start, a slow-motion beat at the end, a difficulty that
+ * ramps up). The screen lists which ones the game has and adds a missing one in one tap, without the AI:
+ * each touch is ordinary rules (group "polish" in Logic) that the creator can change, switch off or delete,
+ * and Undo takes it back. The touches themselves live in the engine library (@sap/mminer/library/polish).
+ */
+import { addMissingPolish, addPolish, polishName, polishReport, type PolishId, type PolishStatus } from '@sap/mminer/library/polish';
+import { project, update, showToast } from '../store';
+import { go } from '../router';
+import { Button, IconButton, StatusCard, TopBar } from '../components/ui';
+import { Icon } from '../components/icons';
+import { track } from '../metrics';
+
+export function PolishScreen() {
+  const p = project.value;
+  if (!p) return null;
+  const report = polishReport(p);
+  const missing = report.filter((t) => t.state === 'missing');
+  const applies = report.filter((t) => t.state !== 'na');
+  const hasCount = applies.length - missing.length;
+
+  const addOne = (id: PolishId) => {
+    let n = 0;
+    update((d) => { n = addPolish(d, id); }, `polish-${id}`);
+    track('polish_added', { touch: id, places: n });
+    showToast(n > 0 ? `${polishName(id)} added. Play test to feel it.` : `${polishName(id)}: nothing to add`, n === 0);
+  };
+  const addAll = () => {
+    let added: PolishId[] = [];
+    update((d) => { added = addMissingPolish(d); }, 'polish-all');
+    track('polish_added', { touch: 'all', count: added.length });
+    showToast(added.length ? `Added: ${added.map(polishName).join(', ')}` : 'Nothing left to add', added.length === 0);
+  };
+
+  return (
+    <>
+      <TopBar title="Polish" subtitle={`${p.name} · how the game feels`}
+        left={<IconButton icon="back" label="Back to Logic" onClick={() => go('logic')} />}
+        right={<IconButton icon="play" label="Play test" variant="surface" size={18} onClick={() => go('play')} />} />
+      <div class="mm-body">
+        {applies.length === 0
+          ? <StatusCard kind="warn" title="Nothing to polish yet." text="Add a tap rule, a score or lives first; the touches follow what the game does." />
+          : missing.length === 0
+            ? <StatusCard kind="ok" title="Polished." text={applies.length === 1 ? 'Your game has the one touch that fits it so far.' : `Your game has all ${applies.length} touches that fit it.`} />
+            : <StatusCard kind="warn" title={`${hasCount} of ${applies.length} touches.`} text={missing.length === 1 ? 'One more can be added in one tap.' : `${missing.length} more can be added in one tap each.`} />}
+        {missing.length > 1 ? <Button variant="primary" size="lg" block icon="sparkle" onClick={addAll}>Add all {missing.length}</Button> : null}
+        {report.map((t) => <TouchCard key={t.id} t={t} onAdd={() => addOne(t.id)} />)}
+        <div class="mm-hint">
+          Every touch is a few ordinary rules: find them under the Polish chip in Logic, change them, switch them off or delete them. Undo takes a touch back.
+          The motion stays small (a short, light shake) so the game stays comfortable on a phone.
+        </div>
+        <Button variant="ghost" block icon="logic" onClick={() => go('logic', 'polish')}>See the polish rules</Button>
+      </div>
+    </>
+  );
+}
+
+function TouchCard({ t, onAdd }: { t: PolishStatus; onAdd: () => void }) {
+  const I = t.state === 'has' ? Icon.check : t.state === 'missing' ? Icon.sparkle : Icon.info;
+  const color = t.state === 'has' ? 'var(--green-text)' : t.state === 'missing' ? 'var(--accent)' : 'var(--muted)';
+  return (
+    <div class="mm-card" style={{ gap: 6, opacity: t.state === 'na' ? 0.75 : 1 }}>
+      <div class="mm-row" style={{ gap: 8, alignItems: 'center' }}>
+        <span style={{ color, display: 'inline-flex' }}><I size={18} /></span>
+        <b class="grow">{t.name}</b>
+        {t.state === 'missing'
+          ? <Button variant="accent" size="sm" icon="plus" onClick={onAdd}>Add</Button>
+          : <span class="mm-muted" style={{ fontSize: 13 }}>{t.state === 'has' ? 'Has it' : 'Not yet'}</span>}
+      </div>
+      <div class="mm-muted">{t.blurb}</div>
+      <div style={{ fontSize: 13 }}>{t.detail}</div>
+    </div>
+  );
+}

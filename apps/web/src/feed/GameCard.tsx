@@ -30,6 +30,8 @@ import { SignInPrompt } from '../identity/SignInPrompt';
 import { appReducesMotion } from '../settings/motion';
 import { appSettings, type SettingsStore } from '../settings/prefs';
 import { SettingsContext, useSettings } from '../settings/useSettings';
+import { NEW_TAG, NEW_TAG_LABEL } from './trial';
+import { PICK_TAG, PICK_TAG_LABEL, type CardMark } from './picks';
 import { ChevronIcon, FlagIcon, PauseIcon, PlayIcon } from './icons';
 import { PlayingContext } from './playing';
 import { useTapIntent, type TapPoint } from './tapIntent';
@@ -327,6 +329,11 @@ function sessionStore(): Storage | null {
 
 export interface GameCardProps {
   entry: CatalogEntry;
+  /**
+   * 2026-12-09, the polish plan: a chip first in the top row for a player's game, "New" while it is in its trial (point 1,
+   * `trial.ts`) or "Players' pick" once players keep playing it (point 5, `picks.ts`).
+   */
+  mark?: CardMark;
   /** The card on screen. Only the active card mounts GameHost (eager). Default true. */
   active?: boolean;
   /**
@@ -450,7 +457,7 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, social: socialProp, tutorial: tutorialProp, records: recordsProp, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, mark, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, social: socialProp, tutorial: tutorialProp, records: recordsProp, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
   // v2.0 step 10+: the first-games tips (the card re-renders when a tip is done anywhere).
   const tutorial = tutorialProp === undefined ? appTutorial() : tutorialProp;
@@ -1315,6 +1322,12 @@ export const GameCard = memo(function GameCard({ entry, active = true, warm = fa
             </p>
           ) : null}
           <div className="card__panel" data-testid="card-sticker">
+            {mark ? (
+              <span className="card__mark" data-testid="card-mark" data-mark={mark}>
+                {mark === 'new' ? NEW_TAG : PICK_TAG}
+                <span className="visually-hidden">{mark === 'new' ? NEW_TAG_LABEL : PICK_TAG_LABEL}</span>
+              </span>
+            ) : null}
             <span className="card__length-tag" data-testid="card-length" data-length={entry.length}>
               {LENGTH_TAG[entry.length]}
               <span className="visually-hidden">{LENGTH_LABEL[entry.length].slice(LENGTH_TAG[entry.length].length)}</span>

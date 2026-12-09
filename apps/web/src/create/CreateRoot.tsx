@@ -1,8 +1,11 @@
 import { useId, type MouseEvent } from 'react';
 import { SubBack } from '../shell/SubBack';
 import { ChevronRightIcon, PlusIcon, UploadIcon } from '../feed/icons';
+import type { ReactionsSource } from './reactions';
 import { createUrl } from './route';
 import { SUBMIT_COPY } from './submissions';
+import { YourGames } from './YourGames';
+import { WeeklyChallenge } from './WeeklyChallenge';
 
 /**
  * The Create tab's root (`/?create=1`). Branch app-without-engine (2026-12-07): the makers that lived here (Your games,
@@ -14,6 +17,8 @@ import { SUBMIT_COPY } from './submissions';
  * whole row one link to Submit a game.
  * The merge (2026-12-08): the game maker is back above it, "Make your own": for an account a glass row that opens mMiner
  * Studio (`STUDIO_URL`), for a guest the same row asking them to sign in (the owner's rule: only accounts create).
+ * The owner's polish plan, point 4 (2026-12-09): for an account, "Your games" under it (`YourGames.tsx`): how players react
+ * to each of its games, next to a typical game, with one to three lines of plain advice.
  */
 export const ROOT_COPY = {
   title: 'Make a game',
@@ -40,6 +45,8 @@ export interface CreateRootProps {
   maker?: 'account' | 'guest';
   /** Opens the app's Sign in (a guest's way to the game maker). */
   onSignIn?: () => void;
+  /** The polish plan, point 4: an account's numbers and advice ("Your games"); none: the section is left out. */
+  reactions?: ReactionsSource | null;
   /** A way back from the root (its name); with `onBack`. The app passes none (the root is the + Create tab's). */
   backLabel?: string;
   onBack?: () => void;
@@ -53,7 +60,7 @@ const inPlace = (event: MouseEvent, act: () => void) => {
   act();
 };
 
-export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSignIn }: CreateRootProps) {
+export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSignIn, reactions = null }: CreateRootProps) {
   const titleId = useId();
   const submitId = useId();
   const lineId = useId();
@@ -100,6 +107,10 @@ export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSig
               <ChevronRightIcon className="create__door-chevron" width={18} height={18} strokeWidth={2.4} />
             </div>
           </section>
+          {/* The polish plan, point 4: an account's games, how players react and what to try next. */}
+          {/* The polish plan, point 5 (2026-12-09): this week's challenge, for everyone (WeeklyChallenge.tsx). */}
+          <WeeklyChallenge />
+          {maker === 'account' && reactions ? <YourGames source={reactions} /> : null}
           {/* Step 41: a game made elsewhere (an HTML5 build) is uploaded from Submit a game, which also lists where every submission stands. */}
           <section className="create__elsewhere" aria-labelledby={submitId}>
             <h3 className="create__section-title" id={submitId}>
