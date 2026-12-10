@@ -26,9 +26,10 @@ const REVIEW = '8f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f9';
 const USER = '0b6c3f0e-1d2a-4c5b-9e8f-7a6b5c4d3e2f';
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
-/** The zip the studio uploads for the first example. */
-function exampleZip(): { zip: Uint8Array; title: string } {
+/** The zip the studio uploads for the first example (with a description when one is given). */
+function exampleZip(description?: string): { zip: Uint8Array; title: string } {
   const example = EXAMPLES[0]!.make();
+  if (description !== undefined) example.settings.feed = { ...(example.settings.feed ?? {}), description };
   const p = projectForFeed(example);
   const used = usedAssetIds(p);
   const assets: Record<string, Uint8Array> = {};
@@ -108,6 +109,32 @@ describe('the review job', () => {
     expect(older.finished.map((f) => [f.verdict, f.game && 'readiness' in f.game])).toEqual([['published', true], ['published', false]]);
     expect(older.deleted).toEqual([]);
     expect(older.logs.some((line) => line.includes('without it'))).toBe(true);
+  }, 60_000);
+
+  it('sends the description with the row when the game has one (2026-12-09: games.description)', async () => {
+    const listing = { id: 'x', title: 'Sky Hop', length: 'short', moods: ['chill'], category: 'runner', needsVerticalInput: false, engine: 'mMiner', sdk: '1' } as const;
+    const fields = { title: 'Sky Hop', moods: ['chill'], length: 'short', category: 'runner', handleMode: false };
+    expect(gameFields('Sky Hop', { ...listing, moods: ['chill'], description: 'Hop the clouds.\nMind the gaps.' })).toEqual({ ...fields, description: 'Hop the clouds.\nMind the gaps.' });
+    expect(gameFields('Sky Hop', { ...listing, moods: ['chill'], description: '' })).toEqual(fields);
+    const { zip } = exampleZip('Tap to swing, let go to fly.');
+    const { deps, finished } = fakes({}, zip);
+    expect(await reviewOne(deps)).toEqual({ idle: false, id: REVIEW, verdict: 'published' });
+    expect(finished[0]?.game?.description).toBe('Tap to swing, let go to fly.');
+  }, 60_000);
+
+  it('finishes again without the description, then without the readiness, on a database that takes neither yet', async () => {
+    const { zip } = exampleZip('Tap to swing, let go to fly.');
+    const older = fakes({}, zip);
+    older.deps.jobs.finish = async (id, verdict, reasons, game) => {
+      older.finished.push({ id, verdict, reasons, game });
+      const unknown = game ? ['description', 'readiness'].find((key) => key in game) : undefined;
+      if (unknown) throw new Error(`finish_review answered 400: {"code":"22023","message":"finish_review: game: ${unknown}: not a field of a published game"}`);
+      return verdict;
+    };
+    expect(await reviewOne(older.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'published' });
+    expect(older.finished.map((f) => [f.game && 'description' in f.game, f.game && 'readiness' in f.game])).toEqual([[true, true], [false, true], [false, false]]);
+    expect(older.logs.filter((line) => line.includes('without it'))).toHaveLength(2);
+    expect(older.deleted).toEqual([]);
   }, 60_000);
 
   it('takes the files back when the account may no longer publish at the finish, or the finish fails', async () => {

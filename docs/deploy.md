@@ -29,6 +29,8 @@ The merge (2026-12-08, `docs/merge-mminer.md` step 5): before the builds it runs
 
 Flags: `--dry-run` (build and check only), `--skip-build` (upload what `dist-deploy` holds), `--only=web` or `--only=games`.
 
+Part 5b (game previews): `infra/deploy.json` `studio.previewUpload` (true since 2026-12-09) builds the studio with `VITE_SAP_PREVIEW_UPLOAD=1`, so Publish also sends the creator's preview (`POST /api/reviews/<id>/preview`). It goes live with the deploy, so that deploy must also apply `supabase/migrations/20261210070000_previews.sql` and replace the review job's image (ffmpeg and the music): HANDOFF.md, "Previews, server side and playback". To deploy without previews, set it to false. The studio's `Permissions-Policy` has `microphone=(self)` beside `camera=(self)` (the face clips and the voice-over), checked by the output checks; the feed's keeps both off.
+
 The publishable key ends up in the built JavaScript by design (it is the browser's key; row level security limits it, `docs/supabase.md`). It is in no committed file: `dist-deploy/` and `.env.local` are git-ignored.
 
 ### First time (done on 2026-11-18)

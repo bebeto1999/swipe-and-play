@@ -233,6 +233,16 @@ export function TrophyIcon(props: IconProps) {
   );
 }
 
+/** Weekly crowns (2026-12-10): this week's first place, a crown (the house set's stroke; no emoji). */
+export function CrownIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 17 3.5 8l5 4L12 6l3.5 6 5-4L19 17z" />
+      <path d="M5 20.5h14" />
+    </Icon>
+  );
+}
+
 /** A tick: a picked chip, a list's bullet. */
 export function CheckIcon(props: IconProps) {
   return (
@@ -442,6 +452,16 @@ export function PlayIcon(props: IconProps) {
   return (
     <Icon fill="currentColor" stroke="none" {...props}>
       <path d="M8 5l11 7-11 7z" />
+    </Icon>
+  );
+}
+
+/** Part 5b: a preview's sound off, the speaker with a cross (the sound toggle while muted). */
+export function MutedIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 10v4h3l5 4V6L7 10H4Z" />
+      <path d="M16 10l4 4M20 10l-4 4" />
     </Icon>
   );
 }

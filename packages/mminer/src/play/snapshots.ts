@@ -83,6 +83,16 @@ function compose(game: Gm, host: HTMLElement): string {
   const ctx = out.getContext('2d')!;
   try { game.app.render(); } catch { /* a failed render still shows the HUD */ }
   try { ctx.drawImage(game.canvas, 0, 0, W, H); } catch { ctx.fillStyle = '#14161B'; ctx.fillRect(0, 0, W, H); }
+  paintHud(ctx, host);
+  return out.toDataURL('image/jpeg', 0.72);
+}
+
+/**
+ * Paints the HUD (DOM over the canvas: menu dims, texts, buttons, bars, pictures) onto a 2D context, in the host's CSS
+ * pixels (scale the context first for another size). `image` decides which pictures are drawn: the play recorder
+ * (record-play.ts) draws only its own document's pictures, so its canvas stays origin-clean.
+ */
+export function paintHud(ctx: CanvasRenderingContext2D, host: HTMLElement, opts: { image?: (img: HTMLImageElement) => boolean } = {}): void {
   const base = host.getBoundingClientRect();
   const rel = (r: DOMRect) => ({ x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height });
   const shown = (el: Element) => {
@@ -167,10 +177,9 @@ function compose(game: Gm, host: HTMLElement): string {
       const fill = el.firstElementChild as HTMLElement | null;
       if (fill) { const fr = rel(fill.getBoundingClientRect()); if (fr.w > 0.5 && !paintBox(fill, fr)) { ctx.fillStyle = '#FFD34D'; round(fr.x, fr.y, fr.w, fr.h, fr.h / 2); ctx.fill(); } }
     } else if (el instanceof HTMLImageElement) {
-      if (el.complete && el.naturalWidth) try { ctx.drawImage(el, r.x, r.y, r.w, r.h); } catch { /* tainted */ }
+      if (el.complete && el.naturalWidth && (opts.image?.(el) ?? true)) try { ctx.drawImage(el, r.x, r.y, r.w, r.h); } catch { /* tainted */ }
     } else { paintBox(el, r); paintText(el, r, false); }
   }
-  return out.toDataURL('image/jpeg', 0.72);
 }
 
 /** HUD elements off the screen or covering each other. */

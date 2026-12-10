@@ -11,6 +11,8 @@ import { createSupabaseFollowsSync } from './followsSync';
 import { createSupabaseSocial } from './socialSource';
 import { createSupabaseComments } from './commentsSource';
 import type { CommentsSource } from '../social/comments';
+import type { ProfileSource } from '../profile/profileData';
+import { createSupabaseProfile } from './profileSource';
 import { createSupabaseChallengesSync, type SupabaseChallengesSync } from './challengesSync';
 import { appSupabase } from './client';
 import { createSupabaseHistorySync, type SupabaseHistorySync } from './historySync';
@@ -49,6 +51,8 @@ export interface Cloud {
   social: SocialSource;
   /** v1.1 step 6: comments between accounts of 16 and over (reads here, writes through the web origin's function). */
   comments: CommentsSource;
+  /** 2026-12-09, the Instagram-style profile: the player's own page, the name and bio (through the web origin's function), the photo. */
+  profile: ProfileSource;
 }
 
 export interface CloudOptions {
@@ -87,6 +91,7 @@ export function createCloud(options: CloudOptions): Cloud {
     follows: createSupabaseFollowsSync({ client: options.client, ready, account }),
     social: createSupabaseSocial({ client: options.client, ready }),
     comments: createSupabaseComments({ client: options.client, ready }),
+    profile: createSupabaseProfile({ client: options.client, ready }),
   };
 }
 

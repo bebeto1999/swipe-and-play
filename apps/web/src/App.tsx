@@ -2,7 +2,6 @@ import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { APP_NAME, createChallenge, isHandle, tasteSteers, type ReportReason } from '@sap/shared';
 import { Activity } from './activity/Activity';
-import { decideVariant, trackVariant, type Variant } from './abtest/variant';
 import { AdsContext, appAds, type Ads } from './ads/ads';
 import { loadCatalogIndex, type CatalogEntry } from './catalog/catalog';
 import { CREATOR_SEED_PARAM, CreatorPage } from './creator/CreatorPage';
@@ -10,7 +9,7 @@ import { PHOTOS_DB_NAME } from './create/photoRefs';
 import { appEvents, exposeEvents } from './events/app';
 import type { Tracker } from './events/track';
 import { trackAppOpen } from './events/visits';
-import { Feed, initialIndex, isSeedOverKind, type FeedSeed, type MoodCardSlot, type SeedOverKind } from './feed/Feed';
+import { Feed, GAME_PARAM, initialIndex, isSeedOverKind, type FeedSeed, type MoodCardSlot, type SeedOverKind } from './feed/Feed';
 import { isTipId, seedAppTutorial } from './feed/tutorial';
 import { gamePrefetcher, prefetchEntry } from './feed/prefetch';
 import { applyPlan, planFeed, planWithMode, planWithStats, planWithSteer, planWithTaste, saveFeedStats, saveFeedSteer, saveFeedTasteAt, steerable, type FeedPlan } from './feed/session';
@@ -18,17 +17,20 @@ import { appGameStats, useSessionStats } from './feed/stats';
 import { useSteering, type SteeringNow } from './feed/steer';
 import { PlayingContext } from './feed/playing';
 import { HostDemo } from './game/HostDemo';
-import { Grid } from './grid/Grid';
+import { Home } from './home/Home';
 import { ACCOUNT_NOTES, type Accounts } from './identity/account';
 import { CreatorIdentitySheet } from './identity/CreatorIdentitySheet';
 import { underAgeOnDevice } from './identity/age';
 import { appAccounts } from './identity/appAccounts';
-import { appGuestStore, forgetGuest, getGuest, getGuestId, isNewGuest, safeLocalStorage } from './identity/guest';
+import { appGuestStore, forgetGuest, getGuest, isNewGuest, safeLocalStorage } from './identity/guest';
 import { SignInPromptContext, createSignInPrompt, promptReason, type PromptOffer } from './identity/prompt';
 import { SignInSheet } from './identity/SignInSheet';
 import { useAccount } from './identity/useAccount';
 import { appReports, creatorReportTarget, type ReportsStore } from './moderation/reports';
 import { ReportSheet, reportedNote } from './moderation/ReportSheet';
+import { momentReportTarget } from '@sap/shared/moments';
+import { appMoments, type MomentView } from './moments/momentSource';
+import { MomentsContext, type MomentActions } from './moments/offer';
 import { ReportContext } from './moderation/useReports';
 import { clearEverything, pageStorages } from './settings/clear';
 import { applyReduceMotion } from './settings/motion';
@@ -36,14 +38,15 @@ import { appSettings, type SettingsStore } from './settings/prefs';
 import { BACK_TO_PROFILE_FROM_SETTINGS, SETTINGS_SEED_PARAM, Settings } from './settings/Settings';
 import { SettingsContext, useSettings } from './settings/useSettings';
 import { appHistory, type HistoryStore } from './profile/history';
-import { PROFILE_SEED_PARAM, Profile } from './profile/Profile';
-import { ProfileTabs, type ProfileSubTab } from './profile/ProfileTabs';
+import { BACK_TO_PROFILE, PROFILE_SEED_PARAM, Profile } from './profile/Profile';
+import { appProfile } from './profile/profileData';
 import { SAVED_SEED_PARAM, Saved } from './saved/Saved';
 import { CHALLENGE_PARAM, readChallengeLink, trackChallengeArrival, type ChallengeArrival } from './social/challengeLink';
 import { appChallenges, type ChallengesStore } from './social/challenges';
 import { CREATOR_PARAM, CreatorContext, creatorLabel, type CreatorActions } from './social/CreatorLine';
 import { appSocial } from './social/creators';
 import { appFollows, type FollowsStore } from './social/follows';
+import { ShareContext, ShareSheet, type ShareRequest } from './social/ShareSheet';
 import { COMMENTS_SEED_PARAM, CommentsContext, appComments, commentsViewer, createCommentCountsCache, seedComments, type CommentTarget, type CommentsActions, type CommentsSource } from './social/comments';
 import { CommentSheet } from './social/CommentSheet';
 import { appReactions, type ReactionsStore } from './social/reactions';
@@ -54,7 +57,7 @@ import { OfflineToast } from './shell/OfflineToast';
 import { InstallOffer } from './shell/InstallOffer';
 import { useOfflineReady } from './shell/offline';
 import { TabBar } from './shell/TabBar';
-import { homeTab, namesTab, routeOf, sameRoute, tabHref, tabUrl, type Tab, type TabRoute } from './shell/tabs';
+import { landingTab, namesTab, routeOf, sameRoute, tabHref, tabUrl, type Tab, type TabRoute } from './shell/tabs';
 import { MOOD_CARD_AFTER, SKIPPED_ANSWER, TASTE_CARD_FLOW, TASTE_PARAM, readTaste, saveTaste, tasteOf, tasteWanted, type TasteAnswer } from './taste/answer';
 import { WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './welcome/Welcome';
 
@@ -62,12 +65,15 @@ import { WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './welcome/W
 export const ABOUT_HREF = `/?${WELCOME_PARAM}=1`;
 /** `/?events=1`: the dev page listing the events this browser tracked (dev builds only, step 16). */
 export const EVENTS_PARAM = 'events';
-/** `/?results=1`: the swipe-versus-grid results of this device (step 18; every build: the owner reads it on testers' phones). */
+/** Each App mount's own number (what Home keeps is one app's). */
+let appMounts = 0;
+
+/** `/?results=1`: the swipe-versus-grid results of this device (step 18's test, ended by part 4a: the events already kept still read there; every build). */
 export const RESULTS_PARAM = 'results';
 /** `/?record=<catalog id>`: the clip recorder's host page, one game framed as the feed frames it and nothing else (dev builds only, step 22). */
 export const RECORD_PARAM = 'record';
 /** The canvas parity step: the record's dev seeds share the param; on the feed they are the seed, not the clip recorder. */
-const RECORD_SEEDS = ['seed', 'mine', 'beaten'];
+const RECORD_SEEDS = ['seed', 'mine', 'beaten', 'crown'];
 
 // The events page exists in dev builds only: in production `import.meta.env.DEV` is false, the branch
 // is dropped and the page's module (and its stylesheet) never reach the bundle.
@@ -104,8 +110,8 @@ export interface AppProps {
   comments?: CommentsSource | null;
 }
 
-/** The shell's screen for a tab route (its `app--<screen>` and `stage--<screen>` classes): Discover is the step 18 grid. */
-const screenOf = (route: TabRoute): string => (route.tab === 'discover' ? 'grid' : route.tab === 'profile' ? (route.sub ?? 'profile') : route.tab);
+/** The shell's screen for a tab route (its `app--<screen>` and `stage--<screen>` classes). */
+const screenOf = (route: TabRoute): string => (route.tab === 'profile' ? (route.sub ?? 'profile') : route.tab);
 
 /** A move the app asked the history for (`history.go`): where it lands, and what it shows there. */
 interface PendingMove {
@@ -147,7 +153,7 @@ export function creatorOf(search: string): string | null {
   return isHandle(value) ? value : null;
 }
 
-/** Step 25: how long focus waits for the home's first control after onboarding (the ranked feed's first page). */
+/** Step 25: how long focus waits for the landing's first control after onboarding (Home's first post, or the ranked feed's first card). */
 export const FOCUS_WAIT_MS = 3000;
 
 const fullLoad = (href: string) => window.location.replace(href);
@@ -174,12 +180,10 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // `/?events=1` (dev builds only) lists what was tracked. The feed's order is planned once per app
 // open (step 17, `feed/session.ts`: the tab session's seed, kept across reloads) and handed to the
 // feed, which deals the catalog in that order and logs it as `feed-order`. The swipe-versus-grid
-// test (step 18, `abtest/variant.ts`): each guest's home after the welcome is the feed (`swipe`) or
-// the grid (`grid`, `grid/Grid.tsx`, the same order), decided once per app open (the seeded split of
-// the guest id, or a sticky `?variant=` override) and logged as `variant` right after `app-open`;
-// `/?results=1` (every build) shows this device's numbers per arm. The mood question (step 20's screen after Play
+// test (step 18) ended with part 4a (2026-12-09): every player lands on Home; `/?results=1` (every build) still shows
+// the numbers per arm this device kept. The mood question (step 20's screen after Play
 // as guest; since v1.1 step 5 `socmood` a card in the feed, `taste/MoodCard.tsx`): the feed deals it 4th
-// to a swipe-arm player who has not answered (kept in `sap:taste`; a swipe past it is the skip, shown
+// to a player who has not answered (kept in `sap:taste`; a swipe past it is the skip, shown
 // once); `?taste=1` and the profile's "Change your moods" put it at the feed's top; an answer re-deals the
 // games after the card (`tasteAt` on the plan) and is logged as `taste`; every app open carries
 // `flow: 'taste-card'` so time to first play compares before and after. Step 29: the top bar's Saved
@@ -203,11 +207,11 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // list (`grid/GamePlayer.tsx` says so through `ImmersiveContext`; its Back is the same kind of icon). The
 // bar stays on the welcome, onboarding, the lists, Settings, Create and the tools. "Offline ready" is a
 // one-time note (`shell/OfflineToast.tsx`, never during play) and a line in Settings.
-// v1.1 step 2 (`soctabs`): a bottom tab bar (`shell/TabBar.tsx`) on every screen after onboarding: Feed,
-// Discover (the step 18 grid), + Create (Create's screens, their root Your games), Activity
-// (`activity/Activity.tsx`) and Profile (the profile and Saved as its two sub-tabs, Settings an entry on
-// it). One URL per tab (`shell/tabs.ts`); the guest's arm decides only the HOME tab (swipe: the Feed, grid:
-// Discover), so both arms see the same bar. The history stays shallow (`shell/history.ts`): another tab is
+// v1.1 step 2 (`soctabs`): a bottom tab bar (`shell/TabBar.tsx`) on every screen after onboarding; since part 4a
+// (2026-12-09): Home (`home/Home.tsx`, the Instagram-style landing: search, circles, posts), Feed, + Create (Create's
+// screens, their root Your games), Activity (`activity/Activity.tsx`) and Profile (the profile and Saved as its two
+// sub-tabs, Settings an entry on it). One URL per tab (`shell/tabs.ts`); Home is the bare address (the LANDING tab),
+// a game's link (`?g=`) the Feed at that game. A post opens the full-screen Feed at its game. The history stays shallow (`shell/history.ts`): another tab is
 // one entry above the home, tabs replace each other there, so the phone's back from any tab lands on the
 // home and a deep link to a tab gets the home put under it. Over a game card (the feed, a game opened
 // from a list) the bar lies translucent over the card's foot; it fades while a game plays and comes back
@@ -333,16 +337,20 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [basePlan, sessionStats, steps, tasteKey, tasteAt, settings.personalized],
   );
-  // The guest's arm of the swipe-versus-grid test, once per app open (stored per guest; `?variant=` overrides and sticks).
-  const [variant] = useState<Variant | null>(() => (devRoute ? null : decideVariant({ search, guestId: getGuestId() })));
-  // v1.1 step 2: the arm decides the HOME tab only (swipe: the Feed, grid: Discover, the same grid); both arms see the same tab bar.
-  const home = homeTab(variant?.arm);
-  const grid = home === 'discover';
+  // Part 4a (2026-12-09): every player lands on Home (the bare address), the swipe-versus-grid test of step 18 ended; a
+  // game's link (`?g=`) is the Feed at that game. (A dev hook may make the Feed the landing for the older e2e specs.)
+  const [home] = useState<Tab>(() => landingTab());
   // The tab on screen (and the app's own screen in it: Saved or Settings in the Profile tab), from the URL
-  // (v1.1 step 5: `?taste=1` is the feed's mood card, in both arms).
+  // (v1.1 step 5: `?taste=1` is the feed's mood card).
   const [route, setRoute] = useState<TabRoute>(() => (moodTop && !namesTab(search) ? { tab: 'feed', sub: null } : routeOf(search, home)));
-  // Create's screens start over at Your games when its tab is tapped again (it keeps its own view).
+  // Create's screens start over at Your games when its tab is tapped again (it keeps its own view); Home starts over at its
+  // top with fresh pages the same way.
   const [createKey, setCreateKey] = useState(0);
+  const [homeKey, setHomeKey] = useState(0);
+  // What Home keeps for the way back from a game in the Feed is this app's (`home/Home.tsx` `keep`).
+  const [homeKeep] = useState(() => (appMounts += 1));
+  // The feed's card when the player left the Feed for another tab (Home's address carries no `?g=`): the Feed comes back to it.
+  const feedGame = useRef<string | null>(null);
   // A move the app asked of the history (`history.go`), settled when the browser lands there.
   const pending = useRef<PendingMove | null>(null);
   // Step 34: one provider and one frequency policy per app open, for both arms (none on the tool routes).
@@ -365,8 +373,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // per page load; the dev routes are not app opens.
   useLayoutEffect(() => {
     getGuest();
-    if (!devRoute) trackAppOpen(events, { newGuest: isNewGuest(), arm: variant?.arm, from: arrival, flow: TASTE_CARD_FLOW });
-    if (variant) trackVariant(events, variant);
+    if (!devRoute) trackAppOpen(events, { newGuest: isNewGuest(), from: arrival, flow: TASTE_CARD_FLOW });
     // Step 31: a challenge new to this device is kept (the profile lists it) and logged as opened; one
     // that does not read is logged as invalid and otherwise ignored (the game opens without a target).
     trackChallengeArrival(events, challengeLink, challenges);
@@ -492,10 +499,17 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     return () => controller.abort();
   }, [onboarding, catalog, plan]);
 
+  /** A tab route's address from here: the route's own, and the Feed back on the card the player left it on. */
+  const urlOf = (next: TabRoute): URL => {
+    const url = tabUrl(next, window.location.href, home);
+    if (next.tab === 'feed' && next.sub === null && !url.searchParams.get(GAME_PARAM) && feedGame.current) url.searchParams.set(GAME_PARAM, feedGame.current);
+    return url;
+  };
+
   /** Shows `next` at the history entry the browser is on (its depth kept, nothing of what was open over it). */
   const settle = (next: TabRoute, url?: string) => {
     const depth = depthOf(window.history.state);
-    window.history.replaceState(stateAt(depth), '', url ?? tabUrl(next, window.location.href, home));
+    window.history.replaceState(stateAt(depth), '', url ?? urlOf(next));
     if (next.sub !== 'settings') settingsPushed.current = false;
     setCreator(null);
     setRoute(next);
@@ -543,22 +557,23 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   }, [shownTab, events]);
 
   // After Play as guest (and the mood-and-session screen): keyboard and screen reader users land on
-  // the first card's Play, or the grid's first tile. Step 25: the ranked feed's first page may still be
+  // Home's first post (part 4a), or the first card's Play. Step 25: the ranked feed's first page may still be
   // on its way (the home shows its finding note), so the control is looked for over a few frames, up to
   // `FOCUS_WAIT_MS`; past that (the catalog itself still loading) focus stays put.
+  const landsHome = route.tab === 'home';
   useEffect(() => {
     if (onboarding || !focusPlay.current) return;
     focusPlay.current = false;
     const until = performance.now() + FOCUS_WAIT_MS;
     let frame = 0;
     const look = () => {
-      const target = document.querySelector<HTMLElement>(grid ? '[data-testid="grid"] .tile' : '[data-active="true"] .card__play');
+      const target = document.querySelector<HTMLElement>(landsHome ? '[data-testid="post-media"]' : '[data-active="true"] .card__play');
       if (target) target.focus({ preventScroll: true });
       else if (performance.now() < until) frame = requestAnimationFrame(look);
     };
     look();
     return () => cancelAnimationFrame(frame);
-  }, [onboarding, grid]);
+  }, [onboarding, landsHome]);
 
   /** The URL without the onboarding parameters (`?welcome=1`, `?taste=1`), in place. */
   const dropOnboardingParams = () => {
@@ -629,11 +644,11 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     settle(target, url.toString());
   };
 
-  // The mood card the feed deals: at its top when asked for (`?taste=1`, any arm), else 4th for a player of
-  // the swipe arm who has not answered, while Personalized feed is on (off, nothing would steer). The grid
-  // arm gets no mood prompt in v1.1: its first game comes as fast as the feed's, and nothing else changes there.
+  // The mood card the feed deals: at its top when asked for (`?taste=1`), else 4th for a player who has not
+  // answered, while Personalized feed is on (off, nothing would steer). Part 4a: every player, Home being the landing
+  // (step 18's grid arm, which had none, went with the test).
   const moodCard: MoodCardSlot | undefined =
-    !devRoute && (moodTop || (answer === null && home === 'feed' && settings.personalized))
+    !devRoute && (moodTop || (answer === null && settings.personalized))
       ? { at: moodTop ? 0 : MOOD_CARD_AFTER, initial: answer, onAnswer: answerMoods, onSkip: skipMoods }
       : undefined;
 
@@ -662,8 +677,11 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     const depth = depthOf(window.history.state);
     const root = tab === home ? 0 : 1;
     const target: TabRoute = { tab, sub: null };
+    if (route.tab === 'feed' && !creator) feedGame.current = new URLSearchParams(window.location.search).get(GAME_PARAM) ?? feedGame.current;
     if (tab === route.tab) {
       if (tab === 'create') setCreateKey((key) => key + 1);
+      // Part 4a: Home tapped again starts over at its top with fresh pages (Instagram's).
+      if (tab === 'home' && !creator) setHomeKey((key) => key + 1);
       if (depth > root) {
         pending.current = { route: target, depth: root };
         window.history.go(root - depth);
@@ -671,12 +689,12 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       return;
     }
     if (depth > root) {
-      pending.current = { route: target, depth: root };
+      pending.current = { route: target, depth: root, url: urlOf(target).href };
       window.history.go(root - depth);
       return;
     }
     if (depth < root) {
-      window.history.pushState(stateAt(root), '', tabUrl(target, window.location.href, home));
+      window.history.pushState(stateAt(root), '', urlOf(target));
       settingsPushed.current = false;
       setCreator(null);
       setRoute(target);
@@ -685,18 +703,15 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     settle(target);
   };
 
-  // The Profile tab's sub-tabs (Played, Saved): siblings in one tab, swapped in place.
-  const selectProfileSub = (sub: ProfileSubTab) => settle({ tab: 'profile', sub: sub === 'saved' ? 'saved' : null });
-  const profileStrip = (
-    <ProfileTabs
-      current={route.sub === 'saved' ? 'saved' : 'played'}
-      hrefOf={(sub) => {
-        const url = tabUrl({ tab: 'profile', sub: sub === 'saved' ? 'saved' : null }, window.location.href, home);
-        return `${url.pathname}${url.search}`;
-      }}
-      onSelect={selectProfileSub}
-    />
-  );
+  // 2026-12-09: Saved is a tab of the profile's grid now (Games, Liked, Saved); its "See all saved" opens the Saved screen
+  // (`?saved=1`, its filters) in place, a sibling of the profile as the sub-tab was (never a history entry), and its way back
+  // returns to the profile.
+  const openSaved = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    settle({ tab: 'profile', sub: 'saved' });
+  };
+  const leaveSaved = () => settle({ tab: 'profile', sub: null });
 
   // Step 32: the profile's Settings pill: Settings over the profile, as a history entry of its own (the
   // phone's back and the screen's way back return to the profile).
@@ -737,6 +752,34 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     window.history.replaceState(window.history.state, '', url);
     setCreator(null);
   };
+  // Part 4a: a game on Home (a post, a circle, a search result): the full-screen Feed at that game (`?g=`), one entry above
+  // Home as the Feed's tab is (from a screen over Home, the search, in its place). The game joins the loaded catalog when
+  // it is not in it (a Studio game older than the newest the catalog reads), so the Feed deals it.
+  const playFromHome = (entry: CatalogEntry) => {
+    if (held) return;
+    setCatalog((list) => (list && !list.some((game) => game.id === entry.id) ? [...list, entry] : list));
+    const target: TabRoute = { tab: 'feed', sub: null };
+    const url = tabUrl(target, window.location.href, home);
+    url.searchParams.set(GAME_PARAM, entry.id);
+    const root = home === 'feed' ? 0 : 1;
+    if (depthOf(window.history.state) < root) {
+      window.history.pushState(stateAt(root), '', url);
+      settingsPushed.current = false;
+      setCreator(null);
+      setRoute(target);
+      return;
+    }
+    settle(target, url.href);
+  };
+
+  // 2026-12-09: a creator page's Play their games: the feed, at their newest game (`?g=`, the feed's deep link), in this history entry.
+  const playCreatorGames = (game: string) => {
+    const url = tabUrl({ tab: 'feed', sub: null }, window.location.href, home);
+    url.searchParams.delete(CREATOR_PARAM);
+    url.searchParams.set(GAME_PARAM, game);
+    setWelcome(false);
+    settle({ tab: 'feed', sub: null }, url.href);
+  };
 
   // v1.1 step 3: Follow and the creator line's link, for every card and creator page (a guest's Follow asks to sign in).
   const view = accounts.view();
@@ -757,9 +800,37 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     return devRoute ? null : appComments();
   });
   const [commenting, setCommenting] = useState<CommentTarget | null>(null);
+  // 2026-12-09: the rail's Share sheet (the game's link, Challenge a friend), held here like the other sheets.
+  const [sharing, setSharing] = useState<ShareRequest | null>(null);
   const [commentsTick, setCommentsTick] = useState(0);
   const mayComment = !devRoute && commentsViewer(view) && commentsSource !== null;
   const commentCounts = useMemo(() => (commentsSource ? createCommentCountsCache(commentsSource) : null), [commentsSource, commentsTick]);
+  // Part 6, "Share my run": players' moments (the offer on a card, the composer, Home's moment posts, the profile's
+  // Moments tab, Activity's lines), for any session the server knows; the offer only for an account with a handle. A face
+  // and voice only for 16 and over (the device's band here; the server reads the database's). Report on a moment opens the
+  // app's report sheet (the target `moment:<id>`).
+  const [momentsSource] = useState(() => (devRoute ? null : appMoments()));
+  const [reportingMoment, setReportingMoment] = useState<MomentView | null>(null);
+  const momentBand = view.kind === 'account' ? view.band : undefined;
+  const momentActions = useMemo<MomentActions | null>(
+    () =>
+      momentsSource
+        ? {
+            source: momentsSource,
+            account: () => (signedIn && ownHandle ? { handle: ownHandle, adult: momentBand === 'adult' } : null),
+            report: setReportingMoment,
+          }
+        : null,
+    [momentsSource, signedIn, ownHandle, momentBand],
+  );
+  const submitMomentReport = (reason: ReportReason, note: string) => {
+    const moment = reportingMoment;
+    if (!moment) return;
+    reports.report(momentReportTarget(moment.id), reason, note);
+    setReportingMoment(null);
+    setReportNote(reportedNote(`@${moment.player.handle}’s moment`));
+  };
+
   const commentActions = useMemo<CommentsActions | null>(
     () => (mayComment && commentsSource && commentCounts ? { source: commentsSource, counts: commentCounts, me: { ...(view.kind === 'account' && view.handle ? { handle: view.handle } : {}), ...(view.kind === 'account' && view.avatar ? { avatar: view.avatar } : {}) }, open: setCommenting } : null),
     // The view's fields, not the object (a new one each render).
@@ -847,8 +918,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const screen = welcome ? 'welcome' : creator ? 'creator' : screenOf(route);
   // 2026-12-09: what the visit's signals read when they come (`steer.ts`): on with the Thompson order, personalized, on the feed.
   steerNow.current = { enabled: plan !== null && steerable(plan), onFeed: screen === 'feed', tasteApplied: plan?.tasteAt !== undefined };
-  // A sheet is over the app (Sign in, step 32's report, v1.1 step 3's creator report and handle): the rest is inert and the game under it holds still.
-  const held = signIn || reporting !== null || reportingCreator !== null || identityOpen || commenting !== null;
+  // A sheet is over the app (Sign in, step 32's report, v1.1 step 3's creator report and handle, comments, 2026-12-09's Share): the rest is inert and the game under it holds still.
+  const held = signIn || reporting !== null || reportingCreator !== null || reportingMoment !== null || identityOpen || commenting !== null || sharing !== null;
   // Step 24: who may be offered the prompt right now (read when a best or a save happens).
   promptEligible.current = () => accounts.view().kind === 'guest' && !underAgeOnDevice() && !onboarding && !devRoute && !held;
   // v1.1 step 2: the tab bar on every screen after onboarding (not on the tool routes).
@@ -872,7 +943,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     );
   } else if (hostDemo) stage = <HostDemo search={search} />;
   else if (welcome) stage = <Welcome onPlay={playAsGuest} onSignIn={() => setSignIn(true)} events={events} games={catalog} />;
-  else if (creator) stage = <CreatorPage key={creator} handle={creator} games={catalog} actions={creatorActions} onBack={leaveCreator} onReport={setReportingCreator} paused={held} events={events} reactions={reactions} reports={reports} seed={SEED_ALLOWED && !devRoute && query.get(CREATOR_SEED_PARAM) === 'seed'} />;
+  else if (creator) stage = <CreatorPage key={creator} handle={creator} games={catalog} actions={creatorActions} onBack={leaveCreator} onPlay={playCreatorGames} onReport={setReportingCreator} paused={held} events={events} reactions={reactions} reports={reports} seed={SEED_ALLOWED && !devRoute && query.get(CREATOR_SEED_PARAM) === 'seed'} />;
   else if (route.tab === 'create') {
     stage = (
       <Suspense fallback={<p className="feed__note">Opening Create</p>}>
@@ -880,10 +951,10 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       </Suspense>
     );
   } else if (route.sub === 'settings') stage = <Settings games={catalog} backLabel={BACK_TO_PROFILE_FROM_SETTINGS} onBack={leaveSettings} onClear={clearDevice} settings={settingsStore} reports={reports} events={events} offline={offline} />;
-  else if (route.sub === 'saved') stage = <Saved games={catalog} strip={profileStrip} paused={held} events={events} reactions={reactions} reports={reports} />;
-  else if (route.tab === 'profile') stage = <Profile games={catalog} strip={profileStrip} onSignIn={() => setSignIn(true)} onSettings={openSettings} onMoods={openMoods} onIdentity={() => setIdentityOpen(true)} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} accounts={accounts} />;
+  else if (route.sub === 'saved') stage = <Saved games={catalog} backLabel={BACK_TO_PROFILE} onBack={leaveSaved} paused={held} events={events} reactions={reactions} reports={reports} />;
+  else if (route.tab === 'profile') stage = <Profile games={catalog} onSaved={openSaved} onSignIn={() => setSignIn(true)} onSettings={openSettings} onMoods={openMoods} onIdentity={() => setIdentityOpen(true)} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} accounts={accounts} />;
   else if (route.tab === 'activity') stage = <Activity games={catalog} paused={held} events={events} reactions={reactions} history={history} challenges={challenges} reports={reports} />;
-  else if (route.tab === 'discover') stage = <Grid debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} challenge={challenge} reports={reports} />;
+  else if (route.tab === 'home') stage = <Home key={homeKey} keep={`${homeKeep}:${homeKey}`} games={catalog} order={plan ?? undefined} paused={held} events={events} reactions={reactions} reports={reports} onPlay={playFromHome} />;
   else stage = <Feed debug={debug} games={catalog} order={plan ?? undefined} paused={held} events={events} challenge={challenge} reports={reports} seed={feedSeed} moodCard={moodCard} />;
 
   // The recorder's page has no shell: every pixel in the viewport is the game's.
@@ -896,7 +967,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   }
 
   return (
-    <div className={shellClass} data-testid="shell" data-arm={variant?.arm}>
+    <div className={shellClass} data-testid="shell">
       {immersive ? (
         // The page's one h1 stays (elsewhere it is the bar's wordmark).
         <h1 className="visually-hidden">{APP_NAME}</h1>
@@ -917,7 +988,11 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
                 <ReportContext.Provider value={devRoute ? null : openReport}>
                   <SignInPromptContext.Provider value={promptOffer}>
                     <CreatorContext.Provider value={devRoute ? null : creatorActions}>
-                      <CommentsContext.Provider value={commentActions}>{stage}</CommentsContext.Provider>
+                      <CommentsContext.Provider value={commentActions}>
+                        <MomentsContext.Provider value={momentActions}>
+                          <ShareContext.Provider value={devRoute ? null : setSharing}>{stage}</ShareContext.Provider>
+                        </MomentsContext.Provider>
+                      </CommentsContext.Provider>
                     </CreatorContext.Provider>
                   </SignInPromptContext.Provider>
                 </ReportContext.Provider>
@@ -946,8 +1021,10 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       {signIn ? <SignInSheet onClose={() => setSignIn(false)} accounts={accounts} /> : null}
       {reporting ? <ReportSheet title={reporting.title} onReport={submitReport} onCancel={() => setReporting(null)} /> : null}
       {reportingCreator ? <ReportSheet target="creator" title={creatorLabel(reportingCreator)} onReport={submitCreatorReport} onCancel={() => setReportingCreator(null)} /> : null}
-      {identityOpen ? <CreatorIdentitySheet accounts={accounts} social={appSocial()} onClose={() => setIdentityOpen(false)} /> : null}
+      {reportingMoment ? <ReportSheet target="moment" title={`@${reportingMoment.player.handle}’s moment`} onReport={submitMomentReport} onCancel={() => setReportingMoment(null)} /> : null}
+      {identityOpen ? <CreatorIdentitySheet accounts={accounts} social={appSocial()} profile={devRoute ? null : appProfile()} onClose={() => setIdentityOpen(false)} /> : null}
       {commenting && commentActions ? <CommentSheet game={commenting} source={commentActions.source} me={commentActions.me} onClose={() => setCommenting(null)} onChanged={() => setCommentsTick((n) => n + 1)} /> : null}
+      {sharing ? <ShareSheet request={sharing} onClose={() => setSharing(null)} /> : null}
     </div>
   );
 }

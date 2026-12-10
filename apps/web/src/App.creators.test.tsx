@@ -37,7 +37,7 @@ const activeCard = () => document.querySelector<HTMLElement>('[data-active="true
 beforeEach(() => {
   window.localStorage.setItem(WELCOME_KEY, '1');
   window.__sapFeedOrder = 'hand';
-  window.__sapVariant = 'swipe';
+  window.__sapLanding = 'feed';
   vi.stubGlobal('fetch', answer(INDEX));
 });
 
@@ -45,7 +45,7 @@ afterEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   delete window.__sapFeedOrder;
-  delete window.__sapVariant;
+  delete window.__sapLanding;
   window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
 });
@@ -111,6 +111,7 @@ describe('creators in the app (v1.1 step 3)', () => {
     act(() => within(activeCard()).getByTestId('creator-link').click());
     const page = await screen.findByTestId('creator-page');
     await within(page).findByTestId('creator-games');
+    act(() => within(page).getByTestId('creator-more').click());
     act(() => within(page).getByTestId('creator-report').click());
     const sheet = await screen.findByTestId('report-sheet');
     expect(within(sheet).getByRole('heading').textContent).toBe('Report this creator');

@@ -1,0 +1,177 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { pictureUrls, previewUrl, type CatalogEntry } from '../catalog/catalog';
+import { mediaCrossOrigin, mediaKeyUrl } from '../media/media';
+
+/**
+ * A post's media (part 4a): never a live game (no frame on Home). In order of what the game has:
+ * - part 5b's preview video (`previewVideo`, a Studio game's own short clip, with its `poster`), else the catalog's clip
+ *   (`preview.clips` / `preview.clip`, the house games'): muted, looping, played only while the post is the one most on
+ *   screen (at least 60% of it, `ACTIVE_RATIO`), one at a time, never under reduced motion or a data saver;
+ * - else, and under the video until it plays, the game's picture (part 5b's `poster`, the catalog's still, then its poster);
+ * - else a tidy title tile in the game's category colour (a Studio game with neither).
+ * A picture or a video that fails moves on to the next; none left is the tile.
+ */
+export const ACTIVE_RATIO = 0.6;
+
+/** What a post can show, best first. */
+export interface PostSources {
+  videos: Array<{ src: string; type?: string }>;
+  pictures: string[];
+}
+
+const typeOf = (src: string): string | undefined => (/\.webm(?:$|[?#])/i.test(src) ? 'video/webm' : /\.mp4(?:$|[?#])/i.test(src) ? 'video/mp4' : undefined);
+
+export function postSourcesOf(entry: Pick<CatalogEntry, 'url' | 'preview' | 'previewVideo' | 'poster'>): PostSources {
+  const videos: string[] = [];
+  if (entry.previewVideo) videos.push(mediaKeyUrl(entry.previewVideo));
+  else for (const clip of entry.preview?.clips?.length ? entry.preview.clips : entry.preview?.clip ? [entry.preview.clip] : []) {
+    const url = previewUrl(entry, clip);
+    if (url) videos.push(url);
+  }
+  const pictures = [...(entry.poster ? [mediaKeyUrl(entry.poster)] : []), ...pictureUrls(entry)];
+  return {
+    videos: videos.filter((src, i) => videos.indexOf(src) === i).map((src) => ({ src, ...(typeOf(src) ? { type: typeOf(src) } : {}) })),
+    pictures: pictures.filter((src, i) => pictures.indexOf(src) === i),
+  };
+}
+
+/** The title tile's tone: the category's colour (timing coral, runner cyan, physics green, quiz and story violet). */
+export const tileTone = (category: string | undefined): string =>
+  category === 'timing' ? 'coral' : category === 'runner' ? 'cyan' : category === 'physics' ? 'green' : 'violet';
+
+/** Home's watch over its posts' media: which one is the most on screen (its video may play). */
+export interface MediaWatch {
+  observe(node: Element, id: string): () => void;
+  active: string | null;
+  /** Videos may play (no reduced motion, no data saver, nothing over the page). */
+  motion: boolean;
+}
+
+export const MediaWatchContext = createContext<MediaWatch | null>(null);
+
+/** The watch: one IntersectionObserver over every post's media; the one at least `ACTIVE_RATIO` on screen and most in view wins. */
+export function useMediaWatch(motion: boolean): MediaWatch {
+  const [active, setActive] = useState<string | null>(null);
+  const ratios = useRef(new Map<Element, { id: string; ratio: number }>());
+  const observer = useRef<IntersectionObserver | null>(null);
+  const pick = useCallback(() => {
+    let best: { id: string; ratio: number } | null = null;
+    for (const seen of ratios.current.values()) if (seen.ratio >= ACTIVE_RATIO && (!best || seen.ratio > best.ratio)) best = seen;
+    setActive(best ? best.id : null);
+  }, []);
+  useEffect(() => {
+    if (typeof IntersectionObserver !== 'function') return;
+    const watch = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const known = ratios.current.get(entry.target);
+          if (known) known.ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
+        }
+        pick();
+      },
+      { threshold: [0, 0.25, 0.5, ACTIVE_RATIO, 0.75, 0.9, 1] },
+    );
+    observer.current = watch;
+    for (const node of ratios.current.keys()) watch.observe(node);
+    return () => {
+      watch.disconnect();
+      observer.current = null;
+    };
+  }, [pick]);
+  const observe = useCallback(
+    (node: Element, id: string) => {
+      ratios.current.set(node, { id, ratio: 0 });
+      observer.current?.observe(node);
+      return () => {
+        ratios.current.delete(node);
+        observer.current?.unobserve(node);
+        pick();
+      };
+    },
+    [pick],
+  );
+  return { observe, active, motion };
+}
+
+/** A video starts muted (the property too, which some phones read before the attribute), and plays when it may. */
+const startMuted = (node: HTMLVideoElement | null) => {
+  if (!node) return;
+  node.muted = true;
+  node.defaultMuted = true;
+  try {
+    void node.play?.()?.catch(() => undefined);
+  } catch {
+    // jsdom and old browsers: the attribute's autoplay is enough.
+  }
+};
+
+export interface PostMediaProps {
+  entry: CatalogEntry;
+  /** Its words for a screen reader: what a tap does ("Play <title>"). */
+  label: string;
+  /** A tap (a click): the post's own recogniser says single or double. */
+  onTap: (event: MouseEvent<HTMLButtonElement>) => void;
+  /** Drawn over the media (the double tap's hearts, the title chip). */
+  children?: ReactNode;
+}
+
+export function PostMedia({ entry, label, onTap, children }: PostMediaProps) {
+  const watch = useContext(MediaWatchContext);
+  const box = useRef<HTMLButtonElement>(null);
+  const sources = postSourcesOf(entry);
+  const [failedPictures, setFailedPictures] = useState(0);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const picture = sources.pictures[failedPictures];
+  const playing = !!watch && watch.motion && watch.active === entry.id && sources.videos.length > 0 && !videoFailed;
+
+  useEffect(() => {
+    const node = box.current;
+    if (!node || !watch) return;
+    return watch.observe(node, entry.id);
+    // The watch's observe is stable; a new game in this post re-registers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entry.id, watch?.observe]);
+
+  return (
+    <button ref={box} type="button" className="post__media" aria-label={label} data-testid="post-media" data-playing={playing ? 'true' : undefined} data-tile={picture ? undefined : 'true'} onClick={onTap}>
+      {picture ? (
+        <img
+          key={picture}
+          className="post__picture"
+          src={picture}
+          crossOrigin={mediaCrossOrigin(picture)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={() => setFailedPictures((n) => n + 1)}
+        />
+      ) : (
+        <span className={`post__tile post__tile--${tileTone(entry.category)}`} data-testid="post-tile" aria-hidden="true">
+          <span className="post__tile-title">{entry.title}</span>
+        </span>
+      )}
+      {playing ? (
+        <video
+          ref={startMuted}
+          className="post__video"
+          muted
+          playsInline
+          loop
+          autoPlay
+          preload="metadata"
+          crossOrigin={mediaCrossOrigin(sources.videos[0]?.src)}
+          aria-hidden="true"
+          tabIndex={-1}
+          data-testid="post-video"
+          onError={() => setVideoFailed(true)}
+        >
+          {sources.videos.map(({ src, type }) => (
+            <source key={src} src={src} type={type} onError={() => (src === sources.videos.at(-1)?.src ? setVideoFailed(true) : undefined)} />
+          ))}
+        </video>
+      ) : null}
+      {children}
+    </button>
+  );
+}

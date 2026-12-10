@@ -69,7 +69,7 @@ test.beforeEach(async ({ page }) => {
 test('an account picks its handle and an avatar on the profile; the server is asked and the device keeps them', async ({ page }) => {
   await stubSocial(page);
   await signedIn(page);
-  await page.goto('/?profile=1&variant=swipe');
+  await page.goto('/?profile=1');
   const row = page.getByTestId('profile-identity');
   await expect(row).toContainText('No handle yet');
   await row.getByTestId('identity-open').click();
@@ -96,7 +96,7 @@ test('the card’s creator line opens the house account’s page (real counts, i
   test.setTimeout(90_000);
   await stubSocial(page);
   await signedIn(page);
-  await page.goto(`/?g=${POP_PARADE.id}&variant=swipe`);
+  await page.goto(`/?g=${POP_PARADE.id}`);
   const card = activeCard(page);
   await expect(card).toHaveAttribute('data-phase', /preview|loading/, { timeout: READY_BUDGET_MS });
   const line = card.getByTestId('creator-line');
@@ -105,7 +105,7 @@ test('the card’s creator line opens the house account’s page (real counts, i
   await expect(line.locator('[data-avatar="mark"]')).toHaveCount(1);
   // The rail's real counts (the stand-in server says 40 plays, 1,240 likes, 12 saves).
   await expect(card.locator('[data-action="like"]')).toHaveAttribute('data-count', '1240');
-  await expect(card.locator('[data-action="like"]')).toContainText('1,240');
+  await expect(card.locator('[data-action="like"]'), 'Instagram’s way (2026-12-09)').toHaveText('1.2K');
 
   await tapOn(page, line.getByTestId('creator-link'));
   const creatorPage = page.getByTestId('creator-page');
@@ -114,7 +114,7 @@ test('the card’s creator line opens the house account’s page (real counts, i
   expect(new URL(page.url()).searchParams.get('creator')).toBe('swipeandplay');
   await expect(creatorPage.getByRole('heading', { level: 2 })).toHaveText('Swipe And Play');
   await expect(creatorPage.getByTestId('creator-stats')).toContainText('31');
-  await expect(creatorPage.getByTestId('creator-stats')).toContainText('1,240');
+  await expect(creatorPage.getByTestId('creator-stats')).toContainText('1.2K');
   await expect(creatorPage.getByTestId('tile')).toHaveCount(HOUSE_GAMES.length);
   await expect(creatorPage.getByTestId('creator-report')).toHaveCount(0);
 
@@ -128,6 +128,101 @@ test('the card’s creator line opens the house account’s page (real counts, i
 
   await page.goBack();
   await expect(creatorPage).toHaveCount(0);
-  await expect(activeCard(page).getByTestId('creator-line').getByTestId('follow')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('li[data-active="true"]')).toHaveAttribute('data-game', POP_PARADE.id);
+  // Part 4b: the card's chip offers Follow only to a creator not followed yet (a creator followed elsewhere comes back without it).
+  await expect(activeCard(page).getByTestId('creator-line')).toHaveAttribute('data-creator', 'swipeandplay');
+  await expect(activeCard(page).getByTestId('creator-line').getByTestId('follow')).toHaveCount(0);
+});
+
+// The Instagram-style profile (the owner's requests of 2026-12-09): the server's page for the signed-in player and a
+// player's creator page, from the dev-only stand-ins (`window.__sapProfile`, `window.__sapSocial`); the photo's address
+// answers a small picture here (no picture goes anywhere). The name and bio go through the stand-in's saveText.
+const PHOTO_KEY = `photos/7d1f0c4e-1111-4222-8333-944455556666/${'f'.repeat(64)}.webp`;
+const DOT_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==', 'base64');
+
+async function stubProfile(page: Page) {
+  await page.route('**/photos/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: DOT_PNG }));
+  await page.addInitScript(({ key, games }) => {
+    const saved: unknown[] = [];
+    (window as unknown as { __profileSaves: unknown[] }).__profileSaves = saved;
+    let bio: string | null = 'I make tiny games.';
+    const trophies = { handle: 'robin_plays', crowns: 2, bests: 1, podiums: 3, streak: 5 };
+    (window as unknown as { __sapProfile: unknown }).__sapProfile = {
+      mine: async () => ({ handle: 'robin_plays', avatar: 'moon-paper', adult: true, photo: key, displayName: 'Robin', bio, verified: true, games, gamesCount: games.length, followerCount: 1200, followingCount: 8, page: true, trophies }),
+      saveText: async (name: string | null, next: string | null) => {
+        saved.push([name, next]);
+        bio = next;
+        return { ok: true, name, bio: next };
+      },
+      setPhoto: async () => ({ ok: false, problem: 'unavailable' }),
+      clearPhoto: async () => true,
+    };
+    const social = (window as unknown as { __sapSocial: Record<string, unknown> }).__sapSocial;
+    const creatorPage = social.creatorPage as (handle: string) => Promise<unknown>;
+    social.creatorPage = async (handle: string) =>
+      handle === 'mia_plays'
+        ? { handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games, plays: 1240, followers: 31, following: false, photo: key, displayName: 'Mia', bio: 'Rhythm games, mostly.', verified: false, gamesCount: games.length, followerCount: 31, followingCount: 2, records: [{ game: games[0]?.id, title: games[0]?.title, score: 1520 }], trophies: { handle: 'mia_plays', crowns: 1, bests: 1, podiums: 0, streak: 2 } }
+        : creatorPage(handle);
+  }, { key: PHOTO_KEY, games: HOUSE_GAMES.map((g) => ({ id: g.id, title: g.title })) });
+}
+
+async function signedInWithHandle(page: Page) {
+  await page.addInitScript(() => {
+    const at = '2026-11-19T10:00:00.000Z';
+    localStorage.setItem('sap:guest', JSON.stringify({ id: 'e2e-guest-creator', createdAt: at }));
+    localStorage.setItem('sap:account', JSON.stringify({ id: 'e2e-creator-account', createdAt: at, upgradedAt: at, formerGuestId: 'e2e-guest-creator', name: 'Robin', band: 'adult', handle: 'robin_plays', avatar: 'moon-paper' }));
+  });
+}
+
+test('2026-12-09, the Instagram-style profile: the photo, three counts, the name with the badge, the bio, the trophies; Edit profile saves the bio', async ({ page }) => {
+  await stubSocial(page);
+  await stubProfile(page);
+  await signedInWithHandle(page);
+  await page.goto('/?profile=1');
+  const profile = page.getByTestId('profile');
+  await expect(profile.getByRole('heading', { level: 2 })).toHaveText('robin_plays');
+  await expect(profile.getByTestId('profile-name')).toContainText('Robin');
+  await expect(profile.getByTestId('profile-name').getByTestId('verified')).toHaveCount(1);
+  await expect(profile.locator('[data-face="photo"]')).toHaveCount(1);
+  await expect(profile.getByTestId('profile-stats').locator('dd')).toHaveText([String(HOUSE_GAMES.length), '1.2K', '8']);
+  await expect(profile.getByTestId('profile-bio')).toHaveText('I make tiny games.');
+  await expect(profile.getByTestId('profile-trophies').locator('[data-trophy]')).toHaveCount(4);
+  await expect(profile.getByTestId('profile-grid').locator('li[data-game]')).toHaveCount(HOUSE_GAMES.length);
+
+  await tapOn(page, profile.getByTestId('identity-open'));
+  const sheet = page.getByTestId('identity-sheet');
+  await expect(sheet.getByRole('heading', { level: 2 })).toHaveText('Edit profile');
+  await expect(sheet.getByTestId('name-input')).toHaveValue('Robin');
+  await sheet.getByTestId('bio-input').fill('see www.example.com');
+  await expect(sheet.getByTestId('bio-problem')).toContainText('link');
+  await sheet.getByTestId('bio-input').fill('Rhythm games and puzzles.');
+  await expect(sheet.getByTestId('bio-problem')).toContainText('25/150');
+  await sheet.getByTestId('identity-save').click();
+  await expect(sheet).toHaveCount(0);
+  await expect(profile.getByTestId('profile-bio')).toHaveText('Rhythm games and puzzles.');
+  expect(await page.evaluate(() => (window as unknown as { __profileSaves: unknown[] }).__profileSaves)).toEqual([['Robin', 'Rhythm games and puzzles.']]);
+});
+
+test('2026-12-09, a player’s creator page: the photo, Games · Followers · Following, the bio, More (Share, Report), the Records tab, and Play their games opens the feed at their game', async ({ page }) => {
+  test.setTimeout(90_000);
+  await stubSocial(page);
+  await stubProfile(page);
+  await signedIn(page);
+  await page.goto('/?creator=mia_plays');
+  const creatorPage = page.getByTestId('creator-page');
+  await expect(creatorPage.getByRole('heading', { level: 2 })).toHaveText('@mia_plays');
+  await expect(creatorPage.locator('[data-face="photo"]')).toHaveCount(1);
+  await expect(creatorPage.getByTestId('creator-stats').locator('dd')).toHaveText([String(HOUSE_GAMES.length), '31', '2']);
+  await expect(creatorPage.getByTestId('creator-display-name')).toContainText('Mia');
+  await expect(creatorPage.getByTestId('creator-bio')).toHaveText('Rhythm games, mostly.');
+  await tapOn(page, creatorPage.getByTestId('creator-more'));
+  await expect(creatorPage.getByRole('menuitem')).toHaveText(['Share profile', /Report/]);
+  await page.keyboard.press('Escape');
+  await expect(creatorPage.getByRole('menu')).toHaveCount(0);
+  await tapOn(page, creatorPage.getByRole('tab', { name: 'Records' }));
+  await expect(creatorPage.getByTestId('record-score')).toContainText('1,520');
+  await tapOn(page, creatorPage.getByTestId('creator-play'));
+  await expect(creatorPage).toHaveCount(0);
+  await expect(page.locator('li[data-active="true"]')).toHaveAttribute('data-game', HOUSE_GAMES[0]!.id);
+  expect(new URL(page.url()).searchParams.get('creator')).toBeNull();
 });

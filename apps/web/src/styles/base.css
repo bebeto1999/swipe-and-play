@@ -4,6 +4,8 @@ html { scrollbar-color: var(--color-line-2) var(--color-bg); scroll-padding-top:
 body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-body); font-size: var(--text-md); font-weight: 500; line-height: 1.5; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
 ::selection { background: var(--color-info); color: var(--color-info-ink); }
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* A screen's heading that the app moves focus to when it opens (tabindex -1, never a Tab stop): no ring, the screen reader still reads it. */
+:is(h1, h2, h3)[tabindex='-1']:focus { outline: none; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
 h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight, 700); font-synthesis: none; letter-spacing: var(--tracking-display); line-height: 1.1; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
 h1 { max-width: 20ch; font-size: var(--text-display); } h2 { max-width: 30ch; font-size: var(--text-section); } h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.25; }

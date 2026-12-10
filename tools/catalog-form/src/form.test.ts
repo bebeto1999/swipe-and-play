@@ -10,6 +10,8 @@ import { CatalogFormError, POSTER_FILE, buildCatalog, buildExternal, checkCatalo
 import { MMINER_DEFINITIONS } from './mminer';
 
 const fixture = (): ExternalDefinition => structuredClone(EXTERNAL_DEFINITIONS[0]!);
+/** Pop Parade's line under the title (2026-12-09). */
+const POP_LINE = 'Pop the balloons as they float up, before three of them get away.';
 const bytes = (content: string | Uint8Array) => (typeof content === 'string' ? Buffer.from(content) : Buffer.from(content));
 
 describe('buildCatalog (2026-12-07: the outside builds only)', () => {
@@ -93,7 +95,7 @@ describe('the external kind: third-party builds (step 21)', () => {
     expect(validateEntry(entry)).toEqual({ ok: true, value: entry });
     const at = (file: string) => `/catalog/assets/pop-parade/${file}`;
     const preview = { poster: at(POSTER_FILE), clip: at('preview.webm'), clips: [at('preview.mp4'), at('preview.webm')], still: at('preview.webp'), seconds: CLIP_SECONDS };
-    expect(entry).toEqual({ id: 'pop-parade', source: 'submitted', title: 'Pop Parade', creator: HOUSE_NAME, category: 'timing', tags: ['quick-reflex', 'silly'], length: 'short', build: '/builds/pop-parade/', preview });
+    expect(entry).toEqual({ id: 'pop-parade', source: 'submitted', title: 'Pop Parade', description: POP_LINE, creator: HOUSE_NAME, category: 'timing', tags: ['quick-reflex', 'silly'], length: 'short', build: '/builds/pop-parade/', preview });
     expect('assets' in entry || 'levels' in entry || 'template' in entry).toBe(false);
     expect(files.map((f) => f.path)).toEqual([`assets/pop-parade/${POSTER_FILE}`, 'pop-parade.json']);
     expect(JSON.parse(String(files[1]!.content))).toEqual(entry);
@@ -108,7 +110,7 @@ describe('the external kind: third-party builds (step 21)', () => {
     const line = built.index.games.find((g) => g.id === 'pop-parade');
     const at = (file: string) => `/catalog/assets/pop-parade/${file}`;
     const preview = { poster: at(POSTER_FILE), clip: at('preview.webm'), clips: [at('preview.mp4'), at('preview.webm')], still: at('preview.webp'), seconds: CLIP_SECONDS };
-    expect(line).toEqual({ id: 'pop-parade', source: 'submitted', template: THIRD_PARTY_TEMPLATE, category: 'timing', title: 'Pop Parade', creator: HOUSE_NAME, creatorHandle: HOUSE_HANDLE, tags: ['quick-reflex', 'silly'], length: 'short', url: '/catalog/pop-parade.json', build: '/builds/pop-parade/', preview });
+    expect(line).toEqual({ id: 'pop-parade', source: 'submitted', template: THIRD_PARTY_TEMPLATE, category: 'timing', title: 'Pop Parade', description: POP_LINE, creator: HOUSE_NAME, creatorHandle: HOUSE_HANDLE, tags: ['quick-reflex', 'silly'], length: 'short', url: '/catalog/pop-parade.json', build: '/builds/pop-parade/', preview });
     const indexFile = built.files.find((f) => f.path === 'index.json');
     expect(JSON.parse(String(indexFile!.content))).toEqual(built.index);
   });
@@ -131,6 +133,17 @@ describe('the external kind: third-party builds (step 21)', () => {
     expect(() => buildExternal({ ...fixture(), tags: ['balloons' as never] })).toThrow(/tags\[0\]/);
     expect(() => buildExternal({ ...fixture(), preview: { clip: 'clips/a.webm' } })).toThrow(/file name/);
     expect(validateEntry({ id: 'x', source: 'engine', template: 'runner' })).toMatchObject({ ok: false, issues: [{ path: 'source' }] });
+  });
+
+  it('2026-12-09: carries a description that keeps the rule, and none when a build has none', () => {
+    const { description: _none, ...plain } = fixture();
+    expect('description' in buildExternal(plain).entry).toBe(false);
+    expect('description' in buildCatalog([plain]).index.games[0]!).toBe(false);
+    expect(buildExternal({ ...fixture(), description: 'Two lines\nat most.' }).entry.description).toBe('Two lines\nat most.');
+    expect(() => buildExternal({ ...fixture(), description: 'x'.repeat(121) })).toThrow(/description: at most 120 characters/);
+    expect(() => buildExternal({ ...fixture(), description: 'One\ntwo\nthree' })).toThrow(/description: The description has more than two lines/);
+    expect(() => buildExternal({ ...fixture(), description: ' Untidy ' })).toThrow(/description: a description is written tidy/);
+    expect(() => buildExternal({ ...fixture(), description: 'More at mygames.com' })).toThrow(/description: The description has a link/);
   });
 });
 

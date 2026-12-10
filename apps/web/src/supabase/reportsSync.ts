@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { reportedMoment } from '@sap/shared/moments';
 import { reportedCreator, type QueuedReport, type ReportsSync } from '../moderation/reports';
 import { iso, writeTolerant, type RowError } from './rows';
 import type { CloudUser } from './session';
@@ -10,6 +11,8 @@ import type { CloudUser } from './session';
  * then drops what was sent, the note with it. The row's reporter is the session's user (the column's
  * default) and its status `open`: the review of step 33 works on the server, and only the reporter
  * can read its own reports back. A report the table refuses for good is dropped (`rows.ts`).
+ * Part 6 (2026-12-10): a report on a player's moment (the target `moment:<id>`) goes in `reports.moment`
+ * (`20261210090000_moments.sql`: exactly one of game, creator and moment).
  */
 export const REPORTS_TABLE = 'reports';
 
@@ -19,6 +22,8 @@ export interface ReportRow {
   /** The game reported, or null for a creator's report (v1.1 step 3: `creator` names the handle). */
   game: string | null;
   creator?: string;
+  /** Part 6: the moment reported (its id), with no game and no creator. */
+  moment?: string;
   reason: string;
   note: string | null;
   created_at: string;
@@ -26,7 +31,11 @@ export interface ReportRow {
 
 export const reportRow = (report: QueuedReport): ReportRow => ({
   id: report.id,
-  ...(reportedCreator(report.game) ? { game: null, creator: reportedCreator(report.game) ?? '' } : { game: report.game }),
+  ...(reportedCreator(report.game)
+    ? { game: null, creator: reportedCreator(report.game) ?? '' }
+    : reportedMoment(report.game)
+      ? { game: null, moment: reportedMoment(report.game) ?? '' }
+      : { game: report.game }),
   reason: report.reason,
   note: report.note ?? null,
   created_at: iso(report.at),

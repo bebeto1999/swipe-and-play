@@ -4,6 +4,9 @@
 -- one last (it needs 20261127030000_records.sql, 20261127040000_creator_activity.sql and 20261208030000_reviews.sql first).
 -- Never on prod. Written with the migration, NOT RUN yet: the owner runs it once the migration is applied (or pastes the
 -- migration and this file as ONE query first: the closing error rolls both back, a dry run).
+-- Since 20261210010000_records_counts.sql (the owner's feedback of 2026-12-09: the board from the first play, the first
+-- claim with nothing to compare shown, any account's handle, records_for's new answer) this file is best_scores.sql's own
+-- dry run only, like records.sql: supabase/tests/records_counts.sql checks the rules in force.
 --
 -- One DO block, as the editor's admin: it makes a creator account with a handle and a published game (Ana), a player account
 -- with a handle and no game (Ben), three more adult accounts (Cy, Di, Eve), one for the daily limits (Lou), a teen creator

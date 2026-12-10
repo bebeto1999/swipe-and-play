@@ -14,8 +14,13 @@ describe('apps/api/functions routed as Pages routes them', () => {
       'api/ai/v1/messages.ts': '/api/ai/v1/messages',
       'api/comments/[id].ts': '/api/comments/:id',
       'api/comments/index.ts': '/api/comments',
+      'api/moments/[id].ts': '/api/moments/:id',
+      'api/moments/index.ts': '/api/moments',
+      'api/photos/[name].ts': '/api/photos/:name',
       'api/photos/check.ts': '/api/photos/check',
       'api/photos/index.ts': '/api/photos',
+      'api/profile/index.ts': '/api/profile',
+      'api/reviews/[id]/preview.ts': '/api/reviews/:id/preview',
       'api/reviews/index.ts': '/api/reviews',
       'api/submissions/index.ts': '/api/submissions',
     });
@@ -30,9 +35,18 @@ describe('apps/api/functions routed as Pages routes them', () => {
     };
     expect(at('POST', '/api/photos/check')).toEqual({ file: 'api/photos/check.ts', params: {} });
     expect(at('DELETE', '/api/photos')).toEqual({ file: 'api/photos/index.ts', params: {} });
+    // 2026-12-09: one picture by its name; check stays its own route.
+    expect(at('DELETE', `/api/photos/${'a'.repeat(64)}.webp`)).toEqual({ file: 'api/photos/[name].ts', params: { name: `${'a'.repeat(64)}.webp` } });
+    expect(at('DELETE', '/api/photos/check')).toEqual({ file: 'api/photos/check.ts', params: {} });
     expect(at('POST', '/api/reviews/')).toEqual({ file: 'api/reviews/index.ts', params: {} });
+    // Part 5b: a preview for a review.
+    expect(at('POST', '/api/reviews/0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e/preview')).toEqual({ file: 'api/reviews/[id]/preview.ts', params: { id: '0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e' } });
+    // Part 6: a moment, and the player's own moment deleted.
+    expect(at('POST', '/api/moments')).toEqual({ file: 'api/moments/index.ts', params: {} });
+    expect(at('DELETE', '/api/moments/0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e')).toEqual({ file: 'api/moments/[id].ts', params: { id: '0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e' } });
     expect(at('DELETE', '/api/comments/0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e')).toEqual({ file: 'api/comments/[id].ts', params: { id: '0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e' } });
     expect(at('POST', '/api/comments')).toEqual({ file: 'api/comments/index.ts', params: {} });
+    expect(at('POST', '/api/profile')).toEqual({ file: 'api/profile/index.ts', params: {} });
     expect(at('POST', '/api/ai/v1/messages')).toEqual({ file: 'api/ai/v1/messages.ts', params: {} });
     expect(at('GET', '/api/nothing')).toBeNull();
     expect(at('GET', '/api/comments/a/b')).toBeNull();

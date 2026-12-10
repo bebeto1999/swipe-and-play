@@ -9,6 +9,7 @@ import { Icon } from '../components/icons';
 import { keepProject, kept } from '../store';
 import { readyToLeave } from '../leave';
 import { captureThumbNow, setThumbSource, snapshotApp } from '../thumbs';
+import { ChangeButton } from '../change';
 
 const LOOK_ORDER: LookId[] = ['sunny', 'night', 'neon', 'studio', 'flat'];
 
@@ -75,6 +76,7 @@ export function SceneScreen() {
         left={<IconButton icon="back" label="My games" onClick={() => void readyToLeave().then((ok) => { if (ok) go('games'); })} />}
         right={<>
           {!kept.value ? <Button size="sm" variant="accent" title="Save to My projects" onClick={() => void keepProject()}>Save</Button> : null}
+          <ChangeButton />
           <IconButton icon="undo" label="Undo" onClick={undo} disabled={!canUndo.value} size={20} />
           <IconButton icon="play" label="Play test" variant="surface" size={18} onClick={() => go('play')} />
           <IconButton icon="export" label="Export HTML" variant="primary" onClick={() => go('export')} />

@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 const { newProject } = await import('@sap/mminer/core/defaults');
 const { getMeta, listProjects, loadProject, putBlob, getBlob } = await import('@sap/mminer/storage/db');
 const store = await import('@/studio/store');
-const { readyToLeave, savePrompt, needsSavePrompt } = await import('@/studio/leave');
+const { readyToLeave, savePrompt, needsSavePrompt, leaveStudio } = await import('@/studio/leave');
 const { createEmpty, openExample, openSaved } = await import('@/studio/screens/games/actions');
 const { restoreLastProject, openGameById } = await import('@/studio/session');
 const { EXAMPLES } = await import('@sap/mminer/examples');
@@ -115,6 +115,33 @@ describe('the save prompt on leaving a changed draft', () => {
   it('asks about an AI-made game even unchanged (worth keeping)', async () => {
     store.openProject(newProject('From the AI', '2d'), { draft: true, worth: true });
     expect(needsSavePrompt()).toBe(true);
+  });
+});
+
+describe('the back arrow to Swipe & Play (the owner, 2026-12-09)', () => {
+  it('goes to the app’s Create tab at once with no game open', async () => {
+    const opened: string[] = [];
+    expect(await leaveStudio((url) => opened.push(url))).toBe(true);
+    expect(opened).toEqual(['/?create=1']);
+  });
+
+  it('settles a changed draft first: Keep editing stays, Save keeps it and then goes', async () => {
+    await createEmpty('2d');
+    const id = store.project.peek()!.id;
+    store.update((d) => { d.name = 'Before leaving'; });
+    const opened: string[] = [];
+    const staying = leaveStudio((url) => opened.push(url));
+    await answer('stay');
+    expect(await staying).toBe(false);
+    expect(opened).toEqual([]);
+    expect(store.project.peek()?.name).toBe('Before leaving');
+    const going = leaveStudio((url) => opened.push(url));
+    await answer('save');
+    expect(await going).toBe(true);
+    expect(opened).toEqual(['/?create=1']);
+    expect(await listed()).toEqual([id]);
+    // Saved: the browser's own "Leave site?" warning has nothing to warn about.
+    expect(needsSavePrompt()).toBe(false);
   });
 });
 

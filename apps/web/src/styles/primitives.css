@@ -161,7 +161,8 @@
   gap: var(--space-sm);
   width: 100%;
   max-width: 30rem;
-  max-height: calc(100dvh - var(--space-xl));
+  /* --sheet-height: the visible part of the page while a phone's keyboard is up (shell/keyboard.ts, 2026-12-09). */
+  max-height: calc(var(--sheet-height, 100dvh) - var(--space-xl));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: calc(var(--space-lg) + var(--space-xs)) var(--gutter) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
@@ -221,6 +222,13 @@
 /* The sheet's quiet way out: a full-width glass pill under its one action. */
 .sheet__back {
   width: 100%;
+}
+
+/* A phone's keyboard is up (shell/keyboard.ts): the sheet is the visible part of the page, its panel right on the keyboard
+   (no gap for the home indicator, which the keyboard covers). */
+.sheet[data-keyboard="open"] .sheet__panel {
+  max-height: calc(var(--sheet-height, 100dvh) - var(--space-xs));
+  padding-bottom: var(--space-sm);
 }
 
 @media (min-width: 40rem) {

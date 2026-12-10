@@ -534,6 +534,12 @@ export interface FeedSettings {
   moods?: FeedMood[];
   /** The catalog's kind of game. */
   category?: FeedCategory;
+  /**
+   * The game's description in the feed (2026-12-09): one or two lines under the title, like an Instagram caption, at most
+   * 120 characters with no link, email or phone number (export/description.ts). Absent: never set, so the studio may
+   * pre-fill it from the AI maker's pitch; '' the creator cleared it.
+   */
+  description?: string;
   /** Six colours for the card's stand-in poster: bg, bg2, primary, secondary, accent, ink. */
   palette?: [string, string, string, string, string, string];
 }

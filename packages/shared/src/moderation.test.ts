@@ -21,7 +21,7 @@ describe('moderation (step 32)', () => {
   });
 
   it('names the settings the event may carry, as on or off', () => {
-    expect(SETTING_KEYS).toEqual(['personalized', 'sound', 'reduce-motion', 'remix-open', 'open-in-studio']);
+    expect(SETTING_KEYS).toEqual(['personalized', 'sound', 'reduce-motion', 'remix-open', 'open-in-studio', 'save-data', 'keep-clip']);
     expect(settingValue(true)).toBe('on');
     expect(settingValue(false)).toBe('off');
   });

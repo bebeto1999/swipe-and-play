@@ -105,6 +105,8 @@ export interface CommentFake {
   flags: string[];
   model: string | null;
   deletedBy?: 'author' | 'creator';
+  /** 2026-12-09: the comment a reply answers (null: a comment). */
+  parent?: number | null;
 }
 
 export interface CheckRow {
@@ -276,10 +278,23 @@ export function fakeSupabase(
       const text = body.p_body;
       if (typeof text !== 'string' || text !== text.trim() || [...text].length < 1 || [...text].length > 300) return answer(400, { code: '22023', message: 'open_comment: body' });
       if (!games[String(body.p_game)]?.open) return answer(404, { code: 'P0002', message: 'open_comment: no game with comments' });
+      // 2026-12-09: a reply's comment is visible on the same game (a reply to a reply answers its comment); a leading
+      // "@handle " is the mention when that handle wrote the comment or one of its replies.
+      let parent: number | null = null;
+      let mention: string | null = null;
+      if (typeof body.p_parent === 'number') {
+        const named = comments.find((c) => c.id === body.p_parent);
+        parent = named?.parent ?? named?.id ?? null;
+        const top = comments.find((c) => c.id === parent);
+        if (!named || !top || named.status !== 'visible' || top.status !== 'visible' || top.game !== String(body.p_game)) return answer(404, { code: 'P0002', message: `open_comment: no comment ${String(body.p_parent)} to reply to` });
+        const said = /^@([a-z0-9_]{3,20}) /.exec(text)?.[1];
+        const handleOf = (id: string) => users.find((u) => u.id === id)?.handle;
+        if (said && comments.some((c) => c.status === 'visible' && (c.id === parent || c.parent === parent) && handleOf(c.user) === said)) mention = said;
+      }
       if (comments.filter((c) => c.user === user.id).length >= (options.commentLimit ?? 30)) return answer(400, { code: '23514', message: 'comment limit: at most 30 comments a day per player' });
-      const row: CommentFake = { id: comments.length + 1, user: user.id, game: String(body.p_game), body: null, status: 'hidden', verdict: 'pending', flags: [], model: null };
+      const row: CommentFake = { id: comments.length + 1, user: user.id, game: String(body.p_game), body: null, status: 'hidden', verdict: 'pending', flags: [], model: null, parent };
       comments.push(row);
-      return answer(200, { id: row.id });
+      return answer(200, { id: row.id, parent, mention });
     }
     if (url.pathname === '/rest/v1/rpc/close_comment' && body) {
       if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'close_comment: only the comment function closes a comment' });

@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CROWN_WORDS,
+  crownAlertLine,
+  crownTagText,
+  ordinal,
+  parsePlayerTrophies,
+  parseWeekBoard,
+  PLAYER_TROPHIES_RPC,
+  RECORD_CLAIMS_PER_DAY,
+  takesWeek,
+  weekTopPlace,
+  WEEK_BOARD_TITLE,
+  WEEK_SIGN_IN_LINE,
+  weekPlaceLine,
   BEST_REPORT_ANSWERS,
   BEST_REPORT_ASK,
   BEST_REPORT_FAILED_LINE,
@@ -14,6 +27,7 @@ import {
   bestRunWindowMinutes,
   RECORD_REASONS,
   beatLine,
+  guestBeatLine,
   holderName,
   nextRung,
   NEW_RECORD,
@@ -22,6 +36,7 @@ import {
   parseGameRecords,
   parseRecordClaimAnswer,
   parseRecordLadder,
+  RECORD_GUEST_FIRST_LINE,
   RECORD_RUNG_LINE,
   RECORD_SIGN_IN_LINE,
   recordTagText,
@@ -74,22 +89,31 @@ describe('the best score’s words (global best scores, 2026-12-08)', () => {
     expect(beatLine(SAM)).toBe('You beat @sam’s 1,300.');
     expect(beatLine({ ...SAM, mine: true })).toBe('You beat your own 1,300.');
     expect(beatLine({ ...SAM, score: null })).toBe('You set the first best score on this game.');
+    // 2026-12-09: a guest on a game nobody holds yet (every new game now) is not told they set it.
+    expect(guestBeatLine({ ...SAM, score: null, holder: null })).toBe(RECORD_GUEST_FIRST_LINE);
+    expect(RECORD_GUEST_FIRST_LINE).toBe('Yours would be the first best score here.');
+    expect(guestBeatLine(SAM)).toBe('You beat @sam’s 1,300.');
   });
 
   it('every word a player reads says best score: never record, never verified or checked', () => {
-    const words = [NEW_RECORD, RECORD_RUNG_LINE, RECORD_SIGN_IN_LINE, standsLine({ ...SAM, mine: true }) ?? '', beatLine({ ...SAM, score: null }), recordTagText(SAM) ?? '', recordTargetLabel(1)];
+    const words = [NEW_RECORD, RECORD_RUNG_LINE, RECORD_SIGN_IN_LINE, RECORD_GUEST_FIRST_LINE, standsLine({ ...SAM, mine: true }) ?? '', beatLine({ ...SAM, score: null }), recordTagText(SAM) ?? '', recordTargetLabel(1)];
     for (const text of words) expect(text, text).not.toMatch(/record|verif|check|replay/i);
     expect(NEW_RECORD).toBe('New best score');
   });
 
   it('reads the server’s rows and answers, and nothing else', () => {
-    expect(parseGameRecord({ game: 'dune-dash', score: 1300, handle: 'sam', house: false, mine: false })).toEqual(SAM);
+    // A server before 2026-12-09 sends no page: its handle came only with a creator page.
+    expect(parseGameRecord({ game: 'dune-dash', score: 1300, handle: 'sam', house: false, mine: false })).toEqual({ ...SAM, holder: { handle: 'sam', page: true, house: false } });
     expect(parseGameRecord({ game: 'dune-dash', score: null, handle: null, house: false, mine: false })).toEqual({ game: 'dune-dash', score: null, holder: null, mine: false });
     expect(parseGameRecord({ game: 'dune-dash', score: 1300, handle: 'Not A Handle', mine: true })).toEqual({ ...SAM, holder: { handle: null, house: false }, mine: true });
     expect(parseGameRecord({ game: 'dune-dash', score: 'lots' })).toBeNull();
     expect(parseGameRecord({ score: 3 })).toBeNull();
     expect([...parseGameRecords([{ game: 'a', score: 1 }, null, { game: 'b', score: null }]).keys()]).toEqual(['a', 'b']);
     expect(parseGameRecords('nope').size).toBe(0);
+    // 2026-12-09: any account's handle, with its library avatar and whether a creator page goes with it (with a handle only).
+    expect(parseGameRecord({ game: 'dune-dash', score: 1300, handle: 'sam', avatar: 'star-pink', page: true, house: false, mine: false })).toEqual({ ...SAM, holder: { handle: 'sam', avatar: 'star-pink', page: true, house: false } });
+    expect(parseGameRecord({ game: 'dune-dash', score: 1300, handle: 'sam', avatar: 'not-an-avatar', page: false, house: false, mine: false })).toEqual(SAM);
+    expect(parseGameRecord({ game: 'dune-dash', score: 1300, handle: null, avatar: 'star-pink', page: true, house: false, mine: false })).toEqual({ ...SAM, holder: { handle: null, house: false } });
     expect(parseRecordLadder({ players: 25, beaten: 3, record: 1300, top3: 1200, top10: 980 })).toEqual({ record: 1300, top3: 1200, top10: 980 });
     expect(parseRecordLadder({ players: 12, record: 1300 })).toBeNull();
   });
@@ -125,5 +149,92 @@ describe('the best score’s words (global best scores, 2026-12-08)', () => {
     expect(bestRunWindowMinutes(45 * 60)).toBe(55);
     expect(bestRunWindowMinutes(86_400)).toBe(180);
     expect(bestRunWindowMinutes(Number.NaN)).toBe(30);
+  });
+});
+
+describe('weekly crowns (2026-12-10)', () => {
+  const week = {
+    week: '2026-12-07',
+    top: [
+      { place: 2, score: 15, handle: 'cyd', avatar: 'leaf-lime', mine: true },
+      { place: 1, score: 20, handle: 'kim', avatar: 'star-pink', mine: false },
+      { place: 3, score: 13, handle: null, avatar: 'moon-paper', mine: false },
+    ],
+    mine: { place: 2, score: 15 },
+  };
+
+  it('reads the week from records_for and claim_best: up to 3 places in order, the avatar only with a handle, the viewer’s own place', () => {
+    expect(parseWeekBoard(week)).toEqual({
+      week: '2026-12-07',
+      top: [
+        { place: 1, score: 20, handle: 'kim', avatar: 'star-pink', mine: false },
+        { place: 2, score: 15, handle: 'cyd', avatar: 'leaf-lime', mine: true },
+        { place: 3, score: 13, handle: null, mine: false },
+      ],
+      mine: { place: 2, score: 15 },
+    });
+    expect(parseWeekBoard({ week: '2026-12-07', top: [], mine: null })).toEqual({ week: '2026-12-07', top: [], mine: null });
+    expect(parseWeekBoard({ week: '2026-12-07', top: [{ place: 4, score: 1, handle: 'kim', mine: false }, { place: 1, score: Number.NaN, mine: false }, 'x'], mine: { place: 0, score: 1 } })).toEqual({ week: '2026-12-07', top: [], mine: null });
+    expect(parseWeekBoard({ week: 'monday', top: [] })).toBeNull();
+    expect(parseWeekBoard(null)).toBeNull();
+    // On a records_for row, and absent from a server before the migration.
+    expect(parseGameRecord({ game: 'a', score: 20, handle: 'kim', house: false, mine: false, week })?.week?.top[0]?.handle).toBe('kim');
+    expect(parseGameRecord({ game: 'a', score: 20, handle: 'kim', house: false, mine: false })).not.toHaveProperty('week');
+  });
+
+  it('reads claim_best’s week verdict, and the week beside a kept best', () => {
+    const board = parseWeekBoard(week);
+    expect(parseRecordClaimAnswer({ verdict: 'week', week })).toEqual({ ok: true, record: null, week: board });
+    expect(parseRecordClaimAnswer({ verdict: 'week' })).toBeNull();
+    expect(parseRecordClaimAnswer({ verdict: 'best', best: { game: 'a', score: 25, handle: 'cyd', house: false, mine: true }, week })).toEqual({ ok: true, record: { game: 'a', score: 25, holder: { handle: 'cyd', page: true, house: false }, mine: true, week: board } });
+  });
+
+  it('says the crown, the place and the alert in the app’s voice', () => {
+    const board = parseWeekBoard(week);
+    expect(crownTagText(board)).toBe(`@kim · ${CROWN_WORDS}`);
+    expect(crownTagText({ week: '2026-12-07', top: [{ place: 1, score: 3, handle: null, mine: true }], mine: { place: 1, score: 3 } })).toBe('you · this week');
+    expect(crownTagText({ week: '2026-12-07', top: [{ place: 1, score: 3, handle: null, mine: false }], mine: null })).toBe('a player · this week');
+    expect(crownTagText({ week: '2026-12-07', top: [], mine: null })).toBeNull();
+    expect(crownTagText(undefined)).toBeNull();
+    expect(WEEK_BOARD_TITLE).toBe('Top 3 this week');
+    expect(weekPlaceLine(board)).toBe('You’re 2nd this week.');
+    expect(weekPlaceLine({ week: '2026-12-07', top: [], mine: { place: 1, score: 3 } })).toBe('You hold this week’s crown.');
+    expect(weekPlaceLine({ week: '2026-12-07', top: [], mine: { place: 12, score: 3 } })).toBe('You’re 12th this week.');
+    expect(weekPlaceLine({ week: '2026-12-07', top: [], mine: null })).toBeNull();
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st']);
+    expect(WEEK_SIGN_IN_LINE).toBe('Sign in on your profile to get on this week’s board.');
+    expect(crownAlertLine('kim', 'Hop')).toBe('@kim took your crown on Hop — take it back');
+    expect(crownAlertLine(null, 'Hop')).toBe('A player took your crown on Hop — take it back');
+  });
+
+  it('sends a run that beats the viewer’s own best of the week, never before the server keeps weeks', () => {
+    const board = parseWeekBoard(week);
+    expect(takesWeek(board, 16)).toBe(true);
+    expect(takesWeek(board, 15)).toBe(false);
+    expect(takesWeek({ week: '2026-12-07', top: [], mine: null }, 1)).toBe(true);
+    expect(takesWeek({ week: '2026-12-07', top: [], mine: null }, 0)).toBe(false);
+    expect(takesWeek({ week: '2026-12-07', top: [], mine: null }, Number.NaN)).toBe(false);
+    expect(takesWeek(undefined, 100)).toBe(false);
+    // Where a guest's run would land (the sign-in line only for a top-3 run).
+    expect(weekTopPlace(board, 21)).toBe(1);
+    expect(weekTopPlace(board, 20)).toBe(2);
+    expect(weekTopPlace(board, 14)).toBe(2);
+    expect(weekTopPlace(board, 1), 'the viewer’s own place makes room').toBe(3);
+    const full = { week: '2026-12-07', top: [20, 15, 13].map((score, at) => ({ place: at + 1, score, handle: null, mine: false })), mine: null };
+    expect(weekTopPlace(full, 14)).toBe(3);
+    expect(weekTopPlace(full, 13), 'a tie goes to the first').toBeNull();
+    expect(weekTopPlace({ week: '2026-12-07', top: [], mine: null }, 1)).toBe(1);
+    expect(weekTopPlace(board, 0)).toBeNull();
+    expect(weekTopPlace(undefined, 5)).toBeNull();
+    expect(RECORD_CLAIMS_PER_DAY).toBe(60);
+  });
+
+  it('reads player_trophies: the counts, the streak only when shown, null for nobody', () => {
+    expect(PLAYER_TROPHIES_RPC).toBe('player_trophies');
+    expect(parsePlayerTrophies({ handle: 'kim', avatar: 'star-pink', crowns: 2, bests: 1, podiums: 5, streak: 3 })).toEqual({ handle: 'kim', avatar: 'star-pink', crowns: 2, bests: 1, podiums: 5, streak: 3 });
+    expect(parsePlayerTrophies({ handle: 'tia', avatar: null, crowns: 0, bests: 0, podiums: 0, streak: null })).toEqual({ handle: 'tia', crowns: 0, bests: 0, podiums: 0, streak: null });
+    expect(parsePlayerTrophies({ handle: 'kim', crowns: -1, bests: 0, podiums: 0 })).toBeNull();
+    expect(parsePlayerTrophies({ handle: 'Not A Handle', crowns: 0, bests: 0, podiums: 0 })).toBeNull();
+    expect(parsePlayerTrophies(null)).toBeNull();
   });
 });

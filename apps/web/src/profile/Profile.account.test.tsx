@@ -32,10 +32,14 @@ function signedIn(name: string | undefined, overrides: Partial<Accounts> = {}) {
 }
 
 describe('Profile, signed in (step 24)', () => {
-  it('greets the account by its first name, or not at all; Sign out in Sign in’s place', () => {
+  it('greets the account by its first name, or not at all, in the foot by Sign out (not in the head); Sign out in Sign in’s place', () => {
     const signOut = vi.fn(async (): Promise<LeaveResult> => ({ ok: true, saved: true }));
     signedIn('Ana', { signOut });
-    expect(screen.getByTestId('profile-private').textContent).toBe(accountLine('Ana'));
+    const line = screen.getByTestId('profile-account-line');
+    expect(line.textContent).toBe(accountLine('Ana'));
+    expect(line.closest('.profile__foot')).not.toBeNull();
+    expect(line.parentElement?.querySelector('[data-testid="sign-out"]')).not.toBeNull();
+    expect(screen.queryByTestId('profile-private')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: SIGN_OUT }));
     expect(signOut).toHaveBeenCalledTimes(1);
@@ -43,8 +47,8 @@ describe('Profile, signed in (step 24)', () => {
 
   it('without a name: the line says signed in and nothing else; no email anywhere', () => {
     signedIn(undefined);
-    expect(screen.getByTestId('profile-private').textContent).toBe(accountLine());
-    expect(screen.getByTestId('profile-private').textContent).not.toBe(PROFILE_PRIVATE);
+    expect(screen.getByTestId('profile-account-line').textContent).toBe(accountLine());
+    expect(document.body.textContent).not.toContain(PROFILE_PRIVATE);
     expect(document.body.textContent).not.toMatch(/@/);
   });
 

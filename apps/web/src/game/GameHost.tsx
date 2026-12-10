@@ -1,5 +1,7 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { HostBridge, type GameMessage, type Mode } from '@sap/shared/bridge';
+import { CLIP_ANSWER_TIMEOUT_MS } from '@sap/shared/moments';
+import { checkClipAnswer, type TakenClip } from './clip';
 import { BUILD_PATH_RULE, isBuildPath, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { GAMES_ORIGIN } from './origin';
 
@@ -78,6 +80,12 @@ export interface GameHostHandle {
    * over in play mode only. The run goes on: the state is `playing` again. Returns whether it was sent.
    */
   reward(kind: RewardKind): boolean;
+  /**
+   * Part 6, "Share my run": at a game over, the last 10 to 20 s of the run from the frame's rolling recorder (`sap:clip`),
+   * checked (`clip.ts`: that frame's own answer, a video Blob under the cap, its container true), or null: `keep` off, no
+   * answer within `CLIP_ANSWER_TIMEOUT_MS`, a problem, or anything that does not check out. Never rejects.
+   */
+  takeClip(): Promise<TakenClip | null>;
 }
 
 export interface GameHostProps {
@@ -99,6 +107,11 @@ export interface GameHostProps {
    * it changes, so a running game follows at once. Unmuted by default (nothing is sent).
    */
   muted?: boolean;
+  /**
+   * Part 6: the rolling recorder on (`sap:keep {on: true}` right after `sap:ready`, before the first mode, and again
+   * whenever it changes). The frame's recorder runs only during a run of play; off by default (nothing is sent).
+   */
+  keep?: boolean;
   /** `eager` for the current card, `lazy` for the rest. */
   loading?: 'eager' | 'lazy';
   gamesOrigin?: string;
@@ -175,6 +188,7 @@ export function GameHost(props: GameHostProps) {
     mode = 'preview',
     paused = false,
     muted = false,
+    keep = false,
     loading = 'eager',
     gamesOrigin = GAMES_ORIGIN,
     readyTimeoutMs = DEFAULT_READY_TIMEOUT_MS,
@@ -190,6 +204,11 @@ export function GameHost(props: GameHostProps) {
   // The sound setting the game was last told (null: nothing sent, the game's own default: on).
   const sentSoundRef = useRef<boolean | null>(null);
   const hiddenPausedRef = useRef(false);
+  // Part 6: the keep setting the frame was last told (null: nothing sent, the recorder's own default: off), and the clip
+  // requests waiting for their answer (by id).
+  const sentKeepRef = useRef<boolean | null>(null);
+  const clipIdRef = useRef(0);
+  const clipWaitersRef = useRef(new Map<number, (message: GameMessage | null) => void>());
   const stateRef = useRef<GameHostState>('loading');
   // The latest props, read from handlers without re-running the effects.
   const latest = useRef(props);
@@ -241,6 +260,7 @@ export function GameHost(props: GameHostProps) {
     readyRef.current = false;
     sentModeRef.current = null;
     sentSoundRef.current = null;
+    sentKeepRef.current = null;
     hiddenPausedRef.current = false;
     setState('loading');
 
@@ -280,6 +300,11 @@ export function GameHost(props: GameHostProps) {
           latest.current.onReady?.({ needsVerticalInput: message.needsVerticalInput ?? false, rewards: rewardKinds(message.rewards) });
           // Step 32: sound off goes out before the first mode, so the run starts silent.
           if (latest.current.muted) sendSound(false);
+          // Part 6: the rolling recorder before the first mode too, so a run of play is kept from its start.
+          if (latest.current.keep) {
+            send({ type: 'sap:keep', on: true });
+            sentKeepRef.current = true;
+          }
           startMode(latest.current.mode ?? 'preview');
           break;
         case 'sap:score':
@@ -289,6 +314,13 @@ export function GameHost(props: GameHostProps) {
           setState('over');
           latest.current.onOver?.({ score: message.score, seconds: message.seconds, ...(message.rewards ? { rewards: rewardKinds(message.rewards) } : {}) });
           break;
+        case 'sap:clip': {
+          // Part 6: the answer to one of this host's own requests (the bridge took it from this frame's window only).
+          const waiter = clipWaitersRef.current.get(message.id);
+          clipWaitersRef.current.delete(message.id);
+          waiter?.(message);
+          break;
+        }
         case 'sap:event':
           if (message.name === 'load-error') {
             disarm();
@@ -316,10 +348,14 @@ export function GameHost(props: GameHostProps) {
     };
     document.addEventListener('visibilitychange', onVisibility);
 
+    const waiters = clipWaitersRef.current;
     return () => {
       off();
       bridge.close();
       disarm();
+      // A page that goes takes its clip requests with it: each answers null.
+      for (const waiter of waiters.values()) waiter(null);
+      waiters.clear();
       iframe.removeEventListener('load', onLoad);
       document.removeEventListener('visibilitychange', onVisibility);
       bridgeRef.current = null;
@@ -358,6 +394,15 @@ export function GameHost(props: GameHostProps) {
     sendSound(on);
   }, [muted]);
 
+  // Part 6: the Keep setting changed after the handshake: the frame's recorder follows (it starts with the next run).
+  useEffect(() => {
+    if (!readyRef.current) return;
+    const on = keep === true;
+    if (sentKeepRef.current === on || (sentKeepRef.current === null && !on)) return;
+    send({ type: 'sap:keep', on });
+    sentKeepRef.current = on;
+  }, [keep]);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -378,6 +423,23 @@ export function GameHost(props: GameHostProps) {
         setState('playing');
         if (latest.current.paused) pauseNow();
         return true;
+      },
+      takeClip: () => {
+        if (!readyRef.current || sentKeepRef.current !== true || !bridgeRef.current) return Promise.resolve(null);
+        clipIdRef.current += 1;
+        const id = clipIdRef.current;
+        const waiters = clipWaitersRef.current;
+        return new Promise<GameMessage | null>((resolve) => {
+          const timer = setTimeout(() => {
+            waiters.delete(id);
+            resolve(null);
+          }, CLIP_ANSWER_TIMEOUT_MS);
+          waiters.set(id, (message) => {
+            clearTimeout(timer);
+            resolve(message);
+          });
+          send({ type: 'sap:clip', id });
+        }).then((message) => (message ? checkClipAnswer(message) : null), () => null);
       },
     }),
     [],

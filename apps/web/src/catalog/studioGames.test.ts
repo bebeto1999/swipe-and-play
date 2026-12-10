@@ -13,6 +13,7 @@ import {
   linkedStudioGame,
   studioEntries,
   studioEntryOf,
+  studioMediaKey,
   utcDayOf,
   withStudioGames,
   type StudioCatalog,
@@ -113,6 +114,50 @@ describe('a studio game row as a catalog entry', () => {
     expect(studioEntries([row({ readiness: readiness(true) }), row({ id: 'u-0123456789ac', build_url: '/u/u-0123456789ac/' })], 50, ORIGIN).map((g) => g.ready)).toEqual([true, undefined]);
     expect(isReadyRecord(readiness(true))).toBe(true);
     expect(isReadyRecord(readiness(false))).toBe(false);
+  });
+
+  it('carries its description when it reads (2026-12-09); a bad one is dropped, the game kept', () => {
+    expect(studioEntryOf(row({ description: 'Mop up the meteors.\nMind the sparks.' }), ORIGIN)?.description).toBe('Mop up the meteors.\nMind the sparks.');
+    expect(studioEntryOf(row({ description: '  Mop up the meteors. ' }), ORIGIN)?.description).toBe('Mop up the meteors.');
+    for (const description of [null, undefined, '', '   ', 7, ['Mop'], 'x'.repeat(121), 'One\ntwo\nthree', 'See mygames.com', 'Call 555 123 4567', 'By @mia_plays', 'Bell\u0007']) {
+      const entry = studioEntryOf(row({ description }), ORIGIN);
+      expect(entry, JSON.stringify(description)).not.toBeNull();
+      expect(entry).not.toHaveProperty('description');
+    }
+  });
+
+  it('carries its preview video and poster keys (part 5b) when they are its own; a bad one is dropped, the game kept', () => {
+    const video = `creator/${ID}/preview.0123abcd.mp4`;
+    const poster = `creator/${ID}/poster.89abcdef.webp`;
+    const both = studioEntryOf(row({ preview_video: video, preview_poster: poster }), ORIGIN);
+    expect(both).toMatchObject({ previewVideo: video, poster });
+    expect(studioEntryOf(row({ preview_poster: `creator/${ID}/poster.89abcdef.png` }), ORIGIN)?.poster).toBe(`creator/${ID}/poster.89abcdef.png`);
+    // Either alone.
+    expect(studioEntryOf(row({ preview_video: video, preview_poster: null }), ORIGIN)).not.toHaveProperty('poster');
+    expect(studioEntryOf(row({ preview_video: null, preview_poster: poster }), ORIGIN)).not.toHaveProperty('previewVideo');
+    const bad = [
+      null,
+      undefined,
+      7,
+      [video],
+      '',
+      `creator/u-ffffffffffff/preview.0123abcd.mp4`, // another game's
+      `creator/${ID}/still.0123abcd.webp`, // another kind
+      `creator/${ID}/preview.0123abcd.webm`, // not the worker's MP4
+      `creator/${ID}/preview.0123ABCD.mp4`,
+      `/creator/${ID}/preview.0123abcd.mp4`,
+      `https://evil.example/creator/${ID}/preview.0123abcd.mp4`,
+      `creator/${ID}/preview.0123abcd.mp4?x=1`,
+      `creator/${ID}/../u-ffffffffffff/preview.0123abcd.mp4`,
+    ];
+    for (const value of bad) {
+      const entry = studioEntryOf(row({ preview_video: value, preview_poster: value }), ORIGIN);
+      expect(entry, JSON.stringify(value)).not.toBeNull();
+      expect(entry, JSON.stringify(value)).not.toHaveProperty('previewVideo');
+    }
+    for (const value of [...bad, video, `creator/${ID}/poster.89abcdef.mp4`]) expect(studioMediaKey(value, ID, 'poster'), JSON.stringify(value)).toBeNull();
+    expect(studioMediaKey(poster, ID, 'preview')).toBeNull();
+    expect(studioMediaKey(poster, ID, 'poster')).toBe(poster);
   });
 
   it('drops a row whose build is anything but /u/<its id>/ (never the row’s text)', () => {

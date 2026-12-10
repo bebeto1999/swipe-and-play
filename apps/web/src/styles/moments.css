@@ -1,0 +1,336 @@
+/* Part 6, "Share my run" (2026-12-10): the card's offer, the composer sheet, Home's moment post, the profile's Moments grid.
+   Afterglow's tokens only; the composer's Post is the sheet's one coral action. */
+
+/* ---------- The offer, in the end card in Play again's place (feed/MadeBy.tsx `lead`): the end card keeps its height ---------- */
+.made-by-end__actions > .card__share-run {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+
+.card--over .card__share-run {
+  pointer-events: auto;
+}
+
+/* A game whose end card has nothing to show (no handle): the offer alone, at the foot. */
+.made-by-end__lead {
+  display: grid;
+  justify-items: start;
+}
+
+.card__moment-note {
+  flex: 1 1 100%;
+  align-self: center;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* ---------- The composer ---------- */
+.moment {
+  gap: var(--space-sm);
+  /* Every row as tall as its content: the sheet scrolls (primitives .sheet__panel) instead of squeezing a row. */
+  grid-auto-rows: max-content;
+}
+
+/*
+ * The clip's own box: a fixed 9:16 from its HEIGHT (about 46% of a phone's screen: 373px of 812, 307px of 667), so it
+ * never grows into the caption and the controls below it. The height is definite, so the grid row is that tall too.
+ */
+.moment__stage {
+  position: relative;
+  justify-self: center;
+  flex: none;
+  height: min(46dvh, 26rem);
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-raised);
+}
+
+.moment__clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The face bubble: a circle 36% of the frame's width, 5% in from its corner (the worker's PREVIEW_BUBBLE). */
+.moment__bubble {
+  position: absolute;
+  z-index: 1;
+  width: 36%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 3px solid var(--color-text);
+  border-radius: 50%;
+  background: var(--color-bg);
+  box-shadow: var(--shadow-float);
+}
+
+.moment__bubble--mirror {
+  scale: -1 1;
+}
+
+.moment__bubble[data-corner="top-left"] {
+  top: 5%;
+  left: 5%;
+}
+
+.moment__bubble[data-corner="top-right"] {
+  top: 5%;
+  right: 5%;
+}
+
+.moment__bubble[data-corner="bottom-left"] {
+  bottom: 5%;
+  left: 5%;
+}
+
+.moment__bubble[data-corner="bottom-right"] {
+  right: 5%;
+  bottom: 5%;
+}
+
+.moment__count {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: var(--color-scrim);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  font-weight: var(--display-weight);
+}
+
+.moment__rec {
+  position: absolute;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  z-index: 2;
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-error);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.moment__sound {
+  position: absolute;
+  right: var(--space-xs);
+  bottom: var(--space-xs);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--rule-hair) solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-glass-3);
+  color: var(--color-text);
+}
+
+.moment__caption {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.4;
+}
+
+.moment__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.moment__row > .btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+
+.moment__react {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3xs);
+  min-height: 56px;
+  text-align: start;
+}
+
+.moment__line,
+.moment__left {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.moment__left {
+  margin: 0;
+}
+
+.moment__face,
+.moment__consent {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.moment__post {
+  min-height: 56px;
+}
+
+.moment__corners {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.moment__legend {
+  margin-bottom: var(--space-3xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.moment__corner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  border: var(--rule-hair) solid var(--color-line);
+  border-radius: var(--radius-choice);
+  background: var(--color-glass-1);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.moment__corner input {
+  accent-color: var(--color-accent);
+}
+
+.moment__corner[data-on] {
+  border-color: var(--color-text);
+  background: var(--color-glass-3);
+}
+
+.moment__problem {
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--text-sm);
+}
+
+.moment__done {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.moment__checking {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+/* ---------- Home's moment post: 4:5 like every post (the 9:16 video fills it, cut top and bottom, as a reel in a feed) ---------- */
+.post__frame--moment {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--color-raised);
+}
+
+.post__play {
+  margin-inline: auto var(--space-xs);
+  min-height: 44px;
+  font-size: var(--text-sm);
+}
+
+.post__caption-game {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.post__menu-ask {
+  display: grid;
+  gap: var(--space-3xs);
+  padding: var(--space-xs);
+  max-width: 16rem;
+}
+
+.post__menu-line {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.post__menu-item--danger {
+  color: var(--color-error);
+}
+
+.post__note--gone {
+  margin: 0;
+  padding: var(--space-md) var(--gutter);
+  color: var(--color-muted);
+}
+
+/* ---------- The Moments tab: the posters three a row, 9:16 ---------- */
+.profile__tabs .subtabs:has(> :nth-child(4)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.creator__tabs.subtabs:has(> :nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.moments-grid__tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--color-raised);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.moments-grid__tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.moments-grid__poster {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.moments-grid__title {
+  position: absolute;
+  inset: auto 0 0;
+  padding: var(--space-lg) var(--space-xs) var(--space-xs);
+  background: linear-gradient(transparent, var(--color-fade));
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-align: start;
+}
+
+.moment-viewer__panel {
+  gap: var(--space-xs);
+  padding-inline: 0;
+}
+
+.moment-viewer__panel .post__frame--moment {
+  aspect-ratio: 9 / 16;
+  max-height: 60dvh;
+  margin-inline: auto;
+}

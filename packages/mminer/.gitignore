@@ -1,4 +1,5 @@
 dist-runtime/
 dist-play/
+dist-keep/
 dist-types/
 *.tsbuildinfo

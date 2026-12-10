@@ -36,7 +36,7 @@ phone ──HTTPS──> Cloudflare (the <sub>.sholagames.com hostname; HTTPS en
 | --- | --- |
 | `apps/server/` | The host (`@sap/server`): `src/main.ts` starts it; `headers.ts`, `static.ts` the Pages asset serving; `routes.ts`, `app.ts` the functions; `nodeHttp.ts`, `server.ts` Node's HTTP side; `r2.ts`, `workersAi.ts`, `env.ts` the bindings and settings. `npm run bundle -w @sap/server` makes one file, `dist/server.mjs`, with the functions built in. |
 | `apps/server/Dockerfile` | The `web` image: `node:22-alpine`, the bundle and the site, as the `node` user. |
-| `tools/review/Dockerfile` | The `review` image: `node:22-alpine`, `review-worker.mjs`, as the `node` user. |
+| `tools/review/Dockerfile` | The `review` image: `node:22-bookworm-slim` with Debian's ffmpeg (part 5b's game previews), `review-worker.mjs` and the six preview music tracks, as the `node` user. |
 | `infra/server/compose.yml` | The two containers: locked down (read-only, no capabilities, no new privileges), restarted unless stopped, logs rotated (5 × 10 MB), memory capped (web 512 MB, review 1 GB), health checks. `web` is published on `127.0.0.1:8081` only. |
 | `infra/server/activate.sh` | Puts one release live on the server; also the rollback. |
 | `infra/server/web.env.example`, `review.env.example` | The names of the settings each container needs, with what each is. Names only. |
@@ -126,7 +126,7 @@ alias sap='sudo docker compose --project-directory ~/sites/swipeandplay/current 
 ## Keeping it up
 
 - **A changed secret or token:** edit the file (`sudo nano /etc/swipeandplay/web.env`), then `sap up -d --force-recreate web` (or `review`). The files are read when a container is created.
-- **Node's security updates:** `sap build --pull && sap up -d`, or the next deploy after `sudo docker pull node:22-alpine`.
+- **Node's security updates:** `sap build --pull && sap up -d`, or the next deploy after `sudo docker pull node:22-alpine && sudo docker pull node:22-bookworm-slim` (`--pull` also takes Debian's ffmpeg updates).
 - **Disk:** a release is about 40 MB; five are kept. `sudo docker system df` shows the images.
 - **A reboot:** Docker starts both containers again by itself (`restart: unless-stopped`); cloudflared is a systemd service.
 - **Stopping:** `sap stop`. The web container finishes the answers under way (up to 30 s), the review finishes the review under way (up to 2 min), and the queue keeps the rest. `sap start` brings them back.

@@ -29,8 +29,11 @@ export interface GameBuildRequest {
   answers: ClarifyAnswer[];
   outline: GameOutline | null;
   capabilities: string;
-  /** A repair: the plan that was built and what went wrong with it. */
-  previous?: { plan: GamePlan; problems: string[] };
+  /**
+   * A repair: the plan that was built and what went wrong with it. With `change`, the creator's own
+   * words for what should change in that plan ("Change with AI"); `problems` may then be empty.
+   */
+  previous?: { plan: GamePlan; problems: string[]; change?: string };
 }
 
 export interface GameBuildResponse { plan: GamePlan; from: 'claude' | 'offline' }

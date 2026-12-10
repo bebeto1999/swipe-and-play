@@ -2,6 +2,7 @@
   "id": "mahjongmatch",
   "source": "submitted",
   "title": "Mahjong Match",
+  "description": "Pick matching free tiles off the mound until the board is clear.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [

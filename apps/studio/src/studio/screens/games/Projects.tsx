@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { deleteProject, duplicateProject, renameProject } from '@sap/mminer/storage/db';
+import { copyAiRecord, forgetAiRecord } from '@/ai/plan-record';
+import { forgetPreview } from '../../preview/keep';
 import { project, showToast, update } from '../../store';
 import { go } from '../../router';
 import { Button, IconButton, TopBar, Empty } from '../../components/ui';
@@ -20,12 +22,16 @@ export function ProjectList() {
   const remove = async (s: ProjectCardData) => {
     if (!confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
     await deleteProject(s.id);
+    await forgetAiRecord(s.id);
+    await forgetPreview(s.id);
     if (project.value?.id === s.id) project.value = null;
     setOpenMenu(null);
     await refresh();
   };
   const duplicate = async (s: ProjectCardData) => {
     const c = await duplicateProject(s.id);
+    // The copy is the same game, so the AI can change it too.
+    if (c) await copyAiRecord(s.id, c.id);
     setOpenMenu(null);
     if (c) showToast(`Made "${c.name}"`);
     await refresh();

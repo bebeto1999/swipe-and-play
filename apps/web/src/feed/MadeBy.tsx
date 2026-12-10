@@ -1,0 +1,138 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { HOUSE_AVATAR, HOUSE_HANDLE } from '@sap/shared';
+import type { CatalogEntry } from '../catalog/catalog';
+import { Face } from '../identity/Face';
+import { VerifiedBadge } from '../identity/VerifiedBadge';
+import { useCreatorFace, type FacesStore } from '../social/faces';
+import { FollowPill, creatorLabel, useFollows, type CreatorActions } from '../social/CreatorLine';
+
+/**
+ * "Made by" cards (part 4b, "fame Phase 1", the owner's decisions of 2026-12-09: a face on every creation, so the platform makes
+ * its own celebrities). Two moments on the feed card:
+ *
+ * - The title card: when a game starts from the player's tap, a short overlay (`TITLE_CARD_MS`, about 1.2 s) at the card's
+ *   top: the creator's Face, "Made by @handle" and the badge. It takes no tap and no focus (`pointer-events: none`, hidden
+ *   from assistive tech: the card named its creator before the tap) and it never waits on anything: the game starts under
+ *   it. Once per visit of the card (a Play again does not show it again: the end card just named the maker). Not on the
+ *   house's games (the 81 catalog games are the team's: an intro on each would be noise; the end card still names the team)
+ *   nor on a game without a creator's handle.
+ * - The end card: when the game reports game over (`sap:over`, the card's end state), under the result panel, never over it:
+ *   the Face, "Made by @handle" with the badge, Follow (or Following; never on one's own game nor the house's), "More from
+ *   @handle" (their page) and Play again (for the eye: the result's quiet Play again stays the keyboard's and a screen
+ *   reader's, so there is one Play again to hear). The house's games: "Made by Swipe And Play" with its mark, no Follow.
+ *
+ * Teen rules hold through the face (`faces.ts`: the server sends a photo for 16 and over only; a teen is the handle and the
+ * drawn avatar), and neither card shows a count.
+ */
+export const TITLE_CARD_MS = 1200;
+export const MADE_BY = (label: string) => `Made by ${label}`;
+export const MORE_FROM = (label: string) => `More from ${label}`;
+export const PLAY_AGAIN = 'Play again';
+
+/**
+ * Whether the title card is up: it comes when the card's run starts playing for the first time since the card became the
+ * active one, and goes after `TITLE_CARD_MS`, or at once when the run stops playing (paused, over, gone).
+ */
+export function useTitleCard(active: boolean, playing: boolean, ms: number = TITLE_CARD_MS): boolean {
+  const [shown, setShown] = useState(false);
+  const done = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!active) done.current = false;
+  }, [active]);
+  useEffect(() => {
+    if (!playing) {
+      setShown(false);
+      return;
+    }
+    if (done.current) return;
+    done.current = true;
+    setShown(true);
+    timer.current = setTimeout(() => setShown(false), ms);
+  }, [playing, ms]);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  return shown;
+}
+
+type Creator = Pick<CatalogEntry, 'creator' | 'creatorHandle' | 'creatorAvatar'>;
+
+export interface MadeByTitleProps {
+  entry: Creator;
+  faces?: FacesStore | null;
+}
+
+/** The title card: the creator's face, "Made by @handle", the badge. Nothing for the house's games or a game without a handle. */
+export function MadeByTitle({ entry, faces }: MadeByTitleProps) {
+  const handle = entry.creatorHandle;
+  const face = useCreatorFace(handle === HOUSE_HANDLE ? undefined : handle, entry.creatorAvatar, faces);
+  if (!handle || handle === HOUSE_HANDLE || !face) return null;
+  return (
+    <div className="made-by-title" aria-hidden="true" data-testid="made-by-title" data-creator={handle}>
+      <Face id={face.avatar} photo={face.photo} adult={Boolean(face.photo)} size="md" className="made-by__face" />
+      <span className="made-by-title__words">
+        <span className="made-by__lead">Made by</span>
+        <span className="made-by__name">{creatorLabel(handle)}</span>
+      </span>
+      {face.verified ? <VerifiedBadge className="made-by__verified" /> : null}
+    </div>
+  );
+}
+
+export interface MadeByEndProps {
+  entry: Creator;
+  /** Follow and the creator's page (the app's, through `CreatorContext`); null: neither (a test, a page without them). */
+  actions: CreatorActions | null;
+  /** Play again, as the card's tap does. */
+  onPlayAgain: () => void;
+  faces?: FacesStore | null;
+  /**
+   * Part 6: what takes the Play again pill's place for this end ("Share my run", then the line that the moment is being
+   * checked), so the end card keeps its height and never runs under the result; the screen's tap and the result's quiet Play
+   * again still play again. Shown alone when the end card has nothing to show (a game without a handle).
+   */
+  lead?: ReactNode;
+}
+
+/** The end card under the result: who made it, Follow, More from them, Play again. Nothing for a game without a handle. */
+export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead }: MadeByEndProps) {
+  const handle = entry.creatorHandle;
+  const house = handle === HOUSE_HANDLE;
+  const face = useCreatorFace(handle, entry.creatorAvatar, faces);
+  useFollows(actions?.follows);
+  if (!handle || !face) return lead ? <div className="made-by-end__lead">{lead}</div> : null;
+  const label = creatorLabel(handle);
+  const own = actions?.account?.handle === handle;
+  return (
+    <section className="made-by-end diecut" aria-label={MADE_BY(label)} data-testid="made-by-end" data-creator={handle}>
+      <div className="made-by-end__who">
+        <Face id={house ? HOUSE_AVATAR : face.avatar} photo={house ? null : face.photo} adult={!house && Boolean(face.photo)} size="md" className="made-by__face" />
+        <p className="made-by-end__words">
+          <span className="made-by__lead">Made by</span>
+          <span className="made-by__name">
+            {label}
+            {face.verified ? <VerifiedBadge className="made-by__verified" /> : null}
+          </span>
+        </p>
+        {actions && !own && !house ? <FollowPill handle={handle} actions={actions} className="made-by-end__follow" /> : null}
+      </div>
+      <div className="made-by-end__actions">
+        {actions ? (
+          <button type="button" className="btn btn--ghost made-by-end__more" data-testid="made-by-more" onClick={() => actions.open(handle)}>
+            <span className="made-by-end__label">{MORE_FROM(label)}</span>
+          </button>
+        ) : null}
+        {/* For the eye: the result's quiet Play again is the keyboard's and a screen reader's (one Play again to hear). */}
+        {lead ?? (
+          <button type="button" className="btn btn--ghost made-by-end__again" data-testid="made-by-again" aria-hidden="true" tabIndex={-1} onClick={onPlayAgain}>
+            {PLAY_AGAIN}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

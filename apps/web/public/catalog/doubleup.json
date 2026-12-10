@@ -2,6 +2,7 @@
   "id": "doubleup",
   "source": "submitted",
   "title": "Double Up",
+  "description": "Swipe the board to merge equal tiles and keep doubling up to the biggest number.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [

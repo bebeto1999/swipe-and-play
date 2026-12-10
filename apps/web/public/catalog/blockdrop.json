@@ -2,6 +2,7 @@
   "id": "blockdrop",
   "source": "submitted",
   "title": "Block Drop",
+  "description": "Fit three pieces at a time on the board and clear rows and columns until nothing fits.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [

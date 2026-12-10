@@ -1,5 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import { REVIEW_FORM_OVERHEAD_BYTES, REVIEW_MAX_BYTES, SUBMISSION_FORM_OVERHEAD_BYTES, SUBMISSION_MAX_BYTES } from '@sap/shared';
+import { PREVIEW_FORM_OVERHEAD_BYTES, PREVIEW_UPLOAD_MAX_BYTES } from '@sap/shared/preview';
 import type { Env } from '@sap/api/src/env';
 import { createApp } from './app';
 import { nodeHandler } from './nodeHttp';
@@ -12,8 +13,18 @@ import type { Site } from './static';
  * `graceMs`), then it closes.
  */
 
-/** The largest body any function takes: a studio build for review (15 MB) or a developer's zip, plus the multipart form. */
+/**
+ * The largest body any function takes: a studio build for review (15 MB) or a developer's zip, plus the multipart form.
+ * Part 6's moments (`POST /api/moments`, about 10 MB at most: the clip and the face) fit under it (a test holds it).
+ */
 export const MAX_BODY_BYTES = Math.max(REVIEW_MAX_BYTES + REVIEW_FORM_OVERHEAD_BYTES, SUBMISSION_MAX_BYTES + SUBMISSION_FORM_OVERHEAD_BYTES);
+
+/** Part 5b: a preview's pieces (`POST /api/reviews/<id>/preview`, about 29 MB at most) take more, on that path alone. */
+export const PREVIEW_BODY_BYTES = PREVIEW_UPLOAD_MAX_BYTES + PREVIEW_FORM_OVERHEAD_BYTES;
+const PREVIEW_PATH = /^\/api\/reviews\/[^/]+\/preview\/?$/;
+
+/** The body limit of a request's path: the preview upload's, or every other function's. */
+export const bodyLimitFor = (pathname: string): number => (PREVIEW_PATH.test(pathname) ? PREVIEW_BODY_BYTES : MAX_BODY_BYTES);
 
 export interface ServerOptions {
   site: Site;
@@ -48,7 +59,7 @@ export function createWebServer(options: ServerOptions): RunningServer {
   };
   const app = createApp({ site: options.site, routes: options.routes, env: options.env, release: options.release, waitUntil, log });
   const handle = nodeHandler((request) => app.fetch(request), {
-    maxBodyBytes: options.maxBodyBytes ?? MAX_BODY_BYTES,
+    maxBodyBytes: options.maxBodyBytes ?? bodyLimitFor,
     log,
     onSettled: () => {
       inFlight--;

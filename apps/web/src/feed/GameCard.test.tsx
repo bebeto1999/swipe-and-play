@@ -103,23 +103,23 @@ describe('GameCard: the chrome', () => {
     expect(play.hasAttribute('disabled')).toBe(false);
   });
 
-  it('has a labelled, icon-only rail: Like and Save toggles, Challenge a friend, More with Report a focusable placeholder (step 29; v2.0 step 24)', () => {
+  it('has a labelled, icon-only rail: Like and Save toggles, Share, More with Report a focusable placeholder (step 29; v2.0 step 24; Instagram’s order since 2026-12-09)', () => {
     const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
     const { card } = mount({ reactions });
     const rail = within(card).getByRole('list', { name: 'Actions' });
     const buttons = within(rail).getAllByRole('button');
     expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(SIDE_ACTIONS.map((a) => a.label));
-    expect(SIDE_ACTIONS.map((a) => a.label)).toEqual(['Like', 'Save', 'Challenge a friend', 'More']);
+    expect(SIDE_ACTIONS.map((a) => a.label)).toEqual(['Like', 'Share', 'Save', 'More']);
     for (const button of buttons) {
       expect(button.hasAttribute('disabled')).toBe(false); // focusable: visible focus is part of the step
       expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
       expect(button.textContent, 'icon-only').toBe('');
     }
-    const [like, save, challenge, more] = buttons;
+    const [like, share, save, more] = buttons;
     expect(like?.getAttribute('aria-pressed')).toBe('false');
     expect(save?.getAttribute('aria-pressed')).toBe('false');
-    expect(challenge?.hasAttribute('aria-pressed'), 'Challenge is an action, not a toggle').toBe(false);
-    for (const real of [like, save, challenge, more]) expect(real?.hasAttribute('aria-disabled')).toBe(false);
+    expect(share?.hasAttribute('aria-pressed'), 'Share is an action, not a toggle').toBe(false);
+    for (const real of [like, share, save, more]) expect(real?.hasAttribute('aria-disabled')).toBe(false);
     act(() => more!.click());
     const report = within(rail).getByRole('button', { name: 'Report' });
     expect(report.getAttribute('aria-disabled')).toBe('true');

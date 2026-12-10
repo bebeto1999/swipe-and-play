@@ -128,6 +128,8 @@ export type FeedOpeningName = (typeof FEED_OPENINGS)[number];
 /**
  * The swipe-versus-grid test (step 18): the home screen each guest gets after the welcome, `swipe`
  * (the feed) or `grid` (a portal-style grid of posters over the same order). One arm per guest.
+ * Ended by part 4a (2026-12-09): every player lands on the Instagram-style Home, so the app sends no `variant` and no
+ * `app-open.arm` any more; the names stay so the events already sent (and the results page) still read.
  */
 export const VARIANT_ARMS = ['swipe', 'grid'] as const;
 export type VariantArm = (typeof VARIANT_ARMS)[number];
@@ -136,11 +138,13 @@ export const VARIANT_HOWS = ['assigned', 'override'] as const;
 export type VariantHow = (typeof VARIANT_HOWS)[number];
 
 /**
- * v1.1 step 2 (`soctabs`): the bottom tab bar's tabs, in the bar's order (Create in the middle). The
- * home a guest lands on is the arm's (`swipe`: the feed, `grid`: discover, the same grid); `nav` logs a
- * move from one tab to another. Append only.
+ * v1.1 step 2 (`soctabs`): the tab bar's tabs; `nav` logs a move from one tab to another. Append only.
+ * Part 4a (2026-12-09, the owner: "the same home page as Instagram, and that page becomes the landing page"): `home`, the
+ * Instagram-style Home, is the bar's first tab and where every player lands; Discover (the step 18 grid) went with the
+ * swipe-versus-grid test, so the app logs `discover` no more (a queued event from before the update still reads). The bar's
+ * own order is the app's (`apps/web/src/shell/tabs.ts`: Home, Feed, Create, Activity, Profile).
  */
-export const NAV_TABS = ['feed', 'discover', 'create', 'activity', 'profile'] as const;
+export const NAV_TABS = ['feed', 'discover', 'create', 'activity', 'profile', 'home'] as const;
 export type NavTab = (typeof NAV_TABS)[number];
 
 /** The data each event carries. A flag (`?: true`) is present only when true. */

@@ -20,6 +20,17 @@ describe('creator pages', () => {
     expect(parseCreatorPage({ handle: 'Not A Handle', avatar: 'x', games: [] })).toBeNull();
   });
 
+  it('2026-12-09: the Instagram-style page’s fields; a photo and a name only with the adult counts, a bad bio reads as none', () => {
+    const key = `photos/7d1f0c4e-1111-4222-8333-944455556666/${'e'.repeat(64)}.webp`;
+    const base = { handle: 'mia_plays', name: 'mia_plays', avatar: 'star-pink', house: false, games: [{ id: 'c-1', title: 'Run' }], plays: null, followers: null, following: false };
+    const adult = parseCreatorPage({ ...base, photo: key, display_name: 'Mia', bio: 'Tiny games.', verified: true, games_count: 1, follower_count: 0, following_count: 4, records: [{ game: 'c-1', title: 'Run', score: 300 }, { game: 2 }], trophies: { handle: 'mia_plays', crowns: 1, bests: 0, podiums: 0, streak: 2 } });
+    expect(adult).toMatchObject({ photo: key, displayName: 'Mia', bio: 'Tiny games.', verified: true, gamesCount: 1, followerCount: 0, followingCount: 4, records: [{ game: 'c-1', title: 'Run', score: 300 }] });
+    expect(adult?.trophies).toMatchObject({ crowns: 1, streak: 2 });
+    const teen = parseCreatorPage({ ...base, photo: key, display_name: 'Tia', bio: 'call me 555 123 4567', verified: false, games_count: 1, follower_count: null, following_count: null, records: [], trophies: null });
+    expect(teen).toMatchObject({ photo: null, displayName: null, bio: null, followerCount: null, followingCount: null });
+    expect(parseCreatorPage(base), 'an older server: none of the new fields').not.toHaveProperty('bio');
+  });
+
   it('builds the house account’s page from the catalog without a server (no counts), and a player’s from the games this device has', () => {
     const catalog = [game('neon', HOUSE_HANDLE), game('dune', HOUSE_HANDLE), game('mine', 'mia_plays'), game('guest')];
     expect(houseCreatorPage(catalog)).toMatchObject({ handle: HOUSE_HANDLE, name: HOUSE_NAME, avatar: HOUSE_AVATAR, house: true, plays: null, followers: null, games: [{ id: 'neon' }, { id: 'dune' }] });
@@ -41,16 +52,53 @@ describe('creator pages', () => {
     ]);
     expect(parseCreatorActivity(null)).toEqual([]);
   });
+
+  it('part 4b: reads the taker’s face (photo, badge) with a handle only, and the milestone rows', () => {
+    const PHOTO = `photos/2f1c9a2e-1111-4222-8333-944455556666/${'1'.repeat(64)}.webp`;
+    const rows = [
+      { kind: 'crown', game: 'hop', title: 'Hop', crown: 'week', by_handle: 'kim', by_avatar: 'wave-pink', by_photo: PHOTO, by_verified: true, at: '2026-12-05T10:00:00Z' },
+      { kind: 'record', game: 'run', title: 'Run', by_handle: null, by_avatar: 'wave-pink', by_photo: PHOTO, by_verified: true, score: 9, at: '2026-12-04T10:00:00Z' },
+      { kind: 'milestone', milestone: 'plays', step: 1000, game: 'hoop', title: 'Hoop Hero', at: '2026-12-06T10:00:00Z' },
+      { kind: 'milestone', milestone: 'followers', step: 100, game: null, title: null, at: '2026-12-03T10:00:00Z' },
+      { kind: 'milestone', milestone: 'plays', step: 7, game: 'hoop', title: 'Hoop Hero', at: '2026-12-06T10:00:00Z' },
+    ];
+    expect(parseCreatorActivity(rows)).toEqual([
+      { kind: 'milestone', milestone: { kind: 'plays', step: 1000, game: 'hoop', title: 'Hoop Hero', at: Date.parse('2026-12-06T10:00:00Z') }, at: Date.parse('2026-12-06T10:00:00Z') },
+      { kind: 'crown', game: 'hop', title: 'Hop', crown: 'week', byHandle: 'kim', byAvatar: 'wave-pink', byPhoto: PHOTO, byVerified: true, at: Date.parse('2026-12-05T10:00:00Z') },
+      { kind: 'record', game: 'run', title: 'Run', byHandle: null, score: 9, at: Date.parse('2026-12-04T10:00:00Z') },
+      { kind: 'milestone', milestone: { kind: 'followers', step: 100, game: null, title: null, at: Date.parse('2026-12-03T10:00:00Z') }, at: Date.parse('2026-12-03T10:00:00Z') },
+    ]);
+  });
+
+  it('reads a crown alert (weekly crowns, 2026-12-10): what changed hands, the taker’s handle and avatar (the avatar only with a handle)', () => {
+    const rows = [
+      { kind: 'crown', game: 'u-aaaaaaaaaaaa', title: 'Hop', crown: 'week', by_handle: 'mia_plays', by_avatar: 'star-pink', at: '2026-12-08T10:00:00Z' },
+      { kind: 'crown', game: 'u-bbbbbbbbbbbb', title: 'Dune', crown: 'both', by_handle: null, by_avatar: 'star-pink', at: '2026-12-09T10:00:00Z' },
+      { kind: 'crown', game: 'u-cccccccccccc', title: 'Odd', crown: 'gold', by_handle: 'mia_plays', at: '2026-12-09T11:00:00Z' },
+      { kind: 'crown', game: 'u-dddddddddddd', title: 'Late', crown: 'best', by_handle: 'mia_plays', by_avatar: 'not-an-avatar', at: 'when' },
+    ];
+    expect(parseCreatorActivity(rows)).toEqual([
+      { kind: 'crown', game: 'u-bbbbbbbbbbbb', title: 'Dune', crown: 'both', byHandle: null, at: Date.parse('2026-12-09T10:00:00Z') },
+      { kind: 'crown', game: 'u-aaaaaaaaaaaa', title: 'Hop', crown: 'week', byHandle: 'mia_plays', byAvatar: 'star-pink', at: Date.parse('2026-12-08T10:00:00Z') },
+    ]);
+  });
 });
 
 describe('real counts (the no-invented-counts rule)', () => {
-  it('keeps a game’s counts only from 20 plays, never below', () => {
+  it('keeps every game the server counts, from the first event (2026-12-09: no plays floor), never below 0', () => {
     const counts = parseCounts([
-      { game: 'a', plays: COUNTS_MIN, likes: 7, saves: -1 },
-      { game: 'b', plays: COUNTS_MIN - 1, likes: 5, saves: 2 },
+      { game: 'a', plays: COUNTS_MIN, likes: 7, saves: -1, shares: 4 },
+      { game: 'b', plays: 1, likes: 5, saves: 2, shares: 0 },
       { game: 'c' },
+      { plays: 3 },
+      'nope',
     ]);
-    expect([...counts.entries()]).toEqual([['a', { plays: COUNTS_MIN, likes: 7, saves: 0 }]]);
+    expect([...counts.entries()]).toEqual([
+      ['a', { plays: COUNTS_MIN, likes: 7, saves: 0, shares: 4 }],
+      ['b', { plays: 1, likes: 5, saves: 2, shares: 0 }],
+      // A server before 2026-12-09 sends no shares: none read.
+      ['c', { plays: 0, likes: 0, saves: 0 }],
+    ]);
   });
 
   it('reads how many players beat a score only from 20 players', () => {
@@ -60,9 +108,10 @@ describe('real counts (the no-invented-counts rule)', () => {
     expect(parseScoreRank(null)).toBeNull();
   });
 
-  it('formats a count short enough for the rail', () => {
+  it('formats a count short enough for the rail, Instagram’s way (2026-12-09: the shared helper)', () => {
     expect(formatCount(20)).toBe('20');
-    expect(formatCount(1240)).toBe('1,240');
+    expect(formatCount(999)).toBe('999');
+    expect(formatCount(1240)).toBe('1.2K');
     expect(formatCount(12_480)).toBe('12.4K');
     expect(formatCount(3_456_789)).toBe('3.4M');
   });

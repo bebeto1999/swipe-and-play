@@ -133,11 +133,11 @@ test('one card fills the phone screen from its top edge (v1.1 step 1: no top bar
   );
   expect(pinkOnScreen).toBe(0);
 
-  // The rail: four labelled, icon-only stickers, present and focusable (v2.0 step 24, TikTok's order); Like and Save are
-  // toggles and Challenge a friend acts (step 29, social.spec); More opens Report, which opens the report sheet (step 32,
-  // safety.spec): two taps.
+  // The rail: four labelled, icon-only stickers, present and focusable (v2.0 step 24; Instagram's order since 2026-12-09); Like
+  // and Save are toggles and Share opens the Share sheet (social.spec); More opens Report, which opens the report sheet
+  // (step 32, safety.spec): two taps.
   const rail = card.getByRole('list', { name: 'Actions' });
-  for (const name of ['Like', 'Save', 'Challenge a friend', 'More']) {
+  for (const name of ['Like', 'Share', 'Save', 'More']) {
     const button = rail.getByRole('button', { name, exact: true });
     await expect(button).toBeVisible();
     await expect(button).not.toHaveAttribute('aria-disabled', 'true');

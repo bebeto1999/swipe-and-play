@@ -45,7 +45,7 @@ beforeEach(() => {
   // The catalog's hand order (step 17's dev hook, as the e2e's `handOrder`): these tests name the first card.
   window.__sapFeedOrder = 'hand';
   // The swipe arm (step 18's dev hook, as the e2e's `swipeArm`): these tests expect the feed after the welcome.
-  window.__sapVariant = 'swipe';
+  window.__sapLanding = 'feed';
   vi.stubGlobal('fetch', answer(INDEX));
 });
 
@@ -54,7 +54,7 @@ afterEach(() => {
   window.sessionStorage.clear();
   delete window.__sapFeedOrder;
   delete window.__sapFeedSeed;
-  delete window.__sapVariant;
+  delete window.__sapLanding;
   window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
 });
@@ -69,7 +69,7 @@ describe('App shell', () => {
     expect(shell.className.split(' ')).toContain('app--tabs');
     const bar = within(shell).getByRole('navigation', { name: 'Main' });
     expect(bar.getAttribute('data-variant'), 'translucent over the feed').toBe('overlay');
-    expect(within(bar).getAllByRole('link').map((l) => l.textContent)).toEqual(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
+    expect(within(bar).getAllByRole('link').map((l) => l.textContent)).toEqual(['Home', 'Feed', 'Create', 'Activity', 'Profile']);
     expect(within(bar).getByRole('link', { name: 'Feed' }).getAttribute('aria-current')).toBe('page');
     expect(bar.hasAttribute('data-hidden')).toBe(false);
     expect(bar.hasAttribute('inert')).toBe(false);
@@ -140,17 +140,19 @@ describe('App shell', () => {
     const events = testTracker();
     const first = render(<App events={events} />);
     await screen.findByTestId('feed');
-    await waitFor(() => expect(labels(events.recent()).slice(0, 4)).toEqual(['app-open', 'variant', 'feed-order', 'impression:neon-metronome']));
-    expect(events.recent()[0]).toMatchObject({ who: TEST_WHO, data: { visit: 'first', arm: 'swipe', flow: 'taste-card' } });
-    expect(events.recent()[1]).toMatchObject({ data: { arm: 'swipe', how: 'override' } });
-    expect(events.recent()[2]).toMatchObject({ data: { algo: 'hand', mode: 'non-personalized' } });
-    expect(events.recent()[3]).toMatchObject({ template: 'tap-timing', data: { position: 0 } });
+    // Part 4a: the swipe-versus-grid test ended: no `variant`, no arm on app-open.
+    await waitFor(() => expect(labels(events.recent()).slice(0, 3)).toEqual(['app-open', 'feed-order', 'impression:neon-metronome']));
+    expect(events.recent()[0]).toMatchObject({ who: TEST_WHO, data: { visit: 'first', flow: 'taste-card' } });
+    expect(events.recent()[0]?.data).not.toHaveProperty('arm');
+    expect(named(events.recent(), 'variant')).toEqual([]);
+    expect(events.recent()[1]).toMatchObject({ data: { algo: 'hand', mode: 'non-personalized' } });
+    expect(events.recent()[2]).toMatchObject({ template: 'tap-timing', data: { position: 0 } });
     first.unmount();
 
     const reopened = testTracker();
     render(<App events={reopened} />);
     await screen.findByTestId('feed');
-    expect(reopened.recent()[0]).toMatchObject({ name: 'app-open', data: { visit: 'return', daysSince: 0, arm: 'swipe' } });
+    expect(reopened.recent()[0]).toMatchObject({ name: 'app-open', data: { visit: 'return', daysSince: 0 } });
     expect(named(reopened.recent(), 'app-open')).toHaveLength(1);
   });
 
@@ -185,7 +187,7 @@ describe('App shell', () => {
     const expected = orderFeed(SIX.games, { seed: 7, isNewPlayer: true }).map((g) => g.id);
     expect(expected, 'the seed changes the hand order').not.toEqual(SIX.games.map((g) => g.id));
     expect(dealt()).toEqual(expected);
-    await waitFor(() => expect(labels(events.recent()).slice(0, 4)).toEqual(['app-open', 'variant', 'feed-order', `impression:${expected[0]}`]));
+    await waitFor(() => expect(labels(events.recent()).slice(0, 3)).toEqual(['app-open', 'feed-order', `impression:${expected[0]}`]));
     expect(named(events.recent(), 'feed-order')[0]?.data).toEqual({ algo: 'shuffle-v1', mode: 'personalized', seed: 7, catalog: catalogHash(SIX.games), opening: 'variety' });
     expect(new Set(SIX.games.filter((g) => expected.slice(0, 3).includes(g.id)).map((g) => g.template)).size, 'three templates first').toBe(3);
     expect(JSON.parse(window.sessionStorage.getItem(FEED_SESSION_KEY) ?? '{}')).toMatchObject({ seed: 7 });
@@ -227,7 +229,7 @@ describe('App shell', () => {
 describe('Saved and shared links in the app (step 29)', () => {
   const memoryReactions = () => createReactionsStore({ storage: null, owner: () => 'guest-under-test' });
 
-  it('v1.1 step 2: Saved is the Profile tab’s sub-tab: the tab bar’s Profile opens the profile (one history entry above the feed), Saved swaps in place, and the phone’s back returns to the same card', async () => {
+  it('2026-12-09: Saved is a tab of the profile’s grid (Games, Liked, Saved): the tab bar’s Profile opens the profile (one history entry above the feed), the Saved tab swaps in place, See all saved swaps the Saved screen in place (its way back the profile), and the phone’s back returns to the same card', async () => {
     window.history.replaceState({}, '', '/?g=dune-dash');
     const reactions = memoryReactions();
     reactions.set('save', 'neon-metronome', true);
@@ -239,33 +241,42 @@ describe('Saved and shared links in the app (step 29)', () => {
     expect(new URL(profileTab.getAttribute('href') ?? '', window.location.href).searchParams.get('profile'), 'a real link (a new tab opens the tab)').toBe('1');
     const before = window.history.length;
     act(() => profileTab.click());
-    await screen.findByTestId('profile');
+    const profile = await screen.findByTestId('profile');
     expect(window.history.length, 'one entry above the home').toBe(before + 1);
-    const tabs = screen.getByRole('navigation', { name: 'Your profile' });
-    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Played', 'Saved']);
-    expect(within(tabs).getByRole('link', { name: 'Played' }).getAttribute('aria-current')).toBe('page');
-    act(() => within(tabs).getByRole('link', { name: 'Saved' }).click());
+    const tabs = within(profile).getByRole('tablist', { name: 'Your games' });
+    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Games', 'Liked', 'Saved']);
+    expect(within(tabs).getByRole('tab', { name: 'Games' }).getAttribute('aria-selected')).toBe('true');
+    act(() => within(tabs).getByRole('tab', { name: 'Saved' }).click());
+    expect(within(tabs).getByRole('tab', { name: 'Saved' }).getAttribute('aria-selected')).toBe('true');
+    expect(window.history.length, 'a grid tab never pushes').toBe(before + 1);
+    expect(within(screen.getByTestId('profile-grid')).getAllByTestId('profile-tile').map((t) => t.closest('li')?.dataset.game)).toEqual(['neon-metronome']);
+    act(() => screen.getByTestId('profile-saved-all').click());
     expect(await screen.findByTestId('saved')).toBeDefined();
-    expect(window.history.length, 'a sub-tab replaces, never pushes').toBe(before + 1);
+    expect(window.history.length, 'the Saved screen replaces, never pushes').toBe(before + 1);
     expect(screen.queryByTestId('feed')).toBeNull();
     expect(document.querySelector('iframe'), 'no game runs behind the list').toBeNull();
     expect(screen.getByTestId('shell').className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--saved', 'app--tabs']));
     expect(screen.getByTestId('shell').classList.contains('app--immersive'), 'the list has its bar').toBe(false);
     expect(screen.getByRole('main').classList.contains('stage--saved')).toBe(true);
-    // The top bar is the wordmark alone; the tab bar marks Profile, the sub-tabs Saved.
     expect(within(screen.getByRole('banner')).getAllByRole('link').map((l) => l.textContent)).toEqual([APP_NAME]);
     expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Profile' }).getAttribute('aria-current')).toBe('page');
-    expect(within(screen.getByRole('navigation', { name: 'Your profile' })).getByRole('link', { name: 'Saved' }).getAttribute('aria-current')).toBe('page');
-    expect(screen.queryByRole('button', { name: /^Back to/ }), 'no Back pill').toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to your profile' }), 'a small round way back').toBeDefined();
     expect(new URLSearchParams(window.location.search).get('saved')).toBe('1');
     expect(new URLSearchParams(window.location.search).get('g'), 'the home’s card stays in the URL').toBe('dune-dash');
     expect(within(screen.getByTestId('saved')).getAllByTestId('tile').map((t) => t.closest('li')?.dataset.game)).toEqual(['neon-metronome']);
+    act(() => screen.getByRole('button', { name: 'Back to your profile' }).click());
+    await screen.findByTestId('profile');
+    expect(screen.queryByTestId('saved')).toBeNull();
+    expect(window.history.length, 'the way back replaces too').toBe(before + 1);
+    act(() => within(screen.getByRole('tablist', { name: 'Your games' })).getByRole('tab', { name: 'Saved' }).click());
+    act(() => screen.getByTestId('profile-saved-all').click());
+    await screen.findByTestId('saved');
     act(() => window.history.back());
     await screen.findByTestId('feed');
     expect(screen.queryByTestId('saved')).toBeNull();
     expect(window.location.search).toBe('?g=dune-dash');
     expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('dune-dash');
-    expect(named(events.recent(), 'nav').map((e) => e.data), 'two moves, the sub-tab none').toEqual([
+    expect(named(events.recent(), 'nav').map((e) => e.data), 'two moves, the Saved screen none').toEqual([
       { tab: 'profile', from: 'feed' },
       { tab: 'feed', from: 'profile' },
     ]);
@@ -284,13 +295,14 @@ describe('Saved and shared links in the app (step 29)', () => {
     expect(new URLSearchParams(window.location.search).has('saved')).toBe(false);
   });
 
-  it('on the grid arm the phone’s back from Saved lands on Discover (the grid: that arm’s home)', async () => {
-    window.history.replaceState({}, '', '/?variant=grid&saved=1');
+  it('part 4a: with Home the landing (every player’s), the phone’s back from Saved lands on Home', async () => {
+    delete window.__sapLanding;
+    window.history.replaceState({}, '', '/?saved=1');
     render(<App events={testTracker()} reactions={memoryReactions()} />);
     await screen.findByTestId('saved');
     act(() => window.history.back());
-    expect(await screen.findByTestId('grid')).toBeDefined();
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Discover' }).getAttribute('aria-current')).toBe('page');
+    expect(await screen.findByTestId('home')).toBeDefined();
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('dev builds: ?saved=1&seed=<id> saves that game first (the design lint’s list)', async () => {
@@ -310,7 +322,7 @@ describe('Saved and shared links in the app (step 29)', () => {
     await screen.findByTestId('feed');
     expect(screen.queryByTestId('welcome')).toBeNull();
     expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('dune-dash');
-    expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', arm: 'swipe', from: 'share', flow: 'taste-card' });
+    expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', from: 'share', flow: 'taste-card' });
     expect(new URLSearchParams(window.location.search).has('s')).toBe(false);
     expect(new URLSearchParams(window.location.search).get('g')).toBe('dune-dash');
   });
@@ -345,7 +357,7 @@ describe('the profile in the app (step 30)', () => {
     expect(new URLSearchParams(window.location.search).get('profile')).toBe('1');
     expect(new URLSearchParams(window.location.search).get('g')).toBe('dune-dash');
     expect(within(profile).getAllByTestId('history-row').map((r) => r.closest('li')?.dataset.game)).toEqual(['neon-metronome']);
-    expect(within(screen.getByTestId('profile-tabs')).getByRole('link', { name: 'Saved' })).toBeDefined();
+    expect(within(profile).getByRole('tablist', { name: 'Your games' })).toBeDefined();
     expect(screen.getByTestId('profile-settings').getAttribute('href')).toBe('/?settings=1');
     expect(screen.queryByTestId('profile-create'), 'Create is a tab now').toBeNull();
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
@@ -405,9 +417,9 @@ describe('friend challenges in the app (step 31)', () => {
     expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('dune-dash');
     expect(within(activeCard()).getByTestId('challenge-target').textContent).toBe('Beat 1,240');
     expect(document.querySelectorAll('[data-testid="challenge-target"]'), 'only its own game’s card').toHaveLength(1);
-    expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', arm: 'swipe', from: 'challenge', flow: 'taste-card' });
+    expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', from: 'challenge', flow: 'taste-card' });
     expect(named(events.recent(), 'challenge').map((e) => [e.game, e.data])).toEqual([['dune-dash', { act: 'opened', target: 1240 }]]);
-    expect(labels(events.recent()).slice(0, 3), 'after app-open and variant').toEqual(['app-open', 'variant', 'challenge:dune-dash']);
+    expect(labels(events.recent()).slice(0, 2), 'right after app-open').toEqual(['app-open', 'challenge:dune-dash']);
     expect(challenges.get('received', DARE.id)).toMatchObject({ game: 'dune-dash', target: 1240, tries: 0 });
     const query = new URLSearchParams(window.location.search);
     expect(query.has('c') || query.has('s')).toBe(false);
@@ -450,14 +462,16 @@ describe('friend challenges in the app (step 31)', () => {
     expect(named(events.recent(), 'challenge').map((e) => e.data)).toEqual([{ act: 'invalid' }]);
   });
 
-  it('on the grid arm, opened from its tile, the game carries the target (the link puts it first in a shuffled grid, as any game link does)', async () => {
-    window.history.replaceState({}, '', `${link(encodeChallenge(DARE))}&variant=grid`);
+  it('part 4a: with Home the landing, a challenge link is still the Feed at its game, the target on the card, Home under it', async () => {
+    delete window.__sapLanding;
+    window.history.replaceState({}, '', link(encodeChallenge(DARE)));
     render(<App events={testTracker()} reactions={memoryReactions()} challenges={memoryChallenges()} />);
-    const grid = await screen.findByTestId('grid');
-    const tile = grid.querySelector('li[data-game="dune-dash"] [data-testid="tile"]') as HTMLElement;
-    act(() => tile.click());
-    const player = await screen.findByTestId('grid-player');
-    expect(within(player).getByTestId('challenge-target').textContent).toBe('Beat 1,240');
+    await screen.findByTestId('feed');
+    await waitFor(() => expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe('dune-dash'));
+    expect(within(activeCard()).getByTestId('challenge-target').textContent).toBe('Beat 1,240');
+    expect((window.history.state as { sapDepth?: number } | null)?.sapDepth, 'Home under the link').toBe(1);
+    act(() => window.history.back());
+    expect(await screen.findByTestId('home')).toBeDefined();
   });
 
   it('dev builds: ?g=<id>&c=seed stands for a challenge of 1,240 on that game (the design lint’s card), and the profile seed lists two challenges', async () => {
@@ -476,65 +490,33 @@ describe('friend challenges in the app (step 31)', () => {
   });
 });
 
-describe('the swipe-versus-grid test in the app (step 18)', () => {
-  it('?variant=grid makes the home Discover (the grid): the same order as tiles, no game frame, the arm on app-open and in variant, the same tab bar', async () => {
-    delete window.__sapFeedOrder;
-    window.__sapFeedSeed = 7;
-    vi.stubGlobal('fetch', answer(SIX));
+describe('Home, the landing (part 4a; step 18’s swipe-versus-grid test ended)', () => {
+  it('every player lands on Home: the bare address, the wordmark row, Home shown in the bar, no game frame, no variant event and no arm (an old ?variant= is ignored)', async () => {
+    delete window.__sapLanding;
     window.history.replaceState({}, '', '/?variant=grid');
     const events = testTracker();
     render(<App events={events} />);
-    const grid = await screen.findByTestId('grid');
+    const home = await screen.findByTestId('home');
     const shell = screen.getByTestId('shell');
-    expect(shell.className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--grid']));
-    expect(shell.dataset.arm).toBe('grid');
-    expect(screen.getByRole('main').classList.contains('stage--grid')).toBe(true);
+    expect(shell.className.split(' ')).toEqual(expect.arrayContaining(['app', 'app--home']));
+    expect(shell.className.split(' ')).not.toContain('app--immersive');
+    expect(shell.dataset.arm).toBeUndefined();
+    expect(screen.getByRole('main').classList.contains('stage--home')).toBe(true);
     expect(screen.queryByTestId('feed')).toBeNull();
-    expect(dealt(), 'the tiles in the session’s shuffle, as the feed would deal them').toEqual(orderFeed(SIX.games, { seed: 7, isNewPlayer: true }).map((g) => g.id));
-    expect(within(grid).getAllByTestId('tile')).toHaveLength(6);
-    expect(document.querySelector('iframe'), 'tiles are pictures: no game runs until one is opened').toBeNull();
-    // v1.1 step 2: the wordmark alone in the top bar; the same tab bar as the swipe arm's, Discover shown.
+    expect((await within(home).findAllByTestId('post')).length).toBeGreaterThan(0);
+    expect(document.querySelector('iframe'), 'posts are pictures: no game runs on Home').toBeNull();
     expect(within(screen.getByRole('banner')).getAllByRole('link').map((l) => l.textContent)).toEqual([APP_NAME]);
     const bar = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(bar).getAllByRole('link').map((l) => l.textContent)).toEqual(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
-    expect(within(bar).getByRole('link', { name: 'Discover' }).getAttribute('aria-current')).toBe('page');
-    expect(new URL(within(bar).getByRole('link', { name: 'Feed' }).getAttribute('href') ?? '', window.location.href).searchParams.get('feed'), 'the grid arm reaches the feed at ?feed=1').toBe('1');
-    await waitFor(() => expect(labels(events.recent()).slice(0, 3)).toEqual(['app-open', 'variant', 'feed-order']));
-    expect(events.recent()[0]?.data).toEqual({ visit: 'first', arm: 'grid', flow: 'taste-card' });
-    expect(events.recent()[1]?.data).toEqual({ arm: 'grid', how: 'override' });
-    expect(named(events.recent(), 'variant'), 'once per app open').toHaveLength(1);
+    expect(within(bar).getAllByRole('link').map((l) => l.textContent)).toEqual(['Home', 'Feed', 'Create', 'Activity', 'Profile']);
+    expect(within(bar).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
+    expect(new URL(within(bar).getByRole('link', { name: 'Feed' }).getAttribute('href') ?? '', window.location.href).searchParams.get('feed')).toBe('1');
+    await waitFor(() => expect(named(events.recent(), 'app-open')).toHaveLength(1));
+    expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', flow: 'taste-card' });
+    expect(named(events.recent(), 'variant')).toEqual([]);
+    expect(named(events.recent(), 'impression'), 'Home logs no impressions').toEqual([]);
   });
 
-  it('the override sticks: the next app open without the parameter is the grid again; ?variant=swipe brings the feed back', async () => {
-    delete window.__sapVariant;
-    window.history.replaceState({}, '', '/?variant=grid');
-    const first = render(<App events={testTracker()} />);
-    await screen.findByTestId('grid');
-    first.unmount();
-    window.history.replaceState({}, '', '/');
-    const again = render(<App events={testTracker()} />);
-    await screen.findByTestId('grid');
-    again.unmount();
-    window.history.replaceState({}, '', '/?variant=swipe');
-    render(<App events={testTracker()} />);
-    expect(await screen.findByTestId('feed')).toBeDefined();
-  });
-
-  it('without an override each guest keeps the arm the split gave it, logged as assigned', async () => {
-    delete window.__sapVariant;
-    const events = testTracker();
-    const first = render(<App events={events} />);
-    const arm = screen.getByTestId('shell').dataset.arm;
-    expect(arm === 'swipe' || arm === 'grid').toBe(true);
-    await screen.findByTestId(arm === 'grid' ? 'grid' : 'feed');
-    expect(named(events.recent(), 'variant')[0]?.data).toEqual({ arm, how: 'assigned' });
-    first.unmount();
-    render(<App events={testTracker()} />);
-    expect(screen.getByTestId('shell').dataset.arm, 'the same guest, the same arm').toBe(arm);
-    await screen.findByTestId(arm === 'grid' ? 'grid' : 'feed');
-  });
-
-  it('/?results=1 opens the results page (every build): no welcome, no home, no app-open, no variant', async () => {
+  it('/?results=1 opens the results page (every build): no welcome, no home, no app-open', async () => {
     window.localStorage.removeItem(WELCOME_KEY);
     window.history.replaceState({}, '', '/?results=1');
     const events = testTracker();
@@ -543,8 +525,7 @@ describe('the swipe-versus-grid test in the app (step 18)', () => {
     expect(await screen.findByTestId('results-device')).toBeDefined();
     expect(screen.queryByTestId('welcome')).toBeNull();
     expect(screen.queryByTestId('feed')).toBeNull();
-    expect(screen.queryByTestId('grid')).toBeNull();
-    expect(screen.getByTestId('shell').dataset.arm).toBeUndefined();
+    expect(screen.queryByTestId('home')).toBeNull();
     expect(events.recent()).toEqual([]);
   });
 });
@@ -604,22 +585,25 @@ describe('moderation and minors in the app (step 32)', () => {
     await waitFor(() => expect(document.activeElement?.closest('li')?.getAttribute('data-game'), 'focus on the next card’s Play').toBe('dune-dash'));
   });
 
-  it('reporting the open game in the grid’s player closes it and drops its tile', async () => {
-    window.history.replaceState({}, '', '/?variant=grid');
+  it('part 4a: Report under a post’s ⋯ opens the same sheet; Report and hide drops the post from Home at once', async () => {
+    delete window.__sapLanding;
     const reports = memoryReports();
-    render(<App events={testTracker()} reactions={memoryReactions()} reports={reports} />);
-    const grid = await screen.findByTestId('grid');
-    act(() => (grid.querySelector('li[data-game="dune-dash"] [data-testid="tile"]') as HTMLElement).click());
-    const player = await screen.findByTestId('grid-player');
-    reportFrom(player, 'broken');
-    await waitFor(() => expect(screen.queryByTestId('grid-player')).toBeNull());
-    expect(grid.querySelector('li[data-game="dune-dash"]')).toBeNull();
+    const events = testTracker();
+    render(<App events={events} reactions={memoryReactions()} reports={reports} />);
+    const home = await screen.findByTestId('home');
+    const post = (await within(home).findAllByTestId('post')).find((p) => p.dataset.game === 'dune-dash')!;
+    act(() => within(post).getByTestId('post-more').click());
+    act(() => within(post).getByTestId('post-report').click());
+    const sheet = screen.getByRole('dialog', { name: 'Report this game' });
+    act(() => within(within(sheet).getByRole('radiogroup', { name: 'What’s wrong?' })).getAllByRole<HTMLInputElement>('radio').find((r) => r.value === 'broken')!.click());
+    act(() => within(sheet).getByRole('button', { name: 'Report and hide' }).click());
+    await waitFor(() => expect(home.querySelector('[data-testid="post"][data-game="dune-dash"]')).toBeNull());
     expect(reports.isHidden('dune-dash')).toBe(true);
+    expect(named(events.recent(), 'report').map((e) => [e.game, e.data])).toEqual([['dune-dash', { reason: 'broken' }]]);
   });
 
   it('v1.1 step 1: Offline ready is a one-time note, remembered on the device (the next app open says nothing); no tag anywhere', async () => {
     globalThis.__sapTestOfflineReady = true;
-    window.history.replaceState({}, '', '/?variant=swipe');
     const first = render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
     await screen.findByTestId('feed');
     expect((await screen.findByTestId('offline-toast')).textContent).toBe(OFFLINE_TOAST);
@@ -628,8 +612,8 @@ describe('moderation and minors in the app (step 32)', () => {
     act(() => screen.getByRole('button', { name: 'Dismiss' }).click());
     expect(screen.queryByTestId('offline-toast')).toBeNull();
     first.unmount();
-    // The next app open (a back() left over by the grid test before may land late: name the arm).
-    window.history.replaceState({}, '', '/?variant=swipe');
+    // The next app open.
+    window.history.replaceState({}, '', '/');
     render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
     await screen.findByTestId('feed');
     await act(async () => {});
@@ -667,24 +651,24 @@ describe('moderation and minors in the app (step 32)', () => {
     expect(screen.getByRole('banner'), 'Settings keeps its top bar').toBeDefined();
   });
 
-  it('v1.1 step 1: a game opened from the grid owns the screen: the top bar steps aside, its Back is one round over the card; v1.1 step 2: the tab bar lies over it; Back brings the top bar back', async () => {
-    window.history.replaceState({}, '', '/?variant=grid');
+  it('part 4a: Home keeps the wordmark row and a solid tab bar; a post’s game opens in the full-screen Feed (no top bar, the bar over the card), and the back brings Home again where it was', async () => {
+    delete window.__sapLanding;
     render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} />);
-    const grid = await screen.findByTestId('grid');
-    expect(screen.getByRole('banner'), 'the grid itself keeps the bar').toBeDefined();
-    act(() => (grid.querySelector('li[data-game="dune-dash"] [data-testid="tile"]') as HTMLElement).click());
-    const player = await screen.findByTestId('grid-player');
-    expect(screen.queryByRole('banner'), 'no bar over the opened game').toBeNull();
-    expect(screen.getByTestId('shell').classList.contains('app--immersive')).toBe(true);
-    const overlay = within(player).getByTestId('player-corner');
-    expect(within(overlay).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Back to the grid']);
-    expect(screen.getByTestId('tab-bar').getAttribute('data-variant'), 'translucent over the opened game').toBe('overlay');
-    expect(within(screen.getByTestId('tab-bar')).getByRole('link', { name: 'Discover' }).getAttribute('aria-current')).toBe('page');
-    act(() => within(overlay).getByRole('button', { name: 'Back to the grid' }).click());
-    await waitFor(() => expect(screen.queryByTestId('grid-player')).toBeNull());
-    expect(screen.getByRole('banner')).toBeDefined();
-    expect(screen.getByTestId('shell').classList.contains('app--immersive')).toBe(false);
+    const home = await screen.findByTestId('home');
+    expect(screen.getByRole('banner'), 'Home keeps the bar').toBeDefined();
     expect(screen.getByTestId('tab-bar').getAttribute('data-variant')).toBe('solid');
+    const posts = await within(home).findAllByTestId('post');
+    const second = posts[1]!;
+    act(() => within(second).getByTestId('post-media').click());
+    await screen.findByTestId('feed', {}, { timeout: 3000 });
+    expect(screen.queryByRole('banner'), 'no bar over the game').toBeNull();
+    expect(screen.getByTestId('shell').classList.contains('app--immersive')).toBe(true);
+    expect(screen.getByTestId('tab-bar').getAttribute('data-variant'), 'translucent over the card').toBe('overlay');
+    await waitFor(() => expect(document.querySelector('li[data-active="true"]')?.getAttribute('data-game')).toBe(second.dataset.game));
+    act(() => window.history.back());
+    const again = await screen.findByTestId('home');
+    expect(screen.getByRole('banner')).toBeDefined();
+    expect(within(again).getAllByTestId('post').map((p) => p.dataset.game), 'the same posts, kept').toEqual(posts.map((p) => p.dataset.game));
   });
 
   it('the profile’s Settings pill opens Settings over it (a history entry); Back returns to the profile', async () => {

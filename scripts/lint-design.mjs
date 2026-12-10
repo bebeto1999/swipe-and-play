@@ -4,7 +4,7 @@
 // tier opens four pages: `/` (a fresh browser: the welcome, step 15), `/?taste=1&order=hand&variant=swipe` (since v1.1 step 5 the feed with the mood card at its top; the mood-and-session screen of step 20 before), `/?g=<first catalog game>&order=hand&variant=swipe`
 // (a game link skips the welcome: the feed; `order=hand` keeps the catalog's hand order, step 17, so the
 // cards around the first are the same on every run; `variant=swipe` the feed arm of step 18's test) and the
-// same link with `variant=grid` (the grid arm: the tiles, in hand order, the linked game first), and since
+// Home (part 4a: `?home=1&people=seed&counts=seed&order=hand`, the seeded circles and posts; the grid arm's page before), and since
 // step 29 `/?saved=1&seed=<first catalog game>&variant=swipe` (the Saved screen with one saved tile), and
 // since step 30 `/?profile=1&seed=<first catalog game>&variant=swipe` (the profile with one recorded run and
 // its best; since step 31 also a received challenge it beat and a sent one, the Challenges list), and since
@@ -38,7 +38,9 @@ const PORT = Number(process.env.LINT_DESIGN_PORT ?? 4173);
 const URL_ = `http://localhost:${PORT}/`;
 const FIRST_GAME = JSON.parse(readFileSync(path.join(WEB, 'public', 'catalog', 'index.json'), 'utf8')).games?.[0]?.id ?? 'first';
 const FEED_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&order=hand&variant=swipe`;
-const GRID_URL = `${URL_}?g=${encodeURIComponent(FIRST_GAME)}&order=hand&variant=grid`;
+// Part 4a (2026-12-09): Home, the landing, with the dev seed's people (`home/homeSource.ts` `?people=seed`) and counts; it took
+// the grid's place (the swipe-versus-grid test ended: `variant=` is ignored now, kept on the older URLs harmlessly).
+const HOME_URL = `${URL_}?home=1&people=seed&counts=seed&order=hand`;
 // v1.1 step 5: the mood card at the top of the feed (a fresh browser has no answer; hand order, the swipe arm).
 const TASTE_URL = `${URL_}?taste=1&order=hand&variant=swipe`;
 const SAVED_URL = `${URL_}?saved=1&seed=${encodeURIComponent(FIRST_GAME)}&variant=swipe`;
@@ -149,7 +151,7 @@ async function waitForServer(url, ms) {
 // 60 s: on a busy machine (other sessions' builds and browsers) `npx vite preview` took over 20 s to print anything.
 await waitForServer(URL_, 60_000);
 
-const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', GRID_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', CREATOR_V2_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', TIP_URL, '--url', END_URL, '--url', CREATE_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', RECORD_URL, '--url', RECORD_OVER_URL, '--url', CARD_PARITY_URL, '--url', RESULT_STANDS_URL, '--url', RESULT_BEATEN_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
+const args = [SLOPLINT, path.join(WEB, 'src'), '--url', URL_, '--url', TASTE_URL, '--url', FEED_URL, '--url', HOME_URL, '--url', SAVED_URL, '--url', PROFILE_URL, '--url', ACTIVITY_URL, '--url', CREATOR_URL, '--url', CREATOR_V2_URL, '--url', SIGN_IN_URL, '--url', CHALLENGE_URL, '--url', SETTINGS_URL, '--url', REPORT_URL, '--url', AD_URL, '--url', CONTINUE_URL, '--url', TIP_URL, '--url', END_URL, '--url', CREATE_URL, '--url', ACCOUNT_URL, '--url', IDENTITY_URL, '--url', SUBMIT_URL, '--url', COMMENTS_URL, '--url', RECORD_URL, '--url', RECORD_OVER_URL, '--url', CARD_PARITY_URL, '--url', RESULT_STANDS_URL, '--url', RESULT_BEATEN_URL, '--scope', 'app', '--genre', 'playful', '--render', '--json'];
 const run = spawnSync(process.execPath, args, {
   cwd: ROOT,
   encoding: 'utf8',
@@ -172,7 +174,7 @@ for (const f of report.findings ?? []) {
   console.log(`  ${f.grade} ${f.gate} ${rel(f.file)}:${f.line} ${f.evidence}${f.fix ? ` | fix: ${f.fix}` : ''}`);
 }
 const s = report.summary ?? {};
-console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${GRID_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${CREATOR_V2_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${TIP_URL}, ${END_URL}, ${CREATE_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${SUBMIT_URL}, ${COMMENTS_URL}, ${RECORD_URL}, ${RECORD_OVER_URL}, ${CARD_PARITY_URL}, ${RESULT_STANDS_URL} and ${RESULT_BEATEN_URL}`);
+console.log(`lint:design: ${s.fails ?? 0} FAIL, ${s.reflex ?? 0} REFLEX, ${s.warns ?? 0} WARN (render ${s.render ?? 'off'}) over apps/web, ${URL_}, ${TASTE_URL}, ${FEED_URL}, ${HOME_URL}, ${SAVED_URL}, ${PROFILE_URL}, ${ACTIVITY_URL}, ${CREATOR_URL}, ${CREATOR_V2_URL}, ${SIGN_IN_URL}, ${CHALLENGE_URL}, ${SETTINGS_URL}, ${REPORT_URL}, ${AD_URL}, ${CONTINUE_URL}, ${TIP_URL}, ${END_URL}, ${CREATE_URL}, ${ACCOUNT_URL}, ${IDENTITY_URL}, ${SUBMIT_URL}, ${COMMENTS_URL}, ${RECORD_URL}, ${RECORD_OVER_URL}, ${CARD_PARITY_URL}, ${RESULT_STANDS_URL} and ${RESULT_BEATEN_URL}`);
 if (typeof s.render === 'string' && s.render.startsWith('not run')) fail(`the render tier did not run: ${s.render}`);
 if ((s.fails ?? 0) > 0) fail('fix every FAIL before the step is marked done (design.md)');
 if ((s.reflex ?? 0) > 0) fail('fix or waive every REFLEX (a waiver line in apps/web/src/styles/app.css with a reason)');

@@ -63,8 +63,9 @@ describe('the SDK surface', () => {
 
   // v1.2 step 4: sap:seek (the editor's scrubbing preview) is engine-only too: GameHost never sends it to a build.
   // v1.2 step 5: so are sap:hit and sap:pace (the editor's tap to edit and its Edit-mode pace).
-  it('speaks the bridge: every host type but the engine-only sap:game, sap:seek, sap:hit, sap:pace and sap:parts, the same rewards', () => {
-    const engineOnly = ['sap:game', 'sap:seek', 'sap:hit', 'sap:pace', 'sap:parts'];
+  // Part 6: sap:keep and sap:clip belong to the game origin's rolling recorder (/assets/sap-keep-<sha8>.js), not the SDK.
+  it('speaks the bridge: every host type but the engine-only sap:game, sap:seek, sap:hit, sap:pace and sap:parts and the recorder sap:keep and sap:clip, the same rewards', () => {
+    const engineOnly = ['sap:game', 'sap:seek', 'sap:hit', 'sap:pace', 'sap:parts', 'sap:keep', 'sap:clip'];
     expect([...SDK_HOST_TYPES].sort()).toEqual(HOST_MESSAGE_TYPES.filter((t) => !engineOnly.includes(t)).sort());
     expect([...REWARD_KINDS]).toEqual([...SHARED_REWARDS]);
     expect(readHostMessage({ type: 'sap:mode', mode: 'play' })).toEqual({ type: 'sap:mode', mode: 'play' });

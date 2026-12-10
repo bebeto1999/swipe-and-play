@@ -6,8 +6,9 @@
  * 1. the build (`verifySapBuild`, `@sap/mminer/export/sap-verify`): read out of `game.js`, rebuilt from its
  *    own project byte for byte, the engine one the game origin hosts, the feed's limits; scripts are only
  *    PARSED, each function body on its own, by acorn (`parseBody`), never by `new Function`;
- * 2. the words: the title, the texts players read and the strings in the scripts, through the comment
- *    filter's word list (`screenWords`) and the names check (`nameProblems`, another game's name);
+ * 2. the words: the title, the description (2026-12-09, the listing's), the texts players read and the strings in the
+ *    scripts, through the comment filter's word list (`screenWords`) and the names check (`nameProblems`, another game's
+ *    name);
  * 3. the pictures, only when 1 and 2 passed (the screening has a daily allowance): a `face` needs a
  *    publisher of 16 and over; every other own picture (images inside own models included) is screened once
  *    per distinct bytes; under 16, a picture the screening calls a real person is refused.
@@ -24,7 +25,7 @@ import type { Project } from '@sap/mminer/core/schema';
 import { readiness, readinessRecord, type ReadinessRecord } from '@sap/mminer/export/readiness';
 import { verifySapBuild, type SapPhoto, type SapVerifyOptions } from '@sap/mminer/export/sap-verify';
 import type { SapListing } from '@sap/mminer/export/swipeandplay';
-import { CATEGORIES, MOODS, REVIEW_REASONS_MAX, REVIEW_REASON_TEXT_MAX, type ReviewReason, type ReviewRefusal } from '@sap/shared';
+import { CATEGORIES, DESCRIPTION_PROBLEM_TEXT, MOODS, REVIEW_REASONS_MAX, REVIEW_REASON_TEXT_MAX, descriptionProblems, tidyDescription, type ReviewReason, type ReviewRefusal } from '@sap/shared';
 import { nameProblems } from '@sap/shared/names';
 import { CONTACT_ASKS, OTHER_APPS, screenWords } from '@sap/api/src/commentFilter';
 
@@ -81,10 +82,26 @@ function scriptContactAsk(text: string): boolean {
   return SCRIPT_APPS.some((app) => plain.includes(` ${app} `)) || CONTACT_ASKS.some((ask) => plain.includes(` ${ask} `));
 }
 
-/** The reasons of the words: the title, the texts players read and the scripts' strings. */
-export function wordReasons(title: string, texts: ReadonlyArray<{ where: string; text: string }>, scriptStrings: ReadonlyArray<{ where: string; text: string }>): ReviewRefusal[] {
+/** Where a refusal of the game's description points (the studio reads "…, in the description."). */
+export const DESCRIPTION_WHERE = 'the description';
+
+/**
+ * The reasons of the words: the title, the description (2026-12-09), the texts players read and the scripts' strings. The
+ * description goes through the whole word screen, as a text players read does, and the names check as running text (any
+ * listed name in it, but not the whole-title forms: "Portal" alone passes, "Flappy Bird" does not).
+ */
+export function wordReasons(
+  title: string,
+  texts: ReadonlyArray<{ where: string; text: string }>,
+  scriptStrings: ReadonlyArray<{ where: string; text: string }>,
+  description = '',
+): ReviewRefusal[] {
   const out: ReviewRefusal[] = [];
   if (screenWords(title).flags.length || nameProblems([{ text: title, title: true }]).length) out.push({ reason: 'title' });
+  if (description.trim()) {
+    if (screenWords(description).flags.length) out.push({ reason: 'words', text: DESCRIPTION_WHERE });
+    if (nameProblems([description]).length) out.push({ reason: 'name', text: DESCRIPTION_WHERE });
+  }
   for (const { where, text } of texts) {
     if (text.trim() === title.trim()) continue; // the title, checked above
     if (screenWords(text).flags.length) out.push({ reason: 'words', text: where });
@@ -125,7 +142,11 @@ function readListing(files: Record<string, Uint8Array>): SapListing | null {
   }
 }
 
-/** The game's row needs what the feed sorts and shows by: a title of 1 to 60 characters, a category, at most 3 known moods, a length. */
+/**
+ * The game's row needs what the feed sorts and shows by: a title of 1 to 60 characters, a category, at most 3 known moods, a
+ * length; and, when it has one, a description that keeps `@sap/shared`'s rule (2026-12-09: 1 or 2 lines, 120 characters,
+ * nothing hidden; a link, an email, a phone number or an @name in it is refused as its words).
+ */
 export function listingReasons(title: string, listing: SapListing | null): ReviewRefusal[] {
   const out: ReviewRefusal[] = [];
   const shown = title.trim();
@@ -135,15 +156,29 @@ export function listingReasons(title: string, listing: SapListing | null): Revie
   const moods = Array.isArray(listing.moods) ? listing.moods : [];
   if (moods.length > 3 || new Set(moods).size !== moods.length || moods.some((mood) => !(MOODS as readonly string[]).includes(mood))) out.push({ reason: 'build', text: 'Pick at most three moods from the list.' });
   if (listing.length !== 'short' && listing.length !== 'medium') out.push({ reason: 'build', text: 'Pick a length: short or medium.' });
+  if (listing.description !== undefined) {
+    const description = listing.description;
+    if (typeof description !== 'string' || !description || description !== tidyDescription(description)) out.push({ reason: 'build', text: DESCRIPTION_PROBLEM_TEXT.hidden });
+    else
+      for (const problem of descriptionProblems(description)) {
+        out.push(problem === 'long' || problem === 'lines' || problem === 'hidden' ? { reason: 'build', text: DESCRIPTION_PROBLEM_TEXT[problem] } : { reason: 'words', text: DESCRIPTION_WHERE });
+      }
+  }
   return out;
 }
+
+/** The listing's description when it has one that reads as text, else ''. */
+const listedDescription = (listing: SapListing | null): string => (typeof listing?.description === 'string' ? listing.description : '');
 
 export async function reviewBuild(files: Record<string, Uint8Array>, opts: ReviewOptions): Promise<ReviewOutcome> {
   const verified = await verifySapBuild(files, { sdk: opts.sdk, library: opts.library, runtimes: opts.runtimes, parse: parseBody });
   const manifest = verified.manifest;
   const title = manifest?.title ?? null;
   const reasons: ReviewRefusal[] = verified.problems.map((problem) => ({ reason: 'build' as ReviewReason, text: problem.text }));
-  if (manifest) reasons.push(...listingReasons(manifest.title, readListing(files)), ...wordReasons(manifest.title, manifest.texts, manifest.scriptStrings));
+  if (manifest) {
+    const listed = readListing(files);
+    reasons.push(...listingReasons(manifest.title, listed), ...wordReasons(manifest.title, manifest.texts, manifest.scriptStrings, listedDescription(listed)));
+  }
   if (!verified.ok || !manifest || reasons.length) return { verdict: 'refused', title, reasons: tidyReasons(reasons.length ? reasons : [{ reason: 'build', text: 'The build could not be read.' }]) };
 
   // The pictures, once the rest passed.

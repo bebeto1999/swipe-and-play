@@ -4,11 +4,13 @@ import type { QualityTier } from '@sap/mminer/core/schema';
 import type { FromRuntime, LogEntry, ToRuntime } from '@sap/mminer/runtime/bridge';
 import { collectAssetDataUrls } from '@sap/mminer/export/assets';
 import { project, sceneId, select, setScene, showToast, saveNow } from '../store';
-import { go } from '../router';
+import { go, route } from '../router';
 import { Button, Chip, IconButton } from '../components/ui';
 import { Icon } from '../components/icons';
 import { track } from '../metrics';
 import { openFullScreen, playPageUrl } from '../play/frame';
+import { keepTake } from '../preview/keep';
+import { RECORD_WORDS, recordProblemWords } from '../preview/record-words';
 
 const TIERS: QualityTier[] = ['low', 'medium', 'high'];
 
@@ -28,6 +30,11 @@ export function PlayScreen() {
   const [slow, setSlow] = useState(false);
   const [colliders, setColliders] = useState(false);
   const [editing, setEditing] = useState(false);
+  // "Record my play" (the preview editor): the frame records the game; the take is kept beside the project.
+  const [rec, setRec] = useState<'off' | 'starting' | 'on' | 'saving'>('off');
+  const [recAt, setRecAt] = useState(0);
+  const [recNow, setRecNow] = useState(0);
+  const forPreview = route.value.id === 'record';
   // The play frame (Swipe & Play's game origin): the game's code never runs on the studio's page.
   const src = playPageUrl();
   const lastObject = useRef<string | null>(null);
@@ -63,11 +70,34 @@ export function PlayScreen() {
           break;
         }
         case 'error': setError(m.message); setStatus('error'); break;
+        case 'recording':
+          if (m.on) { setRec('on'); setRecAt(Date.now()); setRecNow(Date.now()); }
+          else { setRec('off'); if (m.problem) showToast(recordProblemWords(m.problem), true); }
+          break;
+        case 'take': {
+          setRec('saving');
+          try {
+            const { take } = await keepTake(p.id, { blob: m.blob, mime: m.mime, ms: m.ms, width: m.width, height: m.height, sound: m.sound });
+            track('preview_take', { ms: take.ms, bytes: take.bytes, sound: take.sound });
+            showToast(RECORD_WORDS.kept(take.ms));
+            if (route.peek().id === 'record') go('preview');
+          } catch { showToast(RECORD_WORDS.notKept, true); }
+          setRec('off');
+          break;
+        }
       }
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
   }, [p]);
+
+  // The timer while recording. Leaving the play test while recording stops it, and that take is not kept.
+  useEffect(() => {
+    if (rec !== 'on') return;
+    const t = setInterval(() => setRecNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [rec]);
+  useEffect(() => () => { frame.current?.contentWindow?.postMessage({ type: 'record', on: false }, '*'); }, []);
 
   if (!p) return null;
   const errors = logs.filter((l) => l.kind === 'error');
@@ -82,6 +112,17 @@ export function PlayScreen() {
     send({ type: 'edit', on });
     if (on) setMenu(false);
   };
+  const toggleRecord = () => {
+    if (rec === 'on') { send({ type: 'record', on: false }); return; }
+    if (rec !== 'off') return;
+    if (status !== 'running') { showToast(status === 'paused' ? RECORD_WORDS.paused : RECORD_WORDS.notYet, true); return; }
+    setRec('starting');
+    send({ type: 'record', on: true });
+    // A frame that never answers (an old play frame without the recorder): give up quietly.
+    setTimeout(() => setRec((r) => { if (r === 'starting') { showToast(recordProblemWords('unsupported'), true); return 'off'; } return r; }), 4000);
+  };
+  const recSeconds = Math.max(0, Math.floor((recNow - recAt) / 1000));
+
   const restart = (from: 'scene' | 'start') => {
     startFrom = from;
     send({ type: 'goToScene', sceneId: from === 'start' ? p.start : sceneId.value });
@@ -109,6 +150,12 @@ export function PlayScreen() {
         <button class="mm-btn is-sm" aria-pressed={editing} style={{ ...bar, height: 44, borderRadius: 12, background: editing ? 'var(--primary)' : bar.background, color: editing ? 'var(--on-primary)' : undefined }} onClick={toggleEdit}>
           <Icon.edit size={16} />{editing ? 'Editing' : 'Edit'}
         </button>
+        <button class="mm-btn is-sm" aria-pressed={rec === 'on'} aria-label={rec === 'on' ? RECORD_WORDS.stop : RECORD_WORDS.start} data-testid="record-play"
+          style={{ ...bar, height: 44, borderRadius: 12, gap: 6, background: rec === 'on' ? 'var(--red, #E5484D)' : bar.background, color: rec === 'on' ? '#fff' : undefined }}
+          disabled={rec === 'starting' || rec === 'saving'} onClick={toggleRecord}>
+          <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: rec === 'on' ? 2 : 6, background: rec === 'on' ? '#fff' : '#E5484D', flex: 'none' }} />
+          {rec === 'on' ? `0:${String(recSeconds).padStart(2, '0')}` : rec === 'saving' ? 'Saving…' : 'Rec'}
+        </button>
         <span style={{ flex: 1 }} />
         {errors.length > 0 ? <button class="mm-btn is-xs" style={{ ...bar, color: 'var(--red-text)' }} onClick={() => { setShowLog(true); setMenu(false); }}>{errors.length} error{errors.length > 1 ? 's' : ''}</button> : null}
         <button class="mm-btn is-sm" style={{ ...bar, flexDirection: 'column', gap: 0, lineHeight: 1.1, height: 44, minWidth: 56 }} onClick={() => { if (!fps) return; const next = TIERS[(TIERS.indexOf(fps.tier) + 1) % TIERS.length]; send({ type: 'quality', tier: next }); showToast(`Quality: ${next}`); }}>
@@ -117,6 +164,11 @@ export function PlayScreen() {
         <span style={bar} class="mm-icon-btn"><IconButton icon="more" label="More" size={18} onClick={() => setMenu(!menu)} /></span>
       </div>
 
+      {forPreview && rec === 'off' && !editing ? (
+        <div class="mm-fade-in" data-testid="record-hint" style={{ position: 'absolute', left: 8, right: 8, bottom: 12, padding: '8px 12px', borderRadius: 12, background: 'rgba(20,22,27,0.9)', color: 'var(--text)', fontSize: 13, lineHeight: 1.4, pointerEvents: 'none', textAlign: 'center' }}>
+          {RECORD_WORDS.hint}
+        </div>
+      ) : null}
       {editing ? (
         <div class="mm-fade-in" style={{ position: 'absolute', left: 8, right: 8, bottom: 12, padding: '8px 12px', borderRadius: 12, background: 'var(--primary)', color: 'var(--on-primary)', fontWeight: 600, fontSize: 13, pointerEvents: 'none', textAlign: 'center' }}>
           Game paused. Tap anything to change it.

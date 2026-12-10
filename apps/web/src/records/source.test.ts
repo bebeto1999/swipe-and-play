@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ClaimBestArgs } from '@sap/shared';
-import { appRecords, readRecord, rememberRecord, resetAppRecords, seededRecords, sendRecordClaim, type RecordClaimOptions, type RecordSource } from './source';
+import { appRecords, readRecord, rememberRecord, resetAppRecords, seededRecords, seededWeek, sendRecordClaim, type RecordClaimOptions, type RecordSource } from './source';
 
 // The best-score seam's own parts (global best scores, 2026-12-08): the claim through the claim_best RPC (the player's own
 // session, the device's events sent first, the answers read), the shared one-a-minute read, the lint's seed and the dev
@@ -20,13 +20,21 @@ describe('sendRecordClaim', () => {
     const order: string[] = [];
     const rpc = vi.fn(async (args: ClaimBestArgs) => {
       order.push('claim');
-      return { verdict: 'best', best: { game: args.p_game, score: args.p_score, handle: 'robin_r', house: false, mine: true } };
+      return { verdict: 'best', best: { game: args.p_game, score: args.p_score, handle: 'robin_r', avatar: 'wave-pink', page: false, house: false, mine: true } };
     });
     const flush = vi.fn(async () => void order.push('flush'));
     const result = await sendRecordClaim(options(rpc, { flush }), 'dune-dash', 1340, 42.5);
-    expect(result).toEqual({ ok: true, record: { game: 'dune-dash', score: 1340, holder: { handle: 'robin_r', house: false }, mine: true } });
+    expect(result).toEqual({ ok: true, record: { game: 'dune-dash', score: 1340, holder: { handle: 'robin_r', avatar: 'wave-pink', house: false }, mine: true } });
     expect(rpc).toHaveBeenCalledWith({ p_game: 'dune-dash', p_score: 1340, p_seconds: 42.5 });
     expect(order, 'the run’s play-start is on the server before the claim').toEqual(['flush', 'claim']);
+  });
+
+  it('weekly crowns: reads a run kept for the week alone, and the week beside a kept best', async () => {
+    const week = { week: '2026-12-07', top: [{ place: 1, score: 50, handle: 'kim', avatar: 'wave-pink', mine: false }, { place: 2, score: 40, handle: null, mine: true }], mine: { place: 2, score: 40 } };
+    expect(await sendRecordClaim(options(async () => ({ verdict: 'week', week })), 'g', 40, 10)).toEqual({ ok: true, record: null, week });
+    const both = await sendRecordClaim(options(async () => ({ verdict: 'best', best: { game: 'g', score: 60, handle: null, house: false, mine: true }, week })), 'g', 60, 10);
+    expect(both.ok && both.record?.week).toEqual(week);
+    await expect(sendRecordClaim(options(async () => ({ verdict: 'week' })), 'g', 40, 10)).rejects.toThrow('something else');
   });
 
   it('a guest sends nothing; held and every refusal read as words; seconds that do not read go as 0', async () => {
@@ -79,10 +87,23 @@ describe('readRecord', () => {
   });
 
   it('the lint’s seed: @sam’s 1,300 on every game, or the viewer’s own 1,340; a guest; beaten keeps the claim', async () => {
-    expect((await seededRecords('seed').records(['a'])).get('a')).toEqual({ game: 'a', score: 1300, holder: { handle: 'sam', house: false }, mine: false });
+    expect((await seededRecords('seed').records(['a'])).get('a')).toEqual({ game: 'a', score: 1300, holder: { handle: 'sam', avatar: 'star-pink', page: true, house: false }, mine: false });
     expect((await seededRecords('mine').records(['a'])).get('a')?.mine).toBe(true);
     expect(await seededRecords('seed').account()).toBe(false);
     expect(await seededRecords('beaten').claim('a', 1340, 58)).toEqual({ ok: true, record: { game: 'a', score: 1340, holder: { handle: null, house: false }, mine: true } });
+  });
+
+  it('the crown seed: @kim’s crown under @sam’s best; a run under the best goes on the week’s board, the viewer’s place with it', async () => {
+    const seeded = seededRecords('crown');
+    expect((await seeded.records(['a'])).get('a')?.week).toEqual(seededWeek());
+    expect(seededWeek().top.map((p) => [p.place, p.handle, p.score])).toEqual([[1, 'kim', 1250], [2, 'sam', 1100], [3, null, 900]]);
+    expect(await seeded.account()).toBe(true);
+    expect(await seeded.claim('a', 1100, 20)).toEqual({ ok: true, record: null, week: seededWeek(1100) });
+    expect(seededWeek(1100).mine, 'a tie goes to the first').toEqual({ place: 3, score: 1100 });
+    expect(seededWeek(500).mine).toEqual({ place: 4, score: 500 });
+    expect(seededWeek(1260).top[0]).toEqual({ place: 1, score: 1260, handle: null, mine: true });
+    const best = await seeded.claim('a', 1400, 20);
+    expect(best.ok && best.record?.week?.mine).toEqual({ place: 1, score: 1400 });
   });
 });
 

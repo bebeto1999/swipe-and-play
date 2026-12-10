@@ -180,7 +180,8 @@ export async function writeResponse(res: ServerResponse, response: Response, met
 }
 
 export interface NodeHandlerOptions {
-  maxBodyBytes: number;
+  /** The body limit, or the limit for a request's path (part 5b: a preview upload takes more than any other function). */
+  maxBodyBytes: number | ((pathname: string) => number);
   log: (line: string) => void;
   /** Called once per request when its answer is out (for the shutdown's count). */
   onSettled?: () => void;
@@ -193,8 +194,9 @@ export function nodeHandler(fetchHandler: (request: Request) => Promise<Response
       const method = (req.method ?? 'GET').toUpperCase();
       let body: LimitedBody | null = null;
       try {
+        const limit = typeof options.maxBodyBytes === 'function' ? options.maxBodyBytes((req.url ?? '/').split('?')[0] ?? '/') : options.maxBodyBytes;
         const declared = Number(req.headers['content-length'] ?? '0');
-        if (Number.isFinite(declared) && declared > options.maxBodyBytes) {
+        if (Number.isFinite(declared) && declared > limit) {
           await writeResponse(res, tooBig(), method);
           return;
         }
@@ -207,7 +209,7 @@ export function nodeHandler(fetchHandler: (request: Request) => Promise<Response
           return;
         }
         const hasBody = method !== 'GET' && method !== 'HEAD';
-        body = hasBody ? limitedBody(req, options.maxBodyBytes) : null;
+        body = hasBody ? limitedBody(req, limit) : null;
         const request = new Request(url, { method, headers: requestHeaders(req), ...(body ? { body: body.stream, duplex: 'half' } : {}) } as RequestInit);
         let response: Response;
         try {

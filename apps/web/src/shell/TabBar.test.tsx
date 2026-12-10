@@ -1,20 +1,20 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ProfileTabs } from '../profile/ProfileTabs';
 import { SubBack } from './SubBack';
 import { TabBar } from './TabBar';
 import type { Tab } from './tabs';
 
-const hrefOf = (tab: Tab) => (tab === 'feed' ? '/' : `/?${tab}=1`);
+const hrefOf = (tab: Tab) => (tab === 'home' ? '/' : `/?${tab}=1`);
 
-describe('TabBar (v1.1 step 2)', () => {
+describe('TabBar (v1.1 step 2; part 4a: Home first)', () => {
   it('renders five links with their short words under icons (no emoji), Create in the middle as the pink sticker, the current tab marked', () => {
     render(<TabBar current="activity" hrefOf={hrefOf} onSelect={() => undefined} />);
     const bar = screen.getByRole('navigation', { name: 'Main' });
     expect(bar.getAttribute('data-testid')).toBe('tab-bar');
     const links = within(bar).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/?discover=1', '/?create=1', '/?activity=1', '/?profile=1']);
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Feed', 'Create', 'Activity', 'Profile']);
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/?feed=1', '/?create=1', '/?activity=1', '/?profile=1']);
+    expect(links[0]?.getAttribute('data-tab')).toBe('home');
     for (const link of links) {
       expect(link.querySelector('svg[aria-hidden="true"]'), `${link.textContent}: a drawn icon`).not.toBeNull();
       expect(link.textContent ?? '').toMatch(/^[A-Za-z]+$/);
@@ -29,11 +29,11 @@ describe('TabBar (v1.1 step 2)', () => {
   it('a plain tap selects in place (the current tab too: back to its root); a modified click is left to the link (a new tab)', () => {
     const onSelect = vi.fn();
     render(<TabBar current="feed" hrefOf={hrefOf} onSelect={onSelect} />);
-    const discover = screen.getByRole('link', { name: 'Discover' });
+    const home = screen.getByRole('link', { name: 'Home' });
     const plain = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
-    act(() => void discover.dispatchEvent(plain));
+    act(() => void home.dispatchEvent(plain));
     expect(plain.defaultPrevented).toBe(true);
-    expect(onSelect).toHaveBeenLastCalledWith('discover');
+    expect(onSelect).toHaveBeenLastCalledWith('home');
     act(() => screen.getByRole('link', { name: 'Feed' }).click());
     expect(onSelect).toHaveBeenLastCalledWith('feed');
     const modified = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: true });
@@ -72,22 +72,7 @@ describe('TabBar (v1.1 step 2)', () => {
   });
 });
 
-describe('the Profile tab’s sub-tabs and a screen’s way back (v1.1 step 2)', () => {
-  it('Played and Saved as two chip links, the shown one marked; a tap on the other swaps it, the shown one does nothing', () => {
-    const onSelect = vi.fn();
-    render(<ProfileTabs current="played" hrefOf={(id) => (id === 'saved' ? '/?saved=1' : '/?profile=1')} onSelect={onSelect} />);
-    const nav = screen.getByRole('navigation', { name: 'Your profile' });
-    const links = within(nav).getAllByRole('link');
-    expect(links.map((l) => [l.textContent, l.getAttribute('href'), l.getAttribute('aria-current')])).toEqual([
-      ['Played', '/?profile=1', 'page'],
-      ['Saved', '/?saved=1', null],
-    ]);
-    act(() => links[0]!.click());
-    expect(onSelect).not.toHaveBeenCalled();
-    act(() => links[1]!.click());
-    expect(onSelect).toHaveBeenCalledWith('saved');
-  });
-
+describe('a screen’s way back (v1.1 step 2; the profile’s sub-tabs became its grid’s tabs on 2026-12-09)', () => {
   it('a screen inside a tab keeps one small round way back, named by the whole sentence, no words on it', () => {
     const onBack = vi.fn();
     render(<SubBack label="Back to your games" onBack={onBack} name="Create" />);

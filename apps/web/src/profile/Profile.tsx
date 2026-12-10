@@ -7,7 +7,7 @@ import { mediaCrossOrigin } from '../media/media';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { CREATE_ENTRY, CREATE_HREF } from '../create/route';
-import { ClockIcon, FlagIcon, LockIcon, MenuIcon, PersonIcon, PlusIcon, SignOutIcon, StarIcon, TrophyIcon } from '../feed/icons';
+import { ClockIcon, FlagIcon, GridIcon, HeartIcon, LockIcon, MenuIcon, PersonIcon, PlaneIcon, PlayIcon, PlusIcon, SaveIcon, SignOutIcon, StarIcon, TrophyIcon } from '../feed/icons';
 import { SubBack } from '../shell/SubBack';
 import { appReports, type ReportsStore } from '../moderation/reports';
 import { useVisibleGames } from '../moderation/useReports';
@@ -20,17 +20,24 @@ import { perf as appPerf, type Perf } from '../perf/perf';
 import { CHALLENGE_SHORT, canChallenge, challengeBestLabel, formatScore, sendChallenge } from '../social/challengeLink';
 import { appChallenges, receivedOutcome, type ChallengeRecord, type ChallengesStore } from '../social/challenges';
 import { appReactions, REACTION_KINDS, type ReactionsStore } from '../social/reactions';
-import { browserShareEnv, type ShareEnv } from '../social/share';
+import { browserShareEnv, shareLink, shareNoteFor, type ShareEnv } from '../social/share';
 import { useChallenges } from '../social/useChallenges';
 import { useReactions } from '../social/useReactions';
 import { useShareNote } from '../social/useShareNote';
 import type { Accounts } from '../identity/account';
 import { appAccounts } from '../identity/appAccounts';
 import { useAccount } from '../identity/useAccount';
-import { Avatar } from '../identity/Avatar';
+import { Face } from '../identity/Face';
 import { CreatorContext, creatorHref } from '../social/CreatorLine';
+import { appSocial, formatCount, type SocialSource } from '../social/creators';
+import { SAVED_HREF, savedGames } from '../saved/Saved';
+import { appProfile, type MyProfile, type ProfileSource } from './profileData';
+import { CREATOR_TAG, SHARE_PROFILE, Trophies, VerifiedBadge, pageShareData } from './ProfileBits';
+import { useMyProfile } from './useMyProfile';
 import { appHistory, type HistoryStore, type PlayRecord } from './history';
 import { useHistory } from './useHistory';
+import { MOMENTS_EMPTY_OWN, MOMENTS_TAB, MomentsGrid } from '../moments/MomentsGrid';
+import { MomentsContext } from '../moments/offer';
 
 /**
  * Profile (step 30): the player's own page (`/?profile=1`), the root of the tab bar's Profile tab (v1.1 step 2), drawn as
@@ -45,6 +52,13 @@ import { useHistory } from './useHistory';
  * data and Sign out, the first two asked first. Private by default and local-first: everything here is this device's play
  * history (`profile/history.ts`) until an account keeps it. A tap on a game opens it in the grid's player (the same card
  * and GameHost) with Back to your profile; Escape and the browser's Back go back too. Only one game runs.
+ *
+ * The Instagram-style profile (the owner's request of 2026-12-09, `public.my_profile`): the head is the @handle with Share
+ * profile and Settings; a signed-in player of 16 and over shows their photo (else the drawn avatar), the page's counts
+ * (games, followers, following), their name with the Creator tag and the verified badge, and their bio; 13 to 15 keep the
+ * handle, the drawn avatar, this device's numbers and a bio. The buttons are Edit profile and Share profile; the trophies
+ * row follows (crowns, all-time bests, top-3 weeks, the streak 16 and over); the grid's tabs are Games (the player's
+ * published games, with their plays 16 and over), Liked and Saved. The history lists, the challenges and the foot stay.
  *
  * Step 31: a best of a game that keeps score has a Challenge (a challenge link with that score, the note at the foot of the
  * screen); the Challenges list shows the challenges sent from and opened on this device (a row opens its game with the
@@ -90,14 +104,13 @@ export const EDIT_HANDLE = 'Edit';
 /** The identity's button once a handle is picked (it opens the handle and avatar sheet). */
 export const EDIT_PROFILE = `${EDIT_HANDLE} profile`;
 /** 13 to 15 (the owner's rule of 2026-12-07): what their page shows, said plainly (a teen creator's page has no counts). */
-export const PROFILE_TEEN_LINE = 'Until you’re 16, your creator page shows your handle, avatar and games, and no counts.';
+export const PROFILE_TEEN_LINE = 'Until you’re 16, your page shows your handle, avatar, bio and games: no photo, name or counts.';
 /** The highlight rounds: their group's name and their words. */
 export const HIGHLIGHTS_LABEL = 'Jump to';
 export const HIGHLIGHT_BESTS = 'Bests';
 export const HIGHLIGHT_PLAYED = 'Played';
 export const HIGHLIGHT_MOODS = 'Moods';
-/** The poster grid under the tabs: the games played on this device, newest first. */
-export const PROFILE_PLAYED_GRID = 'Played games';
+export { CREATOR_TAG };
 export const NO_HANDLE_LINE = 'No handle yet: pick one to show your games as yours.';
 export const CREATOR_PAGE_LINK = 'Your creator page';
 export const SIGNING_OUT = 'Signing out';
@@ -186,8 +199,6 @@ export interface ProfileProps {
   backLabel?: string;
   /** A way back (a small round chevron at the top); none without it. */
   onBack?: () => void;
-  /** v1.1 step 2: the row at the top of the screen (the Profile tab's sub-tabs, Played and Saved), in the old bar's place. */
-  strip?: ReactNode;
   /** Opens the Sign in sheet (the app's; absent: no Sign in on the screen). */
   onSignIn?: () => void;
   /**
@@ -200,9 +211,11 @@ export interface ProfileProps {
    * `/?taste=1`: the app opens the feed with the mood card at its top on a plain click. Absent: none.
    */
   onMoods?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /** 2026-12-09: the Saved tab's "See all saved", a link to `/?saved=1` (the Saved screen and its filters); absent: none. */
+  onSaved?: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** Step 35: the Create pill (the game editor), beside Settings; absent without it. */
   onCreate?: (event: MouseEvent<HTMLAnchorElement>) => void;
-  /** v1.1 step 3: opens the handle and avatar sheet (the app's); a signed-in profile shows its row only with it. */
+  /** v1.1 step 3: opens the handle and avatar sheet (since 2026-12-09 the Edit profile sheet); a signed-in profile shows its row only with it. */
   onIdentity?: () => void;
   /** Step 32: the games reported on this device are left out; the app's store by default. */
   reports?: ReportsStore;
@@ -212,7 +225,7 @@ export interface ProfileProps {
   reactions?: ReactionsStore;
   /** The challenges sent and received (step 31); the app's store by default. */
   challenges?: ChallengesStore;
-  /** The browser's share and copy abilities for a best's Challenge (step 31); the page's own by default (tests). */
+  /** The browser's share and copy abilities for a best's Challenge (step 31) and Share profile; the page's own by default (tests). */
   share?: ShareEnv;
   events?: Tracker;
   perf?: Perf;
@@ -225,16 +238,25 @@ export interface ProfileProps {
   accounts?: Accounts;
   /** The merge with mMiner: where a played or challenged Studio game the catalog does not carry is fetched by id; the app's by default (`null`: none). */
   studio?: StudioCatalog | null;
+  /** 2026-12-09: the player's own page on the server (photo, name, bio, counts, trophies); the app's by default (`null`: the device's alone). */
+  profile?: ProfileSource | null;
+  /** 2026-12-09: the play counts on the Games tab's posters; the app's by default (`null`: none). */
+  social?: SocialSource | null;
 }
 
 type Lookup = { status: 'loading' } | { status: 'failed'; message: string } | { status: 'found'; games: CatalogEntry[] };
 
-export function Profile({ games, studio, ...rest }: ProfileProps) {
+export function Profile({ games, studio, profile: profileProp, social: socialProp, ...rest }: ProfileProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? { status: 'found', games } : { status: 'loading' }));
-  // The merge with mMiner: a Studio game played or challenged on that is older than the newest the catalog carries still lists.
+  // 2026-12-09: the signed-in player's own page, as the server keeps it (none for a guest, or without a server).
+  const accounts = useAccount(rest.accounts ?? appAccounts());
+  const view = accounts.view();
+  const source = profileProp === undefined ? appProfile() : profileProp;
+  const mine = useMyProfile(source, view.kind === 'account' ? view.id : null);
+  // The merge with mMiner: a Studio game played or challenged on (or, 2026-12-09, published) that is older than the newest the catalog carries still lists.
   const history = useHistory(rest.history ?? appHistory());
   const challenges = useChallenges(rest.challenges ?? appChallenges());
-  const named = [...history.list(), ...history.bests(), ...challenges.list()].map((record) => record.game);
+  const named = [...history.list(), ...history.bests(), ...challenges.list()].map((record) => record.game).concat(mine?.games.map((game) => game.id) ?? []);
   const listed = useStudioGames(lookup.status === 'found' ? lookup.games : null, named, studio);
 
   useEffect(() => {
@@ -260,20 +282,47 @@ export function Profile({ games, studio, ...rest }: ProfileProps) {
       </p>
     );
   }
-  return <ProfileView games={listed ?? lookup.games} {...rest} />;
+  return <ProfileView games={listed ?? lookup.games} mine={mine} social={socialProp === undefined ? appSocial() : socialProp} {...rest} />;
 }
 
-export interface ProfileViewProps extends Omit<ProfileProps, 'games' | 'studio'> {
+export interface ProfileViewProps extends Omit<ProfileProps, 'games' | 'studio' | 'profile'> {
   games: CatalogEntry[];
+  /** 2026-12-09: the player's own page on the server (null: the device's alone, as before). */
+  mine?: MyProfile | null;
 }
+
+/** The grid's tabs (2026-12-09): the player's published games, the liked ones, the saved ones. */
+export type ProfileGridTab = 'games' | 'liked' | 'saved' | 'moments';
+export const PROFILE_GRID_TABS: readonly { id: ProfileGridTab; label: string }[] = [
+  { id: 'games', label: 'Games' },
+  { id: 'liked', label: 'Liked' },
+  { id: 'saved', label: 'Saved' },
+];
+/** Part 6: the Moments tab, after the three, for an account with a handle where moments are on (`MomentsContext`). */
+export const PROFILE_MOMENTS_TAB: { id: ProfileGridTab; label: string } = { id: 'moments', label: MOMENTS_TAB };
+export const PROFILE_GRID_LABEL = 'Your games';
+export const PROFILE_GRID_EMPTY: Readonly<Record<ProfileGridTab, string>> = {
+  games: 'Games you publish show here.',
+  liked: 'Games you like show here.',
+  saved: 'Games you save show here.',
+  moments: MOMENTS_EMPTY_OWN,
+};
+export { SHARE_PROFILE };
+export const SEE_ALL_SAVED = 'See all saved';
+const GRID_ICONS: Readonly<Record<ProfileGridTab, ReactNode>> = {
+  games: <GridIcon width={22} height={22} />,
+  liked: <HeartIcon width={22} height={22} />,
+  saved: <SaveIcon width={22} height={22} />,
+  moments: <PlayIcon width={22} height={22} />,
+};
 
 /** The profile over a loaded catalog, and the player over it when a game is open. */
-export function ProfileView({ games: published, backLabel, onBack, strip, onSignIn, onSettings, onMoods, onCreate, onIdentity, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, gamesOrigin, paused = false, now = Date.now, accounts: accountsProp }: ProfileViewProps) {
-  // Step 24: signed in, the header greets the account by its first name (or not at all) and offers Sign out.
+export function ProfileView({ games: published, backLabel, onBack, onSignIn, onSettings, onMoods, onSaved, onCreate, onIdentity, reports, history: historyProp, reactions: reactionsProp, challenges: challengesProp, share, events: eventsProp, perf = appPerf, gamesOrigin, paused = false, now = Date.now, accounts: accountsProp, mine = null, social = null }: ProfileViewProps) {
+  // Step 24: signed in, the foot greets the account by its first name (or not at all) over Sign out (the head, since 2026-12-09, is the name, the badge and the bio).
   const accounts = useAccount(accountsProp ?? appAccounts());
   const account = accounts.view();
   const signedIn = account.kind === 'account' ? account : null;
-  const teen = signedIn?.band === 'teen';
+  const teen = signedIn ? (mine ? !mine.adult : signedIn.band === 'teen') : false;
   const creatorActions = useContext(CreatorContext);
   const accountBusy = accounts.status() === 'signing-out' || accounts.status() === 'deleting';
   // Step 32: a game reported on this device is left out of every list (and an open one closes).
@@ -287,6 +336,7 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
   const recentId = useId();
   const challengesId = useId();
   const confirmId = useId();
+  const tabsId = useId();
   // Step 31: the note of a best's Challenge (Link copied), and the challenge a row opened its game with.
   const [note, setNote] = useShareNote();
   const challenging = useRef(false);
@@ -296,6 +346,12 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
   const confirming = asking === 'clear';
   const [cleared, setCleared] = useState(false);
   const [deleteProblem, setDeleteProblem] = useState(false);
+  const [tab, setTab] = useState<ProfileGridTab>('games');
+  // Part 6: the player's moments, for an account with a handle where moments are on.
+  const momentActions = useContext(MomentsContext);
+  const momentsHandle = momentActions && signedIn?.handle ? signedIn.handle : null;
+  const gridTabs = momentsHandle ? [...PROFILE_GRID_TABS, PROFILE_MOMENTS_TAB] : PROFILE_GRID_TABS;
+  const [plays, setPlays] = useState<ReadonlyMap<string, number>>(new Map());
   const keep = useRef<HTMLButtonElement>(null);
   const confirmBox = useRef<HTMLDivElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
@@ -304,6 +360,7 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
   const bestsHead = useRef<HTMLHeadingElement>(null);
   const recentHead = useRef<HTMLHeadingElement>(null);
   const challengesHead = useRef<HTMLHeadingElement>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { openId, open, back } = useOpenGame(PROFILE_GAME_STATE, '[data-testid="profile-player"] .card__play');
   const opened = openId === null ? null : (games.find((game) => game.id === openId) ?? null);
   const today = now();
@@ -315,6 +372,35 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
   const empty = stats.games === 0;
   // v1.1 step 3: the handle and avatar row (an account, with the app's sheet to edit it).
   const identity = signedIn && onIdentity ? signedIn : null;
+  const handle = signedIn?.handle;
+  // 2026-12-09, the Instagram-style head: the server's photo, name, bio, badge and counts when it has them.
+  const adultCounts = signedIn && mine?.adult ? mine : null;
+  const displayName = mine?.adult ? mine.displayName : null;
+  const bio = signedIn ? (mine?.bio ?? null) : null;
+  const verified = signedIn ? mine?.verified === true : false;
+  const byId = new Map(games.map((game) => [game.id, game]));
+  const ownGames = mine ? mine.games.flatMap((game) => byId.get(game.id) ?? []) : handle ? games.filter((game) => game.creatorHandle === handle) : [];
+  const creator = ownGames.length > 0;
+  // 2026-12-09 (the owner's player-fame decision): every player with a handle has a public page, a game or not (a held
+  // page, `mine.page` false, is not offered).
+  const shareable = Boolean(handle) && (mine ? mine.page : true);
+  const tiles = tab === 'games' ? ownGames : savedGames(reactions.list(tab === 'liked' ? 'like' : 'save'), games);
+  const ownIds = ownGames.map((game) => game.id).join(',');
+
+  // The play counts on the Games tab's posters (an adult's own games; the server sends none for a creator under 16).
+  useEffect(() => {
+    if (!social || !adultCounts || !ownIds) return;
+    let live = true;
+    social
+      .counts(ownIds.split(','))
+      .then((counts) => {
+        if (live) setPlays(new Map([...counts].map(([id, figures]) => [id, figures.plays])));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [social, adultCounts, ownIds]);
 
   /** A highlight: its section's head scrolled into view and focused. */
   const jump = (target: RefObject<HTMLHeadingElement | null>) => {
@@ -339,6 +425,25 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
     void sendChallenge(entry, target, { env: share ?? browserShareEnv(), events, challenges, onNote: setNote }).finally(() => {
       challenging.current = false;
     });
+  };
+
+  /** 2026-12-09: Share profile, the page's link through the phone's share menu (else copied). */
+  const shareProfile = () => {
+    if (!handle) return;
+    setNote(null);
+    void shareLink(pageShareData(handle), share ?? browserShareEnv()).then((result) => setNote(shareNoteFor(result.outcome, result.url)));
+  };
+
+  /** The grid's tabs move with the arrow keys, like a tablist. */
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = (index + step + gridTabs.length) % gridTabs.length;
+    const id = gridTabs[next]?.id;
+    if (!id) return;
+    setTab(id);
+    tabRefs.current[next]?.focus();
   };
 
   // An event about a catalog game gets its template from here.
@@ -389,16 +494,26 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
     cancel();
   };
 
+  const tag = creator ? <span className="tag profile__tag">{CREATOR_TAG}</span> : null;
+  const badge = verified ? <VerifiedBadge /> : null;
+
   return (
     <div className="profile-home" data-testid="profile-home" data-open={opened ? 'true' : undefined}>
       <div className={opened ? 'profile__screen profile__screen--behind' : 'profile__screen'} inert={opened !== null}>
-        {onBack && !strip ? <SubBack label={backLabel ?? PROFILE_ENTRY} onBack={onBack} name={PROFILE_ENTRY} /> : null}
+        {onBack ? <SubBack label={backLabel ?? PROFILE_ENTRY} onBack={onBack} name={PROFILE_ENTRY} /> : null}
         <section className="grid profile" aria-labelledby={titleId} data-testid="profile" data-empty={empty ? 'true' : undefined} data-band={teen ? 'teen' : undefined}>
           <div className="profile__body">
+            {/* The head: the handle (Instagram's), Share profile and Settings as rounds at its right. */}
             <div className="profile__top">
               <h2 ref={title} className="grid__title profile__title" id={titleId} tabIndex={-1}>
-                {PROFILE_TITLE}
+                {handle ?? PROFILE_TITLE}
               </h2>
+              {shareable ? (
+                <button type="button" className="profile__icon" data-testid="profile-share-head" onClick={shareProfile}>
+                  <PlaneIcon />
+                  <span className="visually-hidden">{SHARE_PROFILE}</span>
+                </button>
+              ) : null}
               {onSettings ? (
                 // Step 32: Settings lives under the profile: the round at the head's right (the app opens it in place).
                 <a className="profile__icon" href={SETTINGS_HREF} data-testid="profile-settings" onClick={onSettings}>
@@ -408,19 +523,36 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
               ) : null}
             </div>
 
-            {/* The head: the drawn avatar in its ring, the three numbers beside it, the handle and the line under them, then the
-                profile's buttons. v1.1 step 3: an account's handle and avatar, editable here (the row's test id then). */}
-            <div className={empty ? 'profile__who profile__who--bare' : 'profile__who'} data-testid={identity ? 'profile-identity' : undefined}>
+            {/* The face in its ring, the three numbers beside it, the name and the bio under them, then the profile's buttons.
+                v1.1 step 3: an account's handle and avatar, editable here (the row's test id then). */}
+            <div className={empty && !adultCounts ? 'profile__who profile__who--bare' : 'profile__who'} data-testid={identity ? 'profile-identity' : undefined}>
               <span className="profile__face">
-                {signedIn?.avatar ? (
-                  <Avatar id={signedIn.avatar} size="xl" />
+                {signedIn?.avatar || mine?.photo ? (
+                  <Face id={signedIn?.avatar} photo={mine?.photo} adult={mine?.adult === true} size="xl" />
                 ) : (
                   <span className="profile__guest" aria-hidden="true">
                     <PersonIcon width={36} height={36} />
                   </span>
                 )}
               </span>
-              {empty ? null : (
+              {adultCounts ? (
+                // 2026-12-09: an adult account's page counts, as Instagram's: games, followers, following.
+                <dl className="profile__stats" data-testid="profile-stats" data-kind="page">
+                  <div className="profile__stat" data-stat="games">
+                    <dt>{adultCounts.gamesCount === 1 ? 'game' : 'games'}</dt>
+                    <dd>{formatCount(adultCounts.gamesCount)}</dd>
+                  </div>
+                  <div className="profile__stat" data-stat="followers">
+                    <dt>{adultCounts.followerCount === 1 ? 'follower' : 'followers'}</dt>
+                    <dd>{formatCount(adultCounts.followerCount ?? 0)}</dd>
+                  </div>
+                  <div className="profile__stat" data-stat="following">
+                    <dt>following</dt>
+                    <dd>{formatCount(adultCounts.followingCount ?? 0)}</dd>
+                  </div>
+                </dl>
+              ) : empty ? null : (
+                // A guest's, a teen's (the canvas's teen row) and a device without the server's: this device's history.
                 <dl className="profile__stats" data-testid="profile-stats">
                   <div className="profile__stat" data-stat="games">
                     <dt>{stats.games === 1 ? 'game tried' : 'games tried'}</dt>
@@ -437,11 +569,31 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
                 </dl>
               )}
               <div className="profile__name">
-                {identity ? <p className="profile__handle">{identity.handle ? `@${identity.handle}` : NO_HANDLE_LINE}</p> : null}
-                <p className="grid__line profile__line" data-testid="profile-private">
-                  {/* 13 to 15: never the first name (the owner's rule of 2026-12-07). */}
-                  {signedIn ? accountLine(teen ? undefined : signedIn.name) : PROFILE_PRIVATE}
-                </p>
+                {displayName ? (
+                  <p className="profile__display" data-testid="profile-name">
+                    <span className="profile__display-text">{displayName}</span>
+                    {badge}
+                    {tag}
+                  </p>
+                ) : null}
+                {identity && !displayName ? (
+                  <p className="profile__handle">
+                    <span>{identity.handle ? `@${identity.handle}` : NO_HANDLE_LINE}</span>
+                    {identity.handle ? badge : null}
+                    {identity.handle ? tag : null}
+                  </p>
+                ) : null}
+                {bio ? (
+                  <p className="profile__bio" data-testid="profile-bio">
+                    {bio}
+                  </p>
+                ) : null}
+                {/* 2026-12-09: a signed-in head is the name, the badge and the bio; "Signed in as" went to the foot, by Sign out. */}
+                {signedIn ? null : (
+                  <p className="grid__line profile__line" data-testid="profile-private">
+                    {PROFILE_PRIVATE}
+                  </p>
+                )}
                 {teen ? (
                   <p className="profile__lock" data-testid="profile-teen-line">
                     <LockIcon width={16} height={16} />
@@ -455,9 +607,14 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
                     {identity.handle ? EDIT_PROFILE : PICK_HANDLE}
                   </button>
                 ) : null}
+                {shareable ? (
+                  <button type="button" className="btn profile__btn" data-testid="profile-share" onClick={shareProfile}>
+                    {SHARE_PROFILE}
+                  </button>
+                ) : null}
                 {identity?.handle && creatorActions ? (
                   <a
-                    className="btn profile__btn"
+                    className="btn profile__btn profile__btn--round"
                     href={creatorHref(identity.handle)}
                     data-testid="own-creator-page"
                     onClick={(event) => {
@@ -466,7 +623,8 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
                       creatorActions.open(identity.handle);
                     }}
                   >
-                    {CREATOR_PAGE_LINK}
+                    <PersonIcon width={20} height={20} />
+                    <span className="visually-hidden">{CREATOR_PAGE_LINK}</span>
                   </a>
                 ) : null}
                 {!signedIn && onSignIn ? (
@@ -483,6 +641,9 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
                 ) : null}
               </div>
             </div>
+
+            {/* 2026-12-09: the trophies (the boards' figures; the streak 16 and over only). */}
+            {signedIn && mine?.trophies ? <Trophies trophies={mine.trophies} testId="profile-trophies" /> : null}
 
             {/* The highlights: rounds that lead to what is already on the page (and the mood question, `?taste=1`). */}
             {bests.length || dares.length || !empty || onMoods ? (
@@ -523,8 +684,73 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
               </div>
             ) : null}
 
-            {/* v1.1 step 2: the Profile tab's sub-tabs (Played, Saved) are the grid's tabs. */}
-            {strip ? <div className="profile__tabs">{strip}</div> : null}
+            {/* 2026-12-09: the grid's tabs (Games, Liked, Saved) over the posters three a row, swapped in place. */}
+            <div className="profile__tabs">
+              <div className="subtabs" role="tablist" aria-label={PROFILE_GRID_LABEL} data-testid="profile-grid-tabs">
+                {gridTabs.map(({ id, label }, i) => (
+                  <button
+                    key={id}
+                    ref={(node) => {
+                      tabRefs.current[i] = node;
+                    }}
+                    type="button"
+                    role="tab"
+                    className="subtabs__chip"
+                    id={`${tabsId}-${id}`}
+                    aria-selected={tab === id}
+                    aria-controls={`${tabsId}-panel`}
+                    tabIndex={tab === id ? 0 : -1}
+                    data-subtab={id}
+                    onClick={() => setTab(id)}
+                    onKeyDown={(event) => onTabKey(event, i)}
+                  >
+                    {GRID_ICONS[id]}
+                    <span className="subtabs__label">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="profile__panel" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} data-testid="profile-panel" data-tab={tab}>
+              {tab === 'moments' && momentsHandle ? (
+                <MomentsGrid handle={momentsHandle} games={games} own onPlay={(entry) => openGame(entry.id, document.activeElement instanceof HTMLElement ? document.activeElement : document.body)} reports={reports} />
+              ) : tiles.length ? (
+                <ol className="profile__grid" role="list" data-testid="profile-grid">
+                  {tiles.map((entry, i) => {
+                    const played = tab === 'games' ? plays.get(entry.id) : undefined;
+                    return (
+                      <li key={entry.id} className="profile__cell" data-game={entry.id}>
+                        <GameTile
+                          entry={entry}
+                          href={gameHref(entry.id)}
+                          eager={i < 6}
+                          testId="profile-tile"
+                          studio={entry.studio === true}
+                          onOpen={(game, tile) => openGame(game.id, tile)}
+                          detail={
+                            played ? (
+                              <span className="tile__plays" data-testid="tile-plays">
+                                <PlayIcon width={12} height={12} />
+                                {formatCount(played)}
+                                <span className="visually-hidden"> {played === 1 ? 'play' : 'plays'}</span>
+                              </span>
+                            ) : undefined
+                          }
+                        />
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <p className="profile__panel-empty" data-testid="profile-panel-empty">
+                  {PROFILE_GRID_EMPTY[tab]}
+                </p>
+              )}
+              {tab === 'saved' && onSaved ? (
+                <a className="profile__see-all" href={SAVED_HREF} data-testid="profile-saved-all" onClick={onSaved}>
+                  {SEE_ALL_SAVED}
+                </a>
+              ) : null}
+            </div>
 
             {empty ? (
               <div className="profile__empty diecut" data-testid="profile-empty">
@@ -533,15 +759,6 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
               </div>
             ) : (
               <>
-                {/* The games played here, newest first, as posters three a row (the rows under say how often and how long). */}
-                <ol className="profile__grid" role="list" aria-label={PROFILE_PLAYED_GRID} data-testid="profile-grid">
-                  {recent.map(({ entry }, i) => (
-                    <li key={entry.id} className="profile__cell" data-game={entry.id}>
-                      <GameTile entry={entry} href={gameHref(entry.id)} eager={i < 6} testId="played-tile" onOpen={(game, tile) => openGame(game.id, tile)} />
-                    </li>
-                  ))}
-                </ol>
-
                 {bests.length ? (
                   <section className="profile__section" aria-labelledby={bestsId} data-testid="profile-bests">
                     <h3 ref={bestsHead} className="profile__section-title" id={bestsId} tabIndex={-1}>
@@ -669,7 +886,11 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
                 </div>
               )}
               {signedIn ? (
-                <div className="profile__clear">
+                <div className="profile__clear profile__signed">
+                  <p className="profile__signed-line" data-testid="profile-account-line">
+                    {/* 13 to 15: never the first name (the owner's rule of 2026-12-07). */}
+                    {accountLine(teen ? undefined : signedIn.name)}
+                  </p>
                   <button type="button" className="btn profile__btn" data-testid="sign-out" aria-disabled={accountBusy ? 'true' : undefined} onClick={signOut}>
                     <SignOutIcon width={18} height={18} />
                     {accounts.status() === 'signing-out' ? SIGNING_OUT : SIGN_OUT}
@@ -682,7 +903,7 @@ export function ProfileView({ games: published, backLabel, onBack, strip, onSign
             </p>
           </div>
         </section>
-        {/* Step 31: a best's Challenge says what happened here (Link copied), the app's note at the foot of the screen. */}
+        {/* Step 31: a best's Challenge (and 2026-12-09 Share profile) says what happened here (Link copied), the app's note at the foot of the screen. */}
         <p className="profile__toast" aria-live="polite" data-testid="profile-note">
           {note ? <span className="card__note">{note.text}</span> : null}
         </p>
@@ -723,8 +944,8 @@ function HistoryRow({ entry, record, today, eager = false, onOpen }: HistoryRowP
 
 export interface ProfileRowProps {
   entry: CatalogEntry;
-  /** The line under the title. */
-  line: string;
+  /** The line under the title (part 4b: words with a handle's verified badge in them, in Activity). */
+  line: ReactNode;
   /** The day the row is about (epoch ms). */
   at: number;
   today: number;

@@ -10,13 +10,25 @@
  *   CF_ACCOUNT_ID, CF_AI_TOKEN                 Workers AI (a token with Workers AI access only)
  *   SAP_WEB_ORIGIN, SAP_GAMES_ORIGIN           https://swipeandplay.pages.dev, https://swipeandplay-games.pages.dev
  *   REVIEW_POLL_SECONDS                        optional, default 10
+ *   REVIEW_PREVIEWS                            optional: 0 or off makes no previews (part 5b; on by default)
+ *   PREVIEW_FFMPEG                             optional: ffmpeg's path (the image's Debian ffmpeg: /usr/bin/ffmpeg)
+ *   PREVIEW_MUSIC_DIR                          optional: our six tracks (the image's copy: /app/preview-music)
+ *   REVIEW_MOMENTS                             optional: 0 or off makes no moments (part 6; on by default; they use
+ *                                              PREVIEW_FFMPEG too)
  *
  *   node review-worker.mjs           reviews until stopped (SIGTERM / SIGINT finish the review under way)
  *   node review-worker.mjs --once    reviews what is queued now, then stops
- *   node review-worker.mjs --check   checks the settings, the two sites and the bucket; claims nothing
+ *   node review-worker.mjs --check   checks the settings, the two sites, the bucket, ffmpeg and the music; claims nothing
  */
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { PREVIEW_MUSIC } from '@sap/shared/preview';
 import { siteInputs } from './inputs';
-import { r2Bucket, supabaseJobs, workersAiScreen } from './services';
+import { momentOne } from './moment';
+import { previewOne } from './preview';
+import { ffmpegAt, type Ffmpeg } from './previewMedia';
+import { r2Bucket, supabaseJobs, supabaseMomentJobs, supabasePreviewJobs, workersAiScreen, workersAiTranscribe } from './services';
 import { reviewOne, run, type WorkerDeps } from './worker';
 
 const NAMES = ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'REVIEW_JOB_SECRET', 'R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'CF_ACCOUNT_ID', 'CF_AI_TOKEN', 'SAP_WEB_ORIGIN', 'SAP_GAMES_ORIGIN'] as const;
@@ -29,14 +41,64 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings | { missing: stri
   return Object.fromEntries(NAMES.map((name) => [name, (env[name] ?? '').trim()])) as Settings;
 }
 
-export function depsFrom(settings: Settings, log: (line: string) => void): WorkerDeps {
+/** Part 5b: the previews' own settings, all optional; part 6: the moments' switch (they share ffmpeg). */
+export interface PreviewSettings {
+  on: boolean;
+  ffmpeg: string;
+  musicDir: string;
+  /** Part 6: players' moments (REVIEW_MOMENTS). */
+  moments: boolean;
+}
+
+const off = (value: string | undefined): boolean => /^(0|off|false|no)$/i.test(value?.trim() ?? '');
+
+export function readPreviewSettings(env: NodeJS.ProcessEnv): PreviewSettings {
   return {
-    jobs: supabaseJobs({ url: settings.SUPABASE_URL, key: settings.SUPABASE_PUBLISHABLE_KEY, secret: settings.REVIEW_JOB_SECRET }),
-    bucket: r2Bucket({ endpoint: settings.R2_ENDPOINT, bucket: settings.R2_BUCKET, accessKeyId: settings.R2_ACCESS_KEY_ID, secretAccessKey: settings.R2_SECRET_ACCESS_KEY }),
-    inputs: siteInputs({ web: settings.SAP_WEB_ORIGIN, games: settings.SAP_GAMES_ORIGIN }),
-    screen: workersAiScreen({ account: settings.CF_ACCOUNT_ID, token: settings.CF_AI_TOKEN }),
-    log,
+    on: !off(env.REVIEW_PREVIEWS),
+    ffmpeg: env.PREVIEW_FFMPEG?.trim() || 'ffmpeg',
+    musicDir: env.PREVIEW_MUSIC_DIR?.trim() || path.join(process.cwd(), 'preview-music'),
+    moments: !off(env.REVIEW_MOMENTS),
   };
+}
+
+export function depsFrom(settings: Settings, log: (line: string) => void, previews: PreviewSettings = readPreviewSettings({})): WorkerDeps {
+  const jobOptions = { url: settings.SUPABASE_URL, key: settings.SUPABASE_PUBLISHABLE_KEY, secret: settings.REVIEW_JOB_SECRET };
+  const ai = { account: settings.CF_ACCOUNT_ID, token: settings.CF_AI_TOKEN };
+  const bucket = r2Bucket({ endpoint: settings.R2_ENDPOINT, bucket: settings.R2_BUCKET, accessKeyId: settings.R2_ACCESS_KEY_ID, secretAccessKey: settings.R2_SECRET_ACCESS_KEY });
+  const screen = workersAiScreen(ai);
+  const transcribe = workersAiTranscribe(ai);
+  return {
+    jobs: supabaseJobs(jobOptions),
+    bucket,
+    inputs: siteInputs({ web: settings.SAP_WEB_ORIGIN, games: settings.SAP_GAMES_ORIGIN }),
+    screen,
+    log,
+    ...(previews.on
+      ? { previews: { jobs: supabasePreviewJobs(jobOptions), bucket, screen, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), musicDir: previews.musicDir, log } }
+      : {}),
+    ...(previews.moments ? { moments: { jobs: supabaseMomentJobs(jobOptions), bucket, screen, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), log } } : {}),
+  };
+}
+
+/** What the previews need on this machine: ffmpeg with H.264, AAC and WebP, and our six tracks as listed. Problems, or none. */
+export async function checkPreviewTools(ffmpeg: Ffmpeg, musicDir: string): Promise<string[]> {
+  const problems: string[] = [];
+  try {
+    const encoders = await ffmpeg(['-hide_banner', '-encoders']);
+    const listed = new Set(encoders.split(/\s+/));
+    for (const name of ['libx264', 'aac', 'libwebp', 'pcm_s16le']) if (!listed.has(name)) problems.push(`ffmpeg has no ${name} encoder`);
+  } catch (error) {
+    problems.push(`ffmpeg does not run: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  for (const track of PREVIEW_MUSIC) {
+    try {
+      const digest = createHash('sha256').update(readFileSync(path.join(musicDir, track.file))).digest('hex');
+      if (digest !== track.sha256) problems.push(`${track.file} is not the listed track`);
+    } catch {
+      problems.push(`${track.file} is missing from ${musicDir}`);
+    }
+  }
+  return problems;
 }
 
 const log = (line: string) => console.log(`${new Date().toISOString()} ${line}`);
@@ -47,16 +109,28 @@ async function main(argv: readonly string[]): Promise<number> {
     console.error(`review: missing settings: ${settings.missing.join(', ')}`);
     return 2;
   }
-  const deps = depsFrom(settings, log);
+  const previewSettings = readPreviewSettings(process.env);
+  const deps = depsFrom(settings, log, previewSettings);
   if (argv.includes('--check')) {
     const inputs = await deps.inputs({});
     log(`the web origin answers: the SDK (${inputs.sdk.length} characters) and ${inputs.library.size} library files`);
     await deps.bucket.get('reviews/check-only-no-such-object');
     log('the bucket answers with these keys');
+    if (!previewSettings.on) {
+      log('previews: off (REVIEW_PREVIEWS)');
+      return 0;
+    }
+    const problems = await checkPreviewTools(ffmpegAt(previewSettings.ffmpeg), previewSettings.musicDir);
+    for (const problem of problems) log(`previews: ${problem}`);
+    if (problems.length) return 1;
+    log(`previews: ffmpeg (${previewSettings.ffmpeg}) and the six tracks are ready`);
     return 0;
   }
   if (argv.includes('--once')) {
-    for (;;) if ((await reviewOne(deps)).idle) return 0;
+    while (!(await reviewOne(deps)).idle);
+    if (deps.previews) while (!(await previewOne(deps.previews)).idle);
+    if (deps.moments) while (!(await momentOne(deps.moments)).idle);
+    return 0;
   }
   const stop = new AbortController();
   for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => { log(`${signal}: stopping after the review under way`); stop.abort(); });

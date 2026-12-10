@@ -93,3 +93,82 @@
 .activity__empty + .activity__section {
   margin-top: var(--space-xl);
 }
+
+/* Part 4b: a taker's verified badge inside a row's line (after their handle). */
+.activity__verified {
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline: var(--space-3xs);
+}
+
+/* Part 4b, creator milestones: the row (the game's poster, or the player's face for followers, the words, the day) and its
+   Share, a glass pill at the row's right; the corner mark is a star in cyan (milestones are numbers: info). */
+.milestone-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.milestone-row > .profile__row {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.milestone-row .profile__badge {
+  color: var(--color-info);
+}
+
+.milestone-row .milestone-row__face {
+  inline-size: 48px;
+  block-size: 48px;
+}
+
+.milestone-row .profile__row-text .profile__row-title {
+  white-space: normal;
+}
+
+.milestone-row__share {
+  flex: none;
+  min-height: 44px;
+  padding-inline: var(--space-md);
+}
+
+.activity__section .activity__note:empty {
+  display: none;
+}
+
+/* The milestone's Share sheet: the picture as it will go, then the coral action and the ways out. */
+.milestone-sheet__picture {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  margin-block: var(--space-sm);
+}
+
+.milestone-sheet__img {
+  display: block;
+  inline-size: min(52vw, 200px);
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-float);
+}
+
+.milestone-sheet__note {
+  max-width: 36ch;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.milestone-sheet__actions {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.milestone-sheet__actions > .btn {
+  inline-size: 100%;
+}
+
+.milestone-sheet__actions > a.btn {
+  text-decoration: none;
+}

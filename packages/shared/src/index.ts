@@ -11,6 +11,8 @@ export * from './media';
 export * from './photo';
 export * from './submissions';
 export * from './creators';
+// 2026-12-09: counts written Instagram's way ("1.2K"), under the rail's icons and on a creator's page.
+export * from './counts';
 export * from './comments';
 export * from './publish';
 export * from './variants';
@@ -25,6 +27,12 @@ export * from './overWords';
 export * from './reviews';
 // The merge's step 9: the one extension-to-Content-Type map every server and the review use.
 export * from './contentTypes';
+// 2026-12-09: a game's description (one or two lines under the title, like an Instagram caption): the one rule.
+export * from './descriptions';
+// 2026-12-09: the Instagram-style profile's name and bio (16 and over for the name, everyone for the bio): the one rule.
+export * from './profiles';
+// Part 4b (2026-12-09, "fame Phase 1"): a creator's milestones (100, 1,000, 10,000 plays or followers): the words and the codec.
+export * from './milestones';
 // v2.0 step 9: the trademark-name check is its own door, `@sap/shared/names` (names.ts with names-list.ts and
 // names-allow.ts), never this index: the main bundle and the player must not host the list.
 

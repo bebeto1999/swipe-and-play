@@ -19,6 +19,10 @@ import { setAiSession } from '@/ai/claude';
 export const SUPABASE_AUTH_KEY = 'sap:auth';
 /** Where a guest signs in: the app itself. */
 export const SIGN_IN_URL = '/';
+/** Where the back arrow on the studio's home and sign-in screen goes (the owner, 2026-12-09): the app's Create tab, a full page load. */
+export const APP_CREATE_URL = '/?create=1';
+/** The back arrow's name (the studio's word for the app: "Swipe & Play"). */
+export const BACK_TO_APP = 'Back to Swipe & Play';
 
 export interface AccountConfig { url: string; key: string }
 export interface AccountEnv { VITE_SUPABASE_URL?: string; VITE_SUPABASE_PUBLISHABLE_KEY?: string; VITE_SUPABASE_OFF?: string; MODE?: string }

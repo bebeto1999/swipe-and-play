@@ -43,6 +43,15 @@ export function mediaUrl(href: string): string {
 }
 
 /**
+ * Part 5b: a bucket key the database names (a Studio game's preview video or poster, `creator/<game>/<name>.<hash8>.<ext>`)
+ * as the URL to load it from: on the media origin when there is a media base (the resolver maps every `creator/` path
+ * there, `@sap/shared` `media.ts`), else the same path on this page's origin (a dev server's own files).
+ */
+export function mediaKeyUrl(key: string): string {
+  return mediaUrl(new URL(`/${key.replace(/^\/+/, '')}`, pageOrigin()).href);
+}
+
+/**
  * `crossOrigin` for an `<img>` or `<video>` of a media URL: `anonymous` when it lives on another origin
  * (the bucket), so the request is a CORS one (the bucket allows the web origins, `infra/r2-cors.json`)
  * and the service worker can keep a readable copy (an opaque response can be neither sliced into the

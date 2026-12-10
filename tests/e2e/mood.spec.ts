@@ -121,7 +121,7 @@ test('Play as guest reaches a game card directly: no mood screen in between, the
   test.info().annotations.push({ type: 'time-to-first-card-ms', description: String(ms) });
   test.info().annotations.push({ type: 'time-to-first-card-before-ms', description: `${GATE_TIME_TO_FIRST_CARD_MS} (the step 20 gate with an instant Skip, measured before the change)` });
   expect(ms, 'one tap to a game card').toBeLessThan(3_000);
-  expect((await tracked(page)).map((e) => e.name).filter((n) => n !== 'impression' && n !== 'preview-watch')).toEqual(['app-open', 'variant', 'welcome-play', 'feed-order']);
+  expect((await tracked(page)).map((e) => e.name).filter((n) => n !== 'impression' && n !== 'preview-watch')).toEqual(['app-open', 'welcome-play', 'feed-order']);
   expect((await named(page, 'app-open'))[0]?.data.flow, 'the flow is on every app open').toBe('taste-card');
   expect(await stored(page), 'nothing answered yet').toBeNull();
 });

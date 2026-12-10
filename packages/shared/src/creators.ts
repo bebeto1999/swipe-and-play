@@ -127,7 +127,9 @@ export function defaultAvatar(seed: string): string {
 }
 
 /**
- * The no-invented-counts rule: a game's likes, saves and plays (and a creator's plays and followers) are
- * shown only from this many plays (or followers) up; below it nothing is shown, never a small number.
+ * The no-invented-counts rule: a creator's plays and followers (and how many players beat a score) are
+ * shown only from this many plays (or followers, or players) up; below it nothing is shown, never a small
+ * number. Since 2026-12-09 (the owner's request) the card's rail no longer waits for it: a game's likes,
+ * saves, shares and comments show their real number from the first one, and nothing while it is 0.
  */
 export const COUNTS_MIN = 20;

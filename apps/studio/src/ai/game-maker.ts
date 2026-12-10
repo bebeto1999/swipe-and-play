@@ -131,13 +131,20 @@ export function clarifyPrompt(req: ClarifyRequest, pick = OPEN_PICKS[Math.floor(
   return `The creator's idea: """${req.description.slice(0, 4000)}"""\n\n${openPick}Answers so far:\n${answersText(req.answers)}\n\n${req.mustDecide ? 'Do not ask anything more: decide the rest yourself (take your recommended option wherever they let you decide, and the most likely reading of the idea) and give the outline.' : 'Ask, or say you are ready and give the outline.'}`;
 }
 
-/** What the build step asks: the idea, the answers, the outline, and a previous plan with its problems. */
+/** The longest change request sent (the sheet's text box holds as much). */
+export const CHANGE_MAX = 1500;
+
+/** What the build step asks: the idea, the answers, the outline, and a previous plan with its problems or the creator's change. */
 export function buildPrompt(req: GameBuildRequest): string {
+  const prev = req.previous;
+  const plan = prev ? JSON.stringify(prev.plan).slice(0, 200000) : '';
   return [
     `The creator's idea: """${req.description.slice(0, 4000)}"""`,
     `Their answers:\n${answersText(req.answers)}`,
     req.outline ? `The outline you agreed on:\n${JSON.stringify(req.outline)}` : '',
-    req.previous ? `Your previous plan:\n${JSON.stringify(req.previous.plan).slice(0, 200000)}\n\nProblems the studio found when it built and test-played it:\n${(req.previous.problems ?? []).map((p) => `- ${p}`).join('\n')}\n\nReturn the whole corrected plan.` : 'Write the complete game plan.',
+    prev?.change
+      ? `Your current plan (the game as it is now):\n${plan}\n\nThe creator played it and asks for this change:\n"""${prev.change.slice(0, CHANGE_MAX)}"""\n\nReturn the whole plan with that change made. Keep everything else as it is.`
+      : prev ? `Your previous plan:\n${plan}\n\nProblems the studio found when it built and test-played it:\n${(prev.problems ?? []).map((p) => `- ${p}`).join('\n')}\n\nReturn the whole corrected plan.` : 'Write the complete game plan.',
   ].filter(Boolean).join('\n\n');
 }
 
@@ -227,6 +234,8 @@ export type Looker = (project: Project) => Promise<ShotReport>;
 export interface ReviewRequest {
   description: string; answers: ClarifyAnswer[]; outline: GameOutline | null; plan: GamePlan; problems: string[];
   shots: Array<{ label: string; dataUrl: string }>; facts: string; round: number; capabilities: string;
+  /** The creator's change request ("Change with AI"): the version under review should have it. */
+  change?: string;
 }
 
 /** What the review step sees: the idea, the plan under review, the studio's findings, then each screenshot after its label. */
@@ -236,6 +245,7 @@ export function reviewContent(req: ReviewRequest): Array<Record<string, unknown>
       `The creator's idea: """${String(req.description).slice(0, 4000)}"""`,
       `Their answers:\n${answersText(req.answers)}`,
       req.outline ? `The outline you agreed on:\n${JSON.stringify(req.outline)}` : '',
+      req.change ? `The creator played the game and asked for this change, which this version should have (keep it in any improved plan):\n"""${String(req.change).slice(0, CHANGE_MAX)}"""` : '',
       `Your current plan (review round ${Number(req.round) || 1}):\n${JSON.stringify(req.plan).slice(0, 220000)}`,
       `What the studio found when it built, test-played (bots) and measured the game:\n${(req.problems.length ? req.problems : ['nothing']).map((p) => `- ${p}`).join('\n')}`,
       req.facts ? `How the test play went: ${String(req.facts).slice(0, 2000)}` : '',
@@ -298,6 +308,8 @@ export interface MakeOptions {
   signal?: AbortSignal;
   /** Most review rounds (default 2). */
   rounds?: number;
+  /** "Change with AI": the plan the game was made from and the creator's words for what should change. */
+  change?: { plan: GamePlan; request: string };
 }
 
 const problemsOf = (v: Version) => [...v.built.issues, ...v.test.errors.map((e) => `Test play error: ${e}`), ...(v.test.findings ?? []), ...v.layout];
@@ -308,7 +320,7 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
   needAi();
   // Swipe & Play reserves the plan's max_tokens when it starts: with less left today it would be refused.
   const left = aiTokensLeft.value;
-  if (left !== null && left < PLAN_TOKENS) throw new MakerError(`Your AI for today is used up for building: a build needs ${PLAN_TOKENS.toLocaleString('en')} tokens free to start and ${left.toLocaleString('en')} are left. It comes back after midnight UTC.`, 'quota', 'limit');
+  if (left !== null && left < PLAN_TOKENS) throw new MakerError(`Your AI for today is used up for building: a ${opts.change ? 'change' : 'build'} needs ${PLAN_TOKENS.toLocaleString('en')} tokens free to start and ${left.toLocaleString('en')} are left. It comes back after midnight UTC.`, 'quota', 'limit');
   const spentBefore = aiCharged();
   const say = opts.onProgress ?? (() => undefined);
   const tester = opts.tester ?? headlessTest;
@@ -335,9 +347,12 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
     return { plan, built, test, shots, layout };
   };
 
-  // 1. The design.
+  // 1. The design (for a change: the plan the game was made from, with the creator's change made).
+  const change = opts.change ? opts.change.request.trim().slice(0, CHANGE_MAX) : '';
+  if (opts.change && !change) throw new MakerError('Say what should change first.');
   say({ stage: 'design' });
-  const plan = await buildPlanOnline(buildRequest(description, answers, outline), (ai) => say({ stage: 'design', ai }), opts.signal);
+  const previous = opts.change ? { plan: opts.change.plan, problems: [], change } : undefined;
+  const plan = await buildPlanOnline(buildRequest(description, answers, outline, previous), (ai) => say({ stage: 'design', ai }), opts.signal);
   let current: Version = await evaluate(plan, 0);
   const versions: Version[] = [current];
   let rounds = 0;
@@ -353,7 +368,7 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
       out = await reviewOnline({
         description: description.trim(), answers, outline, plan: current.plan, problems,
         shots: shots.map((s) => ({ label: s.label, dataUrl: s.dataUrl })),
-        facts: current.test.summary, round, capabilities: capabilities(),
+        facts: current.test.summary, round, capabilities: capabilities(), ...(change ? { change } : {}),
       }, (ai) => say({ stage: 'review', round, ai, shots }), opts.signal);
     } catch (e) {
       if (e instanceof MakerError && (e.kind === 'refused' || e.kind === 'offline')) throw e;

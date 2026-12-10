@@ -29,16 +29,47 @@ export type CommentVerdict = (typeof COMMENT_VERDICTS)[number];
 export const COMMENT_FLAGS = ['word', 'link', 'email', 'phone', 'handle', 'insult', 'hate', 'sexual', 'contact', 'selfharm', 'threat', 'uncertain'] as const;
 export type CommentFlag = (typeof COMMENT_FLAGS)[number];
 
+/** Comment likes one account may give in 24 hours (2026-12-09, comments like Instagram; likes taken back do not count). */
+export const COMMENT_LIKES_PER_DAY = 300;
+
 /** Invisible and direction-changing characters that only hide what a comment says (stripped before anything reads it). */
 // eslint-disable-next-line no-control-regex
 const HIDDEN_CHARACTERS = /[\u0000-\u001f\u007f-\u009f­͏؜ᅟᅠ឴឵᠎​-‏‪-‮⁠-⁯ㅤ︀-️﻿ﾠ]/g;
 
+/** The emoji presentation selector, kept right after a pictograph (the quick ❤️ of 2026-12-09) and stripped anywhere else. */
+const EMOJI_STYLE = '️';
+const KEPT_STYLE = /(\p{Extended_Pictographic})️/gu;
+/** A private-use stand-in while the hidden characters go (it is one of them in no list, and never left in the result). */
+const KEEP_MARK = '';
+
 /**
  * A comment as it is checked and kept: hidden characters out, every run of white space (new lines
  * included) one space, trimmed. The app, the function and the SQL agree on it (the SQL wants it trimmed).
+ * Since 2026-12-09 the emoji presentation selector stays right after a pictograph, so "❤️" keeps its colour
+ * (stripped, it drew as a plain text heart on some phones); anywhere else it goes like every hidden character.
  */
 export function normalizeComment(text: string): string {
-  return text.replace(/\s+/g, ' ').replace(HIDDEN_CHARACTERS, '').replace(/ {2,}/g, ' ').trim();
+  return text
+    .replace(/\s+/g, ' ')
+    .replace(new RegExp(KEEP_MARK, 'g'), '')
+    .replace(KEPT_STYLE, `$1${KEEP_MARK}`)
+    .replace(HIDDEN_CHARACTERS, '')
+    .replace(new RegExp(KEEP_MARK, 'g'), EMOJI_STYLE)
+    .replace(/ {2,}/g, ' ')
+    .trim();
+}
+
+/** A handle as a mention reads it (the handle rule: 3 to 20 of a to z, 0 to 9 and _). */
+const MENTION = /^@([a-z0-9_]{3,20}) ([\s\S]*)$/;
+
+/**
+ * A reply that starts with "@handle " (2026-12-09: a reply to a reply names whom it answers): the handle and the words after
+ * it, else null. The server names the mention only when that handle is in the thread (`open_comment`'s `mention`); the
+ * filter then screens the words after it, and screens anything else whole (where an @name is refused).
+ */
+export function replyMention(body: string): { handle: string; rest: string } | null {
+  const match = MENTION.exec(body);
+  return match ? { handle: match[1] ?? '', rest: match[2] ?? '' } : null;
 }
 
 /** A comment's length as the server counts it (code points). */

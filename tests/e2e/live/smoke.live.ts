@@ -122,13 +122,16 @@ test('a first visit on a phone: welcome, guest, feed, clips from R2, a swipe, a 
   });
 
   await test.step('the welcome loads', async () => {
-    const response = await page.goto('/?variant=swipe');
+    const response = await page.goto('/');
     expect(response?.ok()).toBe(true);
     await expect(page.getByTestId('welcome').getByRole('heading', { level: 2 })).toHaveText('Swipe. Play. No more choosing.');
   });
 
-  await test.step('Play as guest reaches a game card directly (v1.1 step 5: the mood question waits as the feed’s 4th card)', async () => {
+  await test.step('Play as guest lands on Home (part 4a: once it is live), its Feed tab a game card away (v1.1 step 5: the mood question waits as the feed’s 4th card)', async () => {
     await page.getByRole('button', { name: 'Play as guest' }).click();
+    await expect(page.getByTestId('home')).toBeVisible();
+    await expect(page.getByTestId('post').first()).toBeVisible();
+    await page.getByTestId('tab-bar').getByRole('link', { name: 'Feed', exact: true }).click();
     await expect(page.getByTestId('feed')).toHaveAttribute('data-active-index', '0');
     await expect(page.locator('[data-active="true"][data-testid="game-card"]')).toBeVisible();
     await expect(page.getByTestId('taste'), 'no mood screen').toHaveCount(0);
@@ -276,7 +279,7 @@ test('the mood card: Deal me these asks the ranked feed for the cards after it, 
     window.localStorage.setItem('sap:welcomed', '1');
     window.localStorage.setItem('sap:offline-told', '1');
   });
-  await page.goto(`${LIVE_WEB_ORIGIN}/?variant=swipe`);
+  await page.goto(`${LIVE_WEB_ORIGIN}/?feed=1`);
   const feed = page.getByTestId('feed');
   await expect(feed).toHaveAttribute('data-active-index', '0', { timeout: 20_000 });
   await expect.poll(() => calls.filter((c) => c.status === 200).length, { timeout: 20_000 }).toBeGreaterThan(0);

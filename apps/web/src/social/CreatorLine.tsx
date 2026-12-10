@@ -1,7 +1,10 @@
-import { createContext, useContext, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { createContext, useContext, useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { Avatar } from '../identity/Avatar';
+import { Face } from '../identity/Face';
+import { VerifiedBadge } from '../identity/VerifiedBadge';
+import { useCreatorFace, type FacesStore } from './faces';
 import type { FollowsStore } from './follows';
 
 /**
@@ -74,6 +77,8 @@ export interface CreatorLineProps {
   entry: Pick<CatalogEntry, 'creator' | 'creatorHandle' | 'creatorAvatar'>;
   /** Tests pass theirs; the app's through `CreatorContext` by default. */
   actions?: CreatorActions | null;
+  /** Part 4b: where the creator's face comes from (tests pass theirs; the app's store by default; null: the drawn avatar). */
+  faces?: FacesStore | null;
   /**
    * v1.1 step 4: what ends the line, on the same row after the Follow pill (the card's length tag). The
    * line stays one row: the handle gives way (it ellipsizes) before anything wraps.
@@ -81,10 +86,21 @@ export interface CreatorLineProps {
   trailing?: ReactNode;
 }
 
-export function CreatorLine({ entry, actions: actionsProp, trailing }: CreatorLineProps) {
+/**
+ * Part 4b ("faces everywhere", the owner's decisions of 2026-12-09): the line is the card's creator chip: the creator's Face
+ * (their screened photo, 16 and over only, else the drawn avatar; 32px on the card), the handle, the owner's verified badge,
+ * and Follow only when the card came in unfollowed (Instagram's way; it stays, as Following, after a tap here, so a mistake
+ * can be undone in place). The face is read apart by handle (`faces.ts`); until it answers, the game's own avatar shows.
+ */
+export function CreatorLine({ entry, actions: actionsProp, trailing, faces }: CreatorLineProps) {
   const fromApp = useContext(CreatorContext);
   const actions = actionsProp === undefined ? fromApp : actionsProp;
   const handle = entry.creatorHandle;
+  const face = useCreatorFace(handle, entry.creatorAvatar, faces);
+  const follows = useFollows(actions?.follows);
+  // Whether each creator came in unfollowed, decided once per handle (a tap on Follow keeps the pill, as Following).
+  const offered = useRef(new Map<string, boolean>());
+  if (handle && !offered.current.has(handle)) offered.current.set(handle, !(actions?.account && follows?.has(handle)));
   const end = trailing ? (
     <span className="creator-line__end" data-testid="creator-line-end">
       {trailing}
@@ -115,10 +131,11 @@ export function CreatorLine({ entry, actions: actionsProp, trailing }: CreatorLi
           actions.open(handle);
         }}
       >
-        <Avatar id={house ? HOUSE_AVATAR : entry.creatorAvatar} />
+        <Face id={house ? HOUSE_AVATAR : (face?.avatar ?? entry.creatorAvatar)} photo={house ? null : face?.photo} adult={!house && Boolean(face?.photo)} />
         <span className="creator-line__name">{creatorLabel(handle)}</span>
+        {face?.verified ? <VerifiedBadge /> : null}
       </a>
-      {actions && !own ? <FollowPill handle={handle} actions={actions} /> : null}
+      {actions && !own && offered.current.get(handle) ? <FollowPill handle={handle} actions={actions} /> : null}
       {end}
     </div>
   );

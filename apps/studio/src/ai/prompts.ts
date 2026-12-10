@@ -73,6 +73,7 @@ Plan rules (the studio validates everything; mistakes are dropped)
 - Unused fields: "" for strings, [] for lists, -1 for bounce, 1 for gravityScale, "auto" for collider.
 
 When a previous plan and its problems are given, return the whole corrected plan: fix every problem, keep everything that worked. Problems starting with "Play check:" come from bots that played the game (one idle, one tapping, swiping and dragging at random): fix the game design they point at.
+When your current plan and the creator's change request are given, the creator played the game and wants it changed: return the whole plan with their change made, and keep everything else as it is (names, art, scenes and rules that work).
 
 `;
 

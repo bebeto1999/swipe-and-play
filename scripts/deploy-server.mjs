@@ -309,6 +309,8 @@ export function assembleRelease(target, { root = ROOT, stamp, commit = '', dirty
   copyText(path.join(root, 'tools', 'review', 'Dockerfile'), path.join(target, 'review', 'Dockerfile'));
   copyText(path.join(root, 'tools', 'review', '.dockerignore'), path.join(target, 'review', '.dockerignore'));
   cpSync(reviewBundle, path.join(target, 'review', 'dist', 'review-worker.mjs'));
+  // Part 5b: the six preview music tracks the bundle step put beside the bundle (the image copies them in).
+  cpSync(path.join(path.dirname(reviewBundle), 'preview-music'), path.join(target, 'review', 'dist', 'preview-music'), { recursive: true });
   return countFiles(target);
 }
 

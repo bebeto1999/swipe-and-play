@@ -14,5 +14,5 @@
     "noUnusedParameters": false
   },
   "include": ["src", "src/**/*.json"],
-  "references": [{ "path": "../../packages/mminer" }]
+  "references": [{ "path": "../../packages/mminer" }, { "path": "../../packages/shared" }]
 }

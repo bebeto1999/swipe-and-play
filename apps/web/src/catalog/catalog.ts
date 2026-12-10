@@ -94,6 +94,21 @@ export interface CatalogEntry {
    * worked it out (`public.games.readiness`, `studioGames.ts`). Absent otherwise: advice, never a reason to leave a game out.
    */
   ready?: true;
+  /**
+   * Game descriptions (2026-12-09): one or two lines under the title on the feed card, like an Instagram caption (at
+   * most 120 characters, no link, email or phone number: `@sap/shared` descriptions.ts). A house game's comes from the
+   * catalog form (tools/catalog-form); a Studio game's from `public.games.description`. Absent when the game has none.
+   */
+  description?: string;
+  /**
+   * Part 5b (2026-12-09): a Studio game's preview video, the bucket key the creator's preview editor uploaded and the
+   * worker checked (`public.games.preview_video`: `creator/<id>/preview.<hash8>.mp4`, H.264 and AAC, 480x854, at most
+   * ~2.5 MB). Kept only when it reads as this game's own (`studioGames.ts` `studioMediaKey`). The card plays it before
+   * Tap to play (`media/PreviewMedia.tsx`); its URL is made when drawn (`media/media.ts` `mediaKeyUrl`: on the media origin).
+   */
+  previewVideo?: string;
+  /** Part 5b: that preview's poster, the bucket key (`public.games.preview_poster`: `creator/<id>/poster.<hash8>.webp`, 480x854). */
+  poster?: string;
 }
 
 /** A submitted or licensed build (step 21), not an engine game. */

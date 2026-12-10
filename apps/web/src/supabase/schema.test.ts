@@ -10,9 +10,13 @@ const MY_GAME_REMIXES_RPC = 'my_game_remixes';
 const STATS_MIN_SAMPLE = 20;
 import { SUBMISSIONS_PER_DAY, SUBMISSION_STATUSES } from '@sap/shared';
 import { AVATARS, COUNTS_MIN, HANDLE_BLOCKED_SEGMENTS, HANDLE_BLOCKED_WORDS, HANDLE_MAX, HANDLE_MIN, HANDLE_PATTERN, HANDLE_PLATFORM_WORDS, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, RESERVED_HANDLES } from '@sap/shared';
-import { COMMENT_FLAGS, COMMENT_MAX, COMMENT_REPORTS_PER_DAY, COMMENT_STATUSES, COMMENT_VERDICTS, COMMENTS_PER_DAY } from '@sap/shared';
+import { COMMENT_FLAGS, COMMENT_LIKES_PER_DAY, COMMENT_MAX, COMMENT_REPORTS_PER_DAY, COMMENT_STATUSES, COMMENT_VERDICTS, COMMENTS_PER_DAY } from '@sap/shared';
 import { PUBLISH_ATTEMPT_REASONS, PUBLISH_LIMIT_CONSTRAINT, PUBLISHES_PER_DAY } from '@sap/shared';
 import { BEST_JUMP_FACTOR, BEST_JUMP_RANK, BEST_MIN_SECONDS, BEST_REPORT_ANSWERS, BEST_REPORTS_PER_DAY, BEST_REPORTS_TO_HIDE, BEST_RUN_SLACK_MINUTES, BEST_RUN_WINDOW_MAX_MINUTES, BEST_RUN_WINDOW_MINUTES, RECORD_CLAIMS_PER_DAY, RECORD_REASONS } from '@sap/shared';
+import { DESCRIPTION_LINES_MAX, DESCRIPTION_MAX } from '@sap/shared';
+import { PREVIEW_LATE_MINUTES, PREVIEW_LIMIT_CONSTRAINT, PREVIEW_MEDIA_RULES, PREVIEW_OUTPUT, PREVIEW_REFUSALS, PREVIEW_UPLOADS_PER_DAY } from '@sap/shared/preview';
+import { HOME_MOMENT_EVERY, MOMENT_CLAIM_FRESH_MINUTES, MOMENT_CORNERS, MOMENT_KINDS, MOMENT_LIKES_PER_DAY, MOMENT_LIMIT_CONSTRAINT, MOMENT_MEDIA_RULES, MOMENT_OUTPUT, MOMENT_REFUSALS, MOMENT_STATUSES, MOMENT_UPLOAD_MAX_BYTES, MOMENTS_PER_DAY } from '@sap/shared/moments';
+import { PROFILE_BIO_LINES_MAX, PROFILE_BIO_MAX, PROFILE_NAME_MAX, PROFILE_TEXTS_PER_DAY, PROFILE_TEXT_FLAGS } from '@sap/shared';
 import { isPermanentError } from './rows';
 import { ADVICE_MIN_PLAYERS } from '../create/reactions';
 
@@ -74,7 +78,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions', 'public.comment_parent_visible', 'public.like_comment', 'public.unlike_comment', 'public.pin_comment', 'public.unpin_comment', 'public.comment_thread', 'public.player_trophies', 'public.set_profile_photo', 'public.clear_profile_photo', 'public.photo_in_use', 'public.open_profile_text', 'public.close_profile_text', 'public.my_profile', 'public.home_feed', 'public.rising_creators', 'public.player_of_week', 'public.search_players', 'public.open_preview', 'public.close_preview', 'public.my_preview', 'public.claim_preview', 'public.finish_preview', 'public.open_moment', 'public.close_moment', 'public.delete_moment', 'public.claim_moment', 'public.finish_moment', 'public.like_moment', 'public.unlike_moment', 'public.share_moment', 'public.player_moments', 'public.my_moment_status']);
     // v2.0 step 30: the creator's activity, for signed-in users only.
     expect(sql).toContain('revoke all on function public.my_creator_activity(integer) from public, anon;');
     expect(sql).toContain('grant execute on function public.my_creator_activity(integer) to authenticated;');
@@ -196,7 +200,8 @@ describe('the migrations', () => {
     expect(views).toEqual(['metrics.time_to_first_play', 'metrics.games_per_session', 'metrics.engagement', 'metrics.retention', 'metrics.summary']);
     for (const view of views) expect(sql, view).toContain(`revoke all on table ${view} from public, anon, authenticated;`);
     // No view in the exposed schema but v1.1 step 3's public creator fields: a view there is readable through the API.
-    expect([...sql.matchAll(/create (?:or replace )?view (public\.[a-z_]+)/g)].map((m) => m[1])).toEqual(['public.creators']);
+    // (2026-12-09: the Instagram-style profile re-makes it with four columns at the end: still the one view.)
+    expect([...new Set([...sql.matchAll(/create (?:or replace )?view (public\.[a-z_]+)/g)].map((m) => m[1]))]).toEqual(['public.creators']);
     // The arms are the test's.
     expect(listAfter(/arm is null or arm in \(/)).toEqual([...VARIANT_ARMS]);
     // The rollup is a private job on its own schedule; the last retention waits for it.
@@ -354,9 +359,9 @@ describe('the migrations', () => {
     expect(ready).toContain('alter table public.games add column if not exists readiness jsonb;');
     expect(ready).toContain('grant select (readiness) on table public.games to anon, authenticated;');
     expect(ready).toContain('revoke all on function private.review_readiness(jsonb) from public, anon, authenticated;');
-    // The finish_review in force is this one, with the same signature and grants as 20261208030000_reviews.sql's.
+    // The same signature and grants as 20261208030000_reviews.sql's. The finish_review in force is
+    // 20261210040000_game_descriptions.sql's since (the next test), which keeps the readiness.
     const last = sql.slice(sql.lastIndexOf('create or replace function public.finish_review('));
-    expect(ready).toContain(last.slice(0, last.indexOf('\n$$;')));
     expect(ready).toContain('create or replace function public.finish_review(p_secret text, p_id uuid, p_verdict text, p_reasons jsonb default null, p_game jsonb default null)');
     expect(ready).toContain('revoke all on function public.finish_review(text, uuid, text, jsonb, jsonb) from public;');
     expect(ready).toContain('grant execute on function public.finish_review(text, uuid, text, jsonb, jsonb) to anon, authenticated;');
@@ -365,6 +370,31 @@ describe('the migrations', () => {
     expect(last).toContain("private.review_readiness(p_game -> 'readiness')");
     // open_review is not this migration's.
     expect(ready).not.toContain('function public.open_review');
+  });
+
+  it('game descriptions (2026-12-09, NOT APPLIED): games.description for players to read, its shape the rule’s; the listing’s check takes it; finish_review (the last one) stores it and keeps the readiness', () => {
+    const desc = readFileSync(join(DIR, '20261210040000_game_descriptions.sql'), 'utf8');
+    expect(desc).toContain('alter table public.games add column if not exists description text;');
+    expect(desc).toContain('grant select (description) on table public.games to anon, authenticated;');
+    expect(desc).toContain(`char_length(description) between 1 and ${DESCRIPTION_MAX}`);
+    expect(desc).toContain(`char_length(description) - char_length(replace(description, E'\\n', '')) <= ${DESCRIPTION_LINES_MAX - 1}`);
+    // The listing's check in force is this one: the description is one of its fields.
+    const issue = sql.slice(sql.lastIndexOf('create or replace function private.review_game_issue('));
+    expect(desc).toContain(issue.slice(0, issue.indexOf('\n$$;')));
+    expect(issue).toContain("array['title', 'moods', 'length', 'category', 'handleMode', 'description']");
+    expect(issue).toContain(`char_length(v_description) not between 1 and ${DESCRIPTION_MAX}`);
+    expect(desc).toContain('revoke all on function private.review_game_issue(jsonb) from public, anon, authenticated;');
+    // The finish_review in force is this one, with the same signature and grants; the readiness stored as before.
+    const last = sql.slice(sql.lastIndexOf('create or replace function public.finish_review('));
+    expect(desc).toContain(last.slice(0, last.indexOf('\n$$;')));
+    expect(desc).toContain('revoke all on function public.finish_review(text, uuid, text, jsonb, jsonb) from public;');
+    expect(desc).toContain('grant execute on function public.finish_review(text, uuid, text, jsonb, jsonb) to anon, authenticated;');
+    expect(last).toContain('if not private.review_job_secret_ok(p_secret) then');
+    expect(last).toContain("private.review_game_issue(case when jsonb_typeof(p_game) = 'object' then p_game - 'readiness' else p_game end)");
+    expect(last).toContain("private.review_readiness(p_game -> 'readiness')");
+    expect(last).toContain("case when jsonb_typeof(p_game -> 'description') = 'string' then p_game ->> 'description' end");
+    expect(desc).toContain('NOT APPLIED');
+    expect(desc).not.toContain('function public.open_review');
   });
 
   it('v1.1 step 3: the handle rules and the avatars are @sap/shared’s; the public creator fields only; counts from COUNTS_MIN; bests and handles go with delete_my_data', () => {
@@ -563,7 +593,9 @@ describe('v1.2 step 3: template variants on the server', () => {
     // Both doors want the web functions' service secret; the claim wants an account, the gate (the counts' own), the limit.
     expect(file.match(/if not private\.photo_check_secret_ok\(p_secret\) then/g)).toHaveLength(2);
     expect(file).toMatch(/v_anonymous[\s\S]*?p\.kind = 'account'/);
-    expect(/create or replace function private\.record_claims_per_day\(\)[\s\S]*?select (\d+)/.exec(file)?.[1]).toBe(String(RECORD_CLAIMS_PER_DAY));
+    // Step 23's own limit was 20; the one in force (weekly crowns, 2026-12-10: 60) is @sap/shared's.
+    expect(/create or replace function private\.record_claims_per_day\(\)[\s\S]*?select (\d+)/.exec(file)?.[1]).toBe('20');
+    expect([...sql.matchAll(/create or replace function private\.record_claims_per_day\(\)[\s\S]*?select (\d+)/g)].at(-1)?.[1]).toBe(String(RECORD_CLAIMS_PER_DAY));
     const gate = /create or replace function private\.record_gate[\s\S]*?\$\$;/.exec(file)?.[0] ?? '';
     expect(gate).toContain('>= private.counts_min()');
     expect(gate).toContain("coalesce(p.age_band, 'teen') <> 'adult'");
@@ -626,9 +658,11 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(setting('run_window_slack_minutes')).toBe(String(BEST_RUN_SLACK_MINUTES));
     expect(setting('run_window_max_minutes')).toBe(String(BEST_RUN_WINDOW_MAX_MINUTES));
     expect(setting('reports_per_day')).toBe(String(BEST_REPORTS_PER_DAY));
-    expect(RECORD_CLAIMS_PER_DAY).toBe(20);
-    // The gate in force: the old one minus its engine-only conditions.
-    const gate = body(sql, 'create or replace function private.record_gate(');
+    // 20 a day here; 60 since weekly crowns (2026-12-10: a run that beats the player's own best of the week is a claim too).
+    expect(RECORD_CLAIMS_PER_DAY).toBe(60);
+    // Its gate: the old one minus its engine-only conditions (the one in force since 2026-12-09 drops the plays floor too:
+    // the next test).
+    const gate = body(file, 'create or replace function private.record_gate(');
     expect(gate).not.toContain("g.source = 'engine'");
     expect(gate).not.toContain('definition is not null');
     expect(gate).toContain('>= private.counts_min()');
@@ -642,6 +676,656 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(del).toContain('delete from private.best_reports where reporter = v_user;');
     expect(del.indexOf('delete from private.best_reports b where b.claim in')).toBeLessThan(del.indexOf('delete from private.record_claims where user_id = v_user;'));
     expect(del).toContain('delete from public.reviews where user_id = v_user;');
+  });
+
+  it('comments like Instagram (2026-12-09, NOT APPLIED): replies one level deep, likes on a comment, the creator’s pin, the thread for adults only, delete_my_data takes likes and pins', () => {
+    const file = readFileSync(join(DIR, '20261210020000_comments_social.sql'), 'utf8');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
+    expect(files.indexOf('20261210020000_comments_social.sql')).toBeGreaterThan(files.indexOf('20261210010000_records_counts.sql'));
+    // Replies: a parent on the same game, one level deep (the trigger), readable only while the comment they answer is.
+    expect(file).toContain('add column if not exists parent_id bigint references public.comments (id) on delete cascade;');
+    expect(file).toContain('grant select (parent_id) on table public.comments to anon, authenticated;');
+    expect(file).toContain("using (status = 'visible' and public.comment_visible(game_id) and (parent_id is null or public.comment_parent_visible(parent_id)))");
+    // Every new function for signed-in callers only (the thread, likes and pins check the adult account inside).
+    for (const fn of ['public.comment_parent_visible(bigint)', 'public.like_comment(bigint)', 'public.unlike_comment(bigint)', 'public.pin_comment(bigint)', 'public.unpin_comment(bigint)', 'public.comment_thread(text)', 'public.open_comment(text, text, text, bigint)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon;`);
+      expect(file).toContain(`grant execute on function ${fn} to authenticated;`);
+    }
+    // The old three-argument open_comment goes; a call without p_parent reaches the new one (its default).
+    expect(file.indexOf('drop function if exists public.open_comment(text, text, text);')).toBeLessThan(file.indexOf('create or replace function public.open_comment('));
+    const open = body(file, 'create or replace function public.open_comment(');
+    expect(open).toContain('p_parent bigint default null');
+    expect(open).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    expect(open).toMatch(/errcode = 'check_violation', constraint = 'comments_daily_limit'/);
+    // Likes and pins: no client reads them; one like per player per comment, the daily cap the app knows; one pin per game.
+    for (const table of ['public.comment_likes', 'public.comment_pins']) {
+      expect(file).toContain(`alter table ${table} enable row level security;`);
+      expect(file).toContain(`revoke all on table ${table} from public, anon, authenticated;`);
+    }
+    expect(file).toContain('primary key (comment_id, user_id)');
+    expect(file).toMatch(new RegExp(`when 'comment_likes_per_day' then ${COMMENT_LIKES_PER_DAY} `));
+    expect(body(file, 'create or replace function public.like_comment(')).toContain("constraint = 'comment_likes_daily_limit'");
+    expect(file).toMatch(/game_id text primary key references public\.games \(id\) on delete cascade/);
+    for (const fn of ['like_comment', 'unlike_comment', 'pin_comment', 'unpin_comment']) {
+      expect(body(file, `create or replace function public.${fn}(`), fn).toContain('private.comment_account(v_user, v_anonymous)');
+    }
+    // The thread: adults only, comments on, at most 50 comments.
+    const thread = body(file, 'create or replace function public.comment_thread(');
+    expect(thread).toContain('returns table (id bigint, parent bigint, handle text, avatar text, body text, created_at timestamptz, likes bigint, liked boolean, by_creator boolean, creator_avatar text, pinned boolean)');
+    expect(thread).toContain('private.comment_account(');
+    expect(thread).toContain('limit 50');
+    // Delete my data: the caller's likes and pins too, and every earlier deletion (the one in force, weekly crowns' since
+    // 2026-12-10, keeps every line of this file's).
+    const del = body(sql, 'create or replace function public.delete_my_data()');
+    for (const line of body(file, 'create or replace function public.delete_my_data()').match(/(?:delete from|update) [^;]*where[^;]*;/g) ?? []) expect(del, line).toContain(line);
+    for (const line of ['delete from public.comment_likes where user_id = v_user;', 'delete from public.comment_pins where pinned_by = v_user;', 'delete from public.comments where author = v_user;', 'delete from public.reviews where user_id = v_user;', 'delete from public.game_bests where user_id = v_user;']) {
+      expect(del, line).toContain(line);
+    }
+    // Every moderation knob kept as it was (the function is re-made in full).
+    const knobs = (text: string) => [...text.matchAll(/when '([a-z_]+)' then (\d+)/g)].map((m) => `${m[1]}=${m[2]}`);
+    const before = sql.slice(0, sql.indexOf(file));
+    const last = knobs(body(before, 'create or replace function private.moderation_setting('));
+    expect(knobs(body(file, 'create or replace function private.moderation_setting('))).toEqual([...last, `comment_likes_per_day=${COMMENT_LIKES_PER_DAY}`]);
+  });
+
+  it('the owner’s feedback of 2026-12-09 (NOT APPLIED): the board from the first play, any account’s handle with its avatar, the first claim shown; the rail’s counts from the first event with shares; counts_min stays for the rest; held claims released only by the owner’s file', () => {
+    const file = readFileSync(join(DIR, '20261210010000_records_counts.sql'), 'utf8');
+    const code = file.replace(/--[^\n]*/g, '');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
+    // The gate in force: no plays floor; published, not held, never a creator under 16 or of an unknown band.
+    const gate = body(sql, 'create or replace function private.record_gate(');
+    expect(gate).not.toContain('counts_min');
+    expect(gate).toContain("g.status = 'published' and not g.creator_hidden");
+    expect(gate).toContain("coalesce(p.age_band, 'teen') <> 'adult'");
+    // The holder: any account's handle (not deleted, not held by creator reports), its avatar, and whether a page goes with it
+    // (this file's; 20261210050000_profiles_social.sql makes page true for every holder, tested there).
+    const holder = body(file, 'create or replace function private.record_holder(');
+    expect(holder).toContain("p.handle is not null and p.deleted_at is null and p.creator_status = 'visible'");
+    expect(holder).toContain('select p.handle, p.avatar,');
+    expect(holder).toContain("exists (select 1 from public.games g where g.submitted_by = p.id and g.status = 'published' and not g.creator_hidden)");
+    expect(file).toContain('revoke all on function private.record_holder(uuid) from public, anon, authenticated;');
+    expect(body(sql, 'create or replace function private.record_handle(')).toContain('select h.handle from private.record_holder(p_user) h');
+    // records_for and game_counts answer more: dropped first, re-made with the same grants.
+    for (const fn of ['records_for', 'game_counts']) {
+      const drop = `drop function if exists public.${fn}(text[]);`;
+      expect(file).toContain(drop);
+      expect(file.indexOf(drop)).toBeLessThan(file.indexOf(`create or replace function public.${fn}(`));
+      expect(file).toContain(`revoke all on function public.${fn}(text[]) from public;`);
+      expect(file).toContain(`grant execute on function public.${fn}(text[]) to anon, authenticated;`);
+    }
+    expect(file).toContain('returns table (game text, score double precision, handle text, avatar text, page boolean, house boolean, mine boolean)');
+    expect(body(sql, 'create or replace function public.records_for(')).toContain('where private.record_gate(g.id) and r.hidden_at is null');
+    // The claim: the first one with no other player's best above 0 is shown; every other check as before.
+    const claim = body(sql, 'create or replace function public.claim_best(');
+    // (Re-made by 20261210030000_weekly_crowns.sql, which keeps every rule below: the next test.)
+    expect(claim).toContain('elsif exists (select 1 from public.game_bests b where b.game = p_game and b.user_id <> v_user and b.best > 0) then');
+    expect(claim).toContain("if v_reference is not null and (v_reference <= 0 or p_score > v_reference * private.best_setting('jump_factor')) then");
+    for (const kept of [
+      "->> 'is_anonymous'",
+      "p.kind = 'account' and p.deleted_at is null",
+      "e.name = 'play-start' and e.received_at > pg_catalog.now() - v_window",
+      "elsif p_seconds < private.best_setting('min_seconds') then",
+      'if v_count >= private.record_claims_per_day() then',
+      "if not private.record_gate(p_game) or v_hidden is not null then",
+      'if v_best is not null then\n    v_reference := v_best;',
+      "offset (private.best_setting('jump_rank')::integer - 1) limit 1;",
+      'b.user_id <> v_user',
+    ]) {
+      expect(claim, kept).toContain(kept);
+    }
+    expect(claim).not.toMatch(/secret/);
+    const words = new Set([...claim.matchAll(/'reason', '([a-z-]+)'|v_reason := '([a-z-]+)'/g)].map((m) => m[1] ?? m[2]));
+    expect(words).toEqual(new Set(RECORD_REASONS.filter((reason) => reason !== 'held')));
+    expect(claim).toContain("'handle', v_handle, 'avatar', v_avatar, 'page', coalesce(v_page, false), 'house', false, 'mine', true");
+    expect(file).toContain('revoke all on function public.claim_best(text, double precision, double precision) from public, anon;');
+    expect(file).toContain('grant execute on function public.claim_best(text, double precision, double precision) to authenticated;');
+    // The counts: no plays floor, shares are shares plus challenges sent, never a creator under 16 or of an unknown band;
+    // comment counts stay an adult account's.
+    const counts = body(sql, 'create or replace function public.game_counts(');
+    const talk = body(sql, 'create or replace function public.comment_counts(');
+    for (const fn of [counts, talk]) {
+      expect(fn).not.toContain('counts_min');
+      expect(fn).toContain('sum(h.shares + h.challenges_sent)');
+      expect(fn).toContain("coalesce(p.age_band, 'teen') <> 'adult'");
+    }
+    expect(counts).toContain('returns table (game text, plays bigint, likes bigint, saves bigint, shares bigint)');
+    expect(talk).toContain("where private.comment_account((select auth.uid()), ((select auth.jwt()) ->> 'is_anonymous')::boolean)");
+    expect(talk).toContain('case when o.open then');
+    expect(file).toContain('revoke all on function public.comment_counts(text[]) from public, anon;');
+    expect(file).toContain('grant execute on function public.comment_counts(text[]) to authenticated;');
+    // counts_min stays 20 for the creator pages, score_rank and the advice: this file never re-makes it.
+    expect(code).not.toContain('private.counts_min');
+    expect(/create or replace function private\.counts_min\(\)[\s\S]*?select (\d+)/.exec(sql)?.[1]).toBe(String(COUNTS_MIN));
+    expect(body(sql, 'create or replace function public.score_rank(')).toContain('if v_players < private.counts_min() then');
+    expect(body(sql, 'create or replace function public.creator_page(')).toContain('v_min integer := private.counts_min();');
+    // Held claims are not released by the migration: the owner's file lists them first, its release commented out.
+    expect(code).not.toMatch(/release_best|update private\.record_claims|insert into public\.game_records \(/);
+    const ops = readFileSync(join(DIR, '..', 'ops', 'release-first-claims.sql'), 'utf8');
+    const opsCode = ops.replace(/--[^\n]*/g, '');
+    expect(opsCode.trim().startsWith('select')).toBe(true);
+    expect(opsCode).not.toMatch(/release_best|\b(?:update|delete|insert)\b/i);
+    expect(ops).toMatch(/^-- select q\.claim, q\.game, q\.score, private\.release_best\(q\.claim\) as answer$/m);
+  });
+
+  it('weekly crowns (2026-12-10, NOT APPLIED): the week from Monday 00:00 UTC; weekly runs under the best score’s checks through claim_best; crown alerts never for a held claim; the trophies by the teen rule; the owner’s tools; delete_my_data', () => {
+    const file = readFileSync(join(DIR, '20261210030000_weekly_crowns.sql'), 'utf8');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const before = sql.slice(0, sql.indexOf(file));
+    expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
+    // After it the game descriptions (2026-12-09: finish_review and review_game_issue) and the Instagram-style profile, which
+    // re-makes delete_my_data with every line of this one (its own test below); then the Home page (part 4a), which re-makes
+    // none of them (its own test below).
+    expect(files.filter((name) => name > '20261210030000_weekly_crowns.sql' && name < '20261210060000')).toEqual(['20261210040000_game_descriptions.sql', '20261210050000_profiles_social.sql']);
+    // The two new tables: no client reads them; the week is a Monday; one row per player, game and week; one alert per player and game.
+    for (const table of ['public.weekly_bests', 'public.crown_alerts']) {
+      expect(file).toContain(`alter table ${table} enable row level security;`);
+      expect(file).toContain(`revoke all on table ${table} from public, anon, authenticated;`);
+    }
+    expect(file).toContain('week date not null check (extract(isodow from week) = 1),');
+    expect(file).toContain('primary key (game, week, user_id)');
+    expect(file).toContain('primary key (user_id, game)');
+    expect(body(file, 'create or replace function private.crown_week(')).toContain("pg_catalog.date_trunc('week', p_at at time zone 'UTC')::date");
+    for (const fn of ['private.crown_week(timestamptz)', 'private.crown_open(text)', 'private.crown_board(text, date)', 'private.crown_week_json(text, uuid)', 'private.remove_crown(text, text)', 'private.record_claims_per_day()', 'private.release_best(bigint)', 'private.remove_record(text, text)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
+    }
+    // The ranking: the higher score, a tie to the first; deleted accounts out. The week as the app reads it: the holder as
+    // records_for names them (handle and library avatar), no photo.
+    expect(body(file, 'create or replace function private.crown_board(')).toContain('row_number() over (order by w.score desc, w.at, w.claim)');
+    const week = body(file, 'create or replace function private.crown_week_json(');
+    expect(week).toContain('left join lateral private.record_holder(b.user_id) h on true');
+    expect(week).toContain("jsonb_build_object('place', b.place, 'score', b.score, 'handle', h.handle, 'avatar', h.avatar, 'mine', coalesce(b.user_id = p_user, false))");
+    expect(week).not.toMatch(/photo/);
+    // records_for: the same answer plus week, the same grants, a hidden best still leaves its game out.
+    expect(file.indexOf('drop function if exists public.records_for(text[]);')).toBeLessThan(file.indexOf('create or replace function public.records_for('));
+    expect(file).toContain('returns table (game text, score double precision, handle text, avatar text, page boolean, house boolean, mine boolean, week jsonb)');
+    expect(file).toContain('revoke all on function public.records_for(text[]) from public;');
+    expect(file).toContain('grant execute on function public.records_for(text[]) to anon, authenticated;');
+    // The one in force since 20261210080000_milestones.sql (part 4b) adds the holder's photo and badge at the end and keeps
+    // every other line of this one (tested there).
+    const forBody = body(file, 'create or replace function public.records_for(');
+    for (const line of forBody.split('\n').filter((l) => l.trim() && !l.startsWith('returns table'))) expect(body(sql, 'create or replace function public.records_for('), line).toContain(line);
+    // The claim in force is this file's: every check of records_counts' claim, the week beside the best, the alerts after
+    // the jump hold (a held claim returns before any board or alert is written).
+    const claim = body(sql, 'create or replace function public.claim_best(');
+    const previous = body(before, 'create or replace function public.claim_best(');
+    expect(claim).toBe(body(file, 'create or replace function public.claim_best('));
+    for (const kept of previous.match(/^ {2}(?:if|elsif) [^\n]*$/gm) ?? []) {
+      if (kept.includes('not-better') || kept.includes('v_best is null and p_score <= 0')) continue;
+      expect(claim, kept).toContain(kept);
+    }
+    expect(claim).toContain('elsif not v_takes_best and not v_takes_week then');
+    expect(claim).toContain("v_takes_week := p_score > 0 and (v_week_best is null or p_score > v_week_best);");
+    expect(claim.indexOf("jsonb_build_object('verdict', 'held')")).toBeLessThan(claim.indexOf('insert into public.weekly_bests'));
+    expect(claim.indexOf("jsonb_build_object('verdict', 'held')")).toBeLessThan(claim.indexOf('insert into public.crown_alerts'));
+    expect(claim).toContain("return jsonb_build_object('verdict', 'week', 'week', private.crown_week_json(p_game, v_user));");
+    expect(claim).toContain("'house', false, 'mine', true),\n      'week', private.crown_week_json(p_game, v_user));");
+    const words = new Set([...claim.matchAll(/'reason', '([a-z-]+)'|v_reason := '([a-z-]+)'/g)].map((m) => m[1] ?? m[2]));
+    expect(words).toEqual(new Set(RECORD_REASONS.filter((reason) => reason !== 'held')));
+    expect(claim).not.toMatch(/secret/);
+    expect(file).toContain('revoke all on function public.claim_best(text, double precision, double precision) from public, anon;');
+    expect(file).toContain('grant execute on function public.claim_best(text, double precision, double precision) to authenticated;');
+    // The daily claims: @sap/shared's number; the week verdict allowed.
+    expect(/create or replace function private\.record_claims_per_day\(\)[\s\S]*?select (\d+)/.exec(file)?.[1]).toBe(String(RECORD_CLAIMS_PER_DAY));
+    expect(file).toContain("check (verdict in ('record', 'week', 'beaten', 'refused', 'held', 'dropped', 'removed', 'pending', 'error'));");
+    // The owner's tools: a release puts a held run on its week's board (no alert); a removed best takes its crown and alerts.
+    const release = body(file, 'create or replace function private.release_best(');
+    expect(release).toContain('insert into public.weekly_bests as w');
+    expect(release).not.toContain('crown_alerts');
+    const remove = body(file, 'create or replace function private.remove_record(');
+    expect(remove).toContain('delete from public.weekly_bests w where w.claim = v_claim;');
+    expect(remove).toContain('delete from public.crown_alerts a where a.claim = v_claim;');
+    // The activity: the crown rows never on a closed board or for a removed claim; the earlier rows as they were.
+    const activity = body(sql, 'create or replace function public.my_creator_activity(');
+    expect(activity).toContain("'kind', 'crown'");
+    expect(activity).toContain("join private.record_claims c on c.id = a.claim and c.verdict in ('record', 'week')");
+    expect(activity).toContain('where a.user_id = v_user and private.crown_open(g.id)');
+    expect(activity).toContain('gr.hidden_at is null');
+    // The trophies: any caller; the creator pages' teen rule (no streak unless adult); a visible account only.
+    const trophies = body(file, 'create or replace function public.player_trophies(');
+    expect(file).toContain('revoke all on function public.player_trophies(text) from public;');
+    expect(file).toContain('grant execute on function public.player_trophies(text) to anon, authenticated;');
+    expect(trophies).toContain("coalesce(p.age_band, 'teen') = 'adult'");
+    expect(trophies).toContain("p.handle = p_handle and p.kind = 'account' and p.deleted_at is null and p.creator_status = 'visible'");
+    expect(trophies).toContain("'streak', case when v_adult then v_streak end");
+    expect(trophies).toContain('from metrics.player_days d');
+    // Delete my data: every line of the one before, and the caller's weeks and alerts (got and caused) before its claims.
+    const del = body(sql, 'create or replace function public.delete_my_data()');
+    for (const line of body(file, 'create or replace function public.delete_my_data()').match(/(?:delete from|update) [^;]*where[^;]*;/g) ?? []) expect(del, line).toContain(line);
+    for (const line of body(before, 'create or replace function public.delete_my_data()').match(/(?:delete from|update) [^;]*where[^;]*;/g) ?? []) expect(del, line).toContain(line);
+    for (const line of ['delete from public.crown_alerts where user_id = v_user;', 'delete from public.crown_alerts a where a.taker = v_user;', 'delete from public.weekly_bests where user_id = v_user;']) {
+      expect(del, line).toContain(line);
+      expect(del.indexOf(line)).toBeLessThan(del.indexOf('delete from private.record_claims where user_id = v_user;'));
+    }
+  });
+
+  it('the Instagram-style profile (2026-12-09, NOT APPLIED): photo, name and bio by the teen rule and their shapes @sap/shared’s; the name and bio through the service secret only; the badge the owner’s; the public fields at the end; delete_my_data', () => {
+    const file = readFileSync(join(DIR, '20261210050000_profiles_social.sql'), 'utf8');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const before = sql.slice(0, sql.indexOf(file));
+    expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
+    // After it only the Home page (part 4a, which re-makes none of its functions or its view), the previews (part 5b), the
+    // faces and milestones (part 4b: record_holder and delete_my_data again, keeping every line of these; tested there), and
+    // the moments (part 6: moderation_setting and delete_my_data again, keeping every line; tested there).
+    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql'].includes(name))).toEqual([]);
+    // The shapes: @sap/shared's numbers, in the columns and in the calls' check.
+    for (const text of [file, body(file, 'create or replace function private.profile_texts_ok(')]) {
+      expect(text).toMatch(new RegExp(`char_length\\((?:p_)?(?:display_)?name\\) between 1 and ${PROFILE_NAME_MAX}`));
+      expect(text).toMatch(new RegExp(`char_length\\((?:p_)?bio\\) between 1 and ${PROFILE_BIO_MAX}`));
+      expect(text).toContain(`<= ${PROFILE_BIO_LINES_MAX - 1}`);
+    }
+    expect(file).toContain("check (coalesce(age_band, 'teen') = 'adult' or (photo is null and display_name is null))");
+    expect(file).toContain("check (photo is null or photo ~ ('^photos/' || id::text || '/[0-9a-f]{64}\\.(webp|png)$'))");
+    // No client writes them: the column grants stay the account's three.
+    expect(file).not.toMatch(/grant (?:update|insert)[^;]*on table public\.profiles/);
+    expect(sql.match(/grant update \([^)]*\) on table public\.profiles to authenticated;/g)?.at(-1)).toBe('grant update (kind, age_band, deleted_at) on table public.profiles to authenticated;');
+    // The guard: the teen rule kept, the photo and name cleared below adult, a photo only with its approved check.
+    const guard = body(sql, 'create or replace function private.guard_profile(');
+    expect(guard).toBe(body(file, 'create or replace function private.guard_profile('));
+    expect(guard).toContain("if old.age_band = 'teen' and new.age_band is distinct from 'teen' and current_user in ('anon', 'authenticated') then");
+    expect(guard).toContain("if coalesce(new.age_band, 'teen') <> 'adult' then\n    new.photo := null;\n    new.display_name := null;");
+    expect(guard).toContain("c.key = new.photo and c.verdict = 'approved'");
+    // The photo: an adult account's own approved screening.
+    const photo = body(file, 'create or replace function public.set_profile_photo(');
+    expect(photo).toContain("p.kind = 'account' and p.deleted_at is null and p.age_band = 'adult'");
+    expect(photo).toContain("c.user_id = v_user and c.key = p_key and c.verdict = 'approved'");
+    // The name and bio: the secret's two calls only, the flags the comments' (no names check: a name is a person's), the limit @sap/shared's.
+    for (const fn of ['open_profile_text', 'close_profile_text']) expect(body(file, `create or replace function public.${fn}(`), fn).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    expect(listAfter(/flags text\[\] not null default '\{\}' check \(flags <@ array\[(?='word', 'link', 'email', 'phone', 'handle', 'insult', 'hate', 'sexual', 'contact', 'selfharm', 'threat', 'uncertain'\])/)).toEqual([...PROFILE_TEXT_FLAGS]);
+    expect(body(file, 'create or replace function public.close_profile_text(')).toContain(`array[${PROFILE_TEXT_FLAGS.map((f) => `'${f}'`).join(', ')}]::text[]`);
+    expect(body(file, 'create or replace function public.open_profile_text(')).toContain("if nullif(p_name, '') is not null and coalesce(v_band, 'teen') <> 'adult' then");
+    const knobs = (text: string) => [...text.matchAll(/when '([a-z_]+)' then (\d+)/g)].map((m) => `${m[1]}=${m[2]}`);
+    expect(knobs(body(file, 'create or replace function private.moderation_setting('))).toEqual([...knobs(body(before, 'create or replace function private.moderation_setting(')), `profile_texts_per_day=${PROFILE_TEXTS_PER_DAY}`]);
+    // A removed or replaced photo: the key it replaced (was), and whether a picture is still in use before the function deletes it.
+    expect(photo).toContain("return jsonb_build_object('photo', p_key, 'was', v_was);");
+    expect(body(file, 'create or replace function public.clear_profile_photo(')).toContain("return jsonb_build_object('photo', null, 'was', v_was);");
+    const inUse = body(file, 'create or replace function public.photo_in_use(');
+    expect(inUse).toContain(String.raw`p_key !~ ('^photos/' || v_user::text || '/[0-9a-f]{64}\.(webp|png)$')`);
+    expect(inUse).toContain('exists (select 1 from public.profiles p where p.id = v_user and p.photo = p_key)');
+    expect(inUse).toContain("where g.submitted_by = v_user and a.value = p_key");
+    for (const fn of ['public.photo_in_use(text)', 'public.set_profile_photo(text)', 'public.clear_profile_photo()', 'public.open_profile_text(text, text, text)', 'public.close_profile_text(text, bigint, text, text, text, text[], text)', 'public.my_profile()']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon;`);
+      expect(file).toContain(`grant execute on function ${fn} to authenticated;`);
+    }
+    for (const fn of ['private.set_verified(text, boolean)', 'private.profile_texts_ok(text, text)', 'private.guard_profile()', 'private.moderation_setting(text)']) expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
+    expect(file).toContain('revoke all on table private.profile_text_checks from public, anon, authenticated;');
+    // The public fields: the four as before, then the four new ones (photo and name adults only); never a player id.
+    const view = /create or replace view public\.creators[\s\S]*?;\n/.exec(file)?.[0] ?? '';
+    expect(view).toContain('select h.handle, h.name, h.avatar, true as house, null::text as photo, null::text as display_name, null::text as bio, false as verified');
+    expect(view).toContain("case when p.age_band = 'adult' then p.photo end as photo");
+    expect(view).toContain("case when p.age_band = 'adult' then p.display_name end as display_name");
+    expect(view).not.toMatch(/p\.id\b(?! and g\.status)|p\.id,/);
+    // Every player with a handle is listed and has a page (the owner's player-fame decision of 2026-12-09): no game needed.
+    expect(view).toContain("where p.handle is not null and p.deleted_at is null and p.creator_status = 'visible';");
+    expect(view).not.toContain('public.games');
+    // The holder in force since 20261210080000_milestones.sql (part 4b) adds the photo and the badge after these (tested there).
+    const holder = body(sql, 'create or replace function private.record_holder(');
+    expect(holder).toContain('select p.handle, p.avatar, true');
+    expect(holder).toContain("p.handle is not null and p.deleted_at is null and p.creator_status = 'visible'");
+    expect(body(sql, 'create or replace function public.my_profile(')).toContain("'page', v_handle is not null and v_status = 'visible',");
+    // The creator page in force is this one: every key before, then the profile's (photo and name by the teen rule).
+    const page = body(sql, 'create or replace function public.creator_page(');
+    expect(page).not.toContain('jsonb_array_length(v_games) = 0');
+    expect(page).toContain('elsif not v_counts then\n    v_records := null;');
+    expect(page).toBe(body(file, 'create or replace function public.creator_page('));
+    for (const key of ['handle', 'name', 'avatar', 'house', 'games', 'plays', 'followers', 'remixes', 'following', 'photo', 'display_name', 'bio', 'verified', 'games_count', 'follower_count', 'following_count', 'records', 'trophies']) expect(page, key).toContain(`'${key}', `);
+    expect(page).toContain('v_min integer := private.counts_min();');
+    expect(page).toContain("'photo', case when v_counts and not v_house then v_photo end");
+    expect(page).toContain('where r.user_id = v_id and r.hidden_at is null and private.record_gate(r.game)');
+    // Delete my data: every line of the one before, and the profile's fields and text checks.
+    // (The one in force since 20261210080000_milestones.sql keeps every line of this one, and takes the milestones too.)
+    const del = body(sql, 'create or replace function public.delete_my_data()');
+    for (const line of body(file, 'create or replace function public.delete_my_data()').split('\n').filter((l) => l.trim())) expect(del, line).toContain(line);
+    for (const line of body(before, 'create or replace function public.delete_my_data()').match(/(?:delete from|update) [^;]*where[^;]*;/g) ?? []) expect(del, line).toContain(line);
+    for (const line of ['update public.profiles set photo = null, display_name = null, bio = null, verified = false where id = v_user;', 'delete from private.profile_text_checks where user_id = v_user;']) expect(del, line).toContain(line);
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+  });
+
+  it('the Instagram-style Home (part 4a, NOT APPLIED): four read-only calls for every caller; the feed’s safety filters; the fair first audience; the numbers in rank_config; the teen rule on every face', () => {
+    const file = readFileSync(join(DIR, '20261210060000_home.sql'), 'utf8');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
+    expect(files.indexOf('20261210060000_home.sql')).toBeGreaterThan(files.indexOf('20261210050000_profiles_social.sql'));
+    // Read-only: nothing written, no table made, delete_my_data untouched (nothing personal is kept).
+    expect(file.replace(/--[^\n]*/g, '')).not.toMatch(/\b(?:insert into public|update public|delete from|create table)\b/i);
+    expect(file).not.toContain('function public.delete_my_data(');
+    // Every caller, anon included (a first visit reads them before its anonymous session is ready, as game_stats).
+    for (const fn of ['public.home_feed(text, integer)', 'public.rising_creators()', 'public.player_of_week()', 'public.search_players(text)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public;`);
+      expect(file).toContain(`grant execute on function ${fn} to anon, authenticated;`);
+    }
+    expect(file).toContain('revoke all on function private.home_person(text) from public, anon, authenticated;');
+    // The feed's safety filters: published, never a held creator's game, never one the caller reported (unless dismissed).
+    const feed = body(file, 'create or replace function public.home_feed(');
+    expect(feed).toContain("where g.status = 'published'\n      and not g.creator_hidden");
+    expect(feed).toContain("where r.game = g.id and r.reporter = v_user and r.status <> 'dismissed'");
+    expect(feed).toContain('v_limit integer := least(greatest(coalesce(p_limit, 10), 1), 30);');
+    // The fair first audience: every home_trial_every-th post, counted over the whole scroll.
+    expect(feed).toContain('v_pos % v_every = v_every - 1');
+    // The trial is the card's (apps/web/src/feed/trial.ts): 14 days, 150 showings.
+    expect(file).toContain("('home_trial_days', 14, ");
+    expect(file).toContain("('home_trial_shown', 150, ");
+    // The teen rule: a photo and a name for 16 and over only; a teen's counts null.
+    const person = body(file, 'create or replace function private.home_person(');
+    expect(person).toContain("'photo', case when x.adult then p.photo end, 'name', case when x.adult then p.display_name end");
+    expect(person).toContain("coalesce(p.age_band, 'teen') = 'adult' as adult");
+    expect(person).toContain("p.deleted_at is null and p.creator_status = 'visible'");
+    expect(body(file, 'create or replace function public.rising_creators(')).toContain("'followers', case when r.adult then r.followers end, 'plays', case when r.adult then r.plays end");
+    // A name is searched for 16 and over only; the query's wildcards are plain characters.
+    const search = body(file, 'create or replace function public.search_players(');
+    expect(search).toContain("case when coalesce(p.age_band, 'teen') = 'adult' then lower(p.display_name) end");
+    expect(search).toContain(String.raw`replace(replace(replace(q.text, '\', '\\'), '%', '\%'), '_', '\_')`);
+    expect(search).toContain('limit 20');
+    // The week of the crowns is the crowns' own, on open boards only.
+    expect(body(file, 'create or replace function public.player_of_week(')).toContain('private.crown_week(now())');
+    expect(body(file, 'create or replace function public.player_of_week(')).toContain('private.crown_open(w.game)');
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+  });
+
+  it('game previews, the server side (part 5b, NOT APPLIED): the two columns for players to read, their shape the worker’s keys; the jobs private; the upload function’s calls behind the service secret with the age band read there and the daily limit @sap/shared’s; the job’s calls behind its secret; a game leaving published drops its preview', () => {
+    const file = readFileSync(join(DIR, '20261210070000_previews.sql'), 'utf8');
+    const body = (marker: string) => /^[\s\S]*?\n\$\$;/.exec(file.slice(file.lastIndexOf(marker)))?.[0] ?? '';
+    expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
+    expect(files.indexOf('20261210070000_previews.sql')).toBeGreaterThan(files.indexOf('20261210060000_home.sql'));
+    expect(file).toContain('grant select (preview_video, preview_poster) on table public.games to anon, authenticated;');
+    expect(file).toContain(String.raw`split_part(preview_video, '/', 3) ~ '^preview\.[0-9a-f]{8}\.mp4$'`);
+    expect(file).toContain(String.raw`split_part(preview_poster, '/', 3) ~ '^poster\.[0-9a-f]{8}\.webp$'`);
+    expect(file).toContain('revoke all on table private.preview_jobs from public, anon, authenticated;');
+    // The upload function's calls: a session and the service secret; the band read from the profile, never the client's word.
+    for (const fn of ['public.open_preview(text, uuid, jsonb)', 'public.close_preview(text, uuid, boolean)', 'public.my_preview(uuid)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon;`);
+      expect(file).toContain(`grant execute on function ${fn} to authenticated;`);
+    }
+    const open = body('create or replace function public.open_preview(');
+    expect(open).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    expect(open).toContain('from public.profiles p where p.id = v_user');
+    expect(open).toContain("if v_personal and v_band <> 'adult' then");
+    expect(open).toContain(`v_limit constant integer := ${PREVIEW_UPLOADS_PER_DAY};`);
+    expect(open).toContain(`v_late constant interval := interval '${PREVIEW_LATE_MINUTES} minutes';`);
+    expect(open).toContain(`constraint = '${PREVIEW_LIMIT_CONSTRAINT}'`);
+    expect(open).toMatch(/preview limit: at most % previews a day per creator'[\s\S]*?errcode = 'check_violation'/);
+    // The pieces' caps and types are the contract's.
+    expect(open).toContain(`v_bytes between 1 and ${PREVIEW_MEDIA_RULES.game.maxBytes}`);
+    expect(open).toContain(`v_bytes between 1 and ${PREVIEW_MEDIA_RULES.face.maxBytes}`);
+    expect(open).toContain(`v_bytes between 1 and ${PREVIEW_MEDIA_RULES.voice.maxBytes}`);
+    expect(open).toContain("'/previews/' || v_id::text || '/' || (e.value ->> 'name') || '.sealed'");
+    // The job's calls: the publishable key and the job's secret.
+    for (const fn of ['public.claim_preview(text)', 'public.finish_preview(text, uuid, text, text, jsonb)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public;`);
+      expect(file).toContain(`grant execute on function ${fn} to anon, authenticated;`);
+      expect(body(`create or replace function ${fn.slice(0, fn.indexOf('(') + 1)}`)).toContain('if not private.review_job_secret_ok(p_secret) then');
+    }
+    const reasons = /reason text check \(reason is null or reason in \(([^)]*)\)\)/.exec(file)?.[1] ?? '';
+    expect([...reasons.matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...PREVIEW_REFUSALS]);
+    expect(body('create or replace function public.finish_preview(')).toContain(`v_video_bytes not between 1 and ${PREVIEW_OUTPUT.maxBytes}`);
+    // A game leaving published drops its preview (removed, pulled by a report, held).
+    expect(file).toContain("for each row when (old.status = 'published' and new.status is distinct from 'published')");
+    for (const fn of ['private.games_preview_hide()', 'private.restore_preview(text)']) expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
+    // Delete my data: the jobs go with their reviews; delete_my_data is the profile's, untouched.
+    expect(file).toContain('review_id uuid not null references public.reviews (id) on delete cascade');
+    expect(file).not.toContain('function public.delete_my_data(');
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+  });
+
+  it('faces and milestones (part 4b, NOT APPLIED): the holder’s, the week’s and the comment authors’ photo by the adult rule, the badge; the milestones private, written by triggers on event_hourly and follows that never fail the write; the activity’s milestone rows; delete_my_data', () => {
+    const file = readFileSync(join(DIR, '20261210080000_milestones.sql'), 'utf8');
+    const crowns = readFileSync(join(DIR, '20261210030000_weekly_crowns.sql'), 'utf8');
+    const profiles = readFileSync(join(DIR, '20261210050000_profiles_social.sql'), 'utf8');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const lines = (text: string) => text.split('\n').filter((line) => line.trim());
+    expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
+    expect(files.indexOf('20261210080000_milestones.sql')).toBeGreaterThan(files.indexOf('20261210070000_previews.sql'));
+    // 1. Faces. The holder: a photo only while the band is adult, the badge for everyone; dropped first (its answer grows).
+    const holder = body(sql, 'create or replace function private.record_holder(');
+    expect(holder).toBe(body(file, 'create or replace function private.record_holder('));
+    expect(holder).toContain('returns table (handle text, avatar text, page boolean, photo text, verified boolean)');
+    expect(holder).toContain("case when coalesce(p.age_band, 'teen') = 'adult' then p.photo end, coalesce(p.verified, false)");
+    expect(holder).toContain("where p.id = p_user and p.handle is not null and p.deleted_at is null and p.creator_status = 'visible'");
+    expect(file.indexOf('drop function if exists private.record_holder(uuid);')).toBeLessThan(file.indexOf('create or replace function private.record_holder('));
+    expect(file).toContain('revoke all on function private.record_holder(uuid) from public, anon, authenticated;');
+    // records_for: weekly crowns' answer with photo and verified at its end; every other line kept; the same grants.
+    const records = body(sql, 'create or replace function public.records_for(');
+    expect(records).toBe(body(file, 'create or replace function public.records_for('));
+    expect(records).toContain('returns table (game text, score double precision, handle text, avatar text, page boolean, house boolean, mine boolean, week jsonb, photo text, verified boolean)');
+    for (const line of lines(body(crowns, 'create or replace function public.records_for(')).filter((l) => !l.startsWith('returns table'))) expect(records, line).toContain(line);
+    expect(file.indexOf('drop function if exists public.records_for(text[]);')).toBeLessThan(file.indexOf('create or replace function public.records_for('));
+    expect(file).toContain('revoke all on function public.records_for(text[]) from public;');
+    expect(file).toContain('grant execute on function public.records_for(text[]) to anon, authenticated;');
+    // The week's places: the holder's photo and badge as records_for names them.
+    const week = body(sql, 'create or replace function private.crown_week_json(');
+    expect(week).toBe(body(file, 'create or replace function private.crown_week_json('));
+    expect(week).toContain("'photo', h.photo, 'verified', coalesce(h.verified, false)");
+    expect(week).toContain('left join lateral private.record_holder(b.user_id) h on true');
+    // The thread: every rule of comments_social's (adults only, comments on, 50 and 50), the authors' photo by the adult
+    // rule and badge, the creator's photo beside a creator's like; dropped first; the same grants.
+    const thread = body(sql, 'create or replace function public.comment_thread(');
+    expect(thread).toBe(body(file, 'create or replace function public.comment_thread('));
+    expect(thread).toContain('returns table (id bigint, parent bigint, handle text, avatar text, body text, created_at timestamptz, likes bigint, liked boolean, by_creator boolean, creator_avatar text, pinned boolean, photo text, verified boolean, creator_photo text)');
+    expect(thread).toContain("case when coalesce(ap.age_band, 'teen') = 'adult' then ap.photo end as author_photo");
+    expect(thread).toContain("case when coalesce(cp.age_band, 'teen') = 'adult' then cp.photo end as photo");
+    expect(thread).toContain('left join public.profiles ap on ap.id = c.author and ap.deleted_at is null');
+    for (const kept of ['private.comment_account(', 'and private.comments_on(p_game)', 'limit 50', 'where a.n <= 50', "where c.game_id = p_game and c.status = 'visible' and c.body is not null and exists (select 1 from viewer)", 'order by s.pinned desc, s.likes desc, s.created_at desc, s.id desc']) {
+      expect(thread, kept).toContain(kept);
+    }
+    expect(file.indexOf('drop function if exists public.comment_thread(text);')).toBeLessThan(file.indexOf('create or replace function public.comment_thread('));
+    expect(file).toContain('revoke all on function public.comment_thread(text) from public, anon;');
+    expect(file).toContain('grant execute on function public.comment_thread(text) to authenticated;');
+    // 2. The milestones: a private table, RLS on, no client grant; each step once.
+    expect(file).toContain('create table if not exists private.creator_milestones (');
+    expect(file).toContain('alter table private.creator_milestones enable row level security;');
+    expect(file).toContain('revoke all on table private.creator_milestones from public, anon, authenticated;');
+    expect(sql).not.toMatch(/grant [^;]*on table private\.creator_milestones/);
+    expect(file).toContain("kind text not null check (kind in ('plays', 'followers'))");
+    expect(file).toContain('step integer not null check (step in (100, 1000, 10000))');
+    expect(file).toContain("create unique index if not exists creator_milestones_once on private.creator_milestones (user_id, kind, step, coalesce(game, ''));");
+    expect(body(file, 'create or replace function private.record_milestones(')).toContain('from unnest(array[100, 1000, 10000]) as s(step)');
+    // Where they are written: after each statement writing event_hourly (the hourly job; insert and update apart, one
+    // event per trigger with transition tables) and after each new follow.
+    expect(file).toMatch(/create trigger event_hourly_milestones_insert after insert on public\.event_hourly\n\s+referencing new table as new_rows\n\s+for each statement execute function private\.milestones_from_plays\(\);/);
+    expect(file).toMatch(/create trigger event_hourly_milestones_update after update on public\.event_hourly\n\s+referencing new table as new_rows\n\s+for each statement execute function private\.milestones_from_plays\(\);/);
+    expect(file).toMatch(/create trigger follows_milestones after insert on public\.follows\n\s+for each row execute function private\.milestones_from_follow\(\);/);
+    // They never fail the write: the work inside a handler that only warns.
+    for (const fn of ['milestones_from_plays', 'milestones_from_follow']) {
+      const trigger = body(file, `create or replace function private.${fn}(`);
+      expect(trigger, fn).toContain('exception when others then');
+      expect(trigger, fn).toContain(`raise warning '${fn}: % (%)', sqlerrm, sqlstate;`);
+      expect(trigger, fn).not.toMatch(/raise exception/);
+      expect(trigger, fn).toContain('security definer');
+    }
+    // Plays as game_counts sums them (a player's published game, not held); followers as creator_page counts them.
+    const plays = body(file, 'create or replace function private.milestones_from_plays(');
+    expect(plays).toContain('select coalesce(sum(h.plays), 0)::bigint as plays from public.event_hourly h where h.game = g.id');
+    expect(plays).toContain('join public.profiles p on p.id = g.submitted_by and p.deleted_at is null');
+    expect(plays).toContain("where g.status = 'published' and not g.creator_hidden");
+    expect(body(file, 'create or replace function private.milestones_from_follow(')).toContain("join public.profiles fp on fp.id = f.user_id and fp.kind = 'account' and fp.deleted_at is null");
+    // 3. The activity in force is this file's: every kind and rule of weekly crowns', the faces, the caller's milestones.
+    const activity = body(sql, 'create or replace function public.my_creator_activity(');
+    expect(activity).toBe(body(file, 'create or replace function public.my_creator_activity('));
+    for (const kind of ["'kind', 'remix'", "'kind', 'record'", "'kind', 'crown'", "'kind', 'milestone'"]) expect(activity, kind).toContain(kind);
+    for (const line of lines(body(crowns, 'create or replace function public.my_creator_activity(')).filter((l) => /^\s+(?:where|join|from|left join)\b/.test(l))) {
+      expect(activity, line).toContain(line);
+    }
+    expect(activity).toContain("'by_avatar', h.avatar, 'by_photo', h.photo, 'by_verified', coalesce(h.verified, false)");
+    expect(activity).toContain("'kind', 'milestone', 'milestone', m.kind, 'step', m.step, 'game', m.game, 'title', g.title, 'at', m.reached_at");
+    expect(activity).toContain("where m.user_id = v_user and (m.game is null or (g.status = 'published' and not g.creator_hidden))");
+    expect(file).toContain('revoke all on function public.my_creator_activity(integer) from public, anon;');
+    expect(file).toContain('grant execute on function public.my_creator_activity(integer) to authenticated;');
+    // 4. Delete my data: this file's keeps every line of profiles_social's and adds the milestones before the games; the one
+    //    in force (20261210090000_moments.sql's, part 6) keeps every line of this one.
+    const del = body(sql, 'create or replace function public.delete_my_data()');
+    for (const line of lines(body(file, 'create or replace function public.delete_my_data()'))) expect(del, line).toContain(line);
+    for (const line of lines(body(profiles, 'create or replace function public.delete_my_data()'))) expect(del, line).toContain(line);
+    expect(del.indexOf('delete from private.creator_milestones where user_id = v_user;')).toBeGreaterThan(0);
+    expect(del.indexOf('delete from private.creator_milestones where user_id = v_user;')).toBeLessThan(del.indexOf('delete from public.games where submitted_by = v_user;'));
+    expect(file).toContain('revoke all on function public.delete_my_data() from public, anon;');
+    expect(file).toContain('grant execute on function public.delete_my_data() to authenticated;');
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+  });
+
+  it('“Share my run” (part 6, NOT APPLIED): the moments, jobs, opens, likes and shares private to the functions; the claim in one place; the upload function’s calls behind the service secret, the account read there, the contract’s numbers; the job’s calls behind its secret; likes, shares, the reads and Home’s moments by one read rule; reports on a moment; delete_my_data', () => {
+    const file = readFileSync(join(DIR, '20261210090000_moments.sql'), 'utf8');
+    const profiles = readFileSync(join(DIR, '20261210050000_profiles_social.sql'), 'utf8');
+    const home = readFileSync(join(DIR, '20261210060000_home.sql'), 'utf8');
+    const previews = readFileSync(join(DIR, '20261210070000_previews.sql'), 'utf8');
+    const milestones = readFileSync(join(DIR, '20261210080000_milestones.sql'), 'utf8');
+    const creators = readFileSync(join(DIR, '20261119040000_creators.sql'), 'utf8');
+    const test = readFileSync(join(DIR, '..', 'tests', 'moments.sql'), 'utf8');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const lines = (text: string) => text.split('\n').filter((line) => line.trim());
+    expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
+    expect(file).toContain('previews, milestones, then this one with supabase/tests/moments.sql');
+    expect(files.indexOf('20261210090000_moments.sql')).toBeGreaterThan(files.indexOf('20261210080000_milestones.sql'));
+    expect(test).toContain("raise exception 'PASS: all % moment checks held");
+    // Every function: an empty search_path, and security definer (moderation_setting stays as it always was: immutable, no table).
+    const heads = [...file.matchAll(/create or replace function ([a-z_.]+)\([\s\S]*?\nas \$\$/g)];
+    expect(heads.length).toBeGreaterThanOrEqual(20);
+    for (const head of heads) {
+      expect(head[0], head[1]).toContain("set search_path = ''");
+      if (head[1] !== 'private.moderation_setting') expect(head[0], head[1]).toContain('security definer');
+    }
+    // 1. The tables: RLS on, no client grant anywhere.
+    for (const table of ['public.moments', 'private.moment_jobs', 'private.moment_opens', 'public.moment_likes', 'public.moment_shares']) {
+      expect(file).toContain(`create table if not exists ${table} (`);
+      expect(file).toContain(`alter table ${table} enable row level security;`);
+      expect(file).toContain(`revoke all on table ${table} from public, anon, authenticated;`);
+      expect(sql, table).not.toMatch(new RegExp(`grant [^;]*on table ${table.replace('.', '\\.')}\\b`));
+    }
+    // The contract's lists and numbers in the checks.
+    const list = (re: RegExp) => [...(re.exec(file)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(list(/kind text not null check \(kind in \(([^)]*)\)\)/)).toEqual([...MOMENT_KINDS]);
+    expect(list(/reason text check \(reason is null or reason in \(([^)]*)\)\)/)).toEqual([...MOMENT_REFUSALS]);
+    expect(list(/status text not null default 'uploading' check \(status in \(([^)]*)\)\)/)).toEqual(['uploading', ...MOMENT_STATUSES, 'review']);
+    expect(list(/corner text check \(corner is null or corner in \(([^)]*)\)\)/)).toEqual([...MOMENT_CORNERS]);
+    expect(file).toContain(`video_bytes integer check (video_bytes is null or video_bytes between 1 and ${MOMENT_OUTPUT.maxBytes})`);
+    expect(file).toContain(`poster_bytes integer check (poster_bytes is null or poster_bytes between 1 and ${MOMENT_OUTPUT.posterMaxBytes})`);
+    expect(file).toContain(`duration_ms integer check (duration_ms is null or duration_ms between 1 and ${MOMENT_OUTPUT.maxMs})`);
+    expect(file).toContain(`upload_bytes integer not null check (upload_bytes between 1 and ${MOMENT_UPLOAD_MAX_BYTES})`);
+    expect(file).toContain(String.raw`video ~ ('^moments/' || user_id::text || '/' || id::text || '\.[0-9a-f]{8}\.mp4$')`);
+    expect(file).toContain(String.raw`poster ~ ('^moments/' || user_id::text || '/' || id::text || '\.[0-9a-f]{8}\.webp$')`);
+    expect(file).toContain("constraint moment_jobs_sealed_while_open check (status in ('uploading', 'queued', 'making', 'waiting') or seal is null)");
+    // 3. The claim, in one place: fresh (the contract's minutes), on an open board, strongest first, the words the database's.
+    const claim = body(file, 'create or replace function private.moment_claim(');
+    expect(claim).toContain(`v_fresh constant interval := interval '${MOMENT_CLAIM_FRESH_MINUTES} minutes';`);
+    expect(claim).toContain('not private.crown_open(p_game)');
+    expect(claim).toContain('r.score = p_score and r.at >= v_since and r.hidden_at is null');
+    expect(claim).toContain('from private.crown_board(p_game, v_week) b');
+    expect(claim).toContain("a.crown in ('best', 'both') and a.claim = v_claim");
+    expect(claim).toContain('cross join lateral private.record_holder(a.user_id) h');
+    for (const words of ["'beat @' || v_beaten || '''s record on ' || v_title", "'set the record on ' || v_title || ': ' || v_score", "'took this week''s crown on ' || v_title", "'made this week''s top 3 on ' || v_title", "'new best on ' || v_title || ': ' || v_score"]) {
+      expect(claim, words).toContain(words);
+    }
+    expect(claim.indexOf("v_kind := 'record'")).toBeLessThan(claim.indexOf("v_kind := 'crown'"));
+    expect(claim.indexOf("v_kind := 'top3'")).toBeLessThan(claim.indexOf("v_kind := 'best'"));
+    expect(body(file, 'create or replace function private.moment_score_text(')).toContain("to_char(p_score::numeric, 'FM999,999,999,990')");
+    // 4. The upload function's calls: a session and the service secret; the account read from the profile; the contract's caps.
+    for (const fn of ['public.open_moment(text, jsonb)', 'public.close_moment(text, uuid, boolean)', 'public.delete_moment(text, uuid)', 'public.like_moment(uuid)', 'public.unlike_moment(uuid)', 'public.share_moment(uuid)', 'public.my_moment_status(text, double precision)', 'public.delete_my_data()']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon;`);
+      expect(file).toContain(`grant execute on function ${fn} to authenticated;`);
+    }
+    for (const fn of ['open_moment', 'close_moment', 'delete_moment']) expect(body(file, `create or replace function public.${fn}(`), fn).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    const open = body(file, 'create or replace function public.open_moment(');
+    expect(open).toContain('from public.profiles p where p.id = v_user;');
+    expect(open).toContain("or v_handle is null or v_held is distinct from 'visible' then");
+    expect(open).toContain("if v_face and v_band <> 'adult' then");
+    for (const hint of ["hint = 'age'", "hint = 'consent'", "hint = 'claim'", "hint = 'posted'"]) expect(open, hint).toContain(hint);
+    expect(open).toContain(`v_limit constant integer := ${MOMENTS_PER_DAY};`);
+    expect(open).toContain(`v_fresh constant interval := interval '${MOMENT_CLAIM_FRESH_MINUTES} minutes';`);
+    expect(open).toContain(`constraint = '${MOMENT_LIMIT_CONSTRAINT}'`);
+    expect(open).toMatch(/'moment limit: at most % moments a day per player'[\s\S]*?errcode = 'check_violation'/);
+    expect(open).toContain(`v_bytes between 1 and ${MOMENT_MEDIA_RULES.clip.maxBytes}`);
+    expect(open).toContain(`v_bytes between 1 and ${MOMENT_MEDIA_RULES.face.maxBytes}`);
+    expect(open).toContain(`v_total not between 1 and ${MOMENT_UPLOAD_MAX_BYTES}`);
+    expect(open).toContain(`v_type in (${MOMENT_MEDIA_RULES.clip.types.map((type) => `'${type}'`).join(', ')})`);
+    expect(open).toContain(`v_type in (${MOMENT_MEDIA_RULES.face.types.map((type) => `'${type}'`).join(', ')})`);
+    expect(open).toContain("'reviews/' || v_user::text || '/moments/' || v_id::text || '/' || (e.value ->> 'name') || '.sealed'");
+    // The claim before the lock; one run once, then the day's limit, both under the lock; nothing stored before them.
+    expect(open.indexOf('private.moment_claim(v_user')).toBeLessThan(open.indexOf('pg_advisory_xact_lock'));
+    expect(open.indexOf('pg_advisory_xact_lock')).toBeLessThan(open.indexOf("hint = 'posted'"));
+    expect(open.indexOf("hint = 'posted'")).toBeLessThan(open.indexOf('from private.moment_opens o'));
+    expect(open.indexOf('from private.moment_opens o')).toBeLessThan(open.indexOf('insert into public.moments'));
+    expect(body(file, 'create or replace function public.delete_moment(')).toContain("return jsonb_build_object('id', v_id, 'user', v_user, 'video', v_video, 'poster', v_poster);");
+    // 5. The job's calls: the publishable key and the job's secret; this moment's own keys; part 5b's retry rule.
+    for (const fn of ['public.claim_moment(text)', 'public.finish_moment(text, uuid, text, text, jsonb)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public;`);
+      expect(file).toContain(`grant execute on function ${fn} to anon, authenticated;`);
+      expect(body(file, `create or replace function ${fn.slice(0, fn.indexOf('(') + 1)}`)).toContain('if not private.review_job_secret_ok(p_secret) then');
+    }
+    const finish = body(file, 'create or replace function public.finish_moment(');
+    expect(finish).toContain(`v_video_bytes not between 1 and ${MOMENT_OUTPUT.maxBytes}`);
+    expect(finish).toContain(`v_poster_bytes not between 1 and ${MOMENT_OUTPUT.posterMaxBytes}`);
+    expect(finish).toContain(`v_ms not between 1 and ${MOMENT_OUTPUT.maxMs}`);
+    expect(finish).toContain(String.raw`v_video !~ ('^moments/' || v_user::text || '/' || p_id::text || '\.[0-9a-f]{8}\.mp4$')`);
+    const retry = (text: string) => text.slice(text.indexOf("if v_verdict = 'retry' then"), text.indexOf('if v_next > v_since + v_window then'));
+    expect(retry(finish).length).toBeGreaterThan(100);
+    expect(retry(finish)).toBe(retry(body(previews, 'create or replace function public.finish_preview(')).replace('private.preview_jobs', 'private.moment_jobs'));
+    expect(finish.match(/seal = null/g)?.length).toBeGreaterThanOrEqual(3);
+    // 6. Likes and shares: the cap in moderation_setting (every earlier knob kept); the counts null below 16.
+    const knobs = (text: string) => [...text.matchAll(/when '([a-z_]+)' then (\d+)/g)].map((m) => `${m[1]}=${m[2]}`);
+    expect(knobs(body(sql, 'create or replace function private.moderation_setting('))).toEqual([...knobs(body(profiles, 'create or replace function private.moderation_setting(')), `moment_likes_per_day=${MOMENT_LIKES_PER_DAY}`]);
+    const like = body(file, 'create or replace function public.like_moment(');
+    expect(like).toContain("private.moderation_setting('moment_likes_per_day')");
+    expect(like).toContain("constraint = 'moment_likes_daily_limit'");
+    expect(like).toContain("p.kind = 'account' and p.deleted_at is null and p.age_band in ('adult', 'teen')");
+    const counts = body(file, 'create or replace function private.moment_counts(');
+    expect(counts).toContain("coalesce(p.age_band, 'teen') = 'adult' as adult");
+    expect(counts).toContain("'likes', case when x.adult then");
+    expect(counts).toContain("'shares', case when x.adult then");
+    // 7. The reads: one row shape, one read rule (Home's moments keep it too); every caller for a profile; the caller's own.
+    const row = body(file, 'create or replace function private.moment_row(');
+    for (const key of ['id', 'game', 'title', 'kind', 'score', 'caption', 'video', 'poster', 'face', 'liked', 'mine', 'at', 'player']) expect(row, key).toContain(`'${key}', `);
+    expect(row).toContain('private.home_person(p.handle)');
+    expect(row).toContain('|| private.moment_counts(m.id)');
+    expect(row).toContain('private.moment_visible(m.id)');
+    const feed = body(sql, 'create or replace function public.home_feed(');
+    expect(feed).toBe(body(file, 'create or replace function public.home_feed('));
+    const visible = body(file, 'create or replace function private.moment_visible(');
+    for (const rule of ["m.status = 'live' and m.removed_at is null", "g.status = 'published' and not g.creator_hidden", "p.deleted_at is null and p.creator_status = 'visible' and p.handle is not null", "(not m.has_face or coalesce(p.age_band, 'teen') = 'adult')"]) {
+      expect(visible, rule).toContain(rule);
+      expect(feed, rule).toContain(rule);
+    }
+    expect(file).toContain('revoke all on function public.player_moments(text, integer, timestamptz) from public;');
+    expect(file).toContain('grant execute on function public.player_moments(text, integer, timestamptz) to anon, authenticated;');
+    expect(body(file, 'create or replace function public.player_moments(')).toContain('limit least(greatest(coalesce(p_limit, 30), 1), 60)');
+    expect(body(file, 'create or replace function public.my_moment_status(')).toContain(`'limit', ${MOMENTS_PER_DAY},`);
+    // Home: every line of part 4a's (but its end, which the moments extend, and the comment above the deal), the moments
+    // dealt where the scroll leaves 2 (the contract's one in five), never two in a row, never one the caller reported.
+    const changed = ['v_done := cardinality(v_dealt) >= v_max or (v_mi > cardinality(v_main) and v_ti > cardinality(v_trial));', '-- Deal the page:', '-- from the main order; when one list runs out, the other.'];
+    for (const line of lines(body(home, 'create or replace function public.home_feed(')).filter((l) => !changed.some((c) => l.includes(c)))) expect(feed, line).toContain(line);
+    expect(file).toContain(`('home_moment_every', ${HOME_MOMENT_EVERY}, `);
+    expect(file).toContain("('home_moment_days', 7, ");
+    expect(feed).toContain("v_m_every integer := greatest(private.rank_setting('home_moment_every')::integer, 3);");
+    expect(feed).toContain('v_pos % v_m_every = 2');
+    expect(feed).toContain('and not v_after_moment');
+    expect(feed).toContain("'kind', 'game',");
+    expect(feed).toContain("'kind', 'moment',");
+    expect(feed).toContain("v_dealt := v_dealt || ('m.' || v_moment::text);");
+    expect(feed).toContain("where r.moment = m.id and r.reporter = v_user and r.status <> 'dismissed'");
+    expect(file).toContain('revoke all on function public.home_feed(text, integer) from public;');
+    expect(file).toContain('grant execute on function public.home_feed(text, integer) to anon, authenticated;');
+    // 8. Reports on a moment: one target; the players' column grant with it; the pull keeps every line of the creators'.
+    expect(file).toContain('alter table public.reports add column if not exists moment uuid references public.moments (id) on delete cascade;');
+    expect(file).toContain('alter table public.reports add constraint reports_one_target check (num_nonnulls(game, creator, moment) = 1);');
+    expect(sql.match(/grant insert \([^)]*\) on table public\.reports to authenticated;/g)?.at(-1)).toBe('grant insert (id, game, creator, moment, reason, note, created_at) on table public.reports to authenticated;');
+    const pull = body(sql, 'create or replace function private.pull_reported_game(');
+    expect(pull).toBe(body(file, 'create or replace function private.pull_reported_game('));
+    for (const line of lines(body(creators, 'create or replace function private.pull_reported_game('))) expect(pull, line).toContain(line);
+    expect(pull).toContain("where m.id = new.moment and m.status = 'live' and m.removed_at is null");
+    expect(pull).toContain("values ('moment:' || new.moment::text, 'pull', 'live', 'review', v_open, new.id, 'first report');");
+    for (const fn of ['private.remove_moment(uuid, text)', 'private.restore_moment(uuid)', 'private.moment_claim(uuid, text, double precision)', 'private.moment_row(uuid, uuid)', 'private.moment_visible(uuid)', 'private.moment_counts(uuid)', 'private.moment_score_text(double precision)', 'private.pull_reported_game()', 'private.moderation_setting(text)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
+    }
+    expect(file).toContain('revoke all on table private.moment_review_queue from public, anon, authenticated;');
+    // 9. Delete my data in force is this file's: every line of the milestones', and the moments before the games.
+    const del = body(sql, 'create or replace function public.delete_my_data()');
+    expect(del).toBe(body(file, 'create or replace function public.delete_my_data()'));
+    for (const line of lines(body(milestones, 'create or replace function public.delete_my_data()'))) expect(del, line).toContain(line);
+    for (const line of ['delete from public.moment_likes where user_id = v_user;', 'delete from public.moment_shares where user_id = v_user;', 'delete from public.moments where user_id = v_user;', 'delete from private.moment_opens where user_id = v_user;']) {
+      expect(del, line).toContain(line);
+      expect(del.indexOf(line)).toBeLessThan(del.indexOf('delete from public.games where submitted_by = v_user;'));
+    }
+    expect(del).toContain("'milestones', v_milestones, 'moments', v_moments, 'moment_likes', v_moment_likes");
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
   });
 
   it('v2.0 step 22: a remix is checked by remix_issue (the parent up, no "no remix", the chain the parent’s as it reads today); every player reads chains as they read today; a game’s remixes only for its creator', () => {

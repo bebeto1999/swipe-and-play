@@ -41,15 +41,15 @@ afterEach(() => {
   setAppStudioCatalog(undefined);
   window.localStorage.clear();
   window.sessionStorage.clear();
-  delete window.__sapVariant;
+  delete window.__sapLanding;
   window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
 });
 
 describe('the deep link to a Studio game', () => {
-  for (const arm of ['swipe', 'grid'] as const) {
-    it(`/?feed=1&g=<id> opens on its card, fetched by id, for a ${arm} player who never saw the welcome`, async () => {
-      window.__sapVariant = arm;
+  for (const landing of ['home', 'feed'] as const) {
+    it(`/?feed=1&g=<id> opens on its card, fetched by id, for a player who never saw the welcome (landing: ${landing})`, async () => {
+      if (landing === 'feed') window.__sapLanding = 'feed';
       expect(window.localStorage.getItem(WELCOME_KEY)).toBeNull();
       window.history.replaceState({}, '', `/?feed=1&g=${OLD}`);
       render(<App events={testTracker()} {...stores()} />);
@@ -62,8 +62,7 @@ describe('the deep link to a Studio game', () => {
     });
   }
 
-  it('the card’s own Share link (/?g=<id>&s=share) opens on it too, on the feed’s home', async () => {
-    window.__sapVariant = 'swipe';
+  it('the card’s own Share link (/?g=<id>&s=share) opens on it too: a game’s link is the Feed at that game, Home being the landing', async () => {
     window.history.replaceState({}, '', `/?g=${OLD}&s=share`);
     render(<App events={testTracker()} {...stores()} />);
     await screen.findByTestId('feed');

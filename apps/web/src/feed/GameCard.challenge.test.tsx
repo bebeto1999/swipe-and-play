@@ -173,12 +173,19 @@ describe('GameCard: a friend’s challenge (step 31)', () => {
   });
 });
 
-describe('GameCard: the rail’s Challenge a friend (v2.0 step 24, in Share’s place)', () => {
-  const railChallenge = (card: HTMLElement) => within(within(card).getByRole('list', { name: 'Actions' })).getByRole('button', { name: CHALLENGE_A_FRIEND });
+describe('GameCard: the rail’s Share sheet (2026-12-09: Challenge a friend moved into it)', () => {
+  const rail = (card: HTMLElement) => within(card).getByRole('list', { name: 'Actions' });
+  /** Opens the rail's Share sheet; returns it. */
+  const openShare = (card: HTMLElement) => {
+    act(() => within(rail(card)).getByRole('button', { name: 'Share' }).click());
+    return screen.getByRole('dialog', { name: 'Share' });
+  };
 
-  it('no score yet: hands the game’s link on as Share did (tracked as share)', async () => {
+  it('no score yet: the link alone (copied here, tracked as share), no Challenge a friend', async () => {
     const { card, copied, events } = mount();
-    await act(async () => railChallenge(card).click());
+    const sheet = openShare(card);
+    expect(within(sheet).queryByRole('button', { name: CHALLENGE_A_FRIEND })).toBeNull();
+    await act(async () => within(sheet).getByRole('button', { name: 'Copy link' }).click());
     expect(new URL(copied[0] ?? '').searchParams.get('s')).toBe('share');
     expect(named(events.recent(), 'share')[0]?.data).toEqual({ via: 'link' });
     expect(named(events.recent(), 'challenge')).toEqual([]);
@@ -189,25 +196,31 @@ describe('GameCard: the rail’s Challenge a friend (v2.0 step 24, in Share’s 
     history.started('dune-dash');
     history.ended('dune-dash', { seconds: 20, score: 900, held: true, scored: true });
     const { card, copied, events, start, over } = mount({ history });
-    await act(async () => railChallenge(card).click());
+    let sheet = openShare(card);
+    expect(within(sheet).getByRole('button', { name: CHALLENGE_A_FRIEND }).textContent).toContain('They get your 900 to beat.');
+    await act(async () => within(sheet).getByRole('button', { name: CHALLENGE_A_FRIEND }).click());
     const best = decodeChallenge(new URL(copied[0] ?? '').searchParams.get('c'), 'dune-dash');
     expect(best.ok && best.challenge.target).toBe(900);
     start();
     over(450);
-    await act(async () => railChallenge(card).click());
+    sheet = openShare(card);
+    await act(async () => within(sheet).getByRole('button', { name: CHALLENGE_A_FRIEND }).click());
     const run = decodeChallenge(new URL(copied[1] ?? '').searchParams.get('c'), 'dune-dash');
     expect(run.ok && run.challenge.target).toBe(450);
     expect(named(events.recent(), 'challenge').map((e) => e.data)).toEqual([
       { act: 'sent', target: 900, via: 'link' },
       { act: 'sent', target: 450, via: 'link' },
     ]);
+    expect(named(events.recent(), 'share')).toEqual([]);
   });
 
-  it('a third-party build that never sent a live score has no score to beat: the rail shares the game', async () => {
+  it('a third-party build that never sent a live score has no score to beat: the sheet offers the link alone', async () => {
     const { card, start, over, copied } = mount({ entry: BUILD });
     start();
     over(3);
-    await act(async () => railChallenge(card).click());
+    const sheet = openShare(card);
+    expect(within(sheet).queryByRole('button', { name: CHALLENGE_A_FRIEND })).toBeNull();
+    await act(async () => within(sheet).getByRole('button', { name: 'Copy link' }).click());
     expect(new URL(copied[0] ?? '').searchParams.get('c')).toBeNull();
   });
 });
@@ -235,5 +248,6 @@ describe('GameCard: how many players beat the score (v1.1 step 3)', () => {
     over(150);
     expect(within(card).queryByTestId('score-rank')).toBeNull();
     expect(rankLine({ players: 1240, beaten: 0 })).toBe('None of 1,240 players beat this score.');
+    expect(rankLine({ players: 12_480, beaten: 1_500 }), 'a sentence keeps whole numbers').toBe('1,500 of 12,480 players beat this score.');
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { REPORT_NOTE_MAX, REPORT_REASONS, REPORT_REASON_LABELS, isReportReason, type ReportReason } from '@sap/shared';
 import { CheckIcon } from '../feed/icons';
+import { useSheetViewport } from '../shell/keyboard';
 
 /**
  * The report sheet (step 32): one step from a card's rail Report, for any game on any screen (the
@@ -19,6 +20,8 @@ export const REPORT_TITLE = 'Report this game';
 /** v1.1 step 3: the same sheet on a creator's page. */
 export const REPORT_CREATOR_TITLE = 'Report this creator';
 export const reportCreatorLead = (name: string): string => `Tell us what’s wrong with ${name}. Their page and games disappear from this device right away.`;
+/** Part 6: the same sheet on a player's moment (Home's post, the profile's Moments). */
+export const REPORT_MOMENT_TITLE = 'Report this moment';
 export const REPORT_REASON_LABEL = 'What’s wrong?';
 /** The select's empty choice before Afterglow; kept for callers (the radio group starts with nothing picked). */
 export const REPORT_REASON_UNSAID = 'Pick a reason';
@@ -44,11 +47,13 @@ export interface ReportSheetProps {
   /** Report and hide: the reason and the note as typed (the store trims and caps it). */
   onReport: (reason: ReportReason, note: string) => void;
   onCancel: () => void;
-  /** v1.1 step 3: what is reported (a creator's page reads "Report this creator"). */
-  target?: 'game' | 'creator';
+  /** v1.1 step 3: what is reported (a creator's page reads "Report this creator"; part 6: "Report this moment"). */
+  target?: 'game' | 'creator' | 'moment';
 }
 
 export function ReportSheet({ title, onReport, onCancel, target = 'game' }: ReportSheetProps) {
+  // 2026-12-09: the sheet stays above a phone's keyboard while its field has it (shell/keyboard.ts).
+  const viewport = useSheetViewport();
   const titleId = useId();
   const leadId = useId();
   const reasonId = useId();
@@ -103,13 +108,15 @@ export function ReportSheet({ title, onReport, onCancel, target = 'game' }: Repo
     <div
       className="sheet"
       data-testid="report-sheet"
+      data-keyboard={viewport.keyboard ? 'open' : undefined}
+      style={viewport.style}
       onClick={(event) => {
         if (event.target === event.currentTarget) cancel.current();
       }}
     >
       <section className="sheet__panel report" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={leadId}>
         <h2 className="sheet__title" id={titleId}>
-          {target === 'creator' ? REPORT_CREATOR_TITLE : REPORT_TITLE}
+          {target === 'creator' ? REPORT_CREATOR_TITLE : target === 'moment' ? REPORT_MOMENT_TITLE : REPORT_TITLE}
         </h2>
         <p className="report__lead" id={leadId}>
           {target === 'creator' ? reportCreatorLead(title) : reportLead(title)}

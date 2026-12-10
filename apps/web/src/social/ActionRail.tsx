@@ -7,27 +7,30 @@ import { appReducesMotion, systemReducesMotion } from '../settings/motion';
 import { COMMENT_COPY, CommentsContext, type CommentCounts, type CommentsActions } from './comments';
 import { HeartBurst, likeBuzz } from './HeartBurst';
 import type { ReactionKind, ReactionsStore } from './reactions';
-import { browserShareEnv, shareEventData, shareGame, shareNoteFor, type ShareEnv, type ShareNote } from './share';
+import { browserShareEnv, gameShareData, offersShareMenu, shareEventData, shareGame, shareNoteFor, type ShareEnv, type ShareNote } from './share';
+import { SHARE_COPY, ShareContext, ShareSheet, type ShareRequest } from './ShareSheet';
 import { useReactions } from './useReactions';
 import { appCounts, createBatchCache, useGameCounts, type CountsCache } from './counts';
 import { formatCount } from './creators';
 import { useShareNote } from './useShareNote';
 
 /**
- * The card's side rail (step 9's stickers, made real in step 29; v2.0 step 24, `0o76bzy`, the TikTok rail). Since step 24
- * the rail is ICON-ONLY, in TikTok's order: Like, Comment (for a viewer of 16 and over, on a game whose comments are on),
- * Save, and Challenge a friend in Share's place (our share text is already a challenge), then a smaller More (⋯) that opens
- * Remix and Report. Each sticker's word is its accessible name (`aria-label`); no type sits on the game.
+ * The card's side rail (step 9's stickers, made real in step 29; v2.0 step 24, `0o76bzy`, the TikTok rail). The rail is
+ * ICON-ONLY; since the owner's request of 2026-12-09 in Instagram's order: Like, Comment (for a viewer of 16 and over, on a
+ * game whose comments are on), Share (a paper plane), Save, then a smaller More (⋯) that opens Report. Each sticker's word is
+ * its accessible name (`aria-label`); no type sits on the game.
  *
  * Like and Save are toggles (`aria-pressed`), optimistic and instant (the local store answers at once, `reactions.ts`), with
- * a small pop of the icon when one turns on (transform only, gone under reduced motion). v1.1 step 3: the real like and save
- * counts from the server's hourly tables under the icons, once a game has 20 plays (`counts.ts`; never an invented number:
- * below that only the icon). Each toggle is tracked as `like` or `save` (`undo` when taken back).
+ * a small pop of the icon when one turns on (transform only, gone under reduced motion). v1.1 step 3: the real counts from
+ * the server's hourly tables under the icons (`counts.ts`; never an invented number). Since 2026-12-09 from the first event,
+ * as Instagram writes them (`formatCount`: 999, 1.2K, 3.4M); a count of 0 shows the icon alone. Each toggle is tracked as
+ * `like` or `save` (`undo` when taken back).
  *
- * Challenge a friend (step 24): the card hands its challenge in (`onChallenge`: this run's score on the result, else the
- * player's best on the game, as a challenge link through Share's route, tracked as `challenge {act: 'sent'}`); when there is
- * no score to beat yet (or the card gives none) it hands the game on as Share did (`share.ts`: the share sheet, else a copied
- * link with a polite note), tracked as `share`. A viewer of 16 and over sees the game's real share count under it from 20 plays.
+ * Share (2026-12-09; it replaces step 24's Challenge a friend in Share's place): its count is the game's shares plus the
+ * challenges sent (`game_counts`, for every viewer). It opens the Share sheet (`ShareSheet.tsx`: the app's, else the rail's
+ * own), which offers the game's link (`share.ts`: the phone's share menu, else a copied link with a polite note; tracked as
+ * `share`) and, when the card has a score to beat (`challengeTarget`: this run's score on the result, else the player's best
+ * on the game), Challenge a friend (`onChallenge`: a challenge link through Share's route, tracked as `challenge {act: 'sent'}`).
  *
  * More (step 24): a disclosure (`aria-expanded`) that opens a small panel beside the rail (Afterglow: the sheet colour) with Remix (v2.0 step 22's
  * door: behind the catalog gate, dimmed with its reason when the maker said no) and Report (step 32: the app's report sheet;
@@ -38,26 +41,29 @@ import { useShareNote } from './useShareNote';
  * neither under reduced motion).
  */
 export interface SideAction {
-  id: 'like' | 'save' | 'challenge' | 'more';
+  id: 'like' | 'share' | 'save' | 'more';
   label: string;
   Icon: ComponentType;
 }
 
 /** v2.0 step 24: the rail's words (the stickers' accessible names). */
 export const RAIL_COPY = {
-  challenge: 'Challenge a friend',
+  share: SHARE_COPY.button,
   more: 'More',
   moreFor: (title: string) => `More for ${title}`,
   report: 'Report',
 } as const;
 
-/** The rail, in order (Comment joins after Like for a viewer of 16 and over). Since v2.0 step 24: Like, Save, Challenge a friend, More. */
+/** The rail, in order (Comment joins after Like for a viewer of 16 and over). Since 2026-12-09, Instagram's: Like, Share, Save, More. */
 export const SIDE_ACTIONS: readonly SideAction[] = [
   { id: 'like', label: 'Like', Icon: HeartIcon },
+  { id: 'share', label: RAIL_COPY.share, Icon: PlaneIcon },
   { id: 'save', label: 'Save', Icon: SaveIcon },
-  { id: 'challenge', label: RAIL_COPY.challenge, Icon: PlaneIcon },
   { id: 'more', label: RAIL_COPY.more, Icon: MoreIcon },
 ];
+
+/** A count under a sticker: the number while it is above 0, else none (the icon alone). */
+const shownCount = (value: number | null | undefined): number | null => (typeof value === 'number' && value > 0 ? value : null);
 
 export interface ActionRailProps {
   entry: Pick<CatalogEntry, 'id' | 'title' | 'template'> & Partial<Pick<CatalogEntry, 'source' | 'creator' | 'url'>> & { creatorHandle?: string | undefined };
@@ -73,10 +79,12 @@ export interface ActionRailProps {
    */
   onNote?: (note: ShareNote | null) => void;
   /**
-   * v2.0 step 24: the card's challenge (straight from the tap). Returns true when it handed a challenge on (a score to beat:
-   * this run's, else the player's best); false (or absent) and the rail shares the game's link as Share did.
+   * The card's score to beat (2026-12-09, the Share sheet's Challenge a friend): this run's on the result, else the player's
+   * best on the game; undefined (or absent) with none yet, and the sheet offers the link alone.
    */
-  onChallenge?: () => boolean;
+  challengeTarget?: () => number | undefined;
+  /** Sends the challenge against that score (straight from the sheet row's tap: Share's route). */
+  onChallenge?: (target: number) => void;
   /** Step 32: opens the report sheet for this game (the app's). Without it Report is the "Coming soon" placeholder. */
   onReport?: () => void;
   /** v1.1 step 3: where the real counts come from; the app's cache by default (tests pass theirs). */
@@ -92,7 +100,7 @@ export interface ActionRailProps {
 type Pops = Record<ReactionKind, number>;
 
 
-export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, onChallenge, onReport, counts: countsProp, reducedMotion, comments: commentsProp, quiet = false }: ActionRailProps) {
+export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, challengeTarget, onChallenge, onReport, counts: countsProp, reducedMotion, comments: commentsProp, quiet = false }: ActionRailProps) {
   const store = useReactions(reactions);
   const counts = useGameCounts(entry.id, countsProp ?? appCounts());
   const fromApp = useContext(CommentsContext);
@@ -107,6 +115,9 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
   const setNote = onNote ?? setOwnNote;
   const sharing = useRef(false);
   const context = { game: entry.id, template: entry.template };
+  // 2026-12-09: the Share sheet, the app's (it holds the sheets), else the rail's own (tests, dev routes).
+  const openShare = useContext(ShareContext);
+  const [ownSheet, setOwnSheet] = useState<ShareRequest | null>(null);
   // v2.0 step 24: More's sticker (Report; branch app-without-engine: Remix went with Studio).
   const [moreOpen, setMoreOpen] = useState(false);
   const moreId = useId();
@@ -139,7 +150,7 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
     }
   };
 
-  /** Share's route (step 29): the game's link, when there is no score to challenge with. */
+  /** Share's route (step 29): the game's link (the sheet's first row). */
   const share = () => {
     if (sharing.current) return; // a sheet is already open for this card
     sharing.current = true;
@@ -156,20 +167,30 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
         sharing.current = false;
       });
   };
-  const challenge = () => {
-    if (sharing.current) return;
-    if (onChallenge?.()) return;
-    share();
+  /** The rail's Share: the sheet, with Challenge a friend when the card has a score to beat. */
+  const openSheet = () => {
+    if (sharing.current) return; // the phone's share menu is already open for this card
+    const env = shareEnv ?? browserShareEnv();
+    const target = onChallenge ? challengeTarget?.() : undefined;
+    const request: ShareRequest = {
+      title: entry.title,
+      native: offersShareMenu(env, gameShareData(entry)),
+      share,
+      ...(target === undefined || !onChallenge ? {} : { challenge: { score: target, send: () => onChallenge(target) } }),
+    };
+    if (openShare) openShare(request);
+    else setOwnSheet(request);
   };
 
-  // v1.1 step 6: the real share count for a viewer of 16 and over, from 20 plays (on Challenge, Share's place).
-  const shares = comments ? (talk?.shares ?? null) : null;
-  const said = talk?.comments ?? null;
+  // 2026-12-09: every count from the first event, the number only while it is above 0. Shares (plus challenges sent) come
+  // with the likes for every viewer; from a server without that migration, the comment counts' (an adult's) as before.
+  const shares = shownCount(counts?.shares ?? (comments ? talk?.shares : null));
+  const said = shownCount(talk?.comments);
   const items: Array<{ key: string; node: ReactNode }> = [];
   for (const { id, label, Icon } of SIDE_ACTIONS) {
     if (id === 'like' || id === 'save') {
       const on = store.has(id, entry.id);
-      const shown = counts ? (id === 'like' ? counts.likes : counts.saves) : null;
+      const shown = shownCount(counts ? (id === 'like' ? counts.likes : counts.saves) : null);
       items.push({
         key: id,
         node: (
@@ -223,18 +244,19 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
       }
       continue;
     }
-    if (id === 'challenge') {
+    if (id === 'share') {
       items.push({
         key: id,
         node: (
           <button
             type="button"
             className="rail__btn"
+            aria-haspopup="dialog"
             aria-label={shares === null ? label : `${label}, ${shares.toLocaleString('en-US')} ${shares === 1 ? 'share' : 'shares'}`}
             data-action={id}
             data-count={shares === null ? undefined : shares}
-            data-testid="rail-challenge"
-            onClick={challenge}
+            data-testid="rail-share"
+            onClick={openSheet}
           >
             <span className="rail__icon">
               <Icon />
@@ -311,6 +333,7 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
         ))}
       </ul>
       {onNote ? null : <ShareNoteRegion note={note} />}
+      {ownSheet ? <ShareSheet request={ownSheet} onClose={() => setOwnSheet(null)} /> : null}
     </>
   );
 }

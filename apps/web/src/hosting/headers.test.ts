@@ -58,28 +58,28 @@ describe('the feed origin headers (step 42)', () => {
     expect(csp.split('; ')).toEqual([
       `connect-src 'self' ${SUPABASE}`,
       "img-src 'self' data:",
-      "media-src 'self'",
+      "media-src 'self' blob:",
       `frame-src ${GAMES}`,
       "frame-ancestors 'none'",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
     ]);
-    expect(feedCsp({ gamesOrigin: 'http://localhost:5174', supabaseOrigin: null })).toContain("connect-src 'self'; img-src 'self' data:; media-src 'self'; frame-src http://localhost:5174;");
+    expect(feedCsp({ gamesOrigin: 'http://localhost:5174', supabaseOrigin: null })).toContain("connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; frame-src http://localhost:5174;");
     expect(csp).not.toContain('default-src');
   });
 
   it('lets the media bucket in for pictures, clips and fetches (step 28), and nothing broader', () => {
     const csp = feedCsp({ gamesOrigin: GAMES, supabaseOrigin: SUPABASE, mediaOrigin: MEDIA });
-    expect(csp.split('; ').slice(0, 3)).toEqual([`connect-src 'self' ${SUPABASE} ${MEDIA}`, `img-src 'self' data: ${MEDIA}`, `media-src 'self' ${MEDIA}`]);
+    expect(csp.split('; ').slice(0, 3)).toEqual([`connect-src 'self' ${SUPABASE} ${MEDIA}`, `img-src 'self' data: ${MEDIA}`, `media-src 'self' blob: ${MEDIA}`]);
     expect(csp.match(/r2\.dev/g)).toHaveLength(3);
     expect(csp).not.toMatch(/\*|https:(\s|;|$)/);
     expect(connectSrc(null, MEDIA)).toBe(`connect-src 'self' ${MEDIA}`);
     expect(imgSrc()).toBe("img-src 'self' data:");
-    expect(mediaSrc(MEDIA)).toBe(`media-src 'self' ${MEDIA}`);
+    expect(mediaSrc(MEDIA)).toBe(`media-src 'self' blob: ${MEDIA}`);
     // The built index.html's <meta> repeats the resource directives (frame-ancestors is header-only).
-    expect(metaCsp(SUPABASE, MEDIA)).toBe(`connect-src 'self' ${SUPABASE} ${MEDIA}; img-src 'self' data: ${MEDIA}; media-src 'self' ${MEDIA}`);
-    expect(metaCsp(null)).toBe("connect-src 'self'; img-src 'self' data:; media-src 'self'");
+    expect(metaCsp(SUPABASE, MEDIA)).toBe(`connect-src 'self' ${SUPABASE} ${MEDIA}; img-src 'self' data: ${MEDIA}; media-src 'self' blob: ${MEDIA}`);
+    expect(metaCsp(null)).toBe("connect-src 'self'; img-src 'self' data:; media-src 'self' blob:");
     expect(parseHeaders(feedHeadersFile({ gamesOrigin: GAMES, supabaseOrigin: SUPABASE, mediaOrigin: MEDIA }))[0]?.headers['Content-Security-Policy']).toBe(csp);
   });
 
@@ -128,11 +128,12 @@ describe('the feed origin headers (step 42)', () => {
     expect(studioCsp(options)).not.toMatch(/unsafe/);
     const text = feedHeadersFile(options);
     const studio = parseHeaders(text).find((r) => r.path === '/studio/*');
-    // The camera for the face photo (the studio opens it for accounts of 16 and over), for the page itself only; the rest stays off.
-    expect(STUDIO_PERMISSIONS_POLICY).toBe('camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
+    // The camera for the face photo and (part 5b) the camera and microphone for the preview editor's face clips and voice-over
+    // (the studio opens them for accounts of 16 and over), for the page itself only; the rest stays off.
+    expect(STUDIO_PERMISSIONS_POLICY).toBe('camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
     expect(studio?.headers).toEqual({ 'Content-Security-Policy': studioCsp(options), 'Permissions-Policy': STUDIO_PERMISSIONS_POLICY });
     expect(studio?.detach).toEqual(['Content-Security-Policy', 'Permissions-Policy']);
-    expect(parseHeaders(text)[0]?.headers['Permissions-Policy']).toBe('camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    expect(parseHeaders(text)[0]?.headers['Permissions-Policy']).toBe('camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
     // The detaches come BEFORE the rule's own values (Pages applies rules in file order): one value each, never joined.
     const at = text.indexOf('/studio/*\n');
     expect(text.slice(at).split('\n').slice(1, 5)).toEqual([

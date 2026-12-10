@@ -11,7 +11,7 @@ import { skipWelcome } from './helpers/welcome';
 // No top bar on the feed: the card's top edge is the screen's and the game frame covers the screen;
 // nothing of the app sits over the top of the card at rest. v1.1 step 2 (`soctabs`): the tab bar lies
 // over the card's foot (translucent), fades (opacity, inert) while the game plays and comes back with
-// the chrome. A game opened from the grid owns the screen the same way, its Back a small round at the
+// the chrome. A game opened from a list owns the screen the same way, its Back a small round at the
 // top left. "Offline ready" is a one-time note on a fresh install, never
 // during play, not again after a reload, and a line in Settings. The screens that are not a game keep
 // their wordmark bar. Pacing-independent: a run is proved by the card's phase, never a game's clock.
@@ -100,7 +100,7 @@ for (const viewport of [
       if (!barBox) throw new Error('no tab bar');
       expect(Math.round(barBox.y + barBox.height), 'at the screen’s foot').toBe(viewport.height);
       const tabs = bar.getByRole('link');
-      await expect(tabs).toHaveText(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
+      await expect(tabs).toHaveText(['Home', 'Feed', 'Create', 'Activity', 'Profile']);
       for (const link of await tabs.all()) {
         const r = await link.boundingBox();
         if (!r) throw new Error('a tab has no box');
@@ -221,17 +221,21 @@ for (const viewport of [
   });
 }
 
-test.describe('a game opened from the grid at 412x915', () => {
+test.describe('a game opened from Home at 412x915 (part 4a)', () => {
   test.use({ viewport: { width: 412, height: 915 } });
 
-  test('owns the screen like a feed card: no top bar, the frame full-bleed, one Back round, the tab bar over its foot; the top bar returns with the grid', async ({ page }) => {
+  test('owns the screen like a feed card (it is the Feed): no top bar, the frame full-bleed, the tab bar over its foot; the top bar returns with Home', async ({ page }) => {
     await skipWelcome(page);
     await handOrder(page);
-    await page.goto('/?variant=grid');
-    await expect(page.getByRole('banner'), 'the grid itself keeps its bar').toBeVisible();
-    await tap(page, await centreOf(page.getByTestId('grid').getByTestId('tile').first()));
-    const player = page.getByTestId('grid-player');
-    const card = player.getByTestId('game-card');
+    // The production landing (the feed specs' hook taken off): Home at `/`, the Feed one entry above it.
+    await page.addInitScript(() => {
+      delete window.__sapLanding;
+    });
+    await page.goto('/');
+    await expect(page.getByRole('banner'), 'Home itself keeps its bar').toBeVisible();
+    await expect(tabBar(page)).toHaveAttribute('data-variant', 'solid');
+    await tap(page, await centreOf(page.getByTestId('post').first().getByTestId('post-media')));
+    const card = activeCard(page);
     await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
     await expect(page.getByRole('banner')).toHaveCount(0);
     const box = await card.boundingBox();
@@ -240,13 +244,9 @@ test.describe('a game opened from the grid at 412x915', () => {
     expect([box.x, box.y, box.width, box.height].map(Math.round)).toEqual([0, 0, 412, 915]);
     expect([frame.x, frame.y, frame.width, frame.height].map(Math.round)).toEqual([0, 0, 412, 915]);
     await expect(tabBar(page)).toHaveAttribute('data-variant', 'overlay');
-    await expect(tab(page, 'Discover')).toHaveAttribute('aria-current', 'page');
-    const back = player.getByTestId('player-corner').getByRole('button', { name: 'Back to the grid' });
-    await expect(back).toBeVisible();
-    const r = await back.boundingBox();
-    expect(r && r.x < 206 && r.y + r.height <= 60, 'the top left corner').toBe(true);
-    await tap(page, await centreOf(back));
-    await expect(player).toHaveCount(0);
+    await expect(tab(page, 'Feed')).toHaveAttribute('aria-current', 'page');
+    await page.goBack();
+    await expect(page.getByTestId('home')).toBeVisible();
     await expect(page.getByRole('banner')).toBeVisible();
   });
 });
@@ -270,7 +270,7 @@ test.describe('Offline ready, once', () => {
       };
       new MutationObserver(check).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-phase'] });
     }, OFFLINE_TOLD_KEY);
-    await page.goto(`/?g=${first.id}&order=hand&variant=swipe`);
+    await page.goto(`/?g=${first.id}&order=hand`);
     const card = activeCard(page);
     await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
     const toast = page.getByTestId('offline-toast');
@@ -306,7 +306,7 @@ test.describe('Offline ready, once', () => {
 test.describe('the screens that are not a game keep the wordmark bar', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 
-  test('welcome, Saved, the profile, Settings, Create, Activity, Discover and the results page; a solid tab bar on the tabs, none on the welcome or a tool page (v1.1 step 5: the mood question is a feed card, mood.spec)', async ({ page }) => {
+  test('welcome, Home, Saved, the profile, Settings, Create, Activity and the results page; a solid tab bar on the tabs, none on the welcome or a tool page (v1.1 step 5: the mood question is a feed card, mood.spec)', async ({ page }) => {
     test.setTimeout(60_000);
     await skipWelcome(page);
     for (const [url, screen] of [
@@ -316,7 +316,7 @@ test.describe('the screens that are not a game keep the wordmark bar', () => {
       ['/?settings=1', 'settings'],
       ['/?create=1', 'create-home'],
       ['/?activity=1', 'activity'],
-      ['/?discover=1', 'grid'],
+      ['/?home=1', 'home'],
       ['/?results=1', 'results'],
     ] as const) {
       await page.goto(url);

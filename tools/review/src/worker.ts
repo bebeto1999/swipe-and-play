@@ -7,6 +7,8 @@ import { unzipSync } from 'fflate';
 import { REVIEW_MAX_BYTES, SUBMISSION_ZIP_LIMITS, contentTypeOf, inspectZip, studioGameId, studioGameKey, type ReviewRefusal } from '@sap/shared';
 import type { ReadinessRecord } from '@sap/mminer/export/readiness';
 import type { SapListing } from '@sap/mminer/export/swipeandplay';
+import { momentOne, type MomentDeps } from './moment';
+import { previewOne, type PreviewDeps } from './preview';
 import { reviewBuild, type Band, type ReviewInputs, type ScreenPhoto } from './review';
 import type { Bucket, GameFields, Jobs } from './services';
 
@@ -16,6 +18,10 @@ export interface WorkerDeps {
   inputs: (files: Record<string, Uint8Array>) => Promise<ReviewInputs>;
   screen: ScreenPhoto;
   log: (line: string) => void;
+  /** Part 5b: the previews made once the review queue is empty (left out: none are made). */
+  previews?: PreviewDeps;
+  /** Part 6: the players' moments, made once the reviews' and the previews' queues are both empty (left out: none). */
+  moments?: MomentDeps;
 }
 
 /** A published game's files are immutable: a new version is a new review and a new game id. */
@@ -26,27 +32,46 @@ export const GAME_FILE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 /**
  * A published game's row fields (`finish_review`'s `p_game`, exactly these keys): the title, moods, length and
- * category from the verified listing (`reviewBuild` has checked them), handle mode when it needs vertical input, and
- * its readiness when the review worked it out (`{score, passed, checks: [{id, ok}]}`, stored as `games.readiness`;
+ * category from the verified listing (`reviewBuild` has checked them), handle mode when it needs vertical input, its
+ * description when it has one (2026-12-09, `games.description`; supabase/migrations/20261210040000_game_descriptions.sql)
+ * and its readiness when the review worked it out (`{score, passed, checks: [{id, ok}]}`, stored as `games.readiness`;
  * supabase/migrations/20261209030000_readiness.sql: advice only, finish_review stores null for one it cannot read).
  */
 export function gameFields(title: string, listing: SapListing, readiness: ReadinessRecord | null = null): GameFields {
-  return { title, moods: listing.moods, length: listing.length, category: listing.category, handleMode: listing.needsVerticalInput === true, ...(readiness ? { readiness } : {}) };
+  const description = typeof listing.description === 'string' && listing.description ? listing.description : null;
+  return {
+    title,
+    moods: listing.moods,
+    length: listing.length,
+    category: listing.category,
+    handleMode: listing.needsVerticalInput === true,
+    ...(description ? { description } : {}),
+    ...(readiness ? { readiness } : {}),
+  };
 }
 
+/** The listing's fields a database may not take yet, newest migration last: each is left out when it is refused. */
+export const OPTIONAL_GAME_FIELDS = ['readiness', 'description'] as const;
+
 /**
- * Finishes a published review. A database without `games.readiness` yet (20261209030000_readiness.sql not applied)
- * refuses the field in the listing ("readiness: not a field of a published game"): the listing goes again without it,
- * so the job may be deployed before the migration and a game is never held up by its readiness.
+ * Finishes a published review. A database without one of `OPTIONAL_GAME_FIELDS` yet (`games.readiness`:
+ * 20261209030000_readiness.sql; `games.description`: 20261210040000_game_descriptions.sql) refuses it in the listing
+ * ("description: not a field of a published game"): the listing goes again without it, so the job may be deployed
+ * before the migration and a game is never held up by its readiness or its description.
  */
 async function finishPublished(deps: WorkerDeps, id: string, game: GameFields): Promise<string> {
-  try {
-    return await deps.jobs.finish(id, 'published', [], game);
-  } catch (error) {
-    if (!('readiness' in game) || !/readiness/.test(error instanceof Error ? error.message : String(error))) throw error;
-    const { readiness: _left, ...listing } = game;
-    deps.log(`review ${id}: finish_review does not take readiness yet: finished without it`);
-    return deps.jobs.finish(id, 'published', [], listing);
+  let listing = game;
+  for (;;) {
+    try {
+      return await deps.jobs.finish(id, 'published', [], listing);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const field = OPTIONAL_GAME_FIELDS.find((key) => key in listing && message.includes(key));
+      if (!field) throw error;
+      const { [field]: _left, ...rest } = listing;
+      deps.log(`review ${id}: finish_review does not take ${field} yet: finished without it`);
+      listing = rest;
+    }
   }
 }
 
@@ -133,6 +158,34 @@ const sleepFor = (ms: number, signal: AbortSignal): Promise<void> =>
     signal.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, { once: true });
   });
 
+/**
+ * Part 5b: one preview when the review queue is empty; true when there was none (or the previews' queue cannot be read:
+ * a database without 20261210070000_previews.sql yet, Supabase away), so the reviews never wait on the previews.
+ */
+export async function previewTurn(deps: WorkerDeps): Promise<boolean> {
+  if (!deps.previews) return true;
+  try {
+    return (await previewOne(deps.previews)).idle;
+  } catch (error) {
+    deps.log(`the previews could not be read: ${error instanceof Error ? error.message : String(error)}`);
+    return true;
+  }
+}
+
+/**
+ * Part 6: one moment when the reviews' and the previews' queues are empty; true when there was none (or the moments'
+ * queue cannot be read: a database without 20261210090000_moments.sql yet, Supabase away), so nothing waits on them.
+ */
+export async function momentTurn(deps: WorkerDeps): Promise<boolean> {
+  if (!deps.moments) return true;
+  try {
+    return (await momentOne(deps.moments)).idle;
+  } catch (error) {
+    deps.log(`the moments could not be read: ${error instanceof Error ? error.message : String(error)}`);
+    return true;
+  }
+}
+
 /** Reviews until stopped: straight on while there is work, a pause when the queue is empty, a longer one after a failure. */
 export async function run(deps: WorkerDeps, options: RunOptions): Promise<void> {
   const sleep = options.sleep ?? sleepFor;
@@ -141,7 +194,9 @@ export async function run(deps: WorkerDeps, options: RunOptions): Promise<void> 
     try {
       const result = await reviewOne(deps);
       failures = 0;
-      if (result.idle) await sleep(options.pollSeconds * 1000, options.signal);
+      // The reviews first (a game waits on its review); a preview only once their queue is empty; a player's moment
+      // (part 6) only once the previews' queue is empty too.
+      if (result.idle && (await previewTurn(deps)) && (await momentTurn(deps))) await sleep(options.pollSeconds * 1000, options.signal);
     } catch (error) {
       failures += 1;
       deps.log(`the queue could not be read: ${error instanceof Error ? error.message : String(error)}`);

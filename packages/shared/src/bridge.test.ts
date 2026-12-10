@@ -97,6 +97,23 @@ describe('message guards', () => {
   });
 });
 
+describe('part 6: the rolling clip messages', () => {
+  it('sap:keep and sap:clip go from the host; a clip or a problem comes back, nothing half', () => {
+    expect(isHostMessage({ type: 'sap:keep', on: true })).toBe(true);
+    expect(isHostMessage({ type: 'sap:keep', on: 'yes' })).toBe(false);
+    expect(isHostMessage({ type: 'sap:clip', id: 3 })).toBe(true);
+    expect(isHostMessage({ type: 'sap:clip', id: Number.NaN })).toBe(false);
+    const clip = new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: 'video/webm' });
+    expect(isGameMessage({ type: 'sap:clip', id: 3, clip, ms: 12_000, width: 480, height: 854, sound: true })).toBe(true);
+    expect(isGameMessage({ type: 'sap:clip', id: 3, problem: 'short' })).toBe(true);
+    // A problem with a clip, a clip that is not a Blob, a length that is not a number: dropped.
+    expect(isGameMessage({ type: 'sap:clip', id: 3, problem: 'short', clip })).toBe(false);
+    expect(isGameMessage({ type: 'sap:clip', id: 3, clip: 'data:video/webm;base64,AAAA', ms: 1000 })).toBe(false);
+    expect(isGameMessage({ type: 'sap:clip', id: 3, clip, ms: -1 })).toBe(false);
+    expect(isGameMessage({ type: 'sap:clip', clip, ms: 1000 })).toBe(false);
+  });
+});
+
 describe('GameBridge and HostBridge', () => {
   it('round-trip ready, mode, score and over between the two sides', () => {
     const { feedWindow, gameWindow, iframeWindow, parentWindow } = pair();

@@ -1,25 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { takesRecord, type BestReportAnswer, type GameRecord, type RecordReason } from '@sap/shared';
+import { BEST_MIN_SECONDS, takesRecord, takesWeek, weekTopPlace, type BestReportAnswer, type GameRecord, type RecordReason } from '@sap/shared';
 import { readRecord, rememberRecord, type RecordSource } from './source';
 
 /**
  * What a card knows of its game's best score, and what a run did to it (global best scores, 2026-12-08; v2.0 step 23's
  * hook). The one hook the feed card reads; its words are `@sap/shared` `records.ts`, its tag and lines `RecordTag.tsx`.
  *
- * - `record`: the game's best once the card has been on screen (null: none to show: under the 20-play gate, a teen's game,
- *   hidden by reports, or no server);
+ * - `record`: the game's best once the card has been on screen (null: none to show: a teen's or an unknown band's game, a
+ *   game not published, hidden by reports, or no server; since 2026-12-09 there is no plays gate);
  * - `armed`: the player armed a challenge against it (the tag's "Beat 1,300"): the card shows the target until the run ends;
  * - `outcome`, after a run of play: `fell` (an account's run beat it: "You did it!", the claim on its way to `claim_best`
  *   with the run's score and seconds, then `kept`, or `refused`: not shown, with the server's word when it gave one, `held`
  *   included, and the heading is Game over again), `guest` (a guest's run would have: the best is an account's), `stands` (the
- *   best still stands: the next rung);
+ *   best still stands: the next rung). Weekly crowns (2026-12-10): a run under the best that beats the account's own best of
+ *   the week (and lasted `BEST_MIN_SECONDS`) goes to `claim_best` too; `stands.week` says how (`sending`, `kept`: the card's
+ *   record carries the new board, `refused`), or `guest`: a guest's run would have made this week's top 3;
  * - `report`: reports the shown best (`report_best`), offered only to a signed-in account on someone else's best, and only
  *   where the source can take a report (absent otherwise: the tag offers no Report).
  */
 export type RecordOutcome =
   | { kind: 'fell'; was: GameRecord; score: number; claim: 'sending' | 'kept' | 'refused'; reason?: RecordReason }
   | { kind: 'guest'; was: GameRecord; score: number }
-  | { kind: 'stands'; record: GameRecord; score: number };
+  | { kind: 'stands'; record: GameRecord; score: number; week?: 'sending' | 'kept' | 'refused' | 'guest' };
 
 export interface CardRecord {
   record: GameRecord | null;
@@ -68,7 +70,33 @@ export function useCardRecord(game: string, source: RecordSource | null, active:
       const was = latest.current;
       setArmed(false);
       if (!was || !source) return setOutcome(null);
-      if (!takesRecord(was, score)) return setOutcome(was.score === null ? null : { kind: 'stands', record: was, score });
+      if (!takesRecord(was, score)) {
+        if (was.score === null) return setOutcome(null);
+        const stands: RecordOutcome & { kind: 'stands' } = { kind: 'stands', record: was, score };
+        setOutcome(stands);
+        // Weekly crowns: a run that beats the account's own best of the week is claimed for the week's board.
+        if (!takesWeek(was.week, score) || !(seconds >= BEST_MIN_SECONDS)) return;
+        void source.account().then((account) => {
+          if (!live.current) return;
+          if (!account) return setOutcome(weekTopPlace(was.week, score) === null ? stands : { ...stands, week: 'guest' });
+          setOutcome({ ...stands, week: 'sending' });
+          source
+            .claim(game, score, seconds)
+            .then((answer) => {
+              if (!live.current) return;
+              if (!answer.ok) return setOutcome({ ...stands, week: 'refused' });
+              // Kept for the week (or, if the best had moved meanwhile, as the best: the server knows better).
+              const next = answer.record ?? { ...(latest.current ?? was), week: answer.week };
+              rememberRecord(next);
+              setRecord(next);
+              setOutcome(answer.record ? { kind: 'fell', was, score, claim: 'kept' } : { ...stands, week: 'kept' });
+            })
+            .catch(() => {
+              if (live.current) setOutcome({ ...stands, week: 'refused' });
+            });
+        });
+        return;
+      }
       void source.account().then((account) => {
         if (!live.current) return;
         if (!account) return setOutcome({ kind: 'guest', was, score });
@@ -77,10 +105,16 @@ export function useCardRecord(game: string, source: RecordSource | null, active:
           .claim(game, score, seconds)
           .then((answer) => {
             if (!live.current) return;
-            if (answer.ok) {
+            if (answer.ok && answer.record) {
               rememberRecord(answer.record);
               setRecord(answer.record);
               setOutcome({ kind: 'fell', was, score, claim: 'kept' });
+            } else if (answer.ok) {
+              // Someone got past the best first; the run still counted for the week.
+              const next = { ...(latest.current ?? was), week: answer.week };
+              rememberRecord(next);
+              setRecord(next);
+              setOutcome({ kind: 'stands', record: was, score, week: 'kept' });
             } else {
               setOutcome({ kind: 'fell', was, score, claim: 'refused', reason: answer.reason });
             }

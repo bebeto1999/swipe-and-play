@@ -1,14 +1,17 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { MOMENTS_TAB, MomentsGrid } from '../moments/MomentsGrid';
+import { MomentsContext } from '../moments/offer';
 import { HOUSE_HANDLE } from '@sap/shared';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import { isStudioGameId, type StudioCatalog } from '../catalog/studioGames';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { GamePlayer } from '../grid/GamePlayer';
-import { FlagIcon, GridIcon } from '../feed/icons';
+import { FlagIcon, GridIcon, MoreIcon, PlayIcon, ShareIcon, TrophyIcon } from '../feed/icons';
 import { GameTile, gameHref } from '../grid/GameTile';
 import { useOpenGame } from '../grid/openGame';
-import { Avatar } from '../identity/Avatar';
+import { Face } from '../identity/Face';
+import { CREATOR_TAG, SHARE_PROFILE, Trophies, VerifiedBadge, pageShareData } from '../profile/ProfileBits';
 import { appReports, creatorReportTarget, type ReportsStore } from '../moderation/reports';
 import { useReports, useVisibleGames } from '../moderation/useReports';
 import { perf as appPerf, type Perf } from '../perf/perf';
@@ -16,6 +19,9 @@ import { SubBack } from '../shell/SubBack';
 import { FollowPill, creatorLabel, type CreatorActions } from '../social/CreatorLine';
 import { appSocial, formatCount, localCreatorPage, type CreatorPageData, type SocialSource } from '../social/creators';
 import { appReactions, type ReactionsStore } from '../social/reactions';
+import { formatScore } from '../social/challengeLink';
+import { browserShareEnv, shareLink, shareNoteFor, type ShareEnv } from '../social/share';
+import { useShareNote } from '../social/useShareNote';
 import { appStudioCatalog } from '../supabase/studioGamesSource';
 
 /**
@@ -29,6 +35,12 @@ import { appStudioCatalog } from '../supabase/studioGamesSource';
  * one line, the coral Follow (Following turns glass; an account, a guest is asked to sign in), then the
  * published games as posters three a row, each opening in the usual player over the page. Without a server: the house
  * account's page from the catalog, no counts; a player's page from the games this device knows.
+ *
+ * The Instagram-style page (the owner's request of 2026-12-09, `public.creator_page`): the head's right is a More menu
+ * (Share, Report; no Block); a creator of 16 and over shows their photo (else the drawn avatar), the counts Games, Followers
+ * and Following (real numbers from 0; a teen's page none), their name with the Creator tag and the verified badge, and
+ * their bio; the trophies row; the buttons Follow and Play their games (the feed, at their newest game); the tabs Games and
+ * Records (the games whose all-time best they hold now, each with its score).
  */
 export const CREATOR_GAME_STATE = 'sapCreatorGame';
 export const BACK_FROM_CREATOR = 'Back';
@@ -36,7 +48,24 @@ export const CREATOR_HOUSE_LINE = 'The team behind Swipe And Play. Every game in
 export const CREATOR_GAMES_TITLE = 'Games';
 export const CREATOR_REPORT = 'Report';
 /** The cyan tag by the name: a page with published games. */
-export const CREATOR_TAG = 'Creator';
+export { CREATOR_TAG };
+export const CREATOR_MORE = 'More';
+export const CREATOR_SHARE = SHARE_PROFILE;
+export const PLAY_THEIR_GAMES = 'Play their games';
+export const CREATOR_RECORDS_TITLE = 'Records';
+export const CREATOR_RECORDS_EMPTY = 'No all-time bests held right now.';
+/** 2026-12-09: a player with a handle and no published game has a page too (a best's or a crown's holder). */
+export const CREATOR_GAMES_EMPTY = 'No games yet.';
+export const CREATOR_PLAYER_LINE = 'A player on Swipe And Play.';
+export type CreatorTab = 'games' | 'records' | 'moments';
+export const CREATOR_TABS: readonly { id: CreatorTab; label: string }[] = [
+  { id: 'games', label: CREATOR_GAMES_TITLE },
+  { id: 'records', label: CREATOR_RECORDS_TITLE },
+];
+/** Part 6: a player's moments, the third tab where moments are on (`MomentsContext`); never on the house's page. */
+export const CREATOR_MOMENTS_TAB: { id: CreatorTab; label: string } = { id: 'moments', label: MOMENTS_TAB };
+export const followingLabel = (): string => 'following';
+export const gamesLabel = (n: number): string => (n === 1 ? 'game' : 'games');
 export const CREATOR_MISSING = { title: 'No creator here', line: 'This page isn’t there, or it’s waiting for a review.' } as const;
 export const CREATOR_HIDDEN = { title: 'Hidden on this device', line: 'You reported this creator. Settings can show them again.' } as const;
 export const CREATOR_FINDING = 'Finding the creator';
@@ -44,7 +73,7 @@ export const CREATOR_FINDING = 'Finding the creator';
 export const CREATOR_SEED_PARAM = 'creatorseed';
 
 export const creatorLine = (page: Pick<CreatorPageData, 'house' | 'handle' | 'games'>): string =>
-  page.house ? CREATOR_HOUSE_LINE : `${page.games.length === 1 ? 'One game' : `${page.games.length} games`} by @${page.handle}.`;
+  page.house ? CREATOR_HOUSE_LINE : !page.games.length ? CREATOR_PLAYER_LINE : `${page.games.length === 1 ? 'One game' : `${page.games.length} games`} by @${page.handle}.`;
 export const followersLabel = (n: number): string => (n === 1 ? 'follower' : 'followers');
 export const playsLabel = (n: number): string => (n === 1 ? 'play' : 'plays');
 
@@ -70,11 +99,16 @@ export interface CreatorPageProps {
   seed?: boolean;
   /** The merge with mMiner: where a published Studio game the catalog does not carry is fetched by id; the app's by default (`null`: none). */
   studio?: StudioCatalog | null;
+  /** 2026-12-09: Play their games: the feed at this game (their newest); without it no button. */
+  onPlay?: (game: string) => void;
+  /** 2026-12-09: Share's abilities; the page's own by default (tests). */
+  share?: ShareEnv;
 }
 
-type PageState = { status: 'finding' } | { status: 'missing' } | { status: 'shown'; page: CreatorPageData; games: CatalogEntry[] };
+/** The page and its games as catalog entries: its own, and the games whose best it holds (anyone's). */
+type PageState = { status: 'finding' } | { status: 'missing' } | { status: 'shown'; page: CreatorPageData; games: CatalogEntry[]; held: CatalogEntry[] };
 
-export function CreatorPage({ handle, games: given, actions = null, social: socialProp, onBack, backLabel = BACK_FROM_CREATOR, onReport, reports: reportsProp, reactions: reactionsProp, events: eventsProp, perf = appPerf, gamesOrigin, paused = false, seed = false, studio: studioProp }: CreatorPageProps) {
+export function CreatorPage({ handle, games: given, actions = null, social: socialProp, onBack, backLabel = BACK_FROM_CREATOR, onReport, reports: reportsProp, reactions: reactionsProp, events: eventsProp, perf = appPerf, gamesOrigin, paused = false, seed = false, studio: studioProp, onPlay, share }: CreatorPageProps) {
   const social = socialProp === undefined ? appSocial() : socialProp;
   const studio = studioProp === undefined ? appStudioCatalog() : studioProp;
   const reports = useReports(reportsProp ?? appReports());
@@ -84,6 +118,15 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
   const title = useRef<HTMLHeadingElement>(null);
   const [catalog, setCatalog] = useState<CatalogEntry[] | undefined>(given);
   const [state, setState] = useState<PageState>({ status: 'finding' });
+  const [tab, setTab] = useState<CreatorTab>('games');
+  const momentActions = useContext(MomentsContext);
+  const [menu, setMenu] = useState(false);
+  const [note, setNote] = useShareNote();
+  const tabsId = useId();
+  const menuId = useId();
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const menuBox = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { openId, open, back } = useOpenGame(CREATOR_GAME_STATE, '[data-testid="creator-player"] .card__play');
 
   useEffect(() => {
@@ -123,37 +166,62 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
       if (!asked) page = localCreatorPage(handle, catalog);
       if (!page) return { status: 'missing' };
       const byId = new Map(catalog.map((game) => [game.id, game]));
-      const missing = page.games.map((game) => game.id).filter((id) => isStudioGameId(id) && !byId.has(id));
-      if (studio && missing.length) for (const entry of await studio.byIds(missing)) if (!byId.has(entry.id)) byId.set(entry.id, entry);
+      // 2026-12-09: the bests held may be on anyone's games (a player with no game of their own holds them on others').
+      const ids = [...page.games.map((game) => game.id), ...(page.records ?? []).map((record) => record.game)];
+      const missing = [...new Set(ids.filter((id) => isStudioGameId(id) && !byId.has(id)))];
+      if (studio && missing.length) {
+        try {
+          for (const entry of await studio.byIds(missing)) if (!byId.has(entry.id)) byId.set(entry.id, entry);
+        } catch {
+          // The ones that did not come are left out.
+        }
+      }
       const entries = page.games.flatMap((game) => {
         const entry = byId.get(game.id);
         return entry ? [entry] : [];
       });
+      const held = (page.records ?? []).flatMap((record) => {
+        const entry = byId.get(record.game);
+        return entry ? [entry] : [];
+      });
       // The lint's seed: both figures.
-      if (seed) return { status: 'shown', page: { ...page, plays: 1240, followers: 31 }, games: entries };
-      return { status: 'shown', page, games: entries };
+      if (seed) return { status: 'shown', page: { ...page, plays: 1240, followers: 31 }, games: entries, held };
+      return { status: 'shown', page, games: entries, held };
     };
     setState({ status: 'finding' });
     void show().then((next) => {
-      if (live) setState(next);
+      if (!live) return;
+      // A page with no games to show opens on Records when it holds any.
+      if (next.status === 'shown') {
+        const hidden = new Set(reports.hiddenIds());
+        const hasGames = next.games.some((game) => !hidden.has(game.id));
+        setTab(!hasGames && next.held.some((game) => !hidden.has(game.id)) ? 'records' : 'games');
+      }
+      setState(next);
     });
     return () => {
       live = false;
     };
+    // (The reports store is read once, when the page comes.)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog, handle, social, seed, studio]);
 
   const shownGames = state.status === 'shown' ? state.games : null;
   const visible = useVisibleGames(shownGames, reports) ?? [];
+  const heldGames = useVisibleGames(state.status === 'shown' ? state.held : null, reports) ?? [];
   const hiddenHere = reports.isHidden(creatorReportTarget(handle));
-  const opened = useMemo(() => (openId === null ? null : (visible.find((game) => game.id === openId) ?? null)), [openId, visible]);
+  const opened = useMemo(
+    () => (openId === null ? null : (visible.find((game) => game.id === openId) ?? heldGames.find((game) => game.id === openId) ?? null)),
+    [openId, visible, heldGames],
+  );
 
   useEffect(() => {
     if (openId !== null && opened === null) back();
   }, [openId, opened, back]);
 
   useEffect(() => {
-    if (shownGames) events.knowGames(shownGames);
-  }, [events, shownGames]);
+    if (state.status === 'shown') events.knowGames([...state.games, ...state.held]);
+  }, [events, state]);
 
   // The keyboard starts at the page's head once it is there.
   useEffect(() => {
@@ -164,8 +232,67 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
   const house = handle === HOUSE_HANDLE;
   const own = actions?.account?.handle === handle;
   // (The merge's step 9: a server's `remixes` figure, the old engine's, is not read any more.)
-  const counts = page && (page.followers !== null || page.plays !== null);
-  const figures = page ? [page.followers, page.plays].filter((n) => n !== null).length : 0;
+  // 2026-12-09: a server with the Instagram-style page sends the counts from 0 (`followerCount`, null for a teen's page);
+  // an older server and the device's own page keep the floor-held followers and plays.
+  const pageCounts = page && page.followerCount !== undefined && page.followerCount !== null ? { games: page.gamesCount ?? visible.length, followers: page.followerCount, following: page.followingCount ?? null } : null;
+  const counts = page && (pageCounts !== null || page.followers !== null || page.plays !== null);
+  const figures = pageCounts ? (pageCounts.following !== null ? 3 : 2) : page ? [page.followers, page.plays].filter((n) => n !== null).length : 0;
+  const showing = page !== null && !hiddenHere;
+  const reportable = showing && onReport !== undefined && !house && !own;
+  const byGame = new Map(heldGames.map((entry) => [entry.id, entry]));
+  const records = (page?.records ?? []).flatMap((record) => {
+    const entry = byGame.get(record.game);
+    return entry ? [{ entry, score: record.score }] : [];
+  });
+  const first = visible[0];
+
+  // The More menu shuts on Escape (back to its button) and on a tap outside it.
+  useEffect(() => {
+    if (!menu) return;
+    const away = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && (menuBox.current?.contains(target) || moreButton.current?.contains(target))) return;
+      setMenu(false);
+    };
+    document.addEventListener('pointerdown', away, true);
+    menuBox.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+    return () => document.removeEventListener('pointerdown', away, true);
+  }, [menu]);
+
+  const shut = () => {
+    setMenu(false);
+    moreButton.current?.focus({ preventScroll: true });
+  };
+  const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const items = [...(menuBox.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])];
+    const at = items.findIndex((item) => item === document.activeElement);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      shut();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      items[(at + step + items.length) % items.length]?.focus();
+    } else if (event.key === 'Tab') setMenu(false);
+  };
+  const sharePage = () => {
+    setMenu(false);
+    void shareLink(pageShareData(handle), share ?? browserShareEnv()).then((result) => {
+      setNote(shareNoteFor(result.outcome, result.url));
+    });
+  };
+  const tabs = momentActions && !house ? [...CREATOR_TABS, CREATOR_MOMENTS_TAB] : CREATOR_TABS;
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = (index + step + tabs.length) % tabs.length;
+    const id = tabs[next]?.id;
+    if (!id) return;
+    setTab(id);
+    tabRefs.current[next]?.focus();
+  };
 
   return (
     <div className="creator-home" data-testid="creator-home" data-open={opened ? 'true' : undefined}>
@@ -178,20 +305,65 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
               <h2 ref={title} className="grid__title creator__name" id={titleId} tabIndex={-1}>
                 {creatorLabel(handle)}
               </h2>
-              {page && !hiddenHere && onReport && !house && !own ? (
-                <button type="button" className="creator__report" aria-haspopup="dialog" data-testid="creator-report" onClick={() => onReport(handle)}>
-                  <FlagIcon width={22} height={22} />
-                  <span className="visually-hidden">
-                    {CREATOR_REPORT} {creatorLabel(handle)}
-                  </span>
-                </button>
+              {showing ? (
+                <div className="creator__more-box">
+                  <button ref={moreButton} type="button" className="creator__report creator__more" aria-haspopup="menu" aria-expanded={menu} aria-controls={menu ? menuId : undefined} data-testid="creator-more" onClick={() => setMenu((open) => !open)}>
+                    <MoreIcon width={22} height={22} />
+                    <span className="visually-hidden">
+                      {CREATOR_MORE}: {creatorLabel(handle)}
+                    </span>
+                  </button>
+                  {menu ? (
+                    <div ref={menuBox} className="creator__menu" role="menu" id={menuId} aria-label={CREATOR_MORE} data-testid="creator-menu" onKeyDown={onMenuKey}>
+                      <button type="button" role="menuitem" className="creator__menu-item" data-testid="creator-share" onClick={sharePage}>
+                        <ShareIcon width={20} height={20} />
+                        {CREATOR_SHARE}
+                      </button>
+                      {reportable ? (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="creator__menu-item creator__menu-item--report"
+                          aria-haspopup="dialog"
+                          data-testid="creator-report"
+                          onClick={() => {
+                            setMenu(false);
+                            onReport?.(handle);
+                          }}
+                        >
+                          <FlagIcon width={20} height={20} />
+                          {CREATOR_REPORT}
+                          <span className="visually-hidden"> {creatorLabel(handle)}</span>
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
               ) : null}
             </div>
             <div className={page && counts && !hiddenHere ? 'creator__who' : 'creator__who creator__who--bare'}>
               <span className="creator__face">
-                <Avatar id={page?.avatar} size="xl" />
+                <Face id={page?.avatar} photo={hiddenHere ? null : page?.photo} adult={pageCounts !== null} size="xl" />
               </span>
-              {page && counts && !hiddenHere ? (
+              {page && pageCounts && !hiddenHere ? (
+                // 2026-12-09: Instagram's three numbers (a house page: games and followers).
+                <dl className="creator__stats" data-testid="creator-stats" data-stats={figures} data-kind="page">
+                  <div className="creator__stat" data-stat="games">
+                    <dt>{gamesLabel(pageCounts.games)}</dt>
+                    <dd>{formatCount(pageCounts.games)}</dd>
+                  </div>
+                  <div className="creator__stat" data-stat="followers">
+                    <dt>{followersLabel(pageCounts.followers)}</dt>
+                    <dd>{formatCount(pageCounts.followers)}</dd>
+                  </div>
+                  {pageCounts.following !== null ? (
+                    <div className="creator__stat" data-stat="following">
+                      <dt>{followingLabel()}</dt>
+                      <dd>{formatCount(pageCounts.following)}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+              ) : page && counts && !hiddenHere ? (
                 <dl className="creator__stats" data-testid="creator-stats" data-stats={figures}>
                   {page.followers !== null ? (
                     <div className="creator__stat" data-stat="followers">
@@ -208,17 +380,47 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
                 </dl>
               ) : null}
               <div className="creator__about">
-                {page && !hiddenHere && visible.length ? <span className="tag creator__tag">{CREATOR_TAG}</span> : null}
-                <p className="grid__line creator__line" data-testid="creator-line-text">
-                  {page ? creatorLine(page) : state.status === 'finding' ? CREATOR_FINDING : CREATOR_MISSING.line}
-                </p>
+                {showing && page.displayName ? (
+                  <p className="creator__display" data-testid="creator-display-name">
+                    <span className="creator__display-text">{page.displayName}</span>
+                    {page.verified ? <VerifiedBadge /> : null}
+                    {visible.length ? <span className="tag creator__tag">{CREATOR_TAG}</span> : null}
+                  </p>
+                ) : showing && (visible.length || page.verified) ? (
+                  <p className="creator__display">
+                    {page.verified ? <VerifiedBadge /> : null}
+                    {visible.length ? <span className="tag creator__tag">{CREATOR_TAG}</span> : null}
+                  </p>
+                ) : null}
+                {showing && page.bio ? (
+                  <p className="creator__bio" data-testid="creator-bio">
+                    {page.bio}
+                  </p>
+                ) : (
+                  <p className="grid__line creator__line" data-testid="creator-line-text">
+                    {page ? creatorLine(page) : state.status === 'finding' ? CREATOR_FINDING : CREATOR_MISSING.line}
+                  </p>
+                )}
+                {showing && pageCounts && page.plays !== null ? (
+                  <p className="creator__plays" data-testid="creator-plays">
+                    <PlayIcon width={14} height={14} />
+                    {formatCount(page.plays)} {playsLabel(page.plays)}
+                  </p>
+                ) : null}
               </div>
-              {page && !hiddenHere && actions && !own ? (
+              {showing && ((actions && !own) || (onPlay && first)) ? (
                 <div className="creator__actions">
-                  <FollowPill handle={handle} actions={actions} className="creator__follow" />
+                  {actions && !own ? <FollowPill handle={handle} actions={actions} className="creator__follow" /> : null}
+                  {onPlay && first ? (
+                    <button type="button" className="btn creator__play" data-testid="creator-play" onClick={() => onPlay(first.id)}>
+                      <PlayIcon width={18} height={18} />
+                      {PLAY_THEIR_GAMES}
+                    </button>
+                  ) : null}
                 </div>
               ) : null}
             </div>
+            {showing && page.trophies ? <Trophies trophies={page.trophies} testId="creator-trophies" /> : null}
             {hiddenHere || state.status === 'missing' ? (
               <div className="creator__empty diecut" data-testid="creator-empty">
                 <h3 className="creator__empty-title">{hiddenHere ? CREATOR_HIDDEN.title : CREATOR_MISSING.title}</h3>
@@ -226,18 +428,70 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
               </div>
             ) : page ? (
               <>
-                <h3 className="creator__section">
-                  <GridIcon width={22} height={22} />
-                  {CREATOR_GAMES_TITLE}
-                </h3>
-                <ol className="creator__grid" role="list" aria-label={`${CREATOR_GAMES_TITLE} by ${creatorLabel(handle)}`} data-testid="creator-games">
-                  {visible.map((entry, i) => (
-                    <li key={entry.id} className="creator__cell" data-index={i} data-game={entry.id}>
-                      {/* The poster alone (its title stays the link's name); a Studio game wears the cyan Studio tag. */}
-                      <GameTile entry={entry} href={gameHref(entry.id)} eager={i < 6} studio={entry.studio === true} onOpen={(game, tile) => open(game.id, tile)} />
-                    </li>
+                {/* 2026-12-09: the tabs, Games and Records, swapped in place. */}
+                <div className="subtabs creator__tabs" role="tablist" aria-label={creatorLabel(handle)} data-testid="creator-tabs">
+                  {tabs.map(({ id, label }, i) => (
+                    <button
+                      key={id}
+                      ref={(node) => {
+                        tabRefs.current[i] = node;
+                      }}
+                      type="button"
+                      role="tab"
+                      className="subtabs__chip"
+                      id={`${tabsId}-${id}`}
+                      aria-selected={tab === id}
+                      aria-controls={`${tabsId}-panel`}
+                      tabIndex={tab === id ? 0 : -1}
+                      data-subtab={id}
+                      onClick={() => setTab(id)}
+                      onKeyDown={(event) => onTabKey(event, i)}
+                    >
+                      {id === 'games' ? <GridIcon width={22} height={22} /> : id === 'moments' ? <PlayIcon width={22} height={22} /> : <TrophyIcon width={22} height={22} />}
+                      <span className="subtabs__label">{label}</span>
+                    </button>
                   ))}
-                </ol>
+                </div>
+                <div className="creator__panel" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} data-tab={tab}>
+                  {tab === 'moments' && momentActions ? (
+                    <MomentsGrid handle={handle} games={catalog ?? []} own={own} onPlay={(entry) => open(entry.id, document.activeElement instanceof HTMLElement ? document.activeElement : document.body)} reports={reports} />
+                  ) : tab === 'games' && !visible.length ? (
+                    <p className="creator__panel-empty" data-testid="creator-games-empty">
+                      {CREATOR_GAMES_EMPTY}
+                    </p>
+                  ) : tab === 'games' ? (
+                    <ol className="creator__grid" role="list" aria-label={`${CREATOR_GAMES_TITLE} by ${creatorLabel(handle)}`} data-testid="creator-games">
+                      {visible.map((entry, i) => (
+                        <li key={entry.id} className="creator__cell" data-index={i} data-game={entry.id}>
+                          {/* The poster alone (its title stays the link's name); a Studio game wears the cyan Studio tag. */}
+                          <GameTile entry={entry} href={gameHref(entry.id)} eager={i < 6} studio={entry.studio === true} onOpen={(game, tile) => open(game.id, tile)} />
+                        </li>
+                      ))}
+                    </ol>
+                  ) : records.length ? (
+                    <ol className="creator__grid" role="list" aria-label={`${CREATOR_RECORDS_TITLE}: ${creatorLabel(handle)}`} data-testid="creator-records">
+                      {records.map(({ entry, score }, i) => (
+                        <li key={entry.id} className="creator__cell" data-index={i} data-game={entry.id}>
+                          <GameTile
+                            entry={entry}
+                            href={gameHref(entry.id)}
+                            eager={i < 6}
+                            onOpen={(game, tile) => open(game.id, tile)}
+                            detail={
+                              <span className="tile__best" data-testid="record-score">
+                                Best <strong>{formatScore(score)}</strong>
+                              </span>
+                            }
+                          />
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="creator__panel-empty" data-testid="creator-records-empty">
+                      {CREATOR_RECORDS_EMPTY}
+                    </p>
+                  )}
+                </div>
               </>
             ) : (
               <p className="creator__finding" aria-live="polite" data-testid="creator-finding">
@@ -246,6 +500,9 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
             )}
           </div>
         </section>
+        <p className="profile__toast" aria-live="polite" data-testid="creator-note">
+          {note ? <span className="card__note">{note.text}</span> : null}
+        </p>
       </div>
       {opened ? (
         <GamePlayer entry={opened} backLabel={`Back to ${creatorLabel(handle)}`} onBack={back} testId="creator-player" perf={perf} events={events} reactions={reactions} gamesOrigin={gamesOrigin} paused={paused} />

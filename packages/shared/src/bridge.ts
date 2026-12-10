@@ -71,7 +71,15 @@ export type HostMessage =
    * v2.0 step 2 (`credit0`), the editor's callouts: every part the last frame drew, with its box (`sap:event parts`,
    * `PartsAnswer`: the record `sap:hit` reads, whole). Read-only like `sap:hit`; only the editor's preview asks.
    */
-  | { type: 'sap:parts'; id: number };
+  | { type: 'sap:parts'; id: number }
+  /**
+   * Part 6, "Share my run" (`@sap/shared/moments`): arm (`on`) or disarm the game origin's rolling recorder for the runs
+   * that follow. Sent before `sap:mode play` and whenever it changes; the frame records only during a run of play, and
+   * only where it can. A frame without the recorder ignores it.
+   */
+  | { type: 'sap:keep'; on: boolean }
+  /** Part 6: at game over, the clip of the run that just ended (`sap:clip` back with the same id, once). */
+  | { type: 'sap:clip'; id: number };
 
 /** The player page's `game` parameter for a game handed over the bridge (`/play/?game=inline`, step 35). */
 export const INLINE_GAME = 'inline';
@@ -94,12 +102,19 @@ export type GameMessage =
   | { type: 'sap:ready'; needsVerticalInput?: boolean; rewards?: string[] }
   | { type: 'sap:score'; score: number }
   | { type: 'sap:over'; score: number; seconds: number; rewards?: string[] }
-  | { type: 'sap:event'; name: string; data?: unknown };
+  | { type: 'sap:event'; name: string; data?: unknown }
+  /**
+   * Part 6: the frame's answer to `sap:clip`: the clip (a whole video file of the last 10 to 20 s of the run, `ms` long
+   * by the frame's own clock) or `problem` (why there is none). UNTRUSTED: a Studio game is a creator's code on the game
+   * origin, so the host checks the Blob again (`@sap/shared/moments` `clipBlobOk`, `clipContainerOk`) and the server
+   * screens what is posted.
+   */
+  | { type: 'sap:clip'; id: number; clip?: Blob; ms?: number; width?: number; height?: number; sound?: boolean; problem?: string };
 
-export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward', 'sap:game', 'sap:seek', 'sap:hit', 'sap:pace', 'sap:parts'] as const;
+export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward', 'sap:game', 'sap:seek', 'sap:hit', 'sap:pace', 'sap:parts', 'sap:keep', 'sap:clip'] as const;
 /** v1.2 step 5: the slowest Edit-mode pace a host may ask for (`sap:pace`). */
 export const PACE_MIN = 0.05;
-export const GAME_MESSAGE_TYPES = ['sap:ready', 'sap:score', 'sap:over', 'sap:event'] as const;
+export const GAME_MESSAGE_TYPES = ['sap:ready', 'sap:score', 'sap:over', 'sap:event', 'sap:clip'] as const;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 /** An optional list of reward names: absent, or an array of strings (unknown names are the host's to drop). */
@@ -116,6 +131,8 @@ export function isHostMessage(value: unknown): value is HostMessage {
   if (value.type === 'sap:hit') return typeof value.x === 'number' && Number.isFinite(value.x) && typeof value.y === 'number' && Number.isFinite(value.y) && typeof value.id === 'number' && Number.isFinite(value.id);
   if (value.type === 'sap:pace') return typeof value.rate === 'number' && Number.isFinite(value.rate) && value.rate >= PACE_MIN && value.rate <= 1;
   if (value.type === 'sap:parts') return typeof value.id === 'number' && Number.isFinite(value.id);
+  if (value.type === 'sap:keep') return typeof value.on === 'boolean';
+  if (value.type === 'sap:clip') return typeof value.id === 'number' && Number.isFinite(value.id);
   if (value.type === 'sap:game') return isRecord(value.game) && !Array.isArray(value.game) && (value.photos === undefined || isStringRecord(value.photos));
   return (HOST_MESSAGE_TYPES as ReadonlyArray<string>).includes(value.type);
 }
@@ -131,6 +148,12 @@ export function isGameMessage(value: unknown): value is GameMessage {
       return typeof value.score === 'number' && typeof value.seconds === 'number' && isRewardList(value.rewards);
     case 'sap:event':
       return typeof value.name === 'string';
+    case 'sap:clip': {
+      if (typeof value.id !== 'number' || !Number.isFinite(value.id)) return false;
+      if (typeof value.problem === 'string') return value.clip === undefined;
+      const isBlob = typeof Blob !== 'undefined' && value.clip instanceof Blob;
+      return isBlob && typeof value.ms === 'number' && Number.isFinite(value.ms) && value.ms >= 0;
+    }
     default:
       return false;
   }

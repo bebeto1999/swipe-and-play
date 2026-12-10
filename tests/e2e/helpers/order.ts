@@ -12,7 +12,7 @@ import { swipeArm } from './variant';
 
 /** The catalog's hand order, as `?order=hand` gives it: sets `window.__sapFeedOrder = 'hand'`. */
 export async function handOrder(page: Page) {
-  await swipeArm(page); // the feed's specs: the swipe arm of step 18's test
+  await swipeArm(page); // the feed's specs: the feed at `/` (part 4a's dev hook)
   await page.addInitScript(() => {
     window.__sapFeedOrder = 'hand';
   });

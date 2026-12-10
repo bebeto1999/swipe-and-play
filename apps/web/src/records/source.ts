@@ -1,4 +1,4 @@
-import { BEST_CLAIM_RPC, BEST_REPORT_RPC, parseBestReportAnswer, parseGameRecords, parseRecordClaimAnswer, type BestReportAnswer, type ClaimBestArgs, type GameRecord, type RecordClaimAnswer } from '@sap/shared';
+import { BEST_CLAIM_RPC, BEST_REPORT_RPC, parseBestReportAnswer, parseGameRecords, parseRecordClaimAnswer, type BestReportAnswer, type ClaimBestArgs, type GameRecord, type RecordClaimAnswer, type WeekBoard } from '@sap/shared';
 import { appEvents } from '../events/app';
 import { appCloud } from '../supabase/cloud';
 
@@ -6,9 +6,10 @@ import { appCloud } from '../supabase/cloud';
  * The seam every surface reads a game's best score through (the feed card's tag and the result sticker). Main bundle, plain
  * TS, no zod. Global best scores with sensible checks (`docs/global-best-scores.md`, 2026-12-08; v2.0 step 23's names):
  *
- * - `records(ids)`: the best scores of up to 50 games past the gate (`public.records_for`: from 20 plays, never a teen's game,
- *   never one hidden by reports; a game under the gate is simply not in the answer, so it shows no tag); a game past the gate
- *   with nobody holding it yet reads a null score.
+ * - `records(ids)`: the best scores of up to 50 games past the gate (`public.records_for`: since 2026-12-09 from the first
+ *   play, never a teen's or an unknown band's game, never one hidden by reports; a game under the gate is simply not in the
+ *   answer, so it shows no tag); a game past the gate with nobody holding it yet reads a null score. The holder is any
+ *   account's handle with its avatar, and whether a creator page goes with it.
  * - `claim(game, score, seconds)`: a run that beat the best, straight to Supabase with the player's own session (the
  *   `claim_best` RPC: no web function, no service secret), after the device's queued events are sent (the run's `play-start`
  *   must be on the server); answers the best as every player now reads it, or why it is not shown (`held` included). A guest's
@@ -92,17 +93,47 @@ export function createCloudRecords(cloud: NonNullable<ReturnType<typeof appCloud
   };
 }
 
+/** Weekly crowns' seed: this week's top 3 (@kim 1,250, @sam 1,100, a player's 900), with the viewer's run among them when given. */
+const CROWN_SEED_TOP: ReadonlyArray<{ score: number; handle: string | null; avatar?: string }> = [
+  { score: 1250, handle: 'kim', avatar: 'wave-pink' },
+  { score: 1100, handle: 'sam', avatar: 'star-pink' },
+  { score: 900, handle: null },
+];
+export function seededWeek(mine?: number): WeekBoard {
+  // A tie goes to whoever got there first (the seeded runs): the viewer's comes after them.
+  const rows = [...CROWN_SEED_TOP.map((row) => ({ ...row, mine: false })), ...(mine === undefined ? [] : [{ score: mine, handle: null, mine: true }])].sort((a, b) => b.score - a.score);
+  const at = rows.findIndex((row) => row.mine);
+  return {
+    week: '2026-12-07',
+    top: rows.slice(0, 3).map((row, i) => ({ place: i + 1, score: row.score, handle: row.handle, ...(row.avatar ? { avatar: row.avatar } : {}), mine: row.mine })),
+    mine: mine === undefined || at < 0 ? null : { place: at + 1, score: mine },
+  };
+}
+
 /**
  * The lint's and dev's seed (`?record=seed`): every game's best is @sam's 1,300 (`?record=mine`: the viewer's own 1,340;
- * since the canvas parity step `?record=beaten`: @sam's 1,300 for an account whose claim is kept, the result's beaten state).
+ * since the canvas parity step `?record=beaten`: @sam's 1,300 for an account whose claim is kept, the result's beaten state;
+ * weekly crowns, `?record=crown`: @sam's 1,300 with this week's top 3 under it, @kim's crown, for an account whose claims
+ * are kept: a run under 1,300 goes on the week's board).
  */
-export function seededRecords(kind: 'seed' | 'mine' | 'beaten'): RecordSource {
+export function seededRecords(kind: 'seed' | 'mine' | 'beaten' | 'crown'): RecordSource {
   return {
     async records(ids) {
-      return new Map(ids.map((game) => [game, kind === 'mine' ? { game, score: 1340, holder: { handle: null, house: false }, mine: true } : { game, score: 1300, holder: { handle: 'sam', house: false }, mine: false }]));
+      return new Map(
+        ids.map((game) => [
+          game,
+          kind === 'mine'
+            ? { game, score: 1340, holder: { handle: null, house: false }, mine: true }
+            : { game, score: 1300, holder: { handle: 'sam', avatar: 'star-pink', page: true, house: false }, mine: false, ...(kind === 'crown' ? { week: seededWeek() } : {}) },
+        ]),
+      );
     },
-    account: async () => kind === 'beaten',
-    claim: async (game, score) => (kind === 'beaten' ? { ok: true, record: { game, score, holder: { handle: null, house: false }, mine: true } } : { ok: false, reason: 'account' }),
+    account: async () => kind === 'beaten' || kind === 'crown',
+    async claim(game, score): Promise<RecordClaimAnswer> {
+      if (kind === 'crown' && score <= 1300) return { ok: true, record: null, week: seededWeek(score) };
+      if (kind === 'beaten' || kind === 'crown') return { ok: true, record: { game, score, holder: { handle: null, house: false }, mine: true, ...(kind === 'crown' ? { week: seededWeek(score) } : {}) } };
+      return { ok: false, reason: 'account' };
+    },
   };
 }
 
@@ -132,7 +163,7 @@ export function appRecords(): RecordSource | null {
   if (cloud) return (app = createCloudRecords(cloud));
   if ((import.meta.env.DEV || import.meta.env.MODE === 'lint') && typeof window !== 'undefined') {
     const seed = new URLSearchParams(window.location.search).get(RECORD_SEED_PARAM);
-    if (seed === 'seed' || seed === 'mine' || seed === 'beaten') return (app = seededRecords(seed));
+    if (seed === 'seed' || seed === 'mine' || seed === 'beaten' || seed === 'crown') return (app = seededRecords(seed));
     const stand = window.__sapRecords;
     if (import.meta.env.DEV && stand) {
       const claims: RecordClaimOptions = {

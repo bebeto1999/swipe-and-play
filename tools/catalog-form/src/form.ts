@@ -40,6 +40,8 @@ export interface CatalogIndexEntry {
   /** The game's category (step 20): declared by the build's definition. */
   category: CategoryId;
   title: string;
+  /** Game descriptions (2026-12-09): the line under the title on the card. */
+  description?: string;
   creator: string;
   /** v1.1 step 3: the creator's handle, the card's link to the creator page (every first-party game: the house account's). */
   creatorHandle?: string;
@@ -145,6 +147,7 @@ export function buildExternal(def: ExternalDefinition): { entry: ThirdPartyGame;
     id: def.id,
     source: def.source,
     title: def.title,
+    ...(def.description ? { description: def.description } : {}),
     creator: def.creator,
     category: def.category,
     tags: def.tags,
@@ -167,6 +170,7 @@ function externalIndexEntry(entry: ThirdPartyGame, creatorHandle?: string): Cata
     template: THIRD_PARTY_TEMPLATE,
     category: entry.category,
     title: entry.title,
+    ...(entry.description ? { description: entry.description } : {}),
     creator: entry.creator,
     ...(creatorHandle ? { creatorHandle } : {}),
     tags: entry.tags,
@@ -306,10 +310,12 @@ export function checkCatalog(dir: string, built: BuiltCatalog): string[] {
 
 /**
  * v2.0 step 9 (`e2names`): other games' names in the first-party catalog (`@sap/shared` `nameProblems` over every build's
- * title). `catalog:check` (and so `games:sql` and `deploy`) fails on one; the fix is a new name in `definitions.ts`.
+ * title, and since 2026-12-09 its description). `catalog:check` (and so `games:sql` and `deploy`) fails on one; the fix is a new name in `definitions.ts`.
  */
 export function catalogNameProblems(built: Pick<BuiltCatalog, 'external'>): string[] {
   const problems: string[] = [];
   for (const entry of built.external) for (const p of nameProblems([{ text: entry.title, title: true }])) problems.push(`names: ${entry.id} title "${p.text}": ${p.message}`);
+  // 2026-12-09: the description too, as running text (as the review reads a Studio game's).
+  for (const entry of built.external) if (entry.description) for (const p of nameProblems([entry.description])) problems.push(`names: ${entry.id} description "${p.text}": ${p.message}`);
   return problems;
 }

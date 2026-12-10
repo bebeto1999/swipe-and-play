@@ -31,10 +31,12 @@ const activeCard = () => document.querySelector<HTMLElement>('[data-active="true
 function fakeComments(): CommentsSource & { counts: ReturnType<typeof vi.fn>; list: ReturnType<typeof vi.fn> } {
   return {
     counts: vi.fn(async (ids: readonly string[]) => new Map(ids.map((id) => [id, { open: true, comments: 21, shares: 40 }]))),
-    list: vi.fn(async () => [{ id: 1, handle: 'mia_plays', avatar: 'star-pink', body: 'Love it', at: '2026-11-23T10:00:00Z' }]),
+    list: vi.fn(async () => ({ rows: [{ id: 1, handle: 'mia_plays', avatar: 'star-pink', body: 'Love it', at: '2026-11-23T10:00:00Z', likes: 0 }], social: true })),
     post: vi.fn(async () => ({ ok: false as const, problem: 'refused' as const })),
     remove: vi.fn(async () => true),
     report: vi.fn(async () => true),
+    like: vi.fn(async () => ({ likes: 1, liked: true })),
+    pin: vi.fn(async () => true),
   };
 }
 
@@ -59,7 +61,7 @@ function renderAs(who: { band?: AgeBand } | 'guest', comments: CommentsSource) {
 beforeEach(() => {
   window.localStorage.setItem(WELCOME_KEY, '1');
   window.__sapFeedOrder = 'hand';
-  window.__sapVariant = 'swipe';
+  window.__sapLanding = 'feed';
   vi.stubGlobal('fetch', answer(INDEX));
   window.history.replaceState({}, '', '/?g=dune-dash');
 });
@@ -68,7 +70,7 @@ afterEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   delete window.__sapFeedOrder;
-  delete window.__sapVariant;
+  delete window.__sapLanding;
   window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
 });
@@ -91,19 +93,33 @@ describe('comments in the app (v1.1 step 6)', () => {
     expect(screen.getByRole('main').hasAttribute('inert')).toBe(false);
   });
 
+  it('the rail’s Share (2026-12-09) opens the app’s Share sheet over the card, the rest inert; Escape closes it', async () => {
+    renderAs('guest', fakeComments());
+    await screen.findByTestId('feed');
+    await waitFor(() => expect(activeCard()?.textContent).toContain('Dune Dash'));
+    act(() => within(activeCard()).getByRole('button', { name: 'Share' }).click());
+    const sheet = await screen.findByRole('dialog', { name: 'Share' });
+    expect(activeCard().contains(sheet), 'the app’s sheet, not the card’s').toBe(false);
+    expect(sheet.textContent).toContain('Send Dune Dash to a friend.');
+    expect(screen.getByRole('main').hasAttribute('inert')).toBe(true);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('share-sheet')).toBeNull());
+    expect(screen.getByRole('main').hasAttribute('inert')).toBe(false);
+  });
+
   for (const [what, who] of [
     ['a teen (13 to 15)', { band: 'teen' as AgeBand }],
     ['an account whose band is unknown', {}],
     ['a guest', 'guest' as const],
   ] as const) {
-    it(`${what}: no Comment, no share count, nothing asked`, async () => {
+    it(`${what}: no Comment, no comment counts asked (the share count comes with the likes, for everyone)`, async () => {
       const comments = fakeComments();
       renderAs(who, comments);
       await screen.findByTestId('feed');
       await waitFor(() => expect(activeCard()?.textContent).toContain('Dune Dash'));
       await act(async () => {});
       expect(within(activeCard()).queryByTestId('rail-comment')).toBeNull();
-      expect(within(activeCard()).getByRole('button', { name: 'Challenge a friend' }).textContent, 'no share count: the icon alone').toBe('');
+      expect(within(activeCard()).getByRole('button', { name: 'Share' }).textContent, 'no game counts here: the icon alone').toBe('');
       expect(comments.counts).not.toHaveBeenCalled();
       expect(comments.list).not.toHaveBeenCalled();
     });

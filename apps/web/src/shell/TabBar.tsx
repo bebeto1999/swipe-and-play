@@ -1,10 +1,12 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { BellIcon, FeedIcon, PersonIcon, PlusIcon, SearchIcon } from '../feed/icons';
+import { BellIcon, FeedIcon, PersonIcon, PlusIcon } from '../feed/icons';
+import { HomeIcon } from '../home/icons';
 import { Avatar } from '../identity/Avatar';
 import { TABS, TAB_BAR_LABEL, TAB_LABELS, type Tab } from './tabs';
 
 /**
- * The bottom tab bar (v1.1 step 2, `soctabs`; Afterglow 2026-12-07): Feed, Discover (a magnifier), + Create (dead centre, the
+ * The bottom tab bar (v1.1 step 2, `soctabs`; Afterglow 2026-12-07; part 4a 2026-12-09): Home (a house, first: where every
+ * player lands), Feed, + Create (dead centre, the
  * app's one standing action: a dark plus on a 46x30 coral rounded square, light when current), Activity, Profile (the
  * player's drawn avatar once they have one, else the person). Each tab is a real link (a new tab opens its URL) with an icon
  * and its short word under it (11px), at least 48px a side, keyboard reachable in the bar's order; the shown tab is
@@ -32,8 +34,8 @@ export interface TabBarProps {
 }
 
 const ICONS: Readonly<Record<Tab, ReactNode>> = {
+  home: <HomeIcon width={24} height={24} />,
   feed: <FeedIcon width={24} height={24} />,
-  discover: <SearchIcon width={24} height={24} />,
   create: <PlusIcon width={24} height={24} />,
   activity: <BellIcon width={24} height={24} />,
   profile: <PersonIcon width={24} height={24} />,

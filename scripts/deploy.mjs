@@ -25,6 +25,7 @@ import { cpSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { currentRuntime, hostRuntime, hostedRuntimes } from './engine-runtime.mjs';
+import { checkKeeper, hostedKeepers } from './keep-clip.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = JSON.parse(readFileSync(path.join(ROOT, 'infra', 'deploy.json'), 'utf8'));
@@ -162,7 +163,11 @@ if (!flag('skip-build')) {
       // hands import.meta.env whole to accountConfig, so Vite would build every VITE_ value into its bundle, the Pages
       // origin with it (deploy-server.mjs refuses a built app that names it).
       const { VITE_HOST_ORIGINS: _gamesOnly, ...studioBase } = buildEnv;
-      const studioEnv = { ...studioBase, VITE_STUDIO_PLAY_URL: STUDIO_PLAY_URL, VITE_MEDIA_BASE: '' };
+      // Part 5b: the preview goes with Publish only when infra/deploy.json studio.previewUpload is true (switch it on at
+      // the deploy that has 20261210070000_previews.sql applied and the review job's image with ffmpeg and the music).
+      const previewUpload = CONFIG.studio?.previewUpload === true;
+      console.log(`deploy: the studio sends previews with Publish: ${previewUpload ? 'on' : 'off'} (infra/deploy.json studio.previewUpload)`);
+      const studioEnv = { ...studioBase, VITE_STUDIO_PLAY_URL: STUDIO_PLAY_URL, VITE_MEDIA_BASE: '', VITE_SAP_PREVIEW_UPLOAD: previewUpload ? '1' : '' };
       if (!run(`${NPM} run build -w @sap/studio -- --outDir dist-deploy --emptyOutDir`, { env: studioEnv })) fail('the studio build failed');
       cpSync(path.join(STUDIO_DIR, 'dist-deploy'), path.join(ROOT, site.dist, STUDIO_PATH), { recursive: true });
     }
@@ -192,7 +197,8 @@ for (const site of SITES) {
     if (mediaOrigin) {
       expectIn(headers, `connect-src 'self' ${supabaseOrigin} ${mediaOrigin}`, `${site.dist}/_headers`);
       expectIn(headers, `img-src 'self' data: ${mediaOrigin};`, `${site.dist}/_headers`);
-      expectIn(headers, `media-src 'self' ${mediaOrigin};`, `${site.dist}/_headers`);
+      // Part 6: `blob:` too, for the moment composer's clip and reaction played back from memory.
+      expectIn(headers, `media-src 'self' blob: ${mediaOrigin};`, `${site.dist}/_headers`);
       expectIn(read(site, 'index.html'), mediaOrigin, `${site.dist}/index.html (its img-src and media-src)`);
       expectIn(read(site, 'sw.js'), 'sap-media', `${site.dist}/sw.js (the media route)`);
       const manifest = JSON.parse(read(site, 'catalog/media.json'));
@@ -212,7 +218,7 @@ for (const site of SITES) {
     const studioBundle = readdirSync(path.join(ROOT, site.dist, STUDIO_PATH, 'assets')).filter((f) => f.endsWith('.js')).map((f) => read(site, `${STUDIO_PATH}/assets/${f}`)).join('\n');
     expectIn(studioBundle, STUDIO_PLAY_URL, 'the studio bundle (VITE_STUDIO_PLAY_URL)');
     expectIn(studioBundle, supabaseOrigin, 'the studio bundle (VITE_SUPABASE_URL: its sign-in)');
-    expectIn(headers, 'Permissions-Policy: camera=(self)', `${site.dist}/_headers (the studio's face photo)`);
+    expectIn(headers, 'Permissions-Policy: camera=(self), microphone=(self)', `${site.dist}/_headers (the studio's face photo, part 5b's face clips and voice-over)`);
     const apiConfig = readFileSync(API_CONFIG, 'utf8');
     expectIn(apiConfig, `name = "${CONFIG.web.project}"`, 'apps/api/wrangler.toml');
     expectIn(apiConfig, `pages_build_output_dir = "${path.relative(API_DIR, path.join(ROOT, site.dist)).replaceAll('\\', '/')}"`, 'apps/api/wrangler.toml');
@@ -233,6 +239,19 @@ for (const site of SITES) {
       fail(`the engine runtime: ${error.message}`);
     }
     for (const url of runtimes) read(site, url.slice(1));
+    // Part 6 ("Share my run"): the rolling recorder the game pages load (apps/games/src/keeper-url.ts names it; every
+    // keeper ever hosted stays), and every catalog build's page in the build loads it (vite.config.ts sap:keeper; the
+    // /u/* function adds it to the Studio games' pages).
+    try {
+      const keeper = checkKeeper();
+      for (const url of hostedKeepers()) read(site, url.slice(1));
+      const builds = path.join(ROOT, site.dist, 'builds');
+      for (const id of existsSync(builds) ? readdirSync(builds) : []) {
+        if (existsSync(path.join(builds, id, 'index.html'))) expectIn(read(site, `builds/${id}/index.html`), `<script src="${keeper}"></script>`, `${site.dist}/builds/${id}/index.html`);
+      }
+    } catch (error) {
+      fail(`the rolling recorder: ${error.message} (npm run keep:clip)`);
+    }
     read(site, 'studio-play/index.html');
     read(site, 'studio-play/tools.html');
     expectIn(headers, 'sandbox allow-scripts allow-pointer-lock', `${site.dist}/_headers (the /studio-play/* policy)`);

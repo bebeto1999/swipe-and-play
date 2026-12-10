@@ -43,7 +43,12 @@ export type ToRuntime =
   | { type: 'quality'; tier: QualityTier }
   | { type: 'setting'; objectId: string; behaviourId: string; key: string; value: number | string | boolean }
   | { type: 'goToScene'; sceneId: string }
-  | { type: 'edit'; on: boolean };
+  | { type: 'edit'; on: boolean }
+  /** "Record my play" (the preview editor): start or stop recording the play test (play-frame/play.ts answers). */
+  | { type: 'record'; on: boolean; maxMs?: number };
+
+/** Why a recording of the play test did not start or did not finish. */
+export type RecordProblem = 'unsupported' | 'no-game' | 'tainted' | 'failed';
 
 export type FromRuntime =
   | { type: 'ready' }
@@ -54,6 +59,9 @@ export type FromRuntime =
   | { type: 'tapObject'; objectId: string }
   | { type: 'scene'; sceneId: string }
   | { type: 'error'; message: string }
-  | { type: 'exposed'; scriptId: string; settings: SettingDef[] };
+  | { type: 'exposed'; scriptId: string; settings: SettingDef[] }
+  | { type: 'recording'; on: boolean; problem?: RecordProblem }
+  /** A finished recording of the play test (src/play/record-play.ts). */
+  | { type: 'take'; blob: Blob; mime: string; ms: number; width: number; height: number; sound: boolean };
 
 export const RUNTIME_VERSION = '0.1.0';

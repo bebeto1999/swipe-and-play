@@ -1,4 +1,4 @@
-import { GAME_MOODS_MAX, STUDIO_GAME_ID_PATTERN, THIRD_PARTY_TEMPLATE, isCategory, isHandle, isMood, studioGameBuildUrl } from '@sap/shared';
+import { GAME_MOODS_MAX, STUDIO_GAME_ID_PATTERN, THIRD_PARTY_TEMPLATE, creatorMediaParts, descriptionOf, isCategory, isHandle, isMood, studioGameBuildUrl } from '@sap/shared';
 import { GAMES_ORIGIN } from '../game/origin';
 import type { CatalogEntry } from './catalog';
 
@@ -28,12 +28,25 @@ export const STUDIO_GAMES_TTL_MS = 5 * 60_000;
  * The columns read: only ones granted to players (supabase/migrations/20261119040000_creators.sql), never
  * `submitted_by`. `published_at` is not granted: `created_at` stands for it (`finish_review` writes both the same).
  */
-export const STUDIO_GAMES_COLUMNS = 'id, source, template, title, creator, creator_handle, category, moods, length, build_url, handle_mode, status, created_at, readiness';
+export const STUDIO_GAMES_COLUMNS = 'id, source, template, title, creator, creator_handle, category, moods, length, build_url, handle_mode, status, created_at, readiness, description';
 /**
- * The same without `readiness` (supabase/migrations/20261209030000_readiness.sql): read instead while a database does not
- * have the column yet, so the Studio games never go missing for it.
+ * The same without `description` (supabase/migrations/20261210040000_game_descriptions.sql): read instead while a database
+ * does not have the column yet, so the Studio games never go missing for it.
  */
-export const STUDIO_GAMES_COLUMNS_BEFORE_READINESS = STUDIO_GAMES_COLUMNS.replace(/, readiness$/, '');
+export const STUDIO_GAMES_COLUMNS_BEFORE_DESCRIPTION = STUDIO_GAMES_COLUMNS.replace(/, description$/, '');
+/**
+ * The same without `readiness` either (supabase/migrations/20261209030000_readiness.sql): read instead while a database
+ * does not have that column yet.
+ */
+export const STUDIO_GAMES_COLUMNS_BEFORE_READINESS = STUDIO_GAMES_COLUMNS_BEFORE_DESCRIPTION.replace(/, readiness$/, '');
+/**
+ * Part 5b (2026-12-09): the same with the creator's preview video and its poster (`preview_video`, `preview_poster`: bucket
+ * keys, `creator/<id>/preview.<hash8>.mp4` and `creator/<id>/poster.<hash8>.webp`, either may be null). Asked first; a
+ * database without them yet (42703) is asked again with `STUDIO_GAMES_COLUMNS`, and so on down the steps.
+ */
+export const STUDIO_GAMES_COLUMNS_WITH_PREVIEW = `${STUDIO_GAMES_COLUMNS}, preview_video, preview_poster`;
+/** The columns to read, newest first: a database that lacks a column is asked again with the next. */
+export const STUDIO_GAMES_COLUMN_STEPS = [STUDIO_GAMES_COLUMNS_WITH_PREVIEW, STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_DESCRIPTION, STUDIO_GAMES_COLUMNS_BEFORE_READINESS] as const;
 /** Every studio game's id starts so (the server's read narrows to them; `STUDIO_GAME_ID_PATTERN` decides on the device). */
 export const STUDIO_ID_PREFIX = 'u-';
 /** The deep link's parameter: `/?g=<id>` (the feed's `GAME_PARAM`, `feed/session.ts`; kept apart so the catalog needs no feed module). */
@@ -75,7 +88,9 @@ export function utcDayOf(value: unknown): string | null {
  * `html5` and `published`, the build exactly `/u/<id>/`, a title and a creator, a handle or none, a known category and
  * length, moods as a list (the ones this app knows are kept, each once, at most `GAME_MOODS_MAX`), handle mode a
  * boolean, a publish time. The entry's `build` is made from the id; its `url` (which nothing at runtime reads for a
- * build) is the same page, absolute on the game origin. `ready` when its readiness passed (`isReadyRecord`).
+ * build) is the same page, absolute on the game origin. `ready` when its readiness passed (`isReadyRecord`). Its
+ * `description` when the row's reads (`descriptionOf`: a bad one is dropped, the game kept). Part 5b: its `previewVideo`
+ * and `poster` when the row's keys read as this game's own (`studioMediaKey`: a bad one is dropped, the game kept).
  */
 export function studioEntryOf(row: unknown, gamesOrigin: string = GAMES_ORIGIN): CatalogEntry | null {
   if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
@@ -100,6 +115,9 @@ export function studioEntryOf(row: unknown, gamesOrigin: string = GAMES_ORIGIN):
   const added = utcDayOf(r.created_at);
   if (!added) return null;
   const ready = isReadyRecord(r.readiness);
+  const description = descriptionOf(r.description);
+  const previewVideo = studioMediaKey(r.preview_video, id, 'preview');
+  const poster = studioMediaKey(r.preview_poster, id, 'poster');
   return {
     id,
     source: 'submitted',
@@ -116,7 +134,23 @@ export function studioEntryOf(row: unknown, gamesOrigin: string = GAMES_ORIGIN):
     added,
     studio: true,
     ...(ready ? { ready: true as const } : {}),
+    ...(description ? { description } : {}),
+    ...(previewVideo ? { previewVideo } : {}),
+    ...(poster ? { poster } : {}),
   };
+}
+
+/** The extensions each kind of creator preview key may carry on a card (the worker writes MP4 and WebP; a PNG poster reads too). */
+const STUDIO_MEDIA_EXTENSIONS: Readonly<Record<'preview' | 'poster', readonly string[]>> = { preview: ['mp4'], poster: ['webp', 'png'] };
+
+/**
+ * Part 5b: a row's preview key (`preview_video`, `preview_poster`) when it is this game's own of that kind
+ * (`creator/<id>/<kind>.<hash8>.<ext>`, `@sap/shared` `creatorMediaParts`), else null: another game's, another kind,
+ * another extension, a path with anything around it, or not a string.
+ */
+export function studioMediaKey(value: unknown, id: string, kind: 'preview' | 'poster'): string | null {
+  const parts = creatorMediaParts(value, id);
+  return parts && parts.name === kind && STUDIO_MEDIA_EXTENSIONS[kind].includes(parts.ext) ? (value as string) : null;
 }
 
 /**

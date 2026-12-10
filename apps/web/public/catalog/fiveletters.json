@@ -2,6 +2,7 @@
   "id": "fiveletters",
   "source": "submitted",
   "title": "Five Letters",
+  "description": "Find the hidden five-letter word in six tries, with a new word every day.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [

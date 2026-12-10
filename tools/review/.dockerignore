@@ -1,3 +1,5 @@
-# The image takes the bundle only (npm run bundle -w @sap/review): never the sources, node_modules or anything else.
+# The image takes the bundle and our six music tracks only (npm run bundle -w @sap/review writes both under dist/):
+# never the sources, node_modules or anything else.
 *
 !dist/review-worker.mjs
+!dist/preview-music/*.mp3

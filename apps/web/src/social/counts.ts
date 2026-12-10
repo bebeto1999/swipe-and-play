@@ -2,9 +2,11 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { appSocial, type GameCounts, type SocialSource } from './creators';
 
 /**
- * v1.1 step 3: real counts on the card's rail (likes and saves) from the hourly tables, never invented:
- * the server answers only for a game with `COUNTS_MIN` plays (and never for a teen creator's game), and
- * the rail shows nothing else. The cards ask one game at a time; this cache batches what a frame's cards
+ * v1.1 step 3: real counts on the card's rail (likes and saves; since 2026-12-09 shares too) from the hourly
+ * tables, never invented: the server answers from the first event (the owner's request of 2026-12-09; it waited
+ * for `COUNTS_MIN` plays before) and never for a teen creator's game, and the rail shows a number only while it
+ * is above 0. The hourly tables are written at 5 past each hour, so a new like shows within the hour. The
+ * cards ask one game at a time; this cache batches what a frame's cards
  * ask into one request (at most `COUNTS_BATCH`), keeps an answer `COUNTS_TTL_MS`, and a failure as
  * "nothing to show" for `COUNTS_RETRY_MS`. Without a server, nothing is asked and nothing shown.
  */

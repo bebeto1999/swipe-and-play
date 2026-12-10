@@ -25,8 +25,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   // The catalog's hand order (step 17's dev hook, as the e2e's `handOrder`): these tests name the first card.
   window.__sapFeedOrder = 'hand';
-  // The swipe arm (step 18's dev hook, as the e2e's `swipeArm`): these tests expect the feed after the welcome.
-  window.__sapVariant = 'swipe';
+  // The Feed as the landing (part 4a's dev hook, as the e2e's `swipeArm`): these tests expect the feed after the welcome.
+  window.__sapLanding = 'feed';
 });
 
 afterEach(() => {
@@ -34,7 +34,7 @@ afterEach(() => {
   window.sessionStorage.clear();
   delete window.__sapFeedOrder;
   delete window.__sapFeedSeed;
-  delete window.__sapVariant;
+  delete window.__sapLanding;
   window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
 });
@@ -140,8 +140,24 @@ describe('the welcome in the app', () => {
     expect(window.localStorage.getItem(WELCOME_KEY)).toBe('1');
     // Step 30, v1.1 step 1 and 2: no bar over the feed; the tab bar lies over its foot (Profile among its tabs); Sign in lives on the profile (and here).
     expect(screen.queryByRole('banner')).toBeNull();
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Home', 'Feed', 'Create', 'Activity', 'Profile']);
     expect(screen.queryByRole('button', { name: SIGN_IN })).toBeNull();
+  });
+
+  it('part 4a: with Home the landing (every player’s), Play as guest lands on Home, its first post’s picture focused; the welcome shows once', async () => {
+    delete window.__sapLanding;
+    const first = render(<App />);
+    fireEvent.click(within(screen.getByTestId('welcome')).getByRole('button', { name: PLAY_AS_GUEST }));
+    expect(screen.queryByTestId('welcome')).toBeNull();
+    const home = await screen.findByTestId('home');
+    expect(screen.getByTestId('shell').classList.contains('app--home')).toBe(true);
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
+    await waitFor(() => expect(document.activeElement, 'focus on the first post').toBe(within(home).getAllByTestId('post-media')[0]));
+    expect(window.localStorage.getItem(WELCOME_KEY)).toBe('1');
+    first.unmount();
+    render(<App />);
+    expect(screen.queryByTestId('welcome'), 'once').toBeNull();
+    expect(await screen.findByTestId('home')).toBeDefined();
   });
 
   it('with the session’s shuffle (step 17), the game prefetched behind the welcome is the first card the feed deals', async () => {

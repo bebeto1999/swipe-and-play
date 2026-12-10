@@ -2,7 +2,9 @@ import { useState, type MouseEvent, type ReactNode } from 'react';
 import { pictureUrls, type CatalogEntry } from '../catalog/catalog';
 import { mediaCrossOrigin } from '../media/media';
 import { GAME_PARAM } from '../feed/session';
-import { STUDIO_TAG } from './shelves';
+
+/** The tag on a Studio game's tile (a game a player made in Studio; it lived with Discover's shelves until part 4a). */
+export const STUDIO_TAG = 'Studio';
 
 /**
  * A game tile (step 18, shared since step 29 by the grid and the Saved screen, step 30 by the profile, v1.1 step 3 by a

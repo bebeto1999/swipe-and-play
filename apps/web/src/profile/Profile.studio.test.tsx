@@ -47,7 +47,8 @@ function mount(studio: StudioCatalog | null) {
   );
   const profile = () => screen.getByTestId('profile');
   return {
-    played: () => within(profile()).queryAllByTestId('played-tile').map((tile) => tile.closest('li')?.dataset.game),
+    // 2026-12-09: the played games are the Recent games rows (the poster grid is the player's own games, liked and saved now).
+    played: () => within(profile()).queryAllByTestId('history-row').map((row) => row.closest('li')?.dataset.game),
     dares: () => within(profile()).queryByTestId('profile-challenges'),
   };
 }

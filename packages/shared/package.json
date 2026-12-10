@@ -8,6 +8,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./names": "./src/names.ts",
-    "./bridge": "./src/bridge.ts"
+    "./bridge": "./src/bridge.ts",
+    "./preview": "./src/preview.ts",
+    "./moments": "./src/moments.ts",
+    "./capture": "./src/capture.ts"
   }
 }

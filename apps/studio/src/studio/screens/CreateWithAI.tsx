@@ -9,7 +9,7 @@
  */
 import { signal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
-import { buildsLeft, clarify, makeGame, MakerError, type MakeProgress } from '@/ai/game-maker';
+import { buildsLeft, clarify, makeGame, MakerError, type MakeProgress, type MakeResult } from '@/ai/game-maker';
 import type { GameOutline } from '@/ai/game-plan';
 import type { ClarifyAnswer, ClarifyQuestion } from '@/ai/game-types';
 import { aiHealth } from '@/ai/client';
@@ -20,7 +20,9 @@ import { go } from '../router';
 import { IconButton, TopBar } from '../components/ui';
 import { Icon } from '../components/icons';
 import { track } from '../metrics';
-import { accessToken, accountsOn, SIGN_IN_URL } from '../account';
+import { SIGN_IN_URL } from '../account';
+import { aiReady, explainAiError, STAGE_WORDS } from '../ai-flow';
+import { changeShown, keepAiVersion, openChange } from '../change';
 
 type Phase = 'idea' | 'thinking' | 'questions' | 'outline' | 'building' | 'ready' | 'error';
 type Pic = { label: string; dataUrl: string };
@@ -86,33 +88,17 @@ const EXAMPLES = [
   { emoji: '🧠', text: 'a quiz game with maths' },
 ];
 
-const STAGE_WORDS: Record<string, string> = {
-  thinking: 'Thinking it through', writing: 'Sketching the game', variables: 'Setting up score and lives', screens: 'Drawing the menus and HUD',
-  scenes: 'Placing the scenes and objects', rules: 'Wiring up the rules', scripts: 'Writing the core mechanic', notes: 'Finishing touches', done: 'Finished',
-  compact: 'Making the plan more compact', looking: 'Studying the screenshots', polishing: 'Writing the improved game',
-};
+const explain = (e: unknown): Flow['error'] => explainAiError(e, 'build');
 
-function explain(e: unknown): Flow['error'] {
-  const err = e instanceof MakerError ? e : new MakerError((e as Error)?.message ?? 'Something went wrong.');
-  switch (err.kind) {
-    case 'offline': return { title: 'The AI is not running', text: 'The game maker needs the AI, and it is not set up here yet (on your own computer: the Anthropic key in .env and the AI pass-through started with npm run dev). Try again once it is.', retry: 'outline' };
-    case 'network': return { title: 'Could not reach the AI', text: 'The AI did not answer, or its answer broke off. Check that you are online (on your own computer: that npm run dev is running), then try again.', retry: 'outline' };
-    // The pass-through's own words: the account's (or the app's) AI for today used up, or too many requests running.
-    case 'quota': return { title: err.code === 'limit' ? 'No AI left today' : 'The AI is busy', text: err.message || 'Too many requests right now. Wait a minute and try again.', retry: 'outline' };
-    case 'signin': return accountsOn()
-      ? { title: 'Sign in to use the AI maker', text: err.message || 'The AI maker is for Swipe & Play accounts. Sign in on Swipe & Play, then come back to build: your idea and answers are kept in this tab.', retry: 'outline', signIn: true }
-      : { title: 'Sign in again', text: err.message || 'Your sign-in ran out. Sign in again, then build the game: your idea and answers are kept.', retry: 'outline' };
-    case 'refused': return { title: 'The AI would not build that', text: 'Try describing the game in a different way, with what the player does and how they win.', retry: 'idea' };
-    default: return { title: 'The build did not finish', text: `${err.message} Nothing was changed. Try again; a second go usually works.`, retry: 'outline' };
-  }
-}
-
-/** Asks the server again whether the AI is there (it may have been started since). */
-async function aiReady(): Promise<boolean> {
-  // Inside Swipe & Play only accounts use the AI (a guest's request would come back 401 session).
-  if (accountsOn() && !(await accessToken().catch(() => null))) throw new MakerError('', 'signin');
-  if (aiMode.value !== 'claude') await aiHealth();
-  return (aiMode.value as string) === 'claude';
+/** What the ready screen shows of a made (or changed) game. */
+function summaryOf(result: MakeResult, name: string): NonNullable<Flow['summary']> {
+  const left = [...(result.review?.problems ?? []), ...result.test.errors, ...(result.test.findings ?? [])];
+  return {
+    name, pitch: result.plan.pitch, ok: result.test.ok && result.issues.length === 0, testOk: result.test.ok, testSummary: result.test.summary,
+    problems: [...new Set(left)].slice(0, 12), repaired: result.repaired,
+    score: result.review ? result.review.score : null, verdict: result.review?.verdict ?? '', rounds: result.rounds,
+    shots: result.shots.slice(0, 4).map((s) => ({ label: s.label, dataUrl: s.dataUrl })),
+  };
 }
 
 async function ask(description: string, answers: ClarifyAnswer[], mustDecide: boolean) {
@@ -166,16 +152,9 @@ async function build() {
     result.project.name = result.project.name || f.outline?.title || 'My game';
     // A draft worth asking about: it reaches My projects when the creator saves it.
     openDraft(result.project, true);
-    const left = [...(result.review?.problems ?? []), ...result.test.errors, ...(result.test.findings ?? [])];
-    set({
-      phase: 'ready', projectId: result.project.id,
-      summary: {
-        name: result.project.name, pitch: result.plan.pitch, ok: result.test.ok && result.issues.length === 0, testOk: result.test.ok, testSummary: result.test.summary,
-        problems: [...new Set(left)].slice(0, 12), repaired: result.repaired,
-        score: result.review ? result.review.score : null, verdict: result.review?.verdict ?? '', rounds: result.rounds,
-        shots: result.shots.slice(0, 4).map((s) => ({ label: s.label, dataUrl: s.dataUrl })),
-      },
-    });
+    // Its plan stays with it (beside the project, never in it), so "Change with AI" can work from it.
+    await keepAiVersion(result.project, result.plan, { description: f.description, answers: f.answers });
+    set({ phase: 'ready', projectId: result.project.id, summary: summaryOf(result, result.project.name) });
     track('ai_game_made', { repaired: result.repaired, rounds: result.rounds, score: result.review?.score ?? 0, issues: result.issues.length, ok: result.test.ok });
     showToast(`${result.project.name} is ready. Tap Play to try it.`);
     if ('vibrate' in navigator) try { navigator.vibrate(30); } catch { /* ignore */ }
@@ -423,6 +402,11 @@ function Ready() {
       </div>
       <button class="cw-build" onClick={() => void open('play')}><Icon.play size={20} /> Play</button>
       <button class="cw-ghost is-wide" onClick={() => void open('scene')}><Icon.edit size={18} /> Open in the studio</button>
+      {changeShown.value && project.value?.id === f.projectId ? (
+        <button class="cw-ghost is-wide" onClick={() => openChange({ onDone: (res) => set({ summary: summaryOf(res, project.peek()?.name ?? r.name) }) })}>
+          <Icon.sparkle size={18} /> Change with AI
+        </button>
+      ) : null}
       <Shots shots={r.shots} big />
       <div class={`cw-report ${good ? 'is-ok' : 'is-warn'}`}>
         <b>{r.score !== null ? <>The AI rates it {r.score}/10</> : r.testOk ? 'Test play passed' : 'Builds, but the test play found errors'}</b>

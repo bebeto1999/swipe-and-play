@@ -1,6 +1,9 @@
 -- v1.1 step 3: creators are people (handles, avatars, follows, the creator page, real counts, creator
 -- reports, published creator games for everyone). Run in the SQL editor of the DEV project
 -- (snlqgkthdmxovzfccoko) after the migrations. Never on prod.
+-- Since 20261210010000_records_counts.sql (the owner's feedback of 2026-12-09: game_counts from the first event, with
+-- shares) check 5's game counts hold only as a dry run of the migrations before it; supabase/tests/records_counts.sql checks
+-- the counts in force (the creator page's 20-play and 20-follower floors are unchanged).
 --
 -- One DO block: it makes an adult account (A, a creator), a second adult account (B, a player), a teen
 -- account (T, a creator), an anonymous guest (G) and a stranger (S), then calls the functions AS those

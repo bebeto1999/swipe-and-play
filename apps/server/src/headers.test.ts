@@ -40,7 +40,8 @@ describe('the real _headers of the web build', () => {
     expect(home.get('x-robots-tag')).toBe('noindex');
     expect(home.get('x-content-type-options')).toBe('nosniff');
     expect(home.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
-    expect(home.get('permissions-policy')).toBe('camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    // Part 6: the feed's own page may open the camera and microphone (a moment's reaction); frames never.
+    expect(home.get('permissions-policy')).toBe('camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
     // Pages' default `Access-Control-Allow-Origin: *` is detached by `! Access-Control-Allow-Origin` on /*.
     expect(home.has('access-control-allow-origin')).toBe(false);
     expect(headersFor(text, 'https://play.sholagames.com/sw.js').get('cache-control')).toBe('no-cache');
@@ -66,7 +67,8 @@ describe('the real _headers of the web build', () => {
     const csp = studio.get('content-security-policy') ?? '';
     expect(csp.startsWith("script-src 'self'; ")).toBe(true);
     expect(csp.split('frame-ancestors')).toHaveLength(2);
-    expect(studio.get('permissions-policy')).toBe('camera=(self), microphone=(), geolocation=(), payment=(), usb=()');
+    // Part 5b: the preview's face clips and voice-over record sound, in the studio only.
+    expect(studio.get('permissions-policy')).toBe('camera=(self), microphone=(self), geolocation=(), payment=(), usb=()');
     expect(headersFor(text, 'https://play.sholagames.com/studio/assets/a-1.js').get('cache-control')).toBe('public, max-age=31536000, immutable');
   });
 

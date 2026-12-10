@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CLIP_BUDGET_BYTES, CLIP_FPS, MEDIA_MANIFEST_FILE, HOUSE_HANDLE, MOODS, THIRD_PARTY_TEMPLATE, isThirdPartySource } from '@sap/shared';
+import { CLIP_BUDGET_BYTES, CLIP_FPS, MEDIA_MANIFEST_FILE, HOUSE_HANDLE, MOODS, THIRD_PARTY_TEMPLATE, descriptionProblems, isThirdPartySource } from '@sap/shared';
 import { describe, expect, it } from 'vitest';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { clipProblems, sha256 } from './clips/manifest';
@@ -42,7 +42,7 @@ describe('the catalog on disk', () => {
     for (const entry of index.games) {
       const build = readJson<ThirdPartyGame>(join(DIR, `${entry.id}.json`));
       // v1.1 step 3: every first-party game is credited to the house account, linked by its handle.
-      const line = { id: build.id, source: build.source, template: THIRD_PARTY_TEMPLATE, category: build.category, title: build.title, creator: build.creator, creatorHandle: HOUSE_HANDLE, tags: build.tags, length: build.length, url: `/catalog/${build.id}.json`, build: build.build, preview: build.preview };
+      const line = { id: build.id, source: build.source, template: THIRD_PARTY_TEMPLATE, category: build.category, title: build.title, ...(build.description ? { description: build.description } : {}), creator: build.creator, creatorHandle: HOUSE_HANDLE, tags: build.tags, length: build.length, url: `/catalog/${build.id}.json`, build: build.build, preview: build.preview };
       expect(entry, 'a build: its source, the html5 key, its build path').toEqual({ ...line, ...(build.handleMode ? { handleMode: true } : {}) });
     }
   });
@@ -110,5 +110,21 @@ describe('the catalog on disk', () => {
     expect(catalogNameProblems(built)).toEqual([]);
     const build = built.external[0]!;
     expect(catalogNameProblems({ external: [{ ...build, title: 'Slither.io' }] })).toEqual([`names: ${build.id} title "Slither.io": Slither.io is the name of a game by Lowtech Studios: pick your own name.`]);
+    // 2026-12-09: the description too, as running text.
+    expect(catalogNameProblems({ external: [{ ...build, description: 'Like Flappy Bird, with frogs.' }] })).toHaveLength(1);
+  });
+
+  it('2026-12-09: every house game has a description of one line, at most 100 characters, in its file and in the index', () => {
+    const built = buildCatalog(CATALOG_DEFINITIONS);
+    const index = readJson<CatalogIndex>(join(DIR, INDEX_FILE));
+    for (const entry of built.external) {
+      expect(entry.description, entry.id).toEqual(expect.any(String));
+      expect([...entry.description!].length, entry.id).toBeLessThanOrEqual(100);
+      expect(entry.description, entry.id).not.toContain('\n');
+      expect(descriptionProblems(entry.description!), entry.id).toEqual([]);
+      expect(index.games.find((g) => g.id === entry.id)?.description, entry.id).toBe(entry.description);
+      expect(readJson<ThirdPartyGame>(join(DIR, `${entry.id}.json`)).description, entry.id).toBe(entry.description);
+    }
+    expect(new Set(built.external.map((e) => e.description)).size).toBe(built.external.length);
   });
 });

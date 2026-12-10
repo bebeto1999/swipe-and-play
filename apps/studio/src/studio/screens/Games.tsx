@@ -8,7 +8,8 @@ import { ExampleGallery } from './games/Gallery';
 import { ProjectList } from './games/Projects';
 import { createEmpty, goCreateWithAI, loadProjectCards, openSaved, type ProjectCardData } from './games/actions';
 import { ago } from './games/model';
-import { accountsOn } from '../account';
+import { accountsOn, BACK_TO_APP } from '../account';
+import { leaveStudio } from '../leave';
 import { kept, project } from '../store';
 
 /**
@@ -38,7 +39,8 @@ function Home() {
 
   return (
     <>
-      <TopBar title="mMiner" subtitle="Make phone games on your phone" right={<><IconButton icon="help" label="Help" onClick={() => go('help')} /><IconButton icon="settings" label="Settings" onClick={() => go('settings')} /></>} />
+      {/* The owner, 2026-12-09: the back arrow returns to Swipe & Play's Create tab (the open game settled first). */}
+      <TopBar title="mMiner" subtitle="Make phone games on your phone" left={<IconButton icon="back" label={BACK_TO_APP} onClick={() => void leaveStudio()} />} right={<><IconButton icon="help" label="Help" onClick={() => go('help')} /><IconButton icon="settings" label="Settings" onClick={() => go('settings')} /></>} />
       <div class="mm-body mm-home">
         <button class="mm-ai-box" onClick={goCreateWithAI}>
           <span class="mm-ai-ico"><Icon.sparkle size={28} /></span>

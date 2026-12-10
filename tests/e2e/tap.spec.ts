@@ -148,7 +148,7 @@ test.describe('the first-games tips', () => {
     await livePreviews(page);
     await page.addInitScript(
       ({ welcome, taste, skipped }) => {
-        (window as unknown as { __sapVariant?: string }).__sapVariant = 'swipe';
+        (window as unknown as { __sapLanding?: string }).__sapLanding = 'feed';
         (window as unknown as { __sapFeedOrder?: string }).__sapFeedOrder = 'hand';
         try {
           window.localStorage.setItem(welcome, '1');

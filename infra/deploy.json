@@ -11,6 +11,10 @@
     "origin": "https://swipeandplay-games.pages.dev",
     "dist": "apps/games/dist-deploy"
   },
+  "studio": {
+    "$comment": "Part 5b (2026-12-09): previewUpload builds the studio with VITE_SAP_PREVIEW_UPLOAD=1, so Publish sends the creator's preview (POST /api/reviews/<id>/preview). Switch on at deploy, in the same deploy as 20261210070000_previews.sql applied and the review job's new image (ffmpeg and the music): docs/deploy.md.",
+    "previewUpload": true
+  },
   "r2": {
     "bucket": "swipeandplay-media",
     "cors": "infra/r2-cors.json"

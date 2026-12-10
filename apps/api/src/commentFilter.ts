@@ -1,4 +1,4 @@
-import { foldText, type CommentFlag } from '@sap/shared';
+import { AT_NAME_PATTERN, EMAIL_PATTERN, LINK_PATTERNS, PHONE_PATTERN, foldText, type CommentFlag } from '@sap/shared';
 
 /**
  * The comment filter (v1.1 step 6, `soctap`): every comment passes it BEFORE it is stored. Two layers,
@@ -85,17 +85,14 @@ const hasStem = (word: string, listed: string) => {
   return found(word) || (!doubled.test(stem) && found(collapseAll(word)));
 };
 
-const LINK = [
-  /\bhttps?\s*:\s*\/\//,
-  /\bwww\s*\./,
-  /\b[a-z0-9][a-z0-9-]{0,62}\s*(?:\.|\(dot\)|\[dot\]|\sdot\s)\s*(?:com|net|org|io|gg|ly|tv|app|xyz|info|biz|ru|tk|cc|site|online|link)\b/,
-  /\bdot\s+com\b/,
-];
-const EMAIL = /[a-z0-9._%+-]+\s*(?:@|\(at\)|\[at\])\s*[a-z0-9-]+\s*(?:\.|\(dot\)|\[dot\]|\sdot\s)\s*[a-z]{2,}/;
-/** Eight digits or more with only phone separators between them (a score is written with commas: never one). */
-const PHONE = /(?:\+?\d[\s().-]*){8,}/;
+// Links, emails, phone numbers (eight digits or more with only phone separators: a score is written with commas) and @names.
+// Since 2026-12-09 the patterns live in `@sap/shared` (descriptions.ts), so a game's description is held to these very ones
+// in the Studio, before the review reads it here.
+const LINK = LINK_PATTERNS;
+const EMAIL = EMAIL_PATTERN;
+const PHONE = PHONE_PATTERN;
 /** An @name: there are no mentions in the app, and an @ handle is how a player is found on another one. */
-const AT_NAME = /(?:^|[^a-z0-9_])@\s?[a-z0-9_.]{2,}/;
+const AT_NAME = AT_NAME_PATTERN;
 
 export interface WordScreen {
   flags: CommentFlag[];

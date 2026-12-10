@@ -1,75 +1,119 @@
 /* ---------- The comment sheet ----------
-   v1.1 step 6, in Afterglow (docs/afterglow AfterglowComments): the primitives' sheet (the raised colour from the foot, the
-   grabber, the scrim), level: the head "Comments" with a round glass Close, one muted line on who sees comments, the thread
-   on hairlines (scrolling inside, newest first: a 34px avatar, the @handle at 800 and its muted age, the words, quiet
-   Report and Delete), then the composer in one row (a pill glass field, the coral Post) with the count and any line under
-   it. Tokens only. */
+   v1.1 step 6, in Afterglow (docs/afterglow AfterglowComments), made like Instagram's on the owner's request of 2026-12-09:
+   the primitives' sheet at a steady three quarters of the screen, sliding up; the head is a real grabber (tap it, or drag the
+   head down, to close) over the centred "Comments", one small muted line on who sees comments, then the thread with no
+   rules between comments: a 34px avatar (28px on a reply), the @handle at 800 with its muted age and "Pinned", the words,
+   Reply, the creator's like and the ⋯, and the heart on the right with its count. Replies sit indented under "View N
+   replies". The composer: "Replying to @x" with ✕, the quick emoji row, then the viewer's avatar, a pill glass field and a
+   coral text Post. While a phone's keyboard is up the sheet is the visible part of the page (shell/keyboard.ts): the panel
+   fills it and the lead goes. Tokens only. */
 .comments.sheet__panel {
   display: flex;
   flex-direction: column;
   gap: 0;
-  padding-top: calc(var(--space-lg) + var(--space-2xs));
+  height: min(75dvh, calc(var(--sheet-height, 100dvh) - var(--space-xl)));
+  overflow: hidden;
+  padding-top: 0;
+  animation: comments-rise var(--dur-long) var(--ease-out);
+  transition: translate var(--dur-short) var(--ease-out);
+  /* A comment's avatar: the replies are indented by it and the gap, so a reply lines up with the comment's words. */
+  --comment-avatar: 34px;
 }
 
+/* The grabber is the head's own button here. */
+.comments.sheet__panel::before {
+  content: none;
+}
+
+.comments.sheet__panel:focus {
+  outline: none;
+}
+
+.comments.sheet__panel[data-dragging="true"] {
+  transition: none;
+}
+
+@keyframes comments-rise {
+  from {
+    translate: 0 100%;
+  }
+}
+
+.sheet[data-keyboard="open"] .comments.sheet__panel {
+  height: calc(var(--sheet-height, 100dvh) - var(--space-xs));
+}
+
+.sheet[data-keyboard="open"] .comments__lead {
+  display: none;
+}
+
+/* The head: drag it down to close (no scrolling under the finger), the grabber over the title. */
 .comments__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
+  display: grid;
+  justify-items: center;
+  padding-bottom: var(--space-xs);
+  border-bottom: var(--rule-hair) solid var(--color-hairline);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.comments__grabber {
+  position: relative;
+  width: 120px;
+  height: 44px;
+  margin-bottom: calc(var(--space-xs) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.comments__grabber::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-2);
+  translate: -50% -50%;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.comments__grabber:hover::before {
+  background: var(--color-line-3);
+}
+
+.comments__grabber:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 
 .comments__title {
   margin: 0;
-}
-
-/* Close: a 44px round glass button (the screens' way back), the cross in the text colour. */
-.comments__close {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--color-glass-2);
-  color: var(--color-text);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background-color var(--dur-micro) var(--ease-out);
-}
-
-.comments__close svg {
-  width: 20px;
-  height: 20px;
-}
-
-.comments__close:hover {
-  background: var(--color-glass-3);
-}
-
-.comments__close:active {
-  background: var(--color-glass-4);
-}
-
-.comments__close:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  font-size: var(--text-md);
+  font-weight: 800;
 }
 
 .comments__lead {
-  margin-top: var(--space-2xs);
+  margin-top: var(--space-xs);
   color: var(--color-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   line-height: 1.45;
+  text-align: center;
 }
 
-/* One polite line after a report or a delete (empty at rest). */
+/* One polite line after a report, a delete or a pin (empty at rest). */
 .comments__note {
   margin-top: var(--space-xs);
   color: var(--color-text-2);
   font-size: var(--text-sm);
   font-weight: 600;
+  text-align: center;
 }
 
 .comments__note:empty {
@@ -78,7 +122,7 @@
 
 .comments__thread {
   flex: 1 1 auto;
-  min-height: calc(var(--space-3xl) + var(--space-lg));
+  min-height: 0;
   margin-top: var(--space-2xs);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -92,16 +136,26 @@
 }
 
 .comment {
+  padding-top: var(--space-sm);
+}
+
+/* A comment: the avatar, the body, the heart on the right. A long press opens its options (no callout over it). */
+.comment__main {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: var(--space-sm);
-  padding: var(--space-sm) 0 0;
-  border-bottom: var(--rule-hair) solid var(--color-line);
+  align-items: start;
+  -webkit-touch-callout: none;
 }
 
 .comment .avatar {
-  inline-size: 34px;
-  block-size: 34px;
+  inline-size: var(--comment-avatar);
+  block-size: var(--comment-avatar);
+}
+
+.comment--reply .avatar {
+  inline-size: 28px;
+  block-size: 28px;
 }
 
 .comment__body {
@@ -125,11 +179,24 @@
   white-space: nowrap;
 }
 
-.comment__age {
+/* Part 4b: the owner's badge right after the handle, a little smaller than on a page, on the handle's line. */
+.comment__verified {
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline-start: calc(-1 * var(--space-2xs));
+  align-self: center;
+}
+
+.comment__age,
+.comment__pinned {
   flex: none;
   color: var(--color-muted);
   font-size: var(--text-xs);
   font-weight: 600;
+}
+
+.comment__pinned {
+  font-weight: 800;
 }
 
 .comment__text {
@@ -140,16 +207,24 @@
   overflow-wrap: anywhere;
 }
 
-.comment__acts {
+/* Reply, the creator's like and the ⋯ on one quiet line (44px targets, pulled in so the line stays slim). */
+.comment__acts,
+.comment__menu {
   display: flex;
-  gap: var(--space-xs);
-  margin-left: calc(var(--space-xs) * -1);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs);
+  margin: calc(var(--space-xs) * -1) 0 calc(var(--space-2xs) * -1) calc(var(--space-xs) * -1);
 }
 
-/* Report and Delete: quiet text controls with a 44px target (never a second filled control). */
+.comment__menu {
+  margin-top: 0;
+}
+
 .comment__act {
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 var(--space-xs);
   border: 0;
@@ -163,6 +238,11 @@
   transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
 }
 
+.comment__menu .comment__act {
+  background: var(--color-glass-1);
+  color: var(--color-text);
+}
+
 .comment__act:hover {
   color: var(--color-text);
 }
@@ -171,9 +251,136 @@
   background: var(--color-glass-2);
 }
 
-.comment__act:focus-visible {
+.comment__act:focus-visible,
+.comment__like:focus-visible,
+.comment__fold:focus-visible,
+.comments__emoji-btn:focus-visible,
+.comments__unreply:focus-visible,
+.comments__post:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: -2px;
+}
+
+.comment__more {
+  justify-content: center;
+  margin-left: auto;
+}
+
+.comment__more svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* "♥ by creator": the creator's avatar with a small coral heart on it. */
+.comment__creator {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: 0 var(--space-xs);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.comment__creator-pic {
+  position: relative;
+  display: inline-grid;
+}
+
+.comment .comment__creator-pic .avatar {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.comment__creator-heart {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  width: 12px;
+  height: 12px;
+  color: var(--color-accent);
+  fill: currentColor;
+  stroke: var(--color-sheet);
+}
+
+/* The heart: a 44px target, the count under it (none at 0); liked, it fills in coral (a change of shape, not colour alone). */
+.comment__like {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-3xs);
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--space-2xs) 0 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--dur-micro) var(--ease-out);
+}
+
+.comment__like svg {
+  width: 16px;
+  height: 16px;
+}
+
+.comment__like:hover {
+  color: var(--color-text);
+}
+
+.comment__like[aria-pressed="true"] {
+  color: var(--color-accent);
+}
+
+.comment__like[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.comment__likes {
+  color: var(--color-muted);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Replies: indented under the comment's words, folded under "View N replies" (a short rule before it, as Instagram has). */
+.comment__replies {
+  display: grid;
+  justify-items: start;
+  padding-left: calc(var(--comment-avatar) + var(--space-sm));
+}
+
+.comment__replies .comments__list {
+  width: 100%;
+}
+
+.comment__fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.comment__fold::before {
+  content: "";
+  width: 24px;
+  height: var(--rule-hair);
+  background: var(--color-line-2);
+}
+
+.comment__fold:hover {
+  color: var(--color-text);
 }
 
 .comment__ask {
@@ -222,10 +429,70 @@
   padding: 0 var(--space-md);
 }
 
+/* The composer, on a hairline under the thread. */
 .comments__composer {
   display: grid;
   gap: var(--space-2xs);
-  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: var(--rule-hair) solid var(--color-hairline);
+}
+
+.comments__replying {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  padding-left: var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--color-glass-1);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.comments__unreply {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.comments__unreply svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The quick emoji: one row, each a 44px target sharing the width. */
+.comments__emoji {
+  display: flex;
+  justify-content: space-between;
+}
+
+.comments__emoji-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 52px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-size: var(--text-xl);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.comments__emoji-btn:active {
+  background: var(--color-glass-2);
 }
 
 .comments__row {
@@ -234,8 +501,15 @@
   gap: var(--space-xs);
 }
 
+.comments__row .avatar {
+  flex: none;
+  inline-size: var(--comment-avatar);
+  block-size: var(--comment-avatar);
+  margin-bottom: var(--space-xs);
+}
+
 /* The field: a glass pill at one line (it grows to a rounded box for a longer comment), 16px type (no zoom on phones),
-   the same 48px as Post beside it, focus by outline. */
+   48px tall, focus by outline. */
 .comments__field {
   flex: 1;
   min-width: 0;
@@ -267,18 +541,25 @@
   outline-offset: 2px;
 }
 
-.comments__field:disabled {
-  background: var(--color-glass-1);
-  color: var(--color-muted);
-  cursor: not-allowed;
-  opacity: 0.45;
+/* Post: the sheet's one action, coral words (live only with words to post). */
+.comments__post {
+  flex: none;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-accent);
+  font-size: var(--text-base);
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
-.btn.comments__post {
-  flex: none;
-  min-height: 48px;
-  padding: 0 var(--space-lg);
-  font-size: var(--text-base);
+.comments__post[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.45;
 }
 
 .comments__under {
@@ -287,6 +568,10 @@
   justify-content: space-between;
   gap: var(--space-sm);
   padding: 0 var(--space-xs);
+}
+
+.comments__under:not(:has(.comments__left)):has(.comments__line:empty) {
+  display: none;
 }
 
 .comments__left {
@@ -313,7 +598,50 @@
   margin-top: var(--space-xs);
 }
 
-/* The last comment needs no hairline over the composer. */
-.comment:last-child {
-  border-bottom: 0;
+/* ---------- The Share sheet ----------
+   The owner's request of 2026-12-09 (the rail's Share, as Instagram has it): the primitives' sheet with the head "Share", one
+   muted line, then the ways to hand the game on as full-width glass rows (an icon in a round, the row's words at 800 and one
+   muted line under them): the link (the phone's share menu, else a copy) and, with a score to beat, Challenge a friend (its
+   icon in the challenge's green). Neither row is the sheet's one action, so no coral; Cancel is the glass way out. Tokens only. */
+.share-sheet__choices {
+  display: grid;
+  gap: var(--space-xs);
+  margin-top: var(--space-2xs);
+}
+
+.btn.share-sheet__choice {
+  justify-content: flex-start;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-choice);
+  text-align: left;
+  white-space: normal;
+}
+
+.share-sheet__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-glass-3);
+}
+
+.share-sheet__icon--challenge {
+  color: var(--color-win);
+}
+
+.share-sheet__text {
+  display: grid;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.share-sheet__line {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }

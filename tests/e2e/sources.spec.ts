@@ -90,12 +90,13 @@ async function playThrough(page: Page, card: Locator) {
 }
 
 /** The run's events: the same names, data and stamps an engine game's run gets. */
-async function expectRunEvents(page: Page) {
+/** `listed`: a game opened from a list (Saved logs no impressions: the grid did, until part 4a). */
+async function expectRunEvents(page: Page, listed = false) {
   await expect.poll(async () => (await of(page, 'play-exit')).length, 'one exit for the run').toBe(1);
   const exit = (await of(page, 'play-exit'))[0];
   expect(exit?.data).toMatchObject({ reason: 'over', score: 1 });
   await expect.poll(async () => (await of(page, 'score')).map((e) => e.data)).toEqual([{ score: 1 }]);
-  for (const name of ['impression', 'play-start', 'score', 'play-exit']) {
+  for (const name of [...(listed ? [] : ['impression']), 'play-start', 'score', 'play-exit']) {
     const events = await of(page, name);
     expect(events.length, name).toBeGreaterThan(0);
     for (const event of events) expect(event.template, `${name} is stamped like any game`).toBe('html5');
@@ -146,25 +147,26 @@ test('the feed plays a submitted build like an engine game: preview, Play, a sco
   await expect(following.locator('iframe')).toHaveAttribute('src', NEXT_URL);
 });
 
-test('the grid opens the build in the same card and plays it the same way, one frame at a time', async ({ page }) => {
+test('a list (Saved, the grid’s place since part 4a) opens the build in the same card and plays it the same way, one frame at a time', async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto('/?variant=grid');
-  await expect(page.getByTestId('grid')).toBeVisible();
-  const tile = page.getByTestId('grid').getByTestId('tile').nth(at);
+  // Dev builds: `?saved=1&seed=<id>` saves that game first.
+  await page.goto(`/?saved=1&seed=${build.id}`);
+  await expect(page.getByTestId('saved')).toBeVisible();
+  const tile = page.getByTestId('saved').locator(`li[data-game="${build.id}"] [data-testid="tile"]`);
   await expect(tile).toContainText(build.title);
   await expect(tile.locator('img.tile__poster'), 'the build’s poster, like every tile').toHaveCount(1);
   await tile.scrollIntoViewIfNeeded();
   await tap(page, await centreOf(tile));
-  const player = page.getByTestId('grid-player');
+  const player = page.getByTestId('saved-player');
   await expect(player).toBeVisible();
   await expect(page.locator('iframe'), 'one game at a time').toHaveCount(1);
   await expect(page.locator('iframe')).toHaveAttribute('sandbox', THIRD_PARTY_SANDBOX);
   await expect(page.locator('iframe')).toHaveAttribute('src', BUILD_URL);
 
   await playThrough(page, player.getByTestId('game-card'));
-  await expectRunEvents(page);
+  await expectRunEvents(page, true);
 
-  await tap(page, await centreOf(player.getByRole('button', { name: 'Back to the grid' })));
+  await tap(page, await centreOf(player.getByRole('button', { name: 'Back to Saved' })));
   await expect(player).toHaveCount(0);
   await expect(page.locator('iframe')).toHaveCount(0);
 });

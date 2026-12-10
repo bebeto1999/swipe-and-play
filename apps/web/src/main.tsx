@@ -30,8 +30,8 @@ listenForInstall();
 // Step 24: back from Google? Read what came back BEFORE the first render and put the page back where
 // the player was (or the same address without the sign-in parameters), so every screen and deep link
 // (`/?g=<id>`, `/?profile=1`) opens as usual and nothing of the sign-in stays in the address bar.
-// 2026-12-09 (the owner): a sign-in lands on the feed (`landingAfterSignIn`: Create stays Create), and the welcome is
-// done with: signing in was the player's choice to play.
+// 2026-12-09 (the owner): a sign-in lands on Home since part 4a (`landingAfterSignIn`: the Feed at the game the player
+// was on, Create stays Create), and the welcome is done with: signing in was the player's choice to play.
 const authReturn = readAuthReturn(window.location.href);
 if (authReturn) {
   const back = appAccounts().backFor();

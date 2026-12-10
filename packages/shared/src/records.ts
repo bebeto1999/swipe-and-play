@@ -1,4 +1,5 @@
-import { COUNTS_MIN, HOUSE_NAME, isHandle } from './creators';
+import { COUNTS_MIN, HOUSE_NAME, isAvatar, isHandle } from './creators';
+import { isScreenedPhotoPath } from './photo';
 
 /**
  * Global best scores, with sensible checks (`docs/global-best-scores.md`, the owner's decision of 2026-12-08). One codec and
@@ -8,20 +9,25 @@ import { COUNTS_MIN, HOUSE_NAME, isHandle } from './creators';
  *
  * The best score of a game is the highest score a signed-in account claimed after a run that beat it, kept by the
  * `claim_best` RPC (the player's own session, no web function) once it makes sense: an account (never a guest), the game past
- * the gate (from `COUNTS_MIN` plays, never a game by a creator under 16), a `play-start` of the game from that account
- * received within the run's window (`bestRunWindowMinutes`), at least `BEST_MIN_SECONDS` played, above the shown best, and no
- * wild jump (more than `BEST_JUMP_FACTOR` times the shown best, or with none yet the `BEST_JUMP_RANK`th-best other player's
- * best; with no other player's best above 0 to compare, any score: such a score is HELD for the owner and never shown). A
- * determined cheater can still fake one; reports (`report_best`, 3 accounts hide it until the owner looks, 20 reports a day
- * per account) and the owner's removal handle the rest. The display never says "verified". The holder is named only when they
- * have a public creator page (their handle), else "a player".
+ * the gate (published, not held, never a game by a creator under 16; since the owner's request of 2026-12-09 from its first
+ * play, no longer from `COUNTS_MIN` plays), a `play-start` of the game from that account received within the run's window
+ * (`bestRunWindowMinutes`), at least `BEST_MIN_SECONDS` played, above the shown best, and no wild jump (more than
+ * `BEST_JUMP_FACTOR` times the shown best, or with none yet the `BEST_JUMP_RANK`th-best other player's best: such a score is
+ * HELD for the owner and never shown). Since 2026-12-09 the FIRST claim on a game with no other player's best above 0 to
+ * compare is shown at once (it used to be held). A determined cheater can still fake one; reports (`report_best`, 3 accounts
+ * hide it until the owner looks, 20 reports a day per account) and the owner's removal handle the rest. The display never
+ * says "verified". The holder is named by the handle of any account that picked one (since 2026-12-09; before, only with a
+ * public creator page), with its drawn avatar, else "a player".
  */
 /** The claim's RPC (`public.claim_best(p_game, p_score, p_seconds)`). */
 export const BEST_CLAIM_RPC = 'claim_best';
 /** The report's RPC (`public.report_best(p_game)`). */
 export const BEST_REPORT_RPC = 'report_best';
-/** Claims one account may send in 24 hours (refused and held ones count); the SQL holds the same number. */
-export const RECORD_CLAIMS_PER_DAY = 20;
+/**
+ * Claims one account may send in 24 hours (refused and held ones count); the SQL holds the same number. 60 since weekly crowns
+ * (2026-12-10; it was 20): a run that beats the player's own best of the week is a claim too.
+ */
+export const RECORD_CLAIMS_PER_DAY = 60;
 /** A claim needs a `play-start` of the game from the same account received at least this many minutes before it... */
 export const BEST_RUN_WINDOW_MINUTES = 30;
 /** ...or within the run's own seconds plus this many minutes, when that is longer (a long run)... */
@@ -35,7 +41,7 @@ export const bestRunWindowMinutes = (seconds: number): number =>
 export const BEST_MIN_SECONDS = 3;
 /** A score above this many times the reference (the shown best, else the `BEST_JUMP_RANK`th other player's best) is held. */
 export const BEST_JUMP_FACTOR = 3;
-/** With no best yet, the reference is this rank among the other players' bests (the best one's when there are fewer; none above 0: held). */
+/** With no best yet, the reference is this rank among the other players' bests (the best one's when there are fewer; none above 0: shown, since 2026-12-09). */
 export const BEST_JUMP_RANK = 10;
 /** Reports from different accounts that hide a shown best until the owner looks. */
 export const BEST_REPORTS_TO_HIDE = 3;
@@ -44,11 +50,11 @@ export const BEST_REPORTS_PER_DAY = 20;
 
 /**
  * Why a claim's score is not shown, in the RPC's answer (never more than the word):
- * `account`: not a signed-in account; `limit`: the day's claims are spent; `gate`: the game shows no best now (under the
- * plays gate, a teen's game, not published, or its best hidden by reports); `no-run`: no `play-start` of the game from this
+ * `account`: not a signed-in account; `limit`: the day's claims are spent; `gate`: the game shows no best now (a teen's game,
+ * not published, held, or its best hidden by reports); `no-run`: no `play-start` of the game from this
  * account within the run's window (`bestRunWindowMinutes`: 30 minutes, or the run's seconds plus 10 minutes, at most 3 hours);
  * `too-short`: under 3 seconds of play; `not-better`: it does not beat the shown best (or is not above 0 on a game with none,
- * or someone else got there first); `held`: a wild jump (or nothing to compare it with), kept for the owner to look at.
+ * or someone else got there first); `held`: a wild jump, kept for the owner to look at.
  */
 export const RECORD_REASONS = ['account', 'limit', 'gate', 'no-run', 'too-short', 'not-better', 'held'] as const;
 export type RecordReason = (typeof RECORD_REASONS)[number];
@@ -85,10 +91,24 @@ const BEST_REPORT_LINES: Record<BestReportAnswer, string> = {
 /** The calm line under the tag after `report_best` answered. */
 export const bestReportLine = (answer: BestReportAnswer): string => BEST_REPORT_LINES[answer];
 
-/** Who holds a best score, as every player may read it: a handle only when the holder has a public creator page. */
+/**
+ * Who holds a best score, as every player may read it: since 2026-12-09 the handle of any account that picked one (not held
+ * or removed by creator reports), with its library avatar, and whether a creator page goes with it.
+ */
 export interface RecordHolder {
-  /** The holder's handle (their creator page), or null: "a player". */
+  /** The holder's handle, or null: "a player". */
   handle: string | null;
+  /** The holder's library avatar id (`AVATARS`), drawn beside the handle; absent without one. */
+  avatar?: string;
+  /**
+   * Faces everywhere (part 4b): the holder's screened profile photo (`photos/<id>/<sha256>.<ext>`), sent by the server only
+   * for a holder of 16 and over (`20261210080000_milestones.sql` `private.record_holder`); absent: the drawn avatar shows.
+   */
+  photo?: string;
+  /** The owner's verified badge (part 4b): shown beside the handle. */
+  verified?: boolean;
+  /** The holder has a public creator page (a published game): the tag's menu opens it; absent: no page. */
+  page?: boolean;
   /** The house account (the team's own runs). */
   house: boolean;
 }
@@ -100,6 +120,39 @@ export interface GameRecord {
   holder: RecordHolder | null;
   /** The viewer holds it ("Best · you"). */
   mine: boolean;
+  /** Weekly crowns (2026-12-10): this week's top 3 and the viewer's own place; absent from a server before that migration. */
+  week?: WeekBoard;
+}
+
+/**
+ * Weekly crowns (the owner's request of 2026-12-09, `supabase/migrations/20261210030000_weekly_crowns.sql`): every game with a
+ * best score also keeps a top 3 of the week, starting again every Monday at 00:00 UTC. A run counts for the week under the
+ * best score's own checks (`claim_best`: an account, the run's window, `BEST_MIN_SECONDS`, the jump hold, reports); the app
+ * sends a run that beats the player's own best of the week (`takesWeek`). First place is the week's crown. A place names its
+ * holder as the best does (any account's handle, its library avatar; a teen's too, nothing more), else "a player".
+ */
+export interface WeekPlace {
+  /** 1 to 3. */
+  place: number;
+  score: number;
+  handle: string | null;
+  /** The holder's library avatar id (`AVATARS`), only with a handle. */
+  avatar?: string;
+  /** Faces everywhere (part 4b): the holder's screened photo, only with a handle and only for 16 and over (the server's rule). */
+  photo?: string;
+  /** The owner's verified badge (part 4b). */
+  verified?: boolean;
+  /** The viewer holds this place. */
+  mine: boolean;
+}
+
+export interface WeekBoard {
+  /** The week's Monday (UTC), "2026-12-07". */
+  week: string;
+  /** Up to 3 places, first first (empty: nobody this week yet). */
+  top: WeekPlace[];
+  /** The viewer's own best of the week and its place (any place); null: none this week (or a guest). */
+  mine: { place: number; score: number } | null;
 }
 
 /** The next rung on the leaderboard a score can reach (top 10, then top 3, then the best score), with the score that reaches it. */
@@ -198,6 +251,90 @@ export function beatLine(record: GameRecord): string {
 /** A guest's run that would take the best: the best score is an account's, so it says how. */
 export const RECORD_SIGN_IN_LINE = 'Sign in on your profile to hold the best score.';
 
+/** 2026-12-09: a guest's run on a game nobody holds yet (now every new game): theirs would be the first, once signed in. */
+export const RECORD_GUEST_FIRST_LINE = 'Yours would be the first best score here.';
+
+/** The line over a guest's run that would take the best: "You beat @sam’s 1,300.", or on an open game, `RECORD_GUEST_FIRST_LINE`. */
+export function guestBeatLine(record: GameRecord): string {
+  return record.score === null ? RECORD_GUEST_FIRST_LINE : beatLine(record);
+}
+
+/** The week's crown on the card's shoulder: "@kim · this week" ("you · this week", "a player · this week"); null with nobody yet. */
+export const CROWN_WORDS = 'this week';
+export function crownName(place: Pick<WeekPlace, 'handle' | 'mine'>): string {
+  if (place.mine) return 'you';
+  return place.handle ? `@${place.handle}` : 'a player';
+}
+export function crownTagText(week: WeekBoard | null | undefined): string | null {
+  const first = week?.top[0];
+  return first ? `${crownName(first)} · ${CROWN_WORDS}` : null;
+}
+
+/** The result panel's weekly board. */
+export const WEEK_BOARD_TITLE = 'Top 3 this week';
+
+/** 1st, 2nd, 3rd, 4th, 11th, 21st. */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  return `${n}${n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'}`;
+}
+
+/** The viewer's place this week: "You hold this week’s crown." / "You’re 2nd this week."; null without a run this week. */
+export function weekPlaceLine(week: WeekBoard | null | undefined): string | null {
+  const mine = week?.mine;
+  if (!mine) return null;
+  return mine.place === 1 ? 'You hold this week’s crown.' : `You’re ${ordinal(mine.place)} this week.`;
+}
+
+/** A guest's run that would have counted for the week. */
+export const WEEK_SIGN_IN_LINE = 'Sign in on your profile to get on this week’s board.';
+
+/** Whether a run counts for the week: above 0 and above the viewer's own best of the week (false before the server keeps weeks). */
+export function takesWeek(week: WeekBoard | null | undefined, score: number): boolean {
+  if (!week || !isScore(score) || score <= 0) return false;
+  return week.mine === null || score > week.mine.score;
+}
+
+/** The place a run would take in the week's top 3 (a tie goes to whoever got there first); null outside it. */
+export function weekTopPlace(week: WeekBoard | null | undefined, score: number): number | null {
+  if (!week || !isScore(score) || score <= 0) return null;
+  const others = week.top.filter((place) => !place.mine);
+  const place = others.filter((other) => other.score >= score).length + 1;
+  return place <= 3 ? place : null;
+}
+
+/** The Activity row when someone took a crown the player held: "@kim took your crown on Hop — take it back". */
+export function crownAlertLine(byHandle: string | null, title: string): string {
+  return `${byHandle ? `@${byHandle}` : 'A player'} took your crown on ${title} — take it back`;
+}
+
+/** `week` of `records_for` and `claim_best` (`private.crown_week_json`), or null when it does not read. */
+export function parseWeekBoard(json: unknown): WeekBoard | null {
+  if (!isRecord(json) || typeof json.week !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(json.week) || !Array.isArray(json.top)) return null;
+  const top: WeekPlace[] = [];
+  for (const row of json.top) {
+    if (!isRecord(row) || !isPlace(row.place) || row.place > 3 || !isScore(row.score)) continue;
+    const handle = isHandle(row.handle) ? row.handle : null;
+    const avatar = handle && isAvatar(row.avatar) ? row.avatar : undefined;
+    top.push({ place: row.place, score: row.score, handle, ...(avatar ? { avatar } : {}), ...faceOf(handle, row), mine: row.mine === true });
+  }
+  top.sort((a, b) => a.place - b.place);
+  const mine = isRecord(json.mine) && isPlace(json.mine.place) && isScore(json.mine.score) ? { place: json.mine.place, score: json.mine.score } : null;
+  return { week: json.week, top: top.slice(0, 3), mine };
+}
+
+const isPlace = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1;
+
+/**
+ * Faces everywhere (part 4b): a holder's photo and badge as a row names them, only with a handle (a photo only when it is a
+ * screened picture's key: the server sends one for 16 and over alone). Spread into a holder or a place.
+ */
+function faceOf(handle: string | null, row: Record<string, unknown>): { photo?: string; verified?: boolean } {
+  if (!handle) return {};
+  return { ...(isScreenedPhotoPath(row.photo) ? { photo: row.photo } : {}), ...(row.verified === true ? { verified: true } : {}) };
+}
+
 /** One row of `public.records_for` (the server sends only games past the gate), or null when it does not read. */
 export function parseGameRecord(row: unknown): GameRecord | null {
   if (!isRecord(row) || typeof row.game !== 'string' || !row.game) return null;
@@ -205,7 +342,13 @@ export function parseGameRecord(row: unknown): GameRecord | null {
   if (score === undefined) return null;
   const house = row.house === true;
   const handle = isHandle(row.handle) ? row.handle : null;
-  return { game: row.game, score, holder: score === null ? null : { handle, house }, mine: score !== null && row.mine === true };
+  // 2026-12-09: the avatar and the creator page go with a handle only. A server before that migration sends no `page`, and
+  // its handle came only with a creator page (a published game): a handle alone then means a page.
+  const avatar = handle && isAvatar(row.avatar) ? row.avatar : undefined;
+  const page = handle !== null && (row.page === true || row.page === undefined);
+  const holder: RecordHolder = { handle, ...(avatar ? { avatar } : {}), ...faceOf(handle, row), ...(page ? { page } : {}), house };
+  const week = parseWeekBoard(row.week);
+  return { game: row.game, score, holder: score === null ? null : holder, mine: score !== null && row.mine === true, ...(week ? { week } : {}) };
 }
 
 /** Rows of `public.records_for`, by game. */
@@ -232,20 +375,57 @@ export function parseRecordLadder(json: unknown): RecordLadder | null {
 /** The claim's arguments, as `claim_best` names them. */
 export type ClaimBestArgs = { p_game: string; p_score: number; p_seconds: number };
 
-/** The claim's answer: the best kept (as every player now reads it, the holder `mine`), or why it is not shown (`held` included). */
-export type RecordClaimAnswer = { ok: true; record: GameRecord } | { ok: false; reason: RecordReason };
+/**
+ * The claim's answer: the best kept (as every player now reads it, the holder `mine`, with the week's board since weekly
+ * crowns), the run kept for the week's board only (`record` null: the best stands), or why it is not shown (`held` included).
+ */
+export type RecordClaimAnswer = { ok: true; record: GameRecord } | { ok: true; record: null; week: WeekBoard } | { ok: false; reason: RecordReason };
 
 /**
- * Reads `claim_best`'s answer: `{verdict: 'best', best}`, `{verdict: 'held'}` or `{verdict: 'refused', reason}`; null when it
- * does not read.
+ * Reads `claim_best`'s answer: `{verdict: 'best', best, week?}`, `{verdict: 'week', week}`, `{verdict: 'held'}` or
+ * `{verdict: 'refused', reason}`; null when it does not read.
  */
 export function parseRecordClaimAnswer(json: unknown): RecordClaimAnswer | null {
   if (!isRecord(json)) return null;
   if (json.verdict === 'best') {
     const record = parseGameRecord(json.best);
-    return record && record.score !== null ? { ok: true, record: { ...record, mine: true } } : null;
+    const week = parseWeekBoard(json.week);
+    return record && record.score !== null ? { ok: true, record: { ...record, mine: true, ...(week ? { week } : {}) } } : null;
+  }
+  if (json.verdict === 'week') {
+    const week = parseWeekBoard(json.week);
+    return week ? { ok: true, record: null, week } : null;
   }
   if (json.verdict === 'held') return { ok: false, reason: 'held' };
   if (json.verdict === 'refused' && isRecordReason(json.reason) && json.reason !== 'held') return { ok: false, reason: json.reason };
   return null;
+}
+
+/**
+ * Weekly crowns (2026-12-10): a player's trophies (`public.player_trophies(p_handle)`, any caller), for the profile part that
+ * comes later: crowns (this week's first places held now), bests (all-time bests held now), podiums (weeks that ended in the
+ * top 3) and streak (days in a row with a play, up to today or yesterday). The creator pages' rule for teens: a teen's (or an
+ * unknown band's) carries the handle, the library avatar and the trophies, never the streak (null).
+ */
+export const PLAYER_TROPHIES_RPC = 'player_trophies';
+
+export interface PlayerTrophies {
+  handle: string;
+  /** The library avatar id (`AVATARS`); absent without one. */
+  avatar?: string;
+  crowns: number;
+  bests: number;
+  podiums: number;
+  /** Null: not shown (a teen or an unknown band). */
+  streak: number | null;
+}
+
+const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+/** `player_trophies`' answer; null when nobody visible holds the handle, or it does not read. */
+export function parsePlayerTrophies(json: unknown): PlayerTrophies | null {
+  if (!isRecord(json) || !isHandle(json.handle) || !isCount(json.crowns) || !isCount(json.bests) || !isCount(json.podiums)) return null;
+  const streak = isCount(json.streak) ? json.streak : null;
+  const avatar = isAvatar(json.avatar) ? json.avatar : undefined;
+  return { handle: json.handle, ...(avatar ? { avatar } : {}), crowns: json.crowns, bests: json.bests, podiums: json.podiums, streak };
 }

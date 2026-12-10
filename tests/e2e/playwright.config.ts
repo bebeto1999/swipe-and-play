@@ -4,8 +4,12 @@ import { defineConfig, devices } from '@playwright/test';
 // End-to-end tests run on a phone viewport (Pixel 7, touch on) against the two dev origins.
 // `npm run e2e` starts both servers itself; a server already running on its port is reused.
 const ROOT = path.resolve(__dirname, '../..');
-export const WEB_ORIGIN = 'http://localhost:5173';
-export const GAMES_ORIGIN = 'http://localhost:5174';
+// Part 6 (2026-12-10): another pair of ports, for a second set of dev servers while the usual ones run elsewhere (an
+// agent's, beside the owner's): `E2E_WEB_PORT` and `E2E_GAMES_PORT`. Start those servers first (the web one with
+// VITE_GAMES_ORIGIN, the games one with VITE_HOST_ORIGINS naming the other, both with VITE_SUPABASE_OFF and VITE_MEDIA_OFF):
+// a server already on its port is reused, and the commands below only ever start 5173 and 5174.
+export const WEB_ORIGIN = `http://localhost:${process.env.E2E_WEB_PORT ?? '5173'}`;
+export const GAMES_ORIGIN = `http://localhost:${process.env.E2E_GAMES_PORT ?? '5174'}`;
 
 export default defineConfig({
   testDir: __dirname,

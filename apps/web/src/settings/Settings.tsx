@@ -4,7 +4,8 @@ import type { StudioCatalog } from '../catalog/studioGames';
 import { useStudioGames } from '../catalog/useStudioGames';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
-import { BinIcon, CloseIcon, DataIcon, FeedIcon, HiddenIcon, LockIcon, MotionIcon, OfflineIcon, PencilIcon, SearchIcon, ShieldIcon, SoundIcon, StarIcon } from '../feed/icons';
+import { BinIcon, ClockIcon, CloseIcon, DataIcon, DownloadIcon, FeedIcon, HiddenIcon, LockIcon, MotionIcon, OfflineIcon, PencilIcon, SearchIcon, ShieldIcon, SoundIcon, StarIcon } from '../feed/icons';
+import { KEEP_BLOCK_LINE, KEEP_SLOW_LINE, keepBlock, keepCapable, useKeepSlowed } from '../moments/keepClip';
 import { SubBack } from '../shell/SubBack';
 import { appReports, reportedCreator, type ReportsStore } from '../moderation/reports';
 import { creatorLabel } from '../social/CreatorLine';
@@ -36,6 +37,10 @@ import { useSettings } from './useSettings';
  * the rows by their name and line (nothing found: one muted line), and the same settings grouped into glass lists on
  * hairlines (Your games, Playing, Offline, Hidden games, Your data, Your privacy): each row an icon, its name and line,
  * and a switch, an Unhide or nothing. Settings the artboard draws that the app does not have yet are not drawn.
+ * Part 5b (2026-12-09): "Save data" last in Playing: previews show their poster until tapped (`prefs.ts`: on by itself
+ * with the browser's data saver or a 2G or 3G link, until the player flips it).
+ * Part 6 (2026-12-10): "Keep my last 10 seconds" after it: the game's frame keeps the run's last seconds so a great run can
+ * be shared. Shown off and locked, with why, where the device cannot or while Save data is on.
  */
 export const SETTINGS_PARAM = 'settings';
 /** Dev and design-lint builds only: `/?settings=1&seed=<id>` hides that game first (the lint renders the Unhide list). */
@@ -52,6 +57,10 @@ export const SETTING_TEXT: Readonly<Record<SettingName, { group: string; name: s
   personalized: { group: 'Playing', name: 'Personalized feed', line: 'Uses your mood picks and the games you’ve seen on this device. Off, you get the same shuffle as everyone.' },
   sound: { group: 'Playing', name: 'Game sound', line: 'Sound effects in every game. Off, games play silently.' },
   reduceMotion: { group: 'Playing', name: 'Reduce motion', line: 'Stops the app’s own animations and smooth scrolling.' },
+  // Part 5b: previews wait for a tap.
+  saveData: { group: 'Playing', name: 'Save data', line: 'Game previews show a still picture until you tap them. Starts on when your connection is slow or saving data.' },
+  // Part 6: the rolling clip for "Share my run".
+  keepClip: { group: 'Playing', name: 'Keep my last 10 seconds', line: 'Keeps the end of each run on this device, so you can share a great one. Nothing is sent unless you post it.' },
   // v2.0 step 30: the Creator group.
   openInStudio: { group: 'Your games', name: 'Open my games in Studio', line: 'A game made with Lite’s three questions opens in Studio from Create. Off, it opens in Lite; its ⋯ still offers Studio.' },
 };
@@ -123,9 +132,11 @@ export interface SettingsProps {
   offline?: boolean;
   /** The merge with mMiner: where a hidden Studio game the catalog does not carry is fetched by id (its title); the app's by default (`null`: none). */
   studio?: StudioCatalog | null;
+  /** Part 6: whether this device can keep clips (`moments/keepClip.ts`); read from the page by default (tests). */
+  keepCapable?: boolean;
 }
 
-export function Settings({ backLabel, onBack, onClear, games: given, settings: settingsProp, reports: reportsProp, events: eventsProp, systemReducedMotion, offline: offlineProp, studio }: SettingsProps) {
+export function Settings({ backLabel, onBack, onClear, games: given, settings: settingsProp, reports: reportsProp, events: eventsProp, systemReducedMotion, offline: offlineProp, studio, keepCapable: keepCapableProp }: SettingsProps) {
   const store = settingsProp ?? appSettings();
   const current = useSettings(store);
   const reports = useReports(reportsProp ?? appReports());
@@ -229,6 +240,13 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
   const personalShown = show(PLAYING_GROUP, SETTING_TEXT.personalized.name, SETTING_TEXT.personalized.line);
   const soundShown = show(PLAYING_GROUP, SETTING_TEXT.sound.name, SETTING_TEXT.sound.line);
   const motionShown = show(PLAYING_GROUP, SETTING_TEXT.reduceMotion.name, motionLine);
+  const dataSaverShown = show(PLAYING_GROUP, SETTING_TEXT.saveData.name, SETTING_TEXT.saveData.line);
+  // Part 6: off and locked where the device cannot keep clips, or while Save data is on.
+  const keepBlocked = keepBlock(keepCapableProp ?? keepCapable(), current.saveData);
+  // The adaptive stop: on, but paused for this session (the games ran slowly while keeping).
+  const keepSlow = useKeepSlowed() && current.keepClip && !keepBlocked;
+  const keepLine = keepBlocked ? KEEP_BLOCK_LINE[keepBlocked] : keepSlow ? KEEP_SLOW_LINE : SETTING_TEXT.keepClip.line;
+  const keepShown = show(PLAYING_GROUP, SETTING_TEXT.keepClip.name, keepLine);
   const offlineShown = show(OFFLINE_TITLE, offlineStatusLine(offline), offline ? OFFLINE_READY_LINE : OFFLINE_WAITING_LINE);
   const hiddenAll = has(HIDDEN_TITLE, HIDDEN_LINE);
   const hiddenShown = hiddenAll ? hidden : hidden.filter((entry) => has(entry.title));
@@ -236,7 +254,7 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
   const dataShown = confirming || show(DATA_TITLE, CLEAR_EVERYTHING);
   const privacyShown = has(PRIVACY_TITLE) ? PRIVACY_LINES : PRIVACY_LINES.filter((line) => has(line));
   const creatorShown = CREATOR_GROUP_SHOWN && (studioShown || tierShown);
-  const playingShown = personalShown || soundShown || motionShown;
+  const playingShown = personalShown || soundShown || motionShown || dataSaverShown || keepShown;
   const nothing = !creatorShown && !playingShown && !offlineShown && !hiddenGroupShown && !dataShown && privacyShown.length === 0;
 
   const clearSearch = () => {
@@ -312,6 +330,8 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
                 {personalShown ? <SettingSwitch name="personalized" icon={FeedIcon} on={current.personalized} onFlip={() => flip('personalized')} /> : null}
                 {soundShown ? <SettingSwitch name="sound" icon={SoundIcon} on={current.sound} onFlip={() => flip('sound')} /> : null}
                 {motionShown ? <SettingSwitch name="reduceMotion" icon={MotionIcon} on={motionOn} locked={systemMotion} line={systemMotion ? SYSTEM_MOTION_LINE : undefined} onFlip={() => flip('reduceMotion')} /> : null}
+                {dataSaverShown ? <SettingSwitch name="saveData" icon={DownloadIcon} on={current.saveData} onFlip={() => flip('saveData')} /> : null}
+                {keepShown ? <SettingSwitch name="keepClip" icon={ClockIcon} on={current.keepClip && !keepBlocked} locked={keepBlocked !== null} line={keepBlocked || keepSlow ? keepLine : undefined} onFlip={() => flip('keepClip')} /> : null}
               </SettingGroup>
             ) : null}
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { entry, tab, tabBar } from './helpers/chrome';
+import { entry, profileGridTab, tab, tabBar } from './helpers/chrome';
 import { tap } from './helpers/gestures';
 import { tapToPlay, tapToReplay } from './helpers/card';
 import { skipWelcome } from './helpers/welcome';
@@ -125,7 +125,7 @@ test('a run that beats the stored best says New best (the first score does not);
   expect(await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('sap:history:')))).toEqual([]);
 });
 
-test('from 320px the top bar keeps one 56px row (the wordmark) and the tab bar its five 48px tabs on one row; Saved is the Profile tab’s sub-tab; Sign in sits on the profile', async ({ page }) => {
+test('from 320px the top bar keeps one 56px row (the wordmark) and the tab bar its five 48px tabs on one row; Saved is a tab of the profile’s grid; Sign in sits on the profile', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(`/?g=${first.id}`);
   await expect(activeCard(page)).toBeVisible();
@@ -133,6 +133,7 @@ test('from 320px the top bar keeps one 56px row (the wordmark) and the tab bar i
   await expect(page.getByRole('banner')).toHaveCount(0);
   await tap(page, await centreOf(tab(page, 'Profile')));
   await expect(page.getByTestId('profile-empty'), 'a new guest').toBeVisible();
+  await tap(page, await centreOf(profileGridTab(page, 'Saved')));
   await tap(page, await centreOf(entry(page, 'Saved')));
   await expect(page.getByTestId('saved')).toBeVisible();
   const bar = page.getByRole('banner');
@@ -140,14 +141,14 @@ test('from 320px the top bar keeps one 56px row (the wordmark) and the tab bar i
   expect((await bar.boundingBox())?.height).toBeLessThanOrEqual(57);
   await expect(bar.getByRole('button', { name: 'Sign in' })).toHaveCount(0);
   const tabs = tabBar(page).getByRole('link');
-  await expect(tabs).toHaveText(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
+  await expect(tabs).toHaveText(['Home', 'Feed', 'Create', 'Activity', 'Profile']);
   const boxes = await Promise.all((await tabs.all()).map(async (l) => (await l.boundingBox()) ?? { x: -1, y: -1, width: 0, height: 0 }));
   expect(Math.max(...boxes.map((b) => b.y)) - Math.min(...boxes.map((b) => b.y)), 'one row').toBeLessThan(2);
   for (const b of boxes) expect(Math.min(b.width, b.height), 'a 48px target').toBeGreaterThanOrEqual(48);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(tab(page, 'Profile')).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByTestId('profile-tabs').getByRole('link', { name: 'Saved' })).toHaveAttribute('aria-current', 'page');
-  await tap(page, await centreOf(page.getByTestId('profile-tabs').getByRole('link', { name: 'Played' })));
+  await expect(page.getByTestId('sub-back')).toHaveAttribute('aria-label', 'Back to your profile');
+  await tap(page, await centreOf(page.getByRole('button', { name: 'Back to your profile' })));
   await expect(page.getByTestId('profile').getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
 

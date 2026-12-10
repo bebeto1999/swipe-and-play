@@ -290,6 +290,62 @@ describe('GameHost: while the game runs', () => {
     expect(loud.posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
   });
 
+  it('part 6: keep on goes out right after ready and before the first mode, and follows the setting; off, nothing', () => {
+    const keeping = mount({ mode: 'play', keep: true });
+    keeping.ready();
+    expect(keeping.posted).toEqual([{ type: 'sap:keep', on: true }, { type: 'sap:mode', mode: 'play' }]);
+    keeping.rerender(again({ mode: 'play', keep: false }));
+    keeping.rerender(again({ mode: 'play', keep: false }));
+    expect(keeping.posted.slice(2)).toEqual([{ type: 'sap:keep', on: false }]);
+    keeping.unmount();
+    const plain = mount({ mode: 'play' });
+    plain.ready();
+    expect(plain.posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
+  });
+
+  it("part 6: takeClip asks the frame and takes only its own frame's answer, a real video under the cap", async () => {
+    // An EBML header whose DocType says webm, as a recorder writes it.
+    const webm = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81, 0x01, 0x42, 0x82, 0x84, 0x77, 0x65, 0x62, 0x6d, 0x42, 0x87, 0x81, 0x02]);
+    const ref = createRef<GameHostHandle>();
+    const { ready, posted, fromGame } = mount({ mode: 'play', keep: true, ref });
+    ready();
+    const asked = ref.current!.takeClip();
+    const request = posted.at(-1) as { type: string; id: number };
+    expect(request).toEqual({ type: 'sap:clip', id: expect.any(Number) });
+    // Another window's answer with the same id is not this frame's: dropped by the bridge.
+    const clip = new Blob([webm, new Uint8Array(4000)], { type: 'video/webm;codecs=vp8,opus' });
+    fromGame({ type: 'sap:clip', id: request.id, clip, ms: 14_000, width: 480, height: 854, sound: true }, OPAQUE, window);
+    fromGame({ type: 'sap:clip', id: request.id, clip, ms: 14_000, width: 480, height: 854, sound: true });
+    await expect(asked).resolves.toMatchObject({ blob: clip, ms: 14_000, width: 480, height: 854, sound: true });
+
+    // An HTML page that says it is a WebM, a clip too short, a problem: no clip.
+    for (const answer of [
+      { clip: new Blob([new TextEncoder().encode('<html><body>hello</body></html>')], { type: 'video/webm' }), ms: 12_000 },
+      { clip, ms: 900 },
+      { problem: 'tainted' },
+    ]) {
+      const next = ref.current!.takeClip();
+      const { id } = posted.at(-1) as { id: number };
+      fromGame({ type: 'sap:clip', id, ...answer });
+      await expect(next).resolves.toBeNull();
+    }
+  });
+
+  it('part 6: takeClip without keep asks nothing; an unanswered request lets go after its time', async () => {
+    const ref = createRef<GameHostHandle>();
+    const off = mount({ mode: 'play', ref });
+    off.ready();
+    await expect(ref.current!.takeClip()).resolves.toBeNull();
+    expect(off.posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
+    off.unmount();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const on = mount({ mode: 'play', keep: true, ref });
+    on.ready();
+    const waiting = ref.current!.takeClip();
+    act(() => void vi.advanceTimersByTime(3_000));
+    await expect(waiting).resolves.toBeNull();
+  });
+
   it('step 32: the Sound setting reaches a running game at once, each change once', () => {
     const { ready, posted, rerender, state } = mount({ mode: 'play' });
     const at = (muted: boolean) => rerender(again({ mode: 'play', muted }));

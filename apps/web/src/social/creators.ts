@@ -1,4 +1,4 @@
-import { COUNTS_MIN, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, isHandle, parseRecordLadder, readCreatorMedia, type CreatorMedia, type HandleProblem, type RecordLadder } from '@sap/shared';
+import { COUNTS_MIN, HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, bioOf, isAvatar, isHandle, isScreenedPhotoPath, parseMilestone, parsePlayerTrophies, parseRecordLadder, profileNameOf, readCreatorMedia, type CreatorMedia, type HandleProblem, type Milestone, type PlayerTrophies, type RecordLadder } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { appCloud } from '../supabase/cloud';
 
@@ -35,13 +35,40 @@ export interface CreatorPageData {
   // went with the old engine.)
   /** Whether the viewer follows (the server's word; the device's follows store is what the pill shows). */
   following: boolean;
+  /**
+   * 2026-12-09, the Instagram-style page (`20261210050000_profiles_social.sql`; absent from an older server or the device's
+   * own page): the photo's key and the name (16 and over only), the bio, the owner's badge; the games count, the followers and
+   * whom they follow (an adult's page: real numbers from 0; a teen's: null); the games whose all-time best they hold now; their
+   * trophies.
+   */
+  photo?: string | null;
+  displayName?: string | null;
+  bio?: string | null;
+  verified?: boolean;
+  gamesCount?: number;
+  followerCount?: number | null;
+  followingCount?: number | null;
+  records?: CreatorRecord[];
+  trophies?: PlayerTrophies | null;
 }
 
-/** A game's real counts (the server sends them only from `COUNTS_MIN` plays). */
+/** A game whose all-time best a creator holds now (`creator_page`'s `records`). */
+export interface CreatorRecord {
+  game: string;
+  title: string;
+  score: number;
+}
+
+/**
+ * A game's real counts. Since the owner's request of 2026-12-09 the server sends them from the first event (no plays floor;
+ * still never for a game by a creator under 16 or of an unknown band), and the rail shows a number only while it is above 0.
+ */
 export interface GameCounts {
   plays: number;
   likes: number;
   saves: number;
+  /** Shares plus challenges sent (the rail's Share); absent from a server without the 2026-12-09 migration. */
+  shares?: number;
 }
 
 /** How many other players beat a score (the server answers only from `COUNTS_MIN` players). */
@@ -76,9 +103,29 @@ export interface CreatorGameRow {
  * taken on one of them by someone else (the holder's handle only with a public creator page, else null, "a player"; a teen's
  * game keeps none, so none comes). The merge's step 9: the server may still send a `remix` row (a published remix of an old
  * engine game, until the deploy's migration removes those games); remixing went with the old engine, so that kind, like
- * any other unknown kind, is left out quietly.
+ * any other unknown kind, is left out quietly. Weekly crowns (2026-12-10, `20261210030000_weekly_crowns.sql`): a `crown` row
+ * for any signed-in player, a crown they held taken by someone else (`crown`: this week's first place, the all-time best, or
+ * both), the taker as the best names them (handle and library avatar, else "a player"); never for a held or hidden claim.
  */
-export type CreatorActivityRow = { kind: 'record'; game: string; title: string; byHandle: string | null; score: number; at: number };
+export type CreatorActivityRow =
+  | ({ kind: 'record'; game: string; title: string; byHandle: string | null; score: number; at: number } & ByFace)
+  | ({ kind: 'crown'; game: string; title: string; crown: CrownLost; byHandle: string | null; at: number } & ByFace)
+  | { kind: 'milestone'; milestone: Milestone; at: number };
+
+/**
+ * Faces everywhere (part 4b, `20261210080000_milestones.sql`): who took a record or a crown, as `records_for` names them: the
+ * library avatar, the screened photo (16 and over only) and the owner's badge, each only with a handle. Part 4b's milestones:
+ * a `milestone` row (`@sap/shared` `parseMilestone`: 100, 1,000 or 10,000 plays of one of the player's games, or followers).
+ */
+export interface ByFace {
+  byAvatar?: string;
+  byPhoto?: string;
+  byVerified?: boolean;
+}
+
+/** What changed hands in a crown alert. */
+export type CrownLost = 'week' | 'best' | 'both';
+const CROWNS_LOST: readonly string[] = ['week', 'best', 'both'];
 
 export type HandleCheck = HandleProblem | 'taken' | null;
 
@@ -117,6 +164,31 @@ export function parseCreatorPage(json: unknown): CreatorPageData | null {
     plays: count(json.plays),
     followers: count(json.followers),
     following: json.following === true,
+    ...profileFields(json),
+  };
+}
+
+const total = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.floor(value) : null);
+
+/** The 2026-12-09 keys of `creator_page`, when the server sends them (an older one does not: none of them then). */
+function profileFields(json: Record<string, unknown>): Partial<CreatorPageData> {
+  if (!('verified' in json) && !('bio' in json) && !('games_count' in json)) return {};
+  const records = Array.isArray(json.records)
+    ? json.records.flatMap((row): CreatorRecord[] =>
+        isRecord(row) && typeof row.game === 'string' && typeof row.title === 'string' && typeof row.score === 'number' && Number.isFinite(row.score) ? [{ game: row.game, title: row.title, score: row.score }] : [],
+      )
+    : [];
+  const followerCount = total(json.follower_count);
+  return {
+    photo: isScreenedPhotoPath(json.photo) && followerCount !== null ? json.photo : null,
+    displayName: followerCount !== null ? profileNameOf(json.display_name) : null,
+    bio: bioOf(json.bio),
+    verified: json.verified === true,
+    ...(total(json.games_count) !== null ? { gamesCount: total(json.games_count) as number } : {}),
+    followerCount,
+    followingCount: total(json.following_count),
+    records,
+    trophies: parsePlayerTrophies(json.trophies),
   };
 }
 
@@ -129,29 +201,47 @@ export function parseCreatorActivity(json: unknown): CreatorActivityRow[] {
     return Number.isFinite(at) ? at : null;
   };
   const handle = (value: unknown): string | null => (isHandle(value) ? value : null);
+  const face = (byHandle: string | null, row: Record<string, unknown>): ByFace =>
+    byHandle
+      ? {
+          ...(isAvatar(row.by_avatar) ? { byAvatar: row.by_avatar } : {}),
+          ...(isScreenedPhotoPath(row.by_photo) ? { byPhoto: row.by_photo } : {}),
+          ...(row.by_verified === true ? { byVerified: true } : {}),
+        }
+      : {};
   return json
     .flatMap((row): CreatorActivityRow[] => {
+      if (isRecord(row) && row.kind === 'milestone') {
+        const milestone = parseMilestone(row);
+        return milestone ? [{ kind: 'milestone', milestone, at: milestone.at }] : [];
+      }
       if (!isRecord(row) || typeof row.game !== 'string' || typeof row.title !== 'string') return [];
       const at = when(row.at);
       if (at === null) return [];
       if (row.kind === 'record' && typeof row.score === 'number' && Number.isFinite(row.score)) {
-        return [{ kind: 'record', game: row.game, title: row.title, byHandle: handle(row.by_handle), score: row.score, at }];
+        const byHandle = handle(row.by_handle);
+        return [{ kind: 'record', game: row.game, title: row.title, byHandle, ...face(byHandle, row), score: row.score, at }];
+      }
+      if (row.kind === 'crown' && typeof row.crown === 'string' && CROWNS_LOST.includes(row.crown)) {
+        const byHandle = handle(row.by_handle);
+        return [{ kind: 'crown', game: row.game, title: row.title, crown: row.crown as CrownLost, byHandle, ...face(byHandle, row), at }];
       }
       return [];
     })
     .sort((a, b) => b.at - a.at);
 }
 
-/** Counts rows, kept only from the threshold (the server's rule, held on the device too). */
+/**
+ * `public.game_counts` rows. Since 2026-12-09 every row the server sends counts (the server keeps a teen's game out), from
+ * the first event: no plays floor here either. A number that does not read is 0 (the rail then shows the icon alone).
+ */
 export function parseCounts(rows: unknown): Map<string, GameCounts> {
   const out = new Map<string, GameCounts>();
   if (!Array.isArray(rows)) return out;
+  const n = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
   for (const row of rows) {
     if (!isRecord(row) || typeof row.game !== 'string') continue;
-    const plays = count(row.plays);
-    if (plays === null) continue;
-    const n = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
-    out.set(row.game, { plays, likes: n(row.likes), saves: n(row.saves) });
+    out.set(row.game, { plays: n(row.plays), likes: n(row.likes), saves: n(row.saves), ...(row.shares === undefined ? {} : { shares: n(row.shares) }) });
   }
   return out;
 }
@@ -237,13 +327,13 @@ export function appSocial(): SocialSource | null {
   return null;
 }
 
-/** The canvas parity step (dev and lint builds): `?counts=seed` gives every game A4's drawn counts (1,240 likes, 212 saves). */
+/** The canvas parity step (dev and lint builds): `?counts=seed` gives every game A4's drawn counts (1,240 likes, 212 saves; 86 shares since 2026-12-09). */
 export const COUNTS_SEED_PARAM = 'counts';
 
 function seededCounts(): SocialSource {
   return {
     creatorPage: async () => null,
-    counts: async (ids) => new Map(ids.map((id) => [id, { plays: 4820, likes: 1240, saves: 212 }])),
+    counts: async (ids) => new Map(ids.map((id) => [id, { plays: 4820, likes: 1240, saves: 212, shares: 86 }])),
     scoreRank: async () => null,
     creatorGames: async () => [],
     checkHandle: async () => null,
@@ -252,9 +342,5 @@ function seededCounts(): SocialSource {
   };
 }
 
-/** "1,240", "12.5K", "3.4M": a count short enough for the rail (en-US grouping, like the scores). */
-export function formatCount(n: number): string {
-  if (n < 10_000) return n.toLocaleString('en-US');
-  if (n < 1_000_000) return `${(Math.floor(n / 100) / 10).toLocaleString('en-US')}K`;
-  return `${(Math.floor(n / 100_000) / 10).toLocaleString('en-US')}M`;
-}
+/** "999", "1.2K", "12.5K", "1.2M": a count written Instagram's way (2026-12-09; `@sap/shared` `formatCount`, kept here for its callers). */
+export { formatCount } from '@sap/shared';

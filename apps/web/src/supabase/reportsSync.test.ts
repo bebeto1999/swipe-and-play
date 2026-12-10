@@ -23,6 +23,13 @@ describe('createSupabaseReportsSync', () => {
     expect(reportRow({ id: 'report000002', game: 'dune-dash', reason: 'other', at: T }).note).toBeNull();
   });
 
+  it('part 6: a moment report goes in reports.moment, with no game and no creator', () => {
+    const id = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+    expect(reportRow({ id: 'report000003', game: `moment:${id}`, reason: 'scary', at: T })).toEqual({ id: 'report000003', game: null, moment: id, reason: 'scary', note: null, created_at: '2026-11-18T12:00:00.000Z' });
+    // Not a moment id: a game id as before.
+    expect(reportRow({ id: 'report000004', game: 'moment:nope', reason: 'other', at: T }).game).toBe('moment:nope');
+  });
+
   it('stores the queue, keyed on the report id, and the device drops what was sent', async () => {
     const { fake, store } = setup();
     store.report('dune-dash', 'broken', 'it freezes');

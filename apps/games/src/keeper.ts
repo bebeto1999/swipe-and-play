@@ -1,0 +1,33 @@
+/**
+ * Swipe And Play part 6 ("Share my run"): the game origin adds its rolling recorder (`KEEPER_URL`,
+ * packages/mminer/src/play/keep-clip.ts, hosted by scripts/keep-clip.mjs) to the feed's game pages, so the feed can ask
+ * a card's frame for the last 10 seconds of a run at its game over:
+ * - the catalog builds (`/builds/<id>/index.html`): when the game origin is built (vite.config.ts `sap:keeper`, the
+ *   files under public/builds/ stay the developer's own) and by its dev server;
+ * - the Studio games (`/u/<id>/index.html`): by the /u/* function as it serves the page (studioGames.ts), with an ETag of
+ *   its own, so every game already published gets it with no new review.
+ * One classic script tag before `</body>`, from this origin (the pages' policy allows scripts from 'self' only): the
+ * game's own files, the hosted runtimes and sap-sdk.js are never changed.
+ */
+import { KEEPER_URL } from './keeper-url';
+
+export { KEEPER_URL };
+
+/** The tag added to a page. */
+export const keeperTag = (url: string = KEEPER_URL): string => `<script src="${url}"></script>`;
+
+/** The page with the keeper before its last `</body>` (at its end without one); a page that has a keeper keeps its own. */
+export function withKeeper(html: string, url: string = KEEPER_URL): string {
+  if (/\/assets\/sap-keep-[0-9a-f]{8}\.js/.test(html)) return html;
+  const tag = keeperTag(url);
+  const at = html.toLowerCase().lastIndexOf('</body>');
+  return at < 0 ? `${html}\n${tag}\n` : `${html.slice(0, at)}${tag}\n${html.slice(at)}`;
+}
+
+/** The ETag of a page served with the keeper: the stored object's, marked with the keeper's hash (a new keeper, a new tag). */
+export function keeperEtag(etag: string, url: string = KEEPER_URL): string {
+  const weak = etag.startsWith('W/');
+  const bare = (weak ? etag.slice(2) : etag).replace(/^"|"$/g, '');
+  const hash = /sap-keep-([0-9a-f]{8})\.js$/.exec(url)?.[1] ?? 'keep';
+  return `${weak ? 'W/' : ''}"${bare}-k${hash}"`;
+}

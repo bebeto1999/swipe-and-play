@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_READINESS, STUDIO_GAMES_MAX } from '../catalog/studioGames';
+import { STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_DESCRIPTION, STUDIO_GAMES_COLUMNS_BEFORE_READINESS, STUDIO_GAMES_COLUMNS_WITH_PREVIEW, STUDIO_GAMES_MAX } from '../catalog/studioGames';
 import { appStudioCatalog, createSupabaseStudioGames } from './studioGamesSource';
 
 // The merge with mMiner (2026-12-08): the published Studio games read from public.games on a fake client (no network):
@@ -85,7 +85,7 @@ describe('the studio games on Supabase', () => {
     expect(fake.calls).toHaveLength(1);
     const [call] = fake.calls;
     expect(call?.table).toBe('games');
-    expect(call?.columns).toBe(STUDIO_GAMES_COLUMNS);
+    expect(call?.columns).toBe(STUDIO_GAMES_COLUMNS_WITH_PREVIEW);
     expect(call?.filters).toEqual(NARROW);
     expect(call?.order).toEqual([
       ['created_at', { ascending: false }],
@@ -97,13 +97,17 @@ describe('the studio games on Supabase', () => {
   });
 
   it('reads only columns players are granted (never who sent it), and filters on none it is not', () => {
+    const all = STUDIO_GAMES_COLUMNS_WITH_PREVIEW.split(',').map((c) => c.trim());
     const columns = STUDIO_GAMES_COLUMNS.split(',').map((c) => c.trim());
-    // readiness: granted by 20261209030000_readiness.sql (the polish plan, point 3).
-    const granted = ['id', 'source', 'template', 'title', 'creator', 'creator_handle', 'category', 'moods', 'length', 'definition', 'build_url', 'preview', 'handle_mode', 'status', 'created_at', 'updated_at', 'readiness'];
-    for (const column of [...columns, ...NARROW.map(([, c]) => c)]) expect(granted, column).toContain(column);
-    for (const hidden of ['submitted_by', 'published_at', 'creator_hidden']) expect(columns).not.toContain(hidden);
-    expect(columns.at(-1)).toBe('readiness');
-    expect(STUDIO_GAMES_COLUMNS_BEFORE_READINESS.split(',').map((c) => c.trim())).toEqual(columns.slice(0, -1));
+    // readiness: granted by 20261209030000_readiness.sql (the polish plan, point 3); description by
+    // 20261210040000_game_descriptions.sql (2026-12-09); preview_video and preview_poster by part 5b's migration.
+    const granted = ['id', 'source', 'template', 'title', 'creator', 'creator_handle', 'category', 'moods', 'length', 'definition', 'build_url', 'preview', 'handle_mode', 'status', 'created_at', 'updated_at', 'readiness', 'description', 'preview_video', 'preview_poster'];
+    for (const column of [...all, ...NARROW.map(([, c]) => c)]) expect(granted, column).toContain(column);
+    for (const hidden of ['submitted_by', 'published_at', 'creator_hidden']) expect(all).not.toContain(hidden);
+    expect(all).toEqual([...columns, 'preview_video', 'preview_poster']);
+    expect(columns.slice(-2)).toEqual(['readiness', 'description']);
+    expect(STUDIO_GAMES_COLUMNS_BEFORE_DESCRIPTION.split(',').map((c) => c.trim())).toEqual(columns.slice(0, -1));
+    expect(STUDIO_GAMES_COLUMNS_BEFORE_READINESS.split(',').map((c) => c.trim())).toEqual(columns.slice(0, -2));
   });
 
   it('reads the readiness (ready when it passed); a database without the column yet is read again without it, from then on', async () => {
@@ -112,10 +116,10 @@ describe('the studio games on Supabase', () => {
     );
     const studio = createSupabaseStudioGames({ client: async () => fake.client });
     expect((await studio.newest(STUDIO_GAMES_MAX)).map((g) => g.id)).toEqual(['u-bbbbbbbbbbbb']);
-    expect(fake.calls.map((c) => c.columns)).toEqual([STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_READINESS]);
-    expect(fake.calls[1]?.filters).toEqual(NARROW);
+    expect(fake.calls.map((c) => c.columns)).toEqual([STUDIO_GAMES_COLUMNS_WITH_PREVIEW, STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_DESCRIPTION, STUDIO_GAMES_COLUMNS_BEFORE_READINESS]);
+    expect(fake.calls[3]?.filters).toEqual(NARROW);
     expect((await studio.byIds(['u-bbbbbbbbbbbb'])).map((g) => g.id)).toEqual(['u-bbbbbbbbbbbb']);
-    expect(fake.calls.map((c) => c.columns).slice(2)).toEqual([STUDIO_GAMES_COLUMNS_BEFORE_READINESS]);
+    expect(fake.calls.map((c) => c.columns).slice(4)).toEqual([STUDIO_GAMES_COLUMNS_BEFORE_READINESS]);
 
     const now = fakeClient(() => ({ data: [row('u-bbbbbbbbbbbb', { readiness: { score: 86, passed: true, checks: [] } }), row('u-cccccccccccc', { readiness: null })] }));
     const games = await createSupabaseStudioGames({ client: async () => now.client }).newest(STUDIO_GAMES_MAX);
@@ -128,6 +132,42 @@ describe('the studio games on Supabase', () => {
     expect(other.calls).toHaveLength(1);
   });
 
+
+  it('reads the description (2026-12-09); a database with the readiness but not the description yet is read again without it alone', async () => {
+    const fake = fakeClient((call) =>
+      call.columns?.includes('description') ? { error: { message: 'column games.description does not exist', code: '42703' }, status: 400 } : { data: [row('u-bbbbbbbbbbbb', { readiness: { score: 86, passed: true, checks: [] } })] },
+    );
+    const studio = createSupabaseStudioGames({ client: async () => fake.client });
+    expect((await studio.newest(STUDIO_GAMES_MAX)).map((g) => [g.id, g.ready])).toEqual([['u-bbbbbbbbbbbb', true]]);
+    expect(fake.calls.map((c) => c.columns)).toEqual([STUDIO_GAMES_COLUMNS_WITH_PREVIEW, STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_DESCRIPTION]);
+    await studio.byIds(['u-bbbbbbbbbbbb']);
+    expect(fake.calls.map((c) => c.columns).slice(3)).toEqual([STUDIO_GAMES_COLUMNS_BEFORE_DESCRIPTION]);
+
+    const two = 'Hop the clouds.\nMind the gaps.';
+    const now = fakeClient(() => ({ data: [row('u-bbbbbbbbbbbb', { description: two }), row('u-cccccccccccc', { description: 'See mygames.com' }), row('u-dddddddddddd', { description: null })] }));
+    const games = await createSupabaseStudioGames({ client: async () => now.client }).newest(STUDIO_GAMES_MAX);
+    expect(games.map((g) => [g.id, g.description])).toEqual([['u-bbbbbbbbbbbb', two], ['u-cccccccccccc', undefined], ['u-dddddddddddd', undefined]]);
+    expect(now.calls).toHaveLength(1);
+  });
+
+  it('reads the preview video and poster (part 5b); a database without them yet is read again without them alone, from then on', async () => {
+    const fake = fakeClient((call) =>
+      call.columns?.includes('preview_video') ? { error: { message: 'column games.preview_video does not exist', code: '42703' }, status: 400 } : { data: [row('u-bbbbbbbbbbbb', { description: 'Hop.' })] },
+    );
+    const studio = createSupabaseStudioGames({ client: async () => fake.client });
+    expect((await studio.newest(STUDIO_GAMES_MAX)).map((g) => [g.id, g.description, g.previewVideo])).toEqual([['u-bbbbbbbbbbbb', 'Hop.', undefined]]);
+    expect(fake.calls.map((c) => c.columns)).toEqual([STUDIO_GAMES_COLUMNS_WITH_PREVIEW, STUDIO_GAMES_COLUMNS]);
+    await studio.byIds(['u-bbbbbbbbbbbb']);
+    expect(fake.calls.map((c) => c.columns).slice(2)).toEqual([STUDIO_GAMES_COLUMNS]);
+
+    const video = 'creator/u-bbbbbbbbbbbb/preview.0123abcd.mp4';
+    const poster = 'creator/u-bbbbbbbbbbbb/poster.89abcdef.webp';
+    const now = fakeClient(() => ({ data: [row('u-bbbbbbbbbbbb', { preview_video: video, preview_poster: poster }), row('u-cccccccccccc', { preview_video: video, preview_poster: null })] }));
+    const games = await createSupabaseStudioGames({ client: async () => now.client }).newest(STUDIO_GAMES_MAX);
+    // Another game's key is dropped, the game kept.
+    expect(games.map((g) => [g.id, g.previewVideo, g.poster])).toEqual([['u-bbbbbbbbbbbb', video, poster], ['u-cccccccccccc', undefined, undefined]]);
+    expect(now.calls).toHaveLength(1);
+  });
   it('never asks for more than the cap', async () => {
     const fake = fakeClient(() => ({ data: [] }));
     const studio = createSupabaseStudioGames({ client: async () => fake.client });

@@ -5,9 +5,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { REVIEW_FORM_OVERHEAD_BYTES, REVIEW_MAX_BYTES } from '@sap/shared';
+import { PREVIEW_FORM_OVERHEAD_BYTES, PREVIEW_UPLOAD_MAX_BYTES } from '@sap/shared/preview';
+import { MOMENT_UPLOAD_MAX_BYTES } from '@sap/shared/moments';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { compileRoutes, listFunctionFiles, type FunctionFile, type FunctionModule } from './routes';
-import { MAX_BODY_BYTES, createWebServer, type RunningServer } from './server';
+import { MAX_BODY_BYTES, PREVIEW_BODY_BYTES, bodyLimitFor, createWebServer, type RunningServer } from './server';
 import { loadSite, type Site } from './static';
 
 let dir = '';
@@ -71,6 +73,25 @@ describe('the server', () => {
   it('takes a body as big as a studio build for review, and no bigger', () => {
     expect(MAX_BODY_BYTES).toBeGreaterThanOrEqual(REVIEW_MAX_BYTES + REVIEW_FORM_OVERHEAD_BYTES);
     expect(MAX_BODY_BYTES).toBeLessThan(REVIEW_MAX_BYTES + 1024 * 1024);
+  });
+
+  it('part 5b: takes a preview’s pieces on the preview path alone (about 29 MB), every other path as before', async () => {
+    expect(PREVIEW_BODY_BYTES).toBe(PREVIEW_UPLOAD_MAX_BYTES + PREVIEW_FORM_OVERHEAD_BYTES);
+    expect(PREVIEW_BODY_BYTES).toBeGreaterThan(MAX_BODY_BYTES);
+    expect(bodyLimitFor('/api/reviews/0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e/preview')).toBe(PREVIEW_BODY_BYTES);
+    expect(bodyLimitFor('/api/reviews/0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e/preview/')).toBe(PREVIEW_BODY_BYTES);
+    for (const other of ['/api/reviews', '/api/reviews/x/preview/more', '/api/photos/check', '/api/reviews/x/previewx']) expect(bodyLimitFor(other), other).toBe(MAX_BODY_BYTES);
+    let called = 0;
+    const { port } = await start([fn('api/reviews/[id]/preview.ts', { onRequestPost: () => ((called += 1), new Response('read')) }), fn('api/upload.ts', { onRequestPost: () => ((called += 1), new Response('read')) })]);
+    const over = String(PREVIEW_BODY_BYTES + 1);
+    expect((await raw(port, { method: 'POST', path: '/api/reviews/abc/preview', headers: { 'content-length': over } })).status).toBe(413);
+    expect((await raw(port, { method: 'POST', path: '/api/upload', headers: { 'content-length': String(MAX_BODY_BYTES + 1) } })).status).toBe(413);
+    expect(called).toBe(0);
+  });
+
+  it('part 6: a moment’s pieces (about 10 MB) fit under every function’s limit, with no path of their own', () => {
+    expect(MOMENT_UPLOAD_MAX_BYTES).toBeLessThanOrEqual(MAX_BODY_BYTES);
+    expect(bodyLimitFor('/api/moments')).toBe(MAX_BODY_BYTES);
   });
 
   it('refuses a declared body over the limit before any function reads it', async () => {

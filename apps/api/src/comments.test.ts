@@ -99,6 +99,39 @@ describe('POST /api/comments (v1.1 step 6)', () => {
     expect(down.supabase.comments[0]).toMatchObject({ verdict: 'error', body: null, status: 'hidden' });
   });
 
+  it('2026-12-09: a reply takes the same path, limit and filter; a reply to a reply answers its comment', async () => {
+    const mia: FakeUser = { id: OTHER, band: 'adult', handle: 'mia_plays' };
+    const { post, ai, supabase } = setup([ADULT, mia], { commentLimit: 3 });
+    await post({ game: GAME, body: 'First!' }, { token: `token-${OTHER}` });
+    const reply = await read(await post({ game: GAME, body: 'So true', parent: 1 }));
+    expect(reply).toEqual({ status: 200, body: { verdict: 'posted', comment: { id: 2, body: 'So true', at: '2026-11-23T10:00:00+00:00', parent: 1 } } });
+    // A reply to the reply: attached to the comment; Mia is in the thread, so her "@handle " is no @name to refuse.
+    const again = await read(await post({ game: GAME, body: '@sam_plays thanks!', parent: 2 }, { token: `token-${OTHER}` }));
+    expect(again).toEqual({ status: 200, body: { verdict: 'posted', comment: { id: 3, body: '@sam_plays thanks!', at: '2026-11-23T10:00:00+00:00', parent: 1 } } });
+    expect(supabase.comments.map((c) => [c.id, c.parent])).toEqual([[1, null], [2, 1], [3, 1]]);
+    // Only the words after the mention reach the model (no handle).
+    expect(ai.run).toHaveBeenCalledTimes(3);
+    expect(JSON.stringify(ai.run.mock.calls[2])).not.toMatch(/sam_plays/);
+    expect(JSON.stringify(ai.run.mock.calls[2])).toMatch(/thanks!/);
+    // The open call carries p_parent only for a reply (a comment's call is the one a database without replies answers).
+    const opens = supabase.calls.filter((c) => c.path === '/rest/v1/rpc/open_comment').map((c) => (c.body as { p_parent?: unknown }).p_parent);
+    expect(opens).toEqual([undefined, 1, 2]);
+    // The limit counts replies too.
+    expect(await read(await post({ game: GAME, body: 'More', parent: 1 }, { token: `token-${OTHER}` }))).toEqual({ status: 200, body: { verdict: 'posted', comment: { id: 4, body: 'More', at: '2026-11-23T10:00:00+00:00', parent: 1 } } });
+    expect(await read(await post({ game: GAME, body: 'Too many', parent: 1 }, { token: `token-${OTHER}` }))).toEqual({ status: 429, body: { error: 'limit' } });
+  });
+
+  it('2026-12-09: a handle outside the thread, or on a comment, is an @name the filter refuses; a reply to nothing says parent', async () => {
+    const { post, ai, supabase } = setup();
+    await post({ game: GAME, body: 'First!' });
+    expect(await read(await post({ game: GAME, body: '@ghost_x find me', parent: 1 }))).toEqual({ status: 200, body: { verdict: 'refused' } });
+    expect(await read(await post({ game: GAME, body: '@sam_plays hi' }))).toEqual({ status: 200, body: { verdict: 'refused' } });
+    expect(supabase.comments.slice(1).map((c) => c.flags)).toEqual([['handle'], ['handle']]);
+    expect(ai.run).toHaveBeenCalledTimes(1);
+    expect(await read(await post({ game: GAME, body: 'Hello?', parent: 99 }))).toEqual({ status: 404, body: { error: 'parent' } });
+    for (const parent of [0, -3, 1.5, '1', {}]) expect((await read(await post({ game: GAME, body: 'Hi', parent }))).status, JSON.stringify(parent)).toBe(422);
+  });
+
   it('answers 503 when Supabase is out of reach or the function is not configured, and 405 to another method', async () => {
     const { post } = setup([ADULT], { down: true });
     expect((await read(await post({ game: GAME, body: 'Nice' }))).status).toBe(503);

@@ -12,7 +12,10 @@ import { runChecks, type CheckItem } from '@sap/mminer/export/checks';
 import { buildHtml, bytesToBlob, downloadBlob, dracoDataUrls, needsDraco } from '@sap/mminer/export/bundle';
 import { buildStorePackage, storePackageFilename } from '@sap/mminer/export/store-package';
 import { SAP_MOODS_MAX, SAP_TITLE_MAX, sapChecks, sapListingChecks } from '@sap/mminer/export/swipeandplay';
+import { DESCRIPTION_MAX, descriptionLength, descriptionProblemText, descriptionProblems, tidyDescription } from '@sap/mminer/export/description';
+import { prefillDescription, setDescription } from '../description';
 import { PublishPanel } from './Publish';
+import { PreviewRow } from './PreviewRow';
 import { warmProject } from '../play/frame';
 import { buildSapPackage } from '@sap/mminer/export/swipeandplay-build';
 import { feedStarts } from '@sap/mminer/runtime/feed';
@@ -246,6 +249,14 @@ function SwipeAndPlayCard({ p }: { p: Project }) {
     const t = v.trim();
     if (t && t !== p.name) update((d) => { d.name = t; }, 'feed-title');
   };
+  // The description as typed; the game keeps it tidied. An AI-made game starts with the AI's pitch (once).
+  const [description, setTyped] = useState(f.description ?? '');
+  useEffect(() => { if (tidyDescription(description) !== (f.description ?? '')) setTyped(f.description ?? ''); }, [f.description]);
+  useEffect(() => { void prefillDescription(p); }, [p.id]);
+  const typeDescription = (v: string) => { setTyped(v); setDescription(v); };
+  const described = tidyDescription(description);
+  const left = DESCRIPTION_MAX - descriptionLength(described);
+  const descriptionProblem = descriptionProblems(described).find((x) => x !== 'long');
   const sceneName = (id: string) => p.scenes.find((s) => s.id === id || s.name === id)?.name ?? id;
   const sceneSelect = (value: string, onChange: (name: string) => void) => (
     <select style={{ minHeight: 32, padding: '0 8px', fontSize: 12, flex: 1 }} value={sceneName(value)} onChange={(e) => onChange((e.currentTarget as HTMLSelectElement).value)}>
@@ -279,6 +290,17 @@ function SwipeAndPlayCard({ p }: { p: Project }) {
         <input style={{ minHeight: 32, padding: '0 8px', fontSize: 12, flex: 1, minWidth: 0 }} value={title} maxLength={SAP_TITLE_MAX} aria-label="Title in the feed" onInput={(e) => typeTitle((e.currentTarget as HTMLInputElement).value)} onBlur={() => setTitle(p.name)} />
         <span class="mm-muted" style={{ fontSize: 11, flex: 'none' }}>{title.trim().length}/{SAP_TITLE_MAX}</span>
       </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <label for="sap-description">Description (optional)</label>
+          {left <= 20 ? <span class="mm-muted" style={{ fontSize: 11, ...(left < 0 ? { color: 'var(--red-text)' } : {}) }} aria-live="polite">{left < 0 ? `${-left} too many` : `${left} left`}</span> : null}
+        </div>
+        <textarea id="sap-description" rows={2} value={description} placeholder="One or two lines under the title, like a caption"
+          style={{ fontSize: 12, resize: 'none', lineHeight: 1.4 }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.currentTarget as HTMLTextAreaElement).value.includes('\n')) e.preventDefault(); }}
+          onInput={(e) => typeDescription((e.currentTarget as HTMLTextAreaElement).value)} onBlur={() => setTyped(f.description ?? '')} />
+        {descriptionProblem ? <span style={{ fontSize: 11, color: 'var(--red-text)' }}>{descriptionProblemText(descriptionProblem, described)}</span> : null}
+      </div>
       <div class="mm-row" style={{ gap: 8, fontSize: 12 }}>
         <span style={{ width: 64, flex: 'none' }}>Play in</span>
         {sceneSelect(starts.play.scene, (name) => setFeed((feed) => { feed.play = { ...(feed.play ?? {}), scene: name }; }))}
@@ -291,6 +313,7 @@ function SwipeAndPlayCard({ p }: { p: Project }) {
         <span><span>Stand-in taps in the preview</span><span class="mm-muted"> · off when the game plays its own demo</span></span>
         <input type="checkbox" checked={starts.preview.autoplay} onChange={(e) => { const on = (e.currentTarget as HTMLInputElement).checked; setFeed((feed) => { feed.preview = { scene: starts.preview.scene, ...(feed.preview ?? {}), autoplay: on ? 'taps' : 'none' }; }); }} />
       </label>
+      <PreviewRow p={p} />
       <Segmented<'short' | 'medium'> value={f.length ?? 'short'} options={[{ value: 'short', label: 'Short run (1 min)' }, { value: 'medium', label: 'Medium (5 min)' }]} onChange={(v) => setFeed((feed) => { feed.length = v; })} />
       <span class="mm-muted" style={{ fontSize: 11 }}>Mood · up to 3</span>
       <div class="mm-chips" style={{ flexWrap: 'wrap' }}>

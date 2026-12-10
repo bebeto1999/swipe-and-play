@@ -217,7 +217,7 @@ describe('events: the schema (step 16)', () => {
 
   it('settings (step 32): the changed key and its value, app-level, nothing personal, far under the budget', () => {
     for (const key of SETTING_KEYS) for (const value of ['on', 'off'] as const) expect(issuesOf(event('settings', { key, value })), `${key} ${value}`).toEqual([]);
-    expect(issuesOf(event('settings', { key: 'volume', value: 'on' } as never))).toEqual(['data.key: one of personalized, sound, reduce-motion, remix-open, open-in-studio']);
+    expect(issuesOf(event('settings', { key: 'volume', value: 'on' } as never))).toEqual(['data.key: one of personalized, sound, reduce-motion, remix-open, open-in-studio, save-data, keep-clip']);
     expect(issuesOf(event('settings', { key: 'sound', value: true } as never))).toEqual(['data.value: one of on, off']);
     expect(issuesOf(event('settings', { key: 'sound', value: 'off', all: { sound: false } } as never))).toEqual(['data.all: not a field of settings']);
     expect(eventBytes(event('settings')), 'the largest settings').toBeLessThanOrEqual(EVENT_MAX_BYTES - 100);
@@ -237,12 +237,12 @@ describe('events: the schema (step 16)', () => {
   });
 
   it('nav (v1.1 step 2): a move between two of the tab bar’s tabs, app-level, far under the budget', () => {
-    expect(NAV_TABS).toEqual(['feed', 'discover', 'create', 'activity', 'profile']);
+    expect(NAV_TABS).toEqual(['feed', 'discover', 'create', 'activity', 'profile', 'home']);
     for (const tab of NAV_TABS) for (const from of NAV_TABS) {
       const expected = tab === from ? ['data.from: another tab than data.tab'] : [];
       expect(issuesOf(event('nav', { tab, from })), `${from} to ${tab}`).toEqual(expected);
     }
-    expect(issuesOf(event('nav', { tab: 'saved', from: 'feed' } as never))).toEqual(['data.tab: one of feed, discover, create, activity, profile']);
+    expect(issuesOf(event('nav', { tab: 'saved', from: 'feed' } as never))).toEqual(['data.tab: one of feed, discover, create, activity, profile, home']);
     expect(issuesOf(event('nav', { tab: 'feed' } as never))).toEqual(['data.from: required']);
     expect(issuesOf(event('nav', { tab: 'feed', from: 'profile', via: 'bar' } as never))).toEqual(['data.via: not a field of nav']);
     expect(eventBytes(event('nav')), 'the largest nav').toBeLessThanOrEqual(EVENT_MAX_BYTES - 100);

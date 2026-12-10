@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { HOUSE_HANDLE } from '@sap/shared';
 import { CreatorLine, FOLLOW, FOLLOWING, creatorHref, type CreatorActions } from './CreatorLine';
+import { createFacesStore } from './faces';
 import { createFollowsStore } from './follows';
 
 // v1.1 step 3: the card's creator line (avatar, handle, Follow) in place of the grey "by <creator>".
@@ -88,5 +89,42 @@ describe('Follow', () => {
     expect(screen.getByTestId('creator-line-end').textContent).toBe('Medium');
     render(<CreatorLine entry={HOUSE} actions={null} />);
     expect(screen.getAllByTestId('creator-line')[1]?.querySelector('[data-testid="creator-line-end"]')).toBeNull();
+  });
+});
+
+describe('the creator chip (part 4b: faces everywhere)', () => {
+  const PHOTO = `photos/2f1c9a2e-1111-4222-8333-944455556666/${'b'.repeat(64)}.webp`;
+
+  it('shows the creator’s photo and badge once the faces read answers (16 and over: the server sends the photo)', async () => {
+    const faces = createFacesStore({ faces: async () => [{ handle: 'mia_plays', avatar: 'star-pink', photo: PHOTO, verified: true }] }, { delay: 0 });
+    render(<CreatorLine entry={MIA} actions={actions(null)} faces={faces} />);
+    // The game's own avatar first.
+    expect(screen.getByTestId('creator-link').querySelector('[data-avatar="star-pink"]')).not.toBeNull();
+    const photo = await screen.findByTestId('creator-link').then((link) => new Promise<Element | null>((resolve) => setTimeout(() => resolve(link.querySelector('[data-face="photo"]')), 10)));
+    expect(photo?.getAttribute('src')).toContain(PHOTO);
+    expect(within(screen.getByTestId('creator-link')).getByTestId('verified').textContent).toBe('Verified');
+  });
+
+  it('a teen’s face is the drawn avatar: no photo comes, no photo shows', async () => {
+    const faces = createFacesStore({ faces: async () => [{ handle: 'mia_plays', avatar: 'star-pink', verified: false }] }, { delay: 0 });
+    render(<CreatorLine entry={MIA} actions={actions(null)} faces={faces} />);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const link = screen.getByTestId('creator-link');
+    expect(link.querySelector('[data-face="photo"]')).toBeNull();
+    expect(link.querySelector('[data-avatar="star-pink"]')).not.toBeNull();
+    expect(within(link).queryByTestId('verified')).toBeNull();
+  });
+
+  it('Follow only when the card came in unfollowed; after a tap it stays, as Following', () => {
+    const a = actions({});
+    a.follows.toggle('mia_plays');
+    const { unmount } = render(<CreatorLine entry={MIA} actions={a} faces={null} />);
+    expect(screen.queryByTestId('follow')).toBeNull();
+    unmount();
+    a.follows.toggle('mia_plays');
+    render(<CreatorLine entry={MIA} actions={a} faces={null} />);
+    const pill = screen.getByTestId('follow');
+    fireEvent.click(pill);
+    expect(screen.getByTestId('follow').textContent).toContain(FOLLOWING);
   });
 });

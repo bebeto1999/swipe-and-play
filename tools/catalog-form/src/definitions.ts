@@ -28,6 +28,11 @@ export interface ExternalDefinition {
   id: string;
   source: ThirdPartySource;
   title: string;
+  /**
+   * Game descriptions (2026-12-09): one line under the title on the card, like an Instagram caption (the house writes
+   * one of at most 100 characters; the rule allows 120 on two lines: `@sap/shared` descriptions.ts).
+   */
+  description?: string;
   creator: string;
   /** v1.1 step 3: the creator's handle (the house account's for a first-party build; absent for a developer without one). */
   creatorHandle?: string;
@@ -62,6 +67,7 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     id: 'pop-parade',
     source: 'submitted',
     title: 'Pop Parade',
+    description: 'Pop the balloons as they float up, before three of them get away.',
     creator: HOUSE_NAME,
     creatorHandle: HOUSE_HANDLE,
     category: 'timing',
@@ -79,6 +85,7 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     id: 'meldrop',
     source: 'submitted',
     title: 'Meldrop',
+    description: 'Drop the blobs, merge matching twins and climb all the way to Mega Meld.',
     creator: HOUSE_NAME,
     creatorHandle: HOUSE_HANDLE,
     category: 'physics',

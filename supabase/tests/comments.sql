@@ -1,6 +1,9 @@
 -- v1.1 step 6: comments between accounts of 16 and over (open_comment, close_comment, delete_comment,
 -- report_comment, comment_counts, the comments' row level security, the review, delete_my_data). Run in the
 -- SQL editor of the DEV project (snlqgkthdmxovzfccoko) after the migrations. Never on prod.
+-- Since 20261210010000_records_counts.sql (the owner's feedback of 2026-12-09: comment_counts from the first event) check
+-- 12's "from 20 plays" holds only as a dry run of the migrations before it; supabase/tests/records_counts.sql checks the
+-- counts in force (adults only, as here).
 --
 -- One DO block: it adds a TEST service secret's hash (the real one is never needed here), makes adult
 -- accounts (Ana the author, Ben a reader, Cleo a creator, Dan without a handle, Lou for the limits), an

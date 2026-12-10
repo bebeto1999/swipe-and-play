@@ -13,6 +13,8 @@ import { findScene } from '@sap/mminer/core/schema';
 import { clone } from '@sap/mminer/core/defaults';
 import { deleteProject, saveProject, setMeta } from '@sap/mminer/storage/db';
 import { cloudSync } from '@sap/mminer/storage/sync';
+import { forgetAiRecord } from '@/ai/plan-record';
+import { forgetPreview } from './preview/keep';
 import { track } from './metrics';
 
 export type Tool = 'move' | 'rotate' | 'scale' | 'orbit';
@@ -119,12 +121,14 @@ export async function keepProject(): Promise<boolean> {
   return true;
 }
 
-/** Drops the open draft: never listed, and any files imported into it are deleted. A saved game is left alone. */
+/** Drops the open draft: never listed, and any files imported into it (and the AI's plan for it) are deleted. A saved game is left alone. */
 export async function discardDraft(): Promise<void> {
   const p = project.peek();
   if (!p || kept.peek()) return;
   closeProject();
   try { await deleteProject(p.id); } catch { /* nothing stored under it */ }
+  await forgetAiRecord(p.id);
+  await forgetPreview(p.id);
 }
 
 /**

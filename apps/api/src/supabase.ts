@@ -227,7 +227,7 @@ export async function myReviews(target: SupabaseTarget, caller: Caller): Promise
 }
 
 /** v1.1 step 6: a refused call's SQLSTATE and message (a refusal), or Unavailable (anything else). */
-export type RpcRefusal = { refused: true; code: string; message: string };
+export type RpcRefusal = { refused: true; code: string; message: string; hint?: string };
 
 /**
  * An RPC as the caller (its own token beside the publishable key): the answer's body, or the refusal's
@@ -251,10 +251,13 @@ async function rpc(target: SupabaseTarget, token: string | null, fn: string, arg
   const response = await call(target, `/rest/v1/rpc/${fn}`, { method: 'POST', headers: headers(target, token, true), body: JSON.stringify(args) });
   const body = (await response.json().catch(() => null)) as unknown;
   if (response.ok) return { body };
-  const said = (body ?? {}) as { code?: unknown; message?: unknown };
+  const said = (body ?? {}) as { code?: unknown; message?: unknown; hint?: unknown };
   const code = typeof said.code === 'string' ? said.code : '';
   const message = typeof said.message === 'string' ? said.message : '';
-  if (code === '23514' || code === '42501' || code === '22023' || code === 'P0002') return { refused: true, code, message };
+  // Part 5b: 55000 (object_not_in_prerequisite_state: a review decided too long ago for a preview) is a refusal too, and
+  // a refusal's hint ('age', 'consent', 'decided') travels with it.
+  const hint = typeof said.hint === 'string' ? said.hint : undefined;
+  if (code === '23514' || code === '42501' || code === '22023' || code === 'P0002' || code === '55000') return hint ? { refused: true, code, message, hint } : { refused: true, code, message };
   if (response.status === 401 || response.status === 403) return { refused: true, code: '42501', message };
   throw new Unavailable(`${fn} ${response.status} ${code}`);
 }

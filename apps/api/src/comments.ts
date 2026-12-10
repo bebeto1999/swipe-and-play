@@ -1,4 +1,4 @@
-import { commentBodyProblem, normalizeComment, type CommentFlag } from '@sap/shared';
+import { commentBodyProblem, normalizeComment, replyMention, type CommentFlag } from '@sap/shared';
 import { COMMENT_MODEL, commentScreeningInput, readCommentVerdict, screenWords } from './commentFilter';
 import type { Deps, Env } from './env';
 import { bearer, json, problem } from './http';
@@ -21,9 +21,14 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type Caller, type RpcRef
  *    but a clean pass is not posted (fail closed). Refused: closed with what was flagged, the body never
  *    stored, and the answer never says why; the model unreachable: closed `error`, 503;
  * 5. passed: `close_comment` stores the body and shows it.
- * Answers 200 `{verdict: 'posted', comment: {id, body, at}}` or `{verdict: 'refused'}`; `{error}` 401
- * `session`, 403 `not-allowed` or `handle` (no handle yet), 404 `game` (comments are off there), 405
- * `method`, 413 `too-big`, 422 `fields`, 429 `limit`, 503 `unavailable` or `not-configured`.
+ * Since 2026-12-09 (comments like Instagram) a REPLY sends `parent` too (the comment's id): the same path, the same
+ * limit and the same filter. `open_comment` checks the comment is visible on that game (a reply to a reply answers its
+ * comment) and names the reply's leading "@handle " when that handle is in the thread: the filter then screens the words
+ * after it; any other @name is screened with the rest and refused as before.
+ * Answers 200 `{verdict: 'posted', comment: {id, body, at, parent?}}` or `{verdict: 'refused'}`; `{error}` 401
+ * `session`, 403 `not-allowed` or `handle` (no handle yet), 404 `game` (comments are off there) or `parent` (the
+ * comment a reply answers is gone), 405 `method`, 413 `too-big`, 422 `fields`, 429 `limit`, 503 `unavailable` or
+ * `not-configured`.
  *
  * `DELETE /api/comments/<id>`: the comment's author, or the creator of the game it is on. 200 `{deleted}`;
  * 401 `session`, 404 `not-found` (not there, or not the caller's to delete: nothing said about which).
@@ -41,7 +46,8 @@ const isRefusal = (answer: { body: unknown } | RpcRefusal): answer is RpcRefusal
 /** A refusal of `open_comment` as the app reads it. */
 function openRefusal(refusal: RpcRefusal): Response {
   if (refusal.code === '23514') return problem(429, 'limit');
-  if (refusal.code === 'P0002') return problem(404, 'game');
+  // 2026-12-09: the comment a reply answers is not there (or not visible) any more.
+  if (refusal.code === 'P0002') return /reply to/.test(refusal.message) ? problem(404, 'parent') : problem(404, 'game');
   if (refusal.code === '22023') return /handle/.test(refusal.message) ? problem(403, 'handle') : problem(422, 'fields');
   return problem(403, 'not-allowed');
 }
@@ -65,15 +71,18 @@ async function post(request: Request, env: Env, deps: Deps): Promise<Response> {
   if (Number.isFinite(declared) && declared > COMMENT_REQUEST_MAX_BYTES) return problem(413, 'too-big');
   const text = await request.text();
   if (new TextEncoder().encode(text).length > COMMENT_REQUEST_MAX_BYTES) return problem(413, 'too-big');
-  let fields: { game?: unknown; body?: unknown };
+  let fields: { game?: unknown; body?: unknown; parent?: unknown };
   try {
-    fields = JSON.parse(text) as { game?: unknown; body?: unknown };
+    fields = JSON.parse(text) as { game?: unknown; body?: unknown; parent?: unknown };
   } catch {
     return problem(422, 'fields');
   }
   if (typeof fields !== 'object' || fields === null || typeof fields.game !== 'string' || !GAME_ID.test(fields.game) || typeof fields.body !== 'string' || commentBodyProblem(fields.body)) {
     return problem(422, 'fields');
   }
+  // 2026-12-09: a reply names the comment it answers (a positive id); absent or null, a comment.
+  const parent = fields.parent ?? null;
+  if (parent !== null && !(typeof parent === 'number' && Number.isSafeInteger(parent) && parent > 0)) return problem(422, 'fields');
   const game = fields.game;
   const body = normalizeComment(fields.body);
   const log = deps.log ?? ((line: string) => console.log(line));
@@ -87,10 +96,18 @@ async function post(request: Request, env: Env, deps: Deps): Promise<Response> {
     if (!profile || profile.band !== 'adult' || profile.deleted) return problem(403, 'not-allowed');
 
     // 2. The attempt opens: the daily limit, before any filter runs.
-    const opened = await rpcAs(supabase, caller, 'open_comment', { p_secret: secret, p_game: game, p_body: body });
+    // A reply sends p_parent; a comment leaves it out (the call a database without replies still answers).
+    const opened = await rpcAs(supabase, caller, 'open_comment', { p_secret: secret, p_game: game, p_body: body, ...(parent !== null ? { p_parent: parent } : {}) });
     if (isRefusal(opened)) return openRefusal(opened);
-    const commentId = (opened.body as { id?: unknown } | null)?.id;
+    const openedBody = opened.body as { id?: unknown; parent?: unknown; mention?: unknown } | null;
+    const commentId = openedBody?.id;
     if (typeof commentId !== 'number') throw new Unavailable('open_comment: an unexpected answer');
+    // The reply's comment as the database attached it (a reply to a reply answers its comment).
+    const attached = parent !== null && typeof openedBody?.parent === 'number' ? openedBody.parent : null;
+    // A reply's "@handle " that the database found in the thread is not an @name to refuse: the filter reads the words after
+    // it. Anything else (no reply, a handle outside the thread) is screened whole, where an @name is refused.
+    const mention = parent !== null ? replyMention(body) : null;
+    const screened = mention && mention.handle === openedBody?.mention ? mention.rest : body;
     // `model` names what decided: the word list (`words`) or the Workers AI model.
     const close = (verdict: 'passed' | 'refused' | 'error', flags: readonly CommentFlag[] = [], model = COMMENT_MODEL) =>
       rpcAs(supabase, caller, 'close_comment', { p_secret: secret, p_id: commentId, p_verdict: verdict, p_body: verdict === 'passed' ? body : null, p_flags: flags, p_model: model });
@@ -101,17 +118,17 @@ async function post(request: Request, env: Env, deps: Deps): Promise<Response> {
     };
 
     // 3. The word list and the patterns: no model call for what they already refuse.
-    const words = screenWords(body);
+    const words = screenWords(screened);
     if (words.flags.length) {
       log(JSON.stringify({ comment: 'words', flagged: words.flags }));
       return await refused(words.flags, WORDS_MODEL);
     }
 
-    // 4. The model: only the comment goes to it. Anything but a clean pass is refused.
+    // 4. The model: only the comment goes to it (a reply's words after its "@handle "). Anything but a clean pass is refused.
     let verdict;
     let tokens: unknown;
     try {
-      const output = await AI.run(COMMENT_MODEL, commentScreeningInput(body));
+      const output = await AI.run(COMMENT_MODEL, commentScreeningInput(screened));
       verdict = readCommentVerdict(output);
       tokens = (output as { usage?: { input_tokens?: unknown } } | null)?.usage?.input_tokens;
     } catch {
@@ -126,7 +143,7 @@ async function post(request: Request, env: Env, deps: Deps): Promise<Response> {
     const closed = await close('passed');
     if (isRefusal(closed)) return closed.code === 'P0002' || closed.code === '42501' ? problem(403, 'not-allowed') : problem(422, 'fields');
     const at = (closed.body as { created_at?: unknown } | null)?.created_at;
-    return json(200, { verdict: 'posted', comment: { id: commentId, body, at: typeof at === 'string' ? at : new Date().toISOString() } });
+    return json(200, { verdict: 'posted', comment: { id: commentId, body, at: typeof at === 'string' ? at : new Date().toISOString(), ...(attached !== null ? { parent: attached } : {}) } });
   } catch (error) {
     if (error instanceof Unavailable) return problem(503, 'unavailable');
     throw error;

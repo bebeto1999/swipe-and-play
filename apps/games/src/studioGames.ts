@@ -12,6 +12,9 @@
  *   encoded slash or backslash, an empty, `.` or `..` segment (`%2e%2e` too), anything outside its letters: 404.
  * - The stored content type and Cache-Control (by extension and `no-cache` when the object has none); `ETag`, and
  *   `If-None-Match` answers 304. A missing object is 404.
+ * - Part 6 ("Share my run"): the game's page (`/u/<id>/index.html`, its root) is served with the game origin's rolling
+ *   recorder added before `</body>` (keeper.ts `withKeeper`), under an ETag of its own (`keeperEtag`); the stored
+ *   object is never changed, every other file streams as it is.
  * - Pages does not apply `_headers` to a function's responses, so EVERY answer here (the file, 304, 404, 405, the
  *   redirect, 503) carries what a catalog build gets on `/builds/*`, from `studioGameHeaders` (headers.ts, the one
  *   source), made with the values the build's `_headers` was made with (`[vars]`; scripts/deploy.mjs holds them equal).
@@ -22,6 +25,7 @@
 import { STUDIO_GAME_ID_PATTERN, STUDIO_GAME_PATH, contentTypeOf, studioGameKey } from '@sap/shared';
 import { originListFrom, type CspOptions } from './csp';
 import { studioGameHeaders } from './headers';
+import { KEEPER_URL, keeperEtag, withKeeper } from './keeper';
 
 /** What the function reads of an R2 object (`R2Object`). */
 export interface GameObject {
@@ -164,16 +168,30 @@ export async function serveStudioGame(request: Request, env: GamesEnv): Promise<
     return plain(503, 'Try again', { 'Cache-Control': 'no-store' });
   }
   if (!object) return plain(404, 'Not found');
-  const cache = { ...(object.httpMetadata?.cacheControl ? { 'Cache-Control': object.httpMetadata.cacheControl } : {}), ETag: object.httpEtag };
-  if (etagMatches(request.headers.get('If-None-Match'), object.httpEtag)) {
+  // Part 6: the game's page gets the rolling recorder, under an ETag of its own.
+  const page = route.path === 'index.html';
+  const etag = page ? keeperEtag(object.httpEtag, KEEPER_URL) : object.httpEtag;
+  const cache = { ...(object.httpMetadata?.cacheControl ? { 'Cache-Control': object.httpMetadata.cacheControl } : {}), ETag: etag };
+  if (etagMatches(request.headers.get('If-None-Match'), etag)) {
     await body?.cancel().catch(() => undefined);
     return answer(304, null, cache);
+  }
+  const type = object.httpMetadata?.contentType || contentTypeOf(route.path);
+  if (page && body) {
+    let html: string;
+    try {
+      html = await new Response(body).text();
+    } catch {
+      return plain(503, 'Try again', { 'Cache-Control': 'no-store' });
+    }
+    return answer(200, withKeeper(html, KEEPER_URL), { 'Content-Type': type, ...cache });
   }
   return answer(200, body, {
     // An object stored without a type (the review always stores one) gets the type of its extension from the map the
     // review stores by (`@sap/shared` `contentTypeOf`; the merge's step 9: this file kept its own copy until then).
-    'Content-Type': object.httpMetadata?.contentType || contentTypeOf(route.path),
+    'Content-Type': type,
     ...cache,
-    ...(head ? { 'Content-Length': String(object.size) } : {}),
+    // The page's length with the keeper is known only once it is read (GET); HEAD leaves it out.
+    ...(head && !page ? { 'Content-Length': String(object.size) } : {}),
   });
 }

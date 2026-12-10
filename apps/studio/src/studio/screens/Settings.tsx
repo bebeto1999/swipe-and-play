@@ -8,6 +8,8 @@ import { UI_FONTS, UI_PRESETS, UI_THEME_IDS, patchUiTheme, resolveUiTheme } from
 import { PREVIEW_W, mountPreview, mountThemeSample, sceneBackdrop, type ThemeSampleKind } from '../flow/preview';
 import { POST_DEFAULTS, POST_PRESETS } from '@sap/mminer/core/defaults';
 import { deleteProject, saveProject } from '@sap/mminer/storage/db';
+import { forgetAiRecord } from '@/ai/plan-record';
+import { forgetPreview } from '../preview/keep';
 import { bytesToBlob, downloadBlob } from '@sap/mminer/export/bundle';
 import { slugify } from '@sap/mminer/export/sizes';
 import { buildSyncZip, canUseFolders, forgetFolder, pickFolder, pullFromFolder, pushToFolder, readSyncZip, recallFolder, rememberFolder, type FolderHandle } from '@sap/mminer/export/sync';
@@ -82,6 +84,8 @@ function ProjectSection() {
   const remove = async () => {
     if (!confirm(`Delete "${p.name}" from this device? Exported files stay. This cannot be undone.`)) return;
     await deleteProject(p.id);
+    await forgetAiRecord(p.id);
+    await forgetPreview(p.id);
     closeProject();
     go('games');
     showToast(`${p.name} deleted`);

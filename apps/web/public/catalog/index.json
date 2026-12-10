@@ -6,6 +6,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Pop Parade",
+      "description": "Pop the balloons as they float up, before three of them get away.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -32,6 +33,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Meldrop",
+      "description": "Drop the blobs, merge matching twins and climb all the way to Mega Meld.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -58,6 +60,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Drift Line",
+      "description": "Hold to drift right, let go to drift left, and stay on the zig-zag road in the sky.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -84,6 +87,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Fruit Drop",
+      "description": "Drop fruit into the jar and merge twins up to a watermelon before it overflows.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -110,6 +114,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Helix Fall",
+      "description": "Turn the tower so the ball drops through the gaps, and keep clear of the red.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -136,6 +141,7 @@
       "template": "html5",
       "category": "runner",
       "title": "Neon Wave",
+      "description": "Hold and let go to zig-zag a glowing dart past the spikes and saws.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -162,6 +168,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Stack Tower",
+      "description": "Tap to drop each sliding slab and build the tallest tower you can.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -188,6 +195,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Army Merge",
+      "description": "Merge soldiers and archers into stronger ranks, then press Fight and watch the clash.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -214,6 +222,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Arrow Hero",
+      "description": "Drag to dodge, let go to shoot, and clear room after room of slimes and mages.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -240,6 +249,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Shuttle Rush",
+      "description": "A fast badminton rally: chase the shuttle and send it past your opponent.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -266,6 +276,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Beat Cube",
+      "description": "Tap to jump your cube to the beat over spikes, pads and gravity portals.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -292,6 +303,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Beat Steps",
+      "description": "Tap the four lanes on the beat, build your combo and keep the dancers going.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -318,6 +330,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Big Head Soccer",
+      "description": "One on one with giant heads: run, jump and kick a flaming power shot past the keeper.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -344,6 +357,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Block Burst",
+      "description": "Drag the pieces onto the board, burst full lines and chain big combos.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -370,6 +384,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Block Drop",
+      "description": "Fit three pieces at a time on the board and clear rows and columns until nothing fits.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -396,6 +411,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Brain Bits",
+      "description": "Five quick brain games for focus, maths, memory and speed. Watch your score grow.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -422,6 +438,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Brick Blitz",
+      "description": "Slide the paddle, break every brick and catch the power-ups that fall.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -448,6 +465,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Bull Run",
+      "description": "Tap the charging bulls to scare them off before they reach the fence.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -474,6 +492,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Burger Stack",
+      "description": "Stack each order, grill the patties just right and serve before the customer leaves.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -500,6 +519,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Card Clash",
+      "description": "Drop troops and spells, push down both lanes and take the enemy towers in three minutes.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -526,6 +546,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Car Jam",
+      "description": "Tap the cars in the right order to drive them all out of the packed car park.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -552,6 +573,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Chess Club",
+      "description": "Play chess against five club rivals, from a total beginner to a master.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -577,6 +599,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Clean & Shine",
+      "description": "Pick the right tool and rub away mud, grease and rust until it all shines.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -602,6 +625,7 @@
       "template": "html5",
       "category": "runner",
       "title": "Cliff Dash",
+      "description": "Swipe to turn, jump and slide along a cliff path high above the mist.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -627,6 +651,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Midnight Parcel",
+      "description": "Race the clock to midnight as a night courier, through twelve quick mini-games.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -653,6 +678,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Colour Cards",
+      "description": "Match the colour or the symbol, play your skips and wilds, and empty your hand first.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -679,6 +705,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Crown Swap",
+      "description": "Swap royal gems to match three, make rockets and bombs, and smash through the ice.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -705,6 +732,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Double Up",
+      "description": "Swipe the board to merge equal tiles and keep doubling up to the biggest number.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -731,6 +759,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Drive Over",
+      "description": "Two pedals, one little buggy: cross seesaws, lifts and crumbling bridges without flipping.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -757,6 +786,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Drop Shot",
+      "description": "Time your drop or your long shot to wrong-foot your badminton opponent.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -783,6 +813,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Egg Basket",
+      "description": "Move the basket to catch every egg rolling down the four chutes.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -809,6 +840,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Fire Catch",
+      "description": "Bounce the jumpers from the burning house safely into the ambulance.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -835,6 +867,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Five Letters",
+      "description": "Find the hidden five-letter word in six tries, with a new word every day.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -861,6 +894,7 @@
       "template": "html5",
       "category": "runner",
       "title": "Follow Me",
+      "description": "Lead a line of little blobs that copy every move, and bring them all home.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -887,6 +921,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Grain Sort",
+      "description": "Push rice, lentils and beans into their own bowls. Calm and tidy.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -914,6 +949,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Gridiron Drive",
+      "description": "Call the play, throw to the open receiver and juke your way to the end zone.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -940,6 +976,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Haunted Keep",
+      "description": "Hide in a torch-lit room, build crossbows and keep the door shut for ten nights.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -966,6 +1003,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Heart Maze",
+      "description": "Draw one line through the maze to the heart, past sparks and doors, before time runs out.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -993,6 +1031,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Hill Climber",
+      "description": "Drive your jeep over endless hills, mind the fuel and flip for coins.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1019,6 +1058,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Hole Muncher",
+      "description": "Drag the hole around the floor and swallow every ball before the clock runs out.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1045,6 +1085,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Hoop Flick",
+      "description": "Flick the ball at the hoop and sink three in a row to set it on fire.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1072,6 +1113,7 @@
       "template": "html5",
       "category": "runner",
       "title": "Hop Road",
+      "description": "Hop Mochi the cat across roads, rivers and railways, and ride the logs.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1098,6 +1140,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Idle Mine",
+      "description": "Dig for ore, hire managers and open deeper shafts as your mine grows.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1123,6 +1166,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Kart Clash",
+      "description": "Grab item boxes, fire rockets and drop mines: the most hits in three minutes wins.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1149,6 +1193,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Kingdom Guard",
+      "description": "Build and upgrade towers along the winding road and stop every wave.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1175,6 +1220,7 @@
       "template": "html5",
       "category": "runner",
       "title": "Last Squad",
+      "description": "Steer your squad through the plus gates, grow the crowd and topple the giant.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1201,6 +1247,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Ludo Race",
+      "description": "Roll the die, capture your rivals and race every pawn home.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1227,6 +1274,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Mahjong Match",
+      "description": "Pick matching free tiles off the mound until the board is clear.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1253,6 +1301,7 @@
       "template": "html5",
       "category": "story",
       "title": "Merge Café",
+      "description": "Merge café goods up their chains and serve your animal customers.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1279,6 +1328,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Merge Keep",
+      "description": "Summon element towers, merge twins and hold the winding path.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1305,6 +1355,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Mini Golf",
+      "description": "Putt your way round 18 holes on floating islands in the sky.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1332,6 +1383,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Night Swarm",
+      "description": "Your weapons fire on their own: grab the gems, level up and last until dawn.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1358,6 +1410,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Number Place",
+      "description": "Fill the grid so every row, column and box holds 1 to 9 once.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1384,6 +1437,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Paint Grab",
+      "description": "Leave your land, loop back and paint everything you close in. Mind your trail.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1410,6 +1464,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Patience",
+      "description": "The classic card patience on green baize, and every deal can be won.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1436,6 +1491,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Pin Pull",
+      "description": "Pull the pins in the right order so the gold tumbles into the pot.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1462,6 +1518,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Pizza Rush",
+      "description": "Bake, serve and collect the cash, then grow your little pizza shop.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1488,6 +1545,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Pool Break",
+      "description": "Line up your shot and pot your balls before the computer pots its own.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1514,6 +1572,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Pop Defence",
+      "description": "Line the track with hedgehogs, cacti and frogs and pop every balloon.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1540,6 +1599,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Pour Sort",
+      "description": "Tap and pour until every tube holds a single colour.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1566,6 +1626,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Colour Match",
+      "description": "Tap the tiles until they all match.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1592,6 +1653,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Quiz Duel",
+      "description": "Pick a category, beat the ten-second clock and out-score your rivals.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1618,6 +1680,7 @@
       "template": "html5",
       "category": "runner",
       "title": "Rail Rush",
+      "description": "Swipe to switch tracks, jump and roll past the trains in a sunny rail yard.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1643,6 +1706,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Road Sweeper",
+      "description": "Step out between the cars and sweep the road clean without getting squashed.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1669,6 +1733,7 @@
       "template": "html5",
       "category": "runner",
       "title": "Sky Runner",
+      "description": "Tap to jump, dodge the spikes and grab the coins.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1695,6 +1760,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Shelf Sort",
+      "description": "Sort the goods into threes on the shop shelves before closing time.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1721,6 +1787,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Sky Sweep",
+      "description": "Drag to fly, power up and take down six giant motherships.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1747,6 +1814,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Snake Arena",
+      "description": "Eat glowing orbs to grow, boost past rivals and cut them off.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1773,6 +1841,7 @@
       "template": "html5",
       "category": "runner",
       "title": "Sneaky Level",
+      "description": "Reach the door, if you can: every level is out to trick you.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1799,6 +1868,7 @@
       "template": "html5",
       "category": "story",
       "title": "Snow Outpost",
+      "description": "Keep the furnace burning, gather wood and coal, and stay warm through the cold.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1825,6 +1895,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Stunt Bike",
+      "description": "Lean, gas and brake over ramps and loops: every landed flip saves you time.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1851,6 +1922,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Sunny Farm",
+      "description": "Sow, grow and harvest, feed your animals and fill the orders on the board.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1876,6 +1948,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Swing Hook",
+      "description": "Hold to swing from the hooks, let go to fly, and stay clear of the goo.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1902,6 +1975,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Tank Brawl",
+      "description": "Drive, aim and fire in maze arenas where every shell bounces off the walls.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1929,6 +2003,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Tile Trio",
+      "description": "Tap tiles into the tray and match three to clear the picnic piles.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1955,6 +2030,7 @@
       "template": "html5",
       "category": "runner",
       "title": "Traffic Rush",
+      "description": "Weave through highway traffic that keeps getting faster. Pass close for combos.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1980,6 +2056,7 @@
       "template": "html5",
       "category": "runner",
       "title": "Tunnel Glide",
+      "description": "Steer your glider down twisting neon tunnels and thread the gold gates.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -2007,6 +2084,7 @@
       "template": "html5",
       "category": "physics",
       "title": "Unscrew",
+      "description": "Spin out the screws, watch the plates tumble and match three in the tray.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -2033,6 +2111,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Wheel Rush",
+      "description": "Spin the wheel with your thumb, dodge the traffic and beat your own ghost.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -2059,6 +2138,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Word Wheel",
+      "description": "Swipe across the letters to fill the crossword, one word at a time.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -2085,6 +2165,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Yolk Battle",
+      "description": "Crack the bot eggs hiding on a giant breakfast table. First to the target wins.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [

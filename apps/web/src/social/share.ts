@@ -103,18 +103,22 @@ export interface ShareLinkData {
   url: string;
 }
 
+/** Whether `shareLink` opens the share menu for `data` (2026-12-09: the Share sheet's row says "Share link"), else it copies ("Copy link"). */
+export function offersShareMenu(env: ShareEnv, data: ShareLinkData): boolean {
+  try {
+    return env.share !== undefined && (env.canShare ? env.canShare(data) : true);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Hands a link on (step 31: the route Share and the challenges share): the share sheet first, else a
  * copy of the link alone. Call it straight from the tap (nothing is awaited before the sheet opens).
  */
 export async function shareLink(data: ShareLinkData, env: ShareEnv): Promise<ShareResult> {
   const { url } = data;
-  let offered = false;
-  try {
-    offered = env.share !== undefined && (env.canShare ? env.canShare(data) : true);
-  } catch {
-    offered = false;
-  }
+  const offered = offersShareMenu(env, data);
   if (offered && env.share) {
     try {
       await env.share(data);
@@ -150,8 +154,12 @@ export async function shareGame(
   env: ShareEnv,
   origin?: string,
 ): Promise<ShareResult> {
-  const url = shareUrl(game.id, origin);
-  return shareLink({ title: game.title, text: `Play ${game.title} on ${APP_NAME}`, url }, env);
+  return shareLink(gameShareData(game, origin), env);
+}
+
+/** What sharing a game hands on: its title, "Play <title> on Swipe And Play" and its share link. */
+export function gameShareData(game: { id: string; title: string }, origin?: string): ShareLinkData {
+  return { title: game.title, text: `Play ${game.title} on ${APP_NAME}`, url: shareUrl(game.id, origin) };
 }
 
 /** The note a share leaves on the card: Link copied, or the link to copy by hand; nothing for the sheet. */

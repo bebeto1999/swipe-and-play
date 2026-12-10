@@ -9,8 +9,8 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { accessToken, accountsOn, onAccountChange, SIGN_IN_URL } from './account';
-import { Button } from './components/ui';
+import { accessToken, accountsOn, APP_CREATE_URL, BACK_TO_APP, onAccountChange, SIGN_IN_URL } from './account';
+import { Button, IconButton } from './components/ui';
 
 export type Gate = 'checking' | 'open' | 'sign-in';
 
@@ -46,6 +46,10 @@ export function AccountGate({ children }: { children: ComponentChildren }) {
   if (gate === 'open') return <>{children}</>;
   return (
     <div class="mm-column">
+      {/* The owner, 2026-12-09: the back arrow returns to Swipe & Play's Create tab (no game is open here: a plain link). */}
+      <div class="mm-topbar">
+        <IconButton icon="back" label={BACK_TO_APP} href={APP_CREATE_URL} />
+      </div>
       <div class="mm-body" style={{ justifyContent: 'center' }}>
         {gate === 'checking' ? (
           <div class="mm-empty" data-testid="gate-checking">Opening the game maker…</div>

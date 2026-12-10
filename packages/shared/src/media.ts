@@ -17,11 +17,17 @@
  * Step 37: one relative import, `./photo` (plain TS without imports itself): a creator's checked picture
  * (`photos/<user>/<sha256>.<ext>`) resolves to `<base>/photos/...` with the base alone. v1.2 step 1: a second
  * one, `./publish` (no imports either): a creator game's poster, clips and still (`creator/<game>/...`) the same way.
+ * Part 6 (2026-12-10): a player's moment (`moments/<user>/<moment>.<hash8>.mp4` and `.webp`) the same way too, by the
+ * pattern below (kept here, not imported, so this module's imports stay two; `./moments` `MOMENT_FILE_KEY` is the same).
  */
 import { isScreenedPhotoPath } from './photo';
 import { isCreatorMediaPath } from './publish';
 
 export const MEDIA_MANIFEST_VERSION = 1;
+
+/** Part 6: a moment's made file in the bucket (`@sap/shared/moments` `MOMENT_FILE_KEY`, the same pattern). */
+const MOMENT_MEDIA_PATH = /^moments\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[0-9a-f]{8}\.(mp4|webp)$/;
+export const isMomentMediaPath = (path: unknown): path is string => typeof path === 'string' && MOMENT_MEDIA_PATH.test(path);
 /** The media manifest's file name, beside `index.json` and `clips.json` in the catalog folder. */
 export const MEDIA_MANIFEST_FILE = 'media.json';
 /** Where the feed origin serves it (the catalog's CORS and caching apply: the game origin reads it too). */
@@ -184,7 +190,8 @@ export function createMediaResolver({ base = null, manifest = null, origin, warn
       // Step 37: a checked picture's key is its own address in the bucket (content-addressed, immutable),
       // so it needs the base only, no manifest entry.
       // v1.2 step 1: a creator game's poster, clips and still too (`creator/<game>/<name>.<hash8>.<ext>`).
-      if (isScreenedPhotoPath(url.pathname.slice(1)) || isCreatorMediaPath(url.pathname.slice(1))) return `${base}${url.pathname}`;
+      // Part 6: a player's moment too (`moments/<user>/<moment>.<hash8>.<ext>`).
+      if (isScreenedPhotoPath(url.pathname.slice(1)) || isCreatorMediaPath(url.pathname.slice(1)) || isMomentMediaPath(url.pathname.slice(1))) return `${base}${url.pathname}`;
       if (!active) return href;
       const key = keyOf(url.pathname);
       if (key) return `${base}/${key}`;

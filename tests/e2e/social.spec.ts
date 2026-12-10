@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
-import { entry as chromeEntry } from './helpers/chrome';
+import { entry as chromeEntry, profileGridTab } from './helpers/chrome';
 import { swipe, tap } from './helpers/gestures';
 import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
@@ -95,13 +95,14 @@ test.describe('like and save', () => {
     const kept = await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('sap:reactions:')));
     expect(kept, 'one record, keyed by the guest id').toHaveLength(1);
 
-    // Saved, the Profile tab's sub-tab (v1.1 step 2): the list in place of the feed (no game frame behind it).
+    // Saved (2026-12-09: the profile's Saved grid tab, then See all saved): the list in place of the feed (no game frame behind it).
     await tap(page, await centreOf(chromeEntry(page, 'Profile')));
+    await tap(page, await centreOf(profileGridTab(page, 'Saved')));
+    await expect(page.getByTestId('profile-grid').locator(`li[data-game="${first.id}"]`), 'the profile’s Saved tab lists it').toBeVisible();
     await tap(page, await centreOf(chromeEntry(page, 'Saved')));
-    const entry = page.getByTestId('profile-tabs').getByRole('link', { name: 'Saved' });
     const saved = page.getByTestId('saved');
     await expect(saved).toBeVisible();
-    await expect(entry).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('sub-back')).toHaveAttribute('aria-label', 'Back to your profile');
     await expect(page.getByTestId('feed')).toHaveCount(0);
     await expect(page.locator('iframe')).toHaveCount(0);
     await expect(saved.locator('li[data-game]')).toHaveCount(1);
@@ -135,29 +136,31 @@ test.describe('like and save', () => {
   });
 });
 
-test.describe('the grid arm', () => {
-  test('the grid’s opened game has the same rail; its save is listed on Saved, and the phone’s back from Saved lands on the grid (the arm’s home)', async ({ page }) => {
+test.describe('Home (part 4a)', () => {
+  test('a post’s Save on Home is the card’s save: it is listed on Saved, and the phone’s back from Saved lands on Home (the landing)', async ({ page }) => {
     await skipWelcome(page);
-    await page.goto('/?variant=grid');
-    const tile = page.getByTestId('grid').getByTestId('tile').first();
-    const id = await tile.evaluate((el) => el.closest('li')?.getAttribute('data-game') ?? '');
-    await tap(page, await centreOf(tile));
-    const card = page.getByTestId('grid-player').getByTestId('game-card');
-    await expect(card).toBeVisible();
-    for (const action of ['like', 'save', 'challenge', 'more']) await expect(railButton(card, action)).not.toHaveAttribute('aria-disabled', /.*/);
-    await tap(page, await centreOf(railButton(card, 'save')));
-    await expect(railButton(card, 'save')).toHaveAttribute('aria-pressed', 'true');
-    await tap(page, await centreOf(page.getByRole('button', { name: 'Back to the grid' })));
+    // The production landing (the feed specs' hook taken off).
+    await page.addInitScript(() => {
+      delete window.__sapLanding;
+    });
+    await page.goto('/');
+    const post = page.getByTestId('post').first();
+    await expect(post).toBeVisible();
+    const id = (await post.getAttribute('data-game')) ?? '';
+    const save = post.locator('.post__actions [data-action="save"]');
+    await tap(page, await centreOf(save));
+    await expect(save).toHaveAttribute('aria-pressed', 'true');
     await tap(page, await centreOf(chromeEntry(page, 'Profile')));
+    await tap(page, await centreOf(profileGridTab(page, 'Saved')));
     await tap(page, await centreOf(chromeEntry(page, 'Saved')));
     await expect(page.getByTestId('saved').locator(`li[data-game="${id}"]`)).toBeVisible();
     await page.goBack();
-    await expect(page.getByTestId('grid')).toBeVisible();
+    await expect(page.getByTestId('home')).toBeVisible();
   });
 });
 
 test.describe('share', () => {
-  test('Share (v2.0 step 24: the rail’s Challenge a friend with no score yet) falls back to a copied link in the headless browser; the link opens that game first for a new visitor, skipping the welcome', async ({ page, context, browser }) => {
+  test('Share (2026-12-09: the rail’s Share sheet) falls back to a copied link in the headless browser; the link opens that game first for a new visitor, skipping the welcome', async ({ page, context, browser }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: WEB_ORIGIN });
     await skipWelcome(page);
     await handOrder(page);
@@ -166,8 +169,14 @@ test.describe('share', () => {
     await expect(card.getByRole('heading', { level: 2 })).toHaveText(third.title);
     expect(await page.evaluate(() => typeof navigator.share), 'no Web Share here: the copy is the route').toBe('undefined');
 
-    // v2.0 step 24: Challenge a friend sits in Share's place; with no score to beat yet it hands the game's link on as Share did.
-    await tap(page, await centreOf(railButton(card, 'challenge')));
+    // 2026-12-09: Share opens the app's Share sheet; with no score to beat yet it offers the link alone (no share menu here:
+    // "Copy link").
+    await tap(page, await centreOf(railButton(card, 'share')));
+    const sheet = page.getByRole('dialog', { name: 'Share' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Challenge a friend' })).toHaveCount(0);
+    await tap(page, await centreOf(sheet.getByRole('button', { name: 'Copy link' })));
+    await expect(page.getByTestId('share-sheet')).toHaveCount(0);
     await expect(card.getByTestId('share-note')).toHaveText('Link copied');
     const link = await page.evaluate(() => navigator.clipboard.readText());
     expect(link).toBe(`${WEB_ORIGIN}/?g=${third.id}&s=share`);

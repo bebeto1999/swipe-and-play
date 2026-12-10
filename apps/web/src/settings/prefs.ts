@@ -22,6 +22,13 @@ import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
  *   questions opens in Lite from Create's root; on, its row opens Studio's world on the same game). Its `remixOpen`
  *   (new games open to remixes) went with the old engine (the merge's step 9); a stored record that still has it reads
  *   without it.
+ * - Part 5b (2026-12-09): `saveData` ("Save data"): previews (a Studio game's preview video, a catalog game's clip) show
+ *   their poster until tapped, so a player on mobile data spends it on games, not on videos scrolled past. Until the
+ *   player flips it, it follows the connection (`connectionSavesData`: the browser's data saver, or a 2G or 3G link) and
+ *   is not written; once flipped, the player's choice is kept like the rest.
+ * - Part 6 (2026-12-10): `keepClip` ("Keep my last 10 seconds"): during a run of play the game's frame keeps its last 10 to
+ *   20 s in memory (`moments/keepClip.ts`), so a great run can be shared. On by default; it runs only where the device can
+ *   (`keepCapable`) and never with Save data on. Nothing leaves the device unless the player posts it.
  */
 export const SETTINGS_KEY = 'sap:settings';
 export const SETTINGS_VERSION = 1;
@@ -33,32 +40,72 @@ export interface Settings {
   sound: boolean;
   reduceMotion: boolean;
   openInStudio: boolean;
+  /** Part 5b: previews show their poster until tapped (see above). */
+  saveData: boolean;
+  /** Part 6: the game's frame keeps the run's last 10 s (see above). */
+  keepClip: boolean;
 }
 
 export type SettingName = keyof Settings;
 
-export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({ personalized: PERSONALIZED_DEFAULT, sound: true, reduceMotion: false, openInStudio: false });
+/** The defaults where the connection says nothing (`saveData` follows the connection until the player flips it). */
+export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({ personalized: PERSONALIZED_DEFAULT, sound: true, reduceMotion: false, openInStudio: false, saveData: false, keepClip: true });
 
 /** How the `settings` event names each setting. */
-export const SETTING_EVENT_KEYS: Readonly<Record<SettingName, SettingKey>> = { personalized: 'personalized', sound: 'sound', reduceMotion: 'reduce-motion', openInStudio: 'open-in-studio' };
+export const SETTING_EVENT_KEYS: Readonly<Record<SettingName, SettingKey>> = { personalized: 'personalized', sound: 'sound', reduceMotion: 'reduce-motion', openInStudio: 'open-in-studio', saveData: 'save-data', keepClip: 'keep-clip' };
+
+/** What the page's Network Information says (`navigator.connection`, Chromium only): every field may be missing. */
+export interface ConnectionHints {
+  saveData?: boolean;
+  effectiveType?: string;
+  addEventListener?: (type: 'change', listener: () => void) => void;
+}
+
+/** The effective connection types slow enough that Save data starts on: 2G and 3G. */
+export const SLOW_CONNECTIONS: readonly string[] = ['slow-2g', '2g', '3g'];
+
+/** The page's connection hints, or undefined where the browser has none. */
+export function connectionOf(nav: Navigator | undefined = typeof navigator === 'undefined' ? undefined : navigator): ConnectionHints | undefined {
+  return (nav as (Navigator & { connection?: ConnectionHints }) | undefined)?.connection;
+}
+
+/** Part 5b: whether Save data starts on here: the browser's data saver is on, or the link is 2G or 3G. */
+export function connectionSavesData(connection: ConnectionHints | undefined = connectionOf()): boolean {
+  if (!connection) return false;
+  return connection.saveData === true || (typeof connection.effectiveType === 'string' && SLOW_CONNECTIONS.includes(connection.effectiveType));
+}
 
 /** The `settings` event's data for a change: the key and its new value, nothing else. */
 export const settingsEventData = (name: SettingName, on: boolean): EventDataMap['settings'] => ({ key: SETTING_EVENT_KEYS[name], value: settingValue(on) });
 
-/** A stored record read back: each known switch that is a boolean, the defaults for the rest. */
-export function parseSettings(raw: string | null | undefined): Settings {
-  const out: Settings = { ...DEFAULT_SETTINGS };
-  if (!raw) return out;
+/** A stored record as an object, or null (none, unreadable, not an object). */
+function recordOf(raw: string | null | undefined): Record<string, unknown> | null {
+  if (!raw) return null;
   try {
     const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
-    const record = value as Record<string, unknown>;
-    for (const name of Object.keys(DEFAULT_SETTINGS) as SettingName[]) if (typeof record[name] === 'boolean') out[name] = record[name];
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
   } catch {
-    // An unreadable record: the defaults.
+    return null; // An unreadable record: the defaults.
+  }
+}
+
+/**
+ * A stored record read back: each known switch that is a boolean, the defaults for the rest (`saveData`'s is
+ * `saveDataDefault`, the connection's word, when the player has not chosen).
+ */
+export function parseSettings(raw: string | null | undefined, saveDataDefault = DEFAULT_SETTINGS.saveData): Settings {
+  const out: Settings = { ...DEFAULT_SETTINGS, saveData: saveDataDefault };
+  const record = recordOf(raw);
+  if (!record) return out;
+  for (const name of Object.keys(DEFAULT_SETTINGS) as SettingName[]) {
+    const value = record[name];
+    if (typeof value === 'boolean') out[name] = value;
   }
   return out;
 }
+
+/** Whether the player chose Save data themself (the stored record has it). */
+export const saveDataChosen = (raw: string | null | undefined): boolean => typeof recordOf(raw)?.saveData === 'boolean';
 
 export interface SettingsStore {
   /** The settings now (a fresh copy). */
@@ -77,12 +124,17 @@ export interface SettingsStore {
 export interface SettingsStoreOptions {
   /** Where the record is kept: the page's `localStorage` when omitted, null for memory only. */
   storage?: KeyValueStore | null;
+  /** Part 5b: Save data's default until the player flips it; the page's connection (`connectionSavesData`) when omitted. */
+  savesData?: () => boolean;
 }
 
 export function createSettingsStore(options: SettingsStoreOptions = {}): SettingsStore {
   const storage = options.storage === undefined ? safeLocalStorage() : options.storage;
+  const savesData = options.savesData ?? (() => connectionSavesData());
   let stored = storage !== null;
   let current: Settings | null = null;
+  // Whether the player has flipped Save data (then it is kept; until then it follows the connection and is not written).
+  let chosen = false;
   let version = 0;
   const listeners = new Set<() => void>();
 
@@ -94,7 +146,8 @@ export function createSettingsStore(options: SettingsStoreOptions = {}): Setting
     } catch {
       stored = false;
     }
-    current = parseSettings(raw);
+    chosen = saveDataChosen(raw);
+    current = parseSettings(raw, savesData());
     return current;
   };
 
@@ -110,9 +163,11 @@ export function createSettingsStore(options: SettingsStoreOptions = {}): Setting
       if (state[name] === on) return false;
       const next = { ...state, [name]: on };
       current = next;
+      if (name === 'saveData') chosen = true;
       if (storage) {
+        const { saveData, ...rest } = next;
         try {
-          storage.setItem(SETTINGS_KEY, JSON.stringify({ v: SETTINGS_VERSION, ...next }));
+          storage.setItem(SETTINGS_KEY, JSON.stringify(chosen ? { v: SETTINGS_VERSION, ...rest, saveData } : { v: SETTINGS_VERSION, ...rest }));
         } catch {
           stored = false; // quota, a private window: the setting lives for this page
         }
@@ -148,6 +203,8 @@ export function appSettings(): SettingsStore {
     window.addEventListener('storage', (event) => {
       if (event.key === null || event.key === SETTINGS_KEY) store.reload();
     });
+    // Part 5b: Save data follows the connection until the player flips it (a reload reads the connection again).
+    connectionOf()?.addEventListener?.('change', () => store.reload());
   }
   return store;
 }

@@ -1,4 +1,4 @@
-import { BUILD_PATH_RULE, CATEGORIES, GAME_LENGTHS, GAME_MOODS_MAX, MOODS, THIRD_PARTY_SOURCES, isBuildPath, isThirdPartySource } from '@sap/shared';
+import { BUILD_PATH_RULE, CATEGORIES, DESCRIPTION_MAX, DESCRIPTION_PROBLEM_TEXT, GAME_LENGTHS, GAME_MOODS_MAX, MOODS, THIRD_PARTY_SOURCES, descriptionProblems, isBuildPath, isThirdPartySource, tidyDescription } from '@sap/shared';
 import { z } from 'zod';
 
 /**
@@ -109,6 +109,18 @@ export const CategorySchema = z.enum(CATEGORIES, {
 export const LengthSchema = z.enum(GAME_LENGTHS);
 
 /**
+ * Game descriptions (2026-12-09): one or two lines under the title on the card, like an Instagram caption; `@sap/shared`'s
+ * rule (at most `DESCRIPTION_MAX` characters, two lines, no link, email or phone number), written tidy.
+ */
+export const DescriptionSchema = z
+  .string()
+  .min(1)
+  .superRefine((text, ctx) => {
+    if (text !== tidyDescription(text)) ctx.addIssue({ code: 'custom', message: 'a description is written tidy: no space at either end of a line, no blank line, no run of spaces' });
+    for (const problem of descriptionProblems(text)) ctx.addIssue({ code: 'custom', message: problem === 'long' ? `at most ${DESCRIPTION_MAX} characters` : DESCRIPTION_PROBLEM_TEXT[problem] });
+  });
+
+/**
  * A third-party HTML5 build (step 21): the metadata the card, the grid, the order and the events read (title, creator,
  * moods, length, category, preview, handle mode) plus `build`, the page the feed frames, a root-relative path on the game
  * origin (`isBuildPath`). The category is declared (a build has no manifest) and the length is trusted as declared.
@@ -117,6 +129,7 @@ export const ThirdPartyGameSchema = z.strictObject({
   id: IdSchema,
   source: z.enum(THIRD_PARTY_SOURCES),
   title: z.string().min(1).max(60),
+  description: DescriptionSchema.optional(),
   creator: z.string().min(1).max(40),
   category: CategorySchema,
   tags: GameTagsSchema,

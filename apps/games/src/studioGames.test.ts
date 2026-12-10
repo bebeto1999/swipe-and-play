@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { onRequest } from '../functions/u/[[path]]';
 import { originListFrom } from './csp';
 import { headersFile, headersFor, REVALIDATE_CACHE_CONTROL, studioGameHeaders } from './headers';
+import { KEEPER_URL, keeperEtag } from './keeper';
 import { etagMatches, serveStudioGame, studioGameCspOptions, studioGameRoute, type GameBucket, type GameObject, type GamesEnv } from './studioGames';
 
 const GAME = 'u-8f1e2d3c4b5a';
@@ -250,6 +251,29 @@ describe('the game origin serves published studio games at /u/<game id>/ (the me
     expect(etagMatches(null, '"a"')).toBe(false);
     expect(etagMatches('"a" , W/"b"', 'W/"b"')).toBe(true);
     expect(etagMatches('"ab"', '"a"')).toBe(false);
+  });
+
+  it('part 6: the game’s page gets the rolling recorder before </body>, under an ETag of its own; no other file changes', async () => {
+    const { bucket } = fakeBucket({
+      ...FILES,
+      [`games/${GAME}/index.html`]: { text: '<!doctype html><body><script src="game.js"></script></body></html>', contentType: 'text/html; charset=utf-8', cacheControl: IMMUTABLE },
+    });
+    const key = `games/${GAME}/index.html`;
+    const response = await call(env(bucket), `/u/${GAME}/`);
+    expect(await response.text()).toBe(`<!doctype html><body><script src="game.js"></script><script src="${KEEPER_URL}"></script>\n</body></html>`);
+    expect(response.headers.get('ETag')).toBe(keeperEtag(etagOf(key)));
+    expect(response.headers.get('ETag')).not.toBe(etagOf(key));
+    // The stored ETag no longer answers 304 for the page (an old copy without the keeper is fetched again); the new one does.
+    expect((await call(env(bucket), `/u/${GAME}/`, { headers: { 'If-None-Match': etagOf(key) } })).status).toBe(200);
+    expect((await call(env(bucket), `/u/${GAME}/`, { headers: { 'If-None-Match': keeperEtag(etagOf(key)) } })).status).toBe(304);
+    // HEAD of the page: the ETag, no length (known only once read).
+    const head = await call(env(bucket), `/u/${GAME}/index.html`, { method: 'HEAD' });
+    expect(head.headers.get('ETag')).toBe(keeperEtag(etagOf(key)));
+    expect(head.headers.get('Content-Length')).toBeNull();
+    // Any other file streams as stored.
+    const js = await call(env(bucket), `/u/${GAME}/game.js`);
+    expect(js.headers.get('ETag')).toBe(etagOf(`games/${GAME}/game.js`));
+    expect(await js.text()).not.toContain('sap-keep');
   });
 
   it('HEAD: the GET’s headers and the length, no body, read with head() (never get())', async () => {

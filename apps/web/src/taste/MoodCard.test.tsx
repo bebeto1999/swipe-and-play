@@ -45,7 +45,7 @@ const stored = () => JSON.parse(window.localStorage.getItem(TASTE_KEY) ?? 'null'
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(INDEX), { status: 200, headers: { 'content-type': 'application/json' } })));
   window.__sapFeedSeed = SEED;
-  window.__sapVariant = 'swipe';
+  window.__sapLanding = 'feed';
 });
 
 afterEach(() => {
@@ -53,7 +53,7 @@ afterEach(() => {
   window.sessionStorage.clear();
   delete window.__sapFeedOrder;
   delete window.__sapFeedSeed;
-  delete window.__sapVariant;
+  delete window.__sapLanding;
   window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
 });
@@ -146,7 +146,7 @@ describe('the mood card in the app (v1.1 step 5)', () => {
     expect(item?.getAttribute('aria-label')).toBe(TASTE_TITLE);
     expect(item?.hasAttribute('inert'), 'not on screen yet').toBe(true);
     expect(named(events.recent(), 'taste')).toEqual([]);
-    expect(labels(events.recent()).slice(0, 5)).toEqual(['app-open', 'variant', 'welcome-play', 'feed-order', `impression:${dealt()[0]}`]);
+    expect(labels(events.recent()).slice(0, 4)).toEqual(['app-open', 'welcome-play', 'feed-order', `impression:${dealt()[0]}`]);
     expect(named(events.recent(), 'app-open')[0]?.data).toMatchObject({ flow: 'taste-card' });
   });
 
@@ -210,7 +210,7 @@ describe('the mood card in the app (v1.1 step 5)', () => {
     expect(moodItem(), 'shown once').toBeNull();
   });
 
-  it('a returning player who answered never gets the card; nor does the grid arm (its home is Discover) or Personalized feed off', async () => {
+  it('a returning player who answered never gets the card, nor Personalized feed off; part 4a: with Home the landing, one who has not answered gets it in the Feed (step 18’s grid arm had none)', async () => {
     window.localStorage.setItem(WELCOME_KEY, '1');
     window.localStorage.setItem(TASTE_KEY, JSON.stringify({ moods: ['aim'] }));
     const { unmount } = render(<App events={testTracker()} />);
@@ -218,12 +218,14 @@ describe('the mood card in the app (v1.1 step 5)', () => {
     expect(moodItem()).toBeNull();
     unmount();
     window.localStorage.removeItem(TASTE_KEY);
-    window.__sapVariant = 'grid';
-    const grid = render(<App events={testTracker()} />);
-    await screen.findByTestId('grid');
-    expect(moodItem()).toBeNull();
-    grid.unmount();
-    window.__sapVariant = 'swipe';
+    delete window.__sapLanding;
+    window.history.replaceState({}, '', '/?feed=1');
+    const home = render(<App events={testTracker()} />);
+    await screen.findByTestId('feed');
+    await waitFor(() => expect(moodItem()).not.toBeNull());
+    home.unmount();
+    window.history.replaceState({}, '', '/');
+    window.__sapLanding = 'feed';
     const settings = createSettingsStore({ storage: null });
     settings.set('personalized', false);
     render(<App events={testTracker()} settings={settings} />);

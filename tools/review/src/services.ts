@@ -13,6 +13,7 @@ import { AwsClient } from 'aws4fetch';
 import type { PhotoType, ReviewRefusal } from '@sap/shared';
 import { PHOTO_MODEL, readVerdict, screeningInput } from '@sap/api/src/screen';
 import type { PhotoScreen, ScreenPhoto } from './review';
+import { CALL_TIMEOUT_MS, TemporaryError, aiSaysLater, reach, temporaryStatus } from './temporary';
 
 type Fetch = typeof fetch;
 
@@ -111,27 +112,53 @@ export interface R2BucketOptions {
 /** An object key as a URL path (each part encoded, the slashes kept). */
 const keyPath = (key: string): string => key.split('/').map(encodeURIComponent).join('/');
 
+const r2Failed = (what: string, status: number): Error => (temporaryStatus(status) ? new TemporaryError(`${what} answered ${status}`) : new Error(`${what} answered ${status}`));
+
+/**
+ * Workers AI's answer read strictly: a TemporaryError for no answer, 429, 5xx or a "later" answer (its daily allowance, a
+ * quota, its capacity: `aiSaysLater`, in any status); an Error for any other refusal; else the body.
+ */
+async function aiAnswer(what: string, call: () => Promise<Response>): Promise<{ success?: unknown; result?: unknown }> {
+  const response = await reach(what, call);
+  const text = await reach(what, () => response.text());
+  if (!response.ok) {
+    if (temporaryStatus(response.status) || aiSaysLater(text)) throw new TemporaryError(`${what} answered ${response.status}: ${text.slice(0, 200)}`);
+    throw new Error(`${what} answered ${response.status}`);
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new Error(`${what} answered something that is not JSON`);
+  }
+  if (!isRecord(body)) throw new Error(`${what} answered something that is not an object`);
+  if (body.success !== true && aiSaysLater(text)) throw new TemporaryError(`${what} said later: ${text.slice(0, 200)}`);
+  return body;
+}
+
 export function r2Bucket(options: R2BucketOptions): Bucket {
   const client = new AwsClient({ accessKeyId: options.accessKeyId, secretAccessKey: options.secretAccessKey, service: 's3', region: 'auto' });
   const send = options.fetch ?? fetch;
   const url = (key: string) => `${options.endpoint.replace(/\/+$/, '')}/${encodeURIComponent(options.bucket)}/${keyPath(key)}`;
   return {
+    // Part 5b: no answer, 429 and 5xx are TemporaryErrors (a preview then waits and is tried again; a review ends in error as before).
     async get(key) {
       const request = await client.sign(url(key), { method: 'GET' });
-      const response = await send(request);
+      const response = await reach(`R2 GET ${key}`, () => send(request, { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) }));
       if (response.status === 404) return null;
-      if (!response.ok) throw new Error(`R2 GET ${key} answered ${response.status}`);
-      return new Uint8Array(await response.arrayBuffer());
+      if (!response.ok) throw r2Failed(`R2 GET ${key}`, response.status);
+      return new Uint8Array(await reach(`R2 GET ${key}`, () => response.arrayBuffer()));
     },
     async put(key, bytes, contentType, cacheControl) {
       const request = await client.sign(url(key), { method: 'PUT', body: new Uint8Array(bytes), headers: { 'content-type': contentType, 'cache-control': cacheControl } });
-      const response = await send(request);
-      if (!response.ok) throw new Error(`R2 PUT ${key} answered ${response.status}`);
+      const response = await reach(`R2 PUT ${key}`, () => send(request, { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) }));
+      if (!response.ok) throw r2Failed(`R2 PUT ${key}`, response.status);
     },
     async delete(keys) {
       for (const key of keys) {
-        const response = await send(await client.sign(url(key), { method: 'DELETE' }));
-        if (!response.ok && response.status !== 404) throw new Error(`R2 DELETE ${key} answered ${response.status}`);
+        const request = await client.sign(url(key), { method: 'DELETE' });
+        const response = await reach(`R2 DELETE ${key}`, () => send(request, { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) }));
+        if (!response.ok && response.status !== 404) throw r2Failed(`R2 DELETE ${key}`, response.status);
       }
     },
   };
@@ -171,14 +198,266 @@ export function workersAiScreen(options: WorkersAiOptions): ScreenPhoto {
   const get = options.fetch ?? fetch;
   const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(options.account)}/ai/run/${PHOTO_MODEL}`;
   return async (photo) => {
-    const response = await get(url, {
+    const body = await aiAnswer('Workers AI', () => get(url, {
       method: 'POST',
       headers: { authorization: `Bearer ${options.token}`, 'content-type': 'application/json' },
       body: JSON.stringify(screeningInput(photo.bytes, photo.mime as PhotoType)),
-    });
-    if (!response.ok) throw new Error(`Workers AI answered ${response.status}`);
-    const body = (await response.json()) as { success?: unknown; result?: unknown };
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+    }));
     if (body.success !== true) throw new Error('Workers AI did not succeed');
     return photoScreen(body.result);
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 5b: the previews' queue and the speech check.
+// ---------------------------------------------------------------------------------------------
+
+/** A claimed preview, as `claim_preview` returns it (supabase/migrations/20261210070000_previews.sql). */
+export interface PreviewJob {
+  id: string;
+  review: string;
+  user: string;
+  /** The published game it is for (the review's), or null when the review was not published. */
+  game: string | null;
+  /** The review's status now: published (make it) or refused (clear its pieces). */
+  reviewStatus: string;
+  /** The creator's `profiles.age_band` read at the claim. */
+  band: string | null;
+  accountOk: boolean;
+  /** The edit list as the upload function checked it (checked again here). */
+  edit: unknown;
+  /** The sealed pieces: their names, declared types, sizes and keys. */
+  pieces: Array<{ name: string; type: string; bytes: number; key: string }>;
+  /** The upload's seal key (null when the database forgot it). */
+  seal: string | null;
+  consentAt: string | null;
+  /** Set when the job must end without being made (claimed 3 times and lost): clear the pieces, finish as error. */
+  ending: 'check' | null;
+}
+
+/** What a made preview puts on its game. */
+export interface MadePreview {
+  video: string;
+  poster: string;
+  videoBytes: number;
+  posterBytes: number;
+  durationMs: number;
+}
+
+export interface FinishedPreview {
+  /** ready, refused, error, replaced; for `retry`: waiting, or error (reason time) when its next try would be too late. */
+  status: string;
+  reason?: string | null;
+  /** For `retry` answered waiting: when it is tried next. */
+  next?: string | null;
+  /** For `ready`: the keys the game had before (their files are deleted). */
+  was: { video: string | null; poster: string | null };
+}
+
+/** retry: not an end; a check failed for a reason of the moment and the job waits (@sap/shared PREVIEW_RETRY). */
+export type PreviewVerdict = 'ready' | 'refused' | 'error' | 'retry';
+
+export interface PreviewJobs {
+  claim(): Promise<PreviewJob | null>;
+  finish(id: string, verdict: PreviewVerdict, reason: string | null, media: MadePreview | null): Promise<FinishedPreview>;
+}
+
+/** One row of `claim_preview` read strictly, or null (nothing to do). */
+export function readPreviewJob(body: unknown): PreviewJob | null {
+  const row = Array.isArray(body) ? body[0] : body;
+  if (row === undefined || row === null) return null;
+  if (!isRecord(row)) throw new Error('claim_preview answered something that is not a row');
+  const { id, review_id: review, user_id: user, game, review_status: reviewStatus, band, account_ok: accountOk, edit, pieces, seal, consent_at: consentAt, ending } = row;
+  if (typeof id !== 'string' || typeof review !== 'string' || typeof user !== 'string' || typeof reviewStatus !== 'string' || !Array.isArray(pieces)) {
+    throw new Error('claim_preview answered a row without id, review_id, user_id, review_status or pieces');
+  }
+  const read = pieces.map((piece) => {
+    if (!isRecord(piece) || typeof piece.name !== 'string' || typeof piece.type !== 'string' || typeof piece.bytes !== 'number' || typeof piece.key !== 'string') throw new Error('claim_preview answered a piece without name, type, bytes or key');
+    return { name: piece.name, type: piece.type, bytes: piece.bytes, key: piece.key };
+  });
+  return {
+    id, review, user, reviewStatus, edit, pieces: read,
+    game: typeof game === 'string' ? game : null,
+    band: typeof band === 'string' ? band : null,
+    accountOk: accountOk === true,
+    seal: typeof seal === 'string' ? seal : null,
+    consentAt: typeof consentAt === 'string' ? consentAt : null,
+    ending: ending === 'check' ? 'check' : null,
+  };
+}
+
+export function supabasePreviewJobs(options: SupabaseJobsOptions): PreviewJobs {
+  const get = options.fetch ?? fetch;
+  const base = options.url.replace(/\/+$/, '');
+  const rpc = async (fn: string, args: Record<string, unknown>): Promise<unknown> => {
+    const response = await get(`${base}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: options.key, authorization: `Bearer ${options.key}`, 'content-type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    const text = await response.text();
+    if (!response.ok) throw new Error(`${fn} answered ${response.status}: ${text.slice(0, 300)}`);
+    return text ? (JSON.parse(text) as unknown) : null;
+  };
+  return {
+    async claim() {
+      return readPreviewJob(await rpc('claim_preview', { p_secret: options.secret }));
+    },
+    async finish(id, verdict, reason, media) {
+      const body = await rpc('finish_preview', { p_secret: options.secret, p_id: id, p_verdict: verdict, p_reason: verdict === 'ready' || verdict === 'retry' ? null : reason, p_media: verdict === 'ready' ? media : null });
+      const status = isRecord(body) ? body.status : undefined;
+      if (typeof status !== 'string') throw new Error('finish_preview answered without a status');
+      const was = isRecord(body) && isRecord(body.was) ? body.was : {};
+      return {
+        status,
+        reason: isRecord(body) && typeof body.reason === 'string' ? body.reason : null,
+        next: isRecord(body) && typeof body.next === 'string' ? body.next : null,
+        was: { video: typeof was.video === 'string' ? was.video : null, poster: typeof was.poster === 'string' ? was.poster : null },
+      };
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Part 6: the moments' queue (players' "Share my run").
+// ---------------------------------------------------------------------------------------------
+
+/** A claimed moment, as `claim_moment` returns it (supabase/migrations/20261210090000_moments.sql). */
+export interface MomentJob {
+  id: string;
+  user: string;
+  game: string;
+  /** The player's `profiles.age_band` read at the claim. */
+  band: string | null;
+  /** The account may post now (an account, not deleted, a handle, not held). */
+  accountOk: boolean;
+  /** The kind the database wrote when it was opened (record, crown, top3, best). */
+  kind: string | null;
+  hasFace: boolean;
+  /** The bubble's corner, with a face. */
+  corner: string | null;
+  mirror: boolean;
+  /** The sealed pieces: their names (clip, face), declared types, sizes and keys. */
+  pieces: Array<{ name: string; type: string; bytes: number; key: string }>;
+  /** The upload's seal key (null when the database forgot it). */
+  seal: string | null;
+  consentAt: string | null;
+  /** Set when the job must end without being made (claimed 3 times and lost, or left uploading): clear and finish as error. */
+  ending: 'check' | null;
+}
+
+/** What a made moment's row gets. */
+export interface MadeMoment {
+  video: string;
+  poster: string;
+  videoBytes: number;
+  posterBytes: number;
+  durationMs: number;
+}
+
+export interface FinishedMoment {
+  /** live, refused, error; for `retry`: waiting, or error (reason time) when its next try would be too late. */
+  status: string;
+  reason?: string | null;
+  next?: string | null;
+}
+
+/** retry: not an end; a check failed for a reason of the moment and the job waits (@sap/shared MOMENT_RETRY). */
+export type MomentVerdict = 'live' | 'refused' | 'error' | 'retry';
+
+/** The moment was deleted (by its player, or Delete my data) while the job held it: `finish_moment` answers P0002. */
+export class MomentGone extends Error {
+  override readonly name = 'MomentGone';
+}
+
+export interface MomentJobs {
+  claim(): Promise<MomentJob | null>;
+  /** Throws MomentGone when the moment is no longer there. */
+  finish(id: string, verdict: MomentVerdict, reason: string | null, media: MadeMoment | null): Promise<FinishedMoment>;
+}
+
+/** One row of `claim_moment` read strictly, or null (nothing to do). */
+export function readMomentJob(body: unknown): MomentJob | null {
+  const row = Array.isArray(body) ? body[0] : body;
+  if (row === undefined || row === null) return null;
+  if (!isRecord(row)) throw new Error('claim_moment answered something that is not a row');
+  const { id, user_id: user, game, band, account_ok: accountOk, kind, has_face: hasFace, corner, mirror, pieces, seal, consent_at: consentAt, ending } = row;
+  if (typeof id !== 'string' || typeof user !== 'string' || typeof game !== 'string' || !Array.isArray(pieces)) {
+    throw new Error('claim_moment answered a row without id, user_id, game or pieces');
+  }
+  const read = pieces.map((piece) => {
+    if (!isRecord(piece) || typeof piece.name !== 'string' || typeof piece.type !== 'string' || typeof piece.bytes !== 'number' || typeof piece.key !== 'string') throw new Error('claim_moment answered a piece without name, type, bytes or key');
+    return { name: piece.name, type: piece.type, bytes: piece.bytes, key: piece.key };
+  });
+  return {
+    id, user, game, pieces: read,
+    band: typeof band === 'string' ? band : null,
+    accountOk: accountOk === true,
+    kind: typeof kind === 'string' ? kind : null,
+    hasFace: hasFace === true,
+    corner: typeof corner === 'string' ? corner : null,
+    mirror: mirror === true,
+    seal: typeof seal === 'string' ? seal : null,
+    consentAt: typeof consentAt === 'string' ? consentAt : null,
+    ending: ending === 'check' ? 'check' : null,
+  };
+}
+
+export function supabaseMomentJobs(options: SupabaseJobsOptions): MomentJobs {
+  const get = options.fetch ?? fetch;
+  const base = options.url.replace(/\/+$/, '');
+  const rpc = async (fn: string, args: Record<string, unknown>): Promise<unknown> => {
+    const response = await get(`${base}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: options.key, authorization: `Bearer ${options.key}`, 'content-type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      if (fn === 'finish_moment' && /"P0002"/.test(text)) throw new MomentGone(`${fn}: the moment is gone`);
+      throw new Error(`${fn} answered ${response.status}: ${text.slice(0, 300)}`);
+    }
+    return text ? (JSON.parse(text) as unknown) : null;
+  };
+  return {
+    async claim() {
+      return readMomentJob(await rpc('claim_moment', { p_secret: options.secret }));
+    },
+    async finish(id, verdict, reason, media) {
+      const body = await rpc('finish_moment', { p_secret: options.secret, p_id: id, p_verdict: verdict, p_reason: verdict === 'live' || verdict === 'retry' ? null : reason, p_media: verdict === 'live' ? media : null });
+      const status = isRecord(body) ? body.status : undefined;
+      if (typeof status !== 'string') throw new Error('finish_moment answered without a status');
+      return {
+        status,
+        reason: isRecord(body) && typeof body.reason === 'string' ? body.reason : null,
+        next: isRecord(body) && typeof body.next === 'string' ? body.next : null,
+      };
+    },
+  };
+}
+
+/**
+ * The speech model (the owner, 2026-12-09: Workers AI speech-to-text on the owner's Cloudflare account). Whisper large v3
+ * turbo: multilingual (French and English among them; Wolof is a known gap), about $0.0005 an audio minute. The
+ * voice-activity filter keeps silence from being heard as words.
+ */
+export const SPEECH_MODEL = '@cf/openai/whisper-large-v3-turbo';
+
+/** What was said in a 16 kHz mono WAV; throws when the model cannot answer (the preview is then not used). */
+export type Transcribe = (wav: Uint8Array) => Promise<string>;
+
+export function workersAiTranscribe(options: WorkersAiOptions): Transcribe {
+  const get = options.fetch ?? fetch;
+  const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(options.account)}/ai/run/${SPEECH_MODEL}`;
+  return async (wav) => {
+    const body = await aiAnswer('Workers AI (speech)', () => get(url, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${options.token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ audio: Buffer.from(wav).toString('base64'), vad_filter: true }),
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+    }));
+    if (body.success !== true || !isRecord(body.result) || typeof body.result.text !== 'string') throw new Error('Workers AI (speech) answered without text');
+    return body.result.text;
   };
 }

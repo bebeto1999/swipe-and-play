@@ -5,6 +5,13 @@ sensible checks and replay checks only). This replaces the part of decision 5 in
 global records. Personal bests stay as they were. **BUILT on 2026-12-08, NOT APPLIED:** nothing applied, nothing live;
 what was built, the final numbers and the words are under "Built" below.
 
+**Changed by the owner's feedback of 2026-12-09 (built, NOT APPLIED: `supabase/migrations/20261210010000_records_counts.sql`,
+its check `supabase/tests/records_counts.sql`):** the board opens from a game's first play (no 20-play gate; still never a
+teen's or an unknown band's game); the first claim with no other player's best above 0 is shown at once instead of held (the
+3x jump hold, the 10th-best comparison, the play-start window, the 3 s minimum, 20 claims a day and 3 reports hiding a best
+stay); the holder is any account's handle with its library avatar, and "@sam's page" only when a creator page exists.
+Claims held before it are listed by `supabase/ops/release-first-claims.sql` (its release left commented out for the owner).
+
 ## Why the old records went, and what changes
 
 The old records (v2.0 step 23, `supabase/migrations/20261127030000_records.sql`, written but NOT APPLIED) kept a score only
@@ -141,6 +148,25 @@ After a score is shown:
 | A guest | "Sign in on your profile to report a score." |
 | The day's reports spent | "That's a lot of reports for one day. Try again tomorrow." |
 | The report did not go | "That didn't send. Try again later." |
+
+## Weekly crowns (the owner's approval of 2026-12-09; built 2026-12-09, NOT APPLIED)
+
+`supabase/migrations/20261210030000_weekly_crowns.sql`, its test `supabase/tests/weekly_crowns.sql` (applied after
+`20261210010000_records_counts.sql` and `20261210020000_comments_social.sql`).
+
+- **The week.** Each game with a best also keeps a top 3 of the week (`public.weekly_bests`), from Monday 00:00 UTC. A run
+  counts under the checks above, through the same `claim_best`: kept when it beats the best (`{verdict: 'best', best,
+  week}`) or the player's own best of the week (`{verdict: 'week', week}`); neither is `not-better`. Ties go to the first.
+  A held jump is on no board; when the owner releases it, it goes on the board of the week it was claimed in. Claims a
+  day: 60 (was 20), since weekly runs are claims too.
+- **What players see.** The card's shoulder: "Best · @sam · 1,300" and under it "@kim · this week" with a drawn crown.
+  The result: "Top 3 this week" and the player's place ("You're 4th this week."). Activity: "@kim took your crown on Hop
+  — take it back" (`public.crown_alerts`, through `my_creator_activity` kind `crown`), when a kept claim takes this week's
+  first place or the all-time best; in the app only.
+- **Trophies.** `public.player_trophies(p_handle)`: crowns and bests held now, weekly top-3 finishes, the daily play
+  streak (adults only). Read by `apps/web/src/records/trophies.ts`; no screen yet.
+- **The owner.** `private.remove_record` takes the run's crown and alerts too; `private.remove_crown('<game>', 'why')`
+  takes this week's first place down.
 
 ## Later, on the owner's server
 

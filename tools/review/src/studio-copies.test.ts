@@ -6,13 +6,26 @@
  * listingReasons fails here instead of drifting.
  */
 import { describe, expect, it } from 'vitest';
-import { NEW_CREATOR_DAYS, REVIEWS_PATH, REVIEWS_PER_DAY, REVIEWS_PER_DAY_NEW, REVIEW_MAX_BYTES, REVIEW_REASONS, REVIEW_STATUSES } from '@sap/shared';
+import {
+  AT_NAME_PATTERN, DESCRIPTION_LINES_MAX, DESCRIPTION_MAX, EMAIL_PATTERN, LINK_PATTERNS, NEW_CREATOR_DAYS, PHONE_PATTERN, REVIEWS_PATH, REVIEWS_PER_DAY,
+  REVIEWS_PER_DAY_NEW, REVIEW_MAX_BYTES, REVIEW_REASONS, REVIEW_STATUSES, descriptionProblems, fitDescription, tidyDescription,
+} from '@sap/shared';
 import { NAME_POLICY } from '@sap/shared/names';
+import * as engineDescription from '@sap/mminer/export/description';
 import { newProject } from '@sap/mminer/core/defaults';
 import type { FeedCategory, FeedMood, Project } from '@sap/mminer/core/schema';
 import { sapListing, sapListingChecks } from '@sap/mminer/export/swipeandplay';
 import * as studio from '../../../apps/studio/src/studio/publish';
 import { listingReasons } from './review';
+
+/** Descriptions both copies of the rule must answer alike (`@sap/shared` descriptions.ts and the engine's export/description.ts). */
+const DESCRIPTION_CASES: string[] = [
+  '', '   ', 'Hop the logs.', '  Hop   the\tlogs.  ', 'One\r\n\r\ntwo', 'One\ntwo\nthree', 'x'.repeat(120), 'x'.repeat(121), '🔥'.repeat(120), '🔥'.repeat(121),
+  'Bell\u0007', 'C1 \u0085', 'see https://example.org', 'www.example.org', 'mygames.com', 'mygames dot com', 'kid@example.org', 'kid (at) mail (dot) org',
+  'Call 555 123 4567', 'Beat 1,000,000 points', 'Made by @sam_plays', 'kid@mail', 'Merge twins up to 2048.',
+  'Steer a tiny glowing comet through a field of asteroids, collect stardust to grow your tail, and dodge the black holes that pull you in.',
+  'Line one\nline two\nline three is cut off', 'x'.repeat(300),
+];
 
 describe("the studio's copies of the review's names", () => {
   it('are the same values as @sap/shared', () => {
@@ -28,7 +41,7 @@ describe("the studio's copies of the review's names", () => {
 });
 
 describe("the publish screen's listing check and the review's", () => {
-  const project = (name: string, feed: { category?: string; moods?: string[]; length?: string }): Project => {
+  const project = (name: string, feed: { category?: string; moods?: string[]; length?: string; description?: string }): Project => {
     const p = newProject(name, '2d');
     p.settings.feed = { ...(p.settings.feed ?? {}), ...feed } as typeof p.settings.feed;
     return p;
@@ -55,5 +68,31 @@ describe("the publish screen's listing check and the review's", () => {
   it('pass a complete listing and refuse a new project', () => {
     expect(sapListingChecks(cases[0]![1])).toEqual([]);
     expect(listingReasons('Sky Hop', sapListing(cases[1]![1])).map((r) => r.reason)).toEqual(['build']);
+  });
+
+  // 2026-12-09: the description rides in the listing; the studio refuses what the review would (its words aside).
+  const described = (description: string) => project('Sky Hop', { category: 'runner', description });
+  it.each(DESCRIPTION_CASES)('agree on the description %j', (text) => {
+    const p = described(text);
+    expect(sapListingChecks(p).length === 0).toBe(listingReasons('Sky Hop', sapListing(p)).length === 0);
+  });
+});
+
+
+describe("the studio's copy of the description rule", () => {
+  it('has the same limits and patterns as @sap/shared', () => {
+    expect(engineDescription.DESCRIPTION_MAX).toBe(DESCRIPTION_MAX);
+    expect(engineDescription.DESCRIPTION_LINES_MAX).toBe(DESCRIPTION_LINES_MAX);
+    expect(engineDescription.LINK_PATTERNS.map((r) => r.source)).toEqual(LINK_PATTERNS.map((r) => r.source));
+    expect(engineDescription.EMAIL_PATTERN.source).toBe(EMAIL_PATTERN.source);
+    expect(engineDescription.PHONE_PATTERN.source).toBe(PHONE_PATTERN.source);
+    expect(engineDescription.AT_NAME_PATTERN.source).toBe(AT_NAME_PATTERN.source);
+  });
+
+  it.each(DESCRIPTION_CASES)('tidies, checks and fits %j alike', (text) => {
+    expect(engineDescription.tidyDescription(text)).toBe(tidyDescription(text));
+    expect(engineDescription.descriptionProblems(text)).toEqual(descriptionProblems(text));
+    expect(engineDescription.descriptionProblems(tidyDescription(text))).toEqual(descriptionProblems(tidyDescription(text)));
+    expect(engineDescription.fitDescription(text)).toBe(fitDescription(text));
   });
 });

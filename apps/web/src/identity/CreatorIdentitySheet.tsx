@@ -3,7 +3,13 @@ import { AVATARS, HANDLE_MAX, HANDLE_PROBLEM_WORDS, defaultAvatar, handleProblem
 import type { SocialSource } from '../social/creators';
 import type { Accounts } from './account';
 import { Avatar, avatarGround } from './Avatar';
+import { Face } from './Face';
 import { useAccount } from './useAccount';
+import { useSheetViewport } from '../shell/keyboard';
+import { EDIT_PROFILE_LINE, EDIT_PROFILE_LINE_TEEN, EDIT_PROFILE_TITLE, PhotoField, ProfileTextFields, TEXT_PROBLEMS, typedProblem } from '../profile/EditProfileFields';
+import { profileChanged, type ProfileSource, type SaveTextProblem } from '../profile/profileData';
+import { useMyProfile } from '../profile/useMyProfile';
+import { tidyBio, tidyProfileName } from '@sap/shared';
 
 /**
  * v1.1 step 3: an account's creator identity, a handle and a library avatar, picked right after its first
@@ -13,9 +19,13 @@ import { useAccount } from './useAccount';
  * light text), the coral Save and a quiet Not now. The
  * handle's rules are `@sap/shared`'s (`handleProblem`, the server's own `private.handle_issue`); a taken
  * handle is the server's to say (`check_handle` as the player types, `set_creator_identity` on Save).
- * Avatars come from the library only, for every age (no photos: the decision of v1.1 step 3). Guests never
- * see it (they have no handle). Without a server (dev and lint builds, the e2e) Save keeps the pick on this
- * device only.
+ * Avatars come from the library only, for every age. Guests never see it (they have no handle). Without a server (dev and
+ * lint builds, the e2e) Save keeps the pick on this device only.
+ *
+ * The Instagram-style profile (2026-12-09): with the profile's source (`profile`), the sheet is "Edit profile" once a handle
+ * is picked, and carries the photo (16 and over), the name (16 and over) and the bio (everyone) above the handle and the
+ * avatar (`profile/EditProfileFields.tsx`). Save writes the handle and avatar when they changed, then the name and bio through
+ * the filter when they changed; a refusal keeps the sheet open on the field it names. The photo saves on its own button.
  */
 export const IDENTITY_TITLE = 'Pick your handle';
 export const IDENTITY_LINE = 'Your handle and avatar show on your games and your creator page.';
@@ -150,9 +160,13 @@ export interface CreatorIdentitySheetProps {
   onClose: () => void;
   /** How long typing waits before asking whether the handle is free. */
   checkMs?: number;
+  /** 2026-12-09: the profile's photo, name and bio (null: the handle and avatar only, as before). */
+  profile?: ProfileSource | null;
 }
 
-export function CreatorIdentitySheet({ accounts: accountsProp, social, onClose, checkMs = 400 }: CreatorIdentitySheetProps) {
+export function CreatorIdentitySheet({ accounts: accountsProp, social, onClose, checkMs = 400, profile = null }: CreatorIdentitySheetProps) {
+  // 2026-12-09: the sheet stays above a phone's keyboard while its field has it (shell/keyboard.ts).
+  const viewport = useSheetViewport();
   const accounts = useAccount(accountsProp);
   const view = accounts.view();
   const account = view.kind === 'account' ? view : null;
@@ -171,6 +185,16 @@ export function CreatorIdentitySheet({ accounts: accountsProp, social, onClose, 
   const [taken, setTaken] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'saving' | 'failed'>('idle');
   const saving = status === 'saving';
+  // 2026-12-09: the page's photo, name and bio (as the server keeps them); a field the player has not touched shows the kept value.
+  const mine = useMyProfile(profile, account?.id ?? null);
+  const adult = mine ? mine.adult : account?.band === 'adult';
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const [typedBio, setTypedBio] = useState<string | null>(null);
+  const name = typedName ?? mine?.displayName ?? '';
+  const bio = typedBio ?? mine?.bio ?? '';
+  const [refused, setRefused] = useState<{ field?: 'name' | 'bio'; message?: string } | null>(null);
+  const [textProblem, setTextProblem] = useState<SaveTextProblem | null>(null);
+  const editing = profile !== null && Boolean(account?.handle);
 
   useEffect(() => {
     input.current?.focus({ preventScroll: true });
@@ -224,6 +248,22 @@ export function CreatorIdentitySheet({ accounts: accountsProp, social, onClose, 
 
   const problem: HandleProblem | 'taken' | null = shown ?? (taken === handle ? 'taken' : null);
 
+  /** The name and bio, when the profile is there and they changed: through the filter. True when nothing stands in the way. */
+  const nextName = adult ? tidyProfileName(name) : '';
+  const nextBio = tidyBio(bio);
+  const textsChanged = profile !== null && mine !== null && (nextName !== (mine.displayName ?? '') || nextBio !== (mine.bio ?? ''));
+  const saveTexts = async (): Promise<boolean> => {
+    if (!profile || !textsChanged) return true;
+    const result = await profile.saveText(nextName || null, nextBio || null);
+    if (result.ok) {
+      profileChanged();
+      return true;
+    }
+    if (result.problem === 'refused') setRefused({ ...(result.field ? { field: result.field } : {}), ...(result.message ? { message: result.message } : {}) });
+    else setTextProblem(result.problem);
+    return false;
+  };
+
   const save = async () => {
     if (saving || !account) return;
     const rule = handleProblem(handle);
@@ -234,43 +274,85 @@ export function CreatorIdentitySheet({ accounts: accountsProp, social, onClose, 
     }
     if (taken === handle) return;
     setStatus('saving');
+    setRefused(null);
+    setTextProblem(null);
     if (!social) {
       accounts.setCreatorIdentity(handle, avatar);
-      close.current();
+      if (!textsChanged) {
+        close.current();
+        return;
+      }
+      if (await saveTexts()) close.current();
+      else setStatus('idle');
       return;
     }
-    const result = await social.setIdentity(handle, avatar);
-    if (result.ok) {
+    // The handle and avatar when they changed (a first pick always).
+    if (handle !== account.handle || avatar !== account.avatar) {
+      const result = await social.setIdentity(handle, avatar);
+      if (!result.ok) {
+        if (result.problem === 'taken') setTaken(handle);
+        else if (result.problem !== 'failed' && result.problem !== 'account') setShown(result.problem);
+        setStatus(result.problem === 'failed' || result.problem === 'account' ? 'failed' : 'idle');
+        input.current?.focus();
+        return;
+      }
       accounts.setCreatorIdentity(result.handle, result.avatar);
+    }
+    if (await saveTexts()) {
       close.current();
       return;
     }
-    if (result.problem === 'taken') setTaken(handle);
-    else if (result.problem !== 'failed' && result.problem !== 'account') setShown(result.problem);
-    setStatus(result.problem === 'failed' || result.problem === 'account' ? 'failed' : 'idle');
-    input.current?.focus();
+    setStatus('idle');
   };
 
-  const blocked = saving || !account || handle.length === 0 || problem !== null;
+  const textsWrong = profile !== null && ((adult && typedProblem('name', name) !== null) || typedProblem('bio', bio) !== null);
+  const blocked = saving || !account || handle.length === 0 || problem !== null || textsWrong;
   return (
     <div
       className="sheet"
       data-testid="identity-sheet"
+      data-keyboard={viewport.keyboard ? 'open' : undefined}
+      style={viewport.style}
       onClick={(event) => {
         if (event.target === event.currentTarget) close.current();
       }}
     >
       <section ref={panel} className="sheet__panel identity" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId} onKeyDown={(event) => event.stopPropagation()}>
         <h2 className="sheet__title" id={titleId}>
-          {IDENTITY_TITLE}
+          {editing ? EDIT_PROFILE_TITLE : IDENTITY_TITLE}
         </h2>
         <p className="identity__line" id={bodyId}>
-          {account ? IDENTITY_LINE : IDENTITY_ACCOUNT_ONLY}
+          {account ? (editing ? (adult ? EDIT_PROFILE_LINE : EDIT_PROFILE_LINE_TEEN) : IDENTITY_LINE) : IDENTITY_ACCOUNT_ONLY}
         </p>
         <div className="identity__preview" data-testid="identity-preview">
-          <Avatar id={avatar} size="lg" />
+          <Face id={avatar} photo={mine?.photo} adult={adult} size="lg" />
           <span className="identity__handle">@{handle || 'your_handle'}</span>
         </div>
+        {profile && account && mine ? (
+          <>
+            {adult ? <PhotoField source={profile} photo={mine.photo} disabled={saving} /> : null}
+            <ProfileTextFields
+              adult={adult}
+              name={name}
+              bio={bio}
+              onName={(value) => {
+                setTypedName(value);
+                setRefused(null);
+              }}
+              onBio={(value) => {
+                setTypedBio(value);
+                setRefused(null);
+              }}
+              refused={refused}
+              disabled={saving}
+            />
+            {textProblem ? (
+              <p className="identity__problem" role="alert" data-testid="profile-text-problem">
+                {TEXT_PROBLEMS[textProblem]}
+              </p>
+            ) : null}
+          </>
+        ) : null}
         <HandlePicker value={handle} onChange={type} problem={problem} inputId={inputId} problemId={problemId} disabled={saving || !account} />
         <p className="identity__label" id={avatarLabelId}>
           {AVATAR_LABEL}

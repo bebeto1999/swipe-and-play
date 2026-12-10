@@ -20,10 +20,12 @@ import { VariablesScreen } from './screens/Variables';
 import { PolishScreen } from './screens/Polish';
 import { ScreenEditor } from './screens/ScreenEditor';
 import { CreateWithAIScreen } from './screens/CreateWithAI';
+import { PreviewEditorScreen } from './screens/PreviewEditor';
 import { aiHealth } from '@/ai/client';
 import { restoreLastProject } from './session';
 import { Coach } from './coach';
 import { SavePrompt } from './leave';
+import { ChangeSheet } from './change';
 
 const WITH_TABS = new Set(['scene', 'objects', 'logic', 'assets', 'flow', 'inspect', 'rule', 'variables', 'screen', 'polish']);
 
@@ -65,6 +67,7 @@ export function App() {
       case 'polish': body = <PolishScreen />; break;
       case 'screen': body = <ScreenEditor screenId={r.id} />; break;
       case 'create': body = <CreateWithAIScreen />; break;
+      case 'preview': body = <PreviewEditorScreen />; break;
       default: body = <GamesScreen />;
     }
   }
@@ -74,6 +77,7 @@ export function App() {
       {body}
       {p && r.screen !== 'create' ? <Coach /> : null}
       {tabs ? <TabBar /> : null}
+      <ChangeSheet />
       <SavePrompt />
       <Toast />
     </div>

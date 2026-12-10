@@ -1,37 +1,8 @@
-/* Discover (step 18's grid; Afterglow's AfterglowDiscover, approved 2026-12-07): the tab bar's second tab and the grid arm's
-   home, over the same catalog in the same order as the feed. The head "Discover" (Unbounded) and one muted line; the shelves
-   (v2.0 step 26), each an Unbounded head over a row of 148px posters that swipes sideways and snaps, the next one peeking in at
-   the screen's edge; By mood's Change opens its moods as a sideways row of the shared glass chips (the one picked light); then
-   "All games", posters two a row on a phone (three from 40rem, four from 60rem, five from 80rem). A poster: the game's poster
-   at a 16px radius, the title in Manrope 800, the creator muted. A tile opens the game over the grid: the feed's own card,
-   standalone, filling the screen; the grid stays laid out behind it (unseen, inert) so it keeps its scroll. The .grid, head,
-   title and line here are the shared page frame of every list screen (Create, Submit, Settings, Saved, Activity, the
-   profile, a creator's page). Tokens only; hover brightens, a press dims; nothing moves. */
-
-/* The shell in grid form: one screen tall like the feed; the grid scrolls inside the stage. */
-.app.app--grid {
-  height: 100dvh;
-  min-height: 0;
-}
-
-.stage.stage--grid {
-  max-width: none;
-  min-height: 0;
-  padding: 0;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  align-content: stretch;
-  justify-items: stretch;
-  gap: 0;
-}
-
-.grid-home {
-  position: relative;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-}
+/* The shared page frame of every list screen (Create, Submit, Settings, Saved, Activity, the profile, a creator's page): the
+   .grid page, its head, title and line, the posters two a row on a phone (three from 40rem, four from 60rem, five from 80rem),
+   the tile (the game's poster at a 16px radius, the title in Manrope 800, the creator muted) and the player that opens a game
+   over a list. Step 18's Discover grid and its shelves went with part 4a (2026-12-09: Home took the tab, `home.css`). Tokens
+   only; hover brightens, a press dims; nothing moves. */
 
 /* A list screen's scrolling page. */
 .grid {
@@ -40,11 +11,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--space-lg) var(--gutter) calc(var(--space-xl) + env(safe-area-inset-bottom, 0px));
-}
-
-/* A game is open over the grid: the grid keeps its layout and scroll position, unseen and inert. */
-.grid.grid--behind {
-  visibility: hidden;
 }
 
 .grid__head,
@@ -104,134 +70,6 @@
 .grid__item {
   display: grid;
   min-width: 0;
-}
-
-/* ---------- The shelves (v2.0 step 26) ---------- */
-.shelf {
-  display: grid;
-  gap: var(--space-2xs);
-  max-width: 76rem;
-  margin: 0 auto var(--space-md);
-}
-
-.shelf__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.shelf__title {
-  min-width: 0;
-  max-width: none;
-  font-size: var(--text-lg);
-  overflow-wrap: anywhere;
-}
-
-/* By mood's Change: a quiet muted word (a 44px target), never a filled control. */
-.shelf__change {
-  flex: none;
-  min-height: 44px;
-  padding: 0 var(--space-2xs);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--color-muted);
-  font: inherit;
-  font-size: var(--text-base);
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  transition: color var(--dur-micro) var(--ease-out);
-}
-
-.shelf__change:hover,
-.shelf__change[aria-expanded="true"] {
-  color: var(--color-text);
-}
-
-.shelf__change:active {
-  color: var(--color-text-2);
-}
-
-.shelf__change:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.shelf__change:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-/* The moods: a sideways row of the shared mood chips, running to the screen's edges; the picked one light. */
-.shelf__moods {
-  display: flex;
-  gap: var(--space-xs);
-  margin: 0 calc(-1 * var(--gutter));
-  padding: var(--space-2xs) var(--gutter) var(--space-xs);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.shelf__moods::-webkit-scrollbar {
-  display: none;
-}
-
-.shelf__moods .mood {
-  flex: none;
-}
-
-.shelf__list {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 148px;
-  gap: var(--space-sm);
-  margin: 0 calc(-1 * var(--gutter));
-  padding: var(--space-xs) var(--gutter) var(--space-sm);
-  list-style: none;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--gutter);
-}
-
-/* A phone (a finger) swipes the row: no scrollbar; the poster cut by the edge says there is more. */
-@media (pointer: coarse) {
-  .shelf__list {
-    scrollbar-width: none;
-  }
-
-  .shelf__list::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-@media (min-width: 60rem) {
-  .shelf__list {
-    grid-auto-columns: 180px;
-  }
-}
-
-.shelf__item {
-  display: grid;
-  min-width: 0;
-  scroll-snap-align: start;
-}
-
-/* A shelf's poster is a little squarer than the grid's (148 by 186 on a phone). */
-.shelf__item .tile__poster {
-  aspect-ratio: 4 / 5;
-}
-
-/* Under the shelves, the grid of every game keeps its own head. */
-.grid__all {
-  max-width: 76rem;
-  margin: var(--space-xs) auto var(--space-sm);
 }
 
 /* ---------- A tile: the poster, the title and the creator under it; the whole tile is the link ---------- */

@@ -36,8 +36,13 @@ export const REVALIDATE_PATHS = ['/', '/index.html', '/sw.js', '/manifest.webman
 export const SEARCH_INDEXING = false;
 export const NOINDEX_HEADER = { 'X-Robots-Tag': 'noindex' } as const;
 
-/** Features the app never uses, off for the page and every frame (the game frames' sensors and autoplay stay delegable). */
-export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
+/**
+ * Features the app never uses, off for the page and every frame (the game frames' sensors and autoplay stay delegable).
+ * Part 6 ("Share my run", 2026-12-10): the camera and the microphone for the feed's own page only (`self`), for a moment's
+ * reaction (16 and over, after the consent step: `moments/MomentComposer.tsx`); never for a frame (a game runs on the game
+ * origin, which `self` does not name, and its iframe delegates nothing). Before part 6 both were off here.
+ */
+export const PERMISSIONS_POLICY = 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()';
 
 export function catalogHeaders(): Record<string, string> {
   return {
@@ -66,9 +71,12 @@ export function imgSrc(mediaOrigin: string | null = null): string {
   return ['img-src', "'self'", 'data:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
 }
 
-/** Step 28: video and audio (the preview clips) from the feed origin and the media bucket, nothing else. */
+/**
+ * Step 28: video and audio (the preview clips) from the feed origin and the media bucket, nothing else. Part 6: and `blob:`,
+ * the page's own object URLs: the moment composer plays the kept clip and the reaction from memory before anything is sent.
+ */
 export function mediaSrc(mediaOrigin: string | null = null): string {
-  return ['media-src', "'self'", ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
+  return ['media-src', "'self'", 'blob:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
 }
 
 /** The built `index.html`'s `<meta>` policy (for hosts that drop the header): the resource directives of `feedCsp`. */
@@ -116,9 +124,12 @@ export function feedCsp({ gamesOrigin, supabaseOrigin, mediaOrigin = null }: Fee
  * (MOVE.md). The camera is the one feature it may use that the feed never does (`STUDIO_PERMISSIONS_POLICY`): the face
  * photo, which the studio opens only for a signed-in account whose profile says 16 and over (the owner's photo rule;
  * the mMiner session's `apps/studio/src/studio/account.ts`, `cameraAccess`). Never for a frame (`self` only).
+ * Part 5b (the owner's decisions of 2026-12-09): the microphone too, for the preview editor's face clips and voice-over
+ * (16 and over only, after the consent step; docs/preview-editor.md). The feed's policy keeps both off.
  */
 export const STUDIO_PATH = '/studio/';
-export const STUDIO_PERMISSIONS_POLICY = PERMISSIONS_POLICY.replace('camera=()', 'camera=(self)');
+// Part 6: the feed's policy now gives its own page the camera and microphone too (above), so the two are the same.
+export const STUDIO_PERMISSIONS_POLICY = PERMISSIONS_POLICY;
 
 export function studioCsp({ gamesOrigin, supabaseOrigin, mediaOrigin = null }: FeedCspOptions): string {
   return [

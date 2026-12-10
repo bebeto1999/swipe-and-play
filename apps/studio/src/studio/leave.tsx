@@ -9,6 +9,7 @@ import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { discardDraft, draftWorth, keepProject, kept, project, saveNow } from './store';
 import { Button } from './components/ui';
+import { APP_CREATE_URL } from './account';
 
 type Choice = 'save' | 'discard' | 'stay';
 
@@ -34,6 +35,16 @@ export async function readyToLeave(): Promise<boolean> {
   if (choice === 'stay') return false;
   if (choice === 'save') return keepProject();
   await discardDraft();
+  return true;
+}
+
+/**
+ * The back arrow on the studio's home (the owner, 2026-12-09): settles the open game first (readyToLeave:
+ * Keep editing stays here), then loads Swipe & Play's Create tab. True when the page is on its way.
+ */
+export async function leaveStudio(open: (url: string) => void = (url) => window.location.assign(url)): Promise<boolean> {
+  if (!(await readyToLeave())) return false;
+  open(APP_CREATE_URL);
   return true;
 }
 

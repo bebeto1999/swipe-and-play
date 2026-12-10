@@ -131,6 +131,9 @@ describe('the release folder', () => {
       writeFileSync(path.join(work, 'site', 'assets', 'a-1.js'), 'x');
       writeFileSync(path.join(work, 'server.mjs'), 'server');
       writeFileSync(path.join(work, 'review-worker.mjs'), 'review');
+      // Part 5b: the bundle step puts the preview music beside the bundle.
+      mkdirSync(path.join(work, 'preview-music'));
+      writeFileSync(path.join(work, 'preview-music', 'upbeat.mp3'), 'mp3');
       const settings = script.serverSettings(withOrigin('https://play.sholagames.com')).settings as Settings;
       const target = path.join(work, 'release');
       const size = script.assembleRelease(target, {
@@ -144,7 +147,7 @@ describe('the release folder', () => {
         serverBundle: path.join(work, 'server.mjs'),
         reviewBundle: path.join(work, 'review-worker.mjs'),
       });
-      const files = ['compose.yml', 'activate.sh', '.env', 'release.json', 'env/web.env.example', 'env/review.env.example', 'web/Dockerfile', 'web/.dockerignore', 'web/dist/server.mjs', 'web/site/index.html', 'web/site/assets/a-1.js', 'review/Dockerfile', 'review/.dockerignore', 'review/dist/review-worker.mjs'];
+      const files = ['compose.yml', 'activate.sh', '.env', 'release.json', 'env/web.env.example', 'env/review.env.example', 'web/Dockerfile', 'web/.dockerignore', 'web/dist/server.mjs', 'web/site/index.html', 'web/site/assets/a-1.js', 'review/Dockerfile', 'review/.dockerignore', 'review/dist/review-worker.mjs', 'review/dist/preview-music/upbeat.mp3'];
       expect(size.files).toBe(files.length);
       for (const file of files) expect(readFileSync(path.join(target, ...file.split('/')), 'utf8').includes('\r\n'), file).toBe(false);
       const env = readFileSync(path.join(target, '.env'), 'utf8');
@@ -152,6 +155,8 @@ describe('the release folder', () => {
       // The two Dockerfiles copy what the release puts beside them.
       expect(readFileSync(path.join(target, 'web', 'Dockerfile'), 'utf8')).toMatch(/COPY dist\/server\.mjs .*\nCOPY site\/ /);
       expect(readFileSync(path.join(target, 'review', 'Dockerfile'), 'utf8')).toContain('COPY dist/review-worker.mjs ');
+      expect(readFileSync(path.join(target, 'review', 'Dockerfile'), 'utf8')).toContain('COPY dist/preview-music/ ./preview-music/');
+      expect(readFileSync(path.join(target, 'review', '.dockerignore'), 'utf8')).toContain('!dist/preview-music/*.mp3');
       const lines = script.describePlan(settings, '20261208-153012-22c5385', script.remotePlan(settings, '20261208-153012-22c5385'));
       expect(lines[0]).toContain("ssh sholagames-server 'set -eu; rm -rf ~/sites/swipeandplay/releases/.incoming-*;");
       expect(lines[1]).toBe("  2. activate  ssh -t sholagames-server 'bash ~/sites/swipeandplay/releases/20261208-153012-22c5385/activate.sh'");

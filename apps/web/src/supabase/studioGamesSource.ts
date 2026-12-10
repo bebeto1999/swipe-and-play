@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { THIRD_PARTY_TEMPLATE } from '@sap/shared';
-import { STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_READINESS, STUDIO_GAMES_MAX, STUDIO_ID_PREFIX, createStudioCatalog, isStudioGameId, studioEntries, type StudioCatalog, type StudioGamesSource } from '../catalog/studioGames';
+import { STUDIO_GAMES_COLUMN_STEPS, STUDIO_GAMES_MAX, STUDIO_ID_PREFIX, createStudioCatalog, isStudioGameId, studioEntries, type StudioCatalog, type StudioGamesSource } from '../catalog/studioGames';
 import { appSupabase } from './client';
 import { cloudError } from './session';
 
@@ -39,21 +39,28 @@ async function withDeadline<T>(ms: number, run: (signal: AbortSignal) => Promise
   }
 }
 
-/** Postgres' undefined_column: the database does not have `games.readiness` yet (20261209030000_readiness.sql). */
+/**
+ * Postgres' undefined_column: the database does not have `games.description` (20261210040000_game_descriptions.sql) or
+ * `games.readiness` (20261209030000_readiness.sql) yet.
+ */
 const UNDEFINED_COLUMN = '42703';
 
 export function createSupabaseStudioGames(options: SupabaseStudioGamesOptions): StudioGamesSource {
   const timeoutMs = options.timeoutMs ?? STUDIO_READ_TIMEOUT_MS;
-  // The polish plan, point 3 (2026-12-09): the readiness column is read once the database has it; until then the read
-  // goes again without it (and from then on, on this page), so the Studio games never go missing for it.
-  let columns = STUDIO_GAMES_COLUMNS;
+  // The polish plan, point 3 (2026-12-09), game descriptions (2026-12-09) and part 5b's previews: the readiness,
+  // description and preview columns are read once the database has them; until then the read goes again one step older
+  // (`STUDIO_GAMES_COLUMN_STEPS`: without the preview video and poster, then without the description, then without the
+  // readiness too), and from then on, on this page, so the Studio games never go missing for them.
+  let step = 0;
+  let columns: string = STUDIO_GAMES_COLUMN_STEPS[0];
   const published = (client: SupabaseClient) =>
     client.from(STUDIO_GAMES_TABLE).select(columns).eq('source', 'submitted').eq('template', THIRD_PARTY_TEMPLATE).eq('status', 'published').like('id', `${STUDIO_ID_PREFIX}%`);
-  /** One read; again with the older columns when the database answers that readiness is not a column. */
+  /** One read; again with older columns while the database answers that one is not a column. */
   const read = async <T>(run: () => PromiseLike<{ data: T; error: unknown; status: number }>): Promise<T> => {
     let answer = await run();
-    if (answer.error && columns !== STUDIO_GAMES_COLUMNS_BEFORE_READINESS && cloudError(answer.error, answer.status).code === UNDEFINED_COLUMN) {
-      columns = STUDIO_GAMES_COLUMNS_BEFORE_READINESS;
+    while (answer.error && step < STUDIO_GAMES_COLUMN_STEPS.length - 1 && cloudError(answer.error, answer.status).code === UNDEFINED_COLUMN) {
+      step += 1;
+      columns = STUDIO_GAMES_COLUMN_STEPS[step]!;
       answer = await run();
     }
     if (answer.error) throw cloudError(answer.error, answer.status);

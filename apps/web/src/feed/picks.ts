@@ -4,8 +4,8 @@ import { TRIAL_SHOWN } from './trial';
 
 /**
  * Point 5 of the owner's polish plan (2026-12-09): quality is rewarded where players and creators see it. A game a player
- * made (`studio`) that players keep playing is a "Players' pick": a chip on its card and a place on Discover's Players' picks
- * shelf. Judged on the session's records (`game_stats`, `thompson.ts`): past its trial (at least `TRIAL_SHOWN` decayed
+ * made (`studio`) that players keep playing is a "Players' pick": a chip on its card (Discover's Players' picks shelf went
+ * with the grid, part 4a). Judged on the session's records (`game_stats`, `thompson.ts`): past its trial (at least `TRIAL_SHOWN` decayed
  * showings, so a pick is never also "New") and a hold rate (kept playing past 20 seconds) at least `PICK_LIFT` times the
  * catalog's mean. Nothing is stored or sent: every device reads the same records the same way.
  */

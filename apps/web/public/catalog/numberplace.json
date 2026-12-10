@@ -2,6 +2,7 @@
   "id": "numberplace",
   "source": "submitted",
   "title": "Number Place",
+  "description": "Fill the grid so every row, column and box holds 1 to 9 once.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [

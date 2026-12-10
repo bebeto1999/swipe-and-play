@@ -21,6 +21,7 @@ dist-types/
 # The merge: the mMiner engine's runtime and play frame builds (npm run dist -w @sap/mminer)
 dist-runtime/
 dist-play/
+dist-keep/
 *.tsbuildinfo
 
 # Hallmark checker output (screenshots and before/after records)

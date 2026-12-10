@@ -10,19 +10,22 @@ const USER = { id: 'acct-1', anonymous: false };
 const ready = async () => ({ id: USER.id, guest: 'guest-1', anonymous: false });
 
 describe('the social source on Supabase', () => {
-  it('reads a creator page, counts and a score rank through the RPCs (the thresholds held on the device too)', async () => {
+  it('reads a creator page, counts and a score rank through the RPCs (the page’s and the rank’s thresholds held on the device too; the counts from the first event since 2026-12-09)', async () => {
     const fake = fakeSupabase({
       session: USER,
       rpc: (fn, args) => {
         if (fn === 'creator_page') return { data: { handle: args.p_handle, name: args.p_handle, avatar: 'star-pink', house: false, games: [], plays: 12, followers: 40, following: false } };
-        if (fn === 'game_counts') return { data: [{ game: 'a', plays: 25, likes: 4, saves: 1 }, { game: 'b', plays: 3, likes: 1, saves: 0 }] };
+        if (fn === 'game_counts') return { data: [{ game: 'a', plays: 25, likes: 4, saves: 1, shares: 2 }, { game: 'b', plays: 3, likes: 1, saves: 0, shares: 0 }] };
         if (fn === 'score_rank') return { data: { players: 22, beaten: 5 } };
         return undefined;
       },
     });
     const social = createSupabaseSocial({ client: async () => fake.client, ready });
     expect(await social.creatorPage('mia_plays')).toMatchObject({ handle: 'mia_plays', plays: null, followers: 40 });
-    expect([...(await social.counts(['a', 'b'])).keys()]).toEqual(['a']);
+    expect([...(await social.counts(['a', 'b'])).entries()]).toEqual([
+      ['a', { plays: 25, likes: 4, saves: 1, shares: 2 }],
+      ['b', { plays: 3, likes: 1, saves: 0, shares: 0 }],
+    ]);
     expect(await social.scoreRank('a', 10)).toEqual({ players: 22, beaten: 5 });
     expect(fake.calls.filter((c) => c.op === 'rpc').map((c) => [c.table, c.args])).toEqual([
       ['creator_page', { p_handle: 'mia_plays' }],

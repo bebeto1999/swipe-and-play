@@ -1,0 +1,11 @@
+Swipe And Play preview music
+
+The six tracks in this folder (upbeat, chill, epic, funky, retro, calm) were made by Swipe And Play,
+in code, by apps/studio/scripts/make-preview-music.mjs: every sound is a synthesised wave (sine, saw,
+square, triangle) or seeded noise computed by that script. No sample, loop, recording or song from
+anyone else is in them.
+
+They are ours and free to use: creators may put them under their game previews in Swipe And Play,
+and the previews may be shown, shared and downloaded with the music in them, with no credit needed.
+
+Each file's length, loudness and SHA-256 are listed in PREVIEW_MUSIC (packages/shared/src/preview.ts).

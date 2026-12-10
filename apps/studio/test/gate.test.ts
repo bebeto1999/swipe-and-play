@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { GATE_WORDS, gateFor } from '@/studio/gate';
-import { accountsOn, onAccountChange, recheckOn, SIGN_IN_URL, tokenOf } from '@/studio/account';
+import { accountsOn, APP_CREATE_URL, BACK_TO_APP, onAccountChange, recheckOn, SIGN_IN_URL, tokenOf } from '@/studio/account';
 
 describe('the studio gate', () => {
   it('opens for an account and shows the sign-in screen to a guest', () => {
@@ -25,6 +25,11 @@ describe('the studio gate', () => {
     expect(GATE_WORDS.body).toMatch(/accounts/);
     expect(GATE_WORDS.body).toMatch(/13 and over/);
     expect(SIGN_IN_URL).toBe('/');
+  });
+
+  it('has a way back to the app’s Create tab (the owner, 2026-12-09)', () => {
+    expect(APP_CREATE_URL).toBe('/?create=1');
+    expect(BACK_TO_APP).toBe('Back to Swipe & Play');
   });
 
   it('on its own the studio has no accounts: nothing to check and nothing to listen to', () => {

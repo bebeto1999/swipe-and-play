@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { KEEP_SLOW_LINE, noteKeepSlow, resetKeepSlowForTests } from '../moments/keepClip';
 import { describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createReportsStore } from '../moderation/reports';
@@ -77,7 +78,7 @@ describe('Settings (step 32)', () => {
     act(() => toggle('personalized').click());
     act(() => toggle('sound').click());
     act(() => toggle('reduceMotion').click());
-    expect(settings.get()).toEqual({ personalized: false, sound: false, reduceMotion: true, openInStudio: false });
+    expect(settings.get()).toEqual({ personalized: false, sound: false, reduceMotion: true, openInStudio: false, saveData: false, keepClip: true });
     expect(toggle('sound').getAttribute('aria-checked')).toBe('false');
     act(() => toggle('sound').click());
     expect(named(events.recent(), 'settings').map((e) => e.data)).toEqual([
@@ -87,6 +88,61 @@ describe('Settings (step 32)', () => {
       { key: 'sound', value: 'on' },
     ]);
     for (const event of named(events.recent(), 'settings')) expect(event.game).toBeUndefined();
+  });
+
+  it('part 5b: Save data, in Playing before Keep, off on a fast link; flipped, it is kept and logged as save-data', () => {
+    const { toggle, settings, events } = mount();
+    const saver = screen.getByRole('switch', { name: 'Save data' });
+    expect(saver).toBe(toggle('saveData'));
+    expect(saver.getAttribute('aria-checked')).toBe('false');
+    const playing = screen.getByRole('heading', { level: 3, name: 'Playing' }).closest('section');
+    expect(within(playing as HTMLElement).getAllByRole('switch').at(-2)).toBe(saver);
+    act(() => saver.click());
+    expect(settings.get().saveData).toBe(true);
+    expect(saver.getAttribute('aria-checked')).toBe('true');
+    expect(named(events.recent(), 'settings').map((e) => e.data)).toEqual([{ key: 'save-data', value: 'on' }]);
+  });
+
+  it('part 6: Keep my last 10 seconds, last in Playing, on by default where the device can; flipped off, kept and logged', () => {
+    const { toggle, settings, events } = mount({ keepCapable: true });
+    const keep = screen.getByRole('switch', { name: 'Keep my last 10 seconds' });
+    expect(keep).toBe(toggle('keepClip'));
+    expect(keep.getAttribute('aria-checked')).toBe('true');
+    const playing = screen.getByRole('heading', { level: 3, name: 'Playing' }).closest('section');
+    expect(within(playing as HTMLElement).getAllByRole('switch').at(-1)).toBe(keep);
+    act(() => keep.click());
+    expect(settings.get().keepClip).toBe(false);
+    expect(keep.getAttribute('aria-checked')).toBe('false');
+    expect(named(events.recent(), 'settings').map((e) => e.data)).toEqual([{ key: 'keep-clip', value: 'off' }]);
+  });
+
+  it('part 6: Keep is off and locked, with why, on a device that cannot keep clips and while Save data is on', () => {
+    const { toggle, settings } = mount({ keepCapable: false });
+    expect(toggle('keepClip').getAttribute('aria-checked')).toBe('false');
+    expect(toggle('keepClip').getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('This device can’t keep clips while you play.')).toBeTruthy();
+    act(() => toggle('keepClip').click());
+    expect(settings.get().keepClip).toBe(true);
+    cleanup();
+    const saving = createSettingsStore({ storage: null, savesData: () => true });
+    mount({ keepCapable: true, settings: saving });
+    expect(screen.getByTestId('setting-keepClip').getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText('Off while Save data is on.')).toBeTruthy();
+  });
+
+  it('part 6: while the keeping is paused for the game’s pace, the switch stays on and says so until the next start', () => {
+    resetKeepSlowForTests();
+    act(() => noteKeepSlow());
+    const { toggle } = mount({ keepCapable: true });
+    expect(toggle('keepClip').getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText(KEEP_SLOW_LINE)).toBeTruthy();
+    resetKeepSlowForTests();
+  });
+
+  it('part 5b: Save data shows on by itself where the connection is slow (the store’s word), until flipped', () => {
+    const settings = createSettingsStore({ storage: null, savesData: () => true });
+    mount({ settings });
+    expect(screen.getByRole('switch', { name: 'Save data' }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('when the device already asks for less motion, the switch shows on, says so and does nothing', () => {
@@ -144,7 +200,7 @@ describe('Settings (step 32)', () => {
     act(() => screen.getByRole('button', { name: SETTINGS_SEARCH_CLEAR }).click());
     expect((search as HTMLInputElement).value).toBe('');
     expect(document.activeElement).toBe(search);
-    expect(screen.getAllByRole('switch')).toHaveLength(3); // Playing's three (the Creator group is not drawn, 2026-12-07)
+    expect(screen.getAllByRole('switch')).toHaveLength(5); // Playing's five: Save data since part 5b, Keep since part 6 (the Creator group is not drawn, 2026-12-07)
     expect(screen.getByRole('status').textContent).toBe('');
   });
 

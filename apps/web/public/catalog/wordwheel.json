@@ -2,6 +2,7 @@
   "id": "wordwheel",
   "source": "submitted",
   "title": "Word Wheel",
+  "description": "Swipe across the letters to fill the crossword, one word at a time.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [

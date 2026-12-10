@@ -1,15 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { tab, tabBar } from './helpers/chrome';
+import { profileGridTab, tab, tabBar } from './helpers/chrome';
 import { tap } from './helpers/gestures';
 import { tapToPlay } from './helpers/card';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 
-// v1.1 step 2 (`soctabs`): the bottom tab bar on the phone. Feed, Discover, + Create (dead centre),
+// v1.1 step 2 (`soctabs`; part 4a): the bottom tab bar on the phone. Home, Feed, + Create (dead centre),
 // Activity, Profile: on every tab (translucent over a game card, solid elsewhere), hidden while a game
-// plays and back with the sticker; one history entry above the home, so the phone's back from any tab
-// lands on the Feed (the swipe arm's home) or Discover (the grid arm's). A game opened from Discover has
-// no feed swipe: its faint pause corner stops the run in place, and the bar takes the player back.
+// plays and back with the sticker; one history entry above the landing, so the phone's back from any tab
+// lands on Home (every player's landing since part 4a; the feed specs' dev hook makes it the Feed). A game opened
+// from a list (Saved here) has no feed swipe: its faint pause corner stops the run in place, and the bar takes the
+// player back.
 // Pacing-independent: a run is proved by the card's phase; the mid-run proof plays a flick game, which
 // runs its level's clock (well over the seconds a tap needs) when nothing is thrown.
 
@@ -67,36 +68,39 @@ test('the tab bar on every tab: over the feed translucent, solid elsewhere; + Cr
   await expect(page.getByTestId('activity-likes-line'), 'the likes on your games went with the makers').toHaveCount(0);
   await expect(current(page)).toHaveText('Activity');
 
-  // Profile: the profile, Saved beside it as a sub-tab, Settings an entry on it.
+  // Profile: the profile, its grid's tabs (2026-12-09: Games, Liked, Saved; See all saved swaps in the Saved screen), Settings an entry on it.
   await tapOn(page, tab(page, 'Profile'));
   await expect(page.getByTestId('profile')).toBeVisible();
-  const subtabs = page.getByTestId('profile-tabs');
-  await expect(subtabs.getByRole('link')).toHaveText(['Played', 'Saved']);
+  await expect(page.getByTestId('profile-grid-tabs').getByRole('tab')).toHaveText(['Games', 'Liked', 'Saved']);
   await expect(page.getByTestId('profile-settings')).toBeVisible();
-  await tapOn(page, subtabs.getByRole('link', { name: 'Saved' }));
+  await tapOn(page, profileGridTab(page, 'Saved'));
+  await expect(profileGridTab(page, 'Saved')).toHaveAttribute('aria-selected', 'true');
+  await tapOn(page, page.getByTestId('profile-saved-all'));
   await expect(page.getByTestId('saved')).toBeVisible();
   await expect(current(page), 'Saved is in the Profile tab').toHaveText('Profile');
-  await tapOn(page, subtabs.getByRole('link', { name: 'Played' }));
+  await tapOn(page, page.getByRole('button', { name: 'Back to your profile' }));
+  await expect(page.getByTestId('profile')).toBeVisible();
   await tapOn(page, page.getByTestId('profile-settings'));
   await expect(page.getByTestId('settings')).toBeVisible();
   await expect(page.getByTestId('sub-back')).toHaveAttribute('aria-label', 'Back to your profile');
   await page.goBack();
   await expect(page.getByTestId('profile')).toBeVisible();
 
-  // Discover, then the phone's back: the feed (one entry above it, never out of the app).
-  await tapOn(page, tab(page, 'Discover'));
-  await expect(page.getByTestId('grid')).toBeVisible();
-  await expect(current(page)).toHaveText('Discover');
+  // Home (a tab above the feed's landing here), then the phone's back: the feed (one entry above it, never out of the app).
+  await tapOn(page, tab(page, 'Home'));
+  await expect(page.getByTestId('home')).toBeVisible();
+  await expect(current(page)).toHaveText('Home');
+  expect(new URL(page.url()).searchParams.get('home')).toBe('1');
   await page.goBack();
   await expect(activeCard(page)).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
   await expect(current(page)).toHaveText('Feed');
-  expect(new URL(page.url()).searchParams.get('discover')).toBeNull();
+  expect(new URL(page.url()).searchParams.get('home')).toBeNull();
   await expect.poll(() => nav(page)).toEqual([
     { tab: 'create', from: 'feed' },
     { tab: 'activity', from: 'create' },
     { tab: 'profile', from: 'activity' },
-    { tab: 'discover', from: 'profile' },
-    { tab: 'feed', from: 'discover' },
+    { tab: 'home', from: 'profile' },
+    { tab: 'feed', from: 'home' },
   ]);
 });
 
@@ -116,15 +120,16 @@ test('the bar hides while a feed game plays (inert: the game gets the touches) a
   await expect(tabBar(page)).toHaveCSS('opacity', '1');
 });
 
-test('a game opened from Discover is left mid-run with the pause corner: the Paused sticker, the bar back, Discover goes back to the grid', async ({ page }) => {
+test('a game opened from Saved is left mid-run with the pause corner: the Paused sticker, the bar back, Profile goes back to its root', async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto('/?discover=1');
-  const grid = page.getByTestId('grid');
+  // Dev builds: `?saved=1&seed=<id>` saves that game first (part 4a: the grid this spec opened games from went).
+  await page.goto(`/?saved=1&seed=${LONG_RUN}`);
+  const grid = page.getByTestId('saved');
   await expect(grid).toBeVisible();
   const tile = grid.locator(`li[data-game="${LONG_RUN}"] [data-testid="tile"]`);
   await tile.scrollIntoViewIfNeeded();
   await tapOn(page, tile);
-  const player = page.getByTestId('grid-player');
+  const player = page.getByTestId('saved-player');
   const card = player.getByTestId('game-card');
   await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });
   await expect(tabBar(page)).toHaveAttribute('data-variant', 'overlay');
@@ -147,10 +152,10 @@ test('a game opened from Discover is left mid-run with the pause corner: the Pau
   await expect(card.getByTestId('paused')).toBeVisible();
   await expect(tabBar(page)).not.toHaveAttribute('data-hidden', 'true');
   await expect(player.getByTestId('player-corner')).not.toHaveAttribute('data-hidden', 'true');
-  // The tab shown, tapped: back to its root (the grid), the run closed as the stop it was.
-  await tapOn(page, tab(page, 'Discover'));
+  // The tab shown, tapped: back to its root (the profile), the run closed as the stop it was.
+  await tapOn(page, tab(page, 'Profile'));
   await expect(player).toHaveCount(0);
-  await expect(grid).toBeVisible();
+  await expect(page.getByTestId('profile')).toBeVisible();
   await expect(page.locator('iframe')).toHaveCount(0);
   const exits = (await tracked(page)).filter((e) => e.name === 'play-exit').map((e) => e.data as { reason: string });
   expect(exits.map((e) => e.reason)).toEqual(['handle']);
@@ -159,22 +164,28 @@ test('a game opened from Discover is left mid-run with the pause corner: the Pau
   await expect(activeCard(page)).toBeVisible();
 });
 
-test('the arms land on their own tab with the same bar: the grid arm on Discover, the swipe arm on the Feed', async ({ page }) => {
-  await page.goto('/?variant=grid');
-  await expect(page.getByTestId('grid')).toBeVisible();
-  await expect(page.getByTestId('shell')).toHaveAttribute('data-arm', 'grid');
-  await expect(current(page)).toHaveText('Discover');
-  await expect(tabBar(page).getByRole('link')).toHaveText(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
-  // The grid arm's Feed is a tab above its home: the back lands on Discover.
+test('Home, the landing (part 4a): every player lands on it with the same bar; the Feed is a tab above it (its back lands on Home); a game link is the Feed with Home under it', async ({ page }) => {
+  // The production landing: the feed specs' hook (set by the beforeEach) taken off again.
+  await page.addInitScript(() => {
+    delete window.__sapLanding;
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('home')).toBeVisible();
+  await expect(page.getByTestId('shell')).not.toHaveAttribute('data-arm', /.*/);
+  await expect(current(page)).toHaveText('Home');
+  await expect(tabBar(page).getByRole('link')).toHaveText(['Home', 'Feed', 'Create', 'Activity', 'Profile']);
+  await expect(tabBar(page)).toHaveAttribute('data-variant', 'solid');
   await tapOn(page, tab(page, 'Feed'));
   await expect(activeCard(page)).toBeVisible();
   expect(new URL(page.url()).searchParams.get('feed')).toBe('1');
   await page.goBack();
-  await expect(page.getByTestId('grid')).toBeVisible();
+  await expect(page.getByTestId('home')).toBeVisible();
+  expect(new URL(page.url()).search).toBe('');
 
-  await page.goto('/?variant=swipe');
-  await expect(activeCard(page)).toBeVisible();
-  await expect(page.getByTestId('shell')).toHaveAttribute('data-arm', 'swipe');
+  await page.goto(`/?g=${LONG_RUN}`);
+  await expect(page.locator(`li[data-active="true"][data-game="${LONG_RUN}"]`)).toBeVisible({ timeout: READY_BUDGET_MS });
   await expect(current(page)).toHaveText('Feed');
-  await expect(tabBar(page).getByRole('link')).toHaveText(['Feed', 'Discover', 'Create', 'Activity', 'Profile']);
+  await page.goBack();
+  await expect(page.getByTestId('home')).toBeVisible();
+  await expect(current(page)).toHaveText('Home');
 });

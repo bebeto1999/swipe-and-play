@@ -35,6 +35,24 @@
   flex: none;
 }
 
+/* 2026-12-09: the holder's library avatar before their handle, small inside the pill (a hairline of the pill's colour round it). */
+.record-tag__tag > .record-tag__avatar {
+  inline-size: 20px;
+  block-size: 20px;
+  box-shadow: 0 0 0 var(--rule-hair) currentColor;
+}
+
+/* Part 4b: the holder's verified badge right after the handle, small inside the pill and on the week's rows. */
+.record-tag__verified {
+  inline-size: 16px;
+  block-size: 16px;
+  vertical-align: -3px;
+}
+
+.week-board__name .record-tag__verified {
+  margin-inline-start: var(--space-3xs);
+}
+
 .card__result .record-tag__tag {
   background: transparent;
 }
@@ -175,4 +193,89 @@ button.record-tag__tag:disabled {
 /* v2.0 step 25: the record fell (or the game's own win), so the head says it in the win green. */
 .card__result-title--win {
   color: var(--color-win);
+}
+
+/* Weekly crowns (2026-12-10): this week's first place, under the best on the card's shoulder. The same cyan pill (cyan marks
+   records), words only, so the tag's 28px; filled when the crown is the viewer's. */
+.record-tag__tag.crown-tag {
+  min-height: 28px;
+}
+
+/* The result panel's week: a small title, three rows (place, the drawn avatar, the name, the score), the viewer's lit in cyan,
+   then the viewer's place in one muted line. */
+.week-board {
+  display: grid;
+  gap: var(--space-3xs);
+  inline-size: min(100%, 18rem);
+  margin-top: var(--space-xs);
+}
+
+.week-board__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  margin: 0;
+  color: var(--color-info);
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.week-board__list {
+  display: grid;
+  gap: var(--space-3xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-board__row {
+  display: grid;
+  grid-template-columns: 1.25rem auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 28px;
+  padding: 0 var(--space-sm);
+  border: var(--rule-hair) solid var(--color-line-2);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.week-board__row[data-mine="true"] {
+  border-color: var(--color-info);
+  background: var(--color-info);
+  color: var(--color-info-ink);
+}
+
+.week-board__place {
+  font-weight: 800;
+  text-align: center;
+}
+
+.week-board__avatar {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.week-board__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.week-board__row:not(:has(.week-board__avatar)) .week-board__name {
+  grid-column: 2 / 4;
+}
+
+.week-board__score {
+  font-weight: 800;
+}
+
+.week-board__mine {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
 }

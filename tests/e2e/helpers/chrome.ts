@@ -4,15 +4,16 @@ import type { Locator, Page } from '@playwright/test';
  * The shell's chrome (apps/web/src/shell/). v1.1 step 1 (`socnobar`): no top bar where a game owns the
  * screen (the feed, a game opened over a list); an opened game's Back is a small round over its top left
  * (`[data-testid=player-corner]`), fading in play. v1.1 step 2 (`soctabs`): a bottom tab bar
- * (`[data-testid=tab-bar]`, the navigation "Main": Feed, Discover, Create, Activity, Profile) on every
- * screen after onboarding, translucent over a game card and faded (inert) while a game plays; Saved is the
- * Profile tab's sub-tab (`[data-testid=profile-tabs]`), Settings an entry on the profile; mid-run an opened
+ * (`[data-testid=tab-bar]`, the navigation "Main": since part 4a Home, Feed, Create, Activity, Profile) on every
+ * screen after onboarding, translucent over a game card and faded (inert) while a game plays; Saved is a tab of
+ * the profile's grid (`[data-testid=profile-grid-tabs]`, 2026-12-09: Games, Liked, Saved) whose "See all saved"
+ * (`[data-testid=profile-saved-all]`) swaps in the Saved screen, Settings an entry on the profile; mid-run an opened
  * game has a faint pause corner (`[data-testid=pause-corner]`). The screens that are not a game keep the
  * 56px wordmark bar (`header.topbar`, the banner).
  */
 export const OFFLINE_TOLD_KEY = 'sap:offline-told';
 
-export type TabName = 'Feed' | 'Discover' | 'Create' | 'Activity' | 'Profile';
+export type TabName = 'Home' | 'Feed' | 'Create' | 'Activity' | 'Profile';
 
 /** The bottom tab bar. */
 export const tabBar = (page: Page): Locator => page.getByTestId('tab-bar');
@@ -22,18 +23,24 @@ export function tab(page: Page, name: TabName): Locator {
   return tabBar(page).getByRole('link', { name, exact: true });
 }
 
-/**
- * Saved or Profile, as the specs before v1.1 step 2 named them: the Profile tab, or the Saved sub-tab on
- * the Profile tab (open the profile first: `openSaved`).
- */
-export function entry(page: Page, name: 'Saved' | 'Profile'): Locator {
-  return name === 'Profile' ? tab(page, 'Profile') : page.getByTestId('profile-tabs').getByRole('link', { name: 'Saved', exact: true });
+/** A tab of the profile's grid (2026-12-09): Games, Liked, Saved. */
+export function profileGridTab(page: Page, name: 'Games' | 'Liked' | 'Saved'): Locator {
+  return page.getByTestId('profile-grid-tabs').getByRole('tab', { name, exact: true });
 }
 
-/** The Saved list from anywhere with the tab bar: the Profile tab, then its Saved sub-tab. */
+/**
+ * Saved or Profile, as the specs before v1.1 step 2 named them: the Profile tab, or the Saved grid tab's "See all saved" on
+ * the profile (open the profile and its Saved tab first: `openSaved`).
+ */
+export function entry(page: Page, name: 'Saved' | 'Profile'): Locator {
+  return name === 'Profile' ? tab(page, 'Profile') : page.getByTestId('profile-saved-all');
+}
+
+/** The Saved list from anywhere with the tab bar: the Profile tab, its Saved grid tab, then See all saved. */
 export async function openSaved(page: Page, click: (target: Locator) => Promise<void> = (target) => target.click()) {
   await click(tab(page, 'Profile'));
   await page.getByTestId('profile').waitFor();
+  await click(profileGridTab(page, 'Saved'));
   await click(entry(page, 'Saved'));
   await page.getByTestId('saved').waitFor();
 }

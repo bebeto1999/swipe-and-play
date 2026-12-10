@@ -27,6 +27,7 @@ import { usedAssetIds } from './assets';
 import { OWN_PICTURE_LIMIT, ownPictures } from './own-pictures';
 import { escapeHtml, MMINER_VERSION, needsDraco } from './bundle';
 import { slugify } from './sizes';
+import { descriptionProblemText, descriptionProblems, tidyDescription } from './description';
 
 /** The feed's limit on everything a first run downloads. */
 export const SAP_MAX_BYTES = 15 * 1024 * 1024;
@@ -41,6 +42,8 @@ export interface SapListing {
   /** The build folder's name (lower case and dashes): the example id, else the title. */
   id: string;
   title: string;
+  /** One or two lines under the title on the card (2026-12-09), tidied; absent when the game has none. */
+  description?: string;
   length: 'short' | 'medium';
   moods: FeedMood[];
   category?: FeedCategory;
@@ -62,9 +65,12 @@ export function sapId(project: Project): string {
 
 export function sapListing(project: Project, runtimeUrl?: string): SapListing {
   const f = project.settings.feed ?? {};
+  // Tidied, and left out when there is none: a game without one keeps the listing (and so the build) it had.
+  const description = tidyDescription(typeof f.description === 'string' ? f.description : '');
   return {
     id: sapId(project),
     title: project.name || 'Game',
+    ...(description ? { description } : {}),
     length: f.length ?? 'short',
     moods: (f.moods ?? []).slice(0, 3),
     ...(f.category ? { category: f.category } : {}),
@@ -180,6 +186,9 @@ export function sapListingChecks(project: Project): FeedCheck[] {
   const moods = listing.moods;
   if (moods.length > SAP_MOODS_MAX || new Set(moods).size !== moods.length || moods.some((m) => !(FEED_MOODS as string[]).includes(m))) out.push({ level: 'error', text: 'Pick at most three moods from the list.' });
   if (listing.length !== 'short' && listing.length !== 'medium') out.push({ level: 'error', text: 'Pick how long a run is: short or medium.' });
+  // The description (optional): one or two lines of at most 120 characters, no link, email or phone number.
+  const description = listing.description ?? '';
+  for (const problem of descriptionProblems(description)) out.push({ level: 'error', text: descriptionProblemText(problem, description) });
   return out;
 }
 

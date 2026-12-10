@@ -9,7 +9,7 @@ import { createReactionsStore } from '../social/reactions';
 import { CreatorContext, type CreatorActions } from '../social/CreatorLine';
 import type { SocialSource } from '../social/creators';
 import type { ShareEnv } from '../social/share';
-import { resetAppRecords, type RecordSource } from '../records/source';
+import { resetAppRecords, seededWeek, type RecordSource } from '../records/source';
 import { testTracker } from '../test/events';
 import { GameCard, type GameCardProps } from './GameCard';
 
@@ -20,6 +20,10 @@ import { GameCard, type GameCardProps } from './GameCard';
 const GAMES = 'http://games.test';
 const ENTRY: CatalogEntry = { id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'Studio SAP', tags: [], length: 'short', url: '/catalog/dune-dash.json', build: '/builds/dune-dash/' };
 const SAM: GameRecord = { game: 'dune-dash', score: 1300, holder: { handle: 'sam', house: false }, mine: false };
+/** 2026-12-09: the holder as records_for now answers: their avatar, and a creator page to open. */
+const SAM_PAGE: GameRecord = { ...SAM, holder: { handle: 'sam', avatar: 'star-pink', page: true, house: false } };
+/** A game nobody holds yet (every new game since 2026-12-09: no plays gate). */
+const OPEN: GameRecord = { game: 'dune-dash', score: null, holder: null, mine: false };
 
 function source(
   record: GameRecord | null,
@@ -84,13 +88,17 @@ beforeEach(() => resetAppRecords());
 afterEach(() => vi.restoreAllMocks());
 
 describe('GameCard: the best score (v2.0 step 23, global best scores)', () => {
-  it('shows "Best · @sam · 1,300" as a lime tag on the panel’s shoulder; a tap offers the holder’s page and Beat 1,300', async () => {
+  it('shows "Best · @sam · 1,300" as a lime tag on the panel’s shoulder, @sam’s avatar before the handle; a tap offers the holder’s page and Beat 1,300', async () => {
     const open = vi.fn();
     const actions: CreatorActions = { follows: { has: () => false, toggle: () => {}, subscribe: () => () => {}, version: () => 0 } as unknown as CreatorActions['follows'], account: null, open, signIn: () => {} };
-    const { src } = source(SAM);
+    const { src } = source(SAM_PAGE);
     const { card } = mount({ records: src }, actions);
     const tag = await within(card).findByTestId('record-tag-button');
     expect(tag.textContent).toBe('Best · @sam · 1,300');
+    const avatar = tag.querySelector('.record-tag__avatar');
+    expect(avatar?.getAttribute('data-avatar')).toBe('star-pink');
+    expect(avatar?.getAttribute('aria-hidden'), 'decorative: the words name the holder').toBe('true');
+    expect(avatar?.nextSibling?.textContent, 'drawn just before the handle').toBe('@sam · 1,300');
     expect(tag.classList.contains('tag'), 'lime marks a state').toBe(true);
     expect(tag.getAttribute('aria-expanded')).toBe('false');
     expect(card.querySelectorAll('.btn--primary'), 'no pink added').toHaveLength(1);
@@ -99,6 +107,43 @@ describe('GameCard: the best score (v2.0 step 23, global best scores)', () => {
     expect(within(card).getByTestId('record-tag-arm').textContent).toBe('Beat 1,300');
     act(() => within(card).getByTestId('record-tag-holder').click());
     expect(open).toHaveBeenCalledWith('sam');
+  });
+
+  it('any account’s handle (2026-12-09): a holder without a creator page is named, with no page to open', async () => {
+    const open = vi.fn();
+    const actions: CreatorActions = { follows: { has: () => false, toggle: () => {}, subscribe: () => () => {}, version: () => 0 } as unknown as CreatorActions['follows'], account: null, open, signIn: () => {} };
+    const { src } = source({ ...SAM, holder: { handle: 'sam', avatar: 'wave-pink', house: false } });
+    const { card } = mount({ records: src }, actions);
+    const tag = await within(card).findByTestId('record-tag-button');
+    expect(tag.textContent).toBe('Best · @sam · 1,300');
+    expect(tag.querySelector('[data-avatar="wave-pink"]')).not.toBeNull();
+    act(() => tag.click());
+    expect(within(card).queryByTestId('record-tag-holder')).toBeNull();
+    expect(within(card).getByTestId('record-tag-arm').textContent).toBe('Beat 1,300');
+  });
+
+  it('a game nobody holds yet (2026-12-09: every new game): a guest’s run says theirs would be the first; a refused claim says only that none is kept', async () => {
+    const guest = source(OPEN, { account: false });
+    const one = mount({ records: guest.src });
+    await waitFor(() => expect(guest.src.records).toHaveBeenCalled());
+    expect(within(one.card).queryByTestId('record-tag'), 'no tag before a best').toBeNull();
+    one.start();
+    await one.over(2000);
+    await waitFor(() => expect(within(one.card).getByTestId('record-result').getAttribute('data-outcome')).toBe('guest'));
+    expect([...within(one.card).getByTestId('record-result').querySelectorAll('.card__record-line')].map((p) => p.textContent)).toEqual([
+      'Yours would be the first best score here.',
+      'Sign in on your profile to hold the best score.',
+    ]);
+    one.unmount();
+    resetAppRecords();
+    const { src } = source(OPEN, { claim: async () => ({ ok: false, reason: 'limit' }) });
+    const two = mount({ records: src });
+    await waitFor(() => expect(src.records).toHaveBeenCalled());
+    two.start();
+    await two.over(2000);
+    await waitFor(() => expect(within(two.card).getByTestId('record-result').getAttribute('data-outcome')).toBe('refused'));
+    expect([...within(two.card).getByTestId('record-result').querySelectorAll('.card__record-line')].map((p) => p.textContent)).toEqual(['This run wasn’t kept, so there’s no best score here yet.']);
+    expect(within(two.card).queryByTestId('result-record-tag')).toBeNull();
   });
 
   it('a game under the gate (no record in the answer) shows no tag; no source, no tag', async () => {
@@ -340,3 +385,118 @@ describe('GameCard: the best score (v2.0 step 23, global best scores)', () => {
 
 // The SocialSource type keeps the props' shape honest (most tests pass `social={null}`; the rank test a stand-in).
 export type { SocialSource };
+
+describe('GameCard: weekly crowns (2026-12-10)', () => {
+  /** @sam's best, and this week's board: @kim 1,250 (the crown), @sam 1,100, a player's 900. */
+  const WEEK: GameRecord = { ...SAM_PAGE, week: seededWeek() };
+  const weekClaim = async (_game: string, score: number): Promise<RecordClaimAnswer> => ({ ok: true, record: null, week: seededWeek(score) });
+
+  it('the card’s shoulder keeps the best and adds this week’s crown, @kim with the drawn avatar; the viewer’s crown is filled', async () => {
+    const { card, unmount } = mount({ records: source(WEEK).src });
+    const crown = await within(card).findByTestId('crown-tag');
+    expect(within(card).getByTestId('record-tag-button').textContent).toBe('Best · @sam · 1,300');
+    expect(crown.textContent).toBe('This week’s crown: @kim · this week');
+    expect(crown.querySelector('[data-avatar="wave-pink"]')).not.toBeNull();
+    expect(crown.getAttribute('data-mine')).toBe('false');
+    expect(crown.closest('.card__shoulder')).not.toBeNull();
+    unmount();
+    resetAppRecords();
+    const mine = mount({ records: source({ ...SAM_PAGE, week: seededWeek(1290) }).src });
+    await waitFor(() => expect(within(mine.card).getByTestId('crown-tag').textContent).toBe('This week’s crown: you · this week'));
+    expect(within(mine.card).getByTestId('crown-tag').getAttribute('data-mine')).toBe('true');
+  });
+
+  it('no week from the server (before the migration): no crown, no board, and a run under the best sends nothing', async () => {
+    const { src, claims } = source(SAM_PAGE);
+    const { card, start, over } = mount({ records: src });
+    await within(card).findByTestId('record-tag-button');
+    expect(within(card).queryByTestId('crown-tag')).toBeNull();
+    start();
+    await over(1000);
+    expect(within(card).getByTestId('record-result').getAttribute('data-outcome')).toBe('stands');
+    expect(within(card).queryByTestId('week-board')).toBeNull();
+    expect(claims).toEqual([]);
+  });
+
+  it('an account’s run under the best that beats its own week goes to claim_best; the result shows the top 3 with the viewer’s place', async () => {
+    const { src, claims } = source(WEEK, { claim: weekClaim });
+    const { card, start, over } = mount({ records: src });
+    await within(card).findByTestId('crown-tag');
+    start();
+    await over(1000, 10, 25_000);
+    await waitFor(() => expect(within(card).getByTestId('week-place-line').textContent).toBe('You’re 3rd this week.'));
+    expect(claims).toEqual([{ game: 'dune-dash', score: 1000, seconds: 25 }]);
+    expect(within(card).getByTestId('result-title').textContent).toBe('Game over');
+    const result = within(card).getByTestId('record-result');
+    expect(result.getAttribute('data-outcome')).toBe('stands');
+    expect(result.textContent).toContain('@sam’s 1,300 still stands.');
+    const board = within(card).getByTestId('week-board');
+    expect(board.getAttribute('aria-label')).toBe('Top 3 this week');
+    const places = within(board).getAllByTestId('week-place');
+    expect(places.map((p) => p.textContent)).toEqual(['1@kim1,250', '2@sam1,100', '3you1,000']);
+    expect(places.map((p) => p.getAttribute('data-mine'))).toEqual(['false', 'false', 'true']);
+    expect(places[0]?.querySelector('[data-avatar="wave-pink"]')).not.toBeNull();
+    // The shoulder's pill is hidden on the result; the next card read sees the kept week (the cache).
+    expect(within(card).queryByTestId('crown-tag')).toBeNull();
+  });
+
+  it('a run that takes the crown says so; a run that does not beat the viewer’s own week, or under 3 seconds, sends nothing', async () => {
+    const taken = source(WEEK, { claim: weekClaim });
+    const one = mount({ records: taken.src });
+    await within(one.card).findByTestId('crown-tag');
+    one.start();
+    await one.over(1260, 10, 30_000);
+    await waitFor(() => expect(within(one.card).getByTestId('week-place-line').textContent).toBe('You hold this week’s crown.'));
+    one.unmount();
+    resetAppRecords();
+    const mineWeek = source({ ...SAM_PAGE, week: seededWeek(1100) });
+    const two = mount({ records: mineWeek.src });
+    await within(two.card).findByTestId('crown-tag');
+    two.start();
+    await two.over(1050);
+    expect(within(two.card).getByTestId('week-place-line').textContent).toBe('You’re 3rd this week.');
+    expect(mineWeek.claims).toEqual([]);
+    two.unmount();
+    resetAppRecords();
+    const short = source(WEEK, { claim: weekClaim });
+    const three = mount({ records: short.src });
+    await within(three.card).findByTestId('crown-tag');
+    three.start();
+    await three.over(1000, 10, 2000);
+    expect(short.claims).toEqual([]);
+    expect(within(three.card).queryByTestId('week-place-line')).toBeNull();
+  });
+
+  it('a guest’s run that would make the top 3 says how to get on the board; nothing sent; one that would not says nothing more', async () => {
+    const guest = source(WEEK, { account: false });
+    const one = mount({ records: guest.src });
+    await within(one.card).findByTestId('crown-tag');
+    one.start();
+    await one.over(1000);
+    await waitFor(() => expect(within(one.card).getByTestId('record-result').textContent).toContain('Sign in on your profile to get on this week’s board.'));
+    expect(guest.claims).toEqual([]);
+    one.unmount();
+    resetAppRecords();
+    const low = source(WEEK, { account: false });
+    const two = mount({ records: low.src });
+    await within(two.card).findByTestId('crown-tag');
+    two.start();
+    await two.over(500);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(within(two.card).getByTestId('record-result').textContent).not.toContain('this week’s board');
+    expect(within(two.card).getByTestId('week-board')).toBeDefined();
+  });
+
+  it('a claim kept as the best carries the week: the board shows the viewer first', async () => {
+    const { src } = source(WEEK, { claim: async (game, score) => ({ ok: true, record: { game, score, holder: { handle: null, house: false }, mine: true, week: seededWeek(score) } }) });
+    const { card, start, over } = mount({ records: src });
+    await within(card).findByTestId('crown-tag');
+    start();
+    await over(1400, 10, 30_000);
+    await waitFor(() => expect(within(card).getByTestId('record-result').getAttribute('data-outcome')).toBe('fell'));
+    await waitFor(() => expect(within(card).getByTestId('week-place-line').textContent).toBe('You hold this week’s crown.'));
+    expect(within(card).getAllByTestId('week-place')[0]?.getAttribute('data-mine')).toBe('true');
+  });
+});

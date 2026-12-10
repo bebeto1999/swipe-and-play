@@ -5,7 +5,8 @@ import { AdBreak } from '../ads/AdBreak';
 import { trackAd, useAds, type Ads } from '../ads/ads';
 import type { AdResult } from '../ads/provider';
 import { previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
-import { mediaCrossOrigin } from '../media/media';
+import { mediaCrossOrigin, mediaKeyUrl } from '../media/media';
+import { PreviewMedia, type PreviewFailure } from '../media/PreviewMedia';
 import { appEvents } from '../events/app';
 import { createScoreReporter } from '../events/score';
 import type { Tracker } from '../events/track';
@@ -18,10 +19,12 @@ import { appChallenges, type ChallengesStore } from '../social/challenges';
 import { appReactions, type ReactionsStore } from '../social/reactions';
 import { browserShareEnv, type ShareEnv } from '../social/share';
 import { CreatorContext, CreatorLine } from '../social/CreatorLine';
-import { RecordResult, RecordTag } from '../records/RecordTag';
+import { CardCaption } from './CardCaption';
+import { MadeByEnd, MadeByTitle, useTitleCard } from './MadeBy';
+import { CrownTag, RecordResult, RecordTag } from '../records/RecordTag';
 import { appRecords, type RecordSource } from '../records/source';
 import { useCardRecord } from '../records/useCardRecord';
-import { appSocial, formatCount, type ScoreRank, type SocialSource } from '../social/creators';
+import { appSocial, type ScoreRank, type SocialSource } from '../social/creators';
 import { useShareNote } from '../social/useShareNote';
 import { HeartBurst, likeBuzz } from '../social/HeartBurst';
 import { ReportContext } from '../moderation/useReports';
@@ -37,6 +40,11 @@ import { PlayingContext } from './playing';
 import { useTapIntent, type TapPoint } from './tapIntent';
 import { appTutorial, useTutorial, type TipId, type TipPlace, type TutorialStore } from './tutorial';
 import { TutorialTip } from './TutorialTip';
+import type { TakenClip } from '../game/clip';
+import { noteKeepSlow, useKeepClips } from '../moments/keepClip';
+import { KEEP_SLOW_EVENT } from '@sap/shared/moments';
+import { MOMENT_COPY, MomentComposer } from '../moments/MomentComposer';
+import { MomentsContext, useMomentOffer } from '../moments/offer';
 
 /** The rail's actions (moved to `social/ActionRail.tsx` in step 29; still exported here). */
 export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
@@ -85,7 +93,11 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * arrives (`sap:event first-frame`), so a loading or held frame never flashes its plain ink.
  * `prefers-reduced-motion` and the data-saver hint (`navigator.connection.saveData`) keep a clip
  * game still: the poster alone, no moving video (a tap on it plays as on any preview). How much of the preview was watched goes
- * to the perf ring as `preview-watch` (step 16 lifts it to events).
+ * to the perf ring as `preview-watch` (step 16 lifts it to events). Part 5b (2026-12-09): the data hint is the player's
+ * Save data setting (`settings/prefs.ts`, which starts from the connection's word), and a Studio game with its creator's
+ * preview video (`entry.previewVideo`, `entry.poster`: bucket keys) plays it the way a clip plays, in `PreviewMedia`: the
+ * poster first, muted and looping while the card is active, with its small sound toggle, the host HELD until Play; under
+ * Save data or less motion the poster and a "Play preview" pill until tapped. Its failures fall back as a clip's do.
  *
  * Step 22: every catalog game has a clip recorded from real play, in two encodings. The video offers
  * them as `<source>` elements, MP4 (H.264) first and WebM (VP9) second (`@sap/shared` `clipSources`,
@@ -209,11 +221,14 @@ export function figureOf(score: number): string {
   return Number.isInteger(score) ? score.toLocaleString('en-US') : String(score);
 }
 
-/** v1.1 step 3: the result sticker's line on how many other players beat the score (the server's numbers). */
+/**
+ * v1.1 step 3: the result sticker's line on how many other players beat the score (the server's numbers). A sentence, so
+ * its numbers stay whole with en-US grouping ("3 of 1,240"), as the scores are; the rail's short counts ("1.2K") are not for it.
+ */
 export function rankLine({ players, beaten }: ScoreRank): string {
-  const of = `${formatCount(players)} players`;
+  const of = `${players.toLocaleString('en-US')} players`;
   if (beaten === 0) return `None of ${of} beat this score.`;
-  return `${formatCount(beaten)} of ${of} beat this score.`;
+  return `${beaten.toLocaleString('en-US')} of ${of} beat this score.`;
 }
 /** Step 34: the result sticker's rewarded offer. */
 export const WATCH_TO_CONTINUE = 'Watch an ad to continue';
@@ -247,7 +262,8 @@ export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 /**
  * Reads the page's motion and data hints. Safe where `matchMedia` or `navigator.connection` is missing.
  * Step 32: the app's own "Reduce motion" setting (the `reduce-motion` class on the root) counts as the
- * system's does.
+ * system's does. Part 5b: the card takes its data hint from the Save data setting instead (`saveData` here is the
+ * connection's word alone; the setting starts from it and keeps the player's choice once they flip it).
  */
 export function detectPreviewEnv(win: Window = window): PreviewEnv {
   let reducedMotion = false;
@@ -469,7 +485,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const challenges = challengesProp ?? appChallenges();
   // Step 32: the player's Sound setting reaches the game (GameHost sends `sap:sound`).
   const appProvided = useContext(SettingsContext);
-  const { sound } = useSettings(settingsProp ?? appProvided ?? appSettings());
+  // Part 5b: and their Save data setting reaches the preview (the poster until tapped).
+  const { sound, saveData } = useSettings(settingsProp ?? appProvided ?? appSettings());
   // Step 32: the app's report sheet (Report on the rail opens it for this game), and who to tell when a run is in play.
   const openReport = useContext(ReportContext);
   const reportPlaying = useContext(PlayingContext);
@@ -502,6 +519,28 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const [recordSource] = useState(() => (recordsProp === undefined ? appRecords() : recordsProp));
   const best = useCardRecord(entry.id, recordSource, active);
   const creatorActions = useContext(CreatorContext);
+  // Part 6, "Share my run": the frame keeps the run's last seconds (the setting, Save data and the device, for a signed-in
+  // account with a handle only: a guest's run is never shared), the clip taken at a game over, and the offer once the
+  // server kept the run as worth showing (`moments/offer.ts`).
+  const momentActions = useContext(MomentsContext);
+  const keepAllowed = useKeepClips();
+  const momentAccount = momentActions?.account() ?? null;
+  const keepClips = keepAllowed && momentAccount !== null;
+  const [runClip, setRunClip] = useState<TakenClip | null>(null);
+  const clipAsk = useRef(0);
+  const [composing, setComposing] = useState(false);
+  const [postedMoment, setPostedMoment] = useState<string | null>(null);
+  const forgetClip = () => {
+    clipAsk.current += 1;
+    setRunClip(null);
+    setComposing(false);
+    setPostedMoment(null);
+  };
+  // A card that leaves the screen closes its composer (the clip stays until the next run).
+  useEffect(() => {
+    if (!active) setComposing(false);
+  }, [active]);
+  const momentOffer = useMomentOffer({ actions: momentActions, game: entry.id, score: result?.score ?? null, outcome: best.outcome, clip: runClip });
   // The design lint's seeded result (`?continue=seed` with `?record=seed`): what the best says of the seeded score.
   useEffect(() => {
     if (!seedOver || !best.record || best.outcome) return;
@@ -580,13 +619,21 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const visitOpen = useRef(false);
   const visitEnd = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const env = usePreviewEnv(previewEnv);
-  const wanted = previewKind(entry.preview, env);
+  const detectedEnv = usePreviewEnv(previewEnv);
+  // Part 5b: the data hint is the Save data setting (a test's own env stands as given).
+  const env = useMemo<PreviewEnv>(() => previewEnv ?? (detectedEnv.saveData === saveData ? detectedEnv : { ...detectedEnv, saveData }), [previewEnv, detectedEnv, saveData]);
+  // Part 5b: a Studio game's creator preview (its video and poster on the media origin); the clips' dev hook turns it off too.
+  const creatorVideo = entry.previewVideo && env.clips !== false ? mediaKeyUrl(entry.previewVideo) : undefined;
+  const creatorPoster = entry.poster ? mediaKeyUrl(entry.poster) : undefined;
+  // The player tapped the creator preview's "Play preview" (Save data, less motion); forgotten when the card leaves.
+  const [previewAsked, setPreviewAsked] = useState(false);
+  const previewStill = env.reducedMotion || env.saveData;
+  const wanted: PreviewKind = creatorVideo ? (previewStill && !previewAsked ? 'poster' : 'clip') : previewKind(entry.preview, env);
   const kind: PreviewKind = wanted === 'clip' && clipFailed ? (clipFailed === 'refused' ? 'poster' : 'live') : wanted;
   const kindRef = useRef(kind);
   kindRef.current = kind;
-  const posterUrl = posterFailed ? undefined : previewUrl(entry, entry.preview?.poster);
-  const sources = useMemo(() => cardClipSources(entry), [entry]);
+  const posterUrl = posterFailed ? undefined : (previewUrl(entry, entry.preview?.poster) ?? creatorPoster);
+  const sources = useMemo(() => (creatorVideo ? [] : cardClipSources(entry)), [entry, creatorVideo]);
   const stillUrl = previewUrl(entry, entry.preview?.still) ?? posterUrl;
 
   /** The card as it was before any run: preview, the Play pill, a fresh host. */
@@ -600,6 +647,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     setOverWords(null);
     setChallengeResult(null);
     best.reset();
+    forgetClip();
     setError(null);
     setRevealed(false);
     setExited(false);
@@ -645,6 +693,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // card that has never been active has nothing to forget.
   if (active !== seenActive) {
     setSeenActive(active);
+    if (!active) setPreviewAsked(false);
     if (active) setInGrace(false);
     else if (midRun(mode, hostState)) setInGrace(true);
     else reset();
@@ -653,6 +702,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const held = !active && warm && !inGrace;
   const phase = phaseOf(active, held, inGrace, exited, mode, hostState);
   const playing = phase === 'playing';
+  // Part 4b: the "Made by" title card, once a visit of the card, as its first run starts playing.
+  const titleCard = useTitleCard(active, playing);
   // The chrome is out of the way while the game plays, and while the card waits off screen in its grace.
   const hidden = playing || inGrace;
   const hostMounted = (active || warm || inGrace) && !seeded;
@@ -663,6 +714,10 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // The clip plays while the card is active and the game has not taken over (its first play frame hides it).
   const clipOn = kind === 'clip' && active && phase !== 'error' && !(mode === 'play' && revealed);
   const clipMounted = kind === 'clip' && (active || warm) && sources.length > 0;
+  // Part 5b: the creator preview's box, from the first paint of an active or warm card until the game has drawn over it (a
+  // failed one is gone: the live preview or the poster stands in, as for a clip).
+  const creatorShown = creatorVideo !== undefined && clipFailed === null && kind !== 'live' && (active || warm) && phase !== 'error' && !(mode === 'play' && revealed);
+  const onCreatorFail = useCallback((reason: PreviewFailure) => setClipFailed((failed) => failed ?? reason), []);
 
   /** The clip's length for the watch ratio: the file's own when known, else what the catalog says. */
   const clipSeconds = () => {
@@ -898,6 +953,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     setOverWords(null);
     setChallengeResult(null);
     best.reset();
+    forgetClip();
     setScore(0);
     setExited(false);
     setContinueTried(false);
@@ -1029,22 +1085,23 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     });
   };
   /**
-   * v2.0 step 24: the rail's Challenge a friend (Share's place). On the result, this run's score; else the player's best on this
-   * game; handed on as a challenge link (Share's route). False when there is no score to beat yet: the rail shares the game.
+   * v2.0 step 24, moved into the Share sheet on 2026-12-09: the rail's Challenge a friend. The score to beat is this run's on
+   * the result, else the player's best on this game (none yet: the sheet offers the link alone); the sheet's row sends it as a
+   * challenge link (Share's route), straight from its tap.
    */
-  const challengeFromRail = (): boolean => {
-    if (challenging.current) return true;
+  const challengeTarget = (): number | undefined => {
     const scored = scoredLive.current || history.get(entry.id)?.scored === true;
     const runScore = phase === 'over' && result ? result.score : undefined;
     const bestScore = history.get(entry.id)?.best?.score;
-    const target = canChallenge(entry, runScore, scored) ? runScore : canChallenge(entry, bestScore, scored) ? bestScore : undefined;
-    if (target === undefined) return false;
+    return canChallenge(entry, runScore, scored) ? runScore : canChallenge(entry, bestScore, scored) ? bestScore : undefined;
+  };
+  const challengeFromRail = (target: number) => {
+    if (challenging.current) return;
     challenging.current = true;
     setNote(null);
     void sendChallenge(entry, target, { env: share ?? browserShareEnv(), events, challenges, onNote: setNote }).finally(() => {
       challenging.current = false;
     });
-    return true;
   };
   // Step 31: this run can be a challenge (a whole score, and a game that keeps score).
   const offerChallenge =phase === 'over' && result !== null && canChallenge(entry, result.score, scoredLive.current || history.get(entry.id)?.scored === true);
@@ -1106,6 +1163,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     setOverWords(null);
     setChallengeResult(null);
     best.reset();
+    forgetClip();
   };
 
   // Afterglow: the Tap to play cue, on the preview (and while its frame still loads behind the poster, before any play).
@@ -1134,7 +1192,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
       aria-busy={phase === 'loading'}
     >
       <div className="card__screen">
-        {posterUrl ? <img className="card__poster" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt="" aria-hidden="true" decoding="async" loading={active || warm ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed(true)} /> : null}
+        {posterUrl && !creatorShown ? <img className="card__poster" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt="" aria-hidden="true" decoding="async" loading={active || warm ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed(true)} /> : null}
         {hostMounted ? (
           <GameHost
             key={`${entry.id}:${generation}`}
@@ -1144,6 +1202,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
             mode={hostMode}
             paused={hostPaused}
             muted={!sound}
+            keep={keepClips}
             loading="eager"
             title={entry.title}
             gamesOrigin={gamesOrigin}
@@ -1182,6 +1241,13 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
               // v2.0 step 23: did this run take the best score, or what still stands. The claim goes to claim_best with the seconds
               // the app measured (the play-exit's secondsPlayed, pauses excluded), never the game's own word.
               if (mode === 'play' && Number.isFinite(over.score)) best.onOver(over.score, runSeconds.current ?? 0);
+              // Part 6: the run's last seconds from the frame, kept until the next run (the offer reads it once the claim is in).
+              if (mode === 'play' && keepClips && Number.isFinite(over.score)) {
+                const ask = (clipAsk.current += 1);
+                void host.current?.takeClip().then((taken) => {
+                  if (clipAsk.current === ask) setRunClip(taken);
+                });
+              }
               setBeaten(outcome?.newBest && outcome.prev !== undefined ? outcome.prev : null);
               // Step 31: a run against a friend's challenge says how it did, once per run.
               if (goal && mode === 'play' && Number.isFinite(over.score)) {
@@ -1200,6 +1266,9 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
                 setRevealed(true);
               } else if (name === 'finger') {
                 onFinger?.((data as { down?: unknown } | undefined)?.down === true);
+              } else if (name === KEEP_SLOW_EVENT) {
+                // Part 6: the frame's keeper stopped for the game's pace: no clips (and no offer) until the app starts again.
+                noteKeepSlow();
               }
             }}
             onError={setError}
@@ -1234,7 +1303,23 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
             ))}
           </video>
         ) : null}
-        {phase === 'loading' && !posterUrl && kind !== 'clip' ? (
+        {creatorShown && creatorVideo ? (
+          // Part 5b: the creator's preview (media/PreviewMedia.tsx): its poster, its video while the card is active, its sound
+          // toggle or "Play preview" above the tap layer (their taps never start the game), quiet once Play was pressed.
+          <PreviewMedia
+            className="card__preview"
+            video={creatorVideo}
+            poster={posterUrl}
+            active={active}
+            title={entry.title}
+            still={previewStill && !previewAsked}
+            quiet={mode === 'play' || hidden}
+            posterLoading={active || warm ? 'eager' : 'lazy'}
+            onAsk={() => setPreviewAsked(true)}
+            onFail={onCreatorFail}
+          />
+        ) : null}
+        {phase === 'loading' && !posterUrl && kind !== 'clip' && !creatorShown ? (
           <div className="card__cover" aria-hidden="true">
             <p className="card__note">Loading the game</p>
           </div>
@@ -1267,6 +1352,10 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
         ))}
       </div>
 
+      {titleCard ? (
+        // Part 4b: the "Made by" title card as the run starts (about 1.2 s; it takes no tap, the game starts under it).
+        <MadeByTitle entry={entry} />
+      ) : null}
       {playing && score !== null ? (
         <p className="tag card__score" data-testid="score" aria-label="Score">
           {score}
@@ -1340,10 +1429,12 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
               </p>
             ) : null}
           </div>
-          {best.record?.score != null && phase !== 'over' ? (
-            // v2.0 step 23: the game's best score, the cyan pill at the top right (its menu: the holder's page, Beat, Report this score).
+          {best.record && (best.record.score != null || best.record.week?.top.length) && phase !== 'over' ? (
+            // v2.0 step 23: the game's best score, the cyan pill at the top right (its menu: the holder's page, Beat, Report this
+            // score). Weekly crowns (2026-12-10): this week's first place under it, words only.
             <div className="card__shoulder">
-              <RecordTag record={best.record} onOpenHolder={openHolder} onArm={goal ? undefined : armRecord} onChallenge={challengeRecord} onReport={best.report} className="card__record-tag" />
+              {best.record.score != null ? <RecordTag record={best.record} onOpenHolder={openHolder} onArm={goal ? undefined : armRecord} onChallenge={challengeRecord} onReport={best.report} className="card__record-tag" /> : null}
+              <CrownTag week={best.record.week} />
             </div>
           ) : null}
         </div>
@@ -1382,6 +1473,32 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
           <h2 className="card__title" id={titleId}>
             {entry.title}
           </h2>
+          {/* 2026-12-09: the game's description under the title, like an Instagram caption ("… more" opens a long one). */}
+          <CardCaption text={entry.description} />
+          {/* Part 4b: on the end state the "Made by" end card takes the creator line's place, under the result and beside the
+              rail, never over the score or the record (Follow, More from them, Play again). */}
+          {/* Part 6: "Share my run" in the end card, in Play again's place, after a run the server kept as a best, a record or a
+              top 3 place (then the line that the moment is being checked). */}
+          {phase === 'over' && result ? (
+            <MadeByEnd
+              entry={entry}
+              actions={creatorActions}
+              onPlayAgain={play}
+              lead={
+                momentOffer && runClip ? (
+                  postedMoment ? (
+                    <p className="card__moment-note" role="status" data-testid="moment-sent">
+                      {MOMENT_COPY.checking}
+                    </p>
+                  ) : (
+                    <button type="button" className="btn btn--primary card__share-run" data-testid="share-run" aria-haspopup="dialog" onClick={() => setComposing(true)}>
+                      {MOMENT_COPY.offer}
+                    </button>
+                  )
+                ) : undefined
+              }
+            />
+          ) : null}
         </div>
 
         {/* v2.0 step 10+: nothing to show but the keyboard's quiet controls: the row costs the chrome no room. */}
@@ -1495,7 +1612,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
           )}
         </div>
 
-        <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} onNote={setNote} onChallenge={challengeFromRail} onReport={openReport ? () => openReport(entry) : undefined} reducedMotion={env.reducedMotion} quiet={hidden || rewarding || !active} />
+        <ActionRail entry={entry} reactions={reactions} events={events} shareEnv={share} soonId={soonId} onNote={setNote} challengeTarget={challengeTarget} onChallenge={challengeFromRail} onReport={openReport ? () => openReport(entry) : undefined} reducedMotion={env.reducedMotion} quiet={hidden || rewarding || !active} />
         <ShareNoteRegion note={note} />
         {/* Step 24: the gentle sign-in prompt, on the card whose best or save offered it (the app decides when). */}
         {signInOffer && signInOffer.game === entry.id && active && !hidden ? <SignInPrompt onSignIn={signInOffer.onSignIn} onDismiss={signInOffer.onDismiss} /> : null}
@@ -1503,6 +1620,20 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
           Coming soon
         </p>
       </div>
+      {composing && momentOffer && runClip && result && momentActions && momentAccount ? (
+        <MomentComposer
+          clip={runClip}
+          game={entry.id}
+          title={entry.title}
+          score={result.score}
+          claim={momentOffer.claim}
+          account={momentAccount}
+          source={momentActions.source}
+          left={Math.max(0, momentOffer.limit - momentOffer.today - 1)}
+          onClose={() => setComposing(false)}
+          onPosted={setPostedMoment}
+        />
+      ) : null}
       {rewarding && ads ? (
         // Step 34: the rewarded break the player asked for, over the whole card (the chrome inert under it).
         <AdBreak kind="rewarded" provider={ads.provider} running={active} events={events} game={entry} autoFocus onShown={() => ads.policy.rewardedShown()} onResult={onRewardResult} className="card__ad card__ad--rewarded" testId="ad-rewarded" />

@@ -163,6 +163,13 @@
   user-select: none;
 }
 
+/* Part 5b: a Studio game's preview video (media/PreviewMedia.tsx, styles/preview-media.css). Its sound toggle (or Play preview)
+   sits on the rail's line at the right, under the shoulder's record and crown pills, clear of the chips and the rail. */
+.card__preview {
+  --preview-media-top: calc(var(--space-md) + 36px + var(--space-2xs) + 28px + var(--space-sm) + env(safe-area-inset-top, 0px));
+  --preview-media-right: calc(var(--space-sm) + var(--space-3xs) + env(safe-area-inset-right, 0px));
+}
+
 .card__screen > .game-host {
   position: absolute;
   inset: 0;
@@ -419,10 +426,13 @@
   text-overflow: ellipsis;
 }
 
-/* The record at the top right (records.css draws the pill). */
+/* The record at the top right (records.css draws the pill); weekly crowns (2026-12-10): this week's crown under it. */
 .card__shoulder {
   display: flex;
   flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2xs);
   max-width: 100%;
   margin-inline-start: auto;
 }
@@ -577,7 +587,7 @@
 }
 
 /* ---------- The foot ---------- */
-/* The creator line (a 34px avatar, the handle, the coral Follow) and under it the title, at the foot left beside the rail. The
+/* The creator line (since part 4b the creator chip: a 32px Face, the handle, the badge, the coral Follow) and under it the title, at the foot left beside the rail. The
    title takes no tap (a tap there plays, the tap layer's); the creator line takes its own. */
 .card__foot {
   grid-area: 3 / 1 / 4 / 2;
@@ -603,9 +613,14 @@
   font-size: var(--text-base);
 }
 
+/* Part 4b: the creator chip's Face (the photo for 16 and over, else the drawn avatar) at 32px, the badge after the handle. */
 .card__creator .avatar {
-  inline-size: 34px;
-  block-size: 34px;
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+.card__creator .verified {
+  margin-inline-start: calc(-1 * var(--space-3xs));
 }
 
 /* The title: the display face at 30px, two lines at most, clamped on screen; the whole title is still the card's name. */
@@ -618,6 +633,68 @@
   font-size: var(--text-display);
   line-height: 1.08;
   overflow-wrap: anywhere;
+}
+
+/* 2026-12-09, game descriptions: the caption under the title (CardCaption.tsx), like an Instagram caption: the body face,
+   two lines at most and clipped; a longer one ends in "… more" on the fade's own ground, and the whole caption is then the
+   button that opens it (a vertical swipe on it stays the feed's scroll). One that fits takes no tap, like the title. */
+.card__caption {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.card__caption-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.card__caption[data-open] .card__caption-text {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+
+/* The button covers the caption and a little round it (a 44px row at least), transparent: the word is its face. */
+.card__caption-more {
+  position: absolute;
+  inset: calc(-1 * var(--space-xs)) calc(-1 * var(--space-xs)) calc(-1 * var(--space-sm));
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card__caption-word {
+  position: absolute;
+  right: var(--space-xs);
+  bottom: var(--space-sm);
+  padding-left: var(--space-2xs);
+  background: var(--color-fade);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.card__caption-more:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-thumb);
 }
 
 /* v1.1 step 4: the preview's tap layer, over the poster, the clip and the frame and under the chrome (the
@@ -1022,7 +1099,8 @@
 }
 
 .card--over .card__top,
-.card--over .card__creator {
+.card--over .card__creator,
+.card--over .card__caption {
   display: none;
 }
 
@@ -1155,4 +1233,153 @@
 /* The standalone card offers no Next (its Back and the tab bar are the way out): its pills go full width. */
 .card--standalone .card__result-actions {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- "Made by" (part 4b, fame Phase 1) ----------
+   The title card: as a run starts, a glass pill at the card's top middle (left of the live score) with the creator's face,
+   "Made by @handle" and the badge, for about 1.2 s (MadeBy.tsx). It takes no tap (the game is under it) and fades in and out
+   (opacity and a short rise only); under reduced motion it simply shows, then goes. */
+.made-by-title {
+  position: absolute;
+  top: calc(var(--space-md) + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: var(--z-raised);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  max-width: calc(100% - 2 * (var(--space-md) + 44px + var(--space-xs)));
+  padding: var(--space-2xs) var(--space-sm) var(--space-2xs) var(--space-2xs);
+  border: var(--rule-hair) solid var(--color-line-2);
+  border-radius: var(--radius-pill);
+  background: rgba(26, 20, 36, 0.82);
+  box-shadow: var(--shadow-float);
+  color: var(--color-text);
+  pointer-events: none;
+  translate: -50% 0;
+  animation: made-by-title 1200ms var(--ease-out) both;
+}
+
+@keyframes made-by-title {
+  0% {
+    opacity: 0;
+    translate: -50% calc(-1 * var(--space-xs));
+  }
+  18%,
+  80% {
+    opacity: 1;
+    translate: -50% 0;
+  }
+  100% {
+    opacity: 0;
+    translate: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .made-by-title {
+    animation: none;
+  }
+}
+
+.reduce-motion .made-by-title {
+  animation: none;
+}
+
+.made-by-title .made-by__face {
+  inline-size: 32px;
+  block-size: 32px;
+  flex: none;
+}
+
+.made-by-title__words {
+  display: grid;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.made-by__lead {
+  color: var(--color-text-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.made-by__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.made-by__verified {
+  inline-size: 16px;
+  block-size: 16px;
+  flex: none;
+}
+
+/* The end card: on the end state it takes the creator line's place in the foot (under the result, beside the rail, clear of
+   the screen's middle, where a tap plays again and two like). The face, "Made by @handle" with the badge and Follow on one
+   row; under it More from them and Play again, two glass pills. Its buttons take taps; the rest of it, like the result, lets
+   a tap through to the screen. Above the end state's first-games tip when that shows (the tip keeps the foot's bottom). */
+.made-by-end {
+  display: grid;
+  gap: var(--space-sm);
+  justify-self: stretch;
+  max-width: 24rem;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+}
+
+.card--over .card__chrome:has(> .card__tip) .made-by-end {
+  margin-bottom: calc(44px + var(--space-xs));
+}
+
+.made-by-end__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.made-by-end__who .made-by__face {
+  inline-size: 40px;
+  block-size: 40px;
+  flex: none;
+}
+
+.made-by-end__words {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.2;
+}
+
+/* Side by side when both fit, else one under the other (a long handle); a very long one ends in an ellipsis. */
+.made-by-end__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.made-by-end__actions > .btn {
+  flex: 1 1 auto;
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.made-by-end__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card--over .made-by-end .btn,
+.card--over .made-by-end .follow-pill {
+  pointer-events: auto;
 }

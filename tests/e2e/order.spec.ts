@@ -73,7 +73,7 @@ test('a fresh visitor: every game once, shuffled, no handle-mode game first, the
   }
   await expect.poll(() => tracked(page).then((all) => all.filter((e) => e.name === 'impression').length)).toBe(3);
   const events = await tracked(page);
-  expect(events.map((e) => e.name).slice(0, 5)).toEqual(['app-open', 'variant', 'welcome-play', 'feed-order', 'impression']);
+  expect(events.map((e) => e.name).slice(0, 4)).toEqual(['app-open', 'welcome-play', 'feed-order', 'impression']);
   expect(events.filter((e) => e.name === 'impression').map((e) => [e.game, e.data.position])).toEqual([
     [order[0], 0],
     [order[1], 1],

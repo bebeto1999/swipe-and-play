@@ -5,7 +5,7 @@ import { previewUrl, type CatalogEntry } from '../catalog/catalog';
 import { cardClipSources } from '../feed/GameCard';
 import { assetUrls } from '../feed/prefetch';
 import { GameTile } from '../grid/GameTile';
-import { appMedia, appMediaConfig, loadAppMedia, mediaCrossOrigin, mediaUrl, setAppMedia } from './media';
+import { appMedia, appMediaConfig, loadAppMedia, mediaCrossOrigin, mediaKeyUrl, mediaUrl, setAppMedia } from './media';
 
 const BASE = 'https://pub-0123456789abcdef0123456789abcdef.r2.dev';
 const manifest: MediaManifest = {
@@ -69,5 +69,14 @@ describe('the feed’s media resolver (step 28)', () => {
     const img = container.querySelector('img.tile__poster');
     expect(img?.getAttribute('src')).toBe(`${BASE}/stills/dune-dash.55667788.webp`);
     expect(img?.getAttribute('crossorigin')).toBe('anonymous');
+  });
+
+  it('makes a Studio game’s preview keys (part 5b) URLs: on the media origin with a base, on this page without one', () => {
+    const key = 'creator/u-bbbbbbbbbbbb/preview.0123abcd.mp4';
+    expect(mediaKeyUrl(key)).toBe(`${location.origin}/${key}`);
+    onR2();
+    expect(mediaKeyUrl(key)).toBe(`${BASE}/${key}`);
+    expect(mediaKeyUrl(`/${key}`)).toBe(`${BASE}/${key}`);
+    expect(mediaKeyUrl('creator/u-bbbbbbbbbbbb/poster.89abcdef.webp')).toBe(`${BASE}/creator/u-bbbbbbbbbbbb/poster.89abcdef.webp`);
   });
 });

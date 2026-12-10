@@ -1,4 +1,4 @@
-import { cpSync, createReadStream, existsSync, statSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
@@ -7,6 +7,7 @@ import { contentTypeOf } from '../../packages/shared/src/contentTypes';
 import { mediaConfig } from '../../packages/shared/src/media';
 import { cspHeader, originListFrom, supabaseOriginFrom, type CspOptions } from './src/csp';
 import { BUILDS_PATH, STUDIO_PLAY_PATH, headersFile, headersFor, matchesPath } from './src/headers';
+import { withKeeper } from './src/keeper';
 
 /**
  * The game origin: third-party builds (/builds/<id>/, step 21; the feed frames them with
@@ -109,6 +110,43 @@ function publicBuildPages(): Plugin {
 }
 
 /**
+ * Part 6 ("Share my run"): every catalog build's page gets the game origin's rolling recorder (src/keeper.ts
+ * `withKeeper`): written into `<outDir>/builds/<id>/index.html` when the game origin is built (the files under
+ * public/builds/ stay the developer's own; the preview server serves that build), and added by the dev server as it
+ * serves a page.
+ */
+function keeperPages(): Plugin {
+  const serve = (dir: string | undefined): Connect.NextHandleFunction => (req, res, next) => {
+    const url = (req.url ?? '').split(/[?#]/, 1)[0] ?? '';
+    const match = /^\/builds\/([a-z0-9][a-z0-9-]*)\/(?:index\.html)?$/.exec(url);
+    if (!match || !dir || (req.method !== 'GET' && req.method !== 'HEAD')) return next();
+    const file = resolve(dir, PUBLIC_BUILDS_DIR, match[1] ?? '', 'index.html');
+    if (!existsSync(file)) return next();
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    // This answer ends before Vite's own CORS middleware runs: the same answer it gives (DEV_CORS: localhost and `null`).
+    const origin = req.headers.origin;
+    if (typeof origin === 'string' && DEV_CORS.origin.some((allowed) => (typeof allowed === 'string' ? allowed === origin : allowed.test(origin)))) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
+    res.end(req.method === 'HEAD' ? undefined : withKeeper(readFileSync(file, 'utf8')));
+  };
+  return {
+    name: 'sap:keeper',
+    configureServer: (server) => void server.middlewares.use(serve(server.config.publicDir || undefined)),
+    writeBundle(options) {
+      const dir = join(options.dir ?? 'dist', PUBLIC_BUILDS_DIR);
+      if (!existsSync(dir)) return;
+      for (const id of readdirSync(dir)) {
+        const page = join(dir, id, 'index.html');
+        if (existsSync(page)) writeFileSync(page, withKeeper(readFileSync(page, 'utf8')));
+      }
+    },
+  };
+}
+
+/**
  * The merge (2026-12-08, docs/merge-mminer.md step 5): the mMiner studio's play frame, `packages/mminer/dist-play/`
  * (`npm run dist -w @sap/mminer`), served at `/studio-play/` (`STUDIO_PLAY_PATH`: its own policy and CORS, src/headers.ts).
  * The build copies it into `<outDir>/studio-play/` and fails without it (a game origin without the play frame would
@@ -172,7 +210,7 @@ export default defineConfig(({ mode }) => {
   // (img-src, media-src, connect-src) and no other.
   const media = mediaConfig({ ...loadEnv(mode, WEB_DIR, 'VITE_MEDIA_'), ...env, MODE: mode });
   return {
-    plugins: [csp(feedOrigins, supabaseOriginFrom(supabaseEnv, mode), media?.origin ?? null), publicBuildPages(), studioPlayFrame()],
+    plugins: [csp(feedOrigins, supabaseOriginFrom(supabaseEnv, mode), media?.origin ?? null), publicBuildPages(), keeperPages(), studioPlayFrame()],
     server: { port: 5174, strictPort: true, cors: DEV_CORS },
     preview: { port: 5174, strictPort: true, cors: DEV_CORS },
     build: { rollupOptions: { input: { index: 'index.html', ...BUILD_PAGES } } },

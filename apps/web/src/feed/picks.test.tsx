@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
-import { discoverShelves } from '../grid/shelves';
 import { GameCard } from './GameCard';
 import { PICK_LIFT, PICK_TAG, PICK_TAG_LABEL, pickBar, pickRate, playersPicks } from './picks';
 import { PRIOR_MEAN_DEFAULT, type GameStats } from './thompson';
@@ -44,14 +43,6 @@ describe('Players’ picks (2026-12-09, polish point 5)', () => {
     expect(pickRate(game('u-young', true), STATS), 'a game in its trial').toBeNull();
     expect(pickRate(game('u-none', true), STATS), 'no record').toBeNull();
     expect(playersPicks(GAMES, null)).toEqual([]);
-  });
-
-  it('Discover shows them on their own shelf, after New this week, and only with records', () => {
-    const shelves = discoverShelves({ games: GAMES, today: TODAY, mood: null, stats: STATS });
-    expect(shelves.map((s) => s.id)).toEqual(['picks', 'studio']);
-    expect(shelves[0]?.title).toBe('Players’ picks');
-    expect(shelves[0]?.games.map((g) => g.id)).toEqual(['u-best', 'u-good']);
-    expect(discoverShelves({ games: GAMES, today: TODAY, mood: null }).map((s) => s.id)).toEqual(['studio']);
   });
 
   it('the card wears the chip first in its top row', () => {
