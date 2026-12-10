@@ -529,6 +529,15 @@ The owner's "Yes, go on" (2026-12-08): finish the merge. It is finished in the w
     - An adult's import with no sound in the file still says "with its sound" and sends a silent track (one cheap Whisper call).
     - Only the first 15 s of a video; no "Use the part from…" picker yet (the spec's optional item).
   - **Not done.** A real phone: on iPhone Safari the picker, the HEVC .MOV, a rotated video, Web Audio from the element, and MediaRecorder's MP4 are untested (Playwright's Chromium only); the trial of the migration.
+- **2026-12-10 ~21:00-21:10 UTC, SUGGESTED AND IMPORTED TEASERS WENT LIVE (the owner's "Yes, go live").**
+  - **Trials first (rolled back):** `20261210120000_teasers_more.sql` with `supabase/tests/teasers_more.sql`: "PASS: all 10 checks"; the same migration with `supabase/tests/teasers.sql` on top: "PASS: all 11 teaser checks"; afterwards no new columns, no `teaser_suggest_*` rows, no `sqltm_` profiles, no teasers rows.
+  - **Database:** the migration applied alone in the SQL editor ("Success. No rows returned"). Checked: `teasers.source` and `teasers.clip_sound`, the checks `teasers_source_known` and `teasers_run_keeps_sound`, `teaser_suggest_days=7`, `teaser_suggest_max=10`, `teaser_suggest_until_follows=5`, and `claim_teaser` answers `clip_sound`.
+  - **Code:** commit a853195, pushed.
+  - **Server:** `npm.cmd run deploy:server -- --skip-build` in the owner's terminal (after a passing `--dry-run`: 15 functions, 1128 files, 91.2 MB) made release `20261210-210611-a853195`; sudo did not ask for a password this time. `/healthz` names it; `POST /api/teasers` without a session gives 401.
+  - **Privacy page:** `infra/sholagames-site/privacy.html` uploaded to sholagames.com (backup `~/sites/hello/backup-html-20261210-2107-teasers3`); the Teasers paragraph names a video from the phone and suggestions to new players.
+  - **Checked live (a guest):** the new app script, Home with Rising creators, Game of the day, Trending and Crowns; `home_teasers`, `home_shelves`, `home_feed`, `rising_creators`, `player_of_week`, `game_counts`, `game_stats` all 200; no console errors.
+  - **Not checked yet:** a real import on a phone (iPhone Safari's recorder with the video's sound, a rotated portrait .MOV, HEVC), and a real teaser through the Workers AI checks. No account can post a teaser yet: all 81 games are the house account's (`submitted_by` null).
+
 - **Open owner items.**
   - Four R2/AI tokens (built) or two.
   - The AdSense H5 Games Ads provider once Google approves (`docs/ads.md`; the code and `ads.txt` are on sholagames.com's placeholder).
