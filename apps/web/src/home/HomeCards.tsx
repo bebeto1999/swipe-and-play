@@ -60,14 +60,20 @@ export interface CirclesRowProps {
   seen: (circle: Circle) => boolean;
   onOpen: (circle: Circle) => void;
   actions: CreatorActions | null;
+  /**
+   * Part 2, "Teasers": the teasers' circles (`teasers/TeaserCircles.tsx` `useTeaserCircles`: "Your teaser", then the
+   * creators with a live teaser), each an `li`, first in the row; today's circles come after them.
+   */
+  teasers?: readonly ReactNode[];
 }
 
 /** The top row: followed creators with a new game (a coral-to-cyan ring until opened here), else Rising creators. */
-export function CirclesRow({ circles, rising, seen, onOpen, actions }: CirclesRowProps) {
-  if (circles.length > 0) {
+export function CirclesRow({ circles, rising, seen, onOpen, actions, teasers = [] }: CirclesRowProps) {
+  if (circles.length > 0 || teasers.length > 0) {
     return (
       <section className="circles" aria-label={HOME_PEOPLE_COPY.circles} data-testid="circles">
         <ul className="circles__list" role="list">
+          {teasers}
           {circles.map((circle) => {
             const done = seen(circle);
             const who = personLabel(circle.person);
@@ -84,6 +90,19 @@ export function CirclesRow({ circles, rising, seen, onOpen, actions }: CirclesRo
               </li>
             );
           })}
+          {/* Part 2: teasers but no circle of today's: the Rising creators still follow, as the row without teasers shows them. */}
+          {circles.length === 0
+            ? rising.map((person) => (
+                <li key={`rising:${person.handle}`} className="circles__item">
+                  <PersonLink person={person} actions={actions} className="circle circle--person">
+                    <span className="circle__ring circle__ring--quiet">
+                      <Face id={person.avatar} photo={person.photo} adult={person.adult} size="lg" className="circle__face" />
+                    </span>
+                    <span className="circle__name">{personLabel(person)}</span>
+                  </PersonLink>
+                </li>
+              ))
+            : null}
         </ul>
       </section>
     );

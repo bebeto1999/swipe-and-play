@@ -15,6 +15,9 @@
  *   PREVIEW_MUSIC_DIR                          optional: our six tracks (the image's copy: /app/preview-music)
  *   REVIEW_MOMENTS                             optional: 0 or off makes no moments (part 6; on by default; they use
  *                                              PREVIEW_FFMPEG too)
+ *   REVIEW_TEASERS                             optional: 0 or off makes no teasers and no daily sweep of their files
+ *                                              (Part 2 of home-b-and-teasers; on by default; they use PREVIEW_FFMPEG
+ *                                              and PREVIEW_MUSIC_DIR too)
  *
  *   node review-worker.mjs           reviews until stopped (SIGTERM / SIGINT finish the review under way)
  *   node review-worker.mjs --once    reviews what is queued now, then stops
@@ -27,8 +30,9 @@ import { PREVIEW_MUSIC } from '@sap/shared/preview';
 import { siteInputs } from './inputs';
 import { momentOne } from './moment';
 import { previewOne } from './preview';
+import { teaserOne, teaserSweep } from './teaser';
 import { ffmpegAt, type Ffmpeg } from './previewMedia';
-import { r2Bucket, supabaseJobs, supabaseMomentJobs, supabasePreviewJobs, workersAiScreen, workersAiTranscribe } from './services';
+import { r2Bucket, supabaseJobs, supabaseMomentJobs, supabasePreviewJobs, supabaseTeaserJobs, workersAiScreen, workersAiTranscribe } from './services';
 import { reviewOne, run, type WorkerDeps } from './worker';
 
 const NAMES = ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'REVIEW_JOB_SECRET', 'R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'CF_ACCOUNT_ID', 'CF_AI_TOKEN', 'SAP_WEB_ORIGIN', 'SAP_GAMES_ORIGIN'] as const;
@@ -41,13 +45,15 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings | { missing: stri
   return Object.fromEntries(NAMES.map((name) => [name, (env[name] ?? '').trim()])) as Settings;
 }
 
-/** Part 5b: the previews' own settings, all optional; part 6: the moments' switch (they share ffmpeg). */
+/** Part 5b: the previews' own settings, all optional; part 6: the moments' switch; Part 2: the teasers' (they share ffmpeg). */
 export interface PreviewSettings {
   on: boolean;
   ffmpeg: string;
   musicDir: string;
   /** Part 6: players' moments (REVIEW_MOMENTS). */
   moments: boolean;
+  /** Part 2 of home-b-and-teasers: creators' teasers and their daily sweep (REVIEW_TEASERS). */
+  teasers: boolean;
 }
 
 const off = (value: string | undefined): boolean => /^(0|off|false|no)$/i.test(value?.trim() ?? '');
@@ -58,6 +64,7 @@ export function readPreviewSettings(env: NodeJS.ProcessEnv): PreviewSettings {
     ffmpeg: env.PREVIEW_FFMPEG?.trim() || 'ffmpeg',
     musicDir: env.PREVIEW_MUSIC_DIR?.trim() || path.join(process.cwd(), 'preview-music'),
     moments: !off(env.REVIEW_MOMENTS),
+    teasers: !off(env.REVIEW_TEASERS),
   };
 }
 
@@ -77,6 +84,9 @@ export function depsFrom(settings: Settings, log: (line: string) => void, previe
       ? { previews: { jobs: supabasePreviewJobs(jobOptions), bucket, screen, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), musicDir: previews.musicDir, log } }
       : {}),
     ...(previews.moments ? { moments: { jobs: supabaseMomentJobs(jobOptions), bucket, screen, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), log } } : {}),
+    ...(previews.teasers
+      ? { teasers: { jobs: supabaseTeaserJobs(jobOptions), bucket, screen, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), musicDir: previews.musicDir, log } }
+      : {}),
   };
 }
 
@@ -129,6 +139,10 @@ async function main(argv: readonly string[]): Promise<number> {
   if (argv.includes('--once')) {
     while (!(await reviewOne(deps)).idle);
     if (deps.previews) while (!(await previewOne(deps.previews)).idle);
+    if (deps.teasers) {
+      while (!(await teaserOne(deps.teasers)).idle);
+      await teaserSweep(deps.teasers);
+    }
     if (deps.moments) while (!(await momentOne(deps.moments)).idle);
     return 0;
   }

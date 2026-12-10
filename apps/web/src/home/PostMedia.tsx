@@ -113,27 +113,33 @@ export interface PostMediaProps {
   onTap: (event: MouseEvent<HTMLButtonElement>) => void;
   /** Drawn over the media (the double tap's hearts, the title chip). */
   children?: ReactNode;
+  /** Home B: another shape than a post's (the game of the day's card), its own test id. */
+  className?: string;
+  testId?: string;
+  /** The media's name for the watch, when the same game shows twice on the page (the game of the day and its post). */
+  watchId?: string;
 }
 
-export function PostMedia({ entry, label, onTap, children }: PostMediaProps) {
+export function PostMedia({ entry, label, onTap, children, className, testId = 'post-media', watchId }: PostMediaProps) {
   const watch = useContext(MediaWatchContext);
   const box = useRef<HTMLButtonElement>(null);
   const sources = postSourcesOf(entry);
   const [failedPictures, setFailedPictures] = useState(0);
   const [videoFailed, setVideoFailed] = useState(false);
   const picture = sources.pictures[failedPictures];
-  const playing = !!watch && watch.motion && watch.active === entry.id && sources.videos.length > 0 && !videoFailed;
+  const watched = watchId ?? entry.id;
+  const playing = !!watch && watch.motion && watch.active === watched && sources.videos.length > 0 && !videoFailed;
 
   useEffect(() => {
     const node = box.current;
     if (!node || !watch) return;
-    return watch.observe(node, entry.id);
+    return watch.observe(node, watched);
     // The watch's observe is stable; a new game in this post re-registers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entry.id, watch?.observe]);
+  }, [watched, watch?.observe]);
 
   return (
-    <button ref={box} type="button" className="post__media" aria-label={label} data-testid="post-media" data-playing={playing ? 'true' : undefined} data-tile={picture ? undefined : 'true'} onClick={onTap}>
+    <button ref={box} type="button" className={className ? `post__media ${className}` : 'post__media'} aria-label={label} data-testid={testId} data-playing={playing ? 'true' : undefined} data-tile={picture ? undefined : 'true'} onClick={onTap}>
       {picture ? (
         <img
           key={picture}

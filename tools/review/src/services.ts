@@ -437,6 +437,150 @@ export function supabaseMomentJobs(options: SupabaseJobsOptions): MomentJobs {
   };
 }
 
+// ---------------------------------------------------------------------------------------------
+// Part 2 of docs/home-b-and-teasers.md: the teasers' queue (creators' stories) and their daily sweep.
+// ---------------------------------------------------------------------------------------------
+
+/** A claimed teaser, as `claim_teaser` returns it (supabase/migrations/20261210110000_teasers.sql). */
+export interface TeaserJob {
+  id: string;
+  user: string;
+  game: string;
+  /** The creator's `profiles.age_band` read at the claim. */
+  band: string | null;
+  /** The account may post now (an account, not deleted, a handle, not held). */
+  accountOk: boolean;
+  hasFace: boolean;
+  corner: string | null;
+  mirror: boolean;
+  /** One of our six tracks, or none. */
+  music: string | null;
+  pieces: Array<{ name: string; type: string; bytes: number; key: string }>;
+  seal: string | null;
+  consentAt: string | null;
+  /**
+   * Set when the job must end without being made: `check` (claimed 3 times and lost, or left uploading), `time` (not
+   * checked within 48 hours of the posting: dropped). Clear the pieces and finish as error with that reason.
+   */
+  ending: 'check' | 'time' | null;
+}
+
+/** What a made teaser's row gets. */
+export interface MadeTeaser {
+  video: string;
+  poster: string;
+  videoBytes: number;
+  posterBytes: number;
+  durationMs: number;
+}
+
+export interface FinishedTeaser {
+  /** live, refused, error; for `retry`: waiting, or error (reason time) when its next try would be past 48 hours. */
+  status: string;
+  reason?: string | null;
+  next?: string | null;
+  /** For live: when it stops showing (24 hours from passing). */
+  until?: string | null;
+}
+
+export type TeaserVerdict = 'live' | 'refused' | 'error' | 'retry';
+
+/** The teaser was deleted (by its creator, or Delete my data) while the job held it: `finish_teaser` answers P0002. */
+export class TeaserGone extends Error {
+  override readonly name = 'TeaserGone';
+}
+
+/** One teaser past its sweep's day that still has files (`expired_teasers`). */
+export interface ExpiredTeaser {
+  id: string;
+  user: string;
+  video: string | null;
+  poster: string | null;
+}
+
+export interface TeaserJobs {
+  claim(): Promise<TeaserJob | null>;
+  /** Throws TeaserGone when the teaser is no longer there. */
+  finish(id: string, verdict: TeaserVerdict, reason: string | null, media: MadeTeaser | null): Promise<FinishedTeaser>;
+  /** The daily sweep's list, oldest first. */
+  expired(limit: number): Promise<ExpiredTeaser[]>;
+  /** The daily sweep marks the teasers whose files are gone; answers how many it marked. */
+  swept(ids: readonly string[]): Promise<number>;
+}
+
+/** One row of `claim_teaser` read strictly, or null (nothing to do). */
+export function readTeaserJob(body: unknown): TeaserJob | null {
+  const row = Array.isArray(body) ? body[0] : body;
+  if (row === undefined || row === null) return null;
+  if (!isRecord(row)) throw new Error('claim_teaser answered something that is not a row');
+  const { id, user_id: user, game, band, account_ok: accountOk, has_face: hasFace, corner, mirror, music, pieces, seal, consent_at: consentAt, ending } = row;
+  if (typeof id !== 'string' || typeof user !== 'string' || typeof game !== 'string' || !Array.isArray(pieces)) {
+    throw new Error('claim_teaser answered a row without id, user_id, game or pieces');
+  }
+  const read = pieces.map((piece) => {
+    if (!isRecord(piece) || typeof piece.name !== 'string' || typeof piece.type !== 'string' || typeof piece.bytes !== 'number' || typeof piece.key !== 'string') throw new Error('claim_teaser answered a piece without name, type, bytes or key');
+    return { name: piece.name, type: piece.type, bytes: piece.bytes, key: piece.key };
+  });
+  return {
+    id, user, game, pieces: read,
+    band: typeof band === 'string' ? band : null,
+    accountOk: accountOk === true,
+    hasFace: hasFace === true,
+    corner: typeof corner === 'string' ? corner : null,
+    mirror: mirror === true,
+    music: typeof music === 'string' ? music : null,
+    seal: typeof seal === 'string' ? seal : null,
+    consentAt: typeof consentAt === 'string' ? consentAt : null,
+    ending: ending === 'check' || ending === 'time' ? ending : null,
+  };
+}
+
+export function supabaseTeaserJobs(options: SupabaseJobsOptions): TeaserJobs {
+  const get = options.fetch ?? fetch;
+  const base = options.url.replace(/\/+$/, '');
+  const rpc = async (fn: string, args: Record<string, unknown>): Promise<unknown> => {
+    const response = await get(`${base}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: options.key, authorization: `Bearer ${options.key}`, 'content-type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      if (fn === 'finish_teaser' && /"P0002"/.test(text)) throw new TeaserGone(`${fn}: the teaser is gone`);
+      throw new Error(`${fn} answered ${response.status}: ${text.slice(0, 300)}`);
+    }
+    return text ? (JSON.parse(text) as unknown) : null;
+  };
+  return {
+    async claim() {
+      return readTeaserJob(await rpc('claim_teaser', { p_secret: options.secret }));
+    },
+    async finish(id, verdict, reason, media) {
+      const body = await rpc('finish_teaser', { p_secret: options.secret, p_id: id, p_verdict: verdict, p_reason: verdict === 'live' || verdict === 'retry' ? null : reason, p_media: verdict === 'live' ? media : null });
+      const status = isRecord(body) ? body.status : undefined;
+      if (typeof status !== 'string') throw new Error('finish_teaser answered without a status');
+      return {
+        status,
+        reason: isRecord(body) && typeof body.reason === 'string' ? body.reason : null,
+        next: isRecord(body) && typeof body.next === 'string' ? body.next : null,
+        until: isRecord(body) && typeof body.until === 'string' ? body.until : null,
+      };
+    },
+    async expired(limit) {
+      const body = await rpc('expired_teasers', { p_secret: options.secret, p_limit: limit });
+      if (!Array.isArray(body)) throw new Error('expired_teasers answered something that is not a list');
+      return body.flatMap((row): ExpiredTeaser[] => {
+        if (!isRecord(row) || typeof row.id !== 'string' || typeof row.user_id !== 'string') return [];
+        return [{ id: row.id, user: row.user_id, video: typeof row.video === 'string' ? row.video : null, poster: typeof row.poster === 'string' ? row.poster : null }];
+      });
+    },
+    async swept(ids) {
+      const body = await rpc('swept_teasers', { p_secret: options.secret, p_ids: ids });
+      return typeof body === 'number' ? body : 0;
+    },
+  };
+}
+
 /**
  * The speech model (the owner, 2026-12-09: Workers AI speech-to-text on the owner's Cloudflare account). Whisper large v3
  * turbo: multilingual (French and English among them; Wolof is a known gap), about $0.0005 an audio minute. The

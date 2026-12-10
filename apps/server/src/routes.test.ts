@@ -23,6 +23,8 @@ describe('apps/api/functions routed as Pages routes them', () => {
       'api/reviews/[id]/preview.ts': '/api/reviews/:id/preview',
       'api/reviews/index.ts': '/api/reviews',
       'api/submissions/index.ts': '/api/submissions',
+      'api/teasers/[id].ts': '/api/teasers/:id',
+      'api/teasers/index.ts': '/api/teasers',
     });
   });
 
@@ -44,6 +46,9 @@ describe('apps/api/functions routed as Pages routes them', () => {
     // Part 6: a moment, and the player's own moment deleted.
     expect(at('POST', '/api/moments')).toEqual({ file: 'api/moments/index.ts', params: {} });
     expect(at('DELETE', '/api/moments/0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e')).toEqual({ file: 'api/moments/[id].ts', params: { id: '0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e' } });
+    // Part 2 of home-b-and-teasers: a teaser, and the creator's own teaser deleted.
+    expect(at('POST', '/api/teasers')).toEqual({ file: 'api/teasers/index.ts', params: {} });
+    expect(at('DELETE', '/api/teasers/0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e')).toEqual({ file: 'api/teasers/[id].ts', params: { id: '0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e' } });
     expect(at('DELETE', '/api/comments/0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e')).toEqual({ file: 'api/comments/[id].ts', params: { id: '0b0f3c52-9a1e-4c55-8f39-2f1d2c3b4a5e' } });
     expect(at('POST', '/api/comments')).toEqual({ file: 'api/comments/index.ts', params: {} });
     expect(at('POST', '/api/profile')).toEqual({ file: 'api/profile/index.ts', params: {} });

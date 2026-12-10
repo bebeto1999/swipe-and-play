@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { REVIEW_FORM_OVERHEAD_BYTES, REVIEW_MAX_BYTES } from '@sap/shared';
 import { PREVIEW_FORM_OVERHEAD_BYTES, PREVIEW_UPLOAD_MAX_BYTES } from '@sap/shared/preview';
 import { MOMENT_UPLOAD_MAX_BYTES } from '@sap/shared/moments';
+import { TEASER_UPLOAD_MAX_BYTES } from '@sap/shared/teasers';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { compileRoutes, listFunctionFiles, type FunctionFile, type FunctionModule } from './routes';
 import { MAX_BODY_BYTES, PREVIEW_BODY_BYTES, bodyLimitFor, createWebServer, type RunningServer } from './server';
@@ -92,6 +93,11 @@ describe('the server', () => {
   it('part 6: a moment’s pieces (about 10 MB) fit under every function’s limit, with no path of their own', () => {
     expect(MOMENT_UPLOAD_MAX_BYTES).toBeLessThanOrEqual(MAX_BODY_BYTES);
     expect(bodyLimitFor('/api/moments')).toBe(MAX_BODY_BYTES);
+  });
+
+  it('Part 2: a teaser’s pieces (about 12 MB) fit under every function’s limit, with no path of their own', () => {
+    expect(TEASER_UPLOAD_MAX_BYTES).toBeLessThanOrEqual(MAX_BODY_BYTES);
+    expect(bodyLimitFor('/api/teasers')).toBe(MAX_BODY_BYTES);
   });
 
   it('refuses a declared body over the limit before any function reads it', async () => {

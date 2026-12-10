@@ -465,3 +465,45 @@ export function MutedIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Part 2 (teasers): a track, the maker's Music. */
+export function MusicIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="17" cy="16" r="3" />
+    </Icon>
+  );
+}
+
+/** Part 2 (teasers): a sticker with a peeled corner, the maker's Sticker. */
+export function StickerIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 4h16v10l-6 6H4z" />
+      <path d="M14 20v-6h6" />
+    </Icon>
+  );
+}
+
+/** Part 2 (teasers): a face, the maker's Face and voice. */
+export function FaceIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 14.5s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8" />
+      <path d="M9 10h.01M15 10h.01" />
+    </Icon>
+  );
+}
+
+/** Part 2 (teasers): a kept run, the maker's My last run (a clip with a play mark). */
+export function ClipIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="4" y="3" width="16" height="18" rx="3" />
+      <path d="M10 9v6l5-3z" />
+    </Icon>
+  );
+}

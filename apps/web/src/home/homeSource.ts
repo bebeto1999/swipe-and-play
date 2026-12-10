@@ -1,4 +1,4 @@
-import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, isAvatar, isHandle, isScreenedPhotoPath, profileNameOf } from '@sap/shared';
+import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME, isAvatar, isHandle, isScreenedPhotoPath, parseGameRecord, profileNameOf, type GameRecord } from '@sap/shared';
 import { loadCatalogIndex } from '../catalog/catalog';
 import { parseMoment, type MomentView } from '../moments/momentSource';
 import { appCloud } from '../supabase/cloud';
@@ -75,18 +75,58 @@ export interface FoundPlayer extends HomePerson {
   following: boolean;
 }
 
+/**
+ * Home B's shelves (2026-12-10, the owner's pick "B with Teasers"; `supabase/migrations/20261210100000_home_shelves.sql`,
+ * NOT APPLIED until the owner's go): `home_shelves()` answers the three in one call.
+ * - The game of the day: the same game for everyone on one UTC day (the server keeps the day's pick), with its shown best
+ *   when there is one (the holder as the record pill names them: the handle and the drawn avatar for everyone, the photo
+ *   for 16 and over only). `why`: `played` (players keep playing it), `house` (too little data: a house game), `any`.
+ * - Trending this week: games by plays in the last 7 days; `plays` is null where the counts may not show (a game by a
+ *   player under 16 or of an unknown band, `game_counts`' rule).
+ * - Crowns up for grabs: games showing a best, by plays this week, never one whose best or this week's crown is the caller's.
+ */
+export interface DayGame {
+  game: string;
+  why: 'played' | 'house' | 'any';
+  /** The game's shown best (`score` set), or null: none yet, or its board is closed. */
+  best: GameRecord | null;
+}
+
+export interface TrendingGame {
+  game: string;
+  /** Plays in the last 7 days; null where the counts may not show. */
+  plays: number | null;
+}
+
+export interface CrownGame {
+  game: string;
+  /** The shown best (never the caller's). */
+  best: GameRecord;
+}
+
+export interface HomeShelves {
+  /** The UTC day the game of the day is for (`YYYY-MM-DD`). */
+  day: string;
+  dayGame: DayGame | null;
+  trending: TrendingGame[];
+  crowns: CrownGame[];
+}
+
 /** What Home asks of the server. Each call answers null when there is nothing to say or the call failed. */
 export interface HomeSource {
   page(cursor: string | null, limit: number): Promise<HomePage | null>;
   rising(): Promise<RisingCreator[] | null>;
   playerOfWeek(): Promise<WeekPlayer | null>;
   searchPlayers(query: string): Promise<FoundPlayer[] | null>;
+  /** Home B's shelves; absent on an older stand-in (the device then fills them from the catalog). */
+  shelves?(): Promise<HomeShelves | null>;
 }
 
 export const HOME_FEED_RPC = 'home_feed';
 export const RISING_CREATORS_RPC = 'rising_creators';
 export const PLAYER_OF_WEEK_RPC = 'player_of_week';
 export const SEARCH_PLAYERS_RPC = 'search_players';
+export const HOME_SHELVES_RPC = 'home_shelves';
 /** A page's size: ten posts, as the feed's. */
 export const HOME_PAGE_SIZE = 10;
 /** A search's query, at most (the server cuts there too). */
@@ -166,12 +206,50 @@ export function parsePlayers(value: unknown): FoundPlayer[] | null {
   return out;
 }
 
+/** At most this many trending games and crowns are read from an answer (the server sends 30 and 20). */
+export const SHELF_READ_MAX = 50;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * A shelf's best (the game of the day's, a crown's) as the record pill reads one (`@sap/shared` `parseGameRecord`: the handle
+ * and its drawn avatar, the photo only when it is a screened picture's key, the badge), or null: no score, or it does not read.
+ */
+export function parseShelfBest(game: string, value: unknown): GameRecord | null {
+  if (!isRecord(value)) return null;
+  const record = parseGameRecord({ game, score: value.score, handle: value.handle, avatar: value.avatar, photo: value.photo, verified: value.verified, house: false, mine: value.mine });
+  return record && record.score !== null ? record : null;
+}
+
+/** `home_shelves`' answer, or null when it does not read (an entry that does not read is dropped, never shown half). */
+export function parseShelves(value: unknown): HomeShelves | null {
+  if (!isRecord(value) || typeof value.day !== 'string' || !DAY.test(value.day) || !Array.isArray(value.trending) || !Array.isArray(value.crowns)) return null;
+  let dayGame: DayGame | null = null;
+  const day = value.game_of_day;
+  if (isRecord(day) && typeof day.game === 'string' && GAME_ID.test(day.game)) {
+    const why = day.why === 'house' || day.why === 'any' ? day.why : 'played';
+    dayGame = { game: day.game, why, best: parseShelfBest(day.game, day.best) };
+  }
+  const trending: TrendingGame[] = [];
+  for (const item of value.trending.slice(0, SHELF_READ_MAX)) {
+    if (!isRecord(item) || typeof item.game !== 'string' || !GAME_ID.test(item.game) || trending.some((t) => t.game === item.game)) continue;
+    trending.push({ game: item.game, plays: isCount(item.plays) ? item.plays : null });
+  }
+  const crowns: CrownGame[] = [];
+  for (const item of value.crowns.slice(0, SHELF_READ_MAX)) {
+    if (!isRecord(item) || typeof item.game !== 'string' || !GAME_ID.test(item.game) || crowns.some((c) => c.game === item.game)) continue;
+    const best = parseShelfBest(item.game, item);
+    // Never the caller's own crown (the server leaves them out; a stray one is dropped here too).
+    if (best && !best.mine) crowns.push({ game: item.game, best });
+  }
+  return { day: value.day, dayGame, trending, crowns };
+}
+
 /** A search query as the server reads it: no "@" in front, lower case, trimmed, 30 characters at most. */
 export const tidyQuery = (raw: string): string => raw.trim().replace(/^@+/, '').toLowerCase().slice(0, SEARCH_QUERY_MAX);
 
 export type HomeRpc = (fn: string, args: Record<string, unknown>) => Promise<unknown>;
 
-/** The four calls over an RPC; a failure (or an answer that does not read) is null, never a throw. */
+/** The five calls over an RPC; a failure (or an answer that does not read) is null, never a throw. */
 export function homeSourceOf(rpc: HomeRpc): HomeSource {
   const call = async <T>(fn: string, args: Record<string, unknown>, parse: (value: unknown) => T | null): Promise<T | null> => {
     try {
@@ -188,6 +266,7 @@ export function homeSourceOf(rpc: HomeRpc): HomeSource {
       const q = tidyQuery(query);
       return q ? call(SEARCH_PLAYERS_RPC, { p_query: q }, parsePlayers) : Promise.resolve([]);
     },
+    shelves: () => call(HOME_SHELVES_RPC, {}, parseShelves),
   };
 }
 
@@ -259,6 +338,27 @@ export function seedHome(now: () => number = Date.now): HomeSource {
     rising: async () =>
       people.map((person, i) => ({ ...person, followers: person.adult ? [120, 64, 0, 31, 18, 9][i] ?? 0 : null, plays: person.adult ? [4820, 2210, 0, 960, 640, 300][i] ?? 0 : null })),
     playerOfWeek: async () => ({ ...people[1]!, crowns: 4, improved: 3 }),
+    // Home B: the game of the day turns with the date over the catalog's first ten (Kofi's best on it), the catalog's first
+    // twelve trend (the 4th by the teen: no plays shown), five crowns up for grabs (the teen's: the handle and drawing only).
+    shelves: async () => {
+      const all = await catalog();
+      const day = new Date(now()).toISOString().slice(0, 10);
+      const turn = Math.floor(now() / (24 * HOUR));
+      const pool = all.slice(0, Math.min(10, all.length));
+      const pick = pool.length ? pool[turn % pool.length]! : null;
+      const best = (game: string, person: HomePerson, score: number) =>
+        parseShelfBest(game, { score, handle: person.handle, avatar: person.avatar, photo: person.photo, verified: person.verified, mine: false });
+      const plays = [640, 312, 205, 180, 151, 122, 98, 76, 54, 41, 33, 20];
+      return {
+        day,
+        dayGame: pick ? { game: pick, why: 'played', best: best(pick, people[1]!, 1110) } : null,
+        trending: all.slice(0, plays.length).map((game, i) => ({ game, plays: i === 3 ? null : plays[i]! })),
+        crowns: all.slice(2, 7).flatMap((game, i) => {
+          const record = best(game, people[(i + 1) % people.length]!, [66, 23, 2, 410, 1300][i]!);
+          return record ? [{ game, best: record }] : [];
+        }),
+      };
+    },
     searchPlayers: async (query) => {
       const q = tidyQuery(query);
       if (!q) return [];

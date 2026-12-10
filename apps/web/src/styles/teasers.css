@@ -1,0 +1,647 @@
+/* Part 2 of docs/home-b-and-teasers.md, "Teasers" (2026-12-10): the "Your teaser" circle's plus, the sticker, the maker
+   (the board StoryMake.dc.html) and the viewer (StoryView.dc.html). Afterglow's tokens only; the maker's Share teaser and
+   the viewer's Play <game> are each screen's one coral action. Home's circles keep their own look (home.css `.circle`). */
+
+/* ---------- The circles: "Your teaser" carries a small plus while there is none live ---------- */
+.circle--yours .circle__ring {
+  position: relative;
+}
+
+.circle__add {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-bg);
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+/* ---------- The sticker: fixed words drawn over the video, never burned in ---------- */
+.teaser-sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  padding: var(--space-3xs) var(--space-sm);
+  border-radius: var(--radius-control);
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: var(--shadow-float);
+  rotate: -6deg;
+}
+
+.teaser-sticker--lg {
+  font-size: var(--text-xl);
+}
+
+.teaser-sticker--sm {
+  font-size: var(--text-2xs);
+}
+
+.teaser-sticker[data-sticker="new-game"] {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.teaser-sticker[data-sticker="beat-my-score"] {
+  background: var(--color-win);
+  color: var(--color-win-ink);
+  rotate: 4deg;
+}
+
+.teaser-sticker[data-sticker="update"] {
+  background: var(--color-info);
+  color: var(--color-info-ink);
+}
+
+.teaser-sticker[data-sticker="coming-soon"] {
+  background: var(--color-picked);
+  color: var(--color-picked-ink);
+  rotate: 3deg;
+}
+
+/* ---------- The maker: a full-screen sheet on phones, a tall centred panel from 40rem ---------- */
+.teaser-sheet {
+  align-content: stretch;
+}
+
+.teaser-make {
+  position: relative;
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: var(--space-sm);
+  width: 100%;
+  max-width: 30rem;
+  height: var(--sheet-height, 100dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--space-sm) + env(safe-area-inset-top, 0px)) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom, 0px));
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+@media (min-width: 40rem) {
+  .teaser-sheet {
+    align-content: center;
+  }
+
+  .teaser-make {
+    height: min(52rem, calc(100dvh - var(--space-xl)));
+    border: var(--rule-hair) solid var(--color-line);
+    border-radius: var(--radius-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+}
+
+.teaser-make__head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.teaser-make__close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.teaser-make__close:hover:not(:disabled) {
+  background: var(--color-glass-2);
+}
+
+.teaser-make__close:focus-visible,
+.teaser-make__tool:focus-visible,
+.teaser-make__game select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.teaser-make__close:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.teaser-make__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The game picker: a glass pill (a native select, so the phone's own list opens). */
+.teaser-make__game select,
+.teaser-make__game--one {
+  max-width: 11rem;
+  min-height: 40px;
+  padding: 0 var(--space-sm);
+  overflow: hidden;
+  border: var(--rule-hair) solid var(--color-line-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-glass-2);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teaser-make__game--one {
+  display: inline-flex;
+  align-items: center;
+}
+
+.teaser-make__game select option {
+  background: var(--color-sheet);
+  color: var(--color-text);
+}
+
+/* The stage: a fixed 9:16 from its height, as the moment composer's. */
+.teaser-make__stage {
+  position: relative;
+  justify-self: center;
+  height: min(46dvh, 26rem);
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-raised);
+}
+
+.teaser-make__clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The sticker sits where the viewer draws it (about a quarter down), clear of a face bubble in a top corner. */
+.teaser-make__sticker {
+  position: absolute;
+  top: 28%;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* The length: top centre, clear of a face bubble in any corner. */
+.teaser-make__length {
+  position: absolute;
+  top: var(--space-xs);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 2;
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-dim);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.teaser-make__empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-sm);
+  height: 100%;
+  padding: var(--space-md);
+  text-align: center;
+}
+
+.teaser-make__empty-line,
+.teaser-make__line,
+.teaser-make__note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.teaser-make__note {
+  padding: var(--space-md) 0;
+  font-size: var(--text-base);
+}
+
+/* The four tools: tiles of glass, the picked one light (as a picked chip). */
+.teaser-make__tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.teaser-make__tool {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3xs);
+  min-height: 64px;
+  padding: var(--space-xs) var(--space-3xs);
+  border: var(--rule-hair) solid var(--color-line);
+  border-radius: var(--radius-tile);
+  background: var(--color-glass-1);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.teaser-make__tool:hover:not(:disabled):not([aria-selected="true"]) {
+  background: var(--color-glass-3);
+}
+
+.teaser-make__tool:active:not(:disabled):not([aria-selected="true"]) {
+  background: var(--color-glass-4);
+}
+
+.teaser-make__tool[aria-selected="true"] {
+  border-color: var(--color-picked);
+  background: var(--color-picked);
+  color: var(--color-picked-ink);
+}
+
+.teaser-make__tool:disabled {
+  background: transparent;
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+/* Under 16: "Face from 16", greyed on a dashed line (the board's teen state). */
+.teaser-make__tool--off,
+.teaser-make__tool--off:disabled {
+  border-style: dashed;
+  border-color: var(--color-line-2);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.teaser-make__options {
+  min-height: 56px;
+}
+
+.teaser-make__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.teaser-make__run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+
+.teaser-make__foot {
+  display: grid;
+  gap: var(--space-xs);
+  padding-top: var(--space-3xs);
+}
+
+.teaser-make__rules {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.teaser-make__teen {
+  display: block;
+  margin-bottom: var(--space-3xs);
+  color: var(--color-text);
+  font-weight: 800;
+}
+
+.teaser-make__share {
+  width: 100%;
+  min-height: 56px;
+}
+
+/* ---------- The viewer: full screen over the app, the video under everything ---------- */
+.teaser-view {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-text);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.teaser-view__media {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.teaser-view__video {
+  width: 100%;
+  height: 100%;
+  max-width: calc(100dvh * 9 / 16);
+  object-fit: cover;
+  background: var(--color-raised);
+  -webkit-user-drag: none;
+}
+
+.teaser-view__sticker {
+  position: absolute;
+  top: 26%;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* The top: a dim fade under the segments and the creator's line, so both read on any frame. */
+.teaser-view__top {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--space-xs);
+  padding: calc(var(--space-xs) + env(safe-area-inset-top, 0px)) var(--space-sm) var(--space-lg);
+  background: linear-gradient(to bottom, var(--color-dim), var(--color-bg-clear));
+  pointer-events: none;
+}
+
+.teaser-view__top > * {
+  pointer-events: auto;
+}
+
+.teaser-view__bars {
+  display: flex;
+  gap: var(--space-3xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teaser-view__bar {
+  position: relative;
+  flex: 1 1 0;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-2);
+}
+
+.teaser-view__bar[data-done="true"] {
+  background: var(--color-text);
+}
+
+.teaser-view__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-text);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.teaser-view__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+}
+
+.teaser-view__face {
+  flex: none;
+}
+
+.teaser-view__line {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.teaser-view__handle {
+  overflow: hidden;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teaser-view__rising {
+  flex: none;
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-info);
+  color: var(--color-info-ink);
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.teaser-view__age {
+  flex: none;
+  color: var(--color-faint);
+  font-weight: 700;
+}
+
+.teaser-view__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.teaser-view__icon:hover {
+  background: var(--color-glass-2);
+}
+
+.teaser-view__icon:active {
+  background: var(--color-glass-4);
+}
+
+.teaser-view__icon:focus-visible,
+.teaser-view__menu-item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.teaser-view__icon--round {
+  border: var(--rule-hair) solid var(--color-line);
+  background: var(--color-glass-3);
+}
+
+.teaser-view__icon[aria-pressed="true"][data-testid="teaser-like"] {
+  color: var(--color-accent);
+}
+
+/* The foot: the fade back up from the bottom, Swipe up to play, the one coral Play, then Follow, Like, Share, More. */
+.teaser-view__foot {
+  position: relative;
+  z-index: 1;
+  grid-row: 3;
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-xl) var(--space-sm) calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--color-fade), var(--color-bg-clear));
+  pointer-events: none;
+}
+
+.teaser-view__foot > * {
+  pointer-events: auto;
+}
+
+.teaser-view__swipe {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  margin: 0;
+  color: var(--color-text-2);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.teaser-view__up {
+  rotate: 90deg;
+}
+
+.teaser-view__play {
+  gap: var(--space-xs);
+  width: 100%;
+  min-height: 56px;
+}
+
+.teaser-view__play-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teaser-view__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.teaser-view__follow {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+
+/* Follow over a video: a glass pill on a light hairline (Play <game> is the screen's one coral action). */
+.follow-pill.teaser-view__follow {
+  margin: 0;
+  border-color: var(--color-line-3);
+  background: var(--color-dim);
+  color: var(--color-text);
+  font-weight: 800;
+}
+
+.follow-pill.teaser-view__follow:hover:not(:disabled) {
+  background: var(--color-glass-3);
+}
+
+.follow-pill.teaser-view__follow[aria-pressed="true"] {
+  border-color: var(--color-line-2);
+  background: var(--color-glass-2);
+}
+
+.teaser-view__more {
+  position: relative;
+}
+
+.teaser-view__menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-xs));
+  z-index: var(--z-dropdown);
+  display: grid;
+  min-width: 10rem;
+  padding: var(--space-3xs);
+  border: var(--rule-hair) solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-sheet);
+  box-shadow: var(--shadow-float);
+}
+
+.teaser-view__menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-align: start;
+  cursor: pointer;
+}
+
+.teaser-view__menu-item:hover {
+  background: var(--color-glass-2);
+}
+
+.teaser-view__ask {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border: var(--rule-hair) solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-sheet);
+}
+
+.teaser-view__ask-line {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.teaser-view__note {
+  min-height: 0;
+  margin: 0;
+  text-align: center;
+}

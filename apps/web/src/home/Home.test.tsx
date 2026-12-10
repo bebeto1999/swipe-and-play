@@ -9,11 +9,13 @@ import type { CreatorActions } from '../social/CreatorLine';
 import { createFollowsStore } from '../social/follows';
 import { createReactionsStore } from '../social/reactions';
 import { named, testTracker } from '../test/events';
-import { Home, RISING_AFTER, WEEK_AFTER } from './Home';
+import { HOME_COPY, Home, RISING_AFTER } from './Home';
 import { HOME_PEOPLE_COPY } from './HomeCards';
 import { HomePost } from './HomePost';
-import type { HomePage, HomePerson, HomePost as Post, HomeSource, RisingCreator, WeekPlayer } from './homeSource';
+import type { HomePage, HomePerson, HomePost as Post, HomeShelves, HomeSource, RisingCreator, WeekPlayer } from './homeSource';
 import { SEARCH_COPY } from './HomeSearch';
+import { SHELF_COPY } from './HomeShelves';
+import { parseShelfBest } from './homeSource';
 
 const NOW = Date.parse('2026-12-09T15:00:00Z');
 const HOUR = 60 * 60 * 1000;
@@ -201,14 +203,14 @@ describe('Home (part 4a): the people', () => {
     ]));
   });
 
-  it('Rising creators after the 4th post (real numbers; a teen gets no figure), the Player of the week after the 9th', async () => {
+  it('Rising creators after the 4th post (real numbers; a teen gets no figure); Home B: the Player of the week above the posts', async () => {
     setup();
     const rising = await screen.findByTestId('rising-card');
     const postsBefore = (node: Element) => [...document.querySelectorAll('[data-testid="post"]')].filter((p) => p.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING).length;
     expect(postsBefore(rising)).toBe(RISING_AFTER);
     expect(within(rising).getAllByTestId('rising-person').map((p) => p.textContent)).toEqual([`ben_makes${HOME_PEOPLE_COPY.risingFollowers(120)}Follow @ben_makes`, `tia_draws${HOME_PEOPLE_COPY.risingTeen}Follow @tia_draws`]);
     const week = await screen.findByTestId('week-card');
-    expect(postsBefore(week)).toBe(WEEK_AFTER);
+    expect(postsBefore(week), 'under the shelves, before the posts').toBe(0);
     expect(within(week).getByText('4 crowns this week')).toBeDefined();
     expect(within(week).getByText('3 more than last week')).toBeDefined();
     expect(within(week).getByRole('link', { name: 'See profile' }).getAttribute('href')).toBe('/?creator=ana_plays');
@@ -417,5 +419,149 @@ describe('Home (part 6): players’ moments among the posts', () => {
     expect(reported).toEqual([ID1]);
     act(() => void reports.report(`moment:${ID1}`, 'scary'));
     await waitFor(() => expect(screen.getAllByTestId('moment-post')).toHaveLength(1));
+  });
+});
+
+/** Home B (2026-12-10): the header's buttons, the shelves, the screens over Home, the posts' headings. */
+describe('Home B (2026-12-10): the shelves', () => {
+  const best = (game: string, person: HomePerson, score: number, mine = false) => parseShelfBest(game, { score, handle: person.handle, avatar: person.avatar, photo: person.adult ? 'photos/0123456789abcdef0123456789abcdef/0123456789abcdef0123456789abcdef.webp' : undefined, verified: person.verified, mine })!;
+  const answer = (overrides: Partial<HomeShelves> = {}): HomeShelves => ({
+    day: '2026-12-09',
+    dayGame: { game: 'u-ben', why: 'played', best: best('u-ben', ANA, 1110) },
+    trending: [
+      { game: 'h3', plays: 640 },
+      { game: 'u-tia', plays: null },
+      { game: 'h4', plays: 312 },
+      { game: 'gone-game', plays: 99 },
+      { game: 'h5', plays: 1 },
+    ],
+    crowns: [
+      { game: 'h6', best: best('h6', BEN, 66) },
+      { game: 'h7', best: best('h7', TIA, 23) },
+      { game: 'h8', best: best('h8', ANA, 2) },
+      { game: 'h9', best: best('h9', BEN, 1300) },
+    ],
+    ...overrides,
+  });
+  const withShelves = (shelves: HomeShelves | null = answer()) => stubSource({ shelves: vi.fn(async () => shelves) });
+
+  it('the header: Search and This week’s crowns as round buttons; the search bar is gone', async () => {
+    setup({ source: withShelves() });
+    await waitFor(() => expect(shownPosts().length).toBeGreaterThan(3));
+    const head = screen.getByTestId('home-head');
+    expect(within(head).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([SHELF_COPY.search, SHELF_COPY.crownsOpen]);
+    expect(screen.queryByText(SHELF_COPY.search, { selector: 'span' }), 'no bar with words').toBeNull();
+  });
+
+  it('the server’s shelves: the game of the day with its best and Play, Trending with ranks and plays (none for a teen’s game), three crowns', async () => {
+    const { onPlay } = setup({ source: withShelves() });
+    const day = await screen.findByTestId('day-card');
+    expect(day.dataset.game).toBe('u-ben');
+    expect(within(day).getByRole('heading', { name: SHELF_COPY.day })).toBeDefined();
+    expect(within(day).getByTestId('day-best').textContent?.replace('Verified', '')).toBe('Best · @ana_plays · 1,110');
+    expect(within(day).getByTestId('verified')).toBeDefined();
+    act(() => within(day).getByTestId('day-play').click());
+    expect(onPlay).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'u-ben' }));
+
+    const trending = screen.getByTestId('trending-shelf');
+    const tiles = within(trending).getAllByTestId('trending-tile');
+    // A game the app does not have is left out.
+    expect(tiles.map((t) => t.dataset.game)).toEqual(['h3', 'u-tia', 'h4', 'h5']);
+    expect(within(trending).getAllByTestId('trending-rank').map((r) => r.textContent)).toEqual(['#1', '#2', '#3']);
+    expect(tiles.map((t) => t.textContent)).toEqual(['#1House 3640 plays', '#2Tia Paint', '#3House 4312 plays', 'House 51 play']);
+    act(() => tiles[1]!.click());
+    expect(onPlay).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'u-tia' }));
+
+    const crowns = screen.getByTestId('crowns-shelf');
+    const rows = within(crowns).getAllByTestId('crown-row');
+    expect(rows.map((r) => r.dataset.game)).toEqual(['h6', 'h7', 'h8']);
+    expect(within(crowns).getAllByTestId('crown-line').map((l) => l.textContent?.replace('Verified', ''))).toEqual(['Best 66 · @ben_makes', 'Best 23 · @tia_draws', 'Best 2 · @ana_plays']);
+    // A teen holder: the drawn avatar, never a photo.
+    expect([...rows[1]!.querySelectorAll('img')].map((img) => img.getAttribute('src') ?? '').filter((src) => src.includes('photos/'))).toEqual([]);
+    act(() => within(rows[2]!).getByRole('button', { name: SHELF_COPY.beatGame('House 8') }).click());
+    expect(onPlay).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'h8' }));
+
+    // The order: the game of the day, Trending, the crowns, the Player of the week, then the posts.
+    const order = ['day-card', 'trending-shelf', 'crowns-shelf', 'week-card', 'home-posts'].map((id) => screen.getByTestId(id));
+    for (let i = 1; i < order.length; i += 1) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('the crown opens This week’s crowns over Home (every crown) in a history entry; Back closes it and the focus returns', async () => {
+    setup({ source: withShelves() });
+    await screen.findByTestId('crowns-shelf');
+    const open = screen.getByTestId('home-crowns-open');
+    act(() => open.click());
+    const list = screen.getByTestId('crowns-screen');
+    expect(within(list).getByRole('heading', { name: SHELF_COPY.crownsScreen })).toBeDefined();
+    expect(within(list).getAllByTestId('crown-row').map((r) => r.dataset.game)).toEqual(['h6', 'h7', 'h8', 'h9']);
+    expect(window.history.state?.sapHomeSearch).toBe('crowns');
+    expect(screen.getByTestId('home-scroll').hasAttribute('inert')).toBe(true);
+    expect(document.activeElement).toBe(within(list).getByTestId('crowns-screen-back'));
+    act(() => within(list).getByTestId('crowns-screen-back').click());
+    await waitFor(() => expect(screen.queryByTestId('crowns-screen')).toBeNull());
+    expect(document.activeElement).toBe(open);
+  });
+
+  it('the shelf’s See all opens the crowns too (more than three); Trending’s See all lists every trending game', async () => {
+    const { onPlay } = setup({ source: withShelves() });
+    const crowns = await screen.findByTestId('crowns-shelf');
+    act(() => within(crowns).getByTestId('crowns-all').click());
+    expect(screen.getByTestId('crowns-screen')).toBeDefined();
+    act(() => screen.getByTestId('crowns-screen-back').click());
+    await waitFor(() => expect(screen.queryByTestId('crowns-screen')).toBeNull());
+    act(() => screen.getByTestId('trending-all').click());
+    const list = screen.getByTestId('trending-screen');
+    expect(within(list).getAllByRole('button').slice(1).map((b) => b.textContent)).toEqual(['1House 3640 plays', '2Tia Paint', '3House 4312 plays', '4House 51 play']);
+    act(() => within(list).getAllByRole('button')[2]!.click());
+    expect(onPlay).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'u-tia' }));
+  });
+
+  it('three crowns or fewer: no See all on the shelf; none: no shelf, and the screen says so', async () => {
+    setup({ source: withShelves(answer({ crowns: [] })) });
+    await screen.findByTestId('trending-shelf');
+    expect(screen.queryByTestId('crowns-shelf')).toBeNull();
+    act(() => screen.getByTestId('home-crowns-open').click());
+    expect(within(screen.getByTestId('crowns-screen')).getByText(SHELF_COPY.crownsEmpty)).toBeDefined();
+  });
+
+  it('a game reported on this device leaves the shelves at once', async () => {
+    const { reports } = setup({ source: withShelves() });
+    await screen.findByTestId('day-card');
+    act(() => void reports.report('u-ben', 'broken'));
+    act(() => void reports.report('h3', 'broken'));
+    await waitFor(() => expect(screen.queryByTestId('day-card')).toBeNull());
+    expect(within(screen.getByTestId('trending-shelf')).getAllByTestId('trending-tile').map((t) => t.dataset.game)).toEqual(['u-tia', 'h4', 'h5']);
+  });
+
+  it('without the server’s shelves (an older stand-in, a failure): the device fills them from the catalog, no numbers, no crowns', async () => {
+    setup({ source: withShelves(null) });
+    const day = await screen.findByTestId('day-card');
+    // A house game, turned by the UTC day.
+    expect(day.dataset.game).toMatch(/^h\d+$/);
+    expect(within(day).queryByTestId('day-best')).toBeNull();
+    const tiles = within(screen.getByTestId('trending-shelf')).getAllByTestId('trending-tile');
+    expect(tiles).toHaveLength(10);
+    expect(tiles.every((t) => !/plays?$/.test(t.textContent ?? ''))).toBe(true);
+    expect(screen.queryByTestId('crowns-shelf')).toBeNull();
+  });
+
+  it('the posts’ headings: From people you follow over the followed creators’ posts, then More for you', async () => {
+    setup({ source: withShelves() });
+    await waitFor(() => expect(shownPosts().length).toBeGreaterThan(3));
+    const following = screen.getByTestId('posts-following');
+    const forYou = screen.getByTestId('posts-for-you');
+    expect(following.textContent).toBe(HOME_COPY.following);
+    expect(forYou.textContent).toBe(HOME_COPY.forYou);
+    const postsBefore = (node: Element) => [...document.querySelectorAll('[data-testid="post"]')].filter((p) => p.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING).length;
+    expect(postsBefore(following)).toBe(0);
+    expect(postsBefore(forYou), 'after Ana’s and Ben’s').toBe(2);
+  });
+
+  it('nobody followed: More for you over the posts, no From people you follow', async () => {
+    const quiet = posts.map((p): Post => (p.why === 'followed' ? { ...p, why: 'recent' } : p));
+    setup({ source: stubSource({ page: vi.fn(async () => ({ posts: quiet.slice(0, 10), cursor: 'h1:x', done: true })) as HomeSource['page'] }) });
+    await waitFor(() => expect(shownPosts().length).toBeGreaterThan(3));
+    expect(screen.queryByTestId('posts-following')).toBeNull();
+    expect(screen.getByTestId('posts-for-you')).toBeDefined();
   });
 });

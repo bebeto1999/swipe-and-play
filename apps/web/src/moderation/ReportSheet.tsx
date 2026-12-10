@@ -22,6 +22,8 @@ export const REPORT_CREATOR_TITLE = 'Report this creator';
 export const reportCreatorLead = (name: string): string => `Tell us what’s wrong with ${name}. Their page and games disappear from this device right away.`;
 /** Part 6: the same sheet on a player's moment (Home's post, the profile's Moments). */
 export const REPORT_MOMENT_TITLE = 'Report this moment';
+/** Part 2: the same sheet on a creator's teaser (the viewer's ···). */
+export const REPORT_TEASER_TITLE = 'Report this teaser';
 export const REPORT_REASON_LABEL = 'What’s wrong?';
 /** The select's empty choice before Afterglow; kept for callers (the radio group starts with nothing picked). */
 export const REPORT_REASON_UNSAID = 'Pick a reason';
@@ -47,8 +49,8 @@ export interface ReportSheetProps {
   /** Report and hide: the reason and the note as typed (the store trims and caps it). */
   onReport: (reason: ReportReason, note: string) => void;
   onCancel: () => void;
-  /** v1.1 step 3: what is reported (a creator's page reads "Report this creator"; part 6: "Report this moment"). */
-  target?: 'game' | 'creator' | 'moment';
+  /** v1.1 step 3: what is reported (a creator's page reads "Report this creator"; part 6: "Report this moment"; teasers: "Report this teaser"). */
+  target?: 'game' | 'creator' | 'moment' | 'teaser';
 }
 
 export function ReportSheet({ title, onReport, onCancel, target = 'game' }: ReportSheetProps) {
@@ -116,7 +118,7 @@ export function ReportSheet({ title, onReport, onCancel, target = 'game' }: Repo
     >
       <section className="sheet__panel report" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={leadId}>
         <h2 className="sheet__title" id={titleId}>
-          {target === 'creator' ? REPORT_CREATOR_TITLE : target === 'moment' ? REPORT_MOMENT_TITLE : REPORT_TITLE}
+          {target === 'creator' ? REPORT_CREATOR_TITLE : target === 'moment' ? REPORT_MOMENT_TITLE : target === 'teaser' ? REPORT_TEASER_TITLE : REPORT_TITLE}
         </h2>
         <p className="report__lead" id={leadId}>
           {target === 'creator' ? reportCreatorLead(title) : reportLead(title)}

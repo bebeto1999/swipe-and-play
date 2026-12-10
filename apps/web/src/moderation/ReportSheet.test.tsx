@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { REPORT_NOTE_MAX, REPORT_REASONS, REPORT_REASON_LABELS, type ReportReason } from '@sap/shared';
-import { REPORT_PICK_ONE, REPORT_SUBMIT, REPORT_TITLE, ReportSheet, noteLeft, reportLead, reportedNote } from './ReportSheet';
+import { REPORT_PICK_ONE, REPORT_SUBMIT, REPORT_TEASER_TITLE, REPORT_TITLE, ReportSheet, noteLeft, reportLead, reportedNote } from './ReportSheet';
 
 function open() {
   const onReport = vi.fn();
@@ -81,5 +81,11 @@ describe('the report sheet (step 32)', () => {
     expect(document.activeElement).toBe(opener);
     window.removeEventListener('keydown', outside);
     opener.remove();
+  });
+
+  it('Part 2: on a teaser it reads "Report this teaser"', () => {
+    render(<ReportSheet target="teaser" title="@ana’s teaser" onReport={vi.fn()} onCancel={vi.fn()} />);
+    const dialog = screen.getByRole('dialog', { name: REPORT_TEASER_TITLE });
+    expect(within(dialog).getByText(reportLead('@ana’s teaser'))).toBeDefined();
   });
 });

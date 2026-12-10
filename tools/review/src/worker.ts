@@ -9,6 +9,7 @@ import type { ReadinessRecord } from '@sap/mminer/export/readiness';
 import type { SapListing } from '@sap/mminer/export/swipeandplay';
 import { momentOne, type MomentDeps } from './moment';
 import { previewOne, type PreviewDeps } from './preview';
+import { teaserOne, teaserSweep, type TeaserDeps } from './teaser';
 import { reviewBuild, type Band, type ReviewInputs, type ScreenPhoto } from './review';
 import type { Bucket, GameFields, Jobs } from './services';
 
@@ -22,6 +23,11 @@ export interface WorkerDeps {
   previews?: PreviewDeps;
   /** Part 6: the players' moments, made once the reviews' and the previews' queues are both empty (left out: none). */
   moments?: MomentDeps;
+  /**
+   * Part 2 of home-b-and-teasers: the creators' teasers, made once the reviews' and the previews' queues are empty, before
+   * the moments (left out: none, and no daily sweep).
+   */
+  teasers?: TeaserDeps;
 }
 
 /** A published game's files are immutable: a new version is a new review and a new game id. */
@@ -149,6 +155,8 @@ export interface RunOptions {
   /** Stops the loop (SIGTERM): the review under way is finished first. */
   signal: AbortSignal;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
+  /** The clock (the teasers' daily sweep). */
+  now?: () => number;
 }
 
 const sleepFor = (ms: number, signal: AbortSignal): Promise<void> =>
@@ -186,17 +194,54 @@ export async function momentTurn(deps: WorkerDeps): Promise<boolean> {
   }
 }
 
+/**
+ * Part 2 (teasers): one teaser when the reviews' and the previews' queues are empty; true when there was none (or the
+ * teasers' queue cannot be read: a database without 20261210110000_teasers.sql yet, Supabase away), so nothing waits on it.
+ */
+export async function teaserTurn(deps: WorkerDeps): Promise<boolean> {
+  if (!deps.teasers) return true;
+  try {
+    return (await teaserOne(deps.teasers)).idle;
+  } catch (error) {
+    deps.log(`the teasers could not be read: ${error instanceof Error ? error.message : String(error)}`);
+    return true;
+  }
+}
+
+/** The teasers' sweep runs once a day when every queue is empty; after a failure, again an hour later. */
+export const TEASER_SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
+export const TEASER_SWEEP_RETRY_MS = 60 * 60 * 1000;
+
+/** Part 2 (teasers): the daily sweep; the time of the next one. A failure (no table yet, Supabase or R2 away) is logged. */
+export async function sweepTurn(deps: WorkerDeps, now: number): Promise<number> {
+  if (!deps.teasers) return Number.POSITIVE_INFINITY;
+  try {
+    await teaserSweep(deps.teasers);
+    return now + TEASER_SWEEP_EVERY_MS;
+  } catch (error) {
+    deps.log(`the teasers' sweep failed: ${error instanceof Error ? error.message : String(error)}`);
+    return now + TEASER_SWEEP_RETRY_MS;
+  }
+}
+
 /** Reviews until stopped: straight on while there is work, a pause when the queue is empty, a longer one after a failure. */
 export async function run(deps: WorkerDeps, options: RunOptions): Promise<void> {
   const sleep = options.sleep ?? sleepFor;
+  const now = options.now ?? Date.now;
   let failures = 0;
+  // The first sweep once the queues are first empty after a start.
+  let nextSweep = 0;
   while (!options.signal.aborted) {
     try {
       const result = await reviewOne(deps);
       failures = 0;
-      // The reviews first (a game waits on its review); a preview only once their queue is empty; a player's moment
-      // (part 6) only once the previews' queue is empty too.
-      if (result.idle && (await previewTurn(deps)) && (await momentTurn(deps))) await sleep(options.pollSeconds * 1000, options.signal);
+      // The reviews first (a game waits on its review); a preview only once their queue is empty; a creator's teaser
+      // (Part 2) only once the previews' queue is empty too; a player's moment (part 6) last. Every queue empty: the
+      // teasers' daily sweep when it is due, then a pause.
+      if (result.idle && (await previewTurn(deps)) && (await teaserTurn(deps)) && (await momentTurn(deps))) {
+        if (deps.teasers && now() >= nextSweep) nextSweep = await sweepTurn(deps, now());
+        await sleep(options.pollSeconds * 1000, options.signal);
+      }
     } catch (error) {
       failures += 1;
       deps.log(`the queue could not be read: ${error instanceof Error ? error.message : String(error)}`);

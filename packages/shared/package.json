@@ -11,6 +11,7 @@
     "./bridge": "./src/bridge.ts",
     "./preview": "./src/preview.ts",
     "./moments": "./src/moments.ts",
+    "./teasers": "./src/teasers.ts",
     "./capture": "./src/capture.ts"
   }
 }

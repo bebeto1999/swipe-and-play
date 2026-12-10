@@ -148,6 +148,8 @@ test.describe('Home (part 4a)', () => {
     await expect(post).toBeVisible();
     const id = (await post.getAttribute('data-game')) ?? '';
     const save = post.locator('.post__actions [data-action="save"]');
+    // Home B (2026-12-10): the shelves come before the posts; the first post's Save is scrolled to.
+    await save.scrollIntoViewIfNeeded();
     await tap(page, await centreOf(save));
     await expect(save).toHaveAttribute('aria-pressed', 'true');
     await tap(page, await centreOf(chromeEntry(page, 'Profile')));

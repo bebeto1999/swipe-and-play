@@ -16,6 +16,7 @@ import { BEST_JUMP_FACTOR, BEST_JUMP_RANK, BEST_MIN_SECONDS, BEST_REPORT_ANSWERS
 import { DESCRIPTION_LINES_MAX, DESCRIPTION_MAX } from '@sap/shared';
 import { PREVIEW_LATE_MINUTES, PREVIEW_LIMIT_CONSTRAINT, PREVIEW_MEDIA_RULES, PREVIEW_OUTPUT, PREVIEW_REFUSALS, PREVIEW_UPLOADS_PER_DAY } from '@sap/shared/preview';
 import { HOME_MOMENT_EVERY, MOMENT_CLAIM_FRESH_MINUTES, MOMENT_CORNERS, MOMENT_KINDS, MOMENT_LIKES_PER_DAY, MOMENT_LIMIT_CONSTRAINT, MOMENT_MEDIA_RULES, MOMENT_OUTPUT, MOMENT_REFUSALS, MOMENT_STATUSES, MOMENT_UPLOAD_MAX_BYTES, MOMENTS_PER_DAY } from '@sap/shared/moments';
+import { TEASER_CHECK_HOURS, TEASER_CORNERS, TEASER_LIMIT_CONSTRAINT, TEASER_LIVE_HOURS, TEASER_MEDIA_RULES, TEASER_MUSIC_IDS, TEASER_OUTPUT, TEASER_REFUSALS, TEASER_STICKERS, TEASER_SWEEP_AFTER_HOURS, TEASER_UPLOAD_MAX_BYTES, TEASERS_PER_DAY } from '@sap/shared/teasers';
 import { PROFILE_BIO_LINES_MAX, PROFILE_BIO_MAX, PROFILE_NAME_MAX, PROFILE_TEXTS_PER_DAY, PROFILE_TEXT_FLAGS } from '@sap/shared';
 import { isPermanentError } from './rows';
 import { ADVICE_MIN_PLAYERS } from '../create/reactions';
@@ -78,7 +79,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions', 'public.comment_parent_visible', 'public.like_comment', 'public.unlike_comment', 'public.pin_comment', 'public.unpin_comment', 'public.comment_thread', 'public.player_trophies', 'public.set_profile_photo', 'public.clear_profile_photo', 'public.photo_in_use', 'public.open_profile_text', 'public.close_profile_text', 'public.my_profile', 'public.home_feed', 'public.rising_creators', 'public.player_of_week', 'public.search_players', 'public.open_preview', 'public.close_preview', 'public.my_preview', 'public.claim_preview', 'public.finish_preview', 'public.open_moment', 'public.close_moment', 'public.delete_moment', 'public.claim_moment', 'public.finish_moment', 'public.like_moment', 'public.unlike_moment', 'public.share_moment', 'public.player_moments', 'public.my_moment_status']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions', 'public.comment_parent_visible', 'public.like_comment', 'public.unlike_comment', 'public.pin_comment', 'public.unpin_comment', 'public.comment_thread', 'public.player_trophies', 'public.set_profile_photo', 'public.clear_profile_photo', 'public.photo_in_use', 'public.open_profile_text', 'public.close_profile_text', 'public.my_profile', 'public.home_feed', 'public.rising_creators', 'public.player_of_week', 'public.search_players', 'public.open_preview', 'public.close_preview', 'public.my_preview', 'public.claim_preview', 'public.finish_preview', 'public.open_moment', 'public.close_moment', 'public.delete_moment', 'public.claim_moment', 'public.finish_moment', 'public.like_moment', 'public.unlike_moment', 'public.share_moment', 'public.player_moments', 'public.my_moment_status', 'public.home_shelves', 'public.open_teaser', 'public.close_teaser', 'public.delete_teaser', 'public.claim_teaser', 'public.finish_teaser', 'public.expired_teasers', 'public.swept_teasers', 'public.home_teasers', 'public.my_teaser_status']);
     // v2.0 step 30: the creator's activity, for signed-in users only.
     expect(sql).toContain('revoke all on function public.my_creator_activity(integer) from public, anon;');
     expect(sql).toContain('grant execute on function public.my_creator_activity(integer) to authenticated;');
@@ -907,8 +908,10 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
     // After it only the Home page (part 4a, which re-makes none of its functions or its view), the previews (part 5b), the
     // faces and milestones (part 4b: record_holder and delete_my_data again, keeping every line of these; tested there), and
-    // the moments (part 6: moderation_setting and delete_my_data again, keeping every line; tested there).
-    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql'].includes(name))).toEqual([]);
+    // the moments (part 6: moderation_setting and delete_my_data again, keeping every line; tested there), and the teasers
+    // (Part 2 of home-b-and-teasers: delete_my_data and the reports' pull again, keeping every line; tested there), and Home
+    // B's shelves (Part 1: new functions and a new table only).
+    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql'].includes(name))).toEqual([]);
     // The shapes: @sap/shared's numbers, in the columns and in the calls' check.
     for (const text of [file, body(file, 'create or replace function private.profile_texts_ok(')]) {
       expect(text).toMatch(new RegExp(`char_length\\((?:p_)?(?:display_)?name\\) between 1 and ${PROFILE_NAME_MAX}`));
@@ -1306,9 +1309,10 @@ describe('v1.2 step 3: template variants on the server', () => {
     // 8. Reports on a moment: one target; the players' column grant with it; the pull keeps every line of the creators'.
     expect(file).toContain('alter table public.reports add column if not exists moment uuid references public.moments (id) on delete cascade;');
     expect(file).toContain('alter table public.reports add constraint reports_one_target check (num_nonnulls(game, creator, moment) = 1);');
-    expect(sql.match(/grant insert \([^)]*\) on table public\.reports to authenticated;/g)?.at(-1)).toBe('grant insert (id, game, creator, moment, reason, note, created_at) on table public.reports to authenticated;');
+    expect(file).toContain('grant insert (id, game, creator, moment, reason, note, created_at) on table public.reports to authenticated;');
+    // The pull in force (20261210110000_teasers.sql's, Part 2) keeps every line of this one.
     const pull = body(sql, 'create or replace function private.pull_reported_game(');
-    expect(pull).toBe(body(file, 'create or replace function private.pull_reported_game('));
+    for (const line of lines(body(file, 'create or replace function private.pull_reported_game('))) expect(pull, line).toContain(line);
     for (const line of lines(body(creators, 'create or replace function private.pull_reported_game('))) expect(pull, line).toContain(line);
     expect(pull).toContain("where m.id = new.moment and m.status = 'live' and m.removed_at is null");
     expect(pull).toContain("values ('moment:' || new.moment::text, 'pull', 'live', 'review', v_open, new.id, 'first report');");
@@ -1316,15 +1320,143 @@ describe('v1.2 step 3: template variants on the server', () => {
       expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
     }
     expect(file).toContain('revoke all on table private.moment_review_queue from public, anon, authenticated;');
-    // 9. Delete my data in force is this file's: every line of the milestones', and the moments before the games.
+    // 9. Delete my data: this file's keeps every line of the milestones' and adds the moments before the games; the one in
+    //    force (20261210110000_teasers.sql's, Part 2) keeps every line of this one.
     const del = body(sql, 'create or replace function public.delete_my_data()');
-    expect(del).toBe(body(file, 'create or replace function public.delete_my_data()'));
+    for (const line of lines(body(file, 'create or replace function public.delete_my_data()'))) expect(del, line).toContain(line);
     for (const line of lines(body(milestones, 'create or replace function public.delete_my_data()'))) expect(del, line).toContain(line);
     for (const line of ['delete from public.moment_likes where user_id = v_user;', 'delete from public.moment_shares where user_id = v_user;', 'delete from public.moments where user_id = v_user;', 'delete from private.moment_opens where user_id = v_user;']) {
       expect(del, line).toContain(line);
       expect(del.indexOf(line)).toBeLessThan(del.indexOf('delete from public.games where submitted_by = v_user;'));
     }
     expect(del).toContain("'milestones', v_milestones, 'moments', v_moments, 'moment_likes', v_moment_likes");
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+  });
+
+  it('teasers (Part 2 of home-b-and-teasers, NOT APPLIED): the teasers, jobs and opens private to the functions; who may post read in one place; the upload function’s calls behind the service secret with the contract’s lists and numbers; the job’s calls and the sweep behind its secret, 24 hours from passing and 48 from the posting; the circles by one read rule; reports on a teaser; delete_my_data', () => {
+    const file = readFileSync(join(DIR, '20261210110000_teasers.sql'), 'utf8');
+    const moments = readFileSync(join(DIR, '20261210090000_moments.sql'), 'utf8');
+    const test = readFileSync(join(DIR, '..', 'tests', 'teasers.sql'), 'utf8');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const lines = (text: string) => text.split('\n').filter((line) => line.trim());
+    const list = (re: RegExp) => [...(re.exec(file)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
+    expect(files.indexOf('20261210110000_teasers.sql')).toBeGreaterThan(files.indexOf('20261210090000_moments.sql'));
+    expect(test).toContain("raise exception 'PASS: all % teaser checks held");
+    expect(test).toContain('Mind the order: a call that writes is its own statement before any IF that reads the tables it wrote.');
+    // Every function: an empty search_path and security definer.
+    const heads = [...file.matchAll(/create or replace function ([a-z_.]+)\([\s\S]*?\nas \$\$/g)];
+    expect(heads.length).toBeGreaterThanOrEqual(17);
+    for (const head of heads) {
+      expect(head[0], head[1]).toContain("set search_path = ''");
+      expect(head[0], head[1]).toContain('security definer');
+    }
+    // 1. The tables: RLS on, no client grant anywhere.
+    for (const table of ['public.teasers', 'private.teaser_jobs', 'private.teaser_opens']) {
+      expect(file).toContain(`create table if not exists ${table} (`);
+      expect(file).toContain(`alter table ${table} enable row level security;`);
+      expect(file).toContain(`revoke all on table ${table} from public, anon, authenticated;`);
+      expect(sql, table).not.toMatch(new RegExp(`grant [^;]*on table ${table.replace('.', '\\.')}\\b`));
+    }
+    // The contract's lists and numbers in the checks.
+    expect(list(/sticker text check \(sticker is null or sticker in \(([^)]*)\)\)/)).toEqual([...TEASER_STICKERS]);
+    expect(list(/music text check \(music is null or music in \(([^)]*)\)\)/)).toEqual([...TEASER_MUSIC_IDS]);
+    expect(list(/reason text check \(reason is null or reason in \(([^)]*)\)\)/)).toEqual([...TEASER_REFUSALS]);
+    expect(list(/corner text check \(corner is null or corner in \(([^)]*)\)\)/)).toEqual([...TEASER_CORNERS]);
+    expect(file).toContain(`video_bytes integer check (video_bytes is null or video_bytes between 1 and ${TEASER_OUTPUT.maxBytes})`);
+    expect(file).toContain(`poster_bytes integer check (poster_bytes is null or poster_bytes between 1 and ${TEASER_OUTPUT.posterMaxBytes})`);
+    expect(file).toContain(`duration_ms integer check (duration_ms is null or duration_ms between 1 and ${TEASER_OUTPUT.maxMs})`);
+    expect(file).toContain(`upload_bytes integer not null check (upload_bytes between 1 and ${TEASER_UPLOAD_MAX_BYTES})`);
+    expect(file).toContain(`constraint teasers_ends_a_day_after check (ends_at is null or ends_at = live_at + interval '${TEASER_LIVE_HOURS} hours')`);
+    expect(file).toContain(String.raw`video ~ ('^teasers/' || user_id::text || '/' || id::text || '\.[0-9a-f]{8}\.mp4$')`);
+    expect(file).toContain(String.raw`poster ~ ('^teasers/' || user_id::text || '/' || id::text || '\.[0-9a-f]{8}\.webp$')`);
+    expect(file).toContain("constraint teaser_jobs_sealed_while_open check (status in ('uploading', 'queued', 'making', 'waiting') or seal is null)");
+    // 2. Who may post, and the read rule, in one place each.
+    const can = body(file, 'create or replace function private.teaser_can_post(');
+    expect(can).toContain("p.kind = 'account' and p.deleted_at is null and p.age_band in ('adult', 'teen') and p.handle is not null and p.creator_status = 'visible'");
+    expect(can).toContain("g.submitted_by = p_user and g.status = 'published' and not g.creator_hidden");
+    const visible = body(file, 'create or replace function private.teaser_visible(');
+    for (const rule of ["t.status = 'live' and t.removed_at is null and t.swept_at is null", 't.ends_at > pg_catalog.now()', "g.status = 'published' and not g.creator_hidden and g.submitted_by = t.user_id", "p.deleted_at is null and p.creator_status = 'visible' and p.handle is not null", "(not t.has_face or coalesce(p.age_band, 'teen') = 'adult')"]) {
+      expect(visible, rule).toContain(rule);
+    }
+    // 3. The upload function's calls: a session and the service secret; the account read from the profile; the caps.
+    for (const fn of ['public.open_teaser(text, jsonb)', 'public.close_teaser(text, uuid, boolean)', 'public.delete_teaser(text, uuid)', 'public.my_teaser_status()', 'public.delete_my_data()']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon;`);
+      expect(file).toContain(`grant execute on function ${fn} to authenticated;`);
+    }
+    for (const fn of ['open_teaser', 'close_teaser', 'delete_teaser']) expect(body(file, `create or replace function public.${fn}(`), fn).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    const open = body(file, 'create or replace function public.open_teaser(');
+    expect(open).toContain('from public.profiles p where p.id = v_user;');
+    expect(open).toContain("or v_handle is null or v_held is distinct from 'visible' then");
+    expect(open).toContain("if v_face and v_band <> 'adult' then");
+    for (const hint of ["hint = 'age'", "hint = 'consent'"]) expect(open, hint).toContain(hint);
+    expect(open).toContain('g.id = v_game and g.submitted_by = v_user and g.status = \'published\' and not g.creator_hidden');
+    expect(open).toContain(`v_limit constant integer := ${TEASERS_PER_DAY};`);
+    expect(open).toContain(`constraint = '${TEASER_LIMIT_CONSTRAINT}'`);
+    expect(open).toContain(`v_bytes between 1 and ${TEASER_MEDIA_RULES.clip.maxBytes}`);
+    expect(open).toContain(`v_total not between 1 and ${TEASER_UPLOAD_MAX_BYTES}`);
+    expect(open).toContain(`(p_upload ->> 'sticker') not in (${TEASER_STICKERS.map((s) => `'${s}'`).join(', ')})`);
+    expect(open).toContain(`(p_upload ->> 'music') not in (${TEASER_MUSIC_IDS.map((s) => `'${s}'`).join(', ')})`);
+    expect(open).toContain("'reviews/' || v_user::text || '/teasers/' || v_id::text || '/' || (e.value ->> 'name') || '.sealed'");
+    expect(open.indexOf('pg_advisory_xact_lock')).toBeLessThan(open.indexOf('from private.teaser_opens o'));
+    expect(open.indexOf('from private.teaser_opens o')).toBeLessThan(open.indexOf('insert into public.teasers'));
+    expect(body(file, 'create or replace function public.delete_teaser(')).toContain("return jsonb_build_object('id', v_id, 'user', v_user, 'video', v_video, 'poster', v_poster);");
+    // 4. The job's calls and the sweep: the publishable key and the job's secret; this teaser's own keys; part 5b's retry
+    //    steps, but the window from the posting; 24 hours from passing.
+    for (const fn of ['public.claim_teaser(text)', 'public.finish_teaser(text, uuid, text, text, jsonb)', 'public.expired_teasers(text, integer)', 'public.swept_teasers(text, uuid[])']) {
+      expect(file).toContain(`revoke all on function ${fn} from public;`);
+      expect(file).toContain(`grant execute on function ${fn} to anon, authenticated;`);
+      expect(body(file, `create or replace function ${fn.slice(0, fn.indexOf('(') + 1)}`)).toContain('if not private.review_job_secret_ok(p_secret) then');
+    }
+    const claim = body(file, 'create or replace function public.claim_teaser(');
+    expect(claim).toContain(`v_window constant interval := interval '${TEASER_CHECK_HOURS} hours';`);
+    expect(claim).toContain("update private.teaser_jobs j set ending = 'time'");
+    const finish = body(file, 'create or replace function public.finish_teaser(');
+    expect(finish).toContain(`v_video_bytes not between 1 and ${TEASER_OUTPUT.maxBytes}`);
+    expect(finish).toContain(`v_ms not between 1 and ${TEASER_OUTPUT.maxMs}`);
+    expect(finish).toContain(String.raw`v_video !~ ('^teasers/' || v_user::text || '/' || p_id::text || '\.[0-9a-f]{8}\.mp4$')`);
+    expect(finish).toContain(`v_live constant interval := interval '${TEASER_LIVE_HOURS} hours';`);
+    expect(finish).toContain('live_at = v_at, ends_at = v_at + v_live');
+    expect(finish).toContain('if v_next > v_created + v_window then');
+    const steps = (text: string) => text.slice(text.indexOf('v_next := case'), text.indexOf('end;', text.indexOf('v_next := case')));
+    expect(steps(finish)).toBe(steps(body(moments, 'create or replace function public.finish_moment(')));
+    expect(finish.match(/seal = null/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(body(file, 'create or replace function public.expired_teasers(')).toContain(`t.ends_at < pg_catalog.now() - interval '${TEASER_SWEEP_AFTER_HOURS} hours'`);
+    // 5. The reads: the circles for every caller, by the read rule, never one the caller reported; the caller's own.
+    expect(file).toContain('revoke all on function public.home_teasers() from public;');
+    expect(file).toContain('grant execute on function public.home_teasers() to anon, authenticated;');
+    const home = body(file, 'create or replace function public.home_teasers(');
+    expect(home).toContain('private.teaser_visible(t.id)');
+    expect(home).toContain("where r.teaser = t.id and r.reporter = (select me.id from me) and r.status <> 'dismissed'");
+    expect(home).toContain('jsonb_array_elements(public.rising_creators())');
+    expect(home).toContain("'person', private.home_person(s.handle)");
+    expect(home).toContain('where c.followed or c.place is not null');
+    expect(body(file, 'create or replace function private.teaser_row(')).toContain("'best', case when t.sticker = 'beat-my-score' then private.teaser_best(t.user_id, t.game) end");
+    expect(body(file, 'create or replace function public.my_teaser_status(')).toContain(`'limit', ${TEASERS_PER_DAY},`);
+    // 6. Reports on a teaser: one target of four; the players' column grant in force; the pull keeps every line of the
+    //    moments' and pulls a live teaser at the first report.
+    expect(file).toContain('alter table public.reports add column if not exists teaser uuid references public.teasers (id) on delete cascade;');
+    expect(file).toContain('alter table public.reports add constraint reports_one_target check (num_nonnulls(game, creator, moment, teaser) = 1);');
+    expect(sql.match(/grant insert \([^)]*\) on table public\.reports to authenticated;/g)?.at(-1)).toBe('grant insert (id, game, creator, moment, teaser, reason, note, created_at) on table public.reports to authenticated;');
+    const pull = body(sql, 'create or replace function private.pull_reported_game(');
+    expect(pull).toBe(body(file, 'create or replace function private.pull_reported_game('));
+    for (const line of lines(body(moments, 'create or replace function private.pull_reported_game('))) expect(pull, line).toContain(line);
+    expect(pull).toContain("where t.id = new.teaser and t.status = 'live' and t.removed_at is null");
+    expect(pull).toContain("values ('teaser:' || new.teaser::text, 'pull', 'live', 'review', v_open, new.id, 'first report');");
+    expect(pull.indexOf('if new.teaser is not null then')).toBeLessThan(pull.indexOf('where r.game = new.game'));
+    for (const fn of ['private.teaser_can_post(uuid)', 'private.teaser_visible(uuid)', 'private.teaser_best(uuid, text)', 'private.teaser_row(uuid, uuid)', 'private.pull_reported_game()', 'private.remove_teaser(uuid, text)', 'private.restore_teaser(uuid)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
+    }
+    expect(file).toContain('revoke all on table private.teaser_review_queue from public, anon, authenticated;');
+    // 7. Delete my data in force is this file's: every line of the moments', and the teasers before the games.
+    const del = body(sql, 'create or replace function public.delete_my_data()');
+    expect(del).toBe(body(file, 'create or replace function public.delete_my_data()'));
+    for (const line of lines(body(moments, 'create or replace function public.delete_my_data()'))) expect(del, line).toContain(line);
+    for (const line of ['delete from public.teasers where user_id = v_user;', 'delete from private.teaser_opens where user_id = v_user;']) {
+      expect(del, line).toContain(line);
+      expect(del.indexOf(line)).toBeLessThan(del.indexOf('delete from public.games where submitted_by = v_user;'));
+    }
+    expect(del).toContain("'moment_likes', v_moment_likes, 'teasers', v_teasers");
     expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
   });
 

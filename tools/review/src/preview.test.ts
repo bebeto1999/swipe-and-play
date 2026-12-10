@@ -355,6 +355,6 @@ describe('the previews’ services (part 5b)', () => {
       rmSync(empty, { recursive: true, force: true });
     }
     expect(readPreviewSettings({}).on).toBe(true);
-    expect(readPreviewSettings({ REVIEW_PREVIEWS: 'off', PREVIEW_FFMPEG: '/usr/bin/ffmpeg', PREVIEW_MUSIC_DIR: '/app/preview-music' })).toEqual({ on: false, ffmpeg: '/usr/bin/ffmpeg', musicDir: '/app/preview-music', moments: true });
+    expect(readPreviewSettings({ REVIEW_PREVIEWS: 'off', PREVIEW_FFMPEG: '/usr/bin/ffmpeg', PREVIEW_MUSIC_DIR: '/app/preview-music' })).toEqual({ on: false, ffmpeg: '/usr/bin/ffmpeg', musicDir: '/app/preview-music', moments: true, teasers: true });
   });
 });

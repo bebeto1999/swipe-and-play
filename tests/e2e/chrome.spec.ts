@@ -234,6 +234,8 @@ test.describe('a game opened from Home at 412x915 (part 4a)', () => {
     await page.goto('/');
     await expect(page.getByRole('banner'), 'Home itself keeps its bar').toBeVisible();
     await expect(tabBar(page)).toHaveAttribute('data-variant', 'solid');
+    // Home B (2026-12-10): the shelves come before the posts; the first post is scrolled to.
+    await page.getByTestId('post').first().getByTestId('post-media').scrollIntoViewIfNeeded();
     await tap(page, await centreOf(page.getByTestId('post').first().getByTestId('post-media')));
     const card = activeCard(page);
     await expect(card).toHaveAttribute('data-phase', 'preview', { timeout: READY_BUDGET_MS });

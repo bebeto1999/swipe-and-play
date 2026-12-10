@@ -3,7 +3,6 @@ import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import type { StudioCatalog } from '../catalog/studioGames';
 import { appEvents, saveDataOn } from '../events/app';
 import type { Tracker } from '../events/track';
-import { SearchIcon } from '../feed/icons';
 import { applyPlan, type FeedPlan } from '../feed/session';
 import { utcToday } from '../feed/trial';
 import { momentReportTarget } from '@sap/shared/moments';
@@ -20,23 +19,31 @@ import { CirclesRow, RisingCard, WeekPlayerCard } from './HomeCards';
 import { circlesOf, leftoverPosts, localHomeOrder, postKey, postsOf, type Circle, type PostItem } from './homeOrder';
 import { HomePost } from './HomePost';
 import { MomentPost } from './MomentPost';
-import { HomeSearch, SEARCH_COPY } from './HomeSearch';
-import { HOME_PAGE_SIZE, appHome, type HomeSource, type RisingCreator, type WeekPlayer } from './homeSource';
+import { HomeSearch } from './HomeSearch';
+import { CrownsScreen, CrownsShelf, DayCard, HomeHead, OVER_START, SHELF_COPY, TrendingScreen, TrendingShelf, type HomeOver } from './HomeShelves';
+import { HOME_PAGE_SIZE, appHome, type HomeShelves as ShelvesAnswer, type HomeSource, type RisingCreator, type WeekPlayer } from './homeSource';
 import { circleSeen, markCircleSeen } from './homeStore';
+import { useTeaserCircles } from '../teasers/TeaserCircles';
 import { MediaWatchContext, useMediaWatch } from './PostMedia';
+import { localShelves, shelfGameIds, shelvesFrom, visibleShelves, type ShelvesView } from './shelves';
 
 /**
  * Home (part 4a, 2026-12-09; the owner: "We remove the grid on the Discover panel and add a search bar and new games that the
  * people we follow make, that are viral ... the goal is to have the same home page as Instagram, and that page becomes the
  * landing page"). The tab bar's first tab and where every player lands. From the top:
  *
- * - the search bar (`HomeSearch.tsx`, a screen of its own over Home: a history entry, the phone's back closes it);
+ * - Home B (2026-12-10, the owner's pick "B with Teasers"): the header's two round buttons at the right of the wordmark row,
+ *   Search (`HomeSearch.tsx`, unchanged) and a crown (This week's crowns), each a screen of its own over Home (a history
+ *   entry, the phone's back closes it; `HomeShelves.tsx`). The search bar went: search is the icon;
  * - the circles (Instagram's stories): followed creators with a game newer than 7 days, a coral-to-cyan ring until opened on
  *   this device; a tap opens their newest game in the Feed. Nobody followed, or nothing new: Rising creators in their place;
+ * - Home B's shelves (`HomeShelves.tsx`, `shelves.ts`, the server's `home_shelves`; without it the device's own from the
+ *   catalog): the game of the day, Trending this week (and its See all), Crowns up for grabs (three rows; every one behind
+ *   the crown), then the Player of the week (when somebody holds a crown this week);
  * - the posts, one per game, endless (`HomePost.tsx`), in the Home order: the server's (`home_feed`, a page of ten at a time
  *   as the end comes near), the catalog games it never named after its last page; without the server the device's own
- *   (`homeOrder.ts`). After the 4th post the Rising creators card (when the circles are the followed ones), after the 9th the
- *   Player of the week (when somebody holds a crown this week).
+ *   (`homeOrder.ts`); under "From people you follow" while they are followed creators' (`why` followed), then "More for
+ *   you". After the 4th post the Rising creators card (when the circles are the followed ones).
  *
  * The page shows no game live: a post is a picture, a muted clip while it is the post most on screen, or a title tile; a
  * tap opens the game in the full-screen Feed at that card (`onPlay`). A tap on Home's tab while on Home starts it over
@@ -46,19 +53,20 @@ import { MediaWatchContext, useMediaWatch } from './PostMedia';
  */
 export const HOME_COPY = {
   title: 'Home',
-  search: SEARCH_COPY.field,
+  search: SHELF_COPY.search,
   finding: 'Finding the games',
   empty: 'No games yet.',
   failed: (message: string) => `The games could not be read: ${message}`,
   more: 'Show more',
   end: 'You are all caught up.',
+  following: 'From people you follow',
+  forYou: 'More for you',
 } as const;
 
-/** The history state key of the open search screen. */
+/** The history state key of the screen open over Home (`HomeOver`: the search, This week's crowns, Trending's See all). */
 export const HOME_SEARCH_STATE = 'sapHomeSearch';
-/** The Rising creators card goes after this many posts, the Player of the week after this many. */
+/** The Rising creators card goes after this many posts. */
 export const RISING_AFTER = 4;
-export const WEEK_AFTER = 9;
 
 export interface HomeProps {
   /** The games (the catalog the app loaded behind the welcome, or tests'); without them Home loads the catalog itself. */
@@ -109,8 +117,12 @@ interface Kept {
   more: boolean;
   rising: RisingCreator[];
   weekPlayer: WeekPlayer | null;
+  /** Home B's shelves as the server answered them (null: no answer; the device's own then). */
+  served: Served | null;
   scroll: number;
 }
+/** The server's shelves, matched to the app's games: `view` null when it gave none (no call, a failure). */
+type Served = { view: ShelvesView | null };
 let kept: Kept | null = null;
 
 /** Tests only: forget what Home kept. */
@@ -134,6 +146,8 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
   const settings = useSettings(settingsStore);
   const reducedMotion = settings.reduceMotion || systemReducesMotion() || appReducesMotion();
   useReports(reports);
+  // Part 2: the teasers' circles, first in the row.
+  const teaserCircles = useTeaserCircles(reports);
   const hidden = reports.hiddenIds();
 
   // The catalog.
@@ -247,10 +261,43 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
     };
   }, [source, restored]);
 
+  // Home B's shelves, once: the server's (its games matched to the app's: a Studio game the catalog lacks is read), else
+  // (no call, a failure, an answer that does not read) the device's own from the catalog. Nothing shows while it is asked.
+  const [served, setServed] = useState<Served | null>(() => restored?.served ?? (source?.shelves ? null : { view: null }));
+  const askedShelves = useRef(served !== null);
+  useEffect(() => {
+    if (askedShelves.current || !listed) return;
+    askedShelves.current = true;
+    const from = source;
+    const known = listed;
+    void (async () => {
+      let answer: ShelvesAnswer | null = null;
+      try {
+        answer = (await from?.shelves?.()) ?? null;
+      } catch {
+        answer = null;
+      }
+      if (!answer) {
+        setServed({ view: null });
+        return;
+      }
+      const byId = new Map(known.map((entry) => [entry.id, entry] as const));
+      const missing = shelfGameIds(answer).filter((id) => !byId.has(id));
+      if (missing.length && studio) {
+        try {
+          for (const entry of await studio.byIds(missing)) byId.set(entry.id, entry);
+        } catch {
+          // The Studio games stay out; the rest of the shelves show.
+        }
+      }
+      setServed({ view: shelvesFrom(answer, byId) });
+    })();
+  }, [listed, source, studio]);
+
   // Kept for the way back from the Feed (`keep`), and the place it was at put back.
   const scrollAt = useRef(restored?.scroll ?? 0);
-  const keptNow = useRef({ games: listed, items, more, rising, weekPlayer });
-  keptNow.current = { games: listed, items, more, rising, weekPlayer };
+  const keptNow = useRef({ games: listed, items, more, rising, weekPlayer, served });
+  keptNow.current = { games: listed, items, more, rising, weekPlayer, served };
   useEffect(() => {
     if (keep === undefined) return;
     return () => {
@@ -264,9 +311,11 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
     };
   }, [keep]);
 
-  // The search screen: a history entry over Home (the phone's back closes it; focus returns to the bar).
-  const search = useOpenGame(HOME_SEARCH_STATE, '[data-testid="home-search-field"]');
-  const searching = search.openId !== null;
+  // The screen over Home (the search, This week's crowns, Trending's See all): a history entry (the phone's back closes
+  // it; focus returns to the button that opened it).
+  const over = useOpenGame(HOME_SEARCH_STATE, OVER_START);
+  const overId: HomeOver | null = over.openId === null ? null : over.openId === 'crowns' || over.openId === 'trending' ? over.openId : 'search';
+  const searching = overId !== null;
 
   // What is shown: the reported games (and a reported creator's) out at once.
   const shownItems = useMemo(
@@ -293,6 +342,13 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [gameItems, ordered, follows?.version(), today, now, seenTick],
   );
+  // The shelves on show: the server's, else the device's; a game (or creator) reported on this device out at once.
+  const shelves = useMemo(() => {
+    if (!served || !ordered) return null;
+    const view = served.view ?? localShelves(ordered, today);
+    return visibleShelves(view, (entry) => hidden.has(entry.id) || (entry.creatorHandle !== undefined && hidden.has(creatorReportTarget(entry.creatorHandle))));
+  }, [served, ordered, today, hidden]);
+
   const openCircle = (circle: Circle) => {
     markCircleSeen(circle.person.handle, circle.entry.id);
     setSeenTick((n) => n + 1);
@@ -319,7 +375,6 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
     if (restored && scroller.current) scroller.current.scrollTop = restored.scroll;
   }, [restored]);
 
-  const searchButton = useRef<HTMLButtonElement>(null);
   const trending = useMemo(() => gameItems.filter((item) => item.post.why === 'hot').map((item) => item.entry), [gameItems]);
   const toTry = useMemo(() => gameItems.slice(0, 8).map((item) => item.entry), [gameItems]);
 
@@ -336,18 +391,35 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
     body = <p className="feed__note">{HOME_COPY.empty}</p>;
   } else {
     const showRisingCard = circles.length > 0 && rising.length > 0;
+    // The posts' headings: "From people you follow" over the first run of followed creators' posts, "More for you" where
+    // the others start (at the top when none is followed).
+    const followedRun = shownItems.findIndex((item) => item.post.why !== 'followed');
+    const forYouAt = followedRun < 0 ? -1 : followedRun;
     body = (
       <>
+        {shelves?.day ? <DayCard day={shelves.day} onPlay={onPlay} /> : null}
+        {shelves ? <TrendingShelf trending={shelves.trending} onPlay={onPlay} onSeeAll={(button) => over.open('trending', button)} /> : null}
+        {shelves ? <CrownsShelf crowns={shelves.crowns} onPlay={onPlay} onSeeAll={(button) => over.open('crowns', button)} /> : null}
+        {weekPlayer ? <WeekPlayerCard player={weekPlayer} actions={actions} /> : null}
         <div className="home__posts" data-testid="home-posts">
           {shownItems.map((item, i) => (
             <Fragment key={postKey(item)}>
+              {i === 0 && item.post.why === 'followed' ? (
+                <h2 className="home__head home__head--posts" data-testid="posts-following">
+                  {HOME_COPY.following}
+                </h2>
+              ) : null}
+              {i === forYouAt ? (
+                <h2 className="home__head home__head--posts" data-testid="posts-for-you">
+                  {HOME_COPY.forYou}
+                </h2>
+              ) : null}
               {item.post.moment ? (
                 <MomentPost moment={item.post.moment} entry={item.entry} now={now} onPlay={onPlay} actions={actions} />
               ) : (
                 <HomePost item={item} now={now} today={today} stats={order?.stats} reactions={reactions} events={events} onPlay={onPlay} reducedMotion={reducedMotion} actions={actions} />
               )}
               {i === RISING_AFTER - 1 && showRisingCard ? <RisingCard rising={rising} actions={actions} /> : null}
-              {i === WEEK_AFTER - 1 && weekPlayer ? <WeekPlayerCard player={weekPlayer} actions={actions} /> : null}
             </Fragment>
           ))}
         </div>
@@ -367,17 +439,20 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
       <div ref={scroller} className={searching ? 'home__scroll home__scroll--behind' : 'home__scroll'} inert={searching} data-testid="home-scroll" onScroll={(event) => (scrollAt.current = event.currentTarget.scrollTop)}>
         <div className="home__column">
           <h2 className="visually-hidden">{HOME_COPY.title}</h2>
-          <button ref={searchButton} type="button" className="home__search" onClick={() => search.open('search', searchButton.current)} data-testid="home-search-open">
-            <SearchIcon width={18} height={18} />
-            <span>{HOME_COPY.search}</span>
-          </button>
-          {lookup.status === 'found' && phase === 'ready' ? <CirclesRow circles={circles} rising={rising} seen={seen} onOpen={openCircle} actions={actions} /> : null}
+          <HomeHead over={searching} onSearch={(button) => over.open('search', button)} onCrowns={(button) => over.open('crowns', button)} />
+          {lookup.status === 'found' && phase === 'ready' ? <CirclesRow circles={circles} rising={rising} seen={seen} onOpen={openCircle} actions={actions} teasers={teaserCircles} /> : null}
           <MediaWatchContext.Provider value={watch}>{body}</MediaWatchContext.Provider>
         </div>
       </div>
-      {searching ? (
+      {overId ? (
         <div className="home__over">
-          <HomeSearch games={ordered ?? []} trending={trending} toTry={toTry} source={source} actions={actions} onPlay={onPlay} onBack={search.back} />
+          {overId === 'crowns' ? (
+            <CrownsScreen crowns={shelves?.crowns ?? []} onPlay={onPlay} onBack={over.back} />
+          ) : overId === 'trending' ? (
+            <TrendingScreen trending={shelves?.trending ?? []} onPlay={onPlay} onBack={over.back} />
+          ) : (
+            <HomeSearch games={ordered ?? []} trending={trending} toTry={toTry} source={source} actions={actions} onPlay={onPlay} onBack={over.back} />
+          )}
         </div>
       ) : null}
     </div>

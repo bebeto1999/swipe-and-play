@@ -10,6 +10,9 @@ import { welcomed } from './helpers/welcome';
 // in for the server: the catalog in its own order, the first three posts new games by people "you follow" (the circles),
 // every 4th a game in its trial, the rest the house's; Rising creators and a Player of the week. Hermetic (no Supabase).
 // Nothing runs on Home: a post is a picture or a title tile; a tap opens the full-screen Feed at its game.
+// Home B (2026-12-10): the search bar went: Search and a crown are round buttons in the wordmark row; under the circles the
+// seed's shelves (the game of the day with Kofi's best, Trending this week with its See all, Crowns up for grabs with five
+// crowns, three on the shelf), then the Player of the week, then the posts under their headings.
 
 const READY_BUDGET_MS = 10_000;
 const HOME = '/?people=seed';
@@ -30,12 +33,20 @@ test.beforeEach(async ({ page }) => {
   await welcomed(page);
 });
 
-test('lands on Home: the wordmark row, the search bar, the circles with their ring, posts with pictures and no game running; the column inside the phone', async ({ page }) => {
+test('lands on Home: the wordmark row with Search and the crown, the circles with their ring, posts with pictures and no game running; the column inside the phone', async ({ page }) => {
   await page.goto(HOME);
   await expect(home(page)).toBeVisible();
-  await expect(page.getByRole('banner')).toBeVisible();
+  const banner = page.getByRole('banner');
+  await expect(banner).toBeVisible();
   await expect(tabBar(page).locator('[aria-current="page"]')).toHaveText('Home');
-  await expect(page.getByTestId('home-search-open')).toHaveText('Search games and players');
+  // Home B: two round 44px buttons in the wordmark row, no search bar.
+  for (const [id, name] of [['home-search-open', 'Search games and players'], ['home-crowns-open', 'This week’s crowns']] as const) {
+    const button = banner.getByTestId(id);
+    await expect(button).toHaveAttribute('aria-label', name);
+    const box = await button.boundingBox();
+    expect(box && box.width >= 44 && box.height >= 44, 'a 44px round button').toBe(true);
+  }
+  await expect(home(page).locator('.home__search')).toHaveCount(0);
   const circles = page.getByTestId('circles').getByTestId('circle');
   await expect(circles).toHaveCount(3);
   await expect(circles).toHaveText(['mia_plays', 'kofi_makes', 'awa_games']);
@@ -81,6 +92,8 @@ test('a double tap on a post likes it (the heart) and opens nothing', async ({ p
   await page.goto(HOME);
   const post = posts(page).first();
   await expect(post).toBeVisible();
+  // Home B: the shelves come first; the post is scrolled to.
+  await post.getByTestId('post-media').scrollIntoViewIfNeeded();
   await doubleTap(page, await centreOf(post.getByTestId('post-media')));
   await expect(post.getByRole('button', { name: 'Like' })).toHaveAttribute('aria-pressed', 'true');
   await page.waitForTimeout(500);
@@ -103,7 +116,7 @@ test('a circle opens its creator’s new game in the Feed; back on Home its ring
   await expect(circles.last()).toHaveAttribute('data-seen', 'true');
 });
 
-test('Rising creators after the 4th post and the Player of the week after the 9th; more posts come as the end nears', async ({ page }) => {
+test('Rising creators after the 4th post; the Player of the week above the posts (Home B); more posts come as the end nears', async ({ page }) => {
   await page.goto(HOME);
   const rising = page.getByTestId('rising-card');
   await rising.scrollIntoViewIfNeeded();
@@ -113,6 +126,9 @@ test('Rising creators after the 4th post and the Player of the week after the 9t
   await week.scrollIntoViewIfNeeded();
   await expect(week).toContainText('kofi_makes');
   await expect(week).toContainText('4 crowns this week');
+  const weekBox = await week.boundingBox();
+  const firstPost = await posts(page).first().boundingBox();
+  expect(weekBox && firstPost && weekBox.y < firstPost.y, 'above the first post').toBe(true);
   const before = await posts(page).count();
   await page.getByTestId('home-scroll').evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await expect.poll(() => posts(page).count(), 'the next page').toBeGreaterThan(before);
@@ -144,4 +160,140 @@ test('the search: results as the player types (Games and Players), a game plays 
   await page.goBack();
   await expect(page.getByTestId('home-search')).toHaveCount(0);
   await expect(home(page)).toBeVisible();
+});
+
+test('Home B: the game of the day (its best, Play opens the Feed at it), Trending (ranks, plays, a teen’s game without its number) and its See all', async ({ page }) => {
+  await page.goto(HOME);
+  const day = page.getByTestId('day-card');
+  await expect(day).toBeVisible();
+  await expect(day.getByRole('heading', { name: 'Game of the day' })).toBeVisible();
+  await expect(day.getByTestId('day-best')).toContainText('Best · @kofi_makes · 1,110');
+  const card = await day.getByTestId('day-media').boundingBox();
+  expect(card && Math.abs(card.height - card.width) <= 1, 'a square card').toBe(true);
+  const dayGame = await day.getAttribute('data-game');
+  await tap(page, await centreOf(day.getByTestId('day-play')));
+  await expect(page.getByTestId('feed')).toBeVisible({ timeout: READY_BUDGET_MS });
+  await expect.poll(() => activeGame(page)).toBe(dayGame);
+  await page.goBack();
+  await expect(home(page)).toBeVisible();
+
+  const shelf = page.getByTestId('trending-shelf');
+  await shelf.scrollIntoViewIfNeeded();
+  const tiles = shelf.getByTestId('trending-tile');
+  expect(await tiles.count()).toBeLessThanOrEqual(10);
+  await expect(shelf.getByTestId('trending-rank')).toHaveText(['#1', '#2', '#3']);
+  await expect(tiles.first()).toContainText('640 plays');
+  await expect(tiles.nth(3), 'a teen’s game: no number').not.toHaveText(/\d plays?$/);
+  // The shelf scrolls sideways inside itself; the page does not.
+  const sideways = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
+  expect(sideways.scroll).toBeLessThanOrEqual(sideways.inner);
+  await tap(page, await centreOf(shelf.getByTestId('trending-all')));
+  const list = page.getByTestId('trending-screen');
+  await expect(list).toBeVisible();
+  await expect(list.getByRole('heading', { name: 'Trending this week' })).toBeVisible();
+  await expect(list.getByTestId('trending-rows').getByRole('listitem')).toHaveCount(12);
+  await expect(list.getByTestId('trending-screen-back')).toBeFocused();
+  // The phone's back closes it.
+  await page.goBack();
+  await expect(list).toHaveCount(0);
+  await expect(home(page)).toBeVisible();
+});
+
+test('Home B: Crowns up for grabs (three rows, Beat it opens the Feed); the crown opens This week’s crowns, every one; the phone’s back closes it', async ({ page }) => {
+  await page.goto(HOME);
+  const shelf = page.getByTestId('crowns-shelf');
+  await shelf.scrollIntoViewIfNeeded();
+  const rows = shelf.getByTestId('crown-row');
+  await expect(rows).toHaveCount(3);
+  await expect(shelf.getByTestId('crown-line').first()).toHaveText(/^Best 66 · .*@kofi_makes/);
+  for (const button of await shelf.getByTestId('crown-beat').all()) {
+    const box = await button.boundingBox();
+    expect(box && box.height >= 44, 'a 44px target').toBe(true);
+  }
+  const game = await rows.first().getAttribute('data-game');
+  await tap(page, await centreOf(rows.first().getByTestId('crown-beat')));
+  await expect(page.getByTestId('feed')).toBeVisible({ timeout: READY_BUDGET_MS });
+  await expect.poll(() => activeGame(page)).toBe(game);
+  await page.goBack();
+  await expect(home(page)).toBeVisible();
+
+  const crown = page.getByRole('banner').getByTestId('home-crowns-open');
+  await tap(page, await centreOf(crown));
+  const screen = page.getByTestId('crowns-screen');
+  await expect(screen).toBeVisible();
+  await expect(screen.getByRole('heading', { name: 'This week’s crowns' })).toBeVisible();
+  await expect(screen.getByTestId('crown-row')).toHaveCount(5);
+  await expect(page.getByTestId('home-scroll')).toHaveAttribute('inert', '');
+  await page.goBack();
+  await expect(screen).toHaveCount(0);
+  await expect(crown).toBeFocused();
+});
+
+test('Home B: the posts under “From people you follow”, then “More for you”', async ({ page }) => {
+  await page.goto(HOME);
+  const following = home(page).getByTestId('posts-following');
+  const forYou = home(page).getByTestId('posts-for-you');
+  await expect(following).toHaveText('From people you follow');
+  await expect(forYou).toHaveText('More for you');
+  const [a, first, b, fourth] = await Promise.all([following.boundingBox(), posts(page).first().boundingBox(), forYou.boundingBox(), posts(page).nth(3).boundingBox()]);
+  expect(a && first && a.y < first.y, 'over the first post').toBe(true);
+  // The seed's first three posts are followed creators'.
+  expect(b && fourth && first && b.y > first.y && b.y < fourth.y, 'over the fourth').toBe(true);
+});
+
+test('Part 2: the teasers’ circles first in the row (Your teaser, then a creator with a live teaser); a tap opens the viewer, and its ring goes quiet', async ({ page }) => {
+  // A signed-in creator (as a sign-in leaves it) and the teasers' stand-in (dev builds only): one creator with a teaser.
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const at = '2026-12-10T08:00:00.000Z';
+    localStorage.setItem('sap:guest', JSON.stringify({ id: 'e2e-guest-home-teasers', createdAt: at }));
+    localStorage.setItem('sap:account', JSON.stringify({ id: 'e2e-home-teasers', createdAt: at, upgradedAt: at, formerGuestId: 'e2e-guest-home-teasers', name: 'Moussa', band: 'adult', handle: 'moussa', avatar: 'star-pink' }));
+    const user = '11111111-2222-4333-8444-555555555555';
+    const id = 'aaaaaaaa-bbbb-4ccc-8ddd-000000000001';
+    (window as unknown as { __sapTeasers: unknown }).__sapTeasers = {
+      home: async () => ({
+        mine: [],
+        creators: [
+          {
+            person: { handle: 'fatima', avatar: 'bolt-lime', adult: true },
+            followed: true,
+            rising: false,
+            teasers: [{ id, game: 'meldrop', title: 'Meldrop', sticker: 'new-game', best: null, video: `teasers/${user}/${id}.0123abcd.mp4`, poster: `teasers/${user}/${id}.0123abcd.webp`, face: false, at: new Date(Date.now() - 3_600_000).toISOString(), until: new Date(Date.now() + 3_600_000).toISOString() }],
+          },
+        ],
+      }),
+      status: async () => ({ can: true, adult: true, today: 0, limit: 3, games: [{ id: 'meldrop', title: 'Meldrop' }], recent: [] }),
+      post: async () => ({ ok: false, error: 'unavailable' }),
+      remove: async () => false,
+    };
+  });
+  await page.route((url) => url.pathname.startsWith('/teasers/'), (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto(HOME);
+  const row = page.getByTestId('circles');
+  await expect(row.getByTestId('your-teaser')).toBeVisible({ timeout: READY_BUDGET_MS });
+  // The order: Your teaser, the creator with a teaser, then today's circles (unchanged).
+  const items = row.locator('.circles__item > :first-child');
+  await expect(items).toHaveCount(5);
+  expect(await items.evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))).toEqual(['your-teaser', 'teaser-circle', 'circle', 'circle', 'circle']);
+  await expect(row.getByTestId('your-teaser')).toHaveAttribute('aria-label', 'Make a teaser');
+  const fatima = row.getByTestId('teaser-circle');
+  await expect(fatima).toHaveAttribute('aria-label', 'fatima: 1 teaser, new');
+  await expect(fatima).not.toHaveAttribute('data-seen', 'true');
+  if (process.env.TEASER_SHOTS) await page.screenshot({ path: `${process.env.TEASER_SHOTS}/teaser-home-circles.png` });
+
+  await tap(page, await centreOf(fatima));
+  const viewer = page.getByTestId('teaser-viewer');
+  await expect(viewer).toBeVisible({ timeout: READY_BUDGET_MS });
+  await expect(viewer).toHaveAttribute('data-creator', 'fatima');
+  await viewer.getByTestId('teaser-close').click();
+  await expect(viewer).toHaveCount(0);
+  await expect(fatima).toHaveAttribute('data-seen', 'true');
+
+  // Your teaser: the maker on the creator's game (no run of it yet: Play to record).
+  await tap(page, await centreOf(row.getByTestId('your-teaser')));
+  const maker = page.getByTestId('teaser-maker');
+  await expect(maker).toBeVisible({ timeout: READY_BUDGET_MS });
+  await expect(maker.getByTestId('teaser-play-to-record')).toBeVisible();
+  await maker.getByTestId('teaser-maker-close').click();
+  await expect(maker).toHaveCount(0);
 });

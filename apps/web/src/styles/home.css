@@ -1,13 +1,15 @@
 /* Home (part 4a, 2026-12-09; the owner asked for Instagram's home page as the landing): the tab bar's first tab, one screen
    tall with the page scrolling inside the stage, under the wordmark row. One centred column, the phone's width (at most
-   480px on a wide screen): the search bar (a glass pill, 44px), the circles (followed creators with a new game: a 60px face
+   480px on a wide screen): Home B (2026-12-10) puts Search and the crown as two round glass buttons in the wordmark row
+   (the search bar went), then the circles (followed creators with a new game: a 60px face
    in a 72px coral-to-cyan ring until opened here, a hairline ring after; else Rising creators), then the posts: a head (the face,
    the handle in 800, the badge, the green "New" chip, Follow, the ⋯), the media at 4:5 edge to edge (the poster, a muted clip
    while it is the post most on screen, else the title tile in the category's colour), the actions (round 44px targets: Like,
    Comment, Share, Save at the right, each count beside its icon), the likes in 800, the caption (two lines, "… more"), View
-   all comments and the time in the muted grey. Between posts the Rising creators and Player of the week cards (the raised
-   panel). The search screen lies over Home (Home unseen and inert behind it, keeping its scroll). Tokens only; nothing
-   moves but the clips. */
+   all comments and the time in the muted grey. Home B's shelves sit between the circles and the posts (the game of the day,
+   Trending this week, Crowns up for grabs, the Player of the week); the Rising creators card stays between posts. The
+   screens over Home (the search, This week's crowns, Trending's See all) lie over it (Home unseen and inert behind, keeping
+   its scroll). Tokens only; nothing moves but the clips. */
 
 .app.app--home {
   height: 100dvh;
@@ -55,39 +57,396 @@
   margin-inline: auto;
 }
 
-/* ---------- The search bar ---------- */
-.home__search {
-  position: relative;
+/* ---------- Home B's header (2026-12-10): two round glass buttons at the right of the wordmark row ---------- */
+.app--home .topbar .wordmark {
+  font-size: var(--text-lg);
+}
+
+.app--home .topbar {
+  padding-bottom: var(--space-2xs);
+}
+
+.home-head {
   display: flex;
-  align-items: center;
+  justify-content: flex-end;
   gap: var(--space-xs);
-  min-height: 44px;
-  margin: var(--space-xs) var(--gutter) var(--space-sm);
-  padding: 0 var(--space-md);
-  border: var(--rule-hair) solid var(--color-line);
-  border-radius: var(--radius-pill);
+  padding: var(--space-xs) var(--gutter) 0;
+}
+
+.home-head.home-head--bar {
+  margin-inline-start: auto;
+  padding: var(--space-2xs) 0 0;
+}
+
+/* A screen is open over Home: the buttons stay in place, unseen (focus comes back to the one that opened it). */
+.home-head[data-over="true"] {
+  visibility: hidden;
+}
+
+.home-head__btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--rule-hair) solid var(--color-line-2);
+  border-radius: 50%;
   background: var(--color-glass-1);
-  color: var(--color-muted);
-  font: inherit;
-  font-size: var(--text-base);
-  font-weight: 600;
-  text-align: start;
+  color: var(--color-text);
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color var(--dur-micro) var(--ease-out);
 }
 
-.home__search:hover {
-  background: var(--color-glass-2);
+.home-head__btn:hover:not(:disabled) {
+  background: var(--color-glass-3);
 }
 
-.home__search:focus-visible {
+.home-head__btn:active:not(:disabled) {
+  background: var(--color-glass-4);
+}
+
+.home-head__btn:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.home__search svg {
+.home-head__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* ---------- Home B's shelves: the game of the day, Trending this week, Crowns up for grabs ---------- */
+.home__head {
+  max-width: none;
+  font-size: var(--text-md);
+}
+
+.home__head.home__head--posts {
+  margin: var(--space-xs) var(--gutter) var(--space-sm);
+}
+
+/* The game of the day: one big card, its clip or poster edge to edge of the column, the title, the best and Play at its foot
+   over the fade. */
+.day {
+  display: grid;
+  gap: var(--space-xs);
+  margin: var(--space-md) var(--gutter) var(--space-lg);
+}
+
+.day__card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+}
+
+.post__media.day__media {
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-panel);
+}
+
+.post__media.day__media::after {
+  height: 60%;
+}
+
+.day__foot {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  pointer-events: none;
+}
+
+.day__text {
+  display: grid;
+  gap: var(--space-2xs);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.day__title {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--display-weight);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* A title tile already says the title big. */
+.day__card:has(.post__media[data-tile="true"]) .day__title {
+  display: none;
+}
+
+.day__best {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3xs);
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.day__play {
+  gap: var(--space-2xs);
+  pointer-events: auto;
+}
+
+.avatar.shelf-face {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.verified.shelf-badge {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.shelf {
+  display: grid;
+  gap: var(--space-2xs);
+  margin-bottom: var(--space-lg);
+}
+
+.shelf__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-inline: var(--gutter);
+}
+
+/* See all: a quiet text control (44px target, no fill). */
+.shelf__all {
   flex: none;
+  min-height: 44px;
+  margin-inline-end: calc(-1 * var(--space-2xs));
+  padding: 0 var(--space-2xs);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-info);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.shelf__all:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.shelf__all:active:not(:disabled) {
+  background: var(--color-glass-1);
+  color: var(--color-text);
+}
+
+.shelf__all:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.shelf__all:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.shelf__list {
+  display: flex;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: var(--space-3xs) var(--gutter);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--gutter);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.shelf__list::-webkit-scrollbar {
+  display: none;
+}
+
+.shelf__item {
+  flex: none;
+  width: 130px;
+  scroll-snap-align: start;
+}
+
+.shelf-tile {
+  display: grid;
+  gap: var(--space-3xs);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.shelf-tile:active:not(:disabled) {
+  color: var(--color-text-2);
+}
+
+.shelf-tile:active .shelf-tile__art {
+  opacity: 0.85;
+}
+
+.shelf-tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.shelf-tile:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.shelf-tile__art {
+  position: relative;
+  display: block;
+  aspect-ratio: 130 / 186;
+  overflow: hidden;
+  border-radius: var(--radius-tile);
+  background: var(--color-raised);
+}
+
+.shelf-tile__picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shelf-tile__picture.post__tile {
+  padding: 0;
+}
+
+/* "#1" to "#3": glass on the dim, over the picture. */
+.shelf-tile__rank {
+  position: absolute;
+  top: var(--space-2xs);
+  left: var(--space-2xs);
+  padding: var(--space-3xs) var(--space-2xs);
+  border: var(--rule-hair) solid var(--color-line-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-dim);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.shelf-tile__title {
+  overflow: hidden;
+  margin-top: var(--space-3xs);
+  font-size: var(--text-base);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf-tile__line {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+/* Crowns up for grabs: three rows on a raised panel; Beat it is a glass button (coral stays the one action). */
+.crowns-panel {
+  margin-inline: var(--gutter);
+  color: var(--color-text);
+  border: var(--rule-hair) solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-sheet);
+}
+
+.crowns {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crown-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 64px;
+  padding: var(--space-xs) var(--space-md);
+}
+
+.crown-row + .crown-row {
+  border-top: var(--rule-hair) solid var(--color-hairline);
+}
+
+.crown-row__thumb {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: var(--radius-thumb);
+  object-fit: cover;
+  background: var(--color-raised);
+}
+
+.crown-row__thumb.post__tile {
+  inset: auto;
+  padding: 0;
+}
+
+.crown-row__text {
+  display: grid;
+  gap: var(--space-3xs);
+  flex: 1;
+  min-width: 0;
+}
+
+.crown-row__title {
+  overflow: hidden;
+  font-size: var(--text-base);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crown-row__line {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crown-row__line .shelf-face,
+.crown-row__line .shelf-badge {
+  margin-inline: var(--space-3xs);
+  vertical-align: middle;
+}
+
+.crown-row__beat {
+  flex: none;
+  padding-inline: var(--space-md);
+}
+
+/* The Player of the week now sits under the shelves, before the posts. */
+.home__column > .home-card--week {
+  margin-top: 0;
 }
 
 /* ---------- The circles ---------- */
@@ -746,7 +1105,7 @@
   margin: var(--space-xl) var(--gutter);
 }
 
-/* ---------- The search screen ---------- */
+/* ---------- The screens over Home: the search, This week's crowns, Trending's See all ---------- */
 .home__over {
   position: absolute;
   inset: 0;
@@ -1017,4 +1376,53 @@
 
 .search-row .follow-pill {
   margin-inline-start: 0;
+}
+
+/* ---------- This week's crowns and Trending's See all (Home B): a Back, the title, the list ---------- */
+.home-list {
+  display: grid;
+  align-content: start;
+  gap: var(--space-xs);
+  width: 100%;
+  max-width: 480px;
+  min-height: 0;
+  margin-inline: auto;
+  padding-bottom: calc(var(--space-xl) + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.home-list__title {
+  max-width: none;
+  font-size: var(--text-lg);
+}
+
+.home-list__lead {
+  margin-inline: var(--gutter);
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.home-list .crown-row {
+  padding-inline: var(--gutter);
+}
+
+.trend-rows__rank {
+  flex: none;
+  width: 1.5em;
+  color: var(--color-muted);
+  font-size: var(--text-base);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.home-search__back:active:not(:disabled) {
+  background: var(--color-glass-2);
+}
+
+.home-search__back:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }

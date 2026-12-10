@@ -34,6 +34,8 @@ import type { MilestonePictureData } from './milestonePicture';
 import { momentLiveText, momentRefusedText } from '@sap/shared/moments';
 import type { MomentRecent } from '../moments/momentSource';
 import { MomentsContext } from '../moments/offer';
+import { teaserDroppedText, teaserLiveText, teaserRefusedText, type TeaserStatusAnswer } from '@sap/shared/teasers';
+import { TeasersContext } from '../teasers/teaserState';
 
 /**
  * Activity (v1.1 step 2, `soctabs`): the tab bar's fourth tab (`/?activity=1`), what happened around the
@@ -57,6 +59,9 @@ import { MomentsContext } from '../moments/offer';
  * Part 6 (2026-12-10): "Your moments" first for a signed-in player: each moment of the last 14 days and what became of it
  * (`my_moment_status`): "Your moment on Paint Grab is live", or "couldn't be used:" and the calm reason, or still being
  * checked; the row opens the game.
+ * Part 2, "Teasers" (2026-12-10, not live): "Your teasers" first for a creator: each teaser of the last 14 days and what
+ * became of it (`my_teaser_status`): live, ended, being checked, "couldn't be used:" with the calm reason, or dropped when
+ * it was not checked within 48 hours; the row opens the game.
  */
 export const ACTIVITY_TITLE = 'Activity';
 export const ACTIVITY_LINE = 'What happened with your challenges, newest first. Kept on this device.';
@@ -73,6 +78,12 @@ export const ACTIVITY_MOMENTS = 'Your moments';
 export const ACTIVITY_MOMENTS_LINE = 'Your moments, crowns and challenges, newest first.';
 /** A moment still on its way through the checks. */
 export const momentCheckingText = (title: string): string => `Checking your moment on ${title}…`;
+/** Part 2: the group of the creator's teasers, and the head's line while it shows. */
+export const ACTIVITY_TEASERS = 'Your teasers';
+export const ACTIVITY_TEASERS_LINE = 'Your teasers, moments, crowns and challenges, newest first.';
+/** A teaser still on its way through the checks, and one whose 24 hours are over. */
+export const teaserCheckingText = (title: string): string => `Checking your teaser for ${title}…`;
+export const teaserEndedText = (title: string): string => `Your teaser for ${title} was live for 24 hours`;
 /** Part 4b: the group of the creator's milestones (100, 1,000, 10,000 plays or followers), and the head's line while it shows. */
 export const ACTIVITY_MILESTONES = 'Milestones';
 export const ACTIVITY_MILESTONES_LINE = 'Your milestones, crowns and challenges, newest first.';
@@ -197,6 +208,9 @@ export function Activity({ games, studio, social, profile: profileProp, accounts
   // Part 6: the player's moments of the last 14 days and what became of them (none for a guest or without the server).
   const momentActions = useContext(MomentsContext);
   const [moments, setMoments] = useState<MomentRecent[]>([]);
+  // Part 2: the creator's teasers of the last 14 days (none for a guest, a player with no game, or without the server).
+  const teaserActions = useContext(TeasersContext);
+  const [teasers, setTeasers] = useState<TeaserStatusAnswer['recent']>([]);
   // Part 4b: the player's own page, for a milestone's picture (a guest, or no server: none).
   const accounts = useAccount(accountsProp ?? appAccounts());
   const view = accounts.view();
@@ -246,9 +260,22 @@ export function Activity({ games, studio, social, profile: profileProp, accounts
       on = false;
     };
   }, [momentActions, signedIn]);
+  useEffect(() => {
+    if (!teaserActions || !signedIn) return;
+    let on = true;
+    teaserActions.source
+      .status()
+      .then((status) => {
+        if (on && status) setTeasers(status.recent);
+      })
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [teaserActions, signedIn]);
   // The merge with mMiner: a challenge (or a lost crown) on a Studio game older than the newest the catalog carries still lists it.
   const challenges = useChallenges(rest.challenges ?? appChallenges());
-  const named = [...challenges.list().map((record) => record.game), ...crowns.map((alert) => alert.game), ...milestones.flatMap((m) => (m.game ? [m.game] : [])), ...moments.map((m) => m.game)];
+  const named = [...challenges.list().map((record) => record.game), ...crowns.map((alert) => alert.game), ...milestones.flatMap((m) => (m.game ? [m.game] : [])), ...moments.map((m) => m.game), ...teasers.map((t) => t.game)];
   const listed = useStudioGames(lookup.status === 'found' ? lookup.games : null, named, studio);
 
   useEffect(() => {
@@ -274,7 +301,7 @@ export function Activity({ games, studio, social, profile: profileProp, accounts
       </p>
     );
   }
-  return <ActivityView games={listed ?? lookup.games} crowns={crowns} milestones={milestones} moments={moments} me={me} {...rest} />;
+  return <ActivityView games={listed ?? lookup.games} crowns={crowns} milestones={milestones} moments={moments} teasers={teasers} me={me} {...rest} />;
 }
 
 export interface ActivityViewProps extends Omit<ActivityProps, 'games' | 'studio' | 'social' | 'profile' | 'accounts'> {
@@ -285,6 +312,8 @@ export interface ActivityViewProps extends Omit<ActivityProps, 'games' | 'studio
   milestones?: readonly Milestone[];
   /** Part 6: the player's moments (the server's), newest first. */
   moments?: readonly MomentRecent[];
+  /** Part 2: the creator's teasers (the server's), newest first. */
+  teasers?: TeaserStatusAnswer['recent'];
   /** Part 4b: who the player is, for a milestone's Share (none: a guest; no Share). */
   me?: MilestoneMe | undefined;
 }
@@ -303,6 +332,41 @@ export function momentItems(moments: readonly MomentRecent[], games: readonly Ca
     if (!entry) return [];
     const line = moment.status === 'live' ? momentLiveText(entry.title) : moment.status === 'refused' || moment.status === 'error' ? momentRefusedText(entry.title, moment.reason) : momentCheckingText(entry.title);
     return [{ entry, moment, line }];
+  });
+}
+
+export interface TeaserItem {
+  entry: CatalogEntry;
+  teaser: TeaserStatusAnswer['recent'][number];
+  /** When it was made (ms). */
+  at: number;
+  line: string;
+}
+
+/** Part 2: the line of a teaser: live, ended, refused (the calm reason), dropped (not checked within 48 h), or checking. */
+export function teaserLine(teaser: Pick<TeaserStatusAnswer['recent'][number], 'status' | 'reason'>, title: string): string {
+  switch (teaser.status) {
+    case 'live':
+      return teaserLiveText(title);
+    case 'ended':
+      return teaserEndedText(title);
+    case 'refused':
+      return teaserRefusedText(title, teaser.reason);
+    case 'error':
+      return teaser.reason === 'time' ? teaserDroppedText(title) : teaserRefusedText(title, teaser.reason);
+    default:
+      return teaserCheckingText(title);
+  }
+}
+
+/** Part 2: the teasers to list, newest first, each with its line (only while its game is listed). */
+export function teaserItems(teasers: TeaserStatusAnswer['recent'], games: readonly CatalogEntry[]): TeaserItem[] {
+  const byId = new Map(games.map((entry) => [entry.id, entry]));
+  return teasers.flatMap((teaser) => {
+    const entry = byId.get(teaser.game);
+    if (!entry) return [];
+    const at = Date.parse(teaser.at);
+    return [{ entry, teaser, at: Number.isFinite(at) ? at : 0, line: teaserLine(teaser, entry.title) }];
   });
 }
 
@@ -329,7 +393,7 @@ export function milestoneItems(milestones: readonly Milestone[], games: readonly
 const gamePicture = (entry: CatalogEntry | null): string | null => (entry ? (pictureUrls(entry)[0] ?? (entry.poster ? mediaKeyUrl(entry.poster) : null)) : null);
 
 /** The list over a loaded catalog, and the player over it when a row is open. */
-export function ActivityView({ games: published, crowns = [], milestones = [], moments = [], me, challenges: challengesProp, reports, reactions, history, events: eventsProp, perf = appPerf, gamesOrigin, paused = false, now = Date.now, share, fileShare, makePicture }: ActivityViewProps) {
+export function ActivityView({ games: published, crowns = [], milestones = [], moments = [], teasers = [], me, challenges: challengesProp, reports, reactions, history, events: eventsProp, perf = appPerf, gamesOrigin, paused = false, now = Date.now, share, fileShare, makePicture }: ActivityViewProps) {
   // A game reported on this device is left out (and an open one closes).
   const games = useVisibleGames(published, reports ?? appReports());
   const challenges = useChallenges(challengesProp ?? appChallenges());
@@ -346,6 +410,8 @@ export function ActivityView({ games: published, crowns = [], milestones = [], m
   const milestonesId = useId();
   const momentsId = useId();
   const posted = momentItems(moments, games);
+  const teasersId = useId();
+  const teased = teaserItems(teasers, games);
   const creatorActions = useContext(CreatorContext);
   // Part 4b: the milestone whose picture is being shared (16 and over), and the note a plain share leaves.
   const [sharing, setSharing] = useState<MilestonePictureData | null>(null);
@@ -353,7 +419,7 @@ export function ActivityView({ games: published, crowns = [], milestones = [], m
   const busy = useRef(false);
   const sent = items.some((item) => item.record.kind === 'sent');
   const today = now();
-  const empty = items.length === 0 && lost.length === 0 && reached.length === 0 && posted.length === 0;
+  const empty = items.length === 0 && lost.length === 0 && reached.length === 0 && posted.length === 0 && teased.length === 0;
 
   /**
    * A milestone's Share: 16 and over, the picture's sheet; under 16 (or an unknown band) the plain link, never a picture with
@@ -404,8 +470,35 @@ export function ActivityView({ games: published, crowns = [], milestones = [], m
               <h2 className="grid__title" id={titleId} tabIndex={-1}>
                 {ACTIVITY_TITLE}
               </h2>
-              <p className="grid__line">{posted.length ? ACTIVITY_MOMENTS_LINE : reached.length ? ACTIVITY_MILESTONES_LINE : lost.length ? ACTIVITY_CROWNS_LINE : ACTIVITY_LINE}</p>
+              <p className="grid__line">{teased.length ? ACTIVITY_TEASERS_LINE : posted.length ? ACTIVITY_MOMENTS_LINE : reached.length ? ACTIVITY_MILESTONES_LINE : lost.length ? ACTIVITY_CROWNS_LINE : ACTIVITY_LINE}</p>
             </div>
+
+            {teased.length ? (
+              <section className="activity__section" aria-labelledby={teasersId} data-testid="activity-teasers">
+                <h3 className="activity__section-title" id={teasersId}>
+                  {ACTIVITY_TEASERS}
+                </h3>
+                <ol className="profile__history" role="list" aria-labelledby={teasersId}>
+                  {teased.map(({ entry, teaser, at, line }, i) => (
+                    <li key={`teaser:${teaser.id}`} className="profile__row-item" data-game={entry.id} data-kind="teaser" data-status={teaser.status}>
+                      <ProfileRow
+                        entry={entry}
+                        line={line}
+                        at={at}
+                        today={today}
+                        eager={i < 6}
+                        testId="activity-teaser"
+                        badge={<PlayIcon width={12} height={12} strokeWidth={2.6} />}
+                        onOpen={(row) => {
+                          setDare(null);
+                          open(entry.id, row);
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ) : null}
 
             {posted.length ? (
               <section className="activity__section" aria-labelledby={momentsId} data-testid="activity-moments">

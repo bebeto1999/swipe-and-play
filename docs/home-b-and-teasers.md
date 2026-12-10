@@ -1,0 +1,96 @@
+# Home B and Teasers (the owner's pick of 2026-12-10)
+
+The owner looked at the design canvas "Swipe And Play: Home and Stories proposals"
+(https://claude.ai/artifact/BPxxDviKMHnzQBf3hX19hn) and answered **"B with Teasers"**. This file is the spec both builds
+follow. The drawn boards are copied in `docs/design/home-b-teasers/` (`HomeB.dc.html`, `StoryView.dc.html`, `StoryMake.dc.html`; plain HTML with inline styles, readable as text). The style is Afterglow
+(`design.md`, `apps/web/src/styles/tokens.css`). The boards are a guide, not pixels: use the app's tokens, primitives and
+icons, never the boards' inline hexes.
+
+Nothing here goes live until the owner says so. Build locally, test, and trial-run each migration rolled back. Commit,
+push, deploy and apply only on the owner's go.
+
+## Part 1: Home B (shelves)
+
+Home keeps everything it has (posts from `home_feed`, the search screen, the circles, Rising creators, Player of the week,
+moments). From the top, it becomes:
+
+1. **The header:** the name "Swipe And Play" (Unbounded), with two round icon buttons at the right: Search, which opens
+   the existing search screen (`HomeSearch.tsx`, unchanged), and a crown, which opens **This week's crowns** (item 5's full
+   list as a screen with its own history entry, like search). The search bar under the header goes; search is the icon.
+2. **The circles row (stories):** as today, plus Part 2's teasers once that part is wired in. Part 1 leaves the row's
+   look and data as they are.
+3. **Game of the day:** one big card, the same game for everyone for one UTC day. The art is the game's poster or clip
+   (as posts show it; muted clip while on screen, poster on Save data). Under it: "GAME OF THE DAY", the title, the best
+   player when there is one ("Best · @handle · 1,110", with the face rules of the record pill), and a Play button that
+   opens the game in the Feed. Chosen by the server from the last 7 days' published, visible games (never a game held or
+   reported down, never a teen's game unless the counts rules allow it), favouring the games players keep playing, and
+   rotating by the date so it changes daily. With too little data, a house game.
+4. **Trending this week:** a horizontal shelf of up to 10 tiles (poster, title, "640 plays" where counts may show:
+   never for a teen or unknown-band creator's game, the same rule as `game_counts`), ranked by plays in the last 7 days,
+   with "#1" to "#3" on the first three. "See all" opens the same list as a screen.
+5. **Crowns up for grabs:** up to 3 rows (more in the full screen): a game that shows a best, its thumbnail, "Best 66 ·
+   @yacinee" and a "Beat it" button that opens the game in the Feed. Ranked by plays this week, never the caller's own
+   crowns.
+6. **Player of the week:** the existing card (`WeekPlayerCard`), moved up here, only when someone holds a crown this week.
+7. **The posts** as today, under a heading: "From people you follow" while the posts are followed creators' (reason
+   `followed`), then "More for you". The Rising creators card stays where it is among the posts.
+
+Data: one new call, `public.home_shelves()`, answers the game of the day, trending and crowns up for grabs in one round
+trip (counts only where allowed, handles through `private.record_holder`). Its migration is
+`supabase/migrations/20261210100000_home_shelves.sql`, with `supabase/tests/home_shelves.sql` ending in a PASS error.
+Without the server (tests, the seeded dev build), the device fills the shelves from the catalog it has.
+
+## Part 2: Teasers (stories for creators)
+
+A **teaser** is a creator's short video about one of their own published games. It lasts up to 15 s, shows for 24 hours
+in the circles row, and opens the game.
+
+- **Who:** a signed-in account with at least one published game that is visible (not held, not reported down). At most
+  3 teasers a day (a deleted one still counts).
+- **What it is made of:**
+  - the creator's play of that game (the keeper's last run, `game/clip.ts`; up to 10 s from the keeper, or up to 15 s
+    if it records more);
+  - for 16 and over, with a yes, the creator's face in a bubble and their voice (as moments do);
+  - one of our 6 music tracks, or none (the preview library, `apps/studio/public/preview-music/`);
+  - one sticker from a fixed set: New game, Beat my score, Update, Coming soon. A sticker is data drawn by the viewer,
+    never burned into the video. "Beat my score" reads the creator's live best on that game.
+  - No free text anywhere.
+  - Under 16: the game and music only. Their drawn avatar on the circle, no counts.
+- **Making one:** a full-screen sheet in the web app (the board `StoryMake.dc.html`):
+  - a picker of the creator's own published games;
+  - the clip: "My last run" (a run of that game kept in this session), or "Play to record" (opens the game in the Feed;
+    after the run, the result offers "Use for my teaser");
+  - the Face and voice switch (16 and over), Music, Sticker;
+  - "Checked before anyone sees it. Gone after 24 hours. 3 a day.", then **Share teaser**.
+  Entry points: the "Your teaser" circle at the start of the row (shown only to accounts that can post one), and the
+  result of a run of your own game ("Use for my teaser"). The moment composer (`moments/MomentComposer.tsx`) is the
+  pattern to reuse.
+- **The checks:** the same as moments. The upload goes to `POST /api/teasers`, sealed (AES-256-GCM, a key per upload kept
+  only in a private jobs table). The review container on the owner's server puts it together with ffmpeg (9:16, at most
+  15 s, the music mixed under the voice) and screens it:
+  - frames once a second, the face part and the poster through the photo check;
+  - Whisper, then the word filter.
+  It is refused or passed, Activity says why when refused, and the sealed pieces are deleted when the check ends.
+  - Temporary failures retry like moments.
+  - Queue order: reviews, previews, teasers, moments.
+  - The 24 hours start when it passes, not when it is posted. One not checked within 48 h is dropped, and Activity says so.
+- **Seeing one:** the circles row shows creators with a live teaser first (a coral-to-cyan ring until all their teasers
+  were seen on this device):
+  1. followed creators;
+  2. then Rising creators with a teaser (so a new creator reaches everyone);
+  3. then today's circles (followed creators with a new game).
+  A tap opens the viewer (the board `StoryView.dc.html`):
+  - full screen, one segment per teaser in the progress bars, and taps right/left move between teasers and creators;
+  - the creator's line (photo or drawn avatar, handle, RISING when rising, the age "3 h");
+  - the sticker drawn over the video;
+  - **Play <game>** (and swipe up) opens the game in the Feed;
+  - Follow, Like (likes the game), Share (the game's link), and ··· with Report.
+  It plays muted until tapped, like posts, and on Save data shows the poster.
+- **Reports:** a report keyed `teaser:<id>` pulls the teaser at once and puts it in the owner's review queue (moments' rule).
+- **Deleting:** the creator deletes their own teaser from the viewer's ··· at any time. Delete my data deletes all of them
+  (rows and files).
+- **Expiry:** past 24 hours a teaser is no longer read anywhere. A daily sweep deletes the files of teasers expired
+  more than a day ago.
+- **Data:** migration `supabase/migrations/20261210110000_teasers.sql` (table, open, finish, delete, the circles read
+  `public.home_teasers()`, the report and delete-my-data hooks), test `supabase/tests/teasers.sql` ending in a PASS error.
+- **Privacy:** `docs/privacy-teasers.md`, the paragraph for sholagames.com's privacy page on the day teasers go live.

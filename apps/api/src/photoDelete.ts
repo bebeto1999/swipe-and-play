@@ -1,5 +1,6 @@
 import { CREATOR_MEDIA_PREFIX, SCREENED_PHOTO_PREFIX, isScreenedPhotoPath } from '@sap/shared';
 import { MOMENTS_PREFIX } from '@sap/shared/moments';
+import { TEASERS_PREFIX } from '@sap/shared/teasers';
 import type { Deps, Env, MediaBucket } from './env';
 import { bearer, json, problem } from './http';
 import { rpcAs, verifyCaller, type Caller, type SupabaseTarget } from './supabase';
@@ -11,7 +12,8 @@ import { rpcAs, verifyCaller, type Caller, type SupabaseTarget } from './supabas
  * also the posters and clips of the caller's own creator games (`creator/<game id>/`, the games
  * `my_games()` lists for the caller's token: a poster may show the creator's picture), before
  * `delete_my_data()` deletes the games. Part 6: also the caller's made moments (`moments/<user>/`, the videos and
- * posters with their face and voice), before `delete_my_data()` deletes their rows.
+ * posters with their face and voice), before `delete_my_data()` deletes their rows. Part 2 of home-b-and-teasers: also
+ * the caller's made teasers (`teasers/<user>/`), the same way.
  * Answers 200 `{deleted: n}`; 401 `session`, 405 `method`, 503 `unavailable` or `not-configured`.
  */
 export const DELETE_PAGE_SIZE = 1000;
@@ -33,6 +35,8 @@ export async function handlePhotoDelete(request: Request, env: Env, deps: Deps =
     for (const game of await ownGames(target, caller)) deleted += await deleteUnder(MEDIA, `${CREATOR_MEDIA_PREFIX}${game}/`);
     // Part 6: the caller's moments (their sealed pieces are under reviews/<user>/, which DELETE /api/reviews empties).
     deleted += await deleteUnder(MEDIA, `${MOMENTS_PREFIX}${caller.id}/`);
+    // Part 2 (teasers): the caller's teasers (their sealed pieces too are under reviews/<user>/).
+    deleted += await deleteUnder(MEDIA, `${TEASERS_PREFIX}${caller.id}/`);
     return json(200, { deleted });
   } catch {
     // Supabase out of reach (`Unavailable`) or the bucket failing: nothing is promised, try again later.

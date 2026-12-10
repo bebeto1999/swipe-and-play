@@ -25,6 +25,7 @@
 @import url("./shell.css");
 @import url("./records.css");
 @import url("./moments.css");
+@import url("./teasers.css");
 
 /* The shell: a top bar and a stage. The feed scroller fills the stage (feed.css); the dev route keeps a scrolling stage. */
 .app {

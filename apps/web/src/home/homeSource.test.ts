@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import { addRecentSearch, circleSeen, markCircleSeen, recentSearches, removeRecentSearch, RECENT_MAX, RECENT_SEARCHES_KEY } from './homeStore';
-import { HOME_FEED_RPC, PLAYER_OF_WEEK_RPC, RISING_CREATORS_RPC, SEARCH_PLAYERS_RPC, homeSourceOf, parseHomePage, parsePerson, parseRising, parseWeekPlayer, tidyQuery } from './homeSource';
+import { HOME_FEED_RPC, HOME_SHELVES_RPC, PLAYER_OF_WEEK_RPC, RISING_CREATORS_RPC, SEARCH_PLAYERS_RPC, homeSourceOf, parseHomePage, parsePerson, parseRising, parseShelves, parseWeekPlayer, seedHome, tidyQuery } from './homeSource';
+
+vi.mock('../catalog/catalog', async (original) => ({
+  ...(await original<typeof import('../catalog/catalog')>()),
+  // The seeded stand-in's catalog: twelve games.
+  loadCatalogIndex: vi.fn(async () => ({ games: Array.from({ length: 12 }, (_, i) => ({ id: `g${i + 1}` })) })),
+}));
 
 const PHOTO = `photos/11111111-2222-3333-4444-555555555555/${'a'.repeat(64)}.webp`;
 
@@ -102,5 +108,67 @@ describe('Home’s device lists (part 4a)', () => {
     expect(circleSeen('ana', 'u-1')).toBe(true);
     expect(circleSeen('ana', 'u-2')).toBe(false);
     expect(circleSeen('ben', 'u-1')).toBe(false);
+  });
+});
+
+describe('Home B’s shelves (2026-12-10): home_shelves’ answer', () => {
+  const holder = { handle: 'ana', avatar: 'star-pink', photo: PHOTO, verified: true };
+
+  it('reads the day, the game of the day with its best (the record pill’s faces), the trending plays and the crowns', () => {
+    const shelves = parseShelves({
+      v: 1,
+      day: '2026-12-10',
+      game_of_day: { game: 'u-abc', why: 'house', best: { score: 1110, ...holder, mine: false } },
+      trending: [{ game: 'g1', plays: 640 }, { game: 'g2', plays: null }, { game: 'g1', plays: 3 }, { game: 'bad id', plays: 9 }, { game: 'g3', plays: -4 }, 'nope'],
+      crowns: [
+        { game: 'g4', score: 66, handle: 'tia', avatar: 'leaf-lime' },
+        { game: 'g5', score: 23, ...holder },
+        { game: 'g6', score: null, ...holder },
+        { game: 'g7', score: 5, handle: 'me', mine: true },
+        { game: 'g8', score: 9, handle: 'Bad Handle!' },
+      ],
+    });
+    expect(shelves?.day).toBe('2026-12-10');
+    expect(shelves?.dayGame).toEqual({ game: 'u-abc', why: 'house', best: { game: 'u-abc', score: 1110, holder: { handle: 'ana', avatar: 'star-pink', photo: PHOTO, verified: true, page: true, house: false }, mine: false } });
+    // A repeat and a bad id are dropped; plays that are not a count are not shown.
+    expect(shelves?.trending).toEqual([{ game: 'g1', plays: 640 }, { game: 'g2', plays: null }, { game: 'g3', plays: null }]);
+    // No score: no crown; the caller's own: never; no handle: "a player".
+    expect(shelves?.crowns.map((c) => [c.game, c.best.score, c.best.holder?.handle ?? null, c.best.holder?.photo ?? null])).toEqual([
+      ['g4', 66, 'tia', null],
+      ['g5', 23, 'ana', PHOTO],
+      ['g8', 9, null, null],
+    ]);
+  });
+
+  it('a game of the day without a best, an unknown reason, none at all; anything that does not read is null', () => {
+    expect(parseShelves({ day: '2026-12-10', game_of_day: { game: 'g1', why: 'weird', best: null }, trending: [], crowns: [] })?.dayGame).toEqual({ game: 'g1', why: 'played', best: null });
+    expect(parseShelves({ day: '2026-12-10', game_of_day: null, trending: [], crowns: [] })).toEqual({ day: '2026-12-10', dayGame: null, trending: [], crowns: [] });
+    expect(parseShelves({ day: '10/12/2026', trending: [], crowns: [] })).toBeNull();
+    expect(parseShelves({ day: '2026-12-10', trending: {}, crowns: [] })).toBeNull();
+    expect(parseShelves(null)).toBeNull();
+  });
+
+  it('the call by its name, no arguments; a failure is null', async () => {
+    const rpc = vi.fn(async () => ({ day: '2026-12-10', game_of_day: null, trending: [{ game: 'g1', plays: 2 }], crowns: [] }));
+    expect(await homeSourceOf(rpc).shelves?.()).toEqual({ day: '2026-12-10', dayGame: null, trending: [{ game: 'g1', plays: 2 }], crowns: [] });
+    expect(rpc).toHaveBeenLastCalledWith(HOME_SHELVES_RPC, {});
+    expect(await homeSourceOf(vi.fn(async () => Promise.reject(new Error('offline')))).shelves?.()).toBeNull();
+  });
+
+  it('the seeded stand-in: one game of the day per UTC day with Kofi’s best, twelve trending (no plays on the teen’s), five crowns (the teen’s: no photo)', async () => {
+    const at = Date.parse('2026-12-10T09:00:00Z');
+    const one = await seedHome(() => at).shelves?.();
+    const later = await seedHome(() => at + 12 * 60 * 60 * 1000).shelves?.();
+    const tomorrow = await seedHome(() => at + 24 * 60 * 60 * 1000).shelves?.();
+    expect(one?.day).toBe('2026-12-10');
+    expect(later?.dayGame?.game).toBe(one?.dayGame?.game);
+    expect(tomorrow?.dayGame?.game).not.toBe(one?.dayGame?.game);
+    expect(one?.dayGame?.best?.holder?.handle).toBe('kofi_makes');
+    expect(one?.trending).toHaveLength(12);
+    expect(one?.trending[3]?.plays).toBeNull();
+    expect(one?.crowns).toHaveLength(5);
+    const teen = one?.crowns.find((c) => c.best.holder?.handle === 'awa_games');
+    expect(teen?.best.holder?.photo).toBeUndefined();
+    expect(one?.crowns.every((c) => !c.best.mine)).toBe(true);
   });
 });

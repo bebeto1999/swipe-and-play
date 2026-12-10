@@ -45,6 +45,7 @@ import { noteKeepSlow, useKeepClips } from '../moments/keepClip';
 import { KEEP_SLOW_EVENT } from '@sap/shared/moments';
 import { MOMENT_COPY, MomentComposer } from '../moments/MomentComposer';
 import { MomentsContext, useMomentOffer } from '../moments/offer';
+import { keepRun, teaserClipOk, TeasersContext, USE_FOR_TEASER } from '../teasers/teaserState';
 
 /** The rail's actions (moved to `social/ActionRail.tsx` in step 29; still exported here). */
 export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
@@ -525,7 +526,12 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const momentActions = useContext(MomentsContext);
   const keepAllowed = useKeepClips();
   const momentAccount = momentActions?.account() ?? null;
-  const keepClips = keepAllowed && momentAccount !== null;
+  // Part 2, "Teasers": a run of the creator's OWN game is kept too (the maker's "My last run"), and its result offers
+  // "Use for my teaser" next to the moment's offer.
+  const teaserActions = useContext(TeasersContext);
+  const teaserAccount = teaserActions?.account() ?? null;
+  const ownTeaser = teaserAccount !== null && !!entry.creatorHandle && entry.creatorHandle === teaserAccount.handle;
+  const keepClips = keepAllowed && (momentAccount !== null || ownTeaser);
   const [runClip, setRunClip] = useState<TakenClip | null>(null);
   const clipAsk = useRef(0);
   const [composing, setComposing] = useState(false);
@@ -541,6 +547,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     if (!active) setComposing(false);
   }, [active]);
   const momentOffer = useMomentOffer({ actions: momentActions, game: entry.id, score: result?.score ?? null, outcome: best.outcome, clip: runClip });
+  const teaserOffer = ownTeaser && teaserClipOk(runClip);
   // The design lint's seeded result (`?continue=seed` with `?record=seed`): what the best says of the seeded score.
   useEffect(() => {
     if (!seedOver || !best.record || best.outcome) return;
@@ -1246,6 +1253,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
                 const ask = (clipAsk.current += 1);
                 void host.current?.takeClip().then((taken) => {
                   if (clipAsk.current === ask) setRunClip(taken);
+                  if (ownTeaser && taken) keepRun(entry.id, taken);
                 });
               }
               setBeaten(outcome?.newBest && outcome.prev !== undefined ? outcome.prev : null);
@@ -1485,16 +1493,32 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
               actions={creatorActions}
               onPlayAgain={play}
               lead={
-                momentOffer && runClip ? (
-                  postedMoment ? (
-                    <p className="card__moment-note" role="status" data-testid="moment-sent">
-                      {MOMENT_COPY.checking}
-                    </p>
-                  ) : (
-                    <button type="button" className="btn btn--primary card__share-run" data-testid="share-run" aria-haspopup="dialog" onClick={() => setComposing(true)}>
-                      {MOMENT_COPY.offer}
-                    </button>
-                  )
+                (momentOffer && runClip) || teaserOffer ? (
+                  <>
+                    {momentOffer && runClip ? (
+                      postedMoment ? (
+                        <p className="card__moment-note" role="status" data-testid="moment-sent">
+                          {MOMENT_COPY.checking}
+                        </p>
+                      ) : (
+                        <button type="button" className="btn btn--primary card__share-run" data-testid="share-run" aria-haspopup="dialog" onClick={() => setComposing(true)}>
+                          {MOMENT_COPY.offer}
+                        </button>
+                      )
+                    ) : null}
+                    {/* Part 2: a run of one's own game, for a teaser (the coral action unless Share my run is beside it). */}
+                    {teaserOffer && runClip && teaserActions ? (
+                      <button
+                        type="button"
+                        className={momentOffer && !postedMoment ? 'btn btn--ghost card__share-run card__teaser-run' : 'btn btn--primary card__share-run card__teaser-run'}
+                        data-testid="use-for-teaser"
+                        aria-haspopup="dialog"
+                        onClick={() => teaserActions.make({ game: entry.id, clip: runClip })}
+                      >
+                        {USE_FOR_TEASER}
+                      </button>
+                    ) : null}
+                  </>
                 ) : undefined
               }
             />

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Making a teaser</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E0A14}
+a{color:#7EE0FF;text-decoration:none}a:hover{color:#B8EEFF}
+button{font-family:inherit;cursor:pointer}
+svg{display:block}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E0A14; color: #F6F1FF; font-family: Manrope, system-ui, sans-serif; display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; overflow: hidden">
+
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 8px 0">
+<button aria-label="Close" style="width: 44px; height: 44px; border: 0; background: none; color: #F6F1FF; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<h1 style="margin: 0; flex: 1; font-family: Unbounded, sans-serif; font-size: 18px; font-weight: 700">New teaser</h1>
+<button style="height: 36px; padding: 0 14px; margin-right: 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: #1A1424; color: #F6F1FF; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px">Meldrop <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+</div>
+
+<div style="align-self: center; width: 210px; height: 374px; border-radius: 18px; overflow: hidden; position: relative; background: #24163C; flex: none">
+<span style="position: absolute; left: 10px; top: 220px; width: 64px; height: 64px; border-radius: 999px; background: #FF6A4D"></span>
+<span style="position: absolute; left: 80px; top: 245px; width: 50px; height: 50px; border-radius: 999px; background: #7EE0FF"></span>
+<span style="position: absolute; left: 130px; top: 210px; width: 70px; height: 70px; border-radius: 999px; background: #6EDC8C"></span>
+<span style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #3F2560"></span>
+<div style="position: absolute; left: 14px; top: 40px; transform: rotate(-6deg); background: #FF6A4D; color: #1A0B07; font-family: Unbounded, sans-serif; font-weight: 700; font-size: 15px; padding: 6px 10px; border-radius: 10px">NEW GAME</div>
+<sc-if value="{{ adult }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: 10px; top: 120px; width: 72px; height: 72px; border-radius: 999px; border: 3px solid #F6F1FF; background: #5A3A8C; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #D9D0E6; text-align: center; line-height: 1.2">your<br>face</div>
+</sc-if>
+<span style="position: absolute; right: 8px; bottom: 8px; background: rgba(14,10,20,0.72); border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 800">0:15</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 16px">
+<button style="height: 64px; border-radius: 14px; border: 1px solid #FF6A4D; background: #1A1424; color: #F6F1FF; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 9v6l5-3z"/></svg>My last run</button>
+<sc-if value="{{ adult }}" hint-placeholder-val="{{ true }}">
+<button style="height: 64px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); background: #1A1424; color: #F6F1FF; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8"/><path d="M9 10h.01M15 10h.01"/></svg>Face, voice</button>
+</sc-if>
+<sc-if value="{{ teen }}" hint-placeholder-val="{{ false }}">
+<button disabled style="height: 64px; border-radius: 14px; border: 1px dashed rgba(255,255,255,0.2); background: transparent; color: #B9AECB; font-size: 11px; font-weight: 700; line-height: 1.3; padding: 0 4px">Face from 16</button>
+</sc-if>
+<button style="height: 64px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); background: #1A1424; color: #F6F1FF; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Music</button>
+<button style="height: 64px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); background: #1A1424; color: #F6F1FF; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v10l-6 6H4z"/><path d="M14 20v-6h6"/></svg>Sticker</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px">
+<button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: #F6F1FF; color: #0E0A14; font-weight: 800; font-size: 13px">New game</button>
+<button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #F6F1FF; font-weight: 700; font-size: 13px">Beat my score</button>
+<button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #F6F1FF; font-weight: 700; font-size: 13px">Update</button>
+<button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #F6F1FF; font-weight: 700; font-size: 13px">Coming soon</button>
+</div>
+
+<div style="flex: 1"></div>
+
+<div style="padding: 0 16px; font-size: 13px; line-height: 1.45; color: #B9AECB">
+<sc-if value="{{ teen }}" hint-placeholder-val="{{ false }}"><div style="color: #D9D0E6; font-weight: 700">Under 16: your game and music only.</div></sc-if>
+Checked before anyone sees it. Gone after 24 hours. 3 a day.
+</div>
+
+<div style="padding: 0 16px">
+<button style="width: 100%; height: 56px; border-radius: 999px; border: 0; background: #FF6A4D; color: #1A0B07; font-family: Unbounded, sans-serif; font-weight: 700; font-size: 16px">Share teaser</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"teen":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const teen = this.props.teen ?? false;
+    return { teen: teen, adult: !teen };
+  }
+}
+</script>
+</body>
+</html>
