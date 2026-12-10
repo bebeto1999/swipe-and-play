@@ -459,6 +459,14 @@ The owner's "Yes, go on" (2026-12-08): finish the merge. It is finished in the w
   - **Clean-up checked:** after the last trial, a read-only query found none of the round's tables, functions or columns on production.
   - **At the owner's go:** apply the nine migrations in the same order, each once: records_counts, comments_social, weekly_crowns, game_descriptions, profiles_social, home, previews, milestones, moments.
   - **Still open with the owner:** should a "Change with AI" check its work once instead of twice? Once would about halve the wait and the cost.
+- **2026-12-10 ~11:30-11:40 UTC, THE ROUND WENT LIVE** (the owner: "Yes, go live").
+  - **Database:** the nine migrations applied as ONE script in the SQL editor, in order, exactly as trialed ("Success. No rows returned"). A read-only check then found every new table, function and column.
+  - **Commit:** 0be5a91, pushed to `app-without-engine`.
+  - **Server:** `npm run deploy:server -- --skip-build` (after a passing `--dry-run`) made release `20261210-113348-0be5a91`, with web and review healthy. The review container's `--check` reports ffmpeg at `/usr/bin/ffmpeg` and the six tracks ready.
+  - **Games site:** `npm run deploy -- --only=games` put the keeper `sap-keep-c57648bc.js` live on swipeandplay-games.pages.dev.
+  - **Privacy page:** sholagames.com `privacy.html` updated (previews, moments, the public profile, comment likes and pins; "Last updated: 10 December 2026"). The old pages are backed up in `~/sites/hello/backup-html-20261210-1138-privacy`.
+  - **Checked live:** Home loads for a guest, and `home_feed`, `rising_creators`, `player_of_week`, `game_counts` and `game_stats` all answer 200. The feed shows counts from the first like. A game plays with no console errors. The page's Permissions-Policy allows camera and microphone for `self` only.
+  - **Not checked yet:** a real phone and an iPhone (camera, recording, keeper); a live preview and a live moment through Workers AI; the photo check since the cutover; `supabase/ops/release-first-claims.sql` (the held first claims, waiting for the owner).
 - **Open owner items.**
   - Four R2/AI tokens (built) or two.
   - The AdSense H5 Games Ads provider once Google approves (`docs/ads.md`; the code and `ads.txt` are on sholagames.com's placeholder).
