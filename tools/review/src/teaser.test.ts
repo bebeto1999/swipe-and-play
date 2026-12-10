@@ -70,7 +70,8 @@ async function fakes(
         claimed = true;
         return {
           id: TEASER, user: USER, game: 'paintgrab', band: 'adult', accountOk: true, hasFace: names.includes('face'), music: 'chill',
-          corner: names.includes('face') ? 'bottom-left' : null, mirror: true, pieces, seal, consentAt: names.includes('face') ? '2026-12-10T08:00:00Z' : null, ending: null, ...over,
+          corner: names.includes('face') ? 'bottom-left' : null, mirror: true, pieces, seal, consentAt: names.includes('face') ? '2026-12-10T08:00:00Z' : null, ending: null,
+          source: 'run', clipSound: true, ...over,
         };
       },
       async finish(id, verdict, reason, media) {
@@ -116,6 +117,18 @@ describe('a teaser as an edit list', () => {
     expect(teaserEdit(9_000, null, 'retro')).toMatchObject({ layout: 'before-after', durationMs: 9_000, game: { inMs: 0, outMs: 9_000, volume: TEASER_MIX.gameWithMusic }, face: [], music: { id: 'retro', volume: TEASER_MIX.musicAlone } });
     expect(teaserEdit(20_500, null, null)).toMatchObject({ durationMs: 15_000, game: { inMs: 5_500, volume: TEASER_MIX.gameAlone }, music: null });
   });
+
+  it('Part 3: an imported video from its start; its own sound like a voice (the music under it) when kept, stripped when not', () => {
+    const kept = { source: 'import', sound: true } as const;
+    const stripped = { source: 'import', sound: false } as const;
+    expect(teaserEdit(7_000, null, 'chill', kept)).toMatchObject({ durationMs: 7_000, game: { inMs: 0, outMs: 7_000, volume: TEASER_MIX.importAlone }, music: { id: 'chill', volume: TEASER_MIX.musicWithFace } });
+    expect(teaserEdit(15_300, { ms: 9_000, mirror: false, corner: 'top-right' }, 'chill', kept)).toMatchObject({ durationMs: 15_000, game: { inMs: 0, outMs: 15_000, volume: TEASER_MIX.importWithFace }, music: { volume: TEASER_MIX.musicWithFace } });
+    expect(teaserEdit(7_000, null, 'retro', stripped)).toMatchObject({ game: { inMs: 0, volume: 0 }, music: { id: 'retro', volume: TEASER_MIX.musicAlone } });
+    expect(TEASER_MIX.importWithFace).toBeLessThan(TEASER_MIX.importAlone);
+    expect(TEASER_MIX.musicWithFace).toBeLessThan(TEASER_MIX.importAlone);
+    // A run is as before, whatever it says.
+    expect(teaserEdit(20_500, null, null, { source: 'run', sound: true })).toEqual(teaserEdit(20_500, null, null));
+  });
 });
 
 describe('the review job makes a teaser (Part 2)', () => {
@@ -156,6 +169,39 @@ describe('the review job makes a teaser (Part 2)', () => {
     const person = await fakes({ band: 'teen' }, { withFace: false, screen: (n) => ({ approved: true, person: n === 3 }) });
     expect(await teaserOne(person.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'picture' });
     expect(person.puts).toEqual([]);
+  }, 240_000);
+
+  it('Part 3: an imported video with its sound (16 and over): its first 15 s, its sound in the mix and heard by Whisper; with a face, one call for both', async () => {
+    const f = await fakes({ source: 'import', clipSound: true, hasFace: false, corner: null, consentAt: null }, { withFace: false });
+    expect(await teaserOne(f.deps)).toMatchObject({ verdict: 'live' });
+    expect(f.heard).toHaveLength(1);
+    expect(f.logs.at(-1)).toMatch(/imported with its sound, chill/);
+    const out = path.join(dir, 'made-import.mp4');
+    writeFileSync(out, f.objects.get(f.finished[0]!.media!.video)!);
+    const loud = await ffmpeg(['-hide_banner', '-nostdin', '-i', out, '-af', 'volumedetect', '-vn', '-f', 'null', '-']);
+    expect(Number(/max_volume: (-?[\d.]+) dB/.exec(loud)?.[1] ?? '-999')).toBeGreaterThan(-30);
+    const both = await fakes({ source: 'import', clipSound: true });
+    expect(await teaserOne(both.deps)).toMatchObject({ verdict: 'live' });
+    expect(both.heard).toHaveLength(1);
+    // Flagged words in it refuse it as a voice's would.
+    const words = await fakes({ source: 'import', clipSound: true, hasFace: false, corner: null, consentAt: null }, { withFace: false, said: 'you are an idiot, fuck off' });
+    expect(await teaserOne(words.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'words' });
+  }, 240_000);
+
+  it('Part 3: under 16 an imported video’s sound is stripped (the video and the music only, nothing to hear); claiming it refuses (age)', async () => {
+    const f = await fakes({ band: 'teen', source: 'import', clipSound: false, music: null, hasFace: false, corner: null, consentAt: null }, { withFace: false });
+    expect(await teaserOne(f.deps)).toMatchObject({ verdict: 'live' });
+    expect(f.heard).toEqual([]);
+    expect(f.logs.at(-1)).toMatch(/imported without its sound/);
+    const out = path.join(dir, 'made-import-teen.mp4');
+    writeFileSync(out, f.objects.get(f.finished[0]!.media!.video)!);
+    const quiet = await ffmpeg(['-hide_banner', '-nostdin', '-i', out, '-af', 'volumedetect', '-vn', '-f', 'null', '-']);
+    const max = /max_volume: (-?[\d.]+|-inf) dB/.exec(quiet)?.[1] ?? '0';
+    expect(max === '-inf' || Number(max) < -80).toBe(true);
+    const claimed = await fakes({ band: 'teen', source: 'import', clipSound: true, hasFace: false, corner: null, consentAt: null }, { withFace: false });
+    expect(await teaserOne(claimed.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'age' });
+    expect(claimed.puts).toEqual([]);
+    expect(claimed.deleted.sort()).toEqual([...claimed.pieceKeys].sort());
   }, 240_000);
 
   it('a flagged frame (picture) or a flagged voice (words): refused, nothing goes up, the pieces deleted', async () => {
@@ -265,6 +311,12 @@ describe('the teasers queue (Part 2)', () => {
     const row = { id: TEASER, user_id: USER, game: 'paintgrab', band: 'adult', account_ok: true, has_face: true, corner: 'top-left', mirror: true, music: 'epic', pieces: [{ name: 'clip', type: 'video/webm', bytes: 10, key: 'k' }], seal: 'a'.repeat(64), consent_at: '2026-12-10T08:00:00Z', ending: 'time' };
     expect(readTeaserJob([row])).toMatchObject({ id: TEASER, user: USER, hasFace: true, corner: 'top-left', music: 'epic', ending: 'time' });
     expect(readTeaserJob([{ ...row, ending: 'whatever', music: null }])).toMatchObject({ ending: null, music: null });
+    // Part 3: before 20261210120000_teasers_more.sql a run with its sound; an import's sound only when said so.
+    expect(readTeaserJob([row])).toMatchObject({ source: 'run', clipSound: true });
+    expect(readTeaserJob([{ ...row, source: 'import', clip_sound: true }])).toMatchObject({ source: 'import', clipSound: true });
+    expect(readTeaserJob([{ ...row, source: 'import', clip_sound: false }])).toMatchObject({ source: 'import', clipSound: false });
+    expect(readTeaserJob([{ ...row, source: 'import' }])).toMatchObject({ source: 'import', clipSound: false });
+    expect(readTeaserJob([{ ...row, source: 'run', clip_sound: false }])).toMatchObject({ source: 'run', clipSound: true });
     const sent: Array<{ url: string; body: Record<string, unknown> }> = [];
     let gone = false;
     const jobs = supabaseTeaserJobs({

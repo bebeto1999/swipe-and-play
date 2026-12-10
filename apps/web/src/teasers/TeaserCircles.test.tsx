@@ -33,7 +33,7 @@ describe('the teasers’ circles (Part 2)', () => {
 
   it('a creator’s circle keeps its ring until every teaser of theirs was seen here', () => {
     const seen = teaserSeenStore(null);
-    const creator: TeaserCreator = { person: { handle: 'ana', avatar: 'a2', house: false, adult: false, verified: false, photo: null, name: null }, followed: true, rising: false, teasers: [row('1'), row('2')] };
+    const creator: TeaserCreator = { person: { handle: 'ana', avatar: 'a2', house: false, adult: false, verified: false, photo: null, name: null }, followed: true, rising: false, suggested: false, teasers: [row('1'), row('2')] };
     const onOpen = vi.fn();
     render(
       <ul>

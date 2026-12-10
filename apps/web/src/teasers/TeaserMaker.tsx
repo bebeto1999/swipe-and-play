@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { openCamera as openFrontCamera, recordStream, stopStream, type CaptureProblem, type Recording } from '@sap/shared/capture';
 import {
@@ -16,6 +16,7 @@ import {
 import type { TakenClip } from '../game/clip';
 import { ClipIcon, CloseIcon, FaceIcon, MusicIcon, MutedIcon, SoundIcon, StickerIcon } from '../feed/icons';
 import { TeaserStickerArt } from './TeaserStickerArt';
+import { closeImport, importVideo, prepareImport, type ImportAnswer, type ImportProblem, type ImportSession } from './importVideo';
 import { teaserClipOk, useLastRun, type TeaserAccount } from './teaserState';
 import { teaserPostProblemText, type TeasersSource } from './teaserSource';
 
@@ -34,6 +35,10 @@ import { teaserPostProblemText, type TeasersSource } from './teaserSource';
  * - "Checked before anyone sees it. Gone after 24 hours. 3 a day.", then Share teaser (the sheet's one coral action):
  *   `POST /api/teasers`, then "Checking your teaser…": Activity says when it is live, or why it could not be used.
  * No free text anywhere. Drawn in a portal; every event stops at the sheet (nothing reaches a card under it).
+ *
+ * Part 3: a third way to fill the clip, "From my phone" (beside "My last run" and "Play to record"): the phone's picker
+ * for a video, re-recorded here at 480x854, its first 15 s (`importVideo.ts`; shorter than 3 s: a plain line). Its own
+ * sound is kept from 16 (heard with the sound on); under 16 it is taken out. The teaser stays about the picked game.
  */
 export const TEASER_MAKER_COPY = {
   title: 'New teaser',
@@ -43,6 +48,20 @@ export const TEASER_MAKER_COPY = {
   playToRecord: 'Play to record',
   noRun: (title: string) => `Play ${title}, then come back with your run.`,
   runLine: (title: string, s: number) => `Your run on ${title}, ${s} s.`,
+  fromPhone: 'From my phone',
+  importing: 'Getting your video ready…',
+  importLine: (s: number, sound: boolean) => (sound ? `Your video, ${s} s, with its sound.` : `Your video, ${s} s. Under 16 its own sound is taken out.`),
+  removeVideo: 'Remove video',
+  importTapLine: 'One more tap to get your video ready.',
+  importTap: 'Get my video ready',
+  importProblem: (problem: Exclude<ImportProblem, 'needs-tap'>) =>
+    problem === 'short'
+      ? 'This video is shorter than 3 seconds. Pick a longer one.'
+      : problem === 'too-big'
+        ? 'This video came out too big to send. Pick a shorter one.'
+        : problem === 'unsupported'
+          ? 'This browser can’t get a video ready. Play to record instead.'
+          : 'This video could not be read on this phone. Try another one.',
   face: 'Face, voice',
   faceTeen: 'Face from 16',
   faceLine: 'Your face and voice while your run plays.',
@@ -51,7 +70,7 @@ export const TEASER_MAKER_COPY = {
   noMusic: 'No music',
   sticker: 'Sticker',
   noSticker: 'No sticker',
-  teen: 'Under 16: your game and music only.',
+  teen: 'Under 16: your game or video, and our music only.',
   rules: 'Checked before anyone sees it. Gone after 24 hours. 3 a day.',
   left: (n: number) => (n === 1 ? '1 more teaser today.' : n === 0 ? 'No more teasers today.' : `${n} more teasers today.`),
   share: 'Share teaser',
@@ -115,7 +134,7 @@ export function writeTeaserConsent(storage: Pick<Storage, 'setItem'> | null = sa
 export const teaserStartS = (clipMs: number): number => Math.max(0, clipMs - TEASER_OUTPUT.playMs) / 1000;
 
 type Tool = 'run' | 'face' | 'music' | 'sticker';
-type View = 'loading' | 'none' | 'ready' | 'consent' | 'opening' | 'countdown' | 'recording' | 'posting' | 'checking';
+type View = 'loading' | 'none' | 'ready' | 'consent' | 'opening' | 'countdown' | 'recording' | 'importing' | 'posting' | 'checking';
 
 interface Face {
   blob: Blob;
@@ -139,6 +158,9 @@ export interface TeaserMakerProps {
   openCamera?: () => Promise<MediaStream | CaptureProblem>;
   record?: typeof recordStream;
   storage?: Storage | null;
+  /** Tests: "From my phone"'s session (made in the tap) and its re-record (`importVideo.ts`). */
+  prepareImport?: (sound: boolean, file?: Blob | null) => ImportSession;
+  importClip?: (session: ImportSession, file: Blob, host: HTMLElement | null) => Promise<ImportAnswer>;
 }
 
 const play = (media: HTMLMediaElement | null) => {
@@ -151,7 +173,21 @@ const play = (media: HTMLMediaElement | null) => {
 
 const stop = (event: SyntheticEvent) => event.stopPropagation();
 
-export function TeaserMaker({ source, account, game: startGame, clip: startClip, status: statusProp, onClose, onPlayToRecord, onPosted, openCamera = openFrontCamera, record = recordStream, storage }: TeaserMakerProps) {
+export function TeaserMaker({
+  source,
+  account,
+  game: startGame,
+  clip: startClip,
+  status: statusProp,
+  onClose,
+  onPlayToRecord,
+  onPosted,
+  openCamera = openFrontCamera,
+  record = recordStream,
+  storage,
+  prepareImport: prepare = prepareImport,
+  importClip = importVideo,
+}: TeaserMakerProps) {
   const titleId = useId();
   const rulesId = useId();
   const [status, setStatus] = useState<TeaserStatusAnswer | null | undefined>(statusProp === undefined ? undefined : statusProp);
@@ -166,6 +202,12 @@ export function TeaserMaker({ source, account, game: startGame, clip: startClip,
   const [sound, setSound] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [clipUrl, setClipUrl] = useState<string | null>(null);
+  // Part 3: a video from the phone, re-recorded (it takes the run's place until removed), and one waiting for a tap.
+  const [imported, setImported] = useState<TakenClip | null>(null);
+  const [waiting, setWaiting] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const importHost = useRef<HTMLDivElement>(null);
+  const importing = useRef<ImportSession | null>(null);
   const clipVideo = useRef<HTMLVideoElement>(null);
   const faceVideo = useRef<HTMLVideoElement>(null);
   const track = useRef<HTMLAudioElement>(null);
@@ -206,12 +248,14 @@ export function TeaserMaker({ source, account, game: startGame, clip: startClip,
 
   const kept = useLastRun(game);
   // The result card's run for its own game first, else this session's last run of the picked game.
-  const clip = startClip && startGame === game && teaserClipOk(startClip) ? startClip : teaserClipOk(kept) ? kept : null;
+  const run = startClip && startGame === game && teaserClipOk(startClip) ? startClip : teaserClipOk(kept) ? kept : null;
+  // Part 3: a video from the phone takes the run's place (its first 15 s: the worker keeps them).
+  const clip = imported ?? run;
   const title = games.find((g) => g.id === game)?.title ?? '';
   const adult = account.adult && status?.adult !== false;
   const left = status ? Math.max(0, status.limit - status.today) : null;
-  const busy = view === 'opening' || view === 'countdown' || view === 'recording' || view === 'posting';
-  const startS = clip ? teaserStartS(clip.ms) : 0;
+  const busy = view === 'opening' || view === 'countdown' || view === 'recording' || view === 'importing' || view === 'posting';
+  const startS = clip && !imported ? teaserStartS(clip.ms) : 0;
 
   useEffect(() => {
     live.current = true;
@@ -222,6 +266,7 @@ export function TeaserMaker({ source, account, game: startGame, clip: startClip,
       for (const timer of pending) clearTimeout(timer);
       recorder.current?.stop();
       stopStream(camera.current);
+      closeImport(importing.current);
     };
   }, []);
   useEffect(() => {
@@ -364,6 +409,55 @@ export function TeaserMaker({ source, account, game: startGame, clip: startClip,
     setGame(id);
   };
 
+  // Part 3, "From my phone": the session is made IN the tap (Safari plays a video with sound only from a tap), then the
+  // phone's picker opens.
+  const pickVideo = () => {
+    setProblem(null);
+    setWaiting(null);
+    closeImport(importing.current);
+    importing.current = prepare(adult);
+    const input = fileInput.current;
+    if (!input) return;
+    input.value = '';
+    input.click();
+  };
+  const runImport = async (file: File, session: ImportSession) => {
+    importing.current = null;
+    setWaiting(null);
+    setProblem(null);
+    setTool('run');
+    setView('importing');
+    const answer = await importClip(session, file, importHost.current);
+    if (!live.current) return;
+    setView('ready');
+    if (answer.ok) {
+      // A face was recorded while another clip played: it goes with it.
+      removeFace();
+      setImported({ ...answer.clip, sound: adult && answer.clip.sound });
+      return;
+    }
+    if (answer.problem === 'needs-tap') return setWaiting(file);
+    setProblem(TEASER_MAKER_COPY.importProblem(answer.problem));
+  };
+  const onPicked = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    const session = importing.current;
+    if (!file) {
+      closeImport(session);
+      importing.current = null;
+      return;
+    }
+    void runImport(file, session ?? prepare(adult));
+  };
+  // One more tap (Safari said no without one): the session made again in it, on the file itself.
+  const tapToImport = () => {
+    if (waiting) void runImport(waiting, prepare(adult, waiting));
+  };
+  const removeVideo = () => {
+    setImported(null);
+    setProblem(null);
+  };
+
   const share = async () => {
     if (!clip || !game) return;
     setProblem(null);
@@ -376,10 +470,12 @@ export function TeaserMaker({ source, account, game: startGame, clip: startClip,
       clipMs: clip.ms,
       // A face only from 16 and over: under 16 there is no control that makes one, and none is sent.
       ...(adult && face ? { face: { blob: face.blob, ms: face.ms, corner, mirror: true } } : {}),
+      // Part 3: a video from the phone; its own sound only from 16 (under 16 none was recorded, and none is claimed).
+      ...(imported ? { source: 'import' as const, sound: adult && imported.sound } : {}),
     });
     if (!live.current) return;
     if (!answer.ok) {
-      setProblem(teaserPostProblemText(answer.error));
+      setProblem(teaserPostProblemText(answer.error, imported ? 'import' : 'run'));
       return setView('ready');
     }
     setView('checking');
@@ -452,18 +548,32 @@ export function TeaserMaker({ source, account, game: startGame, clip: startClip,
           </p>
         ) : (
           <>
-            <div className="teaser-make__stage" data-testid="teaser-stage">
-              {clip ? (
+            <div className="teaser-make__stage" data-testid="teaser-stage" data-source={imported ? 'import' : 'run'}>
+              {/* Part 3: the video from the phone plays here while it is re-recorded (importVideo.ts puts it in). */}
+              <div ref={importHost} className="teaser-make__import-host" data-on={view === 'importing' || undefined} aria-hidden="true" />
+              {view === 'importing' ? (
+                <p className="teaser-make__importing" role="status" data-testid="teaser-importing">
+                  {TEASER_MAKER_COPY.importing}
+                </p>
+              ) : waiting && view === 'ready' ? (
+                <div className="teaser-make__importing teaser-make__importing--tap" data-testid="teaser-import-wait">
+                  <p className="teaser-make__empty-line">{TEASER_MAKER_COPY.importTapLine}</p>
+                  <button type="button" className="btn btn--primary" onClick={tapToImport} data-testid="teaser-import-tap">
+                    {TEASER_MAKER_COPY.importTap}
+                  </button>
+                </div>
+              ) : null}
+              {view === 'importing' ? null : clip ? (
                 <>
                   <video
                     ref={clipVideo}
                     className="teaser-make__clip"
                     src={clipUrl ?? undefined}
-                    muted={view !== 'recording' && !sound}
+                    muted={(view !== 'recording' && !sound) || Boolean(imported && !imported.sound)}
                     playsInline
                     autoPlay
                     preload="auto"
-                    aria-label={`Your run on ${title}`}
+                    aria-label={imported ? 'Your video' : `Your run on ${title}`}
                     data-testid="teaser-clip"
                     onLoadedMetadata={restart}
                     onEnded={onClipEnded}
@@ -497,13 +607,20 @@ export function TeaserMaker({ source, account, game: startGame, clip: startClip,
                 <div className="teaser-make__empty" data-testid="teaser-no-run">
                   <p className="teaser-make__empty-line">{TEASER_MAKER_COPY.noRun(title)}</p>
                   {game ? (
-                    <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => onPlayToRecord(game)} data-testid="teaser-play-to-record">
-                      {TEASER_MAKER_COPY.playToRecord}
-                    </button>
+                    <div className="teaser-make__ways">
+                      <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => onPlayToRecord(game)} data-testid="teaser-play-to-record">
+                        {TEASER_MAKER_COPY.playToRecord}
+                      </button>
+                      <button type="button" className="btn btn--ghost" disabled={busy} onClick={pickVideo} data-testid="teaser-import-empty">
+                        {TEASER_MAKER_COPY.fromPhone}
+                      </button>
+                    </div>
                   ) : null}
                 </div>
               )}
             </div>
+            {/* The phone's picker for a video (opened by "From my phone"). */}
+            <input ref={fileInput} type="file" accept="video/*" className="visually-hidden" tabIndex={-1} aria-hidden="true" onChange={onPicked} data-testid="teaser-import-input" />
 
             {view === 'checking' ? (
               <div className="moment__done" role="status" data-testid="teaser-checking">
@@ -543,12 +660,28 @@ export function TeaserMaker({ source, account, game: startGame, clip: startClip,
                 <div className="teaser-make__options" role="tabpanel" id={`${titleId}-${tool}`} data-tool={tool}>
                   {tool === 'run' ? (
                     <div className="teaser-make__run">
-                      <p className="teaser-make__line">{clip ? TEASER_MAKER_COPY.runLine(title, Math.round(Math.min(clip.ms, TEASER_OUTPUT.playMs) / 1000)) : TEASER_MAKER_COPY.noRun(title)}</p>
-                      {game ? (
-                        <button type="button" className="chip" disabled={busy} onClick={() => onPlayToRecord(game)} data-testid="teaser-record-again">
-                          {TEASER_MAKER_COPY.playToRecord}
+                      <p className="teaser-make__line" data-testid="teaser-run-line">
+                        {imported
+                          ? TEASER_MAKER_COPY.importLine(Math.round(Math.min(imported.ms, TEASER_OUTPUT.playMs) / 1000), imported.sound)
+                          : clip
+                            ? TEASER_MAKER_COPY.runLine(title, Math.round(Math.min(clip.ms, TEASER_OUTPUT.playMs) / 1000))
+                            : TEASER_MAKER_COPY.noRun(title)}
+                      </p>
+                      <div className="teaser-make__chips">
+                        {game ? (
+                          <button type="button" className="chip" disabled={busy} onClick={() => onPlayToRecord(game)} data-testid="teaser-record-again">
+                            {TEASER_MAKER_COPY.playToRecord}
+                          </button>
+                        ) : null}
+                        <button type="button" className="chip" disabled={busy || !game} onClick={pickVideo} data-testid="teaser-import">
+                          {TEASER_MAKER_COPY.fromPhone}
                         </button>
-                      ) : null}
+                        {imported ? (
+                          <button type="button" className="chip" disabled={busy} onClick={removeVideo} data-testid="teaser-import-remove">
+                            {TEASER_MAKER_COPY.removeVideo}
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
                   ) : tool === 'face' && adult ? (
                     face ? (

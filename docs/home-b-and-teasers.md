@@ -94,3 +94,56 @@ in the circles row, and opens the game.
 - **Data:** migration `supabase/migrations/20261210110000_teasers.sql` (table, open, finish, delete, the circles read
   `public.home_teasers()`, the report and delete-my-data hooks), test `supabase/tests/teasers.sql` ending in a PASS error.
 - **Privacy:** `docs/privacy-teasers.md`, the paragraph for sholagames.com's privacy page on the day teasers go live.
+
+## Part 3: suggested teasers and imported videos (the owner's last add, 2026-12-10)
+
+Parts 1 and 2 are LIVE (release 7c76658). Their migrations are applied: never edit `20261210100000_home_shelves.sql` or
+`20261210110000_teasers.sql`. Every database change here goes in a NEW migration, `20261210120000_teasers_more.sql`,
+with its test `supabase/tests/teasers_more.sql` (ending in a PASS error).
+
+The owner: "If a user is new we should show other stories as recommendation. Also a teaser can be a plain video that the
+user imports."
+
+### A. Suggested teasers for new players
+
+- **Who counts as new:** a guest, or an account that follows fewer than 5 creators. The number is a `private.rank_config`
+  row, `teaser_suggest_until_follows` = 5.
+- **What they get:** after the followed creators and the Rising creators, `public.home_teasers()` adds suggested creators.
+  These are other creators with a live teaser, at most 10 (`teaser_suggest_max`), ranked by their games' plays in the last
+  7 days, then the newest teaser.
+- **Each suggested creator** carries `suggested: true`. They go through the same read rule (`private.teaser_visible`, held
+  creators out, reported teasers out).
+- **Teens are never suggested:** a creator under 16, or of an unknown age, is never suggested to strangers. They still
+  show to their followers and on the Rising list, as today.
+- **A player who is no longer new** (5 follows or more) sees no suggestions.
+- **In the app:** a suggested creator's circle looks like the others, with its ring. The viewer's header line reads
+  "Suggested" where a Rising creator's reads "Rising", and Follow is there as usual.
+
+### B. Import a video as a teaser
+
+- **The maker gets a third way to fill the clip,** next to "My last run" and "Play to record": **"From my phone"**. It
+  opens the phone's file picker for a video (`accept="video/*"`). The teaser stays about one of the creator's own
+  published games: the game picker, the sticker, Play <game> and the rules are unchanged.
+- **The app makes the upload small before sending.** It plays the chosen video once and re-records it at 480x854 (9:16,
+  cover-cropped, like the run clip) with MediaRecorder from a canvas, at most the first 15 s. If the video is shorter
+  than 3 s, it's refused with a plain line. The result must fit the existing clip piece's caps
+  (`TEASER_MEDIA_RULES.clip`), so a phone's 40 MB original never goes over mobile data.
+  - A "Use the part from…" start picker is optional. The first 15 s is fine for now.
+  - It must work on Android Chrome and iPhone Safari. MP4 from Safari's MediaRecorder must pass the server's sniff.
+- **The video's own sound:**
+  - **16 and over:** kept, mixed under the music like the voice, and checked by Whisper and the word filter, the same as
+    the face's sound. The face bubble stays optional on top.
+  - **Under 16:** the sound is removed, so it's the video and our music only. The worker's existing rule refuses a teen's
+    teaser whose frames show a person. Imported videos go through it too.
+- **Checked like any teaser:** frames once a second plus the poster through the photo check, then the word filter on the
+  speech. Refused teasers show their reason in Activity.
+- **Server:** the upload says where the clip came from (`source`: `run` or `import`) and whether its sound is kept, and
+  the database records it (a column on `public.teasers`, through `open_teaser`'s new version in the new migration). An
+  under-16 upload claiming kept sound is refused, by the function and again by the database. The worker strips or keeps
+  the clip's sound by that column.
+- **Privacy text:** `docs/privacy-teasers.md` and the live page paragraph (`infra/sholagames-site/privacy.html`) change
+  in two ways, both put live on the same day:
+  - "made from a run of your own game" becomes "made from a run of your own game, or a video you choose from your phone
+    (its sound is kept only from 16, and checked)";
+  - "first to the people who follow you, and, if you are a Rising creator, to other players too" also says new players
+    may see it as a suggestion (16 and over only).

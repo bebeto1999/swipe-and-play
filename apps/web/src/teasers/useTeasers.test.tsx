@@ -8,7 +8,7 @@ import type { TeasersSource } from './teaserSource';
 
 const NOW = Date.parse('2026-12-10T12:00:00Z');
 const row = (id: string, until = '2026-12-11T10:00:00Z', mine = false): TeaserRow => ({ id, game: 'g', title: 'G', sticker: null, best: null, video: 'v', poster: 'p', face: false, at: '2026-12-10T10:00:00Z', until, mine });
-const creator = (handle: string, teasers: TeaserRow[]): TeaserCreator => ({ person: { handle, avatar: null, house: false, adult: true, verified: false, photo: null, name: null }, followed: true, rising: false, teasers });
+const creator = (handle: string, teasers: TeaserRow[]): TeaserCreator => ({ person: { handle, avatar: null, house: false, adult: true, verified: false, photo: null, name: null }, followed: true, rising: false, suggested: false, teasers });
 
 describe('the circles’ teasers (Part 2)', () => {
   it('leaves out a teaser past its 24 hours, one reported here, and a creator reported here', () => {

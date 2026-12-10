@@ -83,7 +83,7 @@ describe('seen on this device', () => {
 
   it('quiets a ring once all of a creator’s teasers were seen, and starts at the first one not seen', () => {
     const store = teaserSeenStore(memory());
-    const creator: TeaserCreator = { person: { handle: 'ana', avatar: null, house: false, adult: true, verified: false, photo: null, name: null }, followed: true, rising: false, teasers: [row('1'), row('2'), row('3')] };
+    const creator: TeaserCreator = { person: { handle: 'ana', avatar: null, house: false, adult: true, verified: false, photo: null, name: null }, followed: true, rising: false, suggested: false, teasers: [row('1'), row('2'), row('3')] };
     expect(allSeen(creator.teasers, store)).toBe(false);
     expect(firstUnseen(creator, store)).toBe(0);
     store.mark('1');

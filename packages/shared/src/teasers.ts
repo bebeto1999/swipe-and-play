@@ -15,6 +15,12 @@
  * moments), one of the 6 tracks of the preview library or none, and one sticker from a fixed set. No free text anywhere.
  * A sticker is DATA the viewer draws over the video, never burned in; "Beat my score" reads the creator's live best.
  *
+ * Part 3 (the owner's last add of 2026-12-10, supabase/migrations/20261210120000_teasers_more.sql): the clip may also be a
+ * video the creator chooses from their phone (`source` `import`), re-recorded by the app at 480x854, at most the first
+ * 15 s (`TEASER_IMPORT`); its own sound is kept only from 16 (`sound`), then mixed under the music and checked like a
+ * voice. And a new player (a guest, or an account following fewer than 5 creators) gets suggested creators in the circles
+ * row (`TeaserCreator.suggested`, 16 and over only; `TEASER_SUGGEST`).
+ *
  * Plain TS. It reuses part 5b's pieces (the face bubble, the music library, the sniffing, the seal, the retry rule) from
  * `./preview` and part 6's clip checks from `./moments`.
  */
@@ -97,6 +103,36 @@ export const TEASER_UPLOAD_MAX_BYTES = TEASER_MEDIA_RULES.clip.maxBytes + TEASER
 /** The face: a 3-2-1 countdown, then the face and voice while the clip plays once (at most 15 s). */
 export const TEASER_REACTION = { countdownS: 3, maxMs: 15_000 } as const;
 
+// ---------- where the clip came from (Part 3) ----------
+
+/**
+ * `run`: the creator's play of the game (the keeper's last run, as before Part 3; its game sound always kept). `import`: a
+ * video the creator chose from their phone ("From my phone"), re-recorded by the app; its own sound kept only from 16.
+ * The database's `public.teasers.source` (check `teasers_source_known`).
+ */
+export const TEASER_SOURCES = ['run', 'import'] as const;
+export type TeaserSource = (typeof TEASER_SOURCES)[number];
+export const isTeaserSource = (value: unknown): value is TeaserSource => typeof value === 'string' && (TEASER_SOURCES as readonly string[]).includes(value);
+
+/**
+ * The app's re-record of an imported video (apps/web/src/teasers/importVideo.ts): played once and drawn on a 480x854 canvas
+ * (9:16, cover-cropped), recorded with MediaRecorder at `fps`, at most the first `maxMs`; shorter than `minMs`: refused
+ * with a plain line. The bit rates keep 15 s well under the clip piece's cap (`TEASER_MEDIA_RULES.clip.maxBytes`), so a
+ * phone's 40 MB original never goes over mobile data.
+ */
+export const TEASER_IMPORT = { width: 480, height: 854, fps: 30, minMs: 3_000, maxMs: 15_000, videoBps: 1_000_000, audioBps: 64_000 } as const;
+
+// ---------- suggested creators (Part 3) ----------
+
+/**
+ * `home_teasers()`'s suggestions, for a NEW player only (no session, a guest, or an account following fewer than
+ * `untilFollows` creators): after the followed and Rising creators, at most `max` other creators with a live teaser, 16 and
+ * over only, ranked by their games' plays in the last `days`, then the newest teaser. The live numbers are rows of
+ * `private.rank_config` (teaser_suggest_until_follows, teaser_suggest_max, teaser_suggest_days); these are their first
+ * values.
+ */
+export const TEASER_SUGGEST = { untilFollows: 5, max: 10, days: 7 } as const;
+
 // ---------- the upload ----------
 
 /** `POST /api/teasers` (multipart) and `DELETE /api/teasers/<id>` on the web origin, with the session as a bearer. */
@@ -106,14 +142,16 @@ export const teaserPath = (id: string): string => `${TEASERS_PATH}/${encodeURICo
 /**
  * The form's fields beside the files: `game` (one of the creator's own published games), `sticker` (a `TEASER_STICKERS`
  * id or empty), `music` (a track id or empty), `corner` (the bubble's corner, with a face), `mirror` (`yes`: the face as
- * the creator saw themself), `consent` (`yes` with a face), `clipMs` and `faceMs` (the device's timers).
+ * the creator saw themself), `consent` (`yes` with a face), `clipMs` and `faceMs` (the device's timers). Part 3: `source`
+ * (`run` or `import`; empty: a run, as the app before Part 3 sends it) and `sound` (`yes` or `no`: whether the clip's own
+ * sound is kept; empty: kept for a run, taken out of an import; a run never says `no`).
  */
-export const TEASER_FORM_FIELDS = ['game', 'sticker', 'music', 'corner', 'mirror', 'consent', 'clipMs', 'faceMs'] as const;
+export const TEASER_FORM_FIELDS = ['game', 'sticker', 'music', 'corner', 'mirror', 'consent', 'clipMs', 'faceMs', 'source', 'sound'] as const;
 
 /**
  * Answers: 202 `{teaser: {id, status: 'queued'}}`; `{error}` 400 (`shape`, `media-type`, `media-missing`,
  * `media-length`), 401 `session`, 403 `not-allowed` (a guest, no handle, a held account, no published game of theirs) or
- * `age` (a face under 16 or without consent), 404 `not-found` (not one of the caller's published games), 413 `too-big`,
+ * `age` (a face under 16 or without consent; Part 3: an imported video's own sound under 16), 404 `not-found` (not one of the caller's published games), 413 `too-big`,
  * 429 `limit`, 503 `unavailable` or `not-configured`.
  */
 export const TEASER_UPLOAD_ERRORS = ['shape', 'media-type', 'media-missing', 'media-length', 'session', 'not-allowed', 'age', 'not-found', 'too-big', 'limit', 'unavailable', 'not-configured'] as const;
@@ -129,6 +167,9 @@ export interface TeaserFields {
   consent: boolean;
   clipMs: number | null;
   faceMs: number | null;
+  /** Part 3: where the clip came from, and whether its own sound is kept (always for a run). */
+  source: TeaserSource;
+  sound: boolean;
 }
 
 /** A game id as the catalog and the database write it. */
@@ -141,9 +182,18 @@ function msField(value: string | null): number | null {
   return Number(value.trim());
 }
 
+/** A yes-or-no field: true, false, null when absent or empty, undefined when it does not read. */
+function yesNo(value: string | null): boolean | null | undefined {
+  if (value === null || value === '') return null;
+  if (value === 'yes' || value === 'true' || value === 'on') return true;
+  if (value === 'no' || value === 'false' || value === 'off') return false;
+  return undefined;
+}
+
 /**
  * Reads the upload's text fields (each name at most once, checked by the caller): null when the game is not an id, the
- * sticker or the music is not one of ours, or a length does not read. An empty `sticker` or `music` is none.
+ * sticker or the music is not one of ours, or a length does not read. An empty `sticker` or `music` is none. Part 3: null
+ * when the source is not ours, the sound does not read, or a run says its sound is not kept.
  */
 export function parseTeaserFields(get: (name: (typeof TEASER_FORM_FIELDS)[number]) => string | null): TeaserFields | null {
   const game = get('game');
@@ -158,6 +208,11 @@ export function parseTeaserFields(get: (name: (typeof TEASER_FORM_FIELDS)[number
   const clipMs = msField(get('clipMs'));
   const faceMs = msField(get('faceMs'));
   if (Number.isNaN(clipMs) || Number.isNaN(faceMs)) return null;
+  const sourceText = get('source') ?? '';
+  if (sourceText !== '' && !isTeaserSource(sourceText)) return null;
+  const source: TeaserSource = sourceText === '' ? 'run' : (sourceText as TeaserSource);
+  const soundSaid = yesNo(get('sound'));
+  if (soundSaid === undefined || (source === 'run' && soundSaid === false)) return null;
   return {
     game,
     sticker: stickerText === '' ? null : (stickerText as TeaserSticker),
@@ -167,6 +222,8 @@ export function parseTeaserFields(get: (name: (typeof TEASER_FORM_FIELDS)[number
     consent: yes(get('consent')),
     clipMs,
     faceMs,
+    source,
+    sound: soundSaid ?? source === 'run',
   };
 }
 
@@ -261,10 +318,15 @@ export interface TeaserCreator {
   person: TeaserPerson;
   followed: boolean;
   rising: boolean;
+  /** Part 3: suggested to a new player (16 and over only; the viewer's header says "Suggested"). */
+  suggested: boolean;
   teasers: TeaserRow[];
 }
 
-/** `home_teasers()`: the caller's own live teasers, then the creators with one: followed ones first, then Rising ones. */
+/**
+ * `home_teasers()`: the caller's own live teasers, then the creators with one: followed ones first, then Rising ones, then
+ * (a new player only, Part 3) the suggested ones.
+ */
 export interface HomeTeasers {
   mine: TeaserRow[];
   creators: TeaserCreator[];
@@ -328,8 +390,11 @@ export function parseHomeTeasers(value: unknown): HomeTeasers {
     const person = parseTeaserPerson(entry.person);
     const teasers = rows(entry.teasers);
     if (!person || teasers.length === 0 || seen.has(person.handle)) continue;
+    const suggested = entry.suggested === true;
+    // The teen rule again on this side: a creator under 16 (or of an unknown age) is never suggested to strangers.
+    if (suggested && !person.adult) continue;
     seen.add(person.handle);
-    creators.push({ person, followed: entry.followed === true, rising: entry.rising === true, teasers });
+    creators.push({ person, followed: entry.followed === true, rising: entry.rising === true, suggested, teasers });
   }
   return { mine: rows(value.mine), creators };
 }

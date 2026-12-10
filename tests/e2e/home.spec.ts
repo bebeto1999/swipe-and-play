@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { doubleTap } from './helpers/card';
 import { tabBar } from './helpers/chrome';
@@ -296,4 +298,66 @@ test('Part 2: the teasers’ circles first in the row (Your teaser, then a creat
   await expect(maker.getByTestId('teaser-play-to-record')).toBeVisible();
   await maker.getByTestId('teaser-maker-close').click();
   await expect(maker).toHaveCount(0);
+});
+
+test('Part 3: a new player (a guest, following nobody) gets suggested creators’ circles after the Rising one; the viewer says “Suggested”, with Follow', async ({ page }) => {
+  // A guest (no account) and the teasers' stand-in (dev builds only), as home_teasers answers a new player: a Rising
+  // creator, then two suggested ones (16 and over).
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const user = '11111111-2222-4333-8444-555555555555';
+    const row = (n: number, hoursAgo: number) => {
+      const id = `aaaaaaaa-bbbb-4ccc-8ddd-00000000000${n}`;
+      return { id, game: 'meldrop', title: 'Meldrop', sticker: n === 2 ? 'beat-my-score' : 'new-game', best: n === 2 ? 1535 : null, video: `teasers/${user}/${id}.0123abcd.mp4`, poster: `teasers/${user}/${id}.0123abcd.webp`, face: false, at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(), until: new Date(Date.now() + (24 - hoursAgo) * 3_600_000).toISOString(), mine: false };
+    };
+    (window as unknown as { __sapTeasers: unknown }).__sapTeasers = {
+      home: async () => ({
+        mine: [],
+        creators: [
+          { person: { handle: 'rio_rises', avatar: 'moon-paper', adult: true }, followed: false, rising: true, suggested: false, teasers: [row(1, 4)] },
+          { person: { handle: 'ada_makes', avatar: 'bolt-lime', adult: true }, followed: false, rising: false, suggested: true, teasers: [row(2, 2)] },
+          { person: { handle: 'eli_builds', avatar: 'note-ink', adult: true }, followed: false, rising: false, suggested: true, teasers: [row(3, 1)] },
+        ],
+      }),
+      status: async () => null,
+      post: async () => ({ ok: false, error: 'session' }),
+      remove: async () => false,
+    };
+  });
+  const root = path.resolve(__dirname, '../..');
+  const video = readFileSync(path.join(root, 'apps/web/public/catalog/assets/meldrop/preview.mp4'));
+  const poster = readFileSync(path.join(__dirname, 'fixtures', 'photo.png'));
+  await page.route((url) => url.pathname.startsWith('/teasers/'), (route) => (route.request().url().endsWith('.webp') ? route.fulfill({ status: 200, contentType: 'image/png', body: poster }) : route.fulfill({ status: 200, contentType: 'video/mp4', body: video })));
+  // No people seed: nobody followed, so the row is the teasers' alone. The phone of the teasers' screenshots.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  const row = page.getByTestId('circles');
+  const circles = row.getByTestId('teaser-circle');
+  await expect(circles).toHaveCount(3, { timeout: READY_BUDGET_MS });
+  await expect(row.getByTestId('your-teaser'), 'a guest posts no teaser').toHaveCount(0);
+  expect(await circles.evaluateAll((els) => els.map((el) => [el.getAttribute('data-creator'), el.getAttribute('data-suggested')]))).toEqual([
+    ['rio_rises', null],
+    ['ada_makes', 'true'],
+    ['eli_builds', 'true'],
+  ]);
+  // A suggested circle looks like the others: its ring, and its name.
+  const ada = row.locator('[data-creator="ada_makes"]');
+  await expect(ada).toHaveAttribute('aria-label', 'ada_makes: 1 teaser, new');
+  expect(await ada.locator('.circle__ring').evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
+  if (process.env.TEASER_SHOTS) await page.screenshot({ path: `${process.env.TEASER_SHOTS}/teaser-home-suggested.png` });
+
+  await tap(page, await centreOf(ada));
+  const viewer = page.getByTestId('teaser-viewer');
+  await expect(viewer).toBeVisible({ timeout: READY_BUDGET_MS });
+  await expect(viewer).toHaveAttribute('data-creator', 'ada_makes');
+  await expect(viewer.getByTestId('teaser-suggested')).toHaveText('Suggested');
+  await expect(viewer.getByText('Rising', { exact: true })).toHaveCount(0);
+  await expect(viewer.getByRole('button', { name: /Follow/ })).toBeVisible();
+  await expect.poll(() => viewer.getByTestId('teaser-video').evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(2);
+  if (process.env.TEASER_SHOTS) await page.screenshot({ path: `${process.env.TEASER_SHOTS}/teaser-viewer-suggested.png` });
+  // Back a creator: the Rising one reads "Rising", not "Suggested".
+  await page.keyboard.press('ArrowLeft');
+  await expect(viewer).toHaveAttribute('data-creator', 'rio_rises');
+  await expect(viewer.getByText('Rising', { exact: true })).toBeVisible();
+  await expect(viewer.getByTestId('teaser-suggested')).toHaveCount(0);
 });

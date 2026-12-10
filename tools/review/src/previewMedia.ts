@@ -283,9 +283,11 @@ export function posterArgs(video: string, atMs: number, out: string, quality = 7
 
 /**
  * ffmpeg's arguments for the speech the word check hears (16 kHz mono WAV): each face piece's sound and the voice-over at
- * full level and in place, never the music or the game's sound; null when the preview has none.
+ * full level and in place, never the music or the game's sound; null when the preview has none. `game`: the game band's
+ * own sound too, at full level and in place (Part 3 of the teasers: a video imported from the phone whose sound is kept
+ * from 16 is heard like a voice, mixed with the face's when there is one: one call).
  */
-export function speechArgs(edit: PreviewEdit, files: Pick<RenderFiles, 'faces' | 'voice'>, out: string): string[] | null {
+export function speechArgs(edit: PreviewEdit, files: Pick<RenderFiles, 'faces' | 'voice'>, out: string, game: RenderPiece | null = null): string[] | null {
   const inputs: string[] = [];
   const graph: string[] = [];
   const labels: string[] = [];
@@ -299,6 +301,7 @@ export function speechArgs(edit: PreviewEdit, files: Pick<RenderFiles, 'faces' |
     if (piece?.probe.audio) take(piece.file, f);
   }
   if (edit.voiceOver && files.voice?.probe.audio) take(files.voice.file, edit.voiceOver);
+  if (game?.probe.audio) take(game.file, edit.game);
   if (!labels.length) return null;
   const tail = `asetpts=N/SR/TB,apad=whole_dur=${sec(edit.durationMs)},atrim=duration=${sec(edit.durationMs)},aresample=16000,aformat=sample_fmts=s16:sample_rates=16000:channel_layouts=mono[speech]`;
   graph.push(labels.length === 1 ? `${labels[0]}${tail}` : `${labels.join('')}amix=inputs=${labels.length}:normalize=0:duration=longest:dropout_transition=0,${tail}`);

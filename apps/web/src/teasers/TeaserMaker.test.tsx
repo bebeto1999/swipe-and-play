@@ -170,3 +170,94 @@ describe('the teaser maker (Part 2)', () => {
     expect(teaserStartS(9_000)).toBe(0);
   });
 });
+
+describe('the teaser maker: a video from the phone (Part 3)', () => {
+  const VIDEO: TakenClip = { blob: new Blob([new Uint8Array(80)], { type: 'video/webm' }), ms: 7_000, type: 'video/webm', width: 480, height: 854, sound: true };
+  const file = () => new File([new Uint8Array(4000)], 'holiday.mov', { type: 'video/quicktime' });
+  const session = (sound: boolean, from?: Blob | null) => ({ sound, video: document.createElement('video'), audio: null, url: from ? 'blob:from' : null });
+  const pick = (sheet: HTMLElement, chosen: File) => fireEvent.change(within(sheet).getByTestId('teaser-import-input'), { target: { files: [chosen] } });
+
+  it('offers "From my phone" beside Play to record; the picked video takes the run’s place, its first 15 s; Share sends it as an import with its sound', async () => {
+    const { src, posted } = source();
+    const prepare = vi.fn(session);
+    const importClip = vi.fn(async () => ({ ok: true as const, clip: VIDEO }));
+    render(<TeaserMaker source={src} account={{ handle: 'fatima', adult: true }} status={STATUS} onClose={() => {}} onPlayToRecord={() => {}} onPosted={() => {}} prepareImport={prepare} importClip={importClip} />);
+    const sheet = screen.getByTestId('teaser-maker');
+    const input = within(sheet).getByTestId('teaser-import-input') as HTMLInputElement;
+    expect(input.type).toBe('file');
+    expect(input.accept).toBe('video/*');
+    const click = vi.spyOn(input, 'click').mockImplementation(() => undefined);
+    // The empty stage: both ways.
+    expect(within(sheet).getByTestId('teaser-import-empty').textContent).toBe(TEASER_MAKER_COPY.fromPhone);
+    fireEvent.click(within(sheet).getByTestId('teaser-import-empty'));
+    expect(prepare).toHaveBeenCalledWith(true);
+    expect(click).toHaveBeenCalled();
+    const chosen = file();
+    await act(async () => pick(sheet, chosen));
+    expect(importClip).toHaveBeenCalledWith(prepare.mock.results[0]?.value, chosen, expect.any(HTMLElement));
+    expect(within(sheet).getByTestId('teaser-clip').getAttribute('aria-label')).toBe('Your video');
+    expect(within(sheet).getByTestId('teaser-stage').getAttribute('data-source')).toBe('import');
+    expect(within(sheet).getByTestId('teaser-run-line').textContent).toBe(TEASER_MAKER_COPY.importLine(7, true));
+    expect(within(sheet).getByTestId('teaser-import').textContent).toBe(TEASER_MAKER_COPY.fromPhone);
+    await act(async () => within(sheet).getByTestId('teaser-share').click());
+    expect(posted[0]).toMatchObject({ game: 'sg-meldrop', clip: VIDEO.blob, clipMs: 7_000, source: 'import', sound: true });
+  });
+
+  it('under 16: the video without its own sound, said so, and never claimed', async () => {
+    const { src, posted } = source();
+    const prepare = vi.fn(session);
+    const importClip = vi.fn(async (s: { sound: boolean }) => ({ ok: true as const, clip: { ...VIDEO, sound: s.sound } }));
+    render(<TeaserMaker source={src} account={{ handle: 'tia', adult: false }} status={{ ...STATUS, adult: false }} onClose={() => {}} onPlayToRecord={() => {}} onPosted={() => {}} prepareImport={prepare} importClip={importClip} />);
+    const sheet = screen.getByTestId('teaser-maker');
+    vi.spyOn(within(sheet).getByTestId('teaser-import-input') as HTMLInputElement, 'click').mockImplementation(() => undefined);
+    fireEvent.click(within(sheet).getByTestId('teaser-import-empty'));
+    expect(prepare).toHaveBeenCalledWith(false);
+    await act(async () => pick(sheet, file()));
+    expect(within(sheet).getByTestId('teaser-run-line').textContent).toBe(TEASER_MAKER_COPY.importLine(7, false));
+    expect((within(sheet).getByTestId('teaser-clip') as HTMLVideoElement).muted).toBe(true);
+    await act(async () => within(sheet).getByTestId('teaser-share').click());
+    expect(posted[0]).toMatchObject({ source: 'import', sound: false });
+  });
+
+  it('a video shorter than 3 s: a plain line, nothing kept; Remove video goes back to the run', async () => {
+    const { src, posted } = source();
+    let answer: Awaited<ReturnType<NonNullable<Parameters<typeof TeaserMaker>[0]['importClip']>>> = { ok: false, problem: 'short' };
+    const importClip = vi.fn(async () => answer);
+    render(<TeaserMaker source={src} account={{ handle: 'fatima', adult: true }} game="sg-meldrop" clip={CLIP} status={STATUS} onClose={() => {}} onPlayToRecord={() => {}} onPosted={() => {}} prepareImport={vi.fn(session)} importClip={importClip} />);
+    const sheet = screen.getByTestId('teaser-maker');
+    fireEvent.click(within(sheet).getByTestId('teaser-tool-run'));
+    vi.spyOn(within(sheet).getByTestId('teaser-import-input') as HTMLInputElement, 'click').mockImplementation(() => undefined);
+    fireEvent.click(within(sheet).getByTestId('teaser-import'));
+    await act(async () => pick(sheet, file()));
+    expect(within(sheet).getByTestId('teaser-problem').textContent).toBe('This video is shorter than 3 seconds. Pick a longer one.');
+    expect(within(sheet).getByTestId('teaser-run-line').textContent).toBe(TEASER_MAKER_COPY.runLine('Meldrop', 15));
+    answer = { ok: true, clip: VIDEO };
+    fireEvent.click(within(sheet).getByTestId('teaser-import'));
+    await act(async () => pick(sheet, file()));
+    expect(within(sheet).getByTestId('teaser-run-line').textContent).toBe(TEASER_MAKER_COPY.importLine(7, true));
+    fireEvent.click(within(sheet).getByTestId('teaser-import-remove'));
+    expect(within(sheet).getByTestId('teaser-run-line').textContent).toBe(TEASER_MAKER_COPY.runLine('Meldrop', 15));
+    await act(async () => within(sheet).getByTestId('teaser-share').click());
+    expect(posted[0]?.source).toBeUndefined();
+    expect(posted[0]?.clipMs).toBe(18_000);
+  });
+
+  it('when the phone wants one more tap (Safari), "Get my video ready" prepares again on the file, in that tap', async () => {
+    const { src } = source();
+    const prepare = vi.fn(session);
+    const answers = [{ ok: false as const, problem: 'needs-tap' as const }, { ok: true as const, clip: VIDEO }];
+    const importClip = vi.fn(async () => answers.shift()!);
+    render(<TeaserMaker source={src} account={{ handle: 'fatima', adult: true }} status={STATUS} onClose={() => {}} onPlayToRecord={() => {}} onPosted={() => {}} prepareImport={prepare} importClip={importClip} />);
+    const sheet = screen.getByTestId('teaser-maker');
+    vi.spyOn(within(sheet).getByTestId('teaser-import-input') as HTMLInputElement, 'click').mockImplementation(() => undefined);
+    fireEvent.click(within(sheet).getByTestId('teaser-import-empty'));
+    const chosen = file();
+    await act(async () => pick(sheet, chosen));
+    expect(within(sheet).getByTestId('teaser-import-wait').textContent).toContain(TEASER_MAKER_COPY.importTapLine);
+    await act(async () => within(sheet).getByTestId('teaser-import-tap').click());
+    expect(prepare).toHaveBeenLastCalledWith(true, chosen);
+    expect(importClip).toHaveBeenCalledTimes(2);
+    expect(within(sheet).queryByTestId('teaser-import-wait')).toBeNull();
+    expect(within(sheet).getByTestId('teaser-clip')).toBeTruthy();
+  });
+});

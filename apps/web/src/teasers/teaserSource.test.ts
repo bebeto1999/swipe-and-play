@@ -97,3 +97,39 @@ describe('the teasers’ calls (Part 2)', () => {
     expect(teaserPostProblemText('whatever')).toMatch(/Try again/);
   });
 });
+
+describe('suggested and imported teasers (Part 3)', () => {
+  it('an import says its source and whether its sound is kept; a run says neither', () => {
+    const kept = teaserForm(upload({ clip: new Blob(['clip'], { type: 'video/mp4' }), source: 'import', sound: true }));
+    expect(kept.get('source')).toBe('import');
+    expect(kept.get('sound')).toBe('yes');
+    expect((kept.get('clip') as File).name).toBe('clip.mp4');
+    const quiet = teaserForm(upload({ source: 'import', sound: false }));
+    expect(quiet.get('sound')).toBe('no');
+    const run = teaserForm(upload({ source: 'run', sound: true }));
+    expect(run.has('source')).toBe(false);
+    expect(run.has('sound')).toBe(false);
+  });
+
+  it('reads a suggested creator; never one under 16', async () => {
+    const teaser = { id: ID, game: 'sg-meldrop', title: 'Meldrop', sticker: null, video: key('mp4'), poster: key('webp'), face: false, at: '2026-12-10T10:00:00Z', until: '2026-12-11T10:00:00Z' };
+    const source = teasersSourceOf({
+      rpc: async () => ({
+        mine: [],
+        creators: [
+          { person: { handle: 'ada', adult: true }, followed: false, rising: false, suggested: true, teasers: [teaser] },
+          { person: { handle: 'tia', adult: false }, followed: false, rising: false, suggested: true, teasers: [teaser] },
+        ],
+      }),
+      token: async () => 'token',
+    });
+    const home = await source.home();
+    expect(home?.creators.map((c) => [c.person.handle, c.suggested])).toEqual([['ada', true]]);
+  });
+
+  it('an imported video that could not be sent: try another one', () => {
+    expect(teaserPostProblemText('media-type', 'import')).toBe('This video could not be sent. Try another one.');
+    expect(teaserPostProblemText('too-big', 'import')).toMatch(/another one/);
+    expect(teaserPostProblemText('media-type')).toMatch(/Play again/);
+  });
+});

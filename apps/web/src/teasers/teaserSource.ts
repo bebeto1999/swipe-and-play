@@ -7,6 +7,7 @@ import {
   teaserPath,
   type HomeTeasers,
   type TeaserCorner,
+  type TeaserSource,
   type TeaserSticker,
   type TeaserStatus,
   type TeaserStatusAnswer,
@@ -20,6 +21,8 @@ import { timeoutSignal } from '../supabase/photosApi';
  * `my_teaser_status` for an account); the upload and a delete are the web origin's own functions (`POST /api/teasers`,
  * `DELETE /api/teasers/<id>`, `apps/api/src/teasers.ts`) with the session as a bearer. Every answer is read field by field
  * (`@sap/shared/teasers`' parsers): a teaser that does not read is dropped; a photo or a name only for 16 and over.
+ * Part 3 (20261210120000_teasers_more.sql): the circles may carry suggested creators (a new player's, 16 and over only),
+ * and an upload may be a video from the phone (`source` `import`, its own sound only from 16).
  */
 
 /** What the maker sends. A face only from 16 and over (the server checks the band in the database anyway). */
@@ -30,6 +33,10 @@ export interface TeaserUpload {
   clip: Blob;
   clipMs: number;
   face?: { blob: Blob; ms: number; corner: TeaserCorner; mirror: boolean };
+  /** Part 3: a video from the phone (`import`); none: a run. */
+  source?: TeaserSource;
+  /** Part 3: an imported video's own sound kept (16 and over only; the server checks the band). */
+  sound?: boolean;
 }
 
 export type TeaserPostAnswer = { ok: true; id: string; status: TeaserStatus } | { ok: false; error: string };
@@ -59,6 +66,11 @@ export function teaserForm(upload: TeaserUpload): FormData {
   form.set('music', upload.music ?? '');
   form.set('clipMs', String(Math.round(upload.clipMs)));
   form.set('clip', upload.clip, upload.clip.type.includes('mp4') ? 'clip.mp4' : 'clip.webm');
+  // Part 3: only an import says where it came from and whether its sound is kept (a run says neither, as before).
+  if (upload.source === 'import') {
+    form.set('source', 'import');
+    form.set('sound', upload.sound ? 'yes' : 'no');
+  }
   if (upload.face) {
     form.set('face', upload.face.blob, upload.face.blob.type.includes('mp4') ? 'face.mp4' : 'face.webm');
     form.set('faceMs', String(Math.round(upload.face.ms)));
@@ -126,8 +138,11 @@ export function teasersSourceOf({ rpc, token, fetchImpl = (input, init) => fetch
   };
 }
 
-/** What the maker says when the upload was refused (the function's codes, `TEASER_UPLOAD_ERRORS`). */
-export function teaserPostProblemText(error: string): string {
+/**
+ * What the maker says when the upload was refused (the function's codes, `TEASER_UPLOAD_ERRORS`). `source`: an imported
+ * video's pieces are its own (Part 3), so its line says to try another video.
+ */
+export function teaserPostProblemText(error: string, source: TeaserSource = 'run'): string {
   switch (error) {
     case 'limit':
       return 'You have shared 3 teasers today. Try again tomorrow.';
@@ -139,7 +154,7 @@ export function teaserPostProblemText(error: string): string {
     case 'media-type':
     case 'media-missing':
     case 'media-length':
-      return 'This clip could not be sent. Play again and use the new run.';
+      return source === 'import' ? 'This video could not be sent. Try another one.' : 'This clip could not be sent. Play again and use the new run.';
     case 'session':
     case 'not-allowed':
       return 'Sign in again to share a teaser.';

@@ -154,6 +154,9 @@ begin
 
   insert into private.photo_check_secrets (hash, note) values (encode(sha256(convert_to(v_secret, 'UTF8')), 'hex'), 'sql test');
   insert into private.review_job_secrets (hash, note) values (encode(sha256(convert_to(v_job, 'UTF8')), 'hex'), 'sql test');
+  -- Part 3 (20261210120000_teasers_more.sql) suggests creators to new players (Ben follows 3); its own test,
+  -- teasers_more.sql, checks them. Here none (rolled back with the block; no row before Part 3: nothing changes).
+  update private.rank_config c set value = 0 where c.name = 'teaser_suggest_max';
 
   -- The players (no photo anywhere: profiles_adult_face forbids one on a teen's profile).
   insert into auth.users (id, aud, role, is_anonymous)

@@ -16,21 +16,25 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type Caller, type Supaba
  * (the keeper's last run), their face and voice for 16 and over, a track and a sticker. Every call carries the creator's
  * Supabase session. Moments' function (moments.ts) is the pattern, step by step.
  *
+ * Part 3 (20261210120000_teasers_more.sql): the clip may be a video the creator chose from their phone (`source=import`,
+ * re-recorded by the app at 480x854, at most 15 s), its own sound kept (`sound=yes`) only from 16.
+ *
  * `POST /api/teasers` (multipart: `clip`, optionally `face`; the fields `game`, `sticker`, `music`, `corner`, `mirror`,
- * `consent`, `clipMs`, `faceMs`), checked in this order BEFORE anything is stored:
+ * `consent`, `clipMs`, `faceMs`, and Part 3's `source` and `sound`), checked in this order BEFORE anything is stored:
  * 1. the session: a signed-in ACCOUNT, not deleted, whose own profile in the DATABASE says 13 to 15 or 16 and over; the
  *    declared size first (413 before the body is read);
  * 2. the fields: only those names, one each, one file each, the clip always; the sticker and the music from the fixed
  *    lists (no free text anywhere);
  * 3. the age rule from the database's band (never the request's): a face under 16 is refused (403 `age`), and with one,
- *    `consent=yes` and a corner;
+ *    `consent=yes` and a corner; an imported video's own sound under 16 too (403 `age`: the app sends it without);
  * 4. each piece's cap (`TEASER_MEDIA_RULES`) and the whole: 413;
  * 5. each piece's real container, sniffed from its first bytes (WebM or MP4) against its declared type: 400 `media-type`
  *    (the clip comes from a game's frame: untrusted all the way);
  * 6. the lengths the device's timers give: 400 `media-length` when out of the rules (the review job decodes the real ones);
  * 7. `open_teaser` (the caller's token and the service secret) checks it all again: the account (a handle, not held), the
  *    game being one of the caller's OWN published, visible games (404 `not-found`), at most 3 a day (429 `limit`, a
- *    deleted teaser still counted); it makes the upload's seal key place;
+ *    deleted teaser still counted), an imported video's sound under 16 again (403 `age`); it makes the upload's seal key
+ *    place. An import says `source` and `sound` to it; a run says neither (as before Part 3: a run with its sound);
  * 8. each piece is SEALED (part 5b's AES-256-GCM seal, a key made for this upload and kept only in the database) and
  *    stored at `reviews/<user>/teasers/<id>/<name>.sealed`, then `close_teaser` queues it.
  * Answers 202 `{teaser: {id, status}}`; `{error}` 400 (`shape`, `media-type`, `media-missing`, `media-length`), 401
@@ -107,6 +111,8 @@ async function upload(request: Request, env: Env, deps: Deps): Promise<Response>
     // 3. The age rule: a face (and its voice) only from 16 and over, with consent, in a corner.
     if (face && (profile.band !== 'adult' || !fields.consent)) return problem(403, 'age');
     if (face && !fields.corner) return problem(400, 'shape');
+    // Part 3: an imported video's own sound only from 16 (under 16 the app takes it out: the video and the music only).
+    if (fields.source === 'import' && fields.sound && profile.band !== 'adult') return problem(403, 'age');
 
     // 4. The caps.
     let total = 0;
@@ -140,6 +146,8 @@ async function upload(request: Request, env: Env, deps: Deps): Promise<Response>
       p_upload: {
         game: fields.game, sticker: fields.sticker, music: fields.music, corner: personal ? fields.corner : null, mirror: personal && fields.mirror, consent: personal,
         pieces: pieces.map((p) => ({ name: p.name, type: p.type, bytes: p.bytes.length })), bytes: total, seal,
+        // Part 3: only an import says where it came from and whether its sound is kept (a run says neither, as before).
+        ...(fields.source === 'import' ? { source: 'import', sound: fields.sound } : {}),
       },
     });
     if ('refused' in opened) {

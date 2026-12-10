@@ -24,6 +24,13 @@
  * then 00:05 UTC) until 48 hours after the posting, then the teaser is dropped (`time`). A teaser its creator deleted while
  * it was made (`finish_teaser` P0002, `TeaserGone`) leaves nothing behind.
  *
+ * Part 3 (20261210120000_teasers_more.sql): the clip may be a video imported from the creator's phone (`source` `import`,
+ * re-recorded by the app at 480x854, at most 15 s): its FIRST 15 s are used. Its own sound is kept only when the database
+ * says so (`clip_sound`, 16 and over: refused `age` otherwise, as the upload function and open_teaser refuse it), then at a
+ * voice's level with the music under it (`TEASER_MIX.import*`), and heard by Whisper and the word filter like a voice,
+ * mixed with the face's when there is one (one call); otherwise stripped (the video and the music only). A teen's import
+ * goes through the person rule of the frames like any teen's teaser.
+ *
  * `teaserSweep`: the daily sweep. The teasers that ended more than a day ago still holding files (`expired_teasers`): their
  * video and poster leave the bucket (only keys under `teasers/<their user>/<their id>.`), then `swept_teasers` forgets them.
  */
@@ -33,7 +40,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   TEASER_CORNERS, TEASER_MEDIA_RULES, TEASER_OUTPUT, TEASER_SWEEP_BATCH, TEASERS_PREFIX, isTeaserMusic, teaserPieceKey, teaserPosterKey, teaserVideoKey,
-  type TeaserCorner, type TeaserRefusal,
+  type TeaserCorner, type TeaserRefusal, type TeaserSource,
 } from '@sap/shared/teasers';
 import { PREVIEW_CANVAS, musicGain, previewTrack, sniffedType, unsealPiece, type PreviewEdit } from '@sap/shared/preview';
 import { screenWords } from '@sap/api/src/commentFilter';
@@ -60,9 +67,10 @@ export const TEASER_FILE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 const POSTER_QUALITY = [70, 45] as const;
 /**
  * The mix: the voice at full level; the music under it (and under the game) with a face, a little higher without; the
- * game's own sound lower under a voice or a track, all of it alone.
+ * game's own sound lower under a voice or a track, all of it alone. Part 3: an imported video's own sound (kept from 16)
+ * is mixed like a voice: at full level, the music under it (`musicWithFace`); a little lower under the face's voice.
  */
-export const TEASER_MIX = { gameWithFace: 0.45, gameWithMusic: 0.6, gameAlone: 1, musicWithFace: 0.3, musicAlone: 0.8 } as const;
+export const TEASER_MIX = { gameWithFace: 0.45, gameWithMusic: 0.6, gameAlone: 1, musicWithFace: 0.3, musicAlone: 0.8, importAlone: 1, importWithFace: 0.6 } as const;
 const EXT: Record<string, string> = { 'video/webm': 'webm', 'video/mp4': 'mp4' };
 
 class Refused extends Error {
@@ -76,12 +84,22 @@ const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes)
 /**
  * A teaser as part 5b's edit list: the last `TEASER_OUTPUT.playMs` (15 s) of the clip, all of it when shorter, full
  * frame; with a face, the bubble from 0 for as long as the face lasts (it was recorded while that stretch played once);
- * with a track, from its start, under the rest.
+ * with a track, from its start, under the rest. Part 3, `clip`: an imported video's FIRST 15 s (the app sends the start
+ * of the chosen video); its own sound like a voice when kept, at 0 (stripped) when not. A run keeps its game's sound.
  */
-export function teaserEdit(clipMs: number, face: { ms: number; mirror: boolean; corner: TeaserCorner } | null, music: string | null): PreviewEdit {
+export function teaserEdit(
+  clipMs: number,
+  face: { ms: number; mirror: boolean; corner: TeaserCorner } | null,
+  music: string | null,
+  clip: { source: TeaserSource; sound: boolean } = { source: 'run', sound: true },
+): PreviewEdit {
   const durationMs = Math.min(Math.round(clipMs), TEASER_OUTPUT.playMs);
-  const inMs = Math.max(0, Math.round(clipMs) - durationMs);
-  const gameVolume = face ? TEASER_MIX.gameWithFace : music ? TEASER_MIX.gameWithMusic : TEASER_MIX.gameAlone;
+  const imported = clip.source === 'import';
+  const inMs = imported ? 0 : Math.max(0, Math.round(clipMs) - durationMs);
+  const ownSound = imported && clip.sound;
+  const gameVolume = imported
+    ? (ownSound ? (face ? TEASER_MIX.importWithFace : TEASER_MIX.importAlone) : 0)
+    : face ? TEASER_MIX.gameWithFace : music ? TEASER_MIX.gameWithMusic : TEASER_MIX.gameAlone;
   return {
     version: 1,
     layout: face ? 'bubble' : 'before-after',
@@ -91,7 +109,7 @@ export function teaserEdit(clipMs: number, face: { ms: number; mirror: boolean; 
     face: face ? [{ media: 'face', inMs: 0, outMs: Math.min(Math.round(face.ms), durationMs), atMs: 0, volume: 1, mirror: face.mirror }] : [],
     bubble: face ? { corner: face.corner } : null,
     voiceOver: null,
-    music: music ? { id: music, volume: face ? TEASER_MIX.musicWithFace : TEASER_MIX.musicAlone, offsetMs: 0 } : null,
+    music: music ? { id: music, volume: face || ownSound ? TEASER_MIX.musicWithFace : TEASER_MIX.musicAlone, offsetMs: 0 } : null,
   };
 }
 
@@ -168,6 +186,10 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
     const withFace = names.includes('face');
     if (withFace !== job.hasFace) throw new Refused('media', 'the face is not as opened');
     if (withFace && (band !== 'adult' || !job.consentAt)) throw new Refused('age', `a face from ${band ?? 'no band'}`);
+    // Part 3: an imported video's own sound only from 16 (the upload function and open_teaser refuse it before).
+    const imported = job.source === 'import';
+    const ownSound = imported && job.clipSound;
+    if (ownSound && band !== 'adult') throw new Refused('age', `an imported video's sound from ${band ?? 'no band'}`);
     const corner = (TEASER_CORNERS as readonly string[]).includes(job.corner ?? '') ? (job.corner as TeaserCorner) : null;
     if (withFace && !corner) throw new Refused('media', 'a face without a corner');
     if (job.music !== null && !isTeaserMusic(job.music)) throw new Refused('media', `music ${job.music}`);
@@ -219,7 +241,7 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
     const clip = pieces.clip;
     if (!clip) throw new Refused('media', 'no clip');
     const face = withFace ? pieces.face ?? null : null;
-    const edit = teaserEdit(clip.probe.ms, face && corner ? { ms: face.probe.ms, mirror: job.mirror, corner } : null, track ? track.id : null);
+    const edit = teaserEdit(clip.probe.ms, face && corner ? { ms: face.probe.ms, mirror: job.mirror, corner } : null, track ? track.id : null, { source: imported ? 'import' : 'run', sound: !imported || ownSound });
     if (music && track && edit.music) music = { file: music.file, gain: musicGain(track, edit.music.volume) };
     const files: RenderFiles = { game: clip, faces: face ? { face } : {}, voice: null, music };
 
@@ -247,7 +269,8 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
     }
     if (!poster) throw new Refused('media', 'the poster comes out too big');
 
-    // 4. Screened: the poster and the frames of the final video; then the voice (never the music).
+    // 4. Screened: the poster and the frames of the final video; then the voice and an imported video's kept sound (never
+    //    the music, never a run's game sound).
     await deps.ffmpeg(framesArgs(out, frameTimes(edit), at('frame-%03d.webp'), edit.durationMs));
     const frames = readdirSync(work).filter((name) => /^frame-\d{3}\.webp$/.test(name)).sort();
     if (frames.length === 0) return await close('error', 'check', 'no frame to screen');
@@ -257,7 +280,7 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
       if (!verdict.approved) throw new Refused('picture', picture.file);
       if (band !== 'adult' && verdict.person) throw new Refused('picture', `${picture.file} shows a person`);
     }
-    const speech = speechArgs(edit, files, at('speech.wav'));
+    const speech = speechArgs(edit, files, at('speech.wav'), ownSound ? clip : null);
     if (speech) {
       await deps.ffmpeg(speech);
       const said = await deps.transcribe(new Uint8Array(readFileSync(at('speech.wav'))));
@@ -287,7 +310,7 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
     }
     made.length = 0;
     await clearPieces();
-    deps.log(`teaser ${job.id}: live until ${finished.until ?? 'in 24 hours'} (${job.game}, ${video.length} bytes${face ? ', with a face' : ''}${track ? `, ${track.id}` : ''})`);
+    deps.log(`teaser ${job.id}: live until ${finished.until ?? 'in 24 hours'} (${job.game}, ${video.length} bytes${imported ? `, imported ${ownSound ? 'with' : 'without'} its sound` : ''}${face ? ', with a face' : ''}${track ? `, ${track.id}` : ''})`);
     return { idle: false, id: job.id, verdict: 'live', reason: null };
   } catch (error) {
     if (error instanceof Refused) return await close('refused', error.reason, error.message).catch(() => ({ idle: false as const, id: job.id, verdict: 'error' as const, reason: 'check' }));

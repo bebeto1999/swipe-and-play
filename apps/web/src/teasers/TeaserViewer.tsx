@@ -21,8 +21,8 @@ import { firstUnseen, type TeaserSeenStore } from './teaserState';
  * - One segment per teaser of the creator in the progress bars; a tap on the right two thirds moves on, on the left third
  *   back, across teasers and then creators (the circles row's order); a press holds it; swipe up plays the game; swipe
  *   down, Escape or Close shut it. Each teaser shown is marked seen on this device (the circle's ring goes quiet).
- * - The creator's line: the face (a photo for 16 and over only, else the drawn avatar), the handle, Rising when rising,
- *   the age ("3 h").
+ * - The creator's line: the face (a photo for 16 and over only, else the drawn avatar), the handle, Rising when rising
+ *   (Part 3: Suggested when suggested to a new player), the age ("3 h").
  * - The sticker drawn over the video ("Beat my 1,535" with the creator's live best).
  * - Play <game> (and swipe up) opens the game in the Feed; Follow; Like (likes the GAME, the feed's like); Share (the
  *   game's link); ··· with Report (the app's report sheet, `teaser:<id>`), or Delete for the creator's own.
@@ -32,6 +32,7 @@ export const TEASER_VIEW_COPY = {
   label: (who: string) => `${who}’s teasers`,
   close: 'Close',
   rising: 'Rising',
+  suggested: 'Suggested',
   swipe: 'Swipe up to play',
   play: (title: string) => `Play ${title}`,
   like: 'Like the game',
@@ -341,7 +342,13 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
           <Face id={person.avatar} photo={person.photo} adult={person.adult} size="sm" className="teaser-view__face" />
           <p className="teaser-view__line" id={labelId}>
             <span className="teaser-view__handle">{who}</span>
-            {creator.rising ? <span className="teaser-view__rising">{TEASER_VIEW_COPY.rising}</span> : null}
+            {creator.rising ? (
+              <span className="teaser-view__rising">{TEASER_VIEW_COPY.rising}</span>
+            ) : creator.suggested ? (
+              <span className="teaser-view__rising teaser-view__rising--suggested" data-testid="teaser-suggested">
+                {TEASER_VIEW_COPY.suggested}
+              </span>
+            ) : null}
             <span className="teaser-view__age">{TEASER_VIEW_COPY.age(now() - Date.parse(teaser.at))}</span>
           </p>
           {still ? null : (

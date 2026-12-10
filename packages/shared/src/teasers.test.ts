@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MOMENT_MEDIA_RULES } from './moments';
 import { PREVIEW_MUSIC } from './preview';
 import {
-  TEASER_FILE_KEY, TEASER_MEDIA_RULES, TEASER_MUSIC_IDS, TEASER_STICKERS, TEASER_UPLOAD_MAX_BYTES, TEASERS_PER_DAY, parseHomeTeasers, parseTeaserFields,
+  TEASER_FILE_KEY, TEASER_IMPORT, TEASER_MEDIA_RULES, TEASER_MUSIC_IDS, TEASER_OUTPUT, TEASER_SOURCES, TEASER_STICKERS, TEASER_SUGGEST, TEASER_UPLOAD_MAX_BYTES, TEASERS_PER_DAY, parseHomeTeasers, parseTeaserFields,
   parseTeaserRow, parseTeaserStatus, reportedTeaser, teaserDroppedText, teaserMusicUrl, teaserPieceKey, teaserPosterKey, teaserRefusedText,
   teaserReportTarget, teaserScoreText, teaserStickerText, teaserVideoKey,
 } from './teasers';
@@ -61,12 +61,34 @@ describe('teasers: the parsers', () => {
 
   it('reads the upload’s fields strictly: our stickers and tracks or none, a corner, the lengths', () => {
     expect(parseTeaserFields(fields({ game: 'meldrop', sticker: 'update', music: 'retro', corner: 'top-left', mirror: 'yes', consent: 'yes', clipMs: '15000', faceMs: '9800' }))).toEqual({
-      game: 'meldrop', sticker: 'update', music: 'retro', corner: 'top-left', mirror: true, consent: true, clipMs: 15000, faceMs: 9800,
+      game: 'meldrop', sticker: 'update', music: 'retro', corner: 'top-left', mirror: true, consent: true, clipMs: 15000, faceMs: 9800, source: 'run', sound: true,
     });
-    expect(parseTeaserFields(fields({ game: 'meldrop' }))).toEqual({ game: 'meldrop', sticker: null, music: null, corner: null, mirror: false, consent: false, clipMs: null, faceMs: null });
+    expect(parseTeaserFields(fields({ game: 'meldrop' }))).toEqual({ game: 'meldrop', sticker: null, music: null, corner: null, mirror: false, consent: false, clipMs: null, faceMs: null, source: 'run', sound: true });
     for (const bad of [{ game: '../x' }, { game: 'meldrop', sticker: 'Free text!' }, { game: 'meldrop', music: 'my-song' }, { game: 'meldrop', corner: 'middle' }, { game: 'meldrop', clipMs: 'ten' }, {}]) {
       expect(parseTeaserFields(fields(bad as Record<string, string>)), JSON.stringify(bad)).toBeNull();
     }
+  });
+
+  it('Part 3: the clip’s source and its sound; none said: a run with its sound, an import without; a run never drops its sound', () => {
+    expect(parseTeaserFields(fields({ game: 'meldrop', source: 'import', sound: 'yes', clipMs: '7000' }))).toMatchObject({ source: 'import', sound: true, clipMs: 7000 });
+    expect(parseTeaserFields(fields({ game: 'meldrop', source: 'import', sound: 'no' }))).toMatchObject({ source: 'import', sound: false });
+    expect(parseTeaserFields(fields({ game: 'meldrop', source: 'import' }))).toMatchObject({ source: 'import', sound: false });
+    expect(parseTeaserFields(fields({ game: 'meldrop', source: 'run', sound: 'yes' }))).toMatchObject({ source: 'run', sound: true });
+    expect(parseTeaserFields(fields({ game: 'meldrop', source: '' }))).toMatchObject({ source: 'run', sound: true });
+    for (const bad of [{ source: 'camera' }, { source: 'Import' }, { source: 'import', sound: 'maybe' }, { source: 'run', sound: 'no' }, { sound: 'no' }] as Array<Record<string, string>>) {
+      expect(parseTeaserFields(fields({ game: 'meldrop', ...bad })), JSON.stringify(bad)).toBeNull();
+    }
+    expect(TEASER_SOURCES).toEqual(['run', 'import']);
+  });
+
+  it('Part 3: an import is re-recorded at the teaser’s size, 3 to 15 s, well under the clip piece’s cap', () => {
+    expect([TEASER_IMPORT.width, TEASER_IMPORT.height]).toEqual([TEASER_OUTPUT.width, TEASER_OUTPUT.height]);
+    expect(TEASER_IMPORT.maxMs).toBe(TEASER_OUTPUT.playMs);
+    expect(TEASER_IMPORT.minMs).toBeGreaterThanOrEqual(TEASER_MEDIA_RULES.clip.minMs);
+    expect(TEASER_IMPORT.maxMs).toBeLessThanOrEqual(TEASER_MEDIA_RULES.clip.maxMs);
+    // The asked bit rates over 15 s, with half again for a recorder that overshoots, still fit the clip's cap.
+    expect(((TEASER_IMPORT.videoBps + TEASER_IMPORT.audioBps) / 8) * (TEASER_IMPORT.maxMs / 1000) * 1.5).toBeLessThan(TEASER_MEDIA_RULES.clip.maxBytes);
+    expect(TEASER_SUGGEST).toEqual({ untilFollows: 5, max: 10, days: 7 });
   });
 
   it('a row: our keys only, the best only with "Beat my score"', () => {
@@ -91,7 +113,22 @@ describe('teasers: the parsers', () => {
     expect(read.creators.map((c) => c.person.handle)).toEqual(['fatima', 'tia']);
     expect(read.creators[1]?.person).toMatchObject({ adult: false, photo: null, name: null });
     expect(read.creators[1]?.rising).toBe(true);
+    expect(read.creators.map((c) => c.suggested)).toEqual([false, false]);
     expect(parseHomeTeasers(null)).toEqual({ mine: [], creators: [] });
+  });
+
+  it('Part 3: a suggested creator is marked so; never one under 16 or of an unknown age (the teen rule on this side too)', () => {
+    const read = parseHomeTeasers({
+      mine: [],
+      creators: [
+        { person: { handle: 'rio', adult: true }, followed: false, rising: true, suggested: false, teasers: [row()] },
+        { person: { handle: 'ada', adult: true }, followed: false, rising: false, suggested: true, teasers: [row()] },
+        { person: { handle: 'tia', adult: false }, followed: false, rising: false, suggested: true, teasers: [row()] },
+        { person: { handle: 'una' }, followed: false, rising: false, suggested: true, teasers: [row()] },
+        { person: { handle: 'eli', adult: true }, followed: false, rising: false, suggested: 'yes', teasers: [row()] },
+      ],
+    });
+    expect(read.creators.map((c) => [c.person.handle, c.suggested])).toEqual([['rio', false], ['ada', true], ['eli', false]]);
   });
 
   it('the status: may post only with a game; recent rows with a known status', () => {

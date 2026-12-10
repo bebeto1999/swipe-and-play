@@ -15,18 +15,32 @@ import { skipWelcome, welcomed } from './helpers/welcome';
 // - Under 16: the same maker shows "Face from 16" greyed and sends no face.
 // - The viewer (opened by the dev seed `?teasers=view`; the circle on Home opens it in home.spec.ts): two creators, segments, a tap to move on,
 //   "Beat my 1,535", ··· Report (the app's sheet, "Report this teaser"), and Play <game> into the Feed.
+// Part 3 (not live): "From my phone" in the maker (opened from Home's "Your teaser"): the phone's picker gets the catalog's
+// Meldrop preview (a 7 s H.264 MP4, 480x854); the app plays it once and re-records it here (WebM in Chromium) and shares
+// it to the stand-in as an import, with its sound from 16 and without under 16. (Suggested creators: home.spec.ts.)
 
 const READY_BUDGET_MS = 10_000;
 const SHOTS = process.env.TEASER_SHOTS;
 const ROOT = path.resolve(__dirname, '../..');
-const VIDEO = readFileSync(path.join(ROOT, 'apps/web/public/catalog/assets/meldrop/preview.mp4'));
+const VIDEO_PATH = path.join(ROOT, 'apps/web/public/catalog/assets/meldrop/preview.mp4');
+const VIDEO = readFileSync(VIDEO_PATH);
 const POSTER = readFileSync(path.join(__dirname, 'fixtures', 'photo.png'));
 const USER_ID = '11111111-2222-4333-8444-555555555555';
 const tid = (n: number) => `aaaaaaaa-bbbb-4ccc-8ddd-00000000000${n}`;
 const GAME = MELDROP;
 const RUN_MS = 11_000;
 
-type Posted = { game: string; sticker: string | null; music: string | null; clipType: string; clipSize: number; clipMs: number; face: { type: string; size: number; ms: number; corner: string; mirror: boolean } | null };
+type Posted = {
+  game: string;
+  sticker: string | null;
+  music: string | null;
+  clipType: string;
+  clipSize: number;
+  clipMs: number;
+  face: { type: string; size: number; ms: number; corner: string; mirror: boolean } | null;
+  source: string | null;
+  sound: boolean | null;
+};
 declare global {
   interface Window {
     __teaserPosts?: Posted[];
@@ -62,7 +76,7 @@ async function seed(page: Page, account: { handle: string; band: 'adult' | 'teen
         until: new Date(Date.now() + (24 - hoursAgo) * 3_600_000).toISOString(),
         mine: false,
       });
-      type Upload = { game: string; sticker: string | null; music: string | null; clip: Blob; clipMs: number; face?: { blob: Blob; ms: number; corner: string; mirror: boolean } };
+      type Upload = { game: string; sticker: string | null; music: string | null; clip: Blob; clipMs: number; face?: { blob: Blob; ms: number; corner: string; mirror: boolean }; source?: string; sound?: boolean };
       (window as unknown as { __sapTeasers: unknown }).__sapTeasers = {
         home: async () => ({
           mine: [],
@@ -81,6 +95,8 @@ async function seed(page: Page, account: { handle: string; band: 'adult' | 'teen
             clipSize: upload.clip.size,
             clipMs: upload.clipMs,
             face: upload.face ? { type: upload.face.blob.type, size: upload.face.blob.size, ms: upload.face.ms, corner: upload.face.corner, mirror: upload.face.mirror } : null,
+            source: upload.source ?? null,
+            sound: upload.sound ?? null,
           });
           return { ok: true as const, id: posted, status: 'queued' as const };
         },
@@ -193,7 +209,7 @@ test.describe('the maker', () => {
     await expect(sheet.getByTestId('teaser-face-teen')).toBeDisabled();
     await expect(sheet.getByTestId('teaser-face-teen')).toHaveText('Face from 16');
     await expect(sheet.getByTestId('teaser-tool-face')).toHaveCount(0);
-    await expect(sheet.getByTestId('teaser-teen-line')).toHaveText('Under 16: your game and music only.');
+    await expect(sheet.getByTestId('teaser-teen-line')).toHaveText('Under 16: your game or video, and our music only.');
     await expect.poll(() => sheet.getByTestId('teaser-clip').evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(2);
     await shot(page, 'maker-teen');
     await sheet.getByTestId('teaser-share').click();
@@ -259,5 +275,74 @@ test.describe('the viewer', () => {
     await expect(viewer).toHaveCount(0);
     await expect(activeCard(page).getByRole('heading', { level: 2 })).toHaveText(GAME.title, { timeout: READY_BUDGET_MS });
     expect(new URL(page.url()).searchParams.get('g')).toBe(GAME.id);
+  });
+});
+
+test.describe('a video from the phone (Part 3)', () => {
+  test.beforeEach(async ({ page }) => {
+    // Home is the landing: "Your teaser" opens the maker with no run of the game yet.
+    await welcomed(page);
+    await livePreviews(page);
+    await serveTeasers(page);
+  });
+
+  /** Home's "Your teaser" (no live teaser: the maker), then "From my phone" with the catalog's 7 s MP4. */
+  async function importFromPhone(page: Page, shots = false): Promise<Locator> {
+    await page.goto('/');
+    const yours = page.getByTestId('circles').getByTestId('your-teaser');
+    await expect(yours).toBeVisible({ timeout: READY_BUDGET_MS });
+    await yours.click();
+    const sheet = page.getByTestId('teaser-maker');
+    await expect(sheet).toBeVisible({ timeout: READY_BUDGET_MS });
+    const fromPhone = sheet.getByTestId('teaser-import-empty');
+    await expect(fromPhone).toHaveText('From my phone');
+    await expect(sheet.getByTestId('teaser-play-to-record')).toBeVisible();
+    await expect(sheet.getByTestId('teaser-import-input')).toHaveAttribute('accept', 'video/*');
+    if (shots) await shot(page, 'maker-from-phone');
+    const chooser = page.waitForEvent('filechooser');
+    await fromPhone.click();
+    await (await chooser).setFiles(VIDEO_PATH);
+    // It plays once on the stage while it is re-recorded (7 s), then takes the run's place.
+    await expect(sheet.getByTestId('teaser-importing')).toHaveText('Getting your video ready…', { timeout: READY_BUDGET_MS });
+    await expect(sheet.getByTestId('teaser-clip')).toBeVisible({ timeout: 20_000 });
+    await expect(sheet.getByTestId('teaser-stage')).toHaveAttribute('data-source', 'import');
+    const clip = sheet.getByTestId('teaser-clip');
+    await expect.poll(() => clip.evaluate((v: HTMLVideoElement) => [v.readyState >= 2, v.videoWidth, v.videoHeight])).toEqual([true, 480, 854]);
+    return sheet;
+  }
+
+  test('16 and over: the video re-recorded at 480x854 with its sound, shared as an import', async ({ page }) => {
+    test.setTimeout(90_000);
+    await seed(page, { handle: 'swipeandplay', band: 'adult' });
+    const sheet = await importFromPhone(page, true);
+    await expect(sheet.getByTestId('teaser-run-line')).toHaveText(/^Your video, 7 s, with its sound\.$/);
+    await expect(sheet.getByTestId('teaser-import-remove')).toBeVisible();
+    await sheet.getByTestId('teaser-tool-run').click();
+    await shot(page, 'maker-imported');
+    const share = sheet.getByTestId('teaser-share');
+    await share.scrollIntoViewIfNeeded();
+    await share.click();
+    await expect(sheet.getByTestId('teaser-checking')).toContainText('Checking your teaser…');
+    const [posted] = await page.evaluate(() => window.__teaserPosts ?? []);
+    expect(posted).toMatchObject({ game: GAME.id, source: 'import', sound: true, face: null, clipType: expect.stringMatching(/^video\/webm/) });
+    // About the video's 7 s, well under the clip piece's 6 MB.
+    expect(posted?.clipMs).toBeGreaterThanOrEqual(6_000);
+    expect(posted?.clipMs).toBeLessThanOrEqual(8_500);
+    expect(posted?.clipSize).toBeGreaterThan(10_000);
+    expect(posted?.clipSize).toBeLessThan(6 * 1024 * 1024);
+  });
+
+  test('under 16: the same video without its own sound (a recording with no sound track), never claimed', async ({ page }) => {
+    test.setTimeout(90_000);
+    await seed(page, { handle: 'swipeandplay', band: 'teen' });
+    const sheet = await importFromPhone(page);
+    await sheet.getByTestId('teaser-tool-run').click();
+    await expect(sheet.getByTestId('teaser-run-line')).toHaveText('Your video, 7 s. Under 16 its own sound is taken out.');
+    await expect(sheet.getByTestId('teaser-clip')).toHaveJSProperty('muted', true);
+    await sheet.getByTestId('teaser-share').click();
+    await expect(sheet.getByTestId('teaser-checking')).toBeVisible();
+    const [posted] = await page.evaluate(() => window.__teaserPosts ?? []);
+    expect(posted).toMatchObject({ game: GAME.id, source: 'import', sound: false, face: null });
+    expect(posted?.clipType).not.toMatch(/opus|mp4a/);
   });
 });

@@ -28,8 +28,8 @@ const row = (n: number, extra: Partial<TeaserRow> = {}): TeaserRow => ({
 });
 const person = (handle: string, adult = true) => ({ handle, avatar: 'a1', house: false, adult, verified: false, photo: null, name: null });
 const CREATORS: TeaserCreator[] = [
-  { person: person('fatima'), followed: false, rising: true, teasers: [row(1), row(2, { sticker: 'beat-my-score', best: 1535 })] },
-  { person: person('tia', false), followed: true, rising: false, teasers: [row(3, { game: 'sg-hop', title: 'Hop', sticker: null })] },
+  { person: person('fatima'), followed: false, rising: true, suggested: false, teasers: [row(1), row(2, { sticker: 'beat-my-score', best: 1535 })] },
+  { person: person('tia', false), followed: true, rising: false, suggested: false, teasers: [row(3, { game: 'sg-hop', title: 'Hop', sticker: null })] },
 ];
 
 function setup(extra: Partial<Parameters<typeof TeaserViewer>[0]> = {}, saveData = false) {
@@ -116,7 +116,7 @@ describe('the teaser viewer (Part 2)', () => {
   });
 
   it('on one’s own: New teaser in Follow’s place, and ··· Delete after a word; the last one gone closes it', async () => {
-    const mine: TeaserCreator[] = [{ person: person('me'), followed: false, rising: false, teasers: [row(4, { mine: true })] }];
+    const mine: TeaserCreator[] = [{ person: person('me'), followed: false, rising: false, suggested: false, teasers: [row(4, { mine: true })] }];
     const onDelete = vi.fn(async () => true);
     const onMake = vi.fn();
     const { props } = setup({ creators: mine, onDelete, onMake });
@@ -139,5 +139,21 @@ describe('the teaser viewer (Part 2)', () => {
     expect(within(viewer()).queryByTestId('teaser-video')).toBeNull();
     expect(within(viewer()).queryByTestId('teaser-sound')).toBeNull();
     expect(viewer().querySelector('img.face__photo')).toBeNull();
+  });
+});
+
+describe('the teaser viewer: suggested creators (Part 3)', () => {
+  it('reads "Suggested" where a Rising creator’s line reads "Rising", with Follow as usual', () => {
+    const suggested: TeaserCreator[] = [{ person: person('ada'), followed: false, rising: false, suggested: true, teasers: [row(5)] }];
+    setup({ creators: suggested });
+    expect(within(viewer()).getByTestId('teaser-suggested').textContent).toBe(TEASER_VIEW_COPY.suggested);
+    expect(within(viewer()).queryByText(TEASER_VIEW_COPY.rising)).toBeNull();
+    expect(within(viewer()).getByRole('button', { name: /Follow/ })).toBeTruthy();
+  });
+
+  it('a Rising creator stays "Rising"; a followed one says neither', () => {
+    setup({ creators: [{ ...CREATORS[0]!, suggested: true }, CREATORS[1]!] });
+    expect(within(viewer()).getByText(TEASER_VIEW_COPY.rising)).toBeTruthy();
+    expect(within(viewer()).queryByTestId('teaser-suggested')).toBeNull();
   });
 });

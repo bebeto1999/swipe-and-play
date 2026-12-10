@@ -16,7 +16,7 @@ import { BEST_JUMP_FACTOR, BEST_JUMP_RANK, BEST_MIN_SECONDS, BEST_REPORT_ANSWERS
 import { DESCRIPTION_LINES_MAX, DESCRIPTION_MAX } from '@sap/shared';
 import { PREVIEW_LATE_MINUTES, PREVIEW_LIMIT_CONSTRAINT, PREVIEW_MEDIA_RULES, PREVIEW_OUTPUT, PREVIEW_REFUSALS, PREVIEW_UPLOADS_PER_DAY } from '@sap/shared/preview';
 import { HOME_MOMENT_EVERY, MOMENT_CLAIM_FRESH_MINUTES, MOMENT_CORNERS, MOMENT_KINDS, MOMENT_LIKES_PER_DAY, MOMENT_LIMIT_CONSTRAINT, MOMENT_MEDIA_RULES, MOMENT_OUTPUT, MOMENT_REFUSALS, MOMENT_STATUSES, MOMENT_UPLOAD_MAX_BYTES, MOMENTS_PER_DAY } from '@sap/shared/moments';
-import { TEASER_CHECK_HOURS, TEASER_CORNERS, TEASER_LIMIT_CONSTRAINT, TEASER_LIVE_HOURS, TEASER_MEDIA_RULES, TEASER_MUSIC_IDS, TEASER_OUTPUT, TEASER_REFUSALS, TEASER_STICKERS, TEASER_SWEEP_AFTER_HOURS, TEASER_UPLOAD_MAX_BYTES, TEASERS_PER_DAY } from '@sap/shared/teasers';
+import { TEASER_CHECK_HOURS, TEASER_CORNERS, TEASER_LIMIT_CONSTRAINT, TEASER_LIVE_HOURS, TEASER_MEDIA_RULES, TEASER_MUSIC_IDS, TEASER_OUTPUT, TEASER_REFUSALS, TEASER_SOURCES, TEASER_STICKERS, TEASER_SUGGEST, TEASER_SWEEP_AFTER_HOURS, TEASER_UPLOAD_MAX_BYTES, TEASERS_PER_DAY } from '@sap/shared/teasers';
 import { PROFILE_BIO_LINES_MAX, PROFILE_BIO_MAX, PROFILE_NAME_MAX, PROFILE_TEXTS_PER_DAY, PROFILE_TEXT_FLAGS } from '@sap/shared';
 import { isPermanentError } from './rows';
 import { ADVICE_MIN_PLAYERS } from '../create/reactions';
@@ -910,8 +910,8 @@ describe('v1.2 step 3: template variants on the server', () => {
     // faces and milestones (part 4b: record_holder and delete_my_data again, keeping every line of these; tested there), and
     // the moments (part 6: moderation_setting and delete_my_data again, keeping every line; tested there), and the teasers
     // (Part 2 of home-b-and-teasers: delete_my_data and the reports' pull again, keeping every line; tested there), and Home
-    // B's shelves (Part 1: new functions and a new table only).
-    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql'].includes(name))).toEqual([]);
+    // B's shelves (Part 1: new functions and a new table only), and the teasers' Part 3 (re-makes only teaser functions).
+    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql'].includes(name))).toEqual([]);
     // The shapes: @sap/shared's numbers, in the columns and in the calls' check.
     for (const text of [file, body(file, 'create or replace function private.profile_texts_ok(')]) {
       expect(text).toMatch(new RegExp(`char_length\\((?:p_)?(?:display_)?name\\) between 1 and ${PROFILE_NAME_MAX}`));
@@ -1457,6 +1457,83 @@ describe('v1.2 step 3: template variants on the server', () => {
       expect(del.indexOf(line)).toBeLessThan(del.indexOf('delete from public.games where submitted_by = v_user;'));
     }
     expect(del).toContain("'moment_likes', v_moment_likes, 'teasers', v_teasers");
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+  });
+
+  it('teasers, Part 3 (20261210120000_teasers_more.sql, NOT APPLIED): suggested creators for new players, 16 and over only; an imported video’s source and sound, its sound only from 16; every earlier line of the re-made functions kept', () => {
+    const file = readFileSync(join(DIR, '20261210120000_teasers_more.sql'), 'utf8');
+    const live = readFileSync(join(DIR, '20261210110000_teasers.sql'), 'utf8');
+    const test = readFileSync(join(DIR, '..', 'tests', 'teasers_more.sql'), 'utf8');
+    const older = readFileSync(join(DIR, '..', 'tests', 'teasers.sql'), 'utf8');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const lines = (text: string) => text.split('\n').filter((line) => line.trim());
+    expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
+    expect(files.indexOf('20261210120000_teasers_more.sql')).toBeGreaterThan(files.indexOf('20261210110000_teasers.sql'));
+    expect(test).toContain("raise exception 'PASS: all % checks of suggested and imported teasers held");
+    expect(test).toContain('Mind the order: a call that writes is its own statement before any IF that reads the tables it wrote.');
+    // The earlier test still holds after this file: no suggestion there (rolled back with it).
+    expect(older).toContain("update private.rank_config c set value = 0 where c.name = 'teaser_suggest_max';");
+    // Every function: an empty search_path and security definer; only the three re-made.
+    const heads = [...file.matchAll(/create or replace function ([a-z_.]+)\([\s\S]*?\nas \$\$/g)];
+    expect(heads.map((h) => h[1])).toEqual(['public.open_teaser', 'public.claim_teaser', 'public.home_teasers']);
+    for (const head of heads) {
+      expect(head[0], head[1]).toContain("set search_path = ''");
+      expect(head[0], head[1]).toContain('security definer');
+    }
+    // 1. The columns and their checks: @sap/shared's sources; a run keeps its sound.
+    expect(file).toContain("alter table public.teasers add column if not exists source text not null default 'run';");
+    expect(file).toContain('alter table public.teasers add column if not exists clip_sound boolean not null default true;');
+    expect([...(/add constraint teasers_source_known check \(source in \(([^)]*)\)\)/.exec(file)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...TEASER_SOURCES]);
+    expect(file).toContain("add constraint teasers_run_keeps_sound check (source = 'import' or clip_sound);");
+    // 2. The numbers: rows of private.rank_config, @sap/shared's first values, never overwritten.
+    expect(file).toContain(`('teaser_suggest_until_follows', ${TEASER_SUGGEST.untilFollows}, `);
+    expect(file).toContain(`('teaser_suggest_max', ${TEASER_SUGGEST.max}, `);
+    expect(file).toContain(`('teaser_suggest_days', ${TEASER_SUGGEST.days}, `);
+    expect(file).toContain('on conflict (name) do nothing;');
+    // 3. The open in force is this file's: every line of the live one, the source and sound read and set aside first, an
+    //    imported video's sound under 16 refused (age), both written on the row.
+    const open = body(sql, 'create or replace function public.open_teaser(');
+    expect(open).toBe(body(file, 'create or replace function public.open_teaser('));
+    for (const line of lines(body(live, 'create or replace function public.open_teaser('))) expect(open, line).toContain(line);
+    expect(open).toContain("p_upload := p_upload - 'source' - 'sound';");
+    expect(open.indexOf("p_upload := p_upload - 'source' - 'sound';")).toBeLessThan(open.indexOf('jsonb_object_keys(p_upload) k where k not in'));
+    expect(open).toContain("if v_source = 'run' and not v_sound then");
+    expect(open).toContain("if v_source = 'import' and v_sound and v_band <> 'adult' then");
+    expect(open).toMatch(/a video''s own sound is for creators 16 and over' using errcode = '42501', hint = 'age';/);
+    expect(open).toContain('update public.teasers t set source = v_source, clip_sound = v_sound where t.id = v_id;');
+    expect(open.indexOf('insert into public.teasers')).toBeLessThan(open.indexOf('update public.teasers t set source = v_source'));
+    expect(file).toContain('revoke all on function public.open_teaser(text, jsonb) from public, anon;');
+    expect(file).toContain('grant execute on function public.open_teaser(text, jsonb) to authenticated;');
+    // 4. The claim: dropped and re-made (a new answer), every line kept but its returns, which gains the two at its end.
+    expect(file.indexOf('drop function if exists public.claim_teaser(text);')).toBeLessThan(file.indexOf('create or replace function public.claim_teaser('));
+    const claim = body(sql, 'create or replace function public.claim_teaser(');
+    expect(claim).toBe(body(file, 'create or replace function public.claim_teaser('));
+    const before = lines(body(live, 'create or replace function public.claim_teaser('));
+    const returns = before.find((line) => line.startsWith('returns table ('));
+    for (const line of before) {
+      if (line === returns) expect(claim).toContain(`${line.slice(0, -1)}, source text, clip_sound boolean)`);
+      else expect(claim, line).toContain(line);
+    }
+    expect(claim).toContain('t.source, t.clip_sound');
+    expect(file).toContain('revoke all on function public.claim_teaser(text) from public;');
+    expect(file).toContain('grant execute on function public.claim_teaser(text) to anon, authenticated;');
+    // 5. The circles: every line of the live read; suggested creators for a new player, 16 and over only, by the numbers.
+    const home = body(sql, 'create or replace function public.home_teasers(');
+    expect(home).toBe(body(file, 'create or replace function public.home_teasers('));
+    for (const line of lines(body(live, 'create or replace function public.home_teasers('))) expect(home, line).toContain(line);
+    expect(home).toContain("not exists (select 1 from public.profiles p where p.id = (select me.id from me) and p.kind = 'account')");
+    expect(home).toContain("< private.rank_setting('teaser_suggest_until_follows') as yes");
+    expect(home).toContain("and coalesce(p.age_band, 'teen') = 'adult'");
+    expect(home).toContain('and not c.followed and c.place is null');
+    expect(home).toContain("make_interval(days => private.rank_setting('teaser_suggest_days')::integer)");
+    expect(home).toContain("limit (select greatest(private.rank_setting('teaser_suggest_max')::integer, 0))");
+    expect(home).toContain("where g.submitted_by = c.user_id and g.status = 'published' and not g.creator_hidden");
+    expect(home).toContain("'suggested', false,");
+    expect(home).toContain("'suggested', true,");
+    // The suggested ones come from `creators`, which reads `live`: the read rule and the caller's reports, as before.
+    expect(home).toMatch(/suggested as \([\s\S]*?from creators c/);
+    expect(file).toContain('revoke all on function public.home_teasers() from public;');
+    expect(file).toContain('grant execute on function public.home_teasers() to anon, authenticated;');
     expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
   });
 

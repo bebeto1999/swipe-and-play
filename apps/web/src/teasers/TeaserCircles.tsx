@@ -12,7 +12,8 @@ import { useTeasers } from './useTeasers';
  * `CirclesRow`'s list (home/HomeCards.tsx), with Home's own circle look (styles/home.css `.circle`):
  * - "Your teaser" first, only for an account that can post one: the account's drawn face with a small plus; a tap opens
  *   the viewer on its own live teasers, or the maker when it has none.
- * - Then each creator with a live teaser (the server's order: followed creators, then Rising ones): the coral-to-cyan ring
+ * - Then each creator with a live teaser (the server's order: followed creators, then Rising ones, then for a new player
+ *   the suggested ones, Part 3, which look the same): the coral-to-cyan ring
  *   until all their teasers were seen on this device, then a hairline; a tap opens the viewer at them. Under 16: the drawn
  *   avatar only (the server sends no photo, and `Face` shows none without `adult`).
  */
@@ -83,6 +84,7 @@ export function TeaserCircle({ creator, seen: store, onOpen }: TeaserCircleProps
         className="circle circle--teaser"
         data-seen={done ? 'true' : undefined}
         data-creator={person.handle}
+        data-suggested={creator.suggested ? 'true' : undefined}
         data-testid="teaser-circle"
         aria-label={done ? TEASER_CIRCLE_COPY.seen(who, n) : TEASER_CIRCLE_COPY.open(who, n)}
         aria-haspopup="dialog"
@@ -101,12 +103,13 @@ export function TeaserCircle({ creator, seen: store, onOpen }: TeaserCircleProps
 
 /** The caller's own teasers as the viewer shows them (the account's drawn avatar; no photo needed on one's own). */
 export function ownTeaserCreator(account: TeaserAccount, mine: TeaserRow[]): TeaserCreator {
-  return { person: { handle: account.handle, avatar: account.avatar ?? null, house: false, adult: account.adult, verified: false, photo: null, name: null }, followed: false, rising: false, teasers: mine };
+  return { person: { handle: account.handle, avatar: account.avatar ?? null, house: false, adult: account.adult, verified: false, photo: null, name: null }, followed: false, rising: false, suggested: false, teasers: mine };
 }
 
 /**
  * The circles for Home's row (`CirclesRow`'s `teasers`), in the spec's order: "Your teaser" (an account that can post
- * one), then each creator with a live teaser as the server orders them (followed creators, then Rising ones). Nothing
+ * one), then each creator with a live teaser as the server orders them (followed creators, then Rising ones, then the
+ * suggested ones for a new player). Nothing
  * without the app's teasers (`TeasersContext` null: no server, tests).
  */
 export function useTeaserCircles(reports: ReportsStore): ReactNode[] {

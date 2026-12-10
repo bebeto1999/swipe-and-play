@@ -57,6 +57,9 @@ function setup(users: FakeUser[] = [ADULT], options: { handle?: boolean } = {}) 
       const upload = body.p_upload as Record<string, unknown>;
       const pieces = upload.pieces as Array<{ name: string; type: string; bytes: number }>;
       if (pieces.some((p) => p.name === 'face') && user.band !== 'adult') return answer(403, { code: '42501', message: 'open_teaser: age', hint: 'age' });
+      // Part 3 (20261210120000_teasers_more.sql): the source and the sound; an imported video's sound under 16 refused.
+      if (('source' in upload && upload.source !== 'run' && upload.source !== 'import') || ('sound' in upload && typeof upload.sound !== 'boolean')) return answer(400, { code: '22023', message: 'open_teaser: source or sound' });
+      if (upload.source === 'import' && upload.sound === true && user.band !== 'adult') return answer(403, { code: '42501', message: 'open_teaser: age', hint: 'age' });
       if (!OWN[user.id]?.includes(String(upload.game))) return answer(404, { code: 'P0002', message: 'open_teaser: not one of your published games' });
       if (opens.filter((o) => o === user.id).length >= TEASERS_PER_DAY) return answer(400, { code: '23514', message: 'teaser limit: at most 3 teasers a day per creator' });
       n += 1;
@@ -224,6 +227,48 @@ describe('POST /api/teasers (Part 2)', () => {
   it('is not configured without the bucket, the secret or Supabase (503)', async () => {
     expect((await handleTeasers(post(form([CLIP])), envWith({ MEDIA: undefined }), {})).status).toBe(503);
     expect((await handleTeasers(post(form([CLIP])), envWith({ MEDIA: fakeBucket(), PHOTO_CHECK_SECRET: undefined }), {})).status).toBe(503);
+  });
+});
+
+describe('POST /api/teasers: a video from the phone (Part 3)', () => {
+  const MP4_CLIP: Part = ['clip', MP4, 'video/mp4'];
+
+  it('an import says its source and its sound to open_teaser (16 and over: kept); a run says neither, as before', async () => {
+    const { call, teasers } = setup();
+    expect((await call(post(form([MP4_CLIP], { source: 'import', sound: 'yes', clipMs: '7000' })))).status).toBe(202);
+    expect(teasers[0]!.upload).toMatchObject({ source: 'import', sound: true, pieces: [{ name: 'clip', type: 'video/mp4', bytes: MP4.length }] });
+    expect((await call(post(form([CLIP], { source: 'import', sound: 'no' })))).status).toBe(202);
+    expect(teasers[1]!.upload).toMatchObject({ source: 'import', sound: false });
+    expect((await call(post(form([CLIP])))).status).toBe(202);
+    expect(teasers[2]!.upload).not.toHaveProperty('source');
+    expect(teasers[2]!.upload).not.toHaveProperty('sound');
+  });
+
+  it('a face on top of an import, from 16 and over as always', async () => {
+    const { call, teasers } = setup();
+    expect((await call(post(withFace({ source: 'import', sound: 'yes' })))).status).toBe(202);
+    expect(teasers[0]!.upload).toMatchObject({ source: 'import', sound: true, consent: true, corner: 'top-right' });
+  });
+
+  it('under 16: an imported video’s own sound is refused (403 age) before anything is stored; without it, taken', async () => {
+    const teen = setup([TEEN]);
+    const asTeen = (body: FormData) => teen.call(post(body, `token-${OTHER}`));
+    expect(await (await asTeen(form([CLIP], { game: 'tidepool', source: 'import', sound: 'yes' }))).json()).toEqual({ error: 'age' });
+    expect(teen.rpcCalls()).toEqual([]);
+    expect(teen.bucket.objects.size).toBe(0);
+    expect((await asTeen(form([CLIP], { game: 'tidepool', source: 'import', sound: 'no' }))).status).toBe(202);
+    expect(teen.teasers[0]!.upload).toMatchObject({ source: 'import', sound: false });
+    // None said: an import's sound is taken out.
+    expect((await asTeen(form([CLIP], { game: 'tidepool', source: 'import' }))).status).toBe(202);
+    expect(teen.teasers[1]!.upload).toMatchObject({ source: 'import', sound: false });
+  });
+
+  it('a source not ours, a sound that does not read, or a run without its sound: 400 shape', async () => {
+    const { call, rpcCalls } = setup();
+    for (const extra of [{ source: 'camera' }, { source: 'import', sound: 'maybe' }, { source: 'run', sound: 'no' }, { sound: 'no' }] as Array<Record<string, string>>) {
+      expect(await (await call(post(form([CLIP], extra)))).json(), JSON.stringify(extra)).toEqual({ error: 'shape' });
+    }
+    expect(rpcCalls()).toEqual([]);
   });
 });
 

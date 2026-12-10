@@ -441,7 +441,10 @@ export function supabaseMomentJobs(options: SupabaseJobsOptions): MomentJobs {
 // Part 2 of docs/home-b-and-teasers.md: the teasers' queue (creators' stories) and their daily sweep.
 // ---------------------------------------------------------------------------------------------
 
-/** A claimed teaser, as `claim_teaser` returns it (supabase/migrations/20261210110000_teasers.sql). */
+/**
+ * A claimed teaser, as `claim_teaser` returns it (supabase/migrations/20261210110000_teasers.sql; Part 3,
+ * 20261210120000_teasers_more.sql, adds `source` and `clip_sound`).
+ */
 export interface TeaserJob {
   id: string;
   user: string;
@@ -463,6 +466,10 @@ export interface TeaserJob {
    * checked within 48 hours of the posting: dropped). Clear the pieces and finish as error with that reason.
    */
   ending: 'check' | 'time' | null;
+  /** Part 3: where the clip came from (absent before Part 3: a run). */
+  source: 'run' | 'import';
+  /** Part 3: whether the clip's own sound is kept (a run's always; an import's only from 16); false: stripped. */
+  clipSound: boolean;
 }
 
 /** What a made teaser's row gets. */
@@ -513,7 +520,7 @@ export function readTeaserJob(body: unknown): TeaserJob | null {
   const row = Array.isArray(body) ? body[0] : body;
   if (row === undefined || row === null) return null;
   if (!isRecord(row)) throw new Error('claim_teaser answered something that is not a row');
-  const { id, user_id: user, game, band, account_ok: accountOk, has_face: hasFace, corner, mirror, music, pieces, seal, consent_at: consentAt, ending } = row;
+  const { id, user_id: user, game, band, account_ok: accountOk, has_face: hasFace, corner, mirror, music, pieces, seal, consent_at: consentAt, ending, source, clip_sound: clipSound } = row;
   if (typeof id !== 'string' || typeof user !== 'string' || typeof game !== 'string' || !Array.isArray(pieces)) {
     throw new Error('claim_teaser answered a row without id, user_id, game or pieces');
   }
@@ -532,6 +539,9 @@ export function readTeaserJob(body: unknown): TeaserJob | null {
     seal: typeof seal === 'string' ? seal : null,
     consentAt: typeof consentAt === 'string' ? consentAt : null,
     ending: ending === 'check' || ending === 'time' ? ending : null,
+    // Part 3: a run keeps its game's sound; an import's own sound only when the database says so (else stripped).
+    source: source === 'import' ? 'import' : 'run',
+    clipSound: source !== 'import' || clipSound === true,
   };
 }
 
