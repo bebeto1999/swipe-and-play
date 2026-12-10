@@ -530,7 +530,9 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // "Use for my teaser" next to the moment's offer.
   const teaserActions = useContext(TeasersContext);
   const teaserAccount = teaserActions?.account() ?? null;
-  const ownTeaser = teaserAccount !== null && !!entry.creatorHandle && entry.creatorHandle === teaserAccount.handle;
+  // Its own game, or one it may tease (the house games for an account the owner allowed: `account.games`).
+  const ownTeaser =
+    teaserAccount !== null && ((!!entry.creatorHandle && entry.creatorHandle === teaserAccount.handle) || (teaserAccount.games?.includes(entry.id) ?? false));
   const keepClips = keepAllowed && (momentAccount !== null || ownTeaser);
   const [runClip, setRunClip] = useState<TakenClip | null>(null);
   const clipAsk = useRef(0);

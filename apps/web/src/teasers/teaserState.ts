@@ -148,6 +148,11 @@ export interface TeaserAccount {
   adult: boolean;
   /** The drawn avatar (the "Your teaser" circle). */
   avatar?: string;
+  /**
+   * The games this account may tease (`my_teaser_status().games`): its own, and the house games when the owner allowed it
+   * (20261210130000_house_teasers.sql). A run of one of them is kept for "My last run" and offers "Use for my teaser".
+   */
+  games?: readonly string[];
 }
 
 /** The offer on the result of a run of the creator's own game (feed/GameCard.tsx, next to "Share my run"). */

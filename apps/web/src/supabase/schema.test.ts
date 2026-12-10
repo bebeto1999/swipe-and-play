@@ -911,7 +911,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     // the moments (part 6: moderation_setting and delete_my_data again, keeping every line; tested there), and the teasers
     // (Part 2 of home-b-and-teasers: delete_my_data and the reports' pull again, keeping every line; tested there), and Home
     // B's shelves (Part 1: new functions and a new table only), and the teasers' Part 3 (re-makes only teaser functions).
-    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql'].includes(name))).toEqual([]);
+    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql'].includes(name))).toEqual([]);
     // The shapes: @sap/shared's numbers, in the columns and in the calls' check.
     for (const text of [file, body(file, 'create or replace function private.profile_texts_ok(')]) {
       expect(text).toMatch(new RegExp(`char_length\\((?:p_)?(?:display_)?name\\) between 1 and ${PROFILE_NAME_MAX}`));
@@ -1490,9 +1490,11 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(file).toContain(`('teaser_suggest_max', ${TEASER_SUGGEST.max}, `);
     expect(file).toContain(`('teaser_suggest_days', ${TEASER_SUGGEST.days}, `);
     expect(file).toContain('on conflict (name) do nothing;');
-    // 3. The open in force is this file's: every line of the live one, the source and sound read and set aside first, an
-    //    imported video's sound under 16 refused (age), both written on the row.
-    const open = body(sql, 'create or replace function public.open_teaser(');
+    // 3. The open this file makes (re-made again by 20261210130000_house_teasers.sql, its ownership line only, checked
+    //    there): every line of the live one, the source and sound read and set aside first, an imported video's sound
+    //    under 16 refused (age), both written on the row.
+    const upToPart3 = files.filter((name) => name <= '20261210120000_teasers_more.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
+    const open = body(upToPart3, 'create or replace function public.open_teaser(');
     expect(open).toBe(body(file, 'create or replace function public.open_teaser('));
     for (const line of lines(body(live, 'create or replace function public.open_teaser('))) expect(open, line).toContain(line);
     expect(open).toContain("p_upload := p_upload - 'source' - 'sound';");
@@ -1534,6 +1536,46 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(home).toMatch(/suggested as \([\s\S]*?from creators c/);
     expect(file).toContain('revoke all on function public.home_teasers() from public;');
     expect(file).toContain('grant execute on function public.home_teasers() to anon, authenticated;');
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+  });
+
+  it('house teasers (20261210130000_house_teasers.sql, the owner\u2019s word 2026-12-10): an account on a private list may tease the house games; the five re-made functions change only their ownership line', () => {
+    const file = readFileSync(join(DIR, '20261210130000_house_teasers.sql'), 'utf8');
+    const test = readFileSync(join(DIR, '..', 'tests', 'house_teasers.sql'), 'utf8');
+    const allow = readFileSync(join(DIR, '..', 'ops', 'allow-house-teasers.sql'), 'utf8');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const lines = (text: string) => text.split('\n').filter((line) => line.trim());
+    expect(files.at(-1)).toBe('20261210130000_house_teasers.sql');
+    expect(test).toContain("raise exception 'PASS: all % checks of house teasers held");
+    // The list: server only, nobody on it until a row is added by hand (the ops script, the owner's account).
+    expect(file).toContain('create table if not exists private.house_teaser_posters (');
+    expect(file).toContain('alter table private.house_teaser_posters enable row level security;');
+    expect(file).toContain('revoke all on table private.house_teaser_posters from public, anon, authenticated;');
+    expect(file).not.toMatch(/insert into private\.house_teaser_posters/);
+    expect(allow).toContain('insert into private.house_teaser_posters (user_id, note)');
+    // The one rule: the user's own game, or a house game (no owner, a house creator's handle) for a user on the list.
+    const rule = body(file, 'create or replace function private.teaser_may_tease(');
+    expect(rule).toContain("set search_path = ''");
+    expect(rule).toContain('security definer');
+    expect(rule).toContain('p_owner = p_user');
+    expect(rule).toContain('exists (select 1 from private.house_creators h where h.handle = p_creator_handle)');
+    expect(rule).toContain('exists (select 1 from private.house_teaser_posters a where a.user_id = p_user)');
+    expect(file).toContain('revoke all on function private.teaser_may_tease(uuid, uuid, text) from public, anon, authenticated;');
+    // The five functions: in force, and the same as the ones they replace but for the ownership line (and the games' order).
+    const before = files.filter((name) => name < '20261210130000_house_teasers.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
+    for (const fn of ['private.teaser_can_post', 'private.teaser_visible', 'public.finish_teaser', 'public.open_teaser', 'public.my_teaser_status']) {
+      const head = `create or replace function ${fn}(`;
+      const made = body(file, head);
+      expect(body(sql, head), fn).toBe(made);
+      expect(made, fn).toContain('private.teaser_may_tease(');
+      expect(made, fn).not.toMatch(/g\.submitted_by = (p_user|v_user|t\.user_id|auth\.uid\(\))(?! *,)/);
+      const was = lines(body(before, head));
+      const now = lines(made);
+      expect(now.length, fn).toBe(was.length);
+      const changed = now.filter((line, i) => line !== was[i]);
+      expect(changed.length, `${fn}: ${changed.join(' | ')}`).toBeLessThanOrEqual(fn === 'public.my_teaser_status' ? 2 : 1);
+      for (const line of changed) expect(line, fn).toMatch(/private\.teaser_may_tease\(|coalesce\(g\.submitted_by = auth\.uid\(\), false\) desc/);
+    }
     expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
   });
 

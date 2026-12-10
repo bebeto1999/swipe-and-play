@@ -538,6 +538,12 @@ The owner's "Yes, go on" (2026-12-08): finish the merge. It is finished in the w
   - **Checked live (a guest):** the new app script, Home with Rising creators, Game of the day, Trending and Crowns; `home_teasers`, `home_shelves`, `home_feed`, `rising_creators`, `player_of_week`, `game_counts`, `game_stats` all 200; no console errors.
   - **Not checked yet:** a real import on a phone (iPhone Safari's recorder with the video's sound, a rotated portrait .MOV, HEVC), and a real teaser through the Workers AI checks. No account can post a teaser yet: all 81 games are the house account's (`submitted_by` null).
 
+- **2026-12-10 ~21:15 UTC, HOUSE TEASERS (the owner's "yes allow it").** No account could post a teaser: all 81 games are the house account's (`submitted_by` null, handle `swipeandplay` in `private.house_creators`), and "Swipe And Play" is a name, not an account anyone signs into. Now an account on a private list may tease the house games too; its teasers show under its own handle.
+  - **Database:** `supabase/migrations/20261210130000_house_teasers.sql`: `private.house_teaser_posters` (server only), `private.teaser_may_tease(user, owner, creator handle)` (own game, or a house game for a user on the list), and `teaser_can_post`, `teaser_visible`, `finish_teaser`, `open_teaser`, `my_teaser_status` re-made with only that line changed (`my_teaser_status` lists the caller's own games first). Trial with `supabase/tests/house_teasers.sql`: "PASS: all 5 checks"; with `supabase/tests/teasers.sql` on top: 11/11. APPLIED 2026-12-10 ~21:15 UTC (the closing `notify pgrst` line was added to the file after; nothing exposed changed).
+  - **The owner's account:** `supabase/ops/allow-house-teasers.sql` put @bebeto on the list (adult, visible; `teaser_can_post` true). The same file says how to add someone or take the right away.
+  - **App:** `TeaserAccount.games` (from `my_teaser_status`), so a run of a house game is kept for "My last run" and offers "Use for my teaser" (GameCard). Unit tests in `GameCard.teasers.test.tsx`; schema test "house teasers".
+  - **Not done:** the teaser shows under @bebeto, not as "Swipe And Play" (the house can't be followed, so a house identity would only reach new players). On every house game the owner plays, the end card's "Use for my teaser" takes the place of "Play again" (tapping still plays again).
+
 - **Open owner items.**
   - Four R2/AI tokens (built) or two.
   - The AdSense H5 Games Ads provider once Google approves (`docs/ads.md`; the code and `ads.txt` are on sholagames.com's placeholder).

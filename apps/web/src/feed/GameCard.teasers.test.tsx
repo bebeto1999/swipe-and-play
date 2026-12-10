@@ -28,10 +28,10 @@ function records(): RecordSource {
   };
 }
 
-function actionsFor(handle: string): TeaserActions {
+function actionsFor(handle: string, games?: readonly string[]): TeaserActions {
   return {
     source: { home: vi.fn(), status: vi.fn(), post: vi.fn(), remove: vi.fn() } as unknown as TeasersSource,
-    account: () => ({ handle, adult: true }),
+    account: () => ({ handle, adult: true, ...(games ? { games } : {}) }),
     make: vi.fn(),
     view: vi.fn(),
     seen: teaserSeenStore(null),
@@ -123,5 +123,22 @@ describe('GameCard: Use for my teaser (Part 2)', () => {
     expect(sent.some((message) => message.type === 'sap:clip')).toBe(false);
     expect(within(card).queryByTestId('use-for-teaser')).toBeNull();
     expect(lastRun('dune-dash')).toBeNull();
+  });
+
+  it('a game it may tease (a house game for an account the owner allowed): kept and offered like its own', async () => {
+    const actions = actionsFor('bebeto', ['dune-dash']);
+    const { card, sent, play, answerClip } = mount(actions);
+    await play(900);
+    expect(sent[0], 'the frame keeps the run').toEqual({ type: 'sap:keep', on: true });
+    await answerClip();
+    expect((await within(card).findByTestId('use-for-teaser')).textContent).toBe(USE_FOR_TEASER);
+    expect(lastRun('dune-dash')?.ms).toBe(14_000);
+  });
+
+  it('a list without this game: no offer', async () => {
+    const { card, sent, play } = mount(actionsFor('bebeto', ['another-game']));
+    await play(900);
+    expect(sent.some((message) => message.type === 'sap:keep' && message.on === true)).toBe(false);
+    expect(within(card).queryByTestId('use-for-teaser')).toBeNull();
   });
 });

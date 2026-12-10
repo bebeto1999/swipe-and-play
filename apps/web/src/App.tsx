@@ -857,7 +857,27 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const [reportingTeaser, setReportingTeaser] = useState<{ teaser: TeaserRow; creator: TeaserCreator } | null>(null);
   const [teasersVersion, setTeasersVersion] = useState(0);
   const ownAvatar = view.kind === 'account' ? view.avatar : undefined;
-  const teaserAccount = useCallback((): TeaserAccount | null => (signedIn && ownHandle ? { handle: ownHandle, adult: momentBand === 'adult', ...(ownAvatar ? { avatar: ownAvatar } : {}) } : null), [signedIn, ownHandle, momentBand, ownAvatar]);
+  // The games the account may tease (its own, and the house games when the owner allowed it): read once signed in, and
+  // again after a teaser was posted or deleted.
+  const [teaserGames, setTeaserGames] = useState<readonly string[]>([]);
+  useEffect(() => {
+    if (!teasersSource || !signedIn) {
+      setTeaserGames([]);
+      return;
+    }
+    let on = true;
+    void teasersSource.status().then((answer) => {
+      if (on) setTeaserGames(answer?.can ? answer.games.map((game) => game.id) : []);
+    });
+    return () => {
+      on = false;
+    };
+  }, [teasersSource, signedIn, teasersVersion]);
+  const teaserAccount = useCallback(
+    (): TeaserAccount | null =>
+      signedIn && ownHandle ? { handle: ownHandle, adult: momentBand === 'adult', games: teaserGames, ...(ownAvatar ? { avatar: ownAvatar } : {}) } : null,
+    [signedIn, ownHandle, momentBand, ownAvatar, teaserGames],
+  );
   const teaserActions = useMemo<TeaserActions | null>(
     () => (teasersSource ? { source: teasersSource, account: teaserAccount, make: (request) => setTeaserMake(request ?? {}), view: setTeaserView, seen: teaserSeen, version: teasersVersion } : null),
     [teasersSource, teaserAccount, teaserSeen, teasersVersion],
