@@ -49,3 +49,6 @@ dist-keep/
 
 # canvas:parity shots (scripts/canvas-parity.mjs)
 .parity/
+
+# Social media showcase (big media files, kept out of the public repo)
+showcase/
