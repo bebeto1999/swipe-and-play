@@ -19,12 +19,16 @@
  * A published game also carries its readiness (the owner's polish plan, point 3, 2026-12-09): the studio's "Ready to
  * publish?" checklist (`@sap/mminer/export/readiness`) computed again here from the project the build carries and the
  * build's real bytes, stored with the game (`public.games.readiness`). Advice only: it never refuses a game.
+ *
+ * One of its points is no longer advice (the owner, 2026-12-14: "you can only publish if all the conditions are filled"):
+ * a game whose run never ends (`endsRuns` on the project the build carries, the same test the Studio's Export screen
+ * requires before Publish) is refused, reason `build`, with `NO_END_TEXT`.
  */
 import { parse } from 'acorn';
 import type { Project } from '@sap/mminer/core/schema';
 import { readiness, readinessRecord, type ReadinessRecord } from '@sap/mminer/export/readiness';
 import { verifySapBuild, type SapPhoto, type SapVerifyOptions } from '@sap/mminer/export/sap-verify';
-import type { SapListing } from '@sap/mminer/export/swipeandplay';
+import { endsRuns, type SapListing } from '@sap/mminer/export/swipeandplay';
 import { CATEGORIES, DESCRIPTION_PROBLEM_TEXT, MOODS, REVIEW_REASONS_MAX, REVIEW_REASON_TEXT_MAX, descriptionProblems, tidyDescription, type ReviewReason, type ReviewRefusal } from '@sap/shared';
 import { nameProblems } from '@sap/shared/names';
 import { CONTACT_ASKS, OTHER_APPS, screenWords } from '@sap/api/src/commentFilter';
@@ -81,6 +85,9 @@ function scriptContactAsk(text: string): boolean {
   const plain = ` ${text.toLowerCase().replace(/[^a-z]+/g, ' ').trim()} `;
   return SCRIPT_APPS.some((app) => plain.includes(` ${app} `)) || CONTACT_ASKS.some((ask) => plain.includes(` ${ask} `));
 }
+
+/** What the creator reads when the game never ends (the Studio shows it after "The build: "); plain words, no code names. */
+export const NO_END_TEXT = 'The game has no end. Give it a way to win or lose that ends the run, then publish again.';
 
 /** Where a refusal of the game's description points (the studio reads "…, in the description."). */
 export const DESCRIPTION_WHERE = 'the description';
@@ -179,6 +186,8 @@ export async function reviewBuild(files: Record<string, Uint8Array>, opts: Revie
     const listed = readListing(files);
     reasons.push(...listingReasons(manifest.title, listed), ...wordReasons(manifest.title, manifest.texts, manifest.scriptStrings, listedDescription(listed)));
   }
+  // 2026-12-14: a game must have an end (the Studio requires it before Publish; checked again here on the build's own project).
+  if (verified.ok && verified.project && !endsRuns(verified.project)) reasons.push({ reason: 'build', text: NO_END_TEXT });
   if (!verified.ok || !manifest || reasons.length) return { verdict: 'refused', title, reasons: tidyReasons(reasons.length ? reasons : [{ reason: 'build', text: 'The build could not be read.' }]) };
 
   // The pictures, once the rest passed.

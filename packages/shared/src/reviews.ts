@@ -8,8 +8,12 @@
  *    `reviews/<user>/<sha256>.zip` and the review is `queued`.
  * 2. The review job on the owner's server (`tools/review`) claims the oldest queued review, checks it (the
  *    build rebuilt byte for byte, the names and words, every own picture screened, the age rule) and either
- *    publishes it (its files under `games/<game id>/` in the bucket, served by the game origin at
- *    `/u/<game id>/`) or refuses it with calm reasons.
+ *    publishes it (its files under `games/<build id>/` in the bucket, served by the game origin at
+ *    `/u/<build id>/`) or refuses it with calm reasons.
+ * 3. Game updates (2026-12-14): a build may name the game it replaces (`replaces`, the form field `REVIEW_REPLACES_FIELD`).
+ *    When it passes, that game's row is updated instead of a second game being added: the game keeps its id (and so its
+ *    likes, comments and best scores), and its `build_url` points at the new build (`/u/<the update's build id>/`; a
+ *    published file is cached for a year, so a new version never reuses an address).
  *
  * Plain TS with no imports: the studio, the function, the review job and the tests share it.
  */
@@ -73,10 +77,16 @@ export interface ReviewRefusal {
   text?: string;
 }
 
+/** The upload's optional form field naming the game this build updates (a studio game's id; game updates, 2026-12-14). */
+export const REVIEW_REPLACES_FIELD = 'replaces';
+
 /** Where a published studio game's files live in the media bucket, and the game origin's path that serves them. */
 export const STUDIO_GAME_PREFIX = 'games/';
 export const STUDIO_GAME_PATH = '/u/';
-/** A published studio game's id: `u-` and the first 12 hex digits of its review's id (one game per review). */
+/**
+ * A published studio game's id, and a build's id: `u-` and the first 12 hex digits of a review's id. A new game's id is
+ * its first build's; an update (2026-12-14) keeps the game's id and puts its files under its own review's build id.
+ */
 export const STUDIO_GAME_ID_PATTERN = /^u-[0-9a-f]{12}$/;
 export function studioGameId(review: string): string {
   const hex = review.toLowerCase().replace(/-/g, '');
@@ -91,5 +101,14 @@ export function studioGameKey(game: string, path: string): string {
   }
   return `${STUDIO_GAME_PREFIX}${game}/${path}`;
 }
-/** The `games.build_url` of a published studio game. */
+/** The `games.build_url` of a build: a new game's is its own id's; an updated game's is its latest update's build id's. */
 export const studioGameBuildUrl = (game: string): string => `${STUDIO_GAME_PATH}${game}/`;
+/**
+ * The build id a studio game's `build_url` names (`/u/<build id>/`, exactly), or null: the row's text is never used as
+ * an address, only this id read out of it.
+ */
+export function studioBuildOf(buildUrl: unknown): string | null {
+  if (typeof buildUrl !== 'string' || !buildUrl.startsWith(STUDIO_GAME_PATH) || !buildUrl.endsWith('/')) return null;
+  const build = buildUrl.slice(STUDIO_GAME_PATH.length, -1);
+  return STUDIO_GAME_ID_PATTERN.test(build) ? build : null;
+}

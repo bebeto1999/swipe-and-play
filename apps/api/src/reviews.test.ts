@@ -88,6 +88,75 @@ describe('POST /api/reviews (the merge, step 7)', () => {
     expect(supabase.reviews).toHaveLength(1);
   });
 
+  it('game updates (2026-12-14): `replaces` names the caller’s own game in the feed and goes to open_review with the zip’s facts; the review is queued as any build', async () => {
+    const { call, supabase, bucket } = setup([ADULT], { published: { 'u-0123456789ab': { owner: USER } } });
+    const response = await call(post(form({ replaces: 'u-0123456789ab' })));
+    expect(response.status).toBe(202);
+    const sha = await sha256Hex(BUILD);
+    expect(await response.json()).toEqual({ review: { id: supabase.reviews[0]?.id, status: 'queued', reused: false } });
+    expect(supabase.calls.find((c) => c.path === '/rest/v1/rpc/open_review')?.body).toEqual({ p_secret: SECRET, p_build: { sha256: sha, bytes: BUILD.length, replaces: 'u-0123456789ab' } });
+    expect(supabase.reviews[0]?.replaces).toBe('u-0123456789ab');
+    expect([...bucket.objects.keys()]).toEqual([`reviews/${USER}/${sha}.zip`]);
+    // The list says what the review replaces.
+    const mine = await call(new Request(URL_, { headers: { authorization: `Bearer token-${USER}` } }));
+    expect(await mine.json()).toEqual({ reviews: [{ id: supabase.reviews[0]?.id, title: null, status: 'queued', reasons: [], game: null, created_at: '2026-12-08T10:00:00+00:00', replaces: 'u-0123456789ab' }] });
+  });
+
+  it('game updates: an update its game cannot take is said so (409), nothing stored, and never sent as a new game instead', async () => {
+    const published = { 'u-0123456789ab': { owner: USER, status: 'review' as const }, 'u-ffffffffffff': { owner: OTHER } };
+    const cases: Array<[string, string]> = [
+      ['u-000000000001', 'update-gone'], // no such game
+      ['u-ffffffffffff', 'update-gone'], // somebody else's
+      ['u-0123456789ab', 'update-held'], // the caller's, held by a report
+    ];
+    for (const [replaces, error] of cases) {
+      const { call, supabase, bucket } = setup([ADULT], { published });
+      const response = await call(post(form({ replaces })));
+      expect(response.status, replaces).toBe(409);
+      expect(await response.json()).toEqual({ error });
+      expect(supabase.reviews).toHaveLength(0);
+      expect(bucket.put).not.toHaveBeenCalled();
+      expect(supabase.calls.filter((c) => c.path === '/rest/v1/rpc/open_review')).toHaveLength(1);
+    }
+    // Not a game id at all: a field problem, before anything is asked.
+    for (const replaces of ['lantern-leap', 'u-0123456789AB', '']) {
+      const { call, supabase } = setup([ADULT], { published });
+      const response = await call(post(form({ replaces })));
+      expect(response.status, replaces).toBe(422);
+      expect(await response.json()).toEqual({ error: 'fields', fields: ['replaces'] });
+      expect(supabase.calls.some((c) => c.path === '/rest/v1/rpc/open_review')).toBe(false);
+    }
+  });
+
+  it('game updates: the exact build a game played before a newer one replaced it is refused as an update (409 update-same); the live build answers its review', async () => {
+    const { call, supabase, bucket } = setup([ADULT], { published: { 'u-0123456789ab': { owner: USER, build: 'u-aaaaaaaaaaaa' } } });
+    await call(post(form()));
+    const row = supabase.reviews[0];
+    if (!row) throw new Error('no review');
+    Object.assign(row, { status: 'published', game: 'u-0123456789ab' });
+    const older = await call(post(form({ replaces: 'u-0123456789ab' })));
+    expect(older.status).toBe(409);
+    expect(await older.json()).toEqual({ error: 'update-same' });
+    // The same zip when it IS the build the game plays: its review, as before.
+    supabase.published['u-0123456789ab'] = { owner: USER, build: 'u-000000000000' };
+    const live = await call(post(form({ replaces: 'u-0123456789ab' })));
+    expect(live.status).toBe(202);
+    expect(await live.json()).toEqual({ review: { id: row.id, status: 'published', reused: true } });
+    expect(bucket.put).toHaveBeenCalledTimes(1);
+    expect(supabase.reviews).toHaveLength(1);
+  });
+
+  it('game updates: a database without the migration yet refuses the field; the upload answers 503, never a second game', async () => {
+    const { call, supabase, bucket } = setup([ADULT], { published: { 'u-0123456789ab': { owner: USER } }, beforeGameUpdates: true });
+    const response = await call(post(form({ replaces: 'u-0123456789ab' })));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'unavailable' });
+    expect(supabase.reviews).toHaveLength(0);
+    expect(bucket.put).not.toHaveBeenCalled();
+    // A new game goes through as before.
+    expect((await call(post(form()))).status).toBe(202);
+  });
+
   it('refuses a request without a session, or with one that is not a live session (401)', async () => {
     const { call, bucket } = setup();
     for (const token of [null, 'not.a.session']) {
@@ -204,7 +273,7 @@ describe('GET /api/reviews (the merge, step 7)', () => {
     second.status = 'uploading';
     const mine = await call(new Request(URL_, { headers: { authorization: `Bearer token-${USER}` } }));
     expect(mine.status).toBe(200);
-    expect(await mine.json()).toEqual({ reviews: [{ id: first.id, title: 'Lantern Leap', status: 'refused', reasons: [{ reason: 'words' }], game: null, created_at: '2026-12-08T10:00:00+00:00' }] });
+    expect(await mine.json()).toEqual({ reviews: [{ id: first.id, title: 'Lantern Leap', status: 'refused', reasons: [{ reason: 'words' }], game: null, created_at: '2026-12-08T10:00:00+00:00', replaces: null }] });
     for (const other of [TEEN, guest]) {
       const theirs = await call(new Request(URL_, { headers: { authorization: `Bearer token-${other.id}` } }));
       expect(await theirs.json()).toEqual({ reviews: [] });
@@ -237,6 +306,24 @@ describe('DELETE /api/reviews (the merge, step 7: Delete my data)', () => {
     const response = await call(new Request(URL_, { method: 'DELETE', headers: { authorization: `Bearer token-${USER}` } }));
     expect(await response.json()).toEqual({ deleted: 3 });
     expect([...bucket.objects.keys()]).toEqual(['games/u-ffffffffffff/index.html']);
+  });
+
+  it('game updates: an updated game’s files go too: every published review’s own build, the one the game plays and the earlier ones', async () => {
+    const { call, bucket, supabase } = setup([ADULT], { published: { 'u-0123456789ab': { owner: USER } } });
+    await call(post(form()));
+    await call(post(form({ replaces: 'u-0123456789ab' }, storedZip([['index.html', 'second']]))));
+    await call(post(form({}, storedZip([['index.html', 'third']]))));
+    const [first, update, refused] = supabase.reviews;
+    if (!first || !update || !refused) throw new Error('no reviews');
+    // The first review made the game; the update's build lives under its own review's id; a refused review has none.
+    Object.assign(first, { id: '01234567-89ab-4000-8000-000000000001', status: 'published', game: 'u-0123456789ab' });
+    Object.assign(update, { id: 'aaaaaaaa-aaaa-4000-8000-000000000002', status: 'published', game: 'u-0123456789ab' });
+    Object.assign(refused, { id: 'bbbbbbbb-bbbb-4000-8000-000000000003', status: 'refused', reasons: [{ reason: 'title' }] });
+    for (const key of ['games/u-0123456789ab/index.html', 'games/u-aaaaaaaaaaaa/index.html', 'games/u-aaaaaaaaaaaa/game.js', 'games/u-bbbbbbbbbbbb/index.html', 'games/u-ffffffffffff/index.html']) bucket.objects.set(key, { bytes: new Uint8Array(1), options: {} });
+    const response = await call(new Request(URL_, { method: 'DELETE', headers: { authorization: `Bearer token-${USER}` } }));
+    // 3 zips, the first build's page, the update's two files; a refused review's id and another player's game are left alone.
+    expect(await response.json()).toEqual({ deleted: 6 });
+    expect([...bucket.objects.keys()].sort()).toEqual(['games/u-bbbbbbbbbbbb/index.html', 'games/u-ffffffffffff/index.html']);
   });
 
   it('deletes page by page', async () => {

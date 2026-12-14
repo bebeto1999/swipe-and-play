@@ -4,14 +4,14 @@
  */
 import { createHash } from 'node:crypto';
 import { unzipSync } from 'fflate';
-import { REVIEW_MAX_BYTES, SUBMISSION_ZIP_LIMITS, contentTypeOf, inspectZip, studioGameId, studioGameKey, type ReviewRefusal } from '@sap/shared';
+import { REVIEW_MAX_BYTES, STUDIO_GAME_ID_PATTERN, STUDIO_GAME_PREFIX, SUBMISSION_ZIP_LIMITS, contentTypeOf, inspectZip, studioGameId, studioGameKey, type ReviewRefusal } from '@sap/shared';
 import type { ReadinessRecord } from '@sap/mminer/export/readiness';
 import type { SapListing } from '@sap/mminer/export/swipeandplay';
 import { momentOne, type MomentDeps } from './moment';
 import { previewOne, type PreviewDeps } from './preview';
 import { teaserOne, teaserSweep, type TeaserDeps } from './teaser';
 import { reviewBuild, type Band, type ReviewInputs, type ScreenPhoto } from './review';
-import type { Bucket, GameFields, Jobs } from './services';
+import type { Bucket, FinishedReview, GameFields, Jobs } from './services';
 
 export interface WorkerDeps {
   jobs: Jobs;
@@ -30,7 +30,11 @@ export interface WorkerDeps {
   teasers?: TeaserDeps;
 }
 
-/** A published game's files are immutable: a new version is a new review and a new game id. */
+/**
+ * A published build's files are immutable: a new version is a new review and a new build id (`games/<build id>/`). A new
+ * game's id is its first build's; an update (2026-12-14) keeps the game and points it at the update's own build, so no
+ * address ever serves two versions.
+ */
 export const GAME_FILE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 // Each published file is stored with its type from `@sap/shared` `contentTypeOf`, the one map the game origin's `/u/<id>/`
@@ -65,7 +69,7 @@ export const OPTIONAL_GAME_FIELDS = ['readiness', 'description'] as const;
  * ("description: not a field of a published game"): the listing goes again without it, so the job may be deployed
  * before the migration and a game is never held up by its readiness or its description.
  */
-async function finishPublished(deps: WorkerDeps, id: string, game: GameFields): Promise<string> {
+async function finishPublished(deps: WorkerDeps, id: string, game: GameFields): Promise<FinishedReview> {
   let listing = game;
   for (;;) {
     try {
@@ -77,6 +81,29 @@ async function finishPublished(deps: WorkerDeps, id: string, game: GameFields): 
       const { [field]: _left, ...rest } = listing;
       deps.log(`review ${id}: finish_review does not take ${field} yet: finished without it`);
       listing = rest;
+    }
+  }
+}
+
+/**
+ * Game updates (2026-12-14): deletes the files of a game's earlier builds that `finish_review` says a newer build
+ * replaced more than an hour ago (`stale`: build ids). Never the build just published; ids that are not build ids are
+ * skipped; only keys under `games/<build id>/` go. Best effort: a failure is logged and the review stays published (the
+ * next update names what is left again).
+ */
+export async function clearStaleBuilds(deps: Pick<WorkerDeps, 'bucket' | 'log'>, review: string, live: string, stale: readonly string[]): Promise<void> {
+  const list = deps.bucket.list?.bind(deps.bucket);
+  if (!list) return;
+  for (const build of new Set(stale)) {
+    if (build === live || !STUDIO_GAME_ID_PATTERN.test(build)) continue;
+    const prefix = `${STUDIO_GAME_PREFIX}${build}/`;
+    try {
+      const keys = (await list(prefix)).filter((key) => key.startsWith(prefix));
+      if (!keys.length) continue;
+      await deps.bucket.delete(keys);
+      deps.log(`review ${review}: an earlier build cleared (${build}, ${keys.length} files)`);
+    } catch (error) {
+      deps.log(`review ${review}: an earlier build left under ${prefix}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 }
@@ -122,22 +149,28 @@ export async function reviewOne(deps: WorkerDeps): Promise<OneResult> {
     const outcome = await reviewBuild(files, { ...(await deps.inputs(files)), band: job.band, screen: deps.screen });
     if (outcome.verdict === 'refused') return await done('refused', outcome.reasons, outcome.title === null ? null : { title: outcome.title }, outcome.reasons.map((r) => r.reason).join(', '));
     if (outcome.verdict === 'error') return await done('error', [], outcome.title === null ? null : { title: outcome.title }, outcome.message);
-    const game = studioGameId(job.id);
+    // This build's own folder: a new game's id, or (an update, 2026-12-14) where the updated game's build_url will point.
+    const build = studioGameId(job.id);
     // index.html last: a game is never reachable before every file it loads is up.
     const paths = Object.keys(outcome.files).sort((a, b) => Number(a === 'index.html') - Number(b === 'index.html') || a.localeCompare(b));
     for (const path of paths) {
-      const key = studioGameKey(game, path);
+      const key = studioGameKey(build, path);
       written.push(key);
       await deps.bucket.put(key, outcome.files[path] ?? new Uint8Array(), contentTypeOf(path), GAME_FILE_CACHE_CONTROL);
     }
-    // finish_review checks the account again: one that may no longer publish ends `refused` (account).
-    const status = await finishPublished(deps, job.id, gameFields(outcome.title, outcome.listing, outcome.readiness));
-    if (status !== 'published') {
+    // finish_review checks the account again (one that may no longer publish ends `refused`, account) and, for an
+    // update, the game it replaces (held since the upload: `refused`, build; gone: published as a new game).
+    const finished = await finishPublished(deps, job.id, gameFields(outcome.title, outcome.listing, outcome.readiness));
+    if (finished.status !== 'published') {
       await takeBack();
-      deps.log(`review ${job.id}: ${status} (the account may no longer publish)`);
-      return { idle: false, id: job.id, verdict: status === 'refused' ? 'refused' : 'error' };
+      deps.log(`review ${job.id}: ${finished.status} (not published at the finish: the account, or the game it updates)`);
+      return { idle: false, id: job.id, verdict: finished.status === 'refused' ? 'refused' : 'error' };
     }
-    deps.log(`review ${job.id}: published (${game})`);
+    // From here the files are a live game's: nothing below may take them back.
+    written = [];
+    const game = finished.game ?? build;
+    deps.log(`review ${job.id}: published (${game}${finished.updated ? `, updated: now plays build ${build}` : ''})`);
+    if (finished.stale.length) await clearStaleBuilds(deps, job.id, build, finished.stale);
     return { idle: false, id: job.id, verdict: 'published' };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

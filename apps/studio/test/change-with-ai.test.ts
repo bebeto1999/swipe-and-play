@@ -205,7 +205,11 @@ describe('the change', () => {
     expect(after.id).toBe(p.id);
     expect(after.name).toBe('My fishing');
     expect(after.settings.developer).toBe(true);
-    expect(after.settings.feed).toEqual({ length: 'medium' });
+    // The creator's feed settings stay; the rebuilt game's results scene is its "Run ends on" scene (the ending is never lost).
+    // In the feed the run starts in the rebuilt game's play scene (not its menu).
+    const playIn = after.scenes.find((s) => s.id === after.settings.feed?.play?.scene)!;
+    expect(playIn.id).not.toBe(after.start);
+    expect(after.settings.feed).toEqual({ length: 'medium', results: { scenes: [after.scenes.find((s) => s.name === 'Results')!.id] }, play: { scene: playIn.id } });
     expect(store.kept.peek()).toBe(true);
     expect(after.variables.some((v) => v.name === 'timeLeft')).toBe(true);
     expect(before.variables.some((v) => v.name === 'timeLeft')).toBe(false);

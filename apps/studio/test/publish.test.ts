@@ -4,8 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  feedLink, listReviews, NAME_POLICY, pending, projectReview, PUBLISH_RULES, readReview, reasonWords, rememberReview, REVIEW_MAX_BYTES,
-  REVIEW_REASONS, REVIEW_STATUSES, REVIEWS_PATH, sendForReview, sendWords, statusLine, statusWords, type SendProblem,
+  conditionsMet, DOWNLOAD_LOCKED_LINE, downloadsLocked, feedLink, forgetGame, gameOfReviews, listReviews, NAME_POLICY, pending, projectGame, projectReview,
+  publishButtonWords, publishConditions, PUBLISH_RULES, readReview, reasonWords, rememberGame, rememberReview, REVIEW_MAX_BYTES, REVIEW_REASONS,
+  REVIEW_REPLACES_FIELD, REVIEW_STATUSES, REVIEWS_PATH, sendForReview, sendWords, statusLine, statusWords, UPDATE_LINE, type Review, type SendProblem,
 } from '@/studio/publish';
 
 type Call = { url: string; init?: RequestInit };
@@ -57,6 +58,9 @@ describe('sending a build for review', () => {
       [429, { error: 'limit' }, 'limit'],
       [503, { error: 'unavailable' }, 'unavailable'],
       [503, { error: 'not-configured' }, 'not-configured'],
+      [409, { error: 'update-gone' }, 'update-gone'],
+      [409, { error: 'update-held' }, 'update-held'],
+      [409, { error: 'update-same' }, 'update-same'],
       [500, { error: 'boom' }, 'other'],
     ];
     for (const [status, body, problem, detail] of cases) {
@@ -77,6 +81,132 @@ describe('sending a build for review', () => {
   });
 });
 
+describe('game updates: publishing a project that has a game in the feed', () => {
+  const GAME = 'u-0123456789ab';
+
+  it('names the game it replaces in the upload; a plain send, or anything that is not a game id, names none', async () => {
+    const f = fakeFetch(() => json(202, { review: { id: 'r-2', status: 'queued', reused: false } }));
+    expect(await sendForReview(zip, 'tok', { fetch: f.fetch, replaces: GAME })).toEqual({ ok: true, review: { id: 'r-2', status: 'queued', reused: false } });
+    const form = f.calls[0]!.init?.body as FormData;
+    expect([...form.keys()].sort()).toEqual(['build', REVIEW_REPLACES_FIELD, 'rules'].sort());
+    expect(form.get(REVIEW_REPLACES_FIELD)).toBe(GAME);
+    for (const replaces of [null, undefined, '', 'pop-parade', 'u-0123456789AB', `${GAME}/`, '../u-0123456789ab']) {
+      const plain = fakeFetch(() => json(202, { review: { id: 'r-3', status: 'queued', reused: false } }));
+      await sendForReview(zip, 'tok', { fetch: plain.fetch, replaces });
+      expect([...(plain.calls[0]!.init?.body as FormData).keys()].sort(), String(replaces)).toEqual(['build', 'rules']);
+    }
+  });
+
+  it('reads which game a review was sent to update', () => {
+    expect(readReview({ id: 'a', status: 'queued', replaces: GAME })).toMatchObject({ replaces: GAME, game: null });
+    expect(readReview({ id: 'a', status: 'published', game: GAME, replaces: GAME })).toMatchObject({ replaces: GAME, game: GAME });
+    for (const replaces of [null, undefined, '', 7, 'pop-parade']) expect(readReview({ id: 'a', status: 'queued', replaces })?.replaces, String(replaces)).toBeNull();
+  });
+
+  it('the words of an update: "Update my game", "Updated", and plainly what is kept; never a second game by surprise', () => {
+    expect(publishButtonWords(false)).toBe('Publish to Swipe And Play');
+    expect(publishButtonWords(true)).toBe('Update my game');
+    expect(UPDATE_LINE).toMatch(/replaces your game in the feed with this version/);
+    expect(UPDATE_LINE).toMatch(/keeps its likes, comments and best scores/);
+    expect(statusWords('published', true)).toBe('Updated');
+    expect(statusWords('published')).toBe('Published');
+    expect(statusWords('refused', true)).toBe('Not updated');
+    expect(statusLine('published', true)).toMatch(/kept its likes, comments and best scores/);
+    expect(statusLine('queued', true)).toMatch(/the feed keeps the version it has/);
+    expect(statusLine('refused', true)).toMatch(/The feed keeps the version it has/);
+    expect(sendWords('update-gone')).toMatch(/no longer on Swipe And Play.*publish it as a new game/);
+    expect(sendWords('update-held')).toMatch(/not in the feed right now/);
+    expect(sendWords('update-same')).toMatch(/Change something in the game/);
+    // No code names or database words for a creator.
+    for (const words of [UPDATE_LINE, sendWords('update-gone'), sendWords('update-held'), sendWords('update-same'), statusLine('published', true), statusLine('queued', true), statusLine('refused', true)]) {
+      expect(words).not.toMatch(/review id|replaces=|sha|build_url|u-[0-9a-f]{12}|\(\)/);
+    }
+  });
+
+  function memory() {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, raw: m };
+  }
+
+  it('the project\'s game is kept on this device apart from its last review: a refused update does not lose it', () => {
+    const s = memory();
+    expect(projectGame('p1', s)).toBeNull();
+    rememberGame('p1', GAME, s);
+    rememberGame('p2', 'u-ffffffffffff', s);
+    rememberReview('p1', 'r-refused-update', s);
+    expect(projectGame('p1', s)).toBe(GAME);
+    expect(projectGame('p2', s)).toBe('u-ffffffffffff');
+    expect(projectReview('p1', s)).toBe('r-refused-update');
+    // Only a game id is kept or read.
+    rememberGame('p3', 'pop-parade', s);
+    expect(projectGame('p3', s)).toBeNull();
+    s.setItem('mminer:sap-games', JSON.stringify({ p4: '../x', p5: 7 }));
+    expect(projectGame('p4', s)).toBeNull();
+    expect(projectGame('p5', s)).toBeNull();
+    // Forgotten when Swipe & Play says the game is gone; the other projects stay.
+    rememberGame('p1', GAME, s);
+    rememberGame('p2', 'u-ffffffffffff', s);
+    forgetGame('p1', s);
+    expect(projectGame('p1', s)).toBeNull();
+    expect(projectGame('p2', s)).toBe('u-ffffffffffff');
+    // A broken store and a missing one.
+    s.setItem('mminer:sap-games', '{not json');
+    expect(projectGame('p2', s)).toBeNull();
+    expect(projectGame('p1', null)).toBeNull();
+    expect(() => { rememberGame('p1', GAME, null); forgetGame('p1', null); }).not.toThrow();
+  });
+
+  it('learns the project\'s game from its reviews: the published one\'s game, else the game it was sent to update', () => {
+    const review = (over: Partial<Review>): Review => ({ id: 'r-1', title: 'T', status: 'published', reasons: [], game: GAME, replaces: null, createdAt: '', ...over });
+    expect(gameOfReviews([review({})], 'r-1')).toBe(GAME);
+    expect(gameOfReviews([review({ id: 'r-2', status: 'refused', game: null, replaces: GAME }), review({})], 'r-2')).toBe(GAME);
+    expect(gameOfReviews([review({ id: 'r-2', status: 'queued', game: null, replaces: GAME })], 'r-2')).toBe(GAME);
+    // A first publish that was refused, a review that is not listed, no review at all: nothing is learnt.
+    expect(gameOfReviews([review({ status: 'refused', game: null })], 'r-1')).toBeNull();
+    expect(gameOfReviews([review({})], 'r-9')).toBeNull();
+    expect(gameOfReviews([review({})], null)).toBeNull();
+    // Another project's published game is never taken for this one.
+    expect(gameOfReviews([review({ id: 'r-other' }), review({ id: 'r-mine', status: 'refused', game: null })], 'r-mine')).toBeNull();
+  });
+});
+
+describe('what Publish requires, and when the downloads open', () => {
+  const all = { account: 'account' as const, ends: true, problems: [], blocked: false, rulesOk: true };
+
+  it('four conditions, in order, each ticked or not with a plain line; Publish needs all four', () => {
+    const met = publishConditions(all);
+    expect(met.map((c) => c.id)).toEqual(['account', 'end', 'listing', 'rules']);
+    expect(met.every((c) => c.ok)).toBe(true);
+    expect(conditionsMet(met)).toBe(true);
+    expect(met.map((c) => c.text)).toEqual(['Signed in to Swipe And Play', 'The game has an end', 'Title and kind of game are set', 'You agreed to the rules']);
+
+    const cases: Array<[Partial<Parameters<typeof publishConditions>[0]>, string, RegExp]> = [
+      [{ account: 'guest' }, 'account', /^Sign in to your Swipe And Play account$/],
+      [{ account: 'checking' }, 'account', /Checking your account/],
+      [{ ends: false }, 'end', /Give the game an end/],
+      [{ problems: ['Pick what kind of game it is.', 'Give the game a title.'] }, 'listing', /^Pick what kind of game it is\.$/],
+      [{ blocked: true }, 'listing', /Blocks the build/],
+      [{ rulesOk: false }, 'rules', /^Tick the rules$/],
+    ];
+    for (const [over, id, text] of cases) {
+      const conditions = publishConditions({ ...all, ...over });
+      expect(conditionsMet(conditions), id).toBe(false);
+      expect(conditions.filter((c) => !c.ok).map((c) => c.id), id).toEqual([id]);
+      expect(conditions.find((c) => c.id === id)!.text).toMatch(text);
+    }
+    // Nothing a creator reads names code.
+    for (const c of [...met, ...publishConditions({ account: 'guest', ends: false, problems: [], blocked: true, rulesOk: false })]) expect(c.text).not.toMatch(/feed\.|over\(|endRun|\(\)/);
+  });
+
+  it('inside Swipe & Play the downloads wait for a published game; the studio on its own downloads as before', () => {
+    expect(downloadsLocked(true, false)).toBe(true);
+    expect(downloadsLocked(true, true)).toBe(false);
+    expect(downloadsLocked(false, false)).toBe(false);
+    expect(downloadsLocked(false, true)).toBe(false);
+    expect(DOWNLOAD_LOCKED_LINE).toBe('Publish it on Swipe And Play first, then you can download it.');
+  });
+});
+
 describe('where reviews stand', () => {
   const row = { id: 'r-1', title: 'Tap Tower', status: 'refused', reasons: [{ reason: 'words', text: 'screen Intro' }, { reason: 'title' }, { reason: 'flag:xyz', text: 'never shown' }], game: null, created_at: '2026-12-08T10:00:00Z' };
 
@@ -89,8 +219,8 @@ describe('where reviews stand', () => {
     expect(r).toEqual({
       ok: true,
       reviews: [
-        { id: 'r-1', title: 'Tap Tower', status: 'refused', reasons: [{ reason: 'words', text: 'screen Intro' }, { reason: 'title' }], game: null, createdAt: '2026-12-08T10:00:00Z' },
-        { id: 'r-2', title: 'B', status: 'published', reasons: [], game: 'u-0123456789ab', createdAt: 'x' },
+        { id: 'r-1', title: 'Tap Tower', status: 'refused', reasons: [{ reason: 'words', text: 'screen Intro' }, { reason: 'title' }], game: null, replaces: null, createdAt: '2026-12-08T10:00:00Z' },
+        { id: 'r-2', title: 'B', status: 'published', reasons: [], game: 'u-0123456789ab', replaces: null, createdAt: 'x' },
       ],
     });
   });
@@ -141,7 +271,7 @@ describe('what the creator reads', () => {
   });
 
   it('words for every send problem; the daily limit names both limits (2 while new, then 5)', () => {
-    const all: SendProblem[] = ['session', 'not-allowed', 'too-big', 'fields', 'zip', 'limit', 'unavailable', 'not-configured', 'network', 'other'];
+    const all: SendProblem[] = ['session', 'not-allowed', 'too-big', 'fields', 'zip', 'limit', 'unavailable', 'not-configured', 'update-gone', 'update-held', 'update-same', 'network', 'other'];
     for (const p of all) expect(sendWords(p).length, p).toBeGreaterThan(0);
     expect(sendWords('limit')).toMatch(/send 2 a day/);
     expect(sendWords('limit')).toMatch(/7 days after your first game goes live, you can send 5/);

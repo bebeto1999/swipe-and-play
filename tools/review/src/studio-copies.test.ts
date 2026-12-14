@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   AT_NAME_PATTERN, DESCRIPTION_LINES_MAX, DESCRIPTION_MAX, EMAIL_PATTERN, LINK_PATTERNS, NEW_CREATOR_DAYS, PHONE_PATTERN, REVIEWS_PATH, REVIEWS_PER_DAY,
-  REVIEWS_PER_DAY_NEW, REVIEW_MAX_BYTES, REVIEW_REASONS, REVIEW_STATUSES, descriptionProblems, fitDescription, tidyDescription,
+  REVIEWS_PER_DAY_NEW, REVIEW_MAX_BYTES, REVIEW_REASONS, REVIEW_REPLACES_FIELD, REVIEW_STATUSES, STUDIO_GAME_ID_PATTERN, descriptionProblems, fitDescription, tidyDescription,
 } from '@sap/shared';
 import { NAME_POLICY } from '@sap/shared/names';
 import * as engineDescription from '@sap/mminer/export/description';
@@ -37,6 +37,9 @@ describe("the studio's copies of the review's names", () => {
     expect([...studio.REVIEW_STATUSES]).toEqual([...REVIEW_STATUSES]);
     expect([...studio.REVIEW_REASONS]).toEqual([...REVIEW_REASONS]);
     expect(studio.NAME_POLICY).toBe(NAME_POLICY);
+    // Game updates (2026-12-14): the form field that names the game an update replaces, and a game id's shape.
+    expect(studio.REVIEW_REPLACES_FIELD).toBe(REVIEW_REPLACES_FIELD);
+    expect(studio.GAME_ID.source).toBe(STUDIO_GAME_ID_PATTERN.source);
   });
 });
 

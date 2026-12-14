@@ -1,4 +1,4 @@
-import { GAME_MOODS_MAX, STUDIO_GAME_ID_PATTERN, THIRD_PARTY_TEMPLATE, creatorMediaParts, descriptionOf, isCategory, isHandle, isMood, studioGameBuildUrl } from '@sap/shared';
+import { GAME_MOODS_MAX, STUDIO_GAME_ID_PATTERN, THIRD_PARTY_TEMPLATE, creatorMediaParts, descriptionOf, isCategory, isHandle, isMood, studioBuildOf, studioGameBuildUrl } from '@sap/shared';
 import { GAMES_ORIGIN } from '../game/origin';
 import type { CatalogEntry } from './catalog';
 
@@ -15,7 +15,11 @@ import type { CatalogEntry } from './catalog';
  * (`/?g=u-...`), a creator page and Activity fetch a game that is not among the newest by its id.
  *
  * Every row is checked here and one that does not read is dropped: never a card that cannot play. The build is never
- * the row's text: it is made from the id (`/u/<id>/`), and a row whose `build_url` says anything else is dropped.
+ * the row's text: it is made from a studio build id read out of `build_url` (`/u/<build id>/`, `studioBuildOf`), and a row
+ * whose `build_url` says anything else is dropped. A new game's build id is its own id; a game its creator UPDATED
+ * (2026-12-14, supabase/migrations/20261214010000_game_updates.sql) keeps its id, with its likes, comments and best
+ * scores, and plays its latest update's build (`/u/<that update's build id>/`: a published file is cached for a year, so
+ * a new version gets a new address).
  * Without Supabase (unit tests, the e2e, the lint, `VITE_SUPABASE_OFF`) there are none; a read that fails or is slow never
  * breaks the catalog nor holds it up longer than `STUDIO_GAMES_WAIT_MS` (a late read joins the next screen that loads it).
  */
@@ -85,10 +89,10 @@ export function utcDayOf(value: unknown): string | null {
 
 /**
  * One `public.games` row as a catalog entry, or null when any field does not read: the id a studio game's, `submitted`,
- * `html5` and `published`, the build exactly `/u/<id>/`, a title and a creator, a handle or none, a known category and
- * length, moods as a list (the ones this app knows are kept, each once, at most `GAME_MOODS_MAX`), handle mode a
- * boolean, a publish time. The entry's `build` is made from the id; its `url` (which nothing at runtime reads for a
- * build) is the same page, absolute on the game origin. `ready` when its readiness passed (`isReadyRecord`). Its
+ * `html5` and `published`, the build exactly `/u/<a studio build id>/` (its own id, or an update's: `studioBuildOf`), a
+ * title and a creator, a handle or none, a known category and length, moods as a list (the ones this app knows are kept,
+ * each once, at most `GAME_MOODS_MAX`), handle mode a boolean, a publish time. The entry's `build` is made from that build
+ * id; its `url` (which nothing at runtime reads for a build) is the same page, absolute on the game origin. `ready` when its readiness passed (`isReadyRecord`). Its
  * `description` when the row's reads (`descriptionOf`: a bad one is dropped, the game kept). Part 5b: its `previewVideo`
  * and `poster` when the row's keys read as this game's own (`studioMediaKey`: a bad one is dropped, the game kept).
  */
@@ -98,8 +102,10 @@ export function studioEntryOf(row: unknown, gamesOrigin: string = GAMES_ORIGIN):
   const id = r.id;
   if (!isStudioGameId(id)) return null;
   if (r.source !== 'submitted' || r.template !== THIRD_PARTY_TEMPLATE || r.status !== 'published') return null;
-  const build = studioGameBuildUrl(id);
-  if (r.build_url !== build) return null;
+  // Game updates (2026-12-14): an updated game plays its latest update's build; the id read out, never the row's text.
+  const buildId = studioBuildOf(r.build_url);
+  if (!buildId) return null;
+  const build = studioGameBuildUrl(buildId);
   const title = textOf(r.title, STUDIO_TEXT_MAX);
   const creator = textOf(r.creator, STUDIO_TEXT_MAX);
   if (!title || !creator) return null;

@@ -7,6 +7,9 @@
  * player peeking at the next card). The game reports the live score on every change, `level` events
  * between levels and `over` once at the end of a run.
  *
+ * A run ends without any code when the game goes to a results scene or shows a results screen named in
+ * the feed settings (`results`), and also on the End the run action or a script's `game.feed.over()`.
+ *
  * `FeedController` drives a running game (`FeedGame`, implemented by Game) from the feed's SDK
  * (`SapLike`, window.SAP from sap-sdk.js). The plain HTML export has no feed: the game starts by
  * itself with its own menus, `game.feed.mode` is null and the feed calls do nothing.
@@ -102,6 +105,24 @@ export function isResultsScreen(project: Project, ref: string): boolean {
   return !!sc && names.some((n) => n === sc.name || n === sc.id);
 }
 
+/**
+ * The scenes a round ends on (settings.feed.results.scenes), by name or id: the ones the project has.
+ * For a game whose results are a scene of its own (menu, play, results), as every AI-made game is.
+ */
+export function resultsScenes(project: Project): Project['scenes'] {
+  const names = project.settings.feed?.results?.scenes ?? [];
+  if (!names.length) return [];
+  return project.scenes.filter((s) => names.some((n) => n === s.name || n === s.id));
+}
+
+/** Whether a scene is one of the feed's results scenes (settings.feed.results.scenes), by name or id. */
+export function isResultsScene(project: Project, ref: string): boolean {
+  const names = project.settings.feed?.results?.scenes ?? [];
+  if (!names.length) return false;
+  const sc = project.scenes.find((s) => s.id === ref) ?? project.scenes.find((s) => s.name === ref);
+  return !!sc && names.some((n) => n === sc.name || n === sc.id);
+}
+
 /** Seconds a preview's end screen stays before the demo starts again. */
 export const PREVIEW_LOOP_DELAY_MS = 900;
 
@@ -179,6 +200,9 @@ export class FeedController implements FeedApi {
     return Number.isFinite(raw) ? Math.max(0, raw) + this.banked : null;
   }
 
+  /** The run of this start is over (`over` came): nothing more is reported until the feed starts again. */
+  get runEnded() { return this.ended; }
+
   /** The next level of the run has started (its scene loaded): the score so far carries over (addUp). */
   nextLevel() {
     if (this.carried === null) return;
@@ -204,6 +228,10 @@ export class FeedController implements FeedApi {
     if (this.addUp) this.carried = total;
   }
 
+  /**
+   * The run is over. Once per start: a second call in the same run (a script's `game.feed.over()` and
+   * then the results scene or screen, or the other way round) does nothing, so the feed gets one `over`.
+   */
   over(score?: number) {
     if (this.ended || this.mode === null) return;
     this.ended = true;

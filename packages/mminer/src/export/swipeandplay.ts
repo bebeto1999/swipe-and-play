@@ -15,10 +15,10 @@
  * The plain HTML export (bundle.ts) stays one file with no SDK, for any other site.
  */
 import { strToU8, zipSync } from 'fflate';
-import { FEED_CATEGORIES, FEED_MOODS, type Asset, type FeedCategory, type FeedMood, type Project, type Script } from '../core/schema';
+import { FEED_CATEGORIES, FEED_MOODS, type Asset, type FeedCategory, type FeedMood, type Project, type Scene, type Script } from '../core/schema';
 import { clone } from '../core/defaults';
 import type { BootOptions } from '../runtime/bridge';
-import { feedStarts, needsVerticalInput, scoreVarOf } from '../runtime/feed';
+import { feedStarts, needsVerticalInput, resultsScenes, scoreVarOf } from '../runtime/feed';
 import { findImports, scriptBody, scriptFunctionSource } from '../runtime/scripts';
 import { scriptInfo } from '../play/script-info';
 import { BASE_CSS, themeCss } from '../runtime/ui-themes';
@@ -85,11 +85,42 @@ export function sapListing(project: Project, runtimeUrl?: string): SapListing {
 /** The shared engine file's name on the game origin: the content's sha256, first 8 hex. */
 export function sharedRuntimeName(sha256Hex: string): string { return `mminer-runtime-${sha256Hex.slice(0, 8).toLowerCase()}.js`; }
 
-/** Whether the run ever ends in a feed: a results screen named in the feed settings, game.feed.over() or the End the run action. */
+/**
+ * Whether anything in the game can go to a scene: a Go to scene action (a rule's, or a button's on a screen)
+ * in another scene that names it, or a script that goes to scenes (it may work the name out while it runs).
+ */
+export function reachesScene(project: Project, scene: Scene): boolean {
+  const names = (a: { type: string; params: Record<string, unknown> }) => a.type === 'goToScene' && (a.params.scene === scene.name || a.params.scene === scene.id);
+  if (project.scenes.some((sc) => sc !== scene && sc.rules.some((r) => r.then.some(names)))) return true;
+  if (project.screens.some((sc) => !scene.hud.includes(sc.id) && sc.elements.some((e) => (e.actions ?? []).some(names)))) return true;
+  return project.scripts.some((s) => /\bgoToScene\s*\(/.test(s.source));
+}
+
+/** The results scenes of the feed settings ("Run ends on") that the game has and something can go to. */
+export function endingScenes(project: Project): Scene[] {
+  return resultsScenes(project).filter((s) => reachesScene(project, s));
+}
+
+/**
+ * Whether the run ever ends in a feed: a results scene named in the feed settings ("Run ends on") that
+ * something in the game goes to, a results screen named there, the End the run action, or a script that
+ * calls game.feed.over(). Used by the checks, the readiness advice, the studio's publish step and the review.
+ */
 export function endsRuns(project: Project): boolean {
   if (project.settings.feed?.results?.screens?.length) return true;
+  if (endingScenes(project).length) return true;
   if (project.scripts.some((s) => /\bfeed\s*\.\s*over\s*\(/.test(s.source))) return true;
   return project.scenes.some((sc) => sc.rules.some((r) => r.then.some((a) => a.type === 'endRun')));
+}
+
+/**
+ * The creator's line for a game that never ends in the feed (endsRuns is false): plain words, no code.
+ * Developers: the End the run action or game.feed.over() in a script end a run too (docs/sdk.md).
+ */
+export function noEndingText(project: Project): string {
+  const named = resultsScenes(project);
+  if (named.length) return `Your game never ends in the feed: nothing in it goes to the ${named[0].name} scene. Add a rule that goes to that scene when the player wins or loses.`;
+  return 'Your game never ends in the feed. Under "Run ends on", choose the scene that shows the result.';
 }
 
 /** Developer scripts that load a library from a URL (a feed build may load nothing from elsewhere). */
@@ -151,11 +182,15 @@ export function sapChecks(project: Project, bytes = 0, opts: { parse?: ScriptPar
   else out.push({ level: 'ok', text: 'The preview plays a demo by itself.' });
   if (f.verticalInput) out.push({ level: 'warn', text: 'Needs vertical drags: the feed runs it in handle mode (the player leaves with an edge handle). Sideways drags or taps play better.' });
   else out.push({ level: 'ok', text: 'Tap and sideways drags: a vertical swipe moves to the next game.' });
-  if (!scoreVarOf(project)) out.push({ level: 'warn', text: 'No score variable: the feed shows 0. Name one in the feed settings or call game.feed.score().' });
+  if (!scoreVarOf(project)) out.push({ level: 'warn', text: 'No score: the feed shows 0. Keep the points in a number variable called score.' });
   if (!f.moods?.length) out.push({ level: 'warn', text: 'No moods picked for the listing (chill, quick-reflex, aim, rhythm, brainy, silly).' });
-  if (!endsRuns(project)) out.push({ level: 'warn', text: 'The run never ends in the feed: name the results screen in the feed settings, or end it with game.feed.over() or the End the run action.' });
+  // A warning for the zip (a build still packs), but inside Swipe And Play it is required: the Studio's publish
+  // checklist and the review both refuse a game whose run never ends (2026-12-14).
+  if (!endsRuns(project)) out.push({ level: 'warn', text: noEndingText(project) });
   const missing = (f.results?.screens ?? []).filter((n) => !project.screens.some((s) => s.name === n || s.id === n));
   if (missing.length) out.push({ level: 'warn', text: `The feed settings name a results screen "${missing[0]}" the game does not have.` });
+  const gone = (f.results?.scenes ?? []).filter((n) => !project.scenes.some((s) => s.name === n || s.id === n));
+  if (gone.length) out.push({ level: 'warn', text: '"Run ends on" names a scene the game does not have any more. Choose the scene that shows the result.' });
   const starts = feedStarts(project);
   for (const [what, st] of [['Play', starts.play], ['The preview', starts.preview]] as const) {
     if (!project.scenes.some((s) => s.id === st.scene || s.name === st.scene)) out.push({ level: 'error', text: `${what} starts in a scene the game does not have (${st.scene}).` });

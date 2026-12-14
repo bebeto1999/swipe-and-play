@@ -13,7 +13,7 @@ import { AVATARS, COUNTS_MIN, HANDLE_BLOCKED_SEGMENTS, HANDLE_BLOCKED_WORDS, HAN
 import { COMMENT_FLAGS, COMMENT_LIKES_PER_DAY, COMMENT_MAX, COMMENT_REPORTS_PER_DAY, COMMENT_STATUSES, COMMENT_VERDICTS, COMMENTS_PER_DAY } from '@sap/shared';
 import { PUBLISH_ATTEMPT_REASONS, PUBLISH_LIMIT_CONSTRAINT, PUBLISHES_PER_DAY } from '@sap/shared';
 import { BEST_JUMP_FACTOR, BEST_JUMP_RANK, BEST_MIN_SECONDS, BEST_REPORT_ANSWERS, BEST_REPORTS_PER_DAY, BEST_REPORTS_TO_HIDE, BEST_RUN_SLACK_MINUTES, BEST_RUN_WINDOW_MAX_MINUTES, BEST_RUN_WINDOW_MINUTES, RECORD_CLAIMS_PER_DAY, RECORD_REASONS } from '@sap/shared';
-import { DESCRIPTION_LINES_MAX, DESCRIPTION_MAX } from '@sap/shared';
+import { DESCRIPTION_LINES_MAX, DESCRIPTION_MAX, STUDIO_GAME_ID_PATTERN } from '@sap/shared';
 import { PREVIEW_LATE_MINUTES, PREVIEW_LIMIT_CONSTRAINT, PREVIEW_MEDIA_RULES, PREVIEW_OUTPUT, PREVIEW_REFUSALS, PREVIEW_UPLOADS_PER_DAY } from '@sap/shared/preview';
 import { HOME_MOMENT_EVERY, MOMENT_CLAIM_FRESH_MINUTES, MOMENT_CORNERS, MOMENT_KINDS, MOMENT_LIKES_PER_DAY, MOMENT_LIMIT_CONSTRAINT, MOMENT_MEDIA_RULES, MOMENT_OUTPUT, MOMENT_REFUSALS, MOMENT_STATUSES, MOMENT_UPLOAD_MAX_BYTES, MOMENTS_PER_DAY } from '@sap/shared/moments';
 import { TEASER_CAPTION_MAX, TEASER_CHECK_HOURS, TEASER_CORNERS, TEASER_LIMIT_CONSTRAINT, TEASER_LIVE_HOURS, TEASER_MEDIA_RULES, TEASER_MUSIC_IDS, TEASER_OPENS_CONSTRAINT, TEASER_OPENS_PER_DAY, TEASER_OUTPUT, TEASER_PHOTO_OUTPUT, TEASER_PHOTO_PIECE, TEASER_PHOTO_RULES, TEASER_REFUSALS, TEASER_SOURCES, TEASER_STICKERS, TEASER_SUGGEST, TEASER_SWEEP_AFTER_HOURS, TEASER_UPLOAD_MAX_BYTES, TEASERS_PER_DAY } from '@sap/shared/teasers';
@@ -361,7 +361,7 @@ describe('the migrations', () => {
     expect(ready).toContain('grant select (readiness) on table public.games to anon, authenticated;');
     expect(ready).toContain('revoke all on function private.review_readiness(jsonb) from public, anon, authenticated;');
     // The same signature and grants as 20261208030000_reviews.sql's. The finish_review in force is
-    // 20261210040000_game_descriptions.sql's since (the next test), which keeps the readiness.
+    // 20261214010000_game_updates.sql's since (tested with that file below), which keeps the readiness.
     const last = sql.slice(sql.lastIndexOf('create or replace function public.finish_review('));
     expect(ready).toContain('create or replace function public.finish_review(p_secret text, p_id uuid, p_verdict text, p_reasons jsonb default null, p_game jsonb default null)');
     expect(ready).toContain('revoke all on function public.finish_review(text, uuid, text, jsonb, jsonb) from public;');
@@ -385,9 +385,12 @@ describe('the migrations', () => {
     expect(issue).toContain("array['title', 'moods', 'length', 'category', 'handleMode', 'description']");
     expect(issue).toContain(`char_length(v_description) not between 1 and ${DESCRIPTION_MAX}`);
     expect(desc).toContain('revoke all on function private.review_game_issue(jsonb) from public, anon, authenticated;');
-    // The finish_review in force is this one, with the same signature and grants; the readiness stored as before.
+    // This file's finish_review stores the description; the one in force since 2026-12-14 is game updates'
+    // (20261214010000_game_updates.sql, tested with that file below), with the same signature and grants, the
+    // description and the readiness stored as here.
     const last = sql.slice(sql.lastIndexOf('create or replace function public.finish_review('));
-    expect(desc).toContain(last.slice(0, last.indexOf('\n$$;')));
+    expect(readFileSync(join(DIR, '20261214010000_game_updates.sql'), 'utf8')).toContain(last.slice(0, last.indexOf('\n$$;')));
+    expect(desc.slice(desc.lastIndexOf('create or replace function public.finish_review('))).toContain("case when jsonb_typeof(p_game -> 'description') = 'string' then p_game ->> 'description' end");
     expect(desc).toContain('revoke all on function public.finish_review(text, uuid, text, jsonb, jsonb) from public;');
     expect(desc).toContain('grant execute on function public.finish_review(text, uuid, text, jsonb, jsonb) to anon, authenticated;');
     expect(last).toContain('if not private.review_job_secret_ok(p_secret) then');
@@ -912,8 +915,9 @@ describe('v1.2 step 3: template variants on the server', () => {
     // (Part 2 of home-b-and-teasers: delete_my_data and the reports' pull again, keeping every line; tested there), and Home
     // B's shelves (Part 1: new functions and a new table only), and the teasers' Part 3 (re-makes only teaser functions).
     // The house account (2026-12-11) re-makes the view public.creators with one more condition and no other change
-    // (every column, in order: tested with that file below).
-    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql'].includes(name))).toEqual([]);
+    // (every column, in order: tested with that file below). Game updates (2026-12-14) re-make only the reviews'
+    // open_review, my_reviews and finish_review (tested with that file below): nothing of the profile.
+    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql', '20261214010000_game_updates.sql'].includes(name))).toEqual([]);
     // The shapes: @sap/shared's numbers, in the columns and in the calls' check.
     for (const text of [file, body(file, 'create or replace function private.profile_texts_ok(')]) {
       expect(text).toMatch(new RegExp(`char_length\\((?:p_)?(?:display_)?name\\) between 1 and ${PROFILE_NAME_MAX}`));
@@ -1799,8 +1803,104 @@ describe('v1.2 step 3: template variants on the server', () => {
     // The migration gives the handle to nobody: the ops script does, for the owner's account, with the owner's word.
     expect(file).not.toMatch(/select private\.give_house_handle\(/);
     expect(give).toContain("select private.give_house_handle((select p.id from public.profiles p where p.handle = 'swipy' and p.kind = 'account' and p.deleted_at is null));");
-    expect(give).toContain('NOT RUN YET');
+    expect(give).toContain('RUN on 2026-12-14');
     expect(body(sql, 'create or replace function private.handle_issue(')).toContain("'swipeandplay', 'swipe_and_play'");
+  });
+
+  it('game updates (20261214010000_game_updates.sql, NOT APPLIED): a review may name the game it replaces; open_review takes only the caller’s own Studio game in the feed and says why not; finish_review (the last one) updates that game’s row, keeps the rest and names the stale builds; my_reviews says what a review replaces; the three re-made texts change only their own lines', () => {
+    const file = readFileSync(join(DIR, '20261214010000_game_updates.sql'), 'utf8');
+    const test = readFileSync(join(DIR, '..', 'tests', 'game_updates.sql'), 'utf8');
+    const before = sql.slice(0, sql.indexOf(file));
+    const FN = /^[\s\S]*?\n\$\$;/;
+    const body = (text: string, marker: string) => FN.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const lines = (text: string) => text.split('\n').map((line) => line.trim());
+    /** The lines of the function as it was before this file that this file's text does not have. */
+    const gone = (marker: string) => { const now = new Set(lines(body(file, marker))); return lines(body(before, marker)).filter((line) => !now.has(line)); };
+    expect(file).toContain('NOT APPLIED');
+    // It is the last migration, and the last word on the three functions it re-makes (and on no other).
+    expect(files.at(-1)).toBe('20261214010000_game_updates.sql');
+    expect([...file.matchAll(/^create or replace function ([a-z_.]+)\(/gm)].map((m) => m[1])).toEqual(['public.open_review', 'public.my_reviews', 'public.finish_review']);
+    expect(file).not.toMatch(/^create (table|or replace view|trigger|policy)/m);
+
+    // 1. The column: a Studio game's id (@sap/shared STUDIO_GAME_ID_PATTERN) or nothing; a published review's game is its
+    // own or the one it replaced (a null comparison must not let a row through).
+    expect(file).toContain('alter table public.reviews add column if not exists replaces text;');
+    expect(file).toContain(`add constraint reviews_replaces_shape check (replaces is null or replaces ~ '${STUDIO_GAME_ID_PATTERN.source}');`);
+    expect(file).toMatch(/add constraint reviews_game_of_review check \(\n {2}game is null\n {2}or game = 'u-' \|\| left\(replace\(id::text, '-', ''\), 12\)\n {2}or coalesce\(game = replaces, false\)\n\);/);
+    expect(before).toContain("constraint reviews_game_of_review check (game is null or game = 'u-' || left(replace(id::text, '-', ''), 12))");
+
+    // 2. open_review: the service secret, the account rules and the daily limit as before; `replaces` checked before
+    // anything is stored; an update is refused out loud, never turned into a second game.
+    const open = body(file, 'create or replace function public.open_review(');
+    expect(gone('create or replace function public.open_review(')).toEqual([
+      "if p_build is null or jsonb_typeof(p_build) <> 'object' or exists (select 1 from jsonb_object_keys(p_build) k where k not in ('sha256', 'bytes')) then",
+      "raise exception 'open_review: the build is {sha256, bytes}' using errcode = '22023';",
+      'select r.id, r.key, r.status into v_id, v_key, v_status from public.reviews r where r.user_id = v_user and r.sha256 = v_sha for update;',
+      "update public.reviews r set status = 'uploading', reasons = '[]'::jsonb, claims = 0, claimed_at = null, finished_at = null",
+      'insert into public.reviews (user_id, key, sha256, bytes)',
+      "values (v_user, 'reviews/' || v_user::text || '/' || v_sha || '.zip', v_sha, v_bytes::integer)",
+    ]);
+    expect(open).toContain("k where k not in ('sha256', 'bytes', 'replaces')");
+    expect(open).toContain(`v_replaces !~ '${STUDIO_GAME_ID_PATTERN.source}'`);
+    expect(open).toContain("where g.id = v_replaces and g.source = 'submitted' and g.submitted_by = v_user;");
+    expect(open).toContain("using errcode = 'P0002', hint = 'gone';");
+    expect(open).toContain("if v_live_status <> 'published' then");
+    expect(open).toContain("using errcode = '55000', hint = 'held';");
+    expect(open).toContain("using errcode = '55000', hint = 'older';");
+    // The game is read before the lock and the count: a refused update stores nothing and counts nothing; an accepted
+    // one is counted like any build.
+    expect(open.indexOf("hint = 'held'")).toBeLessThan(open.indexOf('pg_advisory_xact_lock'));
+    expect(open.indexOf('pg_advisory_xact_lock')).toBeLessThan(open.indexOf('if v_count >= v_limit then'));
+    expect(open.indexOf('if v_count >= v_limit then')).toBeLessThan(open.indexOf('insert into public.reviews (user_id, key, sha256, bytes, replaces)'));
+    expect(open).toContain("constraint = 'reviews_daily_limit'");
+    expect(open).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    expect(file).toContain('revoke all on function public.open_review(text, jsonb) from public, anon;');
+    expect(file).toContain('grant execute on function public.open_review(text, jsonb) to authenticated;');
+
+    // 3. my_reviews: the caller's own rows, with what each replaces; dropped first (its answer changed), granted as before.
+    expect(gone('create or replace function public.my_reviews(')).toEqual([
+      'returns table (id uuid, title text, status text, reasons jsonb, game text, created_at timestamptz)',
+      'select r.id, r.title, r.status, r.reasons, r.game, r.created_at',
+    ]);
+    expect(file.indexOf('drop function if exists public.my_reviews();')).toBeGreaterThan(0);
+    expect(file.indexOf('drop function if exists public.my_reviews();')).toBeLessThan(file.indexOf('create or replace function public.my_reviews()'));
+    expect(body(file, 'create or replace function public.my_reviews(')).toContain("where r.user_id = (select auth.uid()) and r.status <> 'uploading'");
+    expect(file).toContain('revoke all on function public.my_reviews() from public, anon;');
+    expect(file).toContain('grant execute on function public.my_reviews() to authenticated;');
+
+    // 4. finish_review: the job's secret alone; an update changes the listing and the build's address of the SAME row,
+    // and nothing that carries the game's likes, comments, plays or best scores (they hang on its id).
+    const finish = body(file, 'create or replace function public.finish_review(');
+    expect(gone('create or replace function public.finish_review(')).toEqual([
+      'select r.user_id, r.status into v_user, v_status from public.reviews r where r.id = p_id for update;',
+      "v_game := 'u-' || left(replace(p_id::text, '-', ''), 12);   -- @sap/shared studioGameId",
+      "select jsonb_build_object('id', r.id, 'status', r.status, 'game', r.game, 'title', r.title, 'reasons', r.reasons)",
+    ]);
+    expect(finish).toContain('if not private.review_job_secret_ok(p_secret) then');
+    expect(finish).toContain("v_build := 'u-' || left(replace(p_id::text, '-', ''), 12);");
+    expect(finish).toContain("where g.id = v_replaces and g.source = 'submitted' and g.submitted_by = v_user\n        for update;");
+    const update = /update public\.games g\n\s+set ([\s\S]*?)\n\s+where g\.id = v_game;/.exec(finish)?.[1] ?? '';
+    expect(update.split(',\n').map((part) => part.trim().split(' = ')[0])).toEqual(['title', 'category', 'moods', 'length', 'handle_mode', 'readiness', 'description', 'build_url', 'updated_at']);
+    expect(update).toContain("build_url = '/u/' || v_build || '/'");
+    // Held or taken down since the upload: refused with calm words, never a second game.
+    expect(finish).toContain("if v_live_status is not null and v_live_status <> 'published' then");
+    expect(finish).toContain('[{"reason":"build","text":"The game this would update is not in the feed right now, so it was not updated."}]');
+    // Gone: a new game, as before, in the insert's own words.
+    expect(finish).toContain("'/u/' || v_game || '/', null,");
+    // The stale builds: only ones a newer build replaced more than an hour ago; never this review's.
+    expect(finish).toContain("and n.finished_at > r.finished_at and n.finished_at < v_at - interval '1 hour'");
+    expect(finish).toContain("where r.user_id = v_user and r.status = 'published' and r.game = v_game and r.id <> p_id");
+    expect(finish).toContain("'reasons', r.reasons, 'updated', v_updated, 'stale', v_stale)");
+    expect(file).toContain('revoke all on function public.finish_review(text, uuid, text, jsonb, jsonb) from public;');
+    expect(file).toContain('grant execute on function public.finish_review(text, uuid, text, jsonb, jsonb) to anon, authenticated;');
+
+    // The SQL test: one block that always ends with an error (PASS or FAIL), so nothing it made is kept.
+    expect(test.match(/^do \$test\$/gm)).toHaveLength(1);
+    expect(test.trimEnd().endsWith('$test$;')).toBe(true);
+    expect(test).toContain("raise exception 'PASS: all % game update checks held");
+    expect(test).not.toMatch(/\bif case when\b/);
+    expect(test).not.toMatch(/claim_review\(/);
+    expect(test).not.toMatch(/^\s*commit\b/im);
   });
 
   it('v2.0 step 22: a remix is checked by remix_issue (the parent up, no "no remix", the chain the parent’s as it reads today); every player reads chains as they read today; a game’s remixes only for its creator', () => {

@@ -1,4 +1,4 @@
-import { REVIEW_FORM_OVERHEAD_BYTES, REVIEW_MAX_BYTES, REVIEW_PREFIX, STUDIO_GAME_ID_PATTERN, STUDIO_GAME_PREFIX, SUBMISSION_ZIP_LIMITS, inspectZip, reviewKey } from '@sap/shared';
+import { REVIEW_FORM_OVERHEAD_BYTES, REVIEW_MAX_BYTES, REVIEW_PREFIX, REVIEW_REPLACES_FIELD, STUDIO_GAME_ID_PATTERN, STUDIO_GAME_PREFIX, SUBMISSION_ZIP_LIMITS, inspectZip, reviewKey, studioGameId } from '@sap/shared';
 import type { Deps, Env } from './env';
 import { bearer, json, problem } from './http';
 import { sha256Hex } from './image';
@@ -10,7 +10,8 @@ import { Unavailable, closeReview, myReviews, openReview, readProfile, verifyCal
  * Every call carries the player's Supabase session as `Authorization: Bearer <access token>`. The names are
  * `@sap/shared` reviews.ts's.
  *
- * `POST` (multipart/form-data: `build` = the zip the studio's Swipe And Play export makes, `rules=yes`):
+ * `POST` (multipart/form-data: `build` = the zip the studio's Swipe And Play export makes, `rules=yes`, and for an update
+ * of a game already in the feed `replaces=<its game id>`; game updates, 2026-12-14):
  * 1. the session is verified by Supabase Auth; the caller must be a signed-in ACCOUNT (an anonymous session is refused:
  *    uploads are up to 15 MB) whose own profile says 13 to 15 or 16 and over, not deleted;
  * 2. the fields and the zip (`inspectZip`: a zip, at most `REVIEW_MAX_BYTES`, the checker's limits, no path that climbs
@@ -22,13 +23,18 @@ import { Unavailable, closeReview, myReviews, openReview, readProfile, verifyCal
  *    `close_review` puts it in the queue.
  * Answers 202 `{review: {id, status, reused}}` (queued, or where the same zip's review stands); `{error}` 401 `session`,
  * 403 `not-allowed`, 405 `method`, 413 `too-big`, 422 `fields` (with `fields`, the names) or `zip` (with `problem`, an
- * `inspectZip` code), 429 `limit`, 503 `unavailable` or `not-configured`.
+ * `inspectZip` code), 429 `limit`, 503 `unavailable` or `not-configured`. An update the named game cannot take is 409, and
+ * NEVER opened as a new game instead: `update-gone` (no such game of this account: the Studio offers to publish it as a
+ * new game), `update-held` (the game is not in the feed right now) or `update-same` (this exact build was that game's
+ * before a newer one replaced it). When it passes the review, the game's row is updated (same id, likes, comments and
+ * best scores; 20261214010000_game_updates.sql).
  *
- * `GET`: the caller's reviews (`my_reviews`: id, title, status, reasons, game, created_at; newest first), any signed-in
- * player. 200 `{reviews: [...]}`.
+ * `GET`: the caller's reviews (`my_reviews`: id, title, status, reasons, game, created_at, replaces; newest first), any
+ * signed-in player. 200 `{reviews: [...]}`.
  *
- * `DELETE`: the caller's zips under `reviews/<user>/` and its published studio games' files under `games/<game id>/` (Delete my data calls it
- * first; `delete_my_data` then removes the rows). 200 `{deleted}`.
+ * `DELETE`: the caller's zips under `reviews/<user>/` and its published studio games' files: every published review's own
+ * build under `games/<its build id>/` (an updated game plays its latest update's build, and earlier ones may still be
+ * there) and `games/<game id>/` (Delete my data calls it first; `delete_my_data` then removes the rows). 200 `{deleted}`.
  */
 export const REVIEW_CACHE_CONTROL = 'private, no-store';
 export const DELETE_PAGE_SIZE = 1000;
@@ -80,6 +86,10 @@ async function upload(request: Request, env: Env, deps: Deps): Promise<Response>
     if (!yes(form.get('rules'))) issues.push('rules');
     const file = form.get('build');
     if (!file || typeof file === 'string') issues.push('build');
+    // Game updates (2026-12-14): the game this build updates, when the Studio names one (open_review checks it is the caller's and live).
+    const named = form.get(REVIEW_REPLACES_FIELD);
+    const replaces = typeof named === 'string' && named !== '' ? named : null;
+    if (named !== null && (replaces === null || !STUDIO_GAME_ID_PATTERN.test(replaces))) issues.push(REVIEW_REPLACES_FIELD);
     if (issues.length || !file || typeof file === 'string') return json(422, { error: 'fields', fields: issues });
     if (file.size > REVIEW_MAX_BYTES) return problem(413, 'too-big');
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -89,8 +99,12 @@ async function upload(request: Request, env: Env, deps: Deps): Promise<Response>
     // 3. Recorded (the daily limit) before it is stored.
     const sha256 = await sha256Hex(bytes);
     const key = reviewKey(caller.id, sha256);
-    const opened = await openReview(supabase, caller, secret, { sha256, bytes: bytes.length });
-    if ('refused' in opened) return opened.refused === 'limit' ? problem(429, 'limit') : opened.refused === 'fields' ? json(422, { error: 'fields', fields: [] }) : problem(403, 'not-allowed');
+    const opened = await openReview(supabase, caller, secret, { sha256, bytes: bytes.length, ...(replaces ? { replaces } : {}) });
+    if ('refused' in opened) {
+      // An update its game cannot take is said so, never sent as a new game instead.
+      if (opened.refused === 'update') return opened.why === 'not-ready' ? problem(503, 'unavailable') : problem(409, opened.why === 'older' ? 'update-same' : `update-${opened.why}`);
+      return opened.refused === 'limit' ? problem(429, 'limit') : opened.refused === 'fields' ? json(422, { error: 'fields', fields: [] }) : problem(403, 'not-allowed');
+    }
     if (opened.key !== key) throw new Unavailable('open_review named another key');
     if (opened.reused && opened.status !== 'uploading') return json(202, { review: { id: opened.id, status: opened.status, reused: true } });
 
@@ -145,13 +159,22 @@ async function remove(request: Request, env: Env, deps: Deps): Promise<Response>
       return count;
     };
     let deleted = await deletePrefix(`${REVIEW_PREFIX}${caller.id}/`);
-    // The caller's published studio games' files under games/<game id>/ too (delete_my_data then removes their rows),
-    // so no build of theirs stays reachable by its URL.
+    // The caller's published studio games' files too (delete_my_data then removes their rows), so no build of theirs
+    // stays reachable by its URL: every published review's own build (games/<its build id>/: an updated game plays its
+    // latest update's, 2026-12-14) and the game's own folder.
     const rows = await myReviews(supabase, caller);
     if ('refused' in rows) return problem(401, 'session');
+    const builds = new Set<string>();
     for (const row of rows) {
-      if (typeof row.game === 'string' && STUDIO_GAME_ID_PATTERN.test(row.game)) deleted += await deletePrefix(`${STUDIO_GAME_PREFIX}${row.game}/`);
+      if (row.status !== 'published') continue;
+      if (typeof row.game === 'string' && STUDIO_GAME_ID_PATTERN.test(row.game)) builds.add(row.game);
+      try {
+        builds.add(studioGameId(row.id));
+      } catch {
+        // Not a review id as the database makes them: nothing was stored under it.
+      }
     }
+    for (const build of builds) deleted += await deletePrefix(`${STUDIO_GAME_PREFIX}${build}/`);
     return json(200, { deleted });
   } catch {
     return problem(503, 'unavailable');

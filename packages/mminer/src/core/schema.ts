@@ -511,8 +511,10 @@ export interface FeedStart { scene: string; set?: Record<string, number | string
 /**
  * A game in a feed (Swipe & Play) never shows its menus: the feed's tap is the Play button. `play` is
  * where a real run starts; `preview` is the silent self-playing demo the card shows first (lively from
- * the first second, never scores, never ends). Scripts read `game.feed.mode` and report
- * `game.feed.level(n)` and `game.feed.over()`; the score variable is reported on every change.
+ * the first second, never scores, never ends). A run ends when the game goes to a results scene or
+ * shows a results screen named in `results` (no code), on the End the run action, or when a script calls
+ * `game.feed.over()`; scripts read `game.feed.mode` and may report `game.feed.level(n)`. The score
+ * variable is reported on every change.
  */
 export interface FeedSettings {
   /** Where Play starts (default: the start scene). */
@@ -527,8 +529,15 @@ export interface FeedSettings {
    * The screens a round ends on (its results). In a feed they never show: when `next` names a variable
    * that is true, the run goes on (a level event, the `level` variable + 1, the scene again); otherwise
    * the run is over. `addUp`: the score variable starts again each level, so the feed adds the levels up.
+   *
+   * `scenes` (names or ids): the scenes a round ends on, for a game whose results are a scene of its own
+   * (every AI-made game: menu, play, results). In a feed, going to one of them ends the round exactly as
+   * a results screen does (the scene does not load: the feed's own end card takes over, a preview starts
+   * again). Outside a feed (the plain HTML export, any other site) it means nothing: the scene loads and
+   * the game shows its own results and Play again. No script is needed, and a script that also calls
+   * `game.feed.over()` is harmless: a run ends once.
    */
-  results?: { screens: string[]; next?: string; level?: string; addUp?: boolean };
+  results?: { screens?: string[]; scenes?: string[]; next?: string; level?: string; addUp?: boolean };
   /** A run lasts up to a minute (short) or up to five (medium). */
   length?: 'short' | 'medium';
   moods?: FeedMood[];

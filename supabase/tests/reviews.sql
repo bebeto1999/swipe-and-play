@@ -2,6 +2,8 @@
 -- private.review_job_secrets, public.reviews, open_review, close_review, my_reviews, claim_review, finish_review,
 -- delete_my_data). Run in the SQL editor of the DEV project (snlqgkthdmxovzfccoko) after the migrations, that one last.
 -- Never on prod. Written with the migration, NOT RUN yet: the owner runs it once the migration is applied.
+-- 2026-12-14: my_reviews also answers `replaces` (20261214010000_game_updates.sql), so check 7 reads that column and this
+-- test needs that migration. Trial-run with it on production as one query, rolled back: PASS, all 14 checks.
 --
 -- One DO block: it adds a TEST service secret's hash, a TEST review job secret's hash and a TEST owner's review secret's
 -- hash (the real ones are never needed here), makes an adult account (Ana), a second adult (Bo), a teen account with a
@@ -92,7 +94,7 @@ begin
   create function pg_temp.close(p_admin text, p_user uuid, p_secret text, p_id uuid, p_stored boolean)
   returns jsonb language sql as $f$ select pg_temp.call(p_admin, p_user, false, format('select public.close_review(%L, %L::uuid, %L)', p_secret, p_id, p_stored)) $f$;
   create function pg_temp.mine(p_admin text, p_user uuid, p_anonymous boolean)
-  returns jsonb language sql as $f$ select pg_temp.call(p_admin, p_user, p_anonymous, 'select coalesce(jsonb_agg(to_jsonb(m) - ''i'' order by m.i), ''[]''::jsonb) from public.my_reviews() with ordinality as m(id, title, status, reasons, game, created_at, i)') $f$;
+  returns jsonb language sql as $f$ select pg_temp.call(p_admin, p_user, p_anonymous, 'select coalesce(jsonb_agg(to_jsonb(m) - ''i'' order by m.i), ''[]''::jsonb) from public.my_reviews() with ordinality as m(id, title, status, reasons, game, created_at, replaces, i)') $f$;
   create function pg_temp.claim(p_admin text, p_secret text)
   returns jsonb language sql as $f$ select pg_temp.anon(p_admin, format('select coalesce(jsonb_agg(to_jsonb(c)), ''[]''::jsonb) from public.claim_review(%L) c', p_secret)) $f$;
   -- The one review a claim gave (a FAIL when it gave none or a refusal).
@@ -248,7 +250,8 @@ begin
   v_result := pg_temp.mine(v_admin, a, false);
   if jsonb_array_length(v_result) <> 1 or v_result -> 0 ->> 'id' <> v_id::text or v_result -> 0 ->> 'status' <> 'queued' or v_result -> 0 -> 'reasons' <> '[]'::jsonb
     or v_result -> 0 ->> 'game' is not null or v_result -> 0 ->> 'title' is not null
-    or (select array_agg(k order by k) from jsonb_object_keys(v_result -> 0) k) <> array['created_at', 'game', 'id', 'reasons', 'status', 'title'] then
+    or (select array_agg(k order by k) from jsonb_object_keys(v_result -> 0) k) <> array['created_at', 'game', 'id', 'reasons', 'replaces', 'status', 'title']
+    or v_result -> 0 ->> 'replaces' is not null then
     raise exception 'FAIL: the creator''s list: %', v_result;
   end if;
   perform pg_temp.close(v_admin, a, v_secret, v_id2, false);
@@ -258,7 +261,7 @@ begin
       raise exception 'FAIL: % sees: %', v_case.what, v_result;
     end if;
   end loop;
-  passed := passed || 'my_reviews lists the caller''s reviews (id, title, status, reasons, game, created_at; never one uploading) and nothing of anyone else''s'::text;
+  passed := passed || 'my_reviews lists the caller''s reviews (id, title, status, reasons, game, created_at, replaces; never one uploading) and nothing of anyone else''s'::text;
 
   -- 8. No client reads or writes the table or the job secrets; the job's calls refuse the service secret from a session too.
   for v_case in select * from (values

@@ -160,10 +160,21 @@ describe('a studio game row as a catalog entry', () => {
     expect(studioMediaKey(poster, ID, 'poster')).toBe(poster);
   });
 
-  it('drops a row whose build is anything but /u/<its id>/ (never the row’s text)', () => {
-    for (const build_url of [`/u/u-ffffffffffff/`, `https://evil.example/u/${ID}/`, `/u/${ID}`, `//evil.example/u/${ID}/`, `/builds/${ID}/`, `/play/`, null, undefined, 7]) {
+  it('drops a row whose build is anything but /u/<a studio build id>/ (never the row’s text)', () => {
+    for (const build_url of [`https://evil.example/u/${ID}/`, `/u/${ID}`, `//evil.example/u/${ID}/`, `/builds/${ID}/`, `/play/`, `/u/${ID}/index.html`, `/u/${ID}/../u-ffffffffffff/`, '/u/pop-parade/', '/u/u-0123456789AB/', `/u/${ID}/?x=1`, null, undefined, 7]) {
       expect(studioEntryOf(row({ build_url }), ORIGIN), String(build_url)).toBeNull();
     }
+  });
+
+  it('game updates (2026-12-14): an updated game keeps its id and plays its latest update’s build', () => {
+    const entry = studioEntryOf(row({ build_url: '/u/u-ffffffffffff/', title: 'Lantern Leap 2' }), ORIGIN);
+    expect(entry).toMatchObject({ id: ID, title: 'Lantern Leap 2', build: '/u/u-ffffffffffff/', url: `${ORIGIN}/u/u-ffffffffffff/`, studio: true });
+    // Its preview video and poster are still the GAME's own (creator/<game id>/…), never the build's.
+    const video = `creator/${ID}/preview.0123abcd.mp4`;
+    expect(studioEntryOf(row({ build_url: '/u/u-ffffffffffff/', preview_video: video }), ORIGIN)?.previewVideo).toBe(video);
+    expect(studioEntryOf(row({ build_url: '/u/u-ffffffffffff/', preview_video: 'creator/u-ffffffffffff/preview.0123abcd.mp4' }), ORIGIN)?.previewVideo).toBeUndefined();
+    // One card per game: the same id twice is still one entry.
+    expect(studioEntries([row({ build_url: '/u/u-ffffffffffff/' }), row()], 50, ORIGIN).map((g) => [g.id, g.build])).toEqual([[ID, '/u/u-ffffffffffff/']]);
   });
 
   it('drops a row when any other field does not read', () => {

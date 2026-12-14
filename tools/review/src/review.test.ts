@@ -14,7 +14,7 @@ import { usedAssetIds } from '@sap/mminer/export/assets';
 import { assembleSapFiles, projectForFeed } from '@sap/mminer/export/swipeandplay';
 import { EXAMPLES } from '@sap/mminer/examples';
 import { READINESS_IDS, READY_MAX_BYTES, readiness, readinessRecord } from '@sap/mminer/export/readiness';
-import { listingReasons, parseBody, readinessOf, reviewBuild, tidyReasons, wordReasons, type PhotoScreen, type ReviewOptions } from './review';
+import { NO_END_TEXT, listingReasons, parseBody, readinessOf, reviewBuild, tidyReasons, wordReasons, type PhotoScreen, type ReviewOptions } from './review';
 import { repoInputs } from './inputs';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -41,10 +41,14 @@ function shippedBytes(project: Project): Record<string, Uint8Array> {
 const build = (p: Project, assets: Record<string, Uint8Array>) => assembleSapFiles(p, { runtime: '', runtimeUrl: RUNTIME_URL, sdk: INPUTS.sdk, assets });
 const png = async (w: number, h: number, r = 200) => new Uint8Array(await sharp({ create: { width: w, height: h, channels: 3, background: { r, g: 80, b: 40 } } }).png().toBuffer());
 
-/** A new studio project with the category its creator picks at publish (a new project has none). */
-function studioProject(name: string, category: 'runner' | null = 'runner'): Project {
+/**
+ * A new studio project with the category its creator picks at publish (a new project has none) and, unless `ends` is
+ * false, an end to its run (2026-12-14: a game with no end is refused; a new project has none either).
+ */
+function studioProject(name: string, category: 'runner' | null = 'runner', ends = true): Project {
   const p = newProject(name, '2d');
   if (category) p.settings.feed = { ...(p.settings.feed ?? {}), category };
+  if (ends) p.scripts.push(newScript('Finish', 'ai', 'behaviour("Finish", { update() { if (this.game.time > 60) this.game.feed.over(); } });'));
   return p;
 }
 
@@ -167,7 +171,7 @@ describe('the automated review', () => {
     const bytes = Object.values(files).reduce((n, b) => n + b.byteLength, 0);
     if (outcome.verdict === 'published') expect(outcome.readiness).toEqual(readinessRecord(readiness(projectForFeed(ex), { bytes })));
 
-    // A bare new game: no sound, no end, nothing that says what to do, the default title, no cover. Published all the same.
+    // A bare new game with only an end: no sound, no score, nothing that says what to do, the default title, no cover. Published all the same.
     const bare = await reviewBuild(build(studioProject('My game'), {}), options('teen'));
     expect(bare.verdict).toBe('published');
     if (bare.verdict === 'published') {
@@ -179,6 +183,17 @@ describe('the automated review', () => {
     expect(readinessOf(null, files)).toBeNull();
     // The build's real bytes decide "loads light".
     expect(readinessOf(ex, { 'big.bin': new Uint8Array(READY_MAX_BYTES + 1) })!.checks.find((c) => c.id === 'light')!.ok).toBe(false);
+  });
+
+  it('refuses a game that never ends (2026-12-14: the one readiness point that is required), in plain words, without screening a picture', async () => {
+    let screened = 0;
+    const outcome = await reviewBuild(build(studioProject('Endless Hop', 'runner', false), {}), options('adult', () => { screened += 1; return clean; }));
+    expect(outcome).toEqual({ verdict: 'refused', title: 'Endless Hop', reasons: [{ reason: 'build', text: NO_END_TEXT }] });
+    expect(screened).toBe(0);
+    // Plain words for the creator: no code names.
+    expect(NO_END_TEXT).not.toMatch(/feed\.|over\(|endRun|game\./);
+    // The same game with an end passes.
+    expect((await reviewBuild(build(studioProject('Endless Hop'), {}), options('adult'))).verdict).toBe('published');
   });
 
   it('keeps reasons short: each once, cut, at most 20', () => {

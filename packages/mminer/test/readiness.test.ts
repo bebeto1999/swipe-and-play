@@ -51,7 +51,7 @@ describe('ready to publish', () => {
     const r = readiness(newProject('My game', '2d'), { bytes: 200_000 });
     expect(Object.fromEntries(r.checks.map((c) => [c.id, c.ok]))).toEqual({ light: true, portrait: true, sound: false, ending: false, instructions: false, title: false, cover: false });
     expect(r).toMatchObject({ score: 29, passed: false });
-    expect(r.checks.find((c) => c.id === 'ending')!.advice).toMatch(/end and a score/);
+    expect(r.checks.find((c) => c.id === 'ending')!.advice).toMatch(/never ends in the feed.*keep a score/);
     expect(r.checks.find((c) => c.id === 'title')!.advice).toMatch(/My game/);
   });
 
@@ -115,7 +115,8 @@ describe('ready to publish', () => {
     expect(okOf(p).ending).toBe(true);
     p.scenes[0]!.rules.pop();
     expect(okOf(p).ending).toBe(false);
-    expect(readiness(p, { bytes: 1 }).checks.find((c) => c.id === 'ending')!.advice).toMatch(/^Give a run an end:/);
+    // Plain words for the creator, never code ("Run ends on" is the Export screen's picker).
+    expect(readiness(p, { bytes: 1 }).checks.find((c) => c.id === 'ending')!.advice).toBe('Your game never ends in the feed. Under "Run ends on", choose the scene that shows the result.');
     p.scripts.push(newScript('End', 'ai', 'behaviour("End", { update() { if (this.game.get("score") > 9) this.game.feed.over(); } });'));
     expect(okOf(p).ending).toBe(true);
     p.variables = [];

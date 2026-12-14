@@ -19,6 +19,8 @@ const options: ReviewOptions = { ...INPUTS, band: 'teen', screen: async () => ({
 function gameWith(description: string | undefined): Record<string, Uint8Array> {
   const p: Project = newProject('Sky Hop', '2d');
   p.settings.feed = { ...(p.settings.feed ?? {}), category: 'runner', ...(description === undefined ? {} : { description }) };
+  // The game ends (2026-12-14: a game with no end is refused, whatever its description).
+  p.scenes[0]!.rules.push({ id: 'end', on: true, when: [{ type: 'tap', params: { target: '*' } }], then: [{ type: 'endRun', params: {} }] });
   return assembleSapFiles(p, { runtime: '', runtimeUrl: RUNTIME_URL, sdk: INPUTS.sdk, assets: {} });
 }
 const verdictOf = async (description: string | undefined) => {

@@ -5,11 +5,13 @@
  *   (`REVIEW_JOB_SECRET`; Supabase keeps only its SHA-256): `claim_review` and `finish_review`
  *   (supabase/migrations/20261208030000_reviews.sql).
  * - `r2Bucket`: the media bucket through R2's S3 API (a token for this bucket only), signed by aws4fetch:
- *   the uploaded zip under `reviews/`, a published game's files under `games/<game id>/`.
+ *   the uploaded zip under `reviews/`, a published build's files under `games/<build id>/` (a new game's build id is
+ *   its game id; an update's is its own review's, 2026-12-14), and the listing of a replaced build's files to delete.
  * - `workersAiScreen`: one picture to Cloudflare's `clef` through the Workers AI REST API, with the same
  *   questions and the same strict reading as the photo API (`apps/api/src/screen.ts`): only the picture goes.
  */
 import { AwsClient } from 'aws4fetch';
+import { STUDIO_GAME_ID_PATTERN } from '@sap/shared';
 import type { PhotoType, ReviewRefusal } from '@sap/shared';
 import { PHOTO_MODEL, readStoryScores, readVerdict, screeningInput, storyScreeningInput } from '@sap/api/src/screen';
 import type { PhotoScreen, ScreenPhoto } from './review';
@@ -37,10 +39,24 @@ export interface Job {
 /** The listing fields a published game's row gets (`finish_review`'s `p_game`). */
 export type GameFields = Record<string, unknown>;
 
+/**
+ * What `finish_review` answered: the status the review ended in (a `published` whose account may no longer publish, or
+ * whose game to update is held, ends `refused`), and for a published one (game updates, 2026-12-14;
+ * supabase/migrations/20261214010000_game_updates.sql) the game it is, whether that game's row was updated rather than
+ * added, and the build ids of that game's earlier builds to delete from the bucket (`games/<build id>/`). A database
+ * before that migration answers none of the last two: not an update, nothing stale.
+ */
+export interface FinishedReview {
+  status: string;
+  game: string | null;
+  updated: boolean;
+  stale: string[];
+}
+
 export interface Jobs {
   claim(): Promise<Job | null>;
-  /** Closes a claimed review; answers the status it ended in (a `published` whose account may no longer publish ends `refused`). */
-  finish(id: string, verdict: 'published' | 'refused' | 'error', reasons: readonly ReviewRefusal[], game: GameFields | null): Promise<string>;
+  /** Closes a claimed review; answers how it ended (`FinishedReview`). */
+  finish(id: string, verdict: 'published' | 'refused' | 'error', reasons: readonly ReviewRefusal[], game: GameFields | null): Promise<FinishedReview>;
 }
 
 export interface SupabaseJobsOptions {
@@ -63,6 +79,14 @@ export function readJob(body: unknown): Job | null {
   return { id, user, key, sha256, band: typeof band === 'string' ? band : null, accountOk: accountOk === true };
 }
 
+/** `finish_review`'s answer read strictly for its status; the update's fields are kept only when they read (ids of builds only). */
+export function readFinished(body: unknown): FinishedReview {
+  const status = isRecord(body) ? body.status : undefined;
+  if (!isRecord(body) || typeof status !== 'string') throw new Error('finish_review answered without a status');
+  const stale = Array.isArray(body.stale) ? body.stale.filter((id): id is string => typeof id === 'string' && STUDIO_GAME_ID_PATTERN.test(id)) : [];
+  return { status, game: typeof body.game === 'string' && body.game ? body.game : null, updated: body.updated === true, stale };
+}
+
 export function supabaseJobs(options: SupabaseJobsOptions): Jobs {
   const get = options.fetch ?? fetch;
   const base = options.url.replace(/\/+$/, '');
@@ -83,9 +107,7 @@ export function supabaseJobs(options: SupabaseJobsOptions): Jobs {
     async finish(id, verdict, reasons, game) {
       // Only a refusal carries reasons (the SQL refuses them on the others).
       const body = await rpc('finish_review', { p_secret: options.secret, p_id: id, p_verdict: verdict, p_reasons: verdict === 'refused' ? reasons : null, p_game: game });
-      const status = isRecord(body) ? body.status : undefined;
-      if (typeof status !== 'string') throw new Error('finish_review answered without a status');
-      return status;
+      return readFinished(body);
     },
   };
 }
@@ -99,6 +121,26 @@ export interface Bucket {
   get(key: string): Promise<Uint8Array | null>;
   put(key: string, bytes: Uint8Array, contentType: string, cacheControl: string): Promise<void>;
   delete(keys: readonly string[]): Promise<void>;
+  /**
+   * Game updates (2026-12-14): every key under a prefix (a replaced build's files, `games/<build id>/`). Left out: the
+   * job deletes no stale build.
+   */
+  list?(prefix: string): Promise<string[]>;
+}
+
+/** The most pages one listing reads (1,000 keys each): a build has a few dozen files. */
+export const LIST_MAX_PAGES = 5;
+
+const XML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const unescapeXml = (text: string): string => text.replace(/&(amp|lt|gt|quot|apos);/g, (_, entity: string) => XML_ENTITIES[entity] ?? '');
+
+/** A ListObjectsV2 answer: its keys, and the token of the next page when there is one. */
+export function readListing(xml: string): { keys: string[]; next: string | null } {
+  if (!/<ListBucketResult[\s>]/.test(xml)) throw new Error('R2 list answered something that is not a ListBucketResult');
+  const keys = [...xml.matchAll(/<Contents>[\s\S]*?<Key>([^<]*)<\/Key>[\s\S]*?<\/Contents>/g)].map((found) => unescapeXml(found[1] ?? ''));
+  const truncated = /<IsTruncated>\s*true\s*<\/IsTruncated>/.test(xml);
+  const token = /<NextContinuationToken>([^<]*)<\/NextContinuationToken>/.exec(xml)?.[1];
+  return { keys, next: truncated && token ? unescapeXml(token) : null };
 }
 
 export interface R2BucketOptions {
@@ -161,6 +203,23 @@ export function r2Bucket(options: R2BucketOptions): Bucket {
         const response = await reach(`R2 DELETE ${key}`, () => send(request, { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) }));
         if (!response.ok && response.status !== 404) throw r2Failed(`R2 DELETE ${key}`, response.status);
       }
+    },
+    async list(prefix) {
+      const base = `${options.endpoint.replace(/\/+$/, '')}/${encodeURIComponent(options.bucket)}`;
+      const keys: string[] = [];
+      let token: string | null = null;
+      for (let page = 0; page < LIST_MAX_PAGES; page += 1) {
+        const query = new URLSearchParams({ 'list-type': '2', prefix, ...(token ? { 'continuation-token': token } : {}) });
+        const request = await client.sign(`${base}?${query.toString()}`, { method: 'GET' });
+        const response = await reach(`R2 list ${prefix}`, () => send(request, { signal: AbortSignal.timeout(CALL_TIMEOUT_MS) }));
+        if (!response.ok) throw r2Failed(`R2 list ${prefix}`, response.status);
+        const listed = readListing(await reach(`R2 list ${prefix}`, () => response.text()));
+        // Only what is under the prefix asked for, whatever the answer says.
+        keys.push(...listed.keys.filter((key) => key.startsWith(prefix)));
+        token = listed.next;
+        if (!token) break;
+      }
+      return keys;
     },
   };
 }

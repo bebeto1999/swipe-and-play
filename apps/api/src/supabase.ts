@@ -173,25 +173,43 @@ export async function mySubmissions(target: SupabaseTarget, caller: Caller): Pro
   return answer.body as SubmissionRow[];
 }
 
-/** The merge, step 7: what `open_review` takes beside the secret (the zip's facts; the review job reads the rest from the zip). */
+/**
+ * The merge, step 7: what `open_review` takes beside the secret (the zip's facts; the review job reads the rest from the zip).
+ * Game updates (2026-12-14): `replaces`, the caller's published studio game this build updates (left out for a new game).
+ */
 export interface ReviewBuild {
   sha256: string;
   bytes: number;
+  replaces?: string;
 }
 
 export type OpenedReview = { id: string; key: string; status: string; reused: boolean };
 /** A refused review call: 23514 the daily limit, 22023 the build's facts, anything else not allowed (as a submission's). */
 export type ReviewCallRefusal = SubmissionRefusal;
+/**
+ * Game updates (2026-12-14): why `open_review` did not take the game a build names (the SQL's hints): `gone` no such
+ * game of the caller (P0002), `held` it is not in the feed now (55000), `older` this exact zip was that game's build
+ * before a newer one replaced it (55000); `not-ready` a database without 20261214010000_game_updates.sql yet.
+ */
+export type ReviewUpdateRefusal = { refused: 'update'; why: 'gone' | 'held' | 'older' | 'not-ready' };
 
 /**
  * The merge, step 7: `public.open_review` as the caller, with the service's secret: an account of 13 and over (not
  * anonymous), the daily limit (5) BEFORE anything is stored; the same zip again answers its review (`reused`; one the job
- * could not finish comes back `uploading`, to be stored and queued again).
+ * could not finish comes back `uploading`, to be stored and queued again). Game updates (2026-12-14): a build that names
+ * the game it replaces is refused as an `update` when that game cannot take it; never opened as a new game instead.
  */
-export async function openReview(target: SupabaseTarget, caller: Caller, secret: string, build: ReviewBuild): Promise<OpenedReview | ReviewCallRefusal> {
-  const response = await call(target, '/rest/v1/rpc/open_review', { method: 'POST', headers: headers(target, caller.token, true), body: JSON.stringify({ p_secret: secret, p_build: build }) });
-  const answer = await rpcAnswer(response, 'open_review');
-  if (!answer.ok) return refusalOf(answer.code);
+export async function openReview(target: SupabaseTarget, caller: Caller, secret: string, build: ReviewBuild): Promise<OpenedReview | ReviewCallRefusal | ReviewUpdateRefusal> {
+  const answer = await rpcAs(target, caller, 'open_review', { p_secret: secret, p_build: build });
+  if ('refused' in answer) {
+    if (build.replaces !== undefined) {
+      if (answer.hint === 'gone' || answer.hint === 'held' || answer.hint === 'older') return { refused: 'update', why: answer.hint };
+      // The open_review before the migration takes {sha256, bytes} alone: it must not become a second game by a retry.
+      if (answer.code === '22023' && /\{sha256, bytes\}/.test(answer.message)) return { refused: 'update', why: 'not-ready' };
+    }
+    // 55000 is only ever an update's refusal; without its hint it reads as not allowed.
+    return refusalOf(answer.code);
+  }
   const body = answer.body as Record<string, unknown> | null;
   if (typeof body?.id !== 'string' || !UUID.test(body.id) || typeof body.key !== 'string' || typeof body.status !== 'string') throw new Unavailable('open_review: an unexpected answer');
   return { id: body.id, key: body.key, status: body.status, reused: body.reused === true };
@@ -215,6 +233,8 @@ export interface ReviewRow {
   reasons: Array<{ reason: string; text?: string }>;
   game: string | null;
   created_at: string;
+  /** Game updates (2026-12-14): the game this build was sent to update, or null (absent from a database before the migration). */
+  replaces?: string | null;
 }
 
 /** The merge, step 7: `public.my_reviews()` with the caller's own token: its reviews (never one still uploading), newest first. */

@@ -533,7 +533,9 @@ export interface GameApi {
   /**
    * The game feed around the game (Swipe & Play), when there is one: `game.feed.mode` is 'play' (a real
    * run: skip menus, chain levels), 'preview' (the silent self-playing demo) or null (not in a feed).
-   * Report `game.feed.level(n)` when a level is done and `game.feed.over()` when the run ends.
+   * Report `game.feed.level(n)` when a level is done. A run ends by itself when the game goes to a results
+   * scene (or shows a results screen) named in the feed settings; `game.feed.over()` ends it from a script
+   * (either way the feed gets one `over` per run).
    */
   readonly feed: import('./feed').FeedApi;
   /** A table-physics world for round things on a plane: exact circle collisions, spin, cushions, pockets, slopes (discs.ts). */

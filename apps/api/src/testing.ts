@@ -125,6 +125,8 @@ export interface PublishedFake {
   owner: string | null;
   status?: 'published' | 'review' | 'hidden';
   poster?: string | null;
+  /** Game updates (2026-12-14): the build id (`u-<12 hex>`) the game plays now, when it is not its own id. */
+  build?: string;
 }
 
 export function fakeSupabase(
@@ -144,6 +146,8 @@ export function fakeSupabase(
     aiOpen?: number;
     /** The merge, step 7: builds an account may send for review in a day; 5 as in the SQL. */
     reviewLimit?: number;
+    /** Game updates (2026-12-14): a database before 20261214010000_game_updates.sql: its open_review takes {sha256, bytes} alone. */
+    beforeGameUpdates?: boolean;
   } = {},
 ) {
   const rows: CheckRow[] = [];
@@ -238,16 +242,30 @@ export function fakeSupabase(
       if (body.p_secret !== SECRET) return answer(403, { code: '42501', message: 'open_review: only the upload function opens a review' });
       if (user.anonymous || (user.band !== 'adult' && user.band !== 'teen') || user.deleted) return answer(403, { code: '42501', message: 'open_review: publishing games is for signed-in players of 13 and over' });
       const build = body.p_build as Record<string, unknown>;
-      if (typeof build?.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(build.sha256) || !Number.isInteger(build.bytes) || Object.keys(build).some((k) => k !== 'sha256' && k !== 'bytes')) return answer(400, { code: '22023', message: 'open_review: the build is {sha256, bytes}' });
+      if (options.beforeGameUpdates && Object.keys(build ?? {}).some((k) => k !== 'sha256' && k !== 'bytes')) return answer(400, { code: '22023', message: 'open_review: the build is {sha256, bytes}' });
+      if (typeof build?.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(build.sha256) || !Number.isInteger(build.bytes) || Object.keys(build).some((k) => k !== 'sha256' && k !== 'bytes' && k !== 'replaces')) return answer(400, { code: '22023', message: 'open_review: the build is {sha256, bytes, replaces?}' });
+      // Game updates (2026-12-14): the game a build names is the caller's own studio game, in the feed now.
+      const replaces = build.replaces === undefined || build.replaces === null ? null : build.replaces;
+      if (replaces !== null) {
+        if (typeof replaces !== 'string' || !/^u-[0-9a-f]{12}$/.test(replaces)) return answer(400, { code: '22023', message: 'open_review: replaces: the id of a published Studio game' });
+        const live = published[replaces];
+        if (!live || live.owner !== user.id) return answer(404, { code: 'P0002', message: `open_review: replaces: no game ${replaces} of this player`, hint: 'gone' });
+        if ((live.status ?? 'published') !== 'published') return answer(400, { code: '55000', message: `open_review: replaces: ${replaces} is not in the feed now and takes no update`, hint: 'held' });
+      }
       const mine = reviews.filter((r) => r.user === user.id);
       const same = mine.find((r) => r.sha256 === build.sha256);
       if (same) {
-        if (same.status === 'error') same.status = 'uploading';
+        if (same.status === 'error') {
+          same.status = 'uploading';
+          same.replaces = replaces;
+        } else if (same.status === 'published' && replaces !== null && same.game === replaces && (published[replaces]?.build ?? replaces) !== `u-${same.id.replace(/-/g, '').slice(0, 12)}`) {
+          return answer(400, { code: '55000', message: 'open_review: replaces: this exact build was published before and a newer one replaced it', hint: 'older' });
+        }
         return answer(200, { id: same.id, key: same.key, status: same.status, reused: true });
       }
       if (mine.length >= (options.reviewLimit ?? 5)) return answer(400, { code: '23514', message: 'review limit: at most 5 builds a day per player' });
       const n = reviews.length + 1;
-      const row: ReviewFake = { id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, user: user.id, key: `reviews/${user.id}/${build.sha256}.zip`, sha256: build.sha256, bytes: Number(build.bytes), status: 'uploading', title: null, reasons: [], game: null };
+      const row: ReviewFake = { id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, user: user.id, key: `reviews/${user.id}/${build.sha256}.zip`, sha256: build.sha256, bytes: Number(build.bytes), status: 'uploading', title: null, reasons: [], game: null, replaces };
       reviews.push(row);
       return answer(200, { id: row.id, key: row.key, status: 'uploading', reused: false });
     }
@@ -266,7 +284,7 @@ export function fakeSupabase(
       const own = reviews
         .filter((r) => r.user === user.id && r.status !== 'uploading')
         .reverse()
-        .map((r) => ({ id: r.id, title: r.title, status: r.status, reasons: r.reasons, game: r.game, created_at: '2026-12-08T10:00:00+00:00' }));
+        .map((r) => ({ id: r.id, title: r.title, status: r.status, reasons: r.reasons, game: r.game, created_at: '2026-12-08T10:00:00+00:00', ...(options.beforeGameUpdates ? {} : { replaces: r.replaces }) }));
       return answer(200, own);
     }
     // v1.1 step 6: the comment functions, under the SQL's rules (the secret, an adult ACCOUNT with a handle, open games, the daily limit).
@@ -363,6 +381,8 @@ export interface ReviewFake {
   title: string | null;
   reasons: Array<{ reason: string; text?: string }>;
   game: string | null;
+  /** Game updates (2026-12-14): the game this build was sent to update. */
+  replaces: string | null;
 }
 
 export interface SubmissionFake {

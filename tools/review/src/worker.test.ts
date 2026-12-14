@@ -15,7 +15,7 @@ import { assembleSapFiles, projectForFeed } from '@sap/mminer/export/swipeandpla
 import { EXAMPLES } from '@sap/mminer/examples';
 import { repoInputs } from './inputs';
 import { readSettings } from './main';
-import { PERSON_AT, photoScreen, r2Bucket, readJob, showsPerson, supabaseJobs, workersAiScreen, type GameFields, type Job } from './services';
+import { PERSON_AT, photoScreen, r2Bucket, readFinished, readJob, readListing, showsPerson, supabaseJobs, workersAiScreen, type FinishedReview, type GameFields, type Job } from './services';
 import { GAME_FILE_CACHE_CONTROL, gameFields, reviewOne, run, type WorkerDeps } from './worker';
 import { READINESS_IDS } from '@sap/mminer/export/readiness';
 
@@ -44,7 +44,10 @@ function exampleZip(description?: string): { zip: Uint8Array; title: string } {
 
 interface Finished { id: string; verdict: string; reasons: readonly ReviewRefusal[]; game: GameFields | null }
 
-function fakes(job: Partial<Job> | null, zip: Uint8Array | null, screen: WorkerDeps['screen'] = async () => ({ approved: true, person: false }), finishAs?: string) {
+/** `finish_review`'s answer for a review that ended so: a new game or none (not an update, nothing stale). */
+const ended = (status: string): FinishedReview => ({ status, game: null, updated: false, stale: [] });
+
+function fakes(job: Partial<Job> | null, zip: Uint8Array | null, screen: WorkerDeps['screen'] = async () => ({ approved: true, person: false }), finishAs?: string, finishWith: Partial<FinishedReview> = {}) {
   const finished: Finished[] = [];
   const puts: Array<{ key: string; type: string; cache: string }> = [];
   const deleted: string[] = [];
@@ -57,7 +60,7 @@ function fakes(job: Partial<Job> | null, zip: Uint8Array | null, screen: WorkerD
         claimed = true;
         return { id: REVIEW, user: USER, key: `reviews/${USER}/${zip ? sha256(zip) : 'x'}.zip`, sha256: zip ? sha256(zip) : 'x', band: 'teen', accountOk: true, ...job };
       },
-      async finish(id, verdict, reasons, game) { finished.push({ id, verdict, reasons, game }); return finishAs ?? verdict; },
+      async finish(id, verdict, reasons, game) { finished.push({ id, verdict, reasons, game }); return { ...ended(finishAs ?? verdict), ...finishWith }; },
     },
     bucket: {
       async get() { return zip; },
@@ -103,7 +106,7 @@ describe('the review job', () => {
     older.deps.jobs.finish = async (id, verdict, reasons, game) => {
       older.finished.push({ id, verdict, reasons, game });
       if (game && 'readiness' in game) throw new Error('finish_review answered 400: {"code":"22023","message":"finish_review: game: readiness: not a field of a published game"}');
-      return verdict;
+      return ended(verdict);
     };
     expect(await reviewOne(older.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'published' });
     expect(older.finished.map((f) => [f.verdict, f.game && 'readiness' in f.game])).toEqual([['published', true], ['published', false]]);
@@ -129,7 +132,7 @@ describe('the review job', () => {
       older.finished.push({ id, verdict, reasons, game });
       const unknown = game ? ['description', 'readiness'].find((key) => key in game) : undefined;
       if (unknown) throw new Error(`finish_review answered 400: {"code":"22023","message":"finish_review: game: ${unknown}: not a field of a published game"}`);
-      return verdict;
+      return ended(verdict);
     };
     expect(await reviewOne(older.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'published' });
     expect(older.finished.map((f) => [f.game && 'description' in f.game, f.game && 'readiness' in f.game])).toEqual([[true, true], [false, true], [false, false]]);
@@ -146,12 +149,45 @@ describe('the review job', () => {
     failing.deps.jobs.finish = async (id, verdict, reasons, game) => {
       failing.finished.push({ id, verdict, reasons, game });
       if (verdict === 'published') throw new Error('finish_review answered 400');
-      return verdict;
+      return ended(verdict);
     };
     expect(await reviewOne(failing.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'error' });
     expect(failing.deleted.length).toBe(failing.puts.length);
     expect(failing.finished.map((f) => f.verdict)).toEqual(['published', 'error']);
   }, 60_000);
+
+  it('game updates (2026-12-14): an update\'s build goes under its own review\'s folder, the game it updates is the one logged, and the earlier builds finish_review names are cleared (never the new one)', async () => {
+    const { zip } = exampleZip();
+    const update = fakes({}, zip, undefined, undefined, { game: 'u-0123456789ab', updated: true, stale: ['u-aaaaaaaaaaaa', 'u-8f1e2d3c4b5a', 'u-aaaaaaaaaaaa'] });
+    const listed: string[] = [];
+    update.deps.bucket.list = async (prefix) => {
+      listed.push(prefix);
+      return prefix === 'games/u-aaaaaaaaaaaa/' ? ['games/u-aaaaaaaaaaaa/game.js', 'games/u-aaaaaaaaaaaa/index.html', 'games/u-bbbbbbbbbbbb/index.html'] : ['games/u-8f1e2d3c4b5a/index.html'];
+    };
+    expect(await reviewOne(update.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'published' });
+    // The files are this review's own build, whatever game it updates.
+    expect(update.puts.every((p) => p.key.startsWith('games/u-8f1e2d3c4b5a/'))).toBe(true);
+    // Only the stale build's own files go: once, never this review's build, never a key outside the folder asked for.
+    expect(listed).toEqual(['games/u-aaaaaaaaaaaa/']);
+    expect(update.deleted).toEqual(['games/u-aaaaaaaaaaaa/game.js', 'games/u-aaaaaaaaaaaa/index.html']);
+    expect(update.logs.some((line) => line.includes('published (u-0123456789ab, updated: now plays build u-8f1e2d3c4b5a)'))).toBe(true);
+
+    // A listing that fails leaves the review published; a bucket that cannot list deletes nothing.
+    const failing = fakes({}, zip, undefined, undefined, { game: 'u-0123456789ab', updated: true, stale: ['u-aaaaaaaaaaaa'] });
+    failing.deps.bucket.list = async () => { throw new Error('R2 list answered 500'); };
+    expect(await reviewOne(failing.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'published' });
+    expect(failing.deleted).toEqual([]);
+    expect(failing.logs.some((line) => line.includes('an earlier build left under games/u-aaaaaaaaaaaa/'))).toBe(true);
+    const plain = fakes({}, zip, undefined, undefined, { game: 'u-0123456789ab', updated: true, stale: ['u-aaaaaaaaaaaa'] });
+    expect(await reviewOne(plain.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'published' });
+    expect(plain.deleted).toEqual([]);
+
+    // An update whose game is held at the finish ends refused: its files are taken back, nothing stale is touched.
+    const held = fakes({}, zip, undefined, 'refused', { stale: ['u-aaaaaaaaaaaa'] });
+    held.deps.bucket.list = async () => ['games/u-aaaaaaaaaaaa/index.html'];
+    expect(await reviewOne(held.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'refused' });
+    expect(held.deleted.sort()).toEqual(held.puts.map((p) => p.key).sort());
+  }, 120_000);
 
   it('refuses an account that may not publish, without reading the zip', async () => {
     for (const job of [{ accountOk: false }, { band: 'child' }, { band: null }]) {
@@ -228,7 +264,7 @@ describe('the services', () => {
     const sent: Array<{ url: string; init: RequestInit }> = [];
     const jobs = supabaseJobs({ url: 'https://p.supabase.co/', key: 'pk', secret: 'job-secret', fetch: async (url, init) => { sent.push({ url: String(url), init: init ?? {} }); return answer(sent.length === 1 ? [] : { id: REVIEW, status: 'refused' }); } });
     expect(await jobs.claim()).toBeNull();
-    expect(await jobs.finish(REVIEW, 'refused', [{ reason: 'title' }], { title: 'X' })).toBe('refused');
+    expect(await jobs.finish(REVIEW, 'refused', [{ reason: 'title' }], { title: 'X' })).toEqual({ status: 'refused', game: null, updated: false, stale: [] });
     await jobs.finish(REVIEW, 'error', [], null);
     expect(sent.map((s) => s.url)).toEqual(['https://p.supabase.co/rest/v1/rpc/claim_review', 'https://p.supabase.co/rest/v1/rpc/finish_review', 'https://p.supabase.co/rest/v1/rpc/finish_review']);
     expect(JSON.parse(String(sent[2]!.init.body)).p_reasons).toBeNull();
@@ -236,6 +272,35 @@ describe('the services', () => {
     expect(JSON.parse(String(sent[1]!.init.body))).toEqual({ p_secret: 'job-secret', p_id: REVIEW, p_verdict: 'refused', p_reasons: [{ reason: 'title' }], p_game: { title: 'X' } });
     const refusing = supabaseJobs({ url: 'https://p.supabase.co', key: 'pk', secret: 'wrong', fetch: async () => answer({ message: 'not allowed' }, 403) });
     await expect(refusing.claim()).rejects.toThrow('403');
+  });
+
+  it('game updates: reads what finish_review says of an update (the game, updated, the stale builds: ids of builds only), and nothing from an older database', () => {
+    expect(readFinished({ id: REVIEW, status: 'published', game: 'u-0123456789ab', updated: true, stale: ['u-aaaaaaaaaaaa', '../x', 7, 'u-AAAAAAAAAAAA', 'games/u-bbbbbbbbbbbb'] })).toEqual({ status: 'published', game: 'u-0123456789ab', updated: true, stale: ['u-aaaaaaaaaaaa'] });
+    expect(readFinished({ id: REVIEW, status: 'published', game: 'u-8f1e2d3c4b5a', title: 'X', reasons: [] })).toEqual({ status: 'published', game: 'u-8f1e2d3c4b5a', updated: false, stale: [] });
+    expect(readFinished({ status: 'refused', game: null, updated: 'yes', stale: 'u-aaaaaaaaaaaa' })).toEqual({ status: 'refused', game: null, updated: false, stale: [] });
+    expect(() => readFinished({ game: 'u-8f1e2d3c4b5a' })).toThrow('without a status');
+    expect(() => readFinished(null)).toThrow('without a status');
+  });
+
+  it('game updates: lists a build\'s files page by page, keeping only keys under the prefix asked for', async () => {
+    const page = (keys: string[], next?: string) => `<?xml version="1.0"?><ListBucketResult><Name>b</Name>${keys.map((key) => `<Contents><Key>${key}</Key><Size>1</Size></Contents>`).join('')}<IsTruncated>${next ? 'true' : 'false'}</IsTruncated>${next ? `<NextContinuationToken>${next}</NextContinuationToken>` : ''}</ListBucketResult>`;
+    expect(readListing(page(['games/u-aaaaaaaaaaaa/a&amp;b.js'], 't1'))).toEqual({ keys: ['games/u-aaaaaaaaaaaa/a&b.js'], next: 't1' });
+    expect(readListing(page([]))).toEqual({ keys: [], next: null });
+    expect(() => readListing('<Error><Code>AccessDenied</Code></Error>')).toThrow('ListBucketResult');
+    const seen: Request[] = [];
+    const bucket = r2Bucket({ endpoint: 'https://acc.r2.cloudflarestorage.com/', bucket: 'swipeandplay-media', accessKeyId: 'id', secretAccessKey: 'secret', fetch: async (request) => {
+      seen.push(request as Request);
+      return answer(seen.length === 1 ? page(['games/u-aaaaaaaaaaaa/game.js', 'games/u-bbbbbbbbbbbb/index.html'], 'next page') : page(['games/u-aaaaaaaaaaaa/index.html']));
+    } });
+    expect(await bucket.list!('games/u-aaaaaaaaaaaa/')).toEqual(['games/u-aaaaaaaaaaaa/game.js', 'games/u-aaaaaaaaaaaa/index.html']);
+    expect(seen.map((r) => r.method)).toEqual(['GET', 'GET']);
+    const first = new URL(seen[0]!.url);
+    expect(`${first.origin}${first.pathname}`).toBe('https://acc.r2.cloudflarestorage.com/swipeandplay-media');
+    expect([first.searchParams.get('list-type'), first.searchParams.get('prefix'), first.searchParams.get('continuation-token')]).toEqual(['2', 'games/u-aaaaaaaaaaaa/', null]);
+    expect(new URL(seen[1]!.url).searchParams.get('continuation-token')).toBe('next page');
+    expect(seen[0]!.headers.get('authorization')).toMatch(/^AWS4-HMAC-SHA256 Credential=id\//);
+    const failing = r2Bucket({ endpoint: 'https://acc.r2.cloudflarestorage.com', bucket: 'b', accessKeyId: 'id', secretAccessKey: 'secret', fetch: async () => answer('', 403) });
+    await expect(failing.list!('games/u-aaaaaaaaaaaa/')).rejects.toThrow('403');
   });
 
   it('signs R2 requests, reads a missing object as null', async () => {

@@ -34,7 +34,7 @@ import { libsFor, preloadLibs } from './libs';
 import { createWorld2D, type World2DOptions } from './vehicle2d';
 import { TouchControls } from './touch-controls';
 import { Autoplayer } from './autoplay';
-import { FEED_MODE_VAR, FEED_NEXT_LEVEL_DELAY, FeedController, feedApiOf, isResultsScreen, needsVerticalInput, type FeedGame, type FeedMode, type Insets, type SapLike } from './feed';
+import { FEED_MODE_VAR, FEED_NEXT_LEVEL_DELAY, FeedController, feedApiOf, isResultsScene, isResultsScreen, needsVerticalInput, type FeedGame, type FeedMode, type Insets, type SapLike } from './feed';
 
 export interface GameOptions extends BootOptions {
   onMessage?: (m: FromRuntime) => void;
@@ -487,6 +487,8 @@ export class Game implements GameHooks {
     const s = findScene(this.project, name);
     if (!s) { this.log('error', `No scene called ${name}`); return; }
     this.save();
+    // In a feed a results scene never loads: the round ends there (feedTakesScene). Anywhere else it loads as usual.
+    if (this.feedTakesScene(s.id)) return;
     this.pendingScene = s.id;
   }
 
@@ -1064,18 +1066,44 @@ export class Game implements GameHooks {
    * to it (a level event, level + 1, the scene again), anything else ends the run (or loops the preview).
    */
   private feedTakesScreen(ref: string): boolean {
+    if (!this.feed?.mode || !isResultsScreen(this.project, ref)) return false;
+    this.feedEndsRound();
+    return true;
+  }
+
+  /**
+   * In a feed a results scene (settings.feed.results.scenes) never loads: going to it ends the round the way
+   * a results screen does, and the feed's own end card takes over. Outside a feed (the plain HTML export, the
+   * studio's play test, any other site) this is always false: the scene loads and the game shows its own
+   * results and Play again. Going to the scene the game is already in is a restart, never an ending.
+   */
+  private feedTakesScene(id: string): boolean {
+    if (!this.feed?.mode || id === this.sceneId || !isResultsScene(this.project, id)) return false;
+    // The run is over: the scene it ended in stands still behind the feed's end card, as it would be gone outside a feed.
+    if (this.feedEndsRound() === 'over') this.paused = true;
+    return true;
+  }
+
+  /**
+   * A round of a feed run reached its results (a results screen or scene), once per scene load: a won level
+   * with a next one goes on (a level event, level + 1, the scene again); anything else ends the run (a preview
+   * starts again by itself). A run that a script or the End the run action already ended stays ended, with no
+   * next level: FeedController.over answers once per run.
+   */
+  private feedEndsRound(): 'next' | 'over' | null {
     const feed = this.feed;
-    if (!feed?.mode || !isResultsScreen(this.project, ref)) return false;
-    if (this.feedRoundDone) return true;
+    if (!feed?.mode || this.feedRoundDone) return null;
     this.feedRoundDone = true;
-    const r = this.project.settings.feed!.results!;
-    if (feed.mode === 'play' && r.next && this.vars.get(r.next) === true) {
+    const r = this.project.settings.feed?.results ?? {};
+    if (feed.mode === 'play' && !feed.runEnded && r.next && this.vars.get(r.next) === true) {
       const lv = r.level ?? 'level';
       const n = Number(this.vars.get(lv) ?? 0) || 0;
       feed.level(n);
       this.waits.push({ at: this.time + FEED_NEXT_LEVEL_DELAY, fn: () => { this.vars.set(lv, n + 1); this.pendingScene = this.sceneId; } });
-    } else feed.over();
-    return true;
+      return 'next';
+    }
+    feed.over();
+    return 'over';
   }
 
   setHeld(on: boolean) {

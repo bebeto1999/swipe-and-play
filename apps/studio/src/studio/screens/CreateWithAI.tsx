@@ -5,6 +5,9 @@
  * kept) → the new game opens with a Play button. It needs the AI service: without it, it says so
  * plainly and builds nothing (no template fallback).
  *
+ * A game that still has no ending after the maker's extra round is not called finished: the ready screen
+ * says "This game does not end yet" in plain words, with a button that sends the fix through Change with AI.
+ *
  * The flow state lives in module signals, so a build keeps going if the creator looks elsewhere.
  */
 import { signal } from '@preact/signals';
@@ -22,7 +25,7 @@ import { Icon } from '../components/icons';
 import { track } from '../metrics';
 import { SIGN_IN_URL } from '../account';
 import { aiReady, explainAiError, STAGE_WORDS } from '../ai-flow';
-import { changeShown, keepAiVersion, openChange } from '../change';
+import { changeShown, ENDING_WORDS, fixEnding, keepAiVersion, openChange } from '../change';
 
 type Phase = 'idea' | 'thinking' | 'questions' | 'outline' | 'building' | 'ready' | 'error';
 type Pic = { label: string; dataUrl: string };
@@ -41,6 +44,8 @@ interface Flow {
   summary: {
     name: string; pitch: string; ok: boolean; testOk: boolean; testSummary: string; problems: string[]; repaired: boolean;
     score: number | null; verdict: string; rounds: number; shots: Pic[];
+    /** The game still has no ending (MakeResult.noEnding); absent in a summary kept from before. */
+    noEnding?: boolean;
   } | null;
   projectId: string | null;
   /** The latest screenshots while building (not saved: they come back with the next step). */
@@ -98,6 +103,7 @@ function summaryOf(result: MakeResult, name: string): NonNullable<Flow['summary'
     problems: [...new Set(left)].slice(0, 12), repaired: result.repaired,
     score: result.review ? result.review.score : null, verdict: result.review?.verdict ?? '', rounds: result.rounds,
     shots: result.shots.slice(0, 4).map((s) => ({ label: s.label, dataUrl: s.dataUrl })),
+    noEnding: result.noEnding,
   };
 }
 
@@ -156,7 +162,7 @@ async function build() {
     await keepAiVersion(result.project, result.plan, { description: f.description, answers: f.answers });
     set({ phase: 'ready', projectId: result.project.id, summary: summaryOf(result, result.project.name) });
     track('ai_game_made', { repaired: result.repaired, rounds: result.rounds, score: result.review?.score ?? 0, issues: result.issues.length, ok: result.test.ok });
-    showToast(`${result.project.name} is ready. Tap Play to try it.`);
+    showToast(result.noEnding ? `${result.project.name} is built, but it does not end yet.` : `${result.project.name} is ready. Tap Play to try it.`);
     if ('vibrate' in navigator) try { navigator.vibrate(30); } catch { /* ignore */ }
   } catch (e) {
     // Stopped by the creator: the screen has already gone back to the outline.
@@ -349,10 +355,12 @@ function Building() {
   const ai = p?.ai;
   const words = ai ? `${STAGE_WORDS[ai.stage] ?? 'Working'}${ai.chars ? ` · ${Math.round(ai.chars / 100) / 10}k characters` : ''}` : undefined;
   // Polish rounds repeat build, test and look: they all count as the polish step.
-  const cur = stage === 'done' ? 4 : stage === 'design' ? 0 : round >= 1 || stage === 'review' ? 3 : stage === 'look' ? 2 : 1;
-  const polishDetail = stage === 'review'
+  const cur = stage === 'done' ? 4 : stage === 'design' ? 0 : round >= 1 || stage === 'review' || stage === 'ending' ? 3 : stage === 'look' ? 2 : 1;
+  const polishDetail = stage === 'ending'
+    ? `Making sure every round ends${words ? ` · ${words}` : ''}`
+    : stage === 'review'
     ? `Round ${round} of 2 · ${words ?? 'Looking at the screenshots'}`
-    : `Round ${round} of 2 · ${stage === 'assemble' ? 'Building the improved version' : stage === 'test' ? 'Bots play the improved version' : 'New screenshots'}`;
+    : `Round ${Math.min(2, round)} of 2 · ${stage === 'assemble' ? 'Building the improved version' : stage === 'test' ? 'Bots play the improved version' : 'New screenshots'}`;
   const steps: Array<{ label: string; detail?: string }> = [
     { label: 'Designing the game', detail: words ?? 'Thinking it through' },
     { label: 'Building it and test play', detail: stage === 'test' ? 'Bots play it to find errors and dead ends' : 'Objects, art, rules and screens' },
@@ -392,18 +400,27 @@ function Ready() {
     if (where === 'play') setScene(p.start);
     go(where);
   };
-  const good = r.score !== null ? r.score >= 7 && r.testOk : r.ok;
+  const good = !r.noEnding && (r.score !== null ? r.score >= 7 && r.testOk : r.ok);
+  const refresh = (res: MakeResult) => set({ summary: summaryOf(res, project.peek()?.name ?? r.name) });
+  const canChange = changeShown.value && project.value?.id === f.projectId;
   return (
     <div class="cw-stack mm-fade-in">
       <div class="cw-center">
-        <div class="cw-orb is-done"><Icon.check size={34} /></div>
-        <b class="cw-big">{r.name} is ready</b>
+        <div class={`cw-orb ${r.noEnding ? 'is-bad' : 'is-done'}`}>{r.noEnding ? <Icon.warn size={30} /> : <Icon.check size={34} />}</div>
+        <b class="cw-big">{r.noEnding ? ENDING_WORDS.title : `${r.name} is ready`}</b>
         <span class="mm-muted">{r.pitch}</span>
       </div>
+      {r.noEnding ? (
+        <div class="cw-report is-warn" role="status" data-ending="missing">
+          <b>{r.name} is built, but it is not finished</b>
+          <span>{ENDING_WORDS.text}</span>
+          {canChange ? <button class="cw-build" onClick={() => { fixEnding({ onDone: refresh }); }}><Icon.sparkle size={20} /> {ENDING_WORDS.fix}</button> : null}
+        </div>
+      ) : null}
       <button class="cw-build" onClick={() => void open('play')}><Icon.play size={20} /> Play</button>
       <button class="cw-ghost is-wide" onClick={() => void open('scene')}><Icon.edit size={18} /> Open in the studio</button>
-      {changeShown.value && project.value?.id === f.projectId ? (
-        <button class="cw-ghost is-wide" onClick={() => openChange({ onDone: (res) => set({ summary: summaryOf(res, project.peek()?.name ?? r.name) }) })}>
+      {canChange ? (
+        <button class="cw-ghost is-wide" onClick={() => openChange({ onDone: refresh })}>
           <Icon.sparkle size={18} /> Change with AI
         </button>
       ) : null}

@@ -5,6 +5,11 @@
  * Up to two polish rounds; the best version is kept. There is no template fallback: without the AI it
  * says so and builds nothing.
  *
+ * A game with no ending is never handed over as finished (the owner, 2026-12-14): a version whose runs
+ * cannot reach the results scene, or would never end in the feed, gets one more round aimed at exactly
+ * that; a version that ends is preferred over one that does not; and when it still has no ending the
+ * result says so (MakeResult.noEnding), for the studio to tell the creator in plain words.
+ *
  * The studio writes every prompt itself (prompts.ts) and talks to Claude through the thin /api/ai
  * pass-through (claude.ts): each step is one streamed answer, read and checked here.
  */
@@ -13,8 +18,9 @@ import { addMissingPolish, polishName } from '@sap/mminer/library/polish';
 import { aiMode, aiTokensLeft } from '@/studio/store';
 import { API_DOC } from './api-doc.js';
 import { capabilitySheet } from './capabilities';
-import { AiError, ask, type AiProgress, type SystemPart, aiCharged } from './claude';
-import { buildProjectFromPlan, type BuildResult, type GameOutline, type GamePlan } from './game-plan';
+import { AiError, aiAuthHeaders, aiBase, ask, noteTokensLeft, type AiProgress, type SystemPart, aiCharged } from './claude';
+import { buildProjectFromPlan, NO_ENDING, type BuildResult, type GameOutline, type GamePlan } from './game-plan';
+import { endsRuns } from '@sap/mminer/export/swipeandplay';
 import { answersText, OPEN_PICKS, REVIEW_RULES, SYSTEM_BUILD, SYSTEM_CLARIFY } from './prompts';
 import { ClarifyOut, DecideOut, GamePlanOut, ReviewOut } from './schemas';
 import type { Shot, ShotReport } from '@sap/mminer/play/snapshots';
@@ -278,13 +284,16 @@ export async function reviewOnline(req: ReviewRequest, onProgress?: (p: AiProgre
 
 // ---------- build, test, look, polish ----------
 
-export type MakeStage = 'design' | 'assemble' | 'test' | 'look' | 'review' | 'done';
+/** ending: the extra round for a game that still has no ending. */
+export type MakeStage = 'design' | 'assemble' | 'test' | 'look' | 'review' | 'ending' | 'done';
 export interface MakeProgress { stage: MakeStage; round?: number; detail?: string; /** The AI's answer streaming in (design and review). */ ai?: AiProgress; shots?: Shot[] }
 
 /** One built version of the game and what the checks and the AI said about it. */
 interface Version {
   plan: GamePlan; built: BuildResult; test: TestReport; shots: Shot[]; layout: string[];
   review?: Review; parent?: Version;
+  /** Made by the extra round for a game with no ending, from `parent`. */
+  endingFix?: boolean;
 }
 
 export interface MakeResult extends BuildResult {
@@ -298,6 +307,11 @@ export interface MakeResult extends BuildResult {
   rounds: number;
   /** True when a polished version was kept (not the first build). */
   repaired: boolean;
+  /**
+   * The kept game still has no ending (hasNoEnding), even after the extra round for it: the studio says
+   * "This game does not end yet" and offers the fix through Change with AI. False for a game that ends.
+   */
+  noEnding: boolean;
   from: 'claude';
 }
 
@@ -312,7 +326,38 @@ export interface MakeOptions {
   change?: { plan: GamePlan; request: string };
 }
 
-const problemsOf = (v: Version) => [...v.built.issues, ...v.test.errors.map((e) => `Test play error: ${e}`), ...(v.test.findings ?? []), ...v.layout];
+/**
+ * Whether a built game has no ending: nothing goes to its results scene (the builder's issue), or its run
+ * would never end in the feed (endsRuns: the same check the publish step and the review use).
+ */
+export function hasNoEnding(built: BuildResult): boolean {
+  return built.issues.some((i) => i.includes(NO_ENDING)) || !endsRuns(built.project);
+}
+
+/** What the AI is told about a game with no ending: first in a review's findings, and the whole point of the extra round. */
+export const ENDING_PROBLEM = 'MUST FIX: the game has no ending. Every run must reach the results scene, whether the player wins or loses: keep one scene with the role "results" (score, best, Play again), and give the play scene a rule (or its script a game.goToScene call) that goes to it when the round is lost (lives or time run out) and when it is won, so a careless player gets there within about a minute. Fix exactly this and keep everything else as it is.';
+
+/** The findings for the extra round: the must-fix, then what the build and the play bots said about the ending. */
+function endingProblems(v: Version): string[] {
+  const about = [...v.built.issues, ...(v.test.findings ?? [])].filter((p) => p.includes(NO_ENDING) || /results scene|ever reached|never ended|Give the round an end/i.test(p));
+  return [ENDING_PROBLEM, ...new Set(about)];
+}
+
+/**
+ * Whether the extra round fits in today's AI: it reserves PLAN_TOKENS like any plan. An answer's own header
+ * still counts its reservation, so when that looks too little the settled figure is asked for once.
+ */
+async function roomForPlan(): Promise<boolean> {
+  if (aiTokensLeft.value === null || aiTokensLeft.value >= PLAN_TOKENS) return true;
+  try {
+    await new Promise((r) => setTimeout(r, 1200));
+    const r = await fetch(`${aiBase()}/health`, { headers: await aiAuthHeaders(), signal: AbortSignal.timeout(6000) });
+    if (r.ok) noteTokensLeft(r.headers);
+  } catch { /* what the last answer said stands */ }
+  return aiTokensLeft.value === null || aiTokensLeft.value >= PLAN_TOKENS;
+}
+
+const problemsOf = (v: Version) => [...(hasNoEnding(v.built) ? [ENDING_PROBLEM] : []), ...v.built.issues, ...v.test.errors.map((e) => `Test play error: ${e}`), ...(v.test.findings ?? []), ...v.layout];
 /** Mechanical badness: errors count most, then everything else the studio measured. */
 const badness = (v: Version) => v.test.errors.length * 5 + problemsOf(v).length;
 
@@ -388,14 +433,47 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
 
   // 3. Keep the best: the highest review score; an unscored last polish counts as its parent's score + 1
   //    (the AI improved what it saw), as long as the checks did not get worse.
-  const scoreOf = (v: Version) => v.review?.score ?? (v.parent?.review ? v.parent.review.score + (badness(v) <= badness(v.parent) ? 1 : -1) : 0);
-  let best = versions[0];
-  for (const v of versions) if (scoreOf(v) > scoreOf(best) || (scoreOf(v) === scoreOf(best) && badness(v) < badness(best))) best = v;
+  //    A version that ends always goes before one that does not.
+  //    The extra round's version is the same game with an ending: it counts as the version it mended.
+  const scoreOf = (v: Version): number => v.review?.score ?? (v.endingFix && v.parent ? scoreOf(v.parent) : v.parent?.review ? v.parent.review.score + (badness(v) <= badness(v.parent) ? 1 : -1) : 0);
+  const pick = (): Version => {
+    const ending = versions.filter((v) => !hasNoEnding(v.built));
+    const from = ending.length ? ending : versions;
+    let top = from[0];
+    for (const v of from) if (scoreOf(v) > scoreOf(top) || (scoreOf(v) === scoreOf(top) && badness(v) < badness(top))) top = v;
+    return top;
+  };
+  let best = pick();
+
+  // 4. A game with no ending is not finished: one more round, aimed at exactly that (the repair request: the
+  //    plan and its problems). It needs a plan's worth of AI left today; a round that fails, or a fix that
+  //    breaks the game, leaves the game as it is, and the result says it does not end yet.
+  if (hasNoEnding(best.built) && !opts.signal?.aborted && await roomForPlan()) {
+    const round = rounds + 1;
+    say({ stage: 'ending', round, detail: 'Making sure every run ends' });
+    try {
+      const fixedPlan = await buildPlanOnline(buildRequest(description, answers, outline, { plan: best.plan, problems: endingProblems(best) }), (ai) => say({ stage: 'ending', round, ai }), opts.signal);
+      const fixed = await evaluate(fixedPlan, round);
+      if (fixed.test.errors.length <= best.test.errors.length) {
+        fixed.parent = best;
+        fixed.endingFix = true;
+        versions.push(fixed);
+        best = pick();
+      }
+    } catch (e) {
+      if (opts.signal?.aborted) throw new MakerError('Stopped.', 'network');
+      void e; // anything else (the AI busy or gone, the day used up, a broken answer): the game stays as it is, and says so
+    }
+  }
   // An unscored last polish fixed what its parent's review listed: keep the verdict, not those problems.
-  const review = best.review ?? (best.parent?.review ? { score: Math.min(10, scoreOf(best)), verdict: best.parent.review.improvements || best.parent.review.verdict, problems: [] } : null);
+  // The extra round's version is the game it mended, with an ending: what was said about that one stands.
+  const reviewOf = (v: Version): Review | null => v.review
+    ?? (v.endingFix && v.parent ? reviewOf(v.parent)
+      : v.parent?.review ? { score: Math.min(10, scoreOf(v)), verdict: v.parent.review.improvements || v.parent.review.verdict, problems: [] } : null);
+  const review = reviewOf(best);
   noteBuildCost(aiCharged() - spentBefore);
   say({ stage: 'done', shots: best.shots });
-  return { ...best.built, plan: best.plan, test: best.test, review, shots: best.shots, rounds, repaired: best !== versions[0], from: 'claude' };
+  return { ...best.built, plan: best.plan, test: best.test, review, shots: best.shots, rounds, repaired: best !== versions[0], noEnding: hasNoEnding(best.built), from: 'claude' };
 }
 
 async function safeTest(tester: Tester, project: Project, bots: boolean): Promise<TestReport> {

@@ -10,10 +10,23 @@
  *
  * Which review is this project's: the studio keeps the last review id per project on this device. Not in
  * the project, which ships inside game.js (a new id there would change the build).
+ *
+ * Game updates (the owner, 2026-12-14: "I publish the same game instead of updating it, it publish it again"):
+ * the studio also keeps, per project on this device, the id of the game the project has in the feed
+ * (`projectGame`), learnt when a review of it is published. A project with one sends `replaces=<game id>`:
+ * the build that passes UPDATES that game (same card, likes, comments and best scores) instead of adding a
+ * second one. The link outlives a refused or failed update. Swipe & Play refuses an update the game cannot
+ * take (409 `update-gone`, `update-held`, `update-same`), and never makes a second game instead.
+ *
+ * What Publish needs (the owner, 2026-12-14: "you can only publish if all the conditions are filled"):
+ * `publishConditions`, the four required conditions the Export screen ticks above its big button; and the
+ * downloads wait for a published game inside Swipe & Play (`downloadsLocked`).
  */
 
 /** Swipe & Play's REVIEWS_PATH. */
 export const REVIEWS_PATH = '/api/reviews';
+/** Swipe & Play's REVIEW_REPLACES_FIELD: the form field naming the game an update replaces. */
+export const REVIEW_REPLACES_FIELD = 'replaces';
 /** Swipe & Play's REVIEW_MAX_BYTES: the largest zip the studio may send. */
 export const REVIEW_MAX_BYTES = 15 * 1024 * 1024;
 /** Swipe & Play's REVIEWS_PER_DAY. */
@@ -40,7 +53,7 @@ export const PUBLISH_RULES: readonly string[] = [
   NAME_POLICY,
   'Pictures, models and sounds you add are yours to share. A face photo is only ever your own.',
   'No rude words, and no links, emails or asks to talk on another app, in the game or its scripts.',
-  'Every game is checked before anyone plays it. A refused game tells you why; fix it and publish again.',
+  'Every game is checked before anyone plays it. A refused game tells you why; fix it and send it again.',
 ];
 /** What a teen (13 to 15) reads before publishing; the camera is already shut for them. */
 export const TEEN_PICTURE_RULE = 'You are under 16, so pictures of real people are refused: use drawn art, the library, or the AI maker\'s pictures.';
@@ -53,13 +66,19 @@ export interface Review {
   title: string;
   status: ReviewStatus;
   reasons: ReviewRefusal[];
-  /** The published game's id (u-<12 hex>), played from the game origin at /u/<game>/. */
+  /** The published game's id (u-<12 hex>): a new game's own, or the game an update replaced. */
   game: string | null;
+  /** The game this build was sent to update (u-<12 hex>), or null for a new game. */
+  replaces: string | null;
   createdAt: string;
 }
 
-/** Why an upload did not go: the server's answers, a network failure, or anything else. */
-export type SendProblem = 'session' | 'not-allowed' | 'too-big' | 'fields' | 'zip' | 'limit' | 'unavailable' | 'not-configured' | 'network' | 'other';
+/**
+ * Why an upload did not go: the server's answers, a network failure, or anything else. The update ones:
+ * `update-gone` the game to update is no longer this account's on Swipe & Play, `update-held` it is not in
+ * the feed right now, `update-same` this exact version was the game's before a newer one replaced it.
+ */
+export type SendProblem = 'session' | 'not-allowed' | 'too-big' | 'fields' | 'zip' | 'limit' | 'unavailable' | 'not-configured' | 'update-gone' | 'update-held' | 'update-same' | 'network' | 'other';
 export type SendResult =
   | { ok: true; review: { id: string; status: ReviewStatus; reused: boolean } }
   | { ok: false; problem: SendProblem; detail?: string };
@@ -67,7 +86,7 @@ export type SendResult =
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 const defaultFetch: Fetch = (input, init) => fetch(input, init);
 
-const SEND_PROBLEMS: readonly SendProblem[] = ['session', 'not-allowed', 'too-big', 'fields', 'zip', 'limit', 'unavailable', 'not-configured'];
+const SEND_PROBLEMS: readonly SendProblem[] = ['session', 'not-allowed', 'too-big', 'fields', 'zip', 'limit', 'unavailable', 'not-configured', 'update-gone', 'update-held', 'update-same'];
 const STATUS_PROBLEM: Record<number, SendProblem> = { 401: 'session', 403: 'not-allowed', 413: 'too-big', 422: 'fields', 429: 'limit', 503: 'unavailable' };
 
 async function problemOf(res: Response): Promise<{ problem: SendProblem; detail?: string }> {
@@ -79,12 +98,17 @@ async function problemOf(res: Response): Promise<{ problem: SendProblem; detail?
   return detail ? { problem, detail } : { problem };
 }
 
-/** Sends a build for review. The caller checked the listing and the build first; the server checks again. */
-export async function sendForReview(zip: Uint8Array, token: string, opts: { fetch?: Fetch; filename?: string } = {}): Promise<SendResult> {
+/**
+ * Sends a build for review. The caller checked the listing and the build first; the server checks again.
+ * `replaces`: the game this project already has in the feed (a published game's id): the build updates it
+ * instead of becoming a second game. Anything that is not a game id is left out.
+ */
+export async function sendForReview(zip: Uint8Array, token: string, opts: { fetch?: Fetch; filename?: string; replaces?: string | null } = {}): Promise<SendResult> {
   if (zip.byteLength > REVIEW_MAX_BYTES) return { ok: false, problem: 'too-big' };
   const form = new FormData();
   form.append('build', new Blob([zip as Uint8Array<ArrayBuffer>], { type: 'application/zip' }), opts.filename ?? 'game-swipeandplay.zip');
   form.append('rules', 'yes');
+  if (opts.replaces && GAME_ID.test(opts.replaces)) form.append(REVIEW_REPLACES_FIELD, opts.replaces);
   let res: Response;
   try {
     res = await (opts.fetch ?? defaultFetch)(REVIEWS_PATH, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
@@ -120,6 +144,7 @@ export function readReview(raw: unknown): Review | null {
     status: r.status,
     reasons,
     game: typeof r.game === 'string' && r.game ? r.game : null,
+    replaces: typeof r.replaces === 'string' && GAME_ID.test(r.replaces) ? r.replaces : null,
     createdAt: typeof r.created_at === 'string' ? r.created_at : '',
   };
 }
@@ -166,36 +191,86 @@ export function sendWords(problem: SendProblem): string {
     case 'session': return 'Your sign-in has run out. Sign in again on Swipe & Play, then publish.';
     case 'not-allowed': return 'This account cannot publish games. Publishing is for accounts of 13 and over: check your age on your Swipe & Play profile.';
     case 'too-big': return 'The build is over 15 MB. Remove some files in Assets, then publish.';
-    case 'fields': case 'zip': return 'The build did not arrive whole. Publish again.';
+    case 'fields': case 'zip': return 'The build did not arrive whole. Send it again.';
     case 'limit': return `That's all the games you can send for review today. New creators can send ${REVIEWS_PER_DAY_NEW} a day; ${NEW_CREATOR_DAYS} days after your first game goes live, you can send ${REVIEWS_PER_DAY}. Publish this one tomorrow.`;
     case 'unavailable': return 'Publishing is not answering right now. Try again in a few minutes.';
     case 'not-configured': return 'Publishing is not switched on here yet.';
+    case 'update-gone': return 'The game this would update is no longer on Swipe And Play. Press the button again to publish it as a new game.';
+    case 'update-held': return 'Your game is not in the feed right now, so it cannot be updated yet. Try again when it is back.';
+    case 'update-same': return 'This is a version your game had before. Change something in the game, then update it.';
     case 'network': return 'Your game did not send. Check your connection and try again.';
     default: return 'Your game did not send. Try again in a moment.';
   }
 }
 
-/** A review's state in a few words. */
-export function statusWords(status: ReviewStatus): string {
+/** A review's state in a few words (`update`: the build was sent to update a game already in the feed). */
+export function statusWords(status: ReviewStatus, update = false): string {
   switch (status) {
     case 'uploading': case 'queued': return 'Waiting for review';
     case 'reviewing': return 'Being reviewed';
-    case 'published': return 'Published';
-    case 'refused': return 'Not published';
+    case 'published': return update ? 'Updated' : 'Published';
+    case 'refused': return update ? 'Not updated' : 'Not published';
     case 'error': return 'The review could not finish';
   }
 }
 
 /** The line under a review's state. */
-export function statusLine(status: ReviewStatus): string {
+export function statusLine(status: ReviewStatus, update = false): string {
   switch (status) {
-    case 'uploading': case 'queued': return 'Your game is in line. A review takes seconds, a bit longer with your own pictures. You can leave this page.';
+    case 'uploading': case 'queued': return update
+      ? 'Your update is in line. A review takes seconds, a bit longer with your own pictures. Until it passes, the feed keeps the version it has. You can leave this page.'
+      : 'Your game is in line. A review takes seconds, a bit longer with your own pictures. You can leave this page.';
     case 'reviewing': return 'The words, names and pictures are being checked.';
-    case 'published': return 'It is in the feed now. Your games and where they stand are also under Create on Swipe & Play.';
-    case 'refused': return 'Here is why. Fix these, then publish again.';
+    case 'published': return update
+      ? 'The feed plays this version now. Your game kept its likes, comments and best scores.'
+      : 'It is in the feed now. Your games and where they stand are also under Create on Swipe & Play.';
+    case 'refused': return update
+      ? 'Here is why. The feed keeps the version it has. Fix these, then update again.'
+      : 'Here is why. Fix these, then send it again.';
     case 'error': return 'Nothing is wrong with your game. Send it again: it does not count as another review.';
   }
 }
+
+/** The big button's words: a project with a game in the feed updates it. */
+export const publishButtonWords = (hasGame: boolean): string => (hasGame ? 'Update my game' : 'Publish to Swipe And Play');
+/** What the creator reads above the button when the project already has a game in the feed. */
+export const UPDATE_LINE = 'This replaces your game in the feed with this version. It keeps its likes, comments and best scores.';
+
+/** The four things Publish needs, in the order the Export screen lists them. */
+export type PublishConditionId = 'account' | 'end' | 'listing' | 'rules';
+export interface PublishCondition {
+  id: PublishConditionId;
+  ok: boolean;
+  /** One plain line: what holds, or what is missing. */
+  text: string;
+}
+
+/**
+ * The required conditions of Publish, each ticked or not (the owner, 2026-12-14: "you can only publish if
+ * all the conditions are filled"): signed in to an account; the game has an end (the engine's endsRuns);
+ * the listing is complete (the first problem of sapListingChecks, else nothing blocks the build); the
+ * rules are ticked. Everything else on "Ready to publish?" stays advice.
+ */
+export function publishConditions(input: { account: 'checking' | 'guest' | 'account'; ends: boolean; problems: readonly string[]; blocked: boolean; rulesOk: boolean }): PublishCondition[] {
+  const listed = input.problems.length === 0 && !input.blocked;
+  return [
+    { id: 'account', ok: input.account === 'account', text: input.account === 'account' ? 'Signed in to Swipe And Play' : input.account === 'checking' ? 'Checking your account…' : 'Sign in to your Swipe And Play account' },
+    { id: 'end', ok: input.ends, text: input.ends ? 'The game has an end' : 'Give the game an end: a way to win or lose that finishes the run' },
+    { id: 'listing', ok: listed, text: listed ? 'Title and kind of game are set' : input.problems[0] ?? 'Fix the check marked "Blocks the build" above' },
+    { id: 'rules', ok: input.rulesOk, text: input.rulesOk ? 'You agreed to the rules' : 'Tick the rules' },
+  ];
+}
+
+/** Whether every required condition holds. */
+export const conditionsMet = (conditions: readonly PublishCondition[]): boolean => conditions.every((c) => c.ok);
+
+/**
+ * The owner, 2026-12-14: "games made in the engine should always be published in swipe and play before any
+ * export". Inside Swipe & Play (accounts on) every download of the Export screen waits until this project
+ * has a published game; the studio on its own (no accounts) downloads as before.
+ */
+export const downloadsLocked = (accounts: boolean, published: boolean): boolean => accounts && !published;
+export const DOWNLOAD_LOCKED_LINE = 'Publish it on Swipe And Play first, then you can download it.';
 
 /** Calm words for one refusal (never the filters' flags). */
 export function reasonWords(r: ReviewRefusal): string {
@@ -213,14 +288,20 @@ export function reasonWords(r: ReviewRefusal): string {
 }
 
 const STORE_KEY = 'mminer:sap-reviews';
+/** Per project, the game it has in the feed (game updates, 2026-12-14). */
+const GAMES_KEY = 'mminer:sap-games';
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 const storage = (): Store | null => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 
-function readStore(s: Store | null): Record<string, string> {
+function readStore(s: Store | null, key: string = STORE_KEY): Record<string, string> {
   try {
-    const raw = JSON.parse(s?.getItem(STORE_KEY) ?? '{}') as unknown;
+    const raw = JSON.parse(s?.getItem(key) ?? '{}') as unknown;
     return typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'string')) as Record<string, string> : {};
   } catch { return {}; }
+}
+
+function writeStore(s: Store, key: string, all: Record<string, string>): void {
+  try { s.setItem(key, JSON.stringify(all)); } catch { /* storage full or blocked: the review still runs */ }
 }
 
 /** The last review this project was sent to, on this device. */
@@ -233,5 +314,44 @@ export function rememberReview(projectId: string, reviewId: string, s: Store | n
   if (!s) return;
   const all = readStore(s);
   all[projectId] = reviewId;
-  try { s.setItem(STORE_KEY, JSON.stringify(all)); } catch { /* storage full or blocked: the review still runs */ }
+  writeStore(s, STORE_KEY, all);
+}
+
+/**
+ * The game this project has in the feed, on this device (a published game's id), or null: the next
+ * Publish updates it. Kept apart from the last review, so a refused or failed update does not lose it.
+ */
+export function projectGame(projectId: string, s: Store | null = storage()): string | null {
+  const game = readStore(s, GAMES_KEY)[projectId];
+  return game && GAME_ID.test(game) ? game : null;
+}
+
+/** Remembers the project's game in the feed (only a published game's id is kept). */
+export function rememberGame(projectId: string, game: string, s: Store | null = storage()): void {
+  if (!s || !GAME_ID.test(game)) return;
+  const all = readStore(s, GAMES_KEY);
+  if (all[projectId] === game) return;
+  all[projectId] = game;
+  writeStore(s, GAMES_KEY, all);
+}
+
+/** Forgets the project's game (Swipe & Play said it is gone): the next Publish makes a new game. */
+export function forgetGame(projectId: string, s: Store | null = storage()): void {
+  if (!s) return;
+  const all = readStore(s, GAMES_KEY);
+  if (!(projectId in all)) return;
+  delete all[projectId];
+  writeStore(s, GAMES_KEY, all);
+}
+
+/**
+ * The game a project has in the feed, as its reviews say (newest first, as the list answers): the game of
+ * the project's last review when that one is published, else the game it was sent to update. Null when the
+ * reviews do not say (the device's own memory, `projectGame`, then stands).
+ */
+export function gameOfReviews(reviews: readonly Review[], lastReview: string | null): string | null {
+  const mine = lastReview ? reviews.find((r) => r.id === lastReview) : undefined;
+  if (!mine) return null;
+  if (mine.status === 'published' && mine.game && GAME_ID.test(mine.game)) return mine.game;
+  return mine.replaces;
 }

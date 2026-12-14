@@ -133,6 +133,9 @@ game.savedAt      // wall-clock seconds of the last save (0 = never); game.now()
 game.feed.mode    // in a game feed (Swipe & Play): "play" (a real run: no menus, start at level 1) | "preview" (the card's
                   // silent demo: play the game yourself with a simple bot, ignore touches) | null (not in a feed: as usual)
 game.feed.level(n, score?)   // level n of the run is done (the run goes on);  game.feed.over(score?)   // the run is over (once)
+                  // THE ENDING needs no feed code: end every run with game.goToScene("<the results scene>"), on a loss and on a win. As a plain HTML game that
+                  // scene shows the result with Play again; in the feed the platform ends the run right there (the scene does not load, the feed shows its own
+                  // end card with the score variable). game.feed.over() as well is allowed and harmless: a run ends once.
 game.feed.score(n)           // the live score when it is not the score variable;  game.feed.event("name", data)
                   // in pointerUp / fingerUp, p.cancelled is true when the feed took the touch (a vertical swipe): do nothing then
 game.spawn("Template name", point), game.marker("tag") -> point of a marker object

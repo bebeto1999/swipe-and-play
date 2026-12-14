@@ -1004,9 +1004,42 @@ function ensureFlow(ctx: Ctx, sceneOf: Map<Scene, PlanScene>) {
     if (menu) sc.elements.push(button('Menu', menu.name, 'ghost'));
     ctx.fixes.push(`Added a Play again button to ${results.name}.`);
   }
-  if (results && !p.scenes.some((s) => s !== results && goes(s, results)) && !p.scripts.some((s) => s.source.includes(results.name))) {
-    ctx.issues.push(`Nothing ever goes to the ${results.name} scene: the game has no ending.`);
+  // The ending, wired for both worlds with no code from anyone. In a game feed (Swipe & Play) the run ends
+  // the moment the game goes to a results scene: the feed settings name them ("Run ends on"), and the feed's
+  // own end card takes over. Anywhere else (the plain HTML export, another site) the same step simply loads
+  // the scene, which shows the result with Play again. Ids, so renaming a scene keeps it.
+  const ending = resultsScenesOfPlan(ctx.plan, p).filter((s) => s !== play && s.id !== p.start);
+  if (ending.length) {
+    const feed = (p.settings.feed ??= {});
+    feed.results = { ...feed.results, scenes: ending.map((s) => s.id) };
   }
+  // In a feed Play goes straight into the game (the feed is the menu; the owner, 2026-12-14): the run and the
+  // card's preview start in the play scene. Anywhere else the game opens on its own menu, as before.
+  if (menu && menu !== play) {
+    const feed = (p.settings.feed ??= {});
+    if (!feed.play?.scene) feed.play = { ...feed.play, scene: play.id };
+  }
+  if (results && !p.scenes.some((s) => s !== results && goes(s, results)) && !p.scripts.some((s) => s.source.includes(results.name))) {
+    ctx.issues.push(`Nothing ever goes to the ${results.name} scene: ${NO_ENDING}.`);
+  } else if (!ending.length) {
+    ctx.issues.push(`The plan has no results scene: ${NO_ENDING}. Give it a scene with the role "results" and go to it when the round is won or lost.`);
+  }
+}
+
+/** The words of every "no ending" issue: game-maker.ts treats it as a must-fix (hasNoEnding). */
+export const NO_ENDING = 'the game has no ending';
+
+/** The scene of a project that a plan gave the role "play" (found by name), when the game opens on another scene (its menu). */
+export function playSceneOfPlan(plan: GamePlan | null | undefined, project: Project): Scene | null {
+  const names = arr<PlanScene>(plan?.scenes).filter((s) => s?.role === 'play').map((s) => norm(str(s.name).trim())).filter(Boolean);
+  const scene = project.scenes.find((s) => names.includes(norm(s.name)));
+  return scene && scene.id !== project.start && scene.name !== project.start ? scene : null;
+}
+
+/** The scenes of a project that a plan gave the role "results" (found by name, as the builder names them). */
+export function resultsScenesOfPlan(plan: GamePlan | null | undefined, project: Project): Scene[] {
+  const names = arr<PlanScene>(plan?.scenes).filter((s) => s?.role === 'results').map((s) => norm(str(s.name).trim())).filter(Boolean);
+  return project.scenes.filter((s) => names.includes(norm(s.name)));
 }
 
 // ---------- outline helpers ----------

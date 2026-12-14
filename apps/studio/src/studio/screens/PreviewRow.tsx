@@ -22,7 +22,7 @@ export function PreviewRow({ p }: { p: Project }) {
   };
   return (
     <div class="mm-row" style={{ gap: 8, fontSize: 12, alignItems: 'center' }} data-testid="preview-row">
-      <span style={{ width: 64, flex: 'none' }}>Video</span>
+      <span style={{ width: 84, flex: 'none' }}>Video</span>
       {e ? (<>
         <span class="grow" style={{ lineHeight: 1.3 }}>Your preview · {clock(e.durationMs)}{e.face.length ? ' · with your face' : ''}</span>
         <Button size="xs" variant="ghost" onClick={() => go('preview')}>Edit</Button>

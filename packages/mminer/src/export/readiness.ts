@@ -1,8 +1,10 @@
 /**
  * "Ready to publish?": how polished a feed game looks, as ADVICE. The owner's polish plan, point 3
- * (2026-12-09): polished games without forcing creators. Nothing here ever stops a build, a publish or
- * the review; broken or unsafe games are refused by the review's own checks (sap-verify.ts, the words,
- * the pictures), exactly as before.
+ * (2026-12-09): polished games without forcing creators. Nothing here stops a build, a publish or the
+ * review, with ONE exception since 2026-12-14 (the owner: "you can only publish if all the conditions are
+ * filled"): a game whose run never ends (endsRuns, the first half of the `ending` check) cannot be
+ * published from the Studio and is refused by the review. Broken or unsafe games are refused by the
+ * review's own checks (sap-verify.ts, the words, the pictures), exactly as before.
  *
  * Written once and used by both sides: the studio's publish step shows it before the creator uploads
  * (apps/studio Publish.tsx, `estimateFeedBytes` for the size), and the review job on the owner's server
@@ -14,8 +16,9 @@
  *   portrait      made for a phone held upright: orientation portrait or any (not landscape);
  *   sound         any sound: an audio file or a sound object, a Play a sound action, a built-in
  *                 behaviour that plays one (SOUND_BUILTINS), or a script calling game.sound() / note();
- *   ending        a run ends (a results screen, End the run, game.feed.over()) AND it keeps a score (a
- *                 score variable, game.feed.score() or a score given to over / End the run);
+ *   ending        a run ends (a results scene or screen of the feed settings, End the run,
+ *                 game.feed.over(): endsRuns) AND it keeps a score (a score variable, game.feed.score()
+ *                 or a score given to over / End the run). Its advice is in plain words, never code;
  *   instructions  the play scene says what to do: a phrase that starts with an action word ("Tap to
  *                 jump"), or the title, in its HUD, a screen its start shows, its world text, a start
  *                 pop-up or a string of its scripts;
@@ -33,7 +36,7 @@ import { feedStarts, scoreVarOf } from '../runtime/feed';
 import { usedAssetIds } from './assets';
 import { stringLiterals } from './sap-review';
 import { jsonBytes } from './sizes';
-import { endsRuns } from './swipeandplay';
+import { endsRuns, noEndingText } from './swipeandplay';
 
 export const READINESS_IDS = ['light', 'portrait', 'sound', 'ending', 'instructions', 'title', 'cover'] as const;
 export type ReadinessId = (typeof READINESS_IDS)[number];
@@ -219,10 +222,10 @@ export function readiness(p: Project, opts: ReadinessOptions): Readiness {
     ends && score
       ? { id: 'ending', ok: true, label: 'Has an ending and a score', advice: 'A run ends with a score the feed can show.' }
       : { id: 'ending', ok: false, label: 'Has an ending and a score', advice: !ends && !score
-        ? 'Give a run an end and a score: a score variable, and the End the run action (or a results screen in the feed settings).'
+        ? `${noEndingText(p)} And keep a score: a number variable called score.`
         : !ends
-          ? 'Give a run an end: the End the run action, game.feed.over(), or a results screen in the feed settings.'
-          : 'Keep a score: a variable called score (or game.feed.score()) lets the feed show how a run went.' },
+          ? noEndingText(p)
+          : 'Keep a score: a number variable called score lets the feed show how a run went.' },
     startTexts(p).some((t) => saysWhatToDo(t, title))
       ? { id: 'instructions', ok: true, label: 'Says what to do', advice: 'The start says what to do.' }
       : { id: 'instructions', ok: false, label: 'Says what to do', advice: 'Say what to do when a run starts: a short line on the play screen, such as "Tap to jump".' },

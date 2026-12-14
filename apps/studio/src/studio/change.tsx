@@ -8,16 +8,25 @@
  *
  * Only a game with a kept plan shows the button (the Scene's top bar, the AI maker's ready screen).
  * A game edited by hand since the AI's last version is warned about before anything is sent.
+ *
+ * The ending (the owner, 2026-12-14: "One of the games that I made using the AI had no end"): a game the
+ * AI made before results scenes ended a run in the feed gets its "Run ends on" scene set from its plan
+ * when it is opened (mendEnding, once); a change that still leaves the game with no ending says so in
+ * plain words, with a button that sends that fix (fixEnding); and the Scene's "Edit with AI" button
+ * opens this sheet for a game the AI made (EditWithAiButton).
  */
 import { batch, computed, effect, signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Project } from '@sap/mminer/core/schema';
+import { endsRuns } from '@sap/mminer/export/swipeandplay';
+import { resultsScenes } from '@sap/mminer/runtime/feed';
 import { buildsLeft, CHANGE_MAX, makeGame, MakerError, type MakeOptions, type MakeProgress, type MakeResult } from '@/ai/game-maker';
-import type { GamePlan } from '@/ai/game-plan';
+import { playSceneOfPlan, resultsScenesOfPlan, type GamePlan } from '@/ai/game-plan';
 import { aiHealth } from '@/ai/client';
 import { fingerprintOf, loadAiRecord, rememberAiVersion, versionFor, type AiRecord, type AiVersion } from '@/ai/plan-record';
 import { aiTokensLeft, project, scene, sceneId, selectedId, showToast, update } from './store';
 import { aiReady, explainAiError, STAGE_WORDS, type AiTrouble } from './ai-flow';
+import { go } from './router';
 import { Button, IconButton } from './components/ui';
 import { Icon } from './components/icons';
 import { SIGN_IN_URL } from './account';
@@ -55,7 +64,7 @@ effect(() => {
     loadedFor = id; base = null; aiRecord.value = null;
     if (id) {
       const n = ++loads;
-      void loadAiRecord(id).then((r) => { if (n === loads && project.peek()?.id === id) { aiRecord.value = r; trackBase(); } });
+      void loadAiRecord(id).then((r) => { if (n === loads && project.peek()?.id === id) { aiRecord.value = r; trackBase(); if (r) { mendEnding(r); mendStart(r); } } });
     }
     return;
   }
@@ -64,6 +73,38 @@ effect(() => {
   if (trackTimer) clearTimeout(trackTimer);
   trackTimer = setTimeout(trackBase, 400);
 });
+
+/**
+ * A game the AI made before a results scene ended the run in the feed (2026-12-14) has no "Run ends on"
+ * scene, so in the feed its runs never ended unless the AI happened to write feed code. Its plan knows the
+ * results scene: when such a game is opened and its run would never end (endsRuns), the scene is set from
+ * the plan, once, as a normal edit (saved like any other, one Undo step). A game that already ends, or
+ * whose "Run ends on" was ever set (even to nothing), is left alone. Outside a feed this changes nothing.
+ */
+export function mendEnding(r: AiRecord): boolean {
+  const p = project.peek();
+  if (!p || p.id !== r.id || p.settings.feed?.results?.scenes !== undefined || endsRuns(p)) return false;
+  const plan = versionFor(r, p, base).version.plan;
+  const ids = resultsScenesOfPlan(plan, p).filter((s) => s.id !== p.start).map((s) => s.id);
+  if (!ids.length) return false;
+  update((d) => { const feed = (d.settings.feed ??= {}); feed.results = { ...feed.results, scenes: ids }; }, 'ending');
+  return true;
+}
+
+/**
+ * A game the AI made before feed runs started in the play scene (the owner, 2026-12-14: in the feed an AI game
+ * should start straight in the game, not on its menu): when it is opened with no "Play in" scene chosen, the
+ * plan's play scene is set, once, as a normal edit. A game whose "Play in" was ever set is left alone. Outside
+ * a feed this changes nothing: the game still opens on its menu.
+ */
+export function mendStart(r: AiRecord): boolean {
+  const p = project.peek();
+  if (!p || p.id !== r.id || p.settings.feed?.play !== undefined) return false;
+  const play = playSceneOfPlan(versionFor(r, p, base).version.plan, p);
+  if (!play) return false;
+  update((d) => { const feed = (d.settings.feed ??= {}); feed.play = { scene: play.id }; }, 'feed-start');
+  return true;
+}
 
 /** Keeps the AI's plan (and its pitch) with a game it just made or changed; `idea` starts a new record. */
 export async function keepAiVersion(p: Project, plan: GamePlan, idea?: AiRecord['idea']): Promise<AiRecord> {
@@ -88,6 +129,18 @@ export function mergeChange(cur: Project, built: Project): Project {
   const next: Project = { ...built, id: cur.id, name: cur.name, createdAt: cur.createdAt, updatedAt: Date.now(), settings: { ...cur.settings } };
   if (cur.example) next.example = cur.example; else delete next.example;
   if (built.settings.ui) next.settings.ui = built.settings.ui; else delete next.settings.ui;
+  // "Run ends on": the rebuilt game has new scenes. A scene the creator chose stays when the new game has one
+  // of that name; otherwise the AI's results scene. (Every other feed setting is the creator's and is kept.)
+  const chosen = resultsScenes(cur).map((s) => built.scenes.find((b) => b.name === s.name)?.id).filter((id): id is string => !!id);
+  const ending = chosen.length ? chosen : built.settings.feed?.results?.scenes ?? [];
+  if (ending.length) next.settings.feed = { ...next.settings.feed, results: { ...next.settings.feed?.results, scenes: [...ending] } };
+  else if (next.settings.feed?.results?.scenes) { const { scenes: _gone, ...rest } = next.settings.feed.results; next.settings.feed = { ...next.settings.feed, results: rest }; }
+  // "Play in" likewise: the creator's scene when the new game has one of that name, else the AI's play scene.
+  const before = cur.settings.feed?.play;
+  const old = before?.scene ? cur.scenes.find((s) => s.id === before.scene || s.name === before.scene) : undefined;
+  const playIn = (old ? built.scenes.find((b) => b.name === old.name)?.id : undefined) ?? built.settings.feed?.play?.scene;
+  if (playIn) next.settings.feed = { ...next.settings.feed, play: { ...before, scene: playIn } };
+  else if (next.settings.feed?.play) { const { play: _gone, ...rest } = next.settings.feed; next.settings.feed = rest; }
   const icon = cur.settings.icon;
   if (icon && !next.assets.some((a) => a.id === icon)) {
     const picture = cur.assets.find((a) => a.id === icon);
@@ -117,7 +170,8 @@ export function applyChange(built: Project): void {
 
 // ---------- the sheet's flow ----------
 
-type Phase = 'ask' | 'confirm' | 'working' | 'error';
+/** noEnding: the change is in, and the game still has no ending. */
+type Phase = 'ask' | 'confirm' | 'working' | 'error' | 'noEnding';
 export interface ChangeFlow {
   phase: Phase;
   /** The creator's words. */
@@ -144,6 +198,19 @@ export function openChange(opts: { onDone?: (r: MakeResult) => void; make?: Chan
   onDone = opts.onDone;
   makeWith = opts.make ?? {};
   changeFlow.value = { phase: 'ask', words: '', projectId: p.id, name: p.name, progress: null, startedAt: 0, error: null };
+  return true;
+}
+
+/**
+ * "This game does not end yet": sends the fix through Change with AI, in the creator's kind of words (a game
+ * edited by hand since the AI's version still asks first). Opens the sheet when it is not open.
+ */
+export function fixEnding(opts: { onDone?: (r: MakeResult) => void; make?: ChangeMakeOptions } = {}): boolean {
+  const cur = changeFlow.peek();
+  if (cur?.phase === 'working') return false;
+  if (!cur) { if (!openChange(opts)) return false; }
+  else if (opts.onDone) onDone = opts.onDone;
+  void sendChange(ENDING_WORDS.request);
   return true;
 }
 
@@ -189,9 +256,10 @@ async function run(request: string, version: AiVersion, r: AiRecord): Promise<vo
     if (project.peek()?.id !== r.id) { changeFlow.value = null; showToast('The change finished after its game was closed, so nothing was changed.', true); return; }
     applyChange(result.project);
     await keepAiVersion(project.peek()!, result.plan);
-    changeFlow.value = null;
-    track('ai_game_changed', { repaired: result.repaired, rounds: result.rounds, score: result.review?.score ?? 0, ok: result.test.ok });
-    showToast(CHANGE_WORDS.done);
+    track('ai_game_changed', { repaired: result.repaired, rounds: result.rounds, score: result.review?.score ?? 0, ok: result.test.ok, ends: !result.noEnding });
+    // The change is in. A game that still has no ending is not finished: the sheet stays and says so.
+    if (result.noEnding) changeFlow.value = { ...changeFlow.peek()!, phase: 'noEnding', progress: null, error: null };
+    else { changeFlow.value = null; showToast(CHANGE_WORDS.done); }
     onDone?.(result);
   } catch (e) {
     const cur = changeFlow.peek();
@@ -210,6 +278,26 @@ export function ChangeButton() {
   if (!changeShown.value) return null;
   return <IconButton icon="sparkle" label={CHANGE_WORDS.button} variant="surface" size={20} onClick={() => { openChange(); }} />;
 }
+
+/**
+ * The Scene's big button, "Edit with AI". A game the AI made opens Change with AI; a game made by hand
+ * opens rules from a sentence, the AI editing such a game has.
+ */
+export function EditWithAiButton() {
+  const made = changeShown.value;
+  return <Button variant="primary" size="lg" block icon="sparkle" onClick={() => { if (made) openChange(); else go('logic', 'sentence'); }}>{EDIT_WITH_AI}</Button>;
+}
+export const EDIT_WITH_AI = 'Edit with AI';
+
+/** A game with no ending, in the creator's words: never code. `request` is what the fix button sends as the change. */
+export const ENDING_WORDS = {
+  title: 'This game does not end yet',
+  text: 'A round never reaches its result, so nobody can finish it or get a score. The AI can fix that.',
+  after: 'Your change is in, but a round still never reaches its result, so nobody can finish it or get a score. The AI can fix that.',
+  fix: 'Fix it with AI',
+  later: 'Not now',
+  request: 'The game does not end yet. Make every round end: when the player loses, and when the player wins, go to the results scene that shows the score with Play again.',
+};
 
 export const CHANGE_EXAMPLES = ['Make it easier', 'Add a timer', 'Faster enemies', 'Change the colors'];
 /** The sheet's words. */
@@ -239,7 +327,7 @@ export function ChangeSheet() {
       <style>{CSS}</style>
       <div class="mm-sheet mm-modal-sheet mm-fade-in cg-sheet" role="dialog" aria-modal="true" aria-labelledby="cg-title" data-phase={f.phase}>
         <div class="mm-handle" />
-        {f.phase === 'ask' ? <Ask f={f} /> : f.phase === 'confirm' ? <Confirm /> : f.phase === 'working' ? <Working f={f} /> : <Trouble f={f} />}
+        {f.phase === 'ask' ? <Ask f={f} /> : f.phase === 'confirm' ? <Confirm /> : f.phase === 'working' ? <Working f={f} /> : f.phase === 'noEnding' ? <NoEnding /> : <Trouble f={f} />}
       </div>
     </div>
   );
@@ -286,6 +374,18 @@ function Confirm() {
   );
 }
 
+/** The change is in and the game still has no ending: plain words, and the fix one tap away. */
+function NoEnding() {
+  return (
+    <>
+      <div class="mm-sheet-title" id="cg-title">{ENDING_WORDS.title}</div>
+      <div class="mm-sheet-sub">{ENDING_WORDS.after}</div>
+      <Button variant="primary" block icon="sparkle" onClick={() => { fixEnding(); }}>{ENDING_WORDS.fix}</Button>
+      <Button variant="ghost" block onClick={closeChange}>{ENDING_WORDS.later}</Button>
+    </>
+  );
+}
+
 function Working({ f }: { f: ChangeFlow }) {
   useEffect(() => {
     const t = setInterval(() => { tick.value++; }, 1000);
@@ -298,12 +398,12 @@ function Working({ f }: { f: ChangeFlow }) {
   const ai = p?.ai;
   const words = ai ? `${STAGE_WORDS[ai.stage] ?? 'Working'}${ai.chars ? ` · ${Math.round(ai.chars / 100) / 10}k characters` : ''}` : undefined;
   // Polish rounds repeat build, test and look: they all count as the polish step.
-  const cur = stage === 'done' ? 4 : stage === 'design' ? 0 : round >= 1 || stage === 'review' ? 3 : stage === 'look' ? 2 : 1;
+  const cur = stage === 'done' ? 4 : stage === 'design' ? 0 : round >= 1 || stage === 'review' || stage === 'ending' ? 3 : stage === 'look' ? 2 : 1;
   const steps: Array<{ label: string; detail?: string }> = [
     { label: 'Changing the game', detail: words ?? 'Reading your words' },
     { label: 'Building it and test play', detail: stage === 'test' ? 'Bots play it to find errors and dead ends' : 'Objects, art, rules and screens' },
     { label: 'Looking at it on a phone screen', detail: p?.detail ?? 'Screenshots of every scene' },
-    { label: 'Polishing what the AI sees', detail: `Round ${Math.max(1, round)} of 2${stage === 'review' && words ? ` · ${words}` : ''}` },
+    { label: 'Polishing what the AI sees', detail: stage === 'ending' ? `Making sure every round ends${words ? ` · ${words}` : ''}` : `Round ${Math.min(2, Math.max(1, round))} of 2${stage === 'review' && words ? ` · ${words}` : ''}` },
   ];
   const secs = Math.max(0, Math.round((Date.now() - f.startedAt) / 1000));
   const mins = Math.floor(secs / 60), rest = secs % 60;

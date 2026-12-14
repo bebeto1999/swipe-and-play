@@ -1,6 +1,15 @@
 /**
  * Export: one HTML file you own. Size budget, quality on the player's device, checks, the splash
  * and store-package switches, and the download. Matches the Export artboard of the design canvas.
+ *
+ * Inside Swipe & Play (the studio has accounts: `accountsOn()`), since 2026-12-14 (the owner):
+ * - the big button at the bottom is Publish ("Publish to Swipe And Play", or "Update my game" when the project
+ *   already has a game in the feed), with the checklist of what Publish requires right above it; it waits until
+ *   every condition holds (Publish.tsx `PublishBar`, publish.ts `publishConditions`);
+ * - "games made in the engine should always be published in swipe and play before any export": every download
+ *   here (the HTML file with its store package, the Swipe & Play zip) is a secondary button, locked until this
+ *   project has a published game (publish.ts `downloadsLocked`), with one line saying why.
+ * The studio on its own (no accounts) is as before: the big button downloads the HTML file.
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { FEED_CATEGORIES, FEED_MOODS, type Asset, type FeedCategory, type FeedMood, type FeedSettings, type Project, type QualityTier } from '@sap/mminer/core/schema';
@@ -11,14 +20,15 @@ import { computeSizes, formatMB, loadTimeTip, slugify } from '@sap/mminer/export
 import { runChecks, type CheckItem } from '@sap/mminer/export/checks';
 import { buildHtml, bytesToBlob, downloadBlob, dracoDataUrls, needsDraco } from '@sap/mminer/export/bundle';
 import { buildStorePackage, storePackageFilename } from '@sap/mminer/export/store-package';
-import { SAP_MOODS_MAX, SAP_TITLE_MAX, sapChecks, sapListingChecks } from '@sap/mminer/export/swipeandplay';
+import { SAP_MOODS_MAX, SAP_TITLE_MAX, endsRuns, noEndingText, sapChecks, sapListingChecks, type FeedCheck } from '@sap/mminer/export/swipeandplay';
 import { DESCRIPTION_MAX, descriptionLength, descriptionProblemText, descriptionProblems, tidyDescription } from '@sap/mminer/export/description';
 import { prefillDescription, setDescription } from '../description';
-import { PublishPanel } from './Publish';
+import { PublishBar, PublishPanel, usePublish, type Publishing } from './Publish';
+import { DOWNLOAD_LOCKED_LINE, downloadsLocked, type PublishConditionId } from '../publish';
 import { PreviewRow } from './PreviewRow';
 import { warmProject } from '../play/frame';
 import { buildSapPackage } from '@sap/mminer/export/swipeandplay-build';
-import { feedStarts } from '@sap/mminer/runtime/feed';
+import { feedStarts, resultsScenes } from '@sap/mminer/runtime/feed';
 import { project, update, showToast } from '../store';
 import { go } from '../router';
 import { getPlan } from '@sap/mminer/core/plan';
@@ -70,6 +80,15 @@ export function ExportScreen() {
   const sizes = useMemo(() => (p ? computeSizes(p, engineBytes ?? 0) : null), [p, engineBytes]);
   const checked = useScriptsChecked(p);
   const checks = useMemo(() => (p ? runChecks(p, runtimeOk, { dracoMissing }) : null), [p, runtimeOk, dracoMissing, checked]);
+  // Swipe & Play: the feed build's checks and, inside Swipe & Play, the listing and Publish (one state for the
+  // panel in the card and the big button at the bottom).
+  const accounts = accountsOn();
+  const feedChecks = useMemo(() => (p ? sapChecks(p) : []), [p, checked]);
+  const blocked = feedChecks.some((c) => c.level === 'error');
+  const listing = useMemo(() => (accounts && p ? sapListingChecks(p) : []), [p, accounts]);
+  const pub = usePublish(accounts ? p : null, listing, blocked);
+  // Inside Swipe & Play a game is published there before any download.
+  const locked = downloadsLocked(accounts, pub.published);
 
   if (!p || !sizes || !checks) {
     return <><TopBar title="Export" left={<IconButton icon="back" label="Back" onClick={() => go('games')} />} /><div class="mm-body"><div class="mm-empty">Open a game first.</div></div></>;
@@ -102,7 +121,7 @@ export function ExportScreen() {
   };
 
   const download = async () => {
-    if (busy) return;
+    if (busy || locked) return;
     setBusy(true);
     try {
       await warmProject(p);
@@ -123,9 +142,18 @@ export function ExportScreen() {
 
   const barMax = Math.max(sizes.total, sizes.budget);
 
+  /** Takes the creator to where a condition of Publish is met. */
+  const showCondition = (id: PublishConditionId) => {
+    const target = id === 'rules' ? '[data-testid="publish-rules"]' : id === 'end' ? '[data-testid="run-ends-on"]' : blocked ? '[data-testid="sap-checks"]' : '[data-testid="sap-card"]';
+    const el = document.querySelector<HTMLElement>(target);
+    if (!el) return;
+    el.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    el.focus?.({ preventScroll: true });
+  };
+
   return (
     <>
-      <TopBar title="Export" subtitle={`${p.name} · one HTML file you own`} left={<IconButton icon="back" label="Back to the scene" onClick={() => go('scene')} />} />
+      <TopBar title="Export" subtitle={accounts ? `${p.name} · publish it, then the file is yours` : `${p.name} · one HTML file you own`} left={<IconButton icon="back" label="Back to the scene" onClick={() => go('scene')} />} />
       <div class="mm-body" style={{ gap: 12, padding: '14px 16px' }}>
 
         <div class="mm-card" style={{ gap: 8, borderRadius: 14, padding: 12 }}>
@@ -198,20 +226,68 @@ export function ExportScreen() {
           </label>
         </div>
 
-        <SwipeAndPlayCard p={p} />
+        <SwipeAndPlayCard p={p} checks={feedChecks} accounts={accounts} pub={pub} />
+
+        {accounts ? (
+          <div class="mm-card" style={{ gap: 8 }} data-testid="downloads" data-locked={String(locked)}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <span style={{ fontWeight: 600 }}>Download</span>
+              <span class="mm-muted" style={{ fontSize: 11 }}>files you own</span>
+            </div>
+            <span style={{ fontSize: 12, lineHeight: 1.4, ...(locked ? {} : { color: 'var(--muted)' }) }} data-testid="downloads-line">
+              {locked ? DOWNLOAD_LOCKED_LINE : 'Your game is on Swipe And Play. These files are yours to keep or to publish elsewhere.'}
+            </span>
+            <Button variant="ghost" block icon="export" disabled={locked || busy || engineBytes === null} onClick={() => void download()} title={locked ? DOWNLOAD_LOCKED_LINE : undefined}>
+              {busy ? 'Building…' : `Download ${slug}.html`}{storeOn && !busy ? ' + store zip' : ''}
+            </Button>
+            <SapZipButton p={p} shared disabled={locked || blocked} title={locked ? DOWNLOAD_LOCKED_LINE : blocked ? 'Fix the checks above first' : undefined} />
+          </div>
+        ) : null}
 
         <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>
-          After export, publish it where you like: itch.io, your own site, a game portal, or the stores. <button style={{ color: 'var(--accent)', fontWeight: 600 }} onClick={() => go('help', 'publish')}>Guides are in Help.</button>
+          {accounts ? 'Once it is on Swipe And Play, you can also publish the file' : 'After export, publish it'} where you like: itch.io, your own site, a game portal, or the stores. <button style={{ color: 'var(--accent)', fontWeight: 600 }} onClick={() => go('help', 'publish')}>Guides are in Help.</button>
         </div>
       </div>
 
-      <div style={{ flex: 'none', padding: '0 16px 16px', display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 'calc(16px + env(safe-area-inset-bottom))' }}>
-        <button class="mm-btn is-primary is-block" style={{ height: 52, borderRadius: 14, fontSize: 15 }} onClick={() => void download()} disabled={busy || engineBytes === null}>
-          <Icon.export size={20} />{busy ? 'Building…' : `Download ${slug}.html`}{storeOn && !busy ? ' + store zip' : ''}
-        </button>
-        <div style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center' }}>The file is yours. mMiner keeps no copy and hosts nothing.</div>
+      <div style={{ flex: 'none', padding: accounts ? '12px 16px 16px' : '0 16px 16px', ...(accounts ? { borderTop: '1px solid var(--line-2)' } : {}), display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 'calc(16px + env(safe-area-inset-bottom))' }}>
+        {accounts ? <PublishBar pub={pub} onShow={showCondition} /> : (
+          <>
+            <button class="mm-btn is-primary is-block" style={{ height: 52, borderRadius: 14, fontSize: 15 }} onClick={() => void download()} disabled={busy || engineBytes === null}>
+              <Icon.export size={20} />{busy ? 'Building…' : `Download ${slug}.html`}{storeOn && !busy ? ' + store zip' : ''}
+            </button>
+            <div style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center' }}>The file is yours. mMiner keeps no copy and hosts nothing.</div>
+          </>
+        )}
       </div>
     </>
+  );
+}
+
+/**
+ * The Swipe & Play zip as a file (a secondary button). `shared`: inside Swipe & Play the build names the engine
+ * file the game origin hosts (as Publish does); on its own it ships runtime.js.
+ */
+function SapZipButton({ p, shared, disabled, title }: { p: Project; shared: boolean; disabled: boolean; title?: string }) {
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    if (busy || disabled) return;
+    setBusy(true);
+    try {
+      await warmProject(p);
+      const built = await buildSapPackage(p, { sharedRuntime: shared });
+      const bad = built.checks.find((c) => c.level === 'error');
+      if (bad) { showToast(bad.text, true); return; }
+      downloadBlob(built.filename, bytesToBlob(built.zip, 'application/zip'));
+      track('export', { bytes: built.bytes, target: 'swipeandplay' });
+      showToast(`${built.filename} downloaded: ${formatMB(built.bytes)} in ${built.files.length} files.`);
+    } catch (e) {
+      showToast(`Swipe & Play build failed: ${(e as Error).message}`, true);
+    } finally { setBusy(false); }
+  };
+  return (
+    <Button variant="ghost" block disabled={busy || disabled} onClick={() => void download()} title={title}>
+      {busy ? 'Building…' : 'Download the Swipe & Play zip'}
+    </Button>
   );
 }
 
@@ -223,15 +299,20 @@ const CATEGORY_LABEL: Record<FeedCategory, string> = { timing: 'Timing', runner:
  * Play straight into the game, the feed's own end card). The listing (length, moods, category), where
  * Play and the preview start, the feed's checks and the zip. The HTML file above stays SDK-free.
  * Inside Swipe & Play the zip loads the shared engine (/assets/mminer-runtime-<sha8>.js on the game
- * origin) instead of carrying runtime.js.
+ * origin) instead of carrying runtime.js. Inside Swipe & Play (`accounts`) the card ends with Publish's panel (the
+ * rules, the advice, where the review stands) and the zip is with the other downloads below the card; on its own
+ * the card ends with the zip.
  */
-function SwipeAndPlayCard({ p }: { p: Project }) {
-  const [busy, setBusy] = useState(false);
+function SwipeAndPlayCard({ p, checks, accounts, pub }: { p: Project; checks: FeedCheck[]; accounts: boolean; pub: Publishing }) {
   const f = p.settings.feed ?? {};
   const starts = feedStarts(p);
-  const checked = useScriptsChecked(p);
-  const checks = useMemo(() => sapChecks(p), [p, checked]);
   const errors = checks.filter((c) => c.level === 'error').length;
+  // Inside Swipe & Play a game with no end cannot be published: its line among the checks says so (not a "Tip").
+  const noEnd = accounts && !endsRuns(p) ? noEndingText(p) : null;
+  const checkTitle = (c: FeedCheck) => (c.level === 'ok' ? 'Ready' : c.level === 'error' ? 'Blocks the build' : c.text === noEnd ? 'Needed to publish' : 'Tip');
+  // "Run ends on": the scene that shows the result. In the feed, going to it ends the run (no code needed).
+  const endsOn = resultsScenes(p)[0]?.id ?? '';
+  const playScene = p.scenes.find((s) => s.id === starts.play.scene || s.name === starts.play.scene);
   const setFeed = (fn: (feed: FeedSettings) => void) => update((d) => { const feed = d.settings.feed ?? (d.settings.feed = {}); fn(feed); });
   const moods = f.moods ?? [];
   const toggleMood = (m: FeedMood) => setFeed((feed) => {
@@ -239,8 +320,6 @@ function SwipeAndPlayCard({ p }: { p: Project }) {
     const now = [...new Set(feed.moods ?? [])].filter((x) => FEED_MOODS.includes(x));
     feed.moods = now.includes(m) ? now.filter((x) => x !== m) : [...now, m].slice(-SAP_MOODS_MAX);
   });
-  const accounts = accountsOn();
-  const listing = useMemo(() => (accounts ? sapListingChecks(p) : []), [p, accounts]);
   // The title as typed (spaces and all); the project's name takes it trimmed, never empty.
   const [title, setTitle] = useState(p.name);
   useEffect(() => { if (title.trim() !== p.name) setTitle(p.name); }, [p.name]);
@@ -263,30 +342,14 @@ function SwipeAndPlayCard({ p }: { p: Project }) {
       {p.scenes.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
     </select>
   );
-  const download = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      await warmProject(p);
-      // Inside Swipe & Play the build names the engine file the game origin hosts (as Publish will); on its own it ships runtime.js.
-      const built = await buildSapPackage(p, { sharedRuntime: accountsOn() });
-      const bad = built.checks.find((c) => c.level === 'error');
-      if (bad) { showToast(bad.text, true); return; }
-      downloadBlob(built.filename, bytesToBlob(built.zip, 'application/zip'));
-      track('export', { bytes: built.bytes, target: 'swipeandplay' });
-      showToast(`${built.filename} downloaded: ${formatMB(built.bytes)} in ${built.files.length} files.`);
-    } catch (e) {
-      showToast(`Swipe & Play build failed: ${(e as Error).message}`, true);
-    } finally { setBusy(false); }
-  };
   return (
-    <div class="mm-card" style={{ gap: 10 }}>
+    <div class="mm-card" style={{ gap: 10 }} data-testid="sap-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <span style={{ fontWeight: 600 }}>Swipe & Play</span>
         <span class="mm-muted" style={{ fontSize: 11 }}>a card in the game feed</span>
       </div>
       <div class="mm-row" style={{ gap: 8, fontSize: 12 }}>
-        <span style={{ width: 64, flex: 'none' }}>Title</span>
+        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>Title</span>
         <input style={{ minHeight: 32, padding: '0 8px', fontSize: 12, flex: 1, minWidth: 0 }} value={title} maxLength={SAP_TITLE_MAX} aria-label="Title in the feed" onInput={(e) => typeTitle((e.currentTarget as HTMLInputElement).value)} onBlur={() => setTitle(p.name)} />
         <span class="mm-muted" style={{ fontSize: 11, flex: 'none' }}>{title.trim().length}/{SAP_TITLE_MAX}</span>
       </div>
@@ -302,13 +365,22 @@ function SwipeAndPlayCard({ p }: { p: Project }) {
         {descriptionProblem ? <span style={{ fontSize: 11, color: 'var(--red-text)' }}>{descriptionProblemText(descriptionProblem, described)}</span> : null}
       </div>
       <div class="mm-row" style={{ gap: 8, fontSize: 12 }}>
-        <span style={{ width: 64, flex: 'none' }}>Play in</span>
+        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>Play in</span>
         {sceneSelect(starts.play.scene, (name) => setFeed((feed) => { feed.play = { ...(feed.play ?? {}), scene: name }; }))}
       </div>
       <div class="mm-row" style={{ gap: 8, fontSize: 12 }}>
-        <span style={{ width: 64, flex: 'none' }}>Preview</span>
+        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>Preview</span>
         {sceneSelect(starts.preview.scene, (name) => setFeed((feed) => { feed.preview = { ...(feed.preview ?? {}), scene: name, autoplay: feed.preview?.autoplay ?? 'taps' }; }))}
       </div>
+      <div class="mm-row" style={{ gap: 8, fontSize: 12 }}>
+        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>Run ends on</span>
+        <select style={{ minHeight: 32, padding: '0 8px', fontSize: 12, flex: 1 }} value={endsOn} aria-label="Run ends on: the scene that shows the result" data-testid="run-ends-on"
+          onChange={(e) => { const id = (e.currentTarget as HTMLSelectElement).value; setFeed((feed) => { feed.results = { ...(feed.results ?? {}), scenes: id ? [id] : [] }; }); }}>
+          <option value="">No scene</option>
+          {p.scenes.filter((s) => s !== playScene).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </div>
+      <span class="mm-muted" style={{ fontSize: 11, lineHeight: 1.4, marginTop: -4 }}>The scene that shows the result. When the game goes there, the run is over in the feed. A rule with the “End the run” action ends it too.</span>
       <label class="mm-toggle" style={{ border: 0, background: 'transparent', padding: 0, minHeight: 32 }}>
         <span><span>Stand-in taps in the preview</span><span class="mm-muted"> · off when the game plays its own demo</span></span>
         <input type="checkbox" checked={starts.preview.autoplay} onChange={(e) => { const on = (e.currentTarget as HTMLInputElement).checked; setFeed((feed) => { feed.preview = { scene: starts.preview.scene, ...(feed.preview ?? {}), autoplay: on ? 'taps' : 'none' }; }); }} />
@@ -323,13 +395,12 @@ function SwipeAndPlayCard({ p }: { p: Project }) {
       <div class="mm-chips" style={{ flexWrap: 'wrap' }}>
         {FEED_CATEGORIES.map((c) => <Chip key={c} on={f.category === c} onClick={() => setFeed((feed) => { feed.category = c; })}>{CATEGORY_LABEL[c]}</Chip>)}
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {checks.map((c, i) => <CheckCard key={i} item={{ kind: c.level === 'error' ? 'bad' : c.level, title: c.level === 'ok' ? 'Ready' : c.level === 'warn' ? 'Tip' : 'Blocks the build', text: c.text }} />)}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="sap-checks" tabIndex={-1}>
+        {checks.map((c, i) => { const title = checkTitle(c); return <CheckCard key={i} item={{ kind: c.level === 'error' || title === 'Needed to publish' ? 'bad' : c.level, title, text: c.text }} />; })}
       </div>
-      <Button variant="ghost" block disabled={busy || errors > 0} onClick={() => void download()} title={errors ? 'Fix the checks above first' : undefined}>
-        {busy ? 'Building…' : 'Download the Swipe & Play zip'}
-      </Button>
-      {accounts ? <PublishPanel p={p} problems={listing} blocked={errors > 0} /> : null}
+      {accounts
+        ? <PublishPanel pub={pub} />
+        : <SapZipButton p={p} shared={false} disabled={errors > 0} title={errors ? 'Fix the checks above first' : undefined} />}
     </div>
   );
 }

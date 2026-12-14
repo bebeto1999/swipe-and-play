@@ -9,7 +9,7 @@ import { Icon } from '../components/icons';
 import { keepProject, kept } from '../store';
 import { readyToLeave } from '../leave';
 import { captureThumbNow, setThumbSource, snapshotApp } from '../thumbs';
-import { ChangeButton } from '../change';
+import { ChangeButton, EditWithAiButton } from '../change';
 
 const LOOK_ORDER: LookId[] = ['sunny', 'night', 'neon', 'studio', 'flat'];
 
@@ -79,7 +79,7 @@ export function SceneScreen() {
           <ChangeButton />
           <IconButton icon="undo" label="Undo" onClick={undo} disabled={!canUndo.value} size={20} />
           <IconButton icon="play" label="Play test" variant="surface" size={18} onClick={() => go('play')} />
-          <IconButton icon="export" label="Export HTML" variant="primary" onClick={() => go('export')} />
+          <IconButton icon="export" label="Publish or export" variant="primary" onClick={() => go('export')} />
         </>} />
       <div class="mm-viewport" ref={host}>
         <div ref={tag} class="mm-tag" style={{ display: 'none' }}>{sel?.name}</div>
@@ -115,7 +115,8 @@ export function SceneScreen() {
             </div>
             <Button variant="ghost" size="sm" icon="plus" onClick={() => go('objects')}>Add</Button>
           </div>
-          <Button variant="primary" size="lg" block icon="sparkle" onClick={() => go('logic', 'sentence')}>Rules from a sentence</Button>
+          {/* "Edit with AI": Change with AI for a game the AI made, rules from a sentence for one made by hand. */}
+          <EditWithAiButton />
         </Sheet>
       )}
     </>
