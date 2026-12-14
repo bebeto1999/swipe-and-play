@@ -243,8 +243,8 @@ test('Home B: the posts under “From people you follow”, then “More for you
   expect(b && fourth && first && b.y > first.y && b.y < fourth.y, 'over the fourth').toBe(true);
 });
 
-test('Part 2: the teasers’ circles first in the row (Your teaser, then a creator with a live teaser); a tap opens the viewer, and its ring goes quiet', async ({ page }) => {
-  // A signed-in creator (as a sign-in leaves it) and the teasers' stand-in (dev builds only): one creator with a teaser.
+test('Part 2: the stories’ circles first in the row (Your story, then a creator with a live story); a tap opens the viewer, and its ring goes quiet', async ({ page }) => {
+  // A signed-in player (as a sign-in leaves it) and the stories' stand-in (dev builds only): one creator with a story.
   await page.addInitScript(() => {
     if (window.top !== window) return;
     const at = '2026-12-10T08:00:00.000Z';
@@ -264,7 +264,7 @@ test('Part 2: the teasers’ circles first in the row (Your teaser, then a creat
           },
         ],
       }),
-      status: async () => ({ can: true, adult: true, today: 0, limit: 3, games: [{ id: 'meldrop', title: 'Meldrop' }], recent: [] }),
+      status: async () => ({ can: true, adult: true, today: 0, limit: 5, opens: 0, opens_limit: 15, games: [{ id: 'meldrop', title: 'Meldrop' }], recent: [] }),
       post: async () => ({ ok: false, error: 'unavailable' }),
       remove: async () => false,
     };
@@ -273,13 +273,14 @@ test('Part 2: the teasers’ circles first in the row (Your teaser, then a creat
   await page.goto(HOME);
   const row = page.getByTestId('circles');
   await expect(row.getByTestId('your-teaser')).toBeVisible({ timeout: READY_BUDGET_MS });
-  // The order: Your teaser, the creator with a teaser, then today's circles (unchanged).
+  // The order: Your story, the creator with a story, then today's circles (unchanged).
   const items = row.locator('.circles__item > :first-child');
   await expect(items).toHaveCount(5);
   expect(await items.evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')))).toEqual(['your-teaser', 'teaser-circle', 'circle', 'circle', 'circle']);
-  await expect(row.getByTestId('your-teaser')).toHaveAttribute('aria-label', 'Make a teaser');
+  await expect(row.getByTestId('your-teaser')).toHaveAttribute('aria-label', 'New story');
+  await expect(row.getByTestId('your-teaser')).toContainText('Your story');
   const fatima = row.getByTestId('teaser-circle');
-  await expect(fatima).toHaveAttribute('aria-label', 'fatima: 1 teaser, new');
+  await expect(fatima).toHaveAttribute('aria-label', 'fatima: 1 story, new');
   await expect(fatima).not.toHaveAttribute('data-seen', 'true');
   if (process.env.TEASER_SHOTS) await page.screenshot({ path: `${process.env.TEASER_SHOTS}/teaser-home-circles.png` });
 
@@ -291,17 +292,18 @@ test('Part 2: the teasers’ circles first in the row (Your teaser, then a creat
   await expect(viewer).toHaveCount(0);
   await expect(fatima).toHaveAttribute('data-seen', 'true');
 
-  // Your teaser: the maker on the creator's game (no run of it yet: Play to record).
+  // Your story: the maker, with no game needed (stories, 2026-12-11): the camera is asked for from a tap, the gallery is there.
   await tap(page, await centreOf(row.getByTestId('your-teaser')));
-  const maker = page.getByTestId('teaser-maker');
+  const maker = page.getByTestId('story-maker');
   await expect(maker).toBeVisible({ timeout: READY_BUDGET_MS });
-  await expect(maker.getByTestId('teaser-play-to-record')).toBeVisible();
-  await maker.getByTestId('teaser-maker-close').click();
+  await expect(maker.getByRole('heading', { name: 'New story' })).toBeVisible();
+  await expect(maker.getByTestId('story-gallery')).toBeVisible();
+  await maker.getByTestId('story-close').click();
   await expect(maker).toHaveCount(0);
 });
 
 test('Part 3: a new player (a guest, following nobody) gets suggested creators’ circles after the Rising one; the viewer says “Suggested”, with Follow', async ({ page }) => {
-  // A guest (no account) and the teasers' stand-in (dev builds only), as home_teasers answers a new player: a Rising
+  // A guest (no account) and the stories' stand-in (dev builds only), as home_teasers answers a new player: a Rising
   // creator, then two suggested ones (16 and over).
   await page.addInitScript(() => {
     if (window.top !== window) return;
@@ -328,13 +330,13 @@ test('Part 3: a new player (a guest, following nobody) gets suggested creators�
   const video = readFileSync(path.join(root, 'apps/web/public/catalog/assets/meldrop/preview.mp4'));
   const poster = readFileSync(path.join(__dirname, 'fixtures', 'photo.png'));
   await page.route((url) => url.pathname.startsWith('/teasers/'), (route) => (route.request().url().endsWith('.webp') ? route.fulfill({ status: 200, contentType: 'image/png', body: poster }) : route.fulfill({ status: 200, contentType: 'video/mp4', body: video })));
-  // No people seed: nobody followed, so the row is the teasers' alone. The phone of the teasers' screenshots.
+  // No people seed: nobody followed, so the row is the stories' alone. The phone of the stories' screenshots.
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
   const row = page.getByTestId('circles');
   const circles = row.getByTestId('teaser-circle');
   await expect(circles).toHaveCount(3, { timeout: READY_BUDGET_MS });
-  await expect(row.getByTestId('your-teaser'), 'a guest posts no teaser').toHaveCount(0);
+  await expect(row.getByTestId('your-teaser'), 'a guest posts no story').toHaveCount(0);
   expect(await circles.evaluateAll((els) => els.map((el) => [el.getAttribute('data-creator'), el.getAttribute('data-suggested')]))).toEqual([
     ['rio_rises', null],
     ['ada_makes', 'true'],
@@ -342,7 +344,7 @@ test('Part 3: a new player (a guest, following nobody) gets suggested creators�
   ]);
   // A suggested circle looks like the others: its ring, and its name.
   const ada = row.locator('[data-creator="ada_makes"]');
-  await expect(ada).toHaveAttribute('aria-label', 'ada_makes: 1 teaser, new');
+  await expect(ada).toHaveAttribute('aria-label', 'ada_makes: 1 story, new');
   expect(await ada.locator('.circle__ring').evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('linear-gradient');
   if (process.env.TEASER_SHOTS) await page.screenshot({ path: `${process.env.TEASER_SHOTS}/teaser-home-suggested.png` });
 

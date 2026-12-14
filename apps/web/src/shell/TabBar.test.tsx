@@ -7,6 +7,24 @@ import type { Tab } from './tabs';
 const hrefOf = (tab: Tab) => (tab === 'home' ? '/' : `/?${tab}=1`);
 
 describe('TabBar (v1.1 step 2; part 4a: Home first)', () => {
+  it('the Profile tab wears the player: their photo when given (16 and over), else the drawn avatar, else the person (owner feedback 2026-12-11)', () => {
+    const photo = 'photos/00000000-0000-4000-8000-000000000001/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp';
+    const { rerender } = render(<TabBar current="home" hrefOf={hrefOf} onSelect={() => undefined} avatar="a1" photo={photo} />);
+    const img = screen.getByTestId('tab-avatar').querySelector('img');
+    expect(img?.getAttribute('data-face')).toBe('photo');
+    expect(img?.getAttribute('src')).toContain(photo);
+    expect(screen.getByRole('link', { name: 'Profile' }).textContent).toBe('Profile');
+
+    rerender(<TabBar current="home" hrefOf={hrefOf} onSelect={() => undefined} photo={photo} />);
+    expect(screen.getByTestId('tab-avatar').querySelector('img[data-face="photo"]')).not.toBeNull();
+
+    rerender(<TabBar current="home" hrefOf={hrefOf} onSelect={() => undefined} avatar="a1" photo={null} />);
+    expect(screen.getByTestId('tab-avatar').querySelector('img')).toBeNull();
+
+    rerender(<TabBar current="home" hrefOf={hrefOf} onSelect={() => undefined} />);
+    expect(screen.queryByTestId('tab-avatar')).toBeNull();
+  });
+
   it('renders five links with their short words under icons (no emoji), Create in the middle as the pink sticker, the current tab marked', () => {
     render(<TabBar current="activity" hrefOf={hrefOf} onSelect={() => undefined} />);
     const bar = screen.getByRole('navigation', { name: 'Main' });

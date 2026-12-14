@@ -14,9 +14,9 @@
  *    when the creator saw themself so; our own copy of the chosen track (checked by its sha256) mixed UNDER the voice and
  *    the game's sound (`TEASER_MIX`); the last 400 ms faded; at most `TEASER_OUTPUT.maxBytes`. A WebP poster from the
  *    gameplay alone (never the face). The sticker is NOT in the video: the viewer draws it.
- * 4. Screened, fail closed, as moments are: the poster and the frames of the FINAL video (one a second, two more inside the
- *    face part) through the photo check (under 16 a real person shown refuses too); the voice (never the music) through
- *    Workers AI Whisper and the word filter.
+ * 4. Screened, as moments are: the poster and the frames of the FINAL video (one a second, two more inside the face part)
+ *    through the picture check by the story rules below (under 16 a real person shown refuses too); the voice (never the
+ *    music) through Workers AI Whisper and the word filter.
  * 5. Passed: the video and the poster go up at `teasers/<user>/<id>.<hash8>.mp4` and `.webp`, then `finish_teaser` makes it
  *    live for 24 hours from now; the database reads the creator and the game again (refused, the files taken back).
  * The sealed pieces are deleted in every end. A `TemporaryError` (no answer, a timeout, 429, 5xx, the daily allowance used
@@ -31,6 +31,21 @@
  * mixed with the face's when there is one (one call); otherwise stripped (the video and the music only). A teen's import
  * goes through the person rule of the frames like any teen's teaser.
  *
+ * STORIES (2026-12-11, docs/stories.md, supabase/migrations/20261211010000_stories.sql; the names here stay "teaser"):
+ * - anyone may post, about any published game or about none (`job.game` may be null): nothing here depended on the game;
+ * - the frames go through the STORY rules (storyScreen.ts): their own context (cartoon game action is not violence),
+ *   refused at 0.5 on one frame or at 0.25 in the same category on two frames (a photo story's one picture: at 0.25, as
+ *   a profile photo); several real people are allowed from 16;
+ *   under 16 any real person still refuses; an answer of the model that cannot be read waits and is tried again; an
+ *   "@name" or a link heard by Whisper no longer refuses; a refusal names its rule, frame and number in the log
+ *   (`refused (picture: frame-002.webp violence 0.62)`) and on the row (`finish_teaser`'s detail);
+ * - a PHOTO story (`source` `photo`, one piece named `photo`): unsealed; its real type and size read from its own bytes
+ *   (JPEG, PNG or WebP, at most 1.5 MB and 1920 on its longest side) before any decoder sees it; decoded by that type's
+ *   decoder only and re-encoded as WebP inside 720x1280 (the aspect kept, no crop, never bigger) with EVERY metadata
+ *   field left behind (the place it was taken above all), at most 300 KB; that ONE picture screened by the story rules
+ *   (one check, where a video costs about 16; under 16 no real person); stored at the poster's key
+ *   (`teasers/<user>/<id>.<hash8>.webp`); no video, no music, no speech check.
+ *
  * `teaserSweep`: the daily sweep. The teasers that ended more than a day ago still holding files (`expired_teasers`): their
  * video and poster leave the bucket (only keys under `teasers/<their user>/<their id>.`), then `swept_teasers` forgets them.
  */
@@ -39,21 +54,22 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
-  TEASER_CORNERS, TEASER_MEDIA_RULES, TEASER_OUTPUT, TEASER_SWEEP_BATCH, TEASERS_PREFIX, isTeaserMusic, teaserPieceKey, teaserPosterKey, teaserVideoKey,
+  TEASER_CORNERS, TEASER_MEDIA_RULES, TEASER_OUTPUT, TEASER_PHOTO_OUTPUT, TEASER_PHOTO_PIECE, TEASER_SWEEP_BATCH, TEASERS_PREFIX, isTeaserMusic, teaserPhotoFit, teaserPhotoInfo,
+  teaserPhotoProblem, teaserPieceKey, teaserPosterKey, teaserVideoKey,
   type TeaserCorner, type TeaserRefusal, type TeaserSource,
 } from '@sap/shared/teasers';
 import { PREVIEW_CANVAS, musicGain, previewTrack, sniffedType, unsealPiece, type PreviewEdit } from '@sap/shared/preview';
-import { screenWords } from '@sap/api/src/commentFilter';
 import { momentPosterArgs } from './moment';
-import { QUALITY, frameTimes, framesArgs, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
-import type { ScreenPhoto } from './review';
-import { TeaserGone, type Bucket, type MadeTeaser, type TeaserJobs, type Transcribe } from './services';
+import { QUALITY, frameMoments, frameTimes, framesArgs, photoArgs, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
+import { TeaserGone, type Bucket, type MadeTeaser, type MadeTeaserPhoto, type TeaserJobs, type Transcribe } from './services';
+import { screenStoryPictures, transcriptRefusal, type RefusalDetail, type ScreenStory, type StoryPicture } from './storyScreen';
 import { TemporaryError, isTemporary } from './temporary';
 
 export interface TeaserDeps {
   jobs: TeaserJobs;
   bucket: Bucket;
-  screen: ScreenPhoto;
+  /** The frames' and a photo's check by the story rules (2026-12-11; services.ts `workersAiStoryScreen`). */
+  screen: ScreenStory;
   transcribe: Transcribe;
   ffmpeg: Ffmpeg;
   /** Our own six tracks (the image's copy of apps/studio/public/preview-music, PREVIEW_MUSIC_DIR). */
@@ -72,11 +88,33 @@ const POSTER_QUALITY = [70, 45] as const;
  */
 export const TEASER_MIX = { gameWithFace: 0.45, gameWithMusic: 0.6, gameAlone: 1, musicWithFace: 0.3, musicAlone: 0.8, importAlone: 1, importWithFace: 0.6 } as const;
 const EXT: Record<string, string> = { 'video/webm': 'webm', 'video/mp4': 'mp4' };
+const PHOTO_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+/** A photo story's WebP quality, and the lower ones tried while it comes out over `TEASER_PHOTO_OUTPUT.maxBytes`. */
+export const PHOTO_QUALITY = [82, 70, 55, 40] as const;
 
 class Refused extends Error {
-  constructor(readonly reason: TeaserRefusal, note: string) {
+  /** `detail`: which rule fired, where in the video and the number (a picture or a word refusal), kept on the row. */
+  constructor(readonly reason: TeaserRefusal, note: string, readonly detail: RefusalDetail | null = null) {
     super(note);
   }
+}
+
+/**
+ * The chunk names of a WebP file (`VP8 `, `VP8L`, `VP8X`, `EXIF`, `XMP `, `ICCP`...), in order; empty when it is not one.
+ * A made photo must hold no `EXIF` and no `XMP ` chunk: the last look before it is stored.
+ */
+export function webpChunks(bytes: Uint8Array): string[] {
+  const name = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
+  if (bytes.length < 12 || name(0) !== 'RIFF' || name(8) !== 'WEBP') return [];
+  const chunks: string[] = [];
+  let at = 12;
+  while (at + 8 <= bytes.length) {
+    chunks.push(name(at));
+    const size = (bytes[at + 4] ?? 0) | ((bytes[at + 5] ?? 0) << 8) | ((bytes[at + 6] ?? 0) << 16) | ((bytes[at + 7] ?? 0) << 24);
+    if (size < 0) break;
+    at += 8 + size + (size % 2);
+  }
+  return chunks;
 }
 
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
@@ -137,10 +175,10 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
     deps.log(`teaser ${job.id}: gone (deleted while it was made)`);
     return { idle: false, id: job.id, verdict: 'gone', reason: null };
   };
-  const close = async (verdict: 'refused' | 'error', reason: TeaserRefusal, note: string): Promise<TeaserResult> => {
+  const close = async (verdict: 'refused' | 'error', reason: TeaserRefusal, note: string, detail: RefusalDetail | null = null): Promise<TeaserResult> => {
     await takeBack();
     try {
-      await deps.jobs.finish(job.id, verdict, reason, null);
+      await deps.jobs.finish(job.id, verdict, reason, null, detail);
     } catch (error) {
       if (error instanceof TeaserGone) return await gone();
       throw error;
@@ -168,6 +206,27 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
     return { idle: false, id: job.id, verdict: 'error', reason };
   };
 
+  /** The files are up: `finish_teaser` reads the author (and a tagged game) again, then it is live for 24 hours. */
+  const goLive = async (media: MadeTeaser | MadeTeaserPhoto, what: string): Promise<TeaserResult> => {
+    let finished;
+    try {
+      finished = await deps.jobs.finish(job.id, 'live', null, media);
+    } catch (error) {
+      if (error instanceof TeaserGone) return await gone();
+      throw error;
+    }
+    if (finished.status !== 'live') {
+      await takeBack();
+      await clearPieces();
+      deps.log(`teaser ${job.id}: ${finished.status} (${finished.reason ?? ''}: read again at the end)`);
+      return { idle: false, id: job.id, verdict: finished.status === 'refused' ? 'refused' : 'error', reason: finished.reason ?? null };
+    }
+    made.length = 0;
+    await clearPieces();
+    deps.log(`teaser ${job.id}: live until ${finished.until ?? 'in 24 hours'} (${what})`);
+    return { idle: false, id: job.id, verdict: 'live', reason: null };
+  };
+
   try {
     // 0. Marked to end: dropped past 48 hours (time), or lost 3 times or never closed (check).
     if (job.ending === 'time') return await close('error', 'time', 'not checked within 48 hours of the posting');
@@ -176,9 +235,63 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
     if (!job.accountOk) return await close('refused', 'age', 'the account may no longer post');
     if (!job.seal) return await close('error', 'check', 'the seal key is gone');
     const band = job.band === 'adult' || job.band === 'teen' ? job.band : null;
+    const names = job.pieces.map((p) => p.name);
+
+    // Stories: a PHOTO story is one picture, on its own short path (no video, no track, no face, nothing said).
+    if (job.source === 'photo') {
+      const piece = job.pieces[0];
+      if (!piece || names.length !== 1 || piece.name !== TEASER_PHOTO_PIECE) throw new Refused('media', `pieces ${names.join(', ')}`);
+      if (piece.key !== teaserPieceKey(job.user, job.id, TEASER_PHOTO_PIECE)) throw new Refused('media', `a piece ${piece.name} at ${piece.key}`);
+      if (job.hasFace || job.music !== null) throw new Refused('media', 'a photo with a face bubble or a track');
+      const sealed = await deps.bucket.get(piece.key);
+      if (!sealed) throw new Refused('media', 'photo is not in the bucket');
+      let bytes: Uint8Array;
+      try {
+        bytes = await unsealPiece(job.seal, piece.key, sealed);
+      } catch {
+        throw new Refused('media', 'photo does not unseal');
+      }
+      // Its real type and size, from its own bytes, before any decoder sees it (a picture claiming 20000x20000 stops here).
+      const problem = teaserPhotoProblem(bytes);
+      const info = teaserPhotoInfo(bytes);
+      if (problem || !info) throw new Refused('media', `photo: ${problem ?? 'type'}`);
+      if (info.type !== piece.type) throw new Refused('media', `photo is not ${piece.type}`);
+      const file = at(`photo.${PHOTO_EXT[info.type] ?? 'bin'}`);
+      writeFileSync(file, bytes);
+      // Re-encoded: WebP inside 720x1280 (no crop, never bigger), every metadata field left behind, at most 300 KB.
+      const size = teaserPhotoFit(info.width, info.height);
+      let picture: Uint8Array | null = null;
+      for (const quality of PHOTO_QUALITY) {
+        try {
+          await deps.ffmpeg(photoArgs(file, info.type, at('story.webp'), size, quality));
+        } catch (error) {
+          if (isTemporary(error)) throw error;
+          throw new Refused('media', 'photo does not decode');
+        }
+        const out = new Uint8Array(readFileSync(at('story.webp')));
+        if (out.length <= TEASER_PHOTO_OUTPUT.maxBytes) {
+          picture = out;
+          break;
+        }
+        deps.log(`teaser ${job.id}: a photo of ${out.length} bytes at quality ${quality}: over the cap`);
+      }
+      if (!picture) throw new Refused('media', 'the photo comes out too big');
+      // The last look at what was made: a WebP of the size asked, with no metadata chunk in it.
+      const stored = teaserPhotoInfo(picture);
+      const chunks = webpChunks(picture);
+      if (!stored || stored.type !== 'image/webp' || stored.width > TEASER_PHOTO_OUTPUT.maxWidth || stored.height > TEASER_PHOTO_OUTPUT.maxHeight) return await close('error', 'check', 'the photo did not come out as asked');
+      if (chunks.includes('EXIF') || chunks.includes('XMP ')) return await close('error', 'check', 'the photo kept metadata');
+      // Screened: that one picture, by the story rules (alone, so 0.25 as a profile photo; under 16 no real person).
+      const flagged = await screenStoryPictures(deps.screen, [{ file: 'photo.webp', bytes: picture, atMs: null, alone: true }], band === 'adult');
+      if (flagged) throw new Refused('picture', flagged.note, flagged.detail);
+      // Up at the poster's key (a photo has no video), then live for 24 hours.
+      const key = teaserPosterKey(job.user, job.id, sha256(picture).slice(0, 8));
+      made.push(key);
+      await deps.bucket.put(key, picture, 'image/webp', TEASER_FILE_CACHE_CONTROL);
+      return await goLive({ poster: key, posterBytes: picture.length }, `${job.game ?? 'no game'}, a photo of ${stored.width}x${stored.height}, ${picture.length} bytes`);
+    }
 
     // 2. The pieces: where the upload put them, the age rule now, unsealed, sniffed, decoded to their end.
-    const names = job.pieces.map((p) => p.name);
     if (!names.includes('clip') || names.some((n) => n !== 'clip' && n !== 'face') || new Set(names).size !== names.length) throw new Refused('media', `pieces ${names.join(', ')}`);
     for (const piece of job.pieces) {
       if (piece.key !== teaserPieceKey(job.user, job.id, piece.name)) throw new Refused('media', `a piece ${piece.name} at ${piece.key}`);
@@ -274,18 +387,20 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
     await deps.ffmpeg(framesArgs(out, frameTimes(edit), at('frame-%03d.webp'), edit.durationMs));
     const frames = readdirSync(work).filter((name) => /^frame-\d{3}\.webp$/.test(name)).sort();
     if (frames.length === 0) return await close('error', 'check', 'no frame to screen');
-    const pictures = [{ file: 'poster.webp', bytes: poster }, ...frames.map((name) => ({ file: name, bytes: new Uint8Array(readFileSync(at(name))) }))];
-    for (const picture of pictures) {
-      const verdict = await deps.screen({ file: picture.file, sha256: sha256(picture.bytes), mime: 'image/webp', bytes: picture.bytes, use: 'image' });
-      if (!verdict.approved) throw new Refused('picture', picture.file);
-      if (band !== 'adult' && verdict.person) throw new Refused('picture', `${picture.file} shows a person`);
-    }
+    // The story rules (storyScreen.ts): the poster shows a moment the frames cover, so it is never "a second frame".
+    const moments = frameMoments(frameTimes(edit), edit.durationMs);
+    const pictures: StoryPicture[] = [
+      { file: 'poster.webp', bytes: poster, atMs: Math.round(edit.durationMs / 2), repeats: false },
+      ...frames.map((name, i) => ({ file: name, bytes: new Uint8Array(readFileSync(at(name))), atMs: moments[i] ?? null })),
+    ];
+    const flagged = await screenStoryPictures(deps.screen, pictures, band === 'adult');
+    if (flagged) throw new Refused('picture', flagged.note, flagged.detail);
     const speech = speechArgs(edit, files, at('speech.wav'), ownSound ? clip : null);
     if (speech) {
       await deps.ffmpeg(speech);
       const said = await deps.transcribe(new Uint8Array(readFileSync(at('speech.wav'))));
-      const flags = screenWords(said).flags;
-      if (flags.length) throw new Refused('words', flags.join(', '));
+      const words = transcriptRefusal(said);
+      if (words) throw new Refused('words', words.note, words.detail);
     }
 
     // 5. Up, then live for 24 hours (finish_teaser reads the creator and the game again).
@@ -295,25 +410,9 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
     made.push(keys.video);
     await deps.bucket.put(keys.video, video, 'video/mp4', TEASER_FILE_CACHE_CONTROL);
     const result: MadeTeaser = { video: keys.video, poster: keys.poster, videoBytes: video.length, posterBytes: poster.length, durationMs: edit.durationMs };
-    let finished;
-    try {
-      finished = await deps.jobs.finish(job.id, 'live', null, result);
-    } catch (error) {
-      if (error instanceof TeaserGone) return await gone();
-      throw error;
-    }
-    if (finished.status !== 'live') {
-      await takeBack();
-      await clearPieces();
-      deps.log(`teaser ${job.id}: ${finished.status} (${finished.reason ?? ''}: read again at the end)`);
-      return { idle: false, id: job.id, verdict: finished.status === 'refused' ? 'refused' : 'error', reason: finished.reason ?? null };
-    }
-    made.length = 0;
-    await clearPieces();
-    deps.log(`teaser ${job.id}: live until ${finished.until ?? 'in 24 hours'} (${job.game}, ${video.length} bytes${imported ? `, imported ${ownSound ? 'with' : 'without'} its sound` : ''}${face ? ', with a face' : ''}${track ? `, ${track.id}` : ''})`);
-    return { idle: false, id: job.id, verdict: 'live', reason: null };
+    return await goLive(result, `${job.game ?? 'no game'}, ${video.length} bytes${imported ? `, imported ${ownSound ? 'with' : 'without'} its sound` : ''}${face ? ', with a face' : ''}${track ? `, ${track.id}` : ''}`);
   } catch (error) {
-    if (error instanceof Refused) return await close('refused', error.reason, error.message).catch(() => ({ idle: false as const, id: job.id, verdict: 'error' as const, reason: 'check' }));
+    if (error instanceof Refused) return await close('refused', error.reason, error.message, error.detail).catch(() => ({ idle: false as const, id: job.id, verdict: 'error' as const, reason: 'check' }));
     const message = error instanceof Error ? error.message : String(error);
     if (isTemporary(error)) {
       return await later(message).catch((failed: unknown) => {

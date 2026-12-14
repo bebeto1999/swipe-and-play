@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { TeaserCreator, TeaserRow } from '@sap/shared/teasers';
+import type { StoryCreator, StoryRow } from '@sap/shared/teasers';
 import type { TakenClip } from '../game/clip';
-import { LAST_RUNS_KEPT, TEASERS_SEEN_KEY, allSeen, firstUnseen, forgetRunsForTests, keepRun, lastRun, teaserClipOk, teaserSeenStore } from './teaserState';
+import { LAST_RUNS_KEPT, SHARE_TO_STORY, TEASERS_SEEN_KEY, allSeen, firstUnseen, forgetRunsForTests, keepRun, lastRun, newestRun, teaserClipOk, teaserSeenStore } from './teaserState';
 
 const clip = (ms: number, bytes = 1000): TakenClip => ({ blob: new Blob([new Uint8Array(bytes)], { type: 'video/webm' }), ms, type: 'video/webm', width: 480, height: 854, sound: true });
 
-const row = (id: string): TeaserRow => ({ id, game: 'g', title: 'G', sticker: null, best: null, video: 'v', poster: 'p', face: false, at: '2026-12-10T10:00:00Z', until: '2026-12-11T10:00:00Z', mine: false });
+const row = (id: string): StoryRow => ({ id, kind: 'video', source: 'run', game: 'g', title: 'G', sticker: null, best: null, caption: null, video: 'v', poster: 'p', picture: null, face: false, at: '2026-12-10T10:00:00Z', until: '2026-12-11T10:00:00Z', mine: false });
 
 function memory(): Storage {
   const map = new Map<string, string>();
@@ -33,21 +33,27 @@ describe('the creator’s last runs (Part 2, teasers)', () => {
     expect(teaserClipOk(null)).toBe(false);
   });
 
-  it('holds the newest run per game, of the last two games, in memory only', () => {
-    expect(LAST_RUNS_KEPT).toBe(2);
+  it('holds the last run of ANY game with its game’s title, one at a time, in memory only (stories)', () => {
+    expect(LAST_RUNS_KEPT).toBe(1);
+    expect(newestRun()).toBeNull();
     const a1 = clip(8000);
     const a2 = clip(9000);
-    keepRun('a', a1);
-    keepRun('a', a2);
+    keepRun('a', a1, 'Alpha');
+    keepRun('a', a2, 'Alpha');
     expect(lastRun('a')).toBe(a2);
-    keepRun('b', clip(8000));
-    keepRun('c', clip(8000));
-    expect(lastRun('a'), 'the oldest game goes').toBeNull();
-    expect(lastRun('b')).not.toBeNull();
-    expect(lastRun('c')).not.toBeNull();
-    keepRun('d', clip(500));
+    expect(newestRun()).toEqual({ game: 'a', title: 'Alpha', clip: a2 });
+    const b = clip(8000);
+    keepRun('b', b, 'Someone else’s game');
+    expect(lastRun('a'), 'the run before goes').toBeNull();
+    expect(newestRun()).toEqual({ game: 'b', title: 'Someone else’s game', clip: b });
+    keepRun('d', clip(500), 'Too short');
     expect(lastRun('d'), 'a run too short is not kept').toBeNull();
+    expect(newestRun()?.game, 'and it does not push the kept one out').toBe('b');
+    const untitled = clip(8000);
+    keepRun('c', untitled);
+    expect(newestRun()).toEqual({ game: 'c', title: 'c', clip: untitled });
     expect(lastRun(null)).toBeNull();
+    expect(SHARE_TO_STORY).toBe('Share to my story');
   });
 });
 
@@ -83,14 +89,14 @@ describe('seen on this device', () => {
 
   it('quiets a ring once all of a creator’s teasers were seen, and starts at the first one not seen', () => {
     const store = teaserSeenStore(memory());
-    const creator: TeaserCreator = { person: { handle: 'ana', avatar: null, house: false, adult: true, verified: false, photo: null, name: null }, followed: true, rising: false, suggested: false, teasers: [row('1'), row('2'), row('3')] };
-    expect(allSeen(creator.teasers, store)).toBe(false);
+    const creator: StoryCreator = { person: { handle: 'ana', avatar: null, house: false, adult: true, verified: false, photo: null, name: null }, followed: true, rising: false, suggested: false, stories: [row('1'), row('2'), row('3')] };
+    expect(allSeen(creator.stories, store)).toBe(false);
     expect(firstUnseen(creator, store)).toBe(0);
     store.mark('1');
     expect(firstUnseen(creator, store)).toBe(1);
     store.mark('2');
     store.mark('3');
-    expect(allSeen(creator.teasers, store)).toBe(true);
+    expect(allSeen(creator.stories, store)).toBe(true);
     expect(firstUnseen(creator, store), 'all seen: from the first').toBe(0);
     expect(allSeen([], store), 'no teasers: no ring to quiet').toBe(false);
   });

@@ -8,12 +8,13 @@ import { createReactionsStore } from '../social/reactions';
 import { resetAppRecords, type RecordSource } from '../records/source';
 import { testTracker } from '../test/events';
 import { resetKeepSlowForTests } from '../moments/keepClip';
-import { forgetRunsForTests, lastRun, teaserSeenStore, TeasersContext, USE_FOR_TEASER, type TeaserActions } from '../teasers/teaserState';
+import { forgetRunsForTests, lastRun, newestRun, SHARE_TO_STORY, teaserSeenStore, TeasersContext, type TeaserAccount, type TeaserActions } from '../teasers/teaserState';
 import type { TeasersSource } from '../teasers/teaserSource';
 import { GameCard } from './GameCard';
 
-// Part 2, "Teasers", on the feed card in jsdom (GameCard.moments.test's pattern): a run of the creator's OWN game is kept
-// and its result offers "Use for my teaser"; anyone else's game offers nothing and keeps nothing for a teaser.
+// Stories (docs/stories.md, 2026-12-11; it was "Use for my teaser", on one's own games only), on the feed card in jsdom
+// (GameCard.moments.test's pattern): a run of ANY game is kept, with its game's title, and its result offers "Share to my
+// story" to every signed-in account with a handle; a guest, and an account the server said cannot post, get nothing.
 
 const GAMES = 'http://games.test';
 const ENTRY: CatalogEntry = { id: 'dune-dash', template: 'runner', title: 'Dune Dash', creator: 'robin_r', creatorHandle: 'robin_r', tags: [], length: 'short', url: '/catalog/dune-dash.json', build: '/builds/dune-dash/' };
@@ -28,10 +29,10 @@ function records(): RecordSource {
   };
 }
 
-function actionsFor(handle: string, games?: readonly string[]): TeaserActions {
+function actionsFor(account: TeaserAccount | null): TeaserActions {
   return {
     source: { home: vi.fn(), status: vi.fn(), post: vi.fn(), remove: vi.fn() } as unknown as TeasersSource,
-    account: () => ({ handle, adult: true, ...(games ? { games } : {}) }),
+    account: () => account,
     make: vi.fn(),
     view: vi.fn(),
     seen: teaserSeenStore(null),
@@ -100,45 +101,51 @@ afterEach(() => {
   delete (HTMLCanvasElement.prototype as { captureStream?: unknown }).captureStream;
 });
 
-describe('GameCard: Use for my teaser (Part 2)', () => {
-  it('keeps a run of one’s own game, offers it for a teaser (the coral action alone), and opens the maker with it', async () => {
-    const actions = actionsFor('robin_r');
+describe('GameCard: Share to my story (stories)', () => {
+  it('keeps a run of one’s own game, offers it for a story (the coral action alone), and opens the maker with it', async () => {
+    const actions = actionsFor({ handle: 'robin_r', adult: true });
     const { card, sent, play, answerClip } = mount(actions);
     await play(900);
     expect(sent[0], 'the frame keeps the run').toEqual({ type: 'sap:keep', on: true });
     await answerClip();
-    const offer = await within(card).findByTestId('use-for-teaser');
-    expect(offer.textContent).toBe(USE_FOR_TEASER);
+    const offer = await within(card).findByTestId('share-to-story');
+    expect(offer.textContent).toBe(SHARE_TO_STORY);
+    expect(offer.textContent).toBe('Share to my story');
     expect(offer.classList.contains('btn--primary')).toBe(true);
     expect(within(card).queryByTestId('share-run'), 'no moments here').toBeNull();
     expect(lastRun('dune-dash')?.ms, 'the maker’s "My last run"').toBe(14_000);
     act(() => offer.click());
-    expect(actions.make).toHaveBeenCalledWith({ game: 'dune-dash', clip: expect.objectContaining({ ms: 14_000 }) });
+    expect(actions.make).toHaveBeenCalledWith({ game: 'dune-dash', title: 'Dune Dash', clip: expect.objectContaining({ ms: 14_000 }) });
   });
 
-  it('another creator’s game: no offer, nothing kept for a teaser', async () => {
-    const { card, sent, play } = mount(actionsFor('someone_else'));
-    await play(900);
-    expect(sent.some((message) => message.type === 'sap:keep' && message.on === true)).toBe(false);
-    expect(sent.some((message) => message.type === 'sap:clip')).toBe(false);
-    expect(within(card).queryByTestId('use-for-teaser')).toBeNull();
-    expect(lastRun('dune-dash')).toBeNull();
-  });
-
-  it('a game it may tease (a house game for an account the owner allowed): kept and offered like its own', async () => {
-    const actions = actionsFor('bebeto', ['dune-dash']);
+  it('SOMEONE ELSE’S game: kept with its title and offered just the same, to an account with no game of its own', async () => {
+    const actions = actionsFor({ handle: 'someone_else', adult: false, can: true });
     const { card, sent, play, answerClip } = mount(actions);
     await play(900);
     expect(sent[0], 'the frame keeps the run').toEqual({ type: 'sap:keep', on: true });
     await answerClip();
-    expect((await within(card).findByTestId('use-for-teaser')).textContent).toBe(USE_FOR_TEASER);
-    expect(lastRun('dune-dash')?.ms).toBe(14_000);
+    const offer = await within(card).findByTestId('share-to-story');
+    expect(offer.textContent).toBe('Share to my story');
+    expect(newestRun()).toMatchObject({ game: 'dune-dash', title: 'Dune Dash' });
+    act(() => offer.click());
+    expect(actions.make).toHaveBeenCalledWith({ game: 'dune-dash', title: 'Dune Dash', clip: expect.objectContaining({ ms: 14_000 }) });
+    expect(within(card).queryByTestId('use-for-teaser'), 'the offer of before is gone').toBeNull();
   });
 
-  it('a list without this game: no offer', async () => {
-    const { card, sent, play } = mount(actionsFor('bebeto', ['another-game']));
+  it('an account the server said cannot post (held, under 13): no offer, nothing kept', async () => {
+    const { card, sent, play } = mount(actionsFor({ handle: 'held_one', adult: true, can: false }));
     await play(900);
     expect(sent.some((message) => message.type === 'sap:keep' && message.on === true)).toBe(false);
-    expect(within(card).queryByTestId('use-for-teaser')).toBeNull();
+    expect(sent.some((message) => message.type === 'sap:clip')).toBe(false);
+    expect(within(card).queryByTestId('share-to-story')).toBeNull();
+    expect(newestRun()).toBeNull();
+  });
+
+  it('a guest (no account with a handle): no offer, nothing kept', async () => {
+    const { card, sent, play } = mount(actionsFor(null));
+    await play(900);
+    expect(sent.some((message) => message.type === 'sap:keep' && message.on === true)).toBe(false);
+    expect(within(card).queryByTestId('share-to-story')).toBeNull();
+    expect(newestRun()).toBeNull();
   });
 });

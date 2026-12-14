@@ -234,6 +234,13 @@
   position: relative;
 }
 
+/* Paused (2026-12-11): the dim takes the finger over the game's frame and lets the browser pan vertically, so a swipe on a
+   stopped game pages the feed (a handle-mode game's frame would keep the swipe; the scroller is unlocked once it stops). */
+.card__dim--paused {
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+}
+
 /* In the grace the chrome is out of the way too: the dimmed game and the cue are the whole card. */
 .card[data-grace="true"] .card__chrome {
   opacity: 0;
@@ -1115,9 +1122,56 @@
 
 .card--over .card__actions {
   grid-area: 2 / 1 / 3 / 2;
-  align-self: start;
+  /* 2026-12-11 (owner feedback: the result ran under the end card): the row is the result's whole room. The panel is as
+     tall as its content up to that room, and past it the panel scrolls (`data-tall`, feed/useTall.ts) instead of overflowing. */
+  grid-template-rows: minmax(0, 1fr);
+  align-self: stretch;
+  min-height: 0;
   margin-top: var(--space-xl);
   pointer-events: none;
+}
+
+.card--over .card__result {
+  align-self: start;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Taller than its room (a short phone): it scrolls, a fade at its foot says there is more, and it takes the touch (a tap on
+   the rest of the screen still plays again). */
+.card--over .card__result[data-tall="true"] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: auto;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  padding-bottom: calc(var(--space-md) + 20px);
+}
+
+.card--over .card__result[data-tall="true"]::-webkit-scrollbar {
+  display: none;
+}
+
+/* A short screen: the panel tightens before it has to scroll (the game's name is for the eye only; the card names it). */
+@media (max-height: 760px) {
+  .card--over .card__actions {
+    margin-top: var(--space-sm);
+  }
+
+  .card--over .card__result {
+    gap: var(--space-xs);
+    padding: var(--space-md);
+  }
+
+  .card--over .card__result-game {
+    display: none;
+  }
+
+  .card--over .card__figure {
+    font-size: var(--text-3xl);
+  }
 }
 
 /* v2.0 step 10+: the end state is the screen's: a tap on the result panel, anywhere but its buttons, falls through to the tap
@@ -1327,10 +1381,10 @@
    a tap through to the screen. Above the end state's first-games tip when that shows (the tip keeps the foot's bottom). */
 .made-by-end {
   display: grid;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   justify-self: stretch;
   max-width: 24rem;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-xs) var(--space-sm) var(--space-sm);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-float);
 }
@@ -1359,27 +1413,60 @@
   line-height: 1.2;
 }
 
-/* Side by side when both fit, else one under the other (a long handle); a very long one ends in an ellipsis. */
-.made-by-end__actions {
+/* The row that opens their page (2026-12-11; it was a pill of its own): the face, the words, a chevron at its end. A bare
+   button at the row's height (a 44px target); without the app's actions it is the same row, not a button. */
+.made-by-end__open {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+button.made-by-end__open {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.made-by-end__chevron {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--color-muted);
+}
+
+/* The actions: one row, side by side at equal widths (one alone takes the row); a long label wraps to two lines in its pill. */
+.made-by-end__actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--space-xs);
 }
 
 .made-by-end__actions > .btn {
-  flex: 1 1 auto;
-  max-width: 100%;
+  min-width: 0;
   min-height: 44px;
+  padding-inline: var(--space-sm);
+  line-height: 1.15;
+  white-space: normal;
+  text-wrap: balance;
 }
 
-.made-by-end__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Two side by side: a size down and tighter sides, so a short label ("Share my run") keeps to one line. */
+.made-by-end__actions > .btn:not(:only-child) {
+  padding-inline: var(--space-xs);
+  font-size: var(--text-base);
 }
 
 .card--over .made-by-end .btn,
-.card--over .made-by-end .follow-pill {
+.card--over .made-by-end .follow-pill,
+.card--over button.made-by-end__open {
   pointer-events: auto;
 }

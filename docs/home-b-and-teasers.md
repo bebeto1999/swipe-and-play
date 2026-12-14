@@ -6,6 +6,11 @@ follow. The drawn boards are copied in `docs/design/home-b-teasers/` (`HomeB.dc.
 (`design.md`, `apps/web/src/styles/tokens.css`). The boards are a guide, not pixels: use the app's tokens, primitives and
 icons, never the boards' inline hexes.
 
+**Stories (the owner's feedback of 2026-12-11): `docs/stories.md` changes rules of Parts 2 and 3 below.** Anyone with an
+account and a handle may post (no game needed); a story may be a photo; the game is optional for a photo or a video and
+may be any published game; an optional caption for 16 and over; two more stickers; 5 a day that count; and the picture
+check has its own rules for video frames. Where this file and `docs/stories.md` differ, `docs/stories.md` holds.
+
 Nothing here goes live until the owner says so. Build locally, test, and trial-run each migration rolled back. Commit,
 push, deploy and apply only on the owner's go.
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PREVIEW_CANVAS, PREVIEW_OUTPUT, musicGain, previewTrack, type PreviewEdit } from '@sap/shared/preview';
-import { BUBBLE_MARGIN_PX, BUBBLE_PX, bubbleAt, ffmpegAt, frameTimes, framesArgs, posterArgs, posterTime, probe, readProbe, renderArgs, speechArgs, type RenderFiles } from './previewMedia';
+import { BUBBLE_MARGIN_PX, BUBBLE_PX, bubbleAt, ffmpegAt, frameMoments, frameTimes, framesArgs, photoArgs, posterArgs, posterTime, probe, readProbe, renderArgs, speechArgs, type RenderFiles } from './previewMedia';
 
 // Part 5b: the preview's video made for real with the repo's ffmpeg-static (6.1; the server's image has Debian's 5.1)
 // from tiny inputs made here: a game take (WebM, VP8 + Opus, 640x360, 10 s, a tone), a face clip (WebM, 3 s, its own
@@ -137,6 +137,10 @@ describe('the preview made with ffmpeg (part 5b)', () => {
     await ffmpeg(framesArgs(out, times, at('frame-%03d.webp'), edit.durationMs));
     const frames = readdirSync(dir).filter((name) => /^frame-\d{3}\.webp$/.test(name));
     expect(frames).toHaveLength(times.length);
+    // 2026-12-11: where each frame file is in the video, in the files' order (a refusal says "the frame at 0:02").
+    expect(frameMoments(times, edit.durationMs)).toEqual(times);
+    // Two times on the same frame are one file; a time past the end is the last frame (30 a second: 3 s ends at frame 89).
+    expect(frameMoments([2500, 500, 510, 9000], 3_000)).toEqual([500, 2500, 2967]);
     const first = readFileSync(at(frames[0]!));
     expect(first.subarray(0, 4).toString()).toBe('RIFF');
     expect(first.subarray(8, 12).toString()).toBe('WEBP');
@@ -147,6 +151,18 @@ describe('the preview made with ffmpeg (part 5b)', () => {
     expect(poster.subarray(8, 12).toString()).toBe('WEBP');
     expect(poster.length).toBeLessThan(PREVIEW_OUTPUT.posterMaxBytes);
     expect(await ffmpeg(['-hide_banner', '-nostdin', '-i', at('poster.webp'), '-f', 'null', '-'])).toMatch(/480x854/);
+  });
+
+  it('a story photo\u2019s command: the decoder named by the sniffed type only, no rotation by metadata, one frame, every metadata field and chapter dropped', () => {
+    const args = photoArgs('in.jpg', 'image/jpeg', 'out.webp', { width: 720, height: 405 }, 70);
+    const input = args.indexOf('-i');
+    // Before the input: the format and the decoder are forced, so a file is never opened as anything else.
+    expect(args.slice(0, input)).toEqual(expect.arrayContaining(['-noautorotate', '-f', 'image2', '-c:v', 'mjpeg']));
+    expect(args.slice(input)).toEqual(expect.arrayContaining(['-frames:v', '1', '-an', '-map_metadata', '-1', '-map_chapters', '-1', '-bitexact', '-c:v', 'libwebp', '-quality', '70']));
+    expect(args.join(' ')).toContain('scale=720:405');
+    expect(photoArgs('in.png', 'image/png', 'out.webp', { width: 10, height: 10 }).slice(0, 12)).toContain('png');
+    expect(photoArgs('in.webp', 'image/webp', 'out.webp', { width: 10, height: 10 }).slice(0, 12)).toContain('webp');
+    expect(() => photoArgs('in.gif', 'image/gif', 'out.webp', { width: 10, height: 10 })).toThrow(/no decoder/);
   });
 
   it('gives the word check the face’s sound and the voice-over only, as 16 kHz mono WAV', async () => {

@@ -312,7 +312,14 @@ export function RecordResult({ outcome, record, ladder, onOpenHolder, onArm, onC
   // Weekly crowns (2026-12-10): the week's top 3 under the best, as the card knows it now (after a kept claim: with the run).
   const week = (record ?? (outcome.kind === 'stands' ? outcome.record : outcome.was)).week;
   return (
-    <div className="card__record" data-testid="record-result" data-outcome={outcome.kind === 'fell' ? (held ? 'held' : outcome.claim === 'refused' ? 'refused' : 'fell') : outcome.kind}>
+    <div
+      className="card__record"
+      data-testid="record-result"
+      data-outcome={outcome.kind === 'fell' ? (held ? 'held' : outcome.claim === 'refused' ? 'refused' : 'fell') : outcome.kind}
+      // 2026-12-11: a best the player just took is said by the head ("New best score") and the line above; its pill
+      // ("Best · you · N") is then out of sight (styles/records.css), which keeps the result short.
+      data-own={outcome.kind === 'fell' && outcome.claim !== 'refused' && shown?.mine ? 'true' : undefined}
+    >
       {lines.map((line) => (
         <p key={line.key} className="card__record-line" data-line={line.key}>
           {line.text}

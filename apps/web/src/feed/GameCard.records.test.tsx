@@ -185,6 +185,8 @@ describe('GameCard: the best score (v2.0 step 23, global best scores)', () => {
     expect(within(card).queryByTestId('new-best')).toBeNull();
     expect(within(card).getByTestId('record-result').textContent).toContain('You beat @sam’s 1,300.');
     await waitFor(() => expect(within(card).getByTestId('result-record-tag-button').textContent).toBe('Best · you · 1,340'));
+    // 2026-12-11: a best the player just took is said by the head and the line; its pill is marked to stay out of sight.
+    expect(within(card).getByTestId('record-result').getAttribute('data-own')).toBe('true');
   });
 
   it('a run the server would not show (no play-start it knew of, offline): Game over again, a calm line, the old best stays', async () => {

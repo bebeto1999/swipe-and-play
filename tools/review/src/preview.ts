@@ -11,10 +11,13 @@
  *    of the music, checked by its sha256.
  * 3. Made with ffmpeg (previewMedia.ts): 480x854, 30 fps, H.264 main and AAC, faststart, at most
  *    `PREVIEW_OUTPUT.maxBytes`; a WebP poster from the game band.
- * 4. Screened, fail closed: the poster and the frames of the FINAL video (one a second, two more in each face piece)
- *    through the photo check's questions and thresholds (`screen.ts`; under 16 a real person shown refuses too, as in
- *    the review); the speech (the face clips' sound and the voice-over, never the music) through Workers AI Whisper and
- *    then the word filter (`screenWords`). Anything that cannot be checked means no preview.
+ * 4. Screened: the poster and the frames of the FINAL video (one a second, two more in each face piece) through the
+ *    picture check; the speech (the face clips' sound and the voice-over, never the music) through Workers AI Whisper and
+ *    then the word filter. Since 2026-12-11 (storyScreen.ts, docs/stories.md) by the STORY rules, as teasers and moments:
+ *    a frame's own context (cartoon game action is not violence), refused at 0.5 on one frame or at 0.25 in the same
+ *    category on two; under 16 a real person shown still refuses, as in the review; an answer of the model that cannot
+ *    be read waits and is tried again instead of refusing; an "@name" or a link heard by Whisper no longer refuses; the
+ *    log names the rule, the frame and the number. Anything that cannot be checked in the end means no preview.
  * 5. Passed: the video and the poster go up at `creator/<game>/preview.<hash8>.mp4` and `poster.<hash8>.webp` (what
  *    DELETE /api/photos clears with the game's other creator files), then `finish_preview` puts the keys on the game.
  *    Not passed: `finish_preview` records the calm reason (`previewRefusalText`); the game stays live without it.
@@ -35,16 +38,16 @@ import {
   PREVIEW_OUTPUT, checkPreviewEdit, mediaKindOf, musicGain, previewPieceKey, previewTrack, sniffedType, unsealPiece,
   type PreviewMediaInfo, type PreviewRefusal,
 } from '@sap/shared/preview';
-import { screenWords } from '@sap/api/src/commentFilter';
-import { QUALITY, frameTimes, framesArgs, posterArgs, posterTime, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
-import type { ScreenPhoto } from './review';
+import { QUALITY, frameMoments, frameTimes, framesArgs, posterArgs, posterTime, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
 import type { Bucket, MadePreview, PreviewJobs, Transcribe } from './services';
+import { screenStoryPictures, transcriptRefusal, type ScreenStory, type StoryPicture } from './storyScreen';
 import { TemporaryError, isTemporary } from './temporary';
 
 export interface PreviewDeps {
   jobs: PreviewJobs;
   bucket: Bucket;
-  screen: ScreenPhoto;
+  /** The frames' check by the story rules (2026-12-11; services.ts `workersAiStoryScreen`). */
+  screen: ScreenStory;
   transcribe: Transcribe;
   ffmpeg: Ffmpeg;
   /** Our own six tracks (the image's copy of apps/studio/public/preview-music). */
@@ -205,19 +208,21 @@ export async function previewOne(deps: PreviewDeps): Promise<PreviewResult> {
     await deps.ffmpeg(framesArgs(out, times, at('frame-%03d.webp'), edit.durationMs));
     const frames = readdirSync(work).filter((name) => /^frame-\d{3}\.webp$/.test(name)).sort();
     if (frames.length === 0) return await close('error', 'check', 'no frame to screen');
-    const pictures: Array<{ file: string; bytes: Uint8Array }> = [{ file: 'poster.webp', bytes: poster }, ...frames.map((name) => ({ file: name, bytes: new Uint8Array(readFileSync(at(name))) }))];
-    for (const picture of pictures) {
-      const verdict = await deps.screen({ file: picture.file, sha256: sha256(picture.bytes), mime: 'image/webp', bytes: picture.bytes, use: 'image' });
-      if (!verdict.approved) throw new Refused('picture', picture.file);
-      // As in the review: under 16, no real person in what is shown (a face clip is refused before this already).
-      if (band !== 'adult' && verdict.person) throw new Refused('picture', `${picture.file} shows a person`);
-    }
+    // The story rules (storyScreen.ts): the poster shows a moment the frames cover, so it is never "a second frame". As in
+    // the review: under 16, no real person in what is shown (a face clip is refused before this already).
+    const moments = frameMoments(times, edit.durationMs);
+    const pictures: StoryPicture[] = [
+      { file: 'poster.webp', bytes: poster, atMs: posterTime(edit), repeats: false },
+      ...frames.map((name, i) => ({ file: name, bytes: new Uint8Array(readFileSync(at(name))), atMs: moments[i] ?? null })),
+    ];
+    const flagged = await screenStoryPictures(deps.screen, pictures, band === 'adult');
+    if (flagged) throw new Refused('picture', flagged.note);
     const speech = speechArgs(edit, files, at('speech.wav'));
     if (speech) {
       await deps.ffmpeg(speech);
       const said = await deps.transcribe(new Uint8Array(readFileSync(at('speech.wav'))));
-      const flags = screenWords(said).flags;
-      if (flags.length) throw new Refused('words', flags.join(', '));
+      const words = transcriptRefusal(said);
+      if (words) throw new Refused('words', words.note);
     }
 
     // 5. Up, then onto the game (finish_preview checks the game is still published).

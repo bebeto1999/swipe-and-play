@@ -1,9 +1,10 @@
 import {
-  TEASER_FILE_KEY, TEASER_FORM_FIELDS, TEASER_FORM_OVERHEAD_BYTES, TEASER_ID, TEASER_MEDIA_RULES, TEASER_PIECE_NAME, TEASER_STATUSES, TEASER_UPLOAD_MAX_BYTES,
-  TEASERS_PREFIX, parseTeaserFields, teaserPieceKey, type TeaserPieceName,
+  TEASER_FILE_KEY, TEASER_FORM_FIELDS, TEASER_FORM_OVERHEAD_BYTES, TEASER_ID, TEASER_MEDIA_RULES, TEASER_PHOTO_PIECE, TEASER_PHOTO_RULES, TEASER_PIECE_NAME, TEASER_STATUSES,
+  TEASER_UPLOAD_MAX_BYTES, TEASERS_PREFIX, parseTeaserFields, teaserCaptionProblem, teaserPhotoInfo, teaserPhotoProblem, teaserPieceKey, type TeaserPieceName,
 } from '@sap/shared/teasers';
-import { newSealKey, sealPiece, sniffedType } from '@sap/shared/preview';
+import { mimeBase, newSealKey, sealPiece, sniffedType } from '@sap/shared/preview';
 import { REVIEW_PREFIX } from '@sap/shared';
+import { COMMENT_MODEL, commentScreeningInput, readCommentVerdict, screenWords } from './commentFilter';
 import type { Deps, Env, MediaBucket } from './env';
 import { bearer, json, problem } from './http';
 import { PREVIEW_PIECE_TYPE } from './previews';
@@ -41,6 +42,24 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type Caller, type Supaba
  * `session`, 403 `not-allowed` or `age`, 404 `not-found`, 405 `method`, 413 `too-big`, 429 `limit`, 503 `unavailable` or
  * `not-configured`.
  *
+ * STORIES (2026-12-11, docs/stories.md, 20261211010000_stories.sql; the names stay "teaser"). What the steps above say
+ * changed like this, and a request of the app as it was before stories is answered as before:
+ * - WHO: every signed-in account with a handle that is not held, with or without a game (`open_teaser` decides);
+ * - THE GAME (`game`): any published, visible game, the caller's or not; required for a run and for the `beat-my-score`
+ *   sticker, optional (absent or empty) for a video from the phone and for a photo (404 `not-found` when it is not one);
+ * - A PHOTO (`source=photo`, one file named `photo`, no `clip`, no `face`, no track, no lengths): at most 1.5 MB (413);
+ *   its real type and size read from its own bytes (a JPEG, PNG or WebP of 64 to 1920 on each side: 400 `media-type`
+ *   otherwise, and when the declared type says another), sealed and stored like a clip;
+ * - A CAPTION (`caption`): at most 80 characters once normalized (400 `caption-long`), 16 and over only (403 `age`),
+ *   checked as a comment is, BEFORE any piece is stored: the word list and the patterns first (no model call, nothing
+ *   opened: 422 `caption`), then, once `open_teaser` took the upload under its limits, Workers AI's comment model on the
+ *   caption alone (anything but a clean pass: 422 `caption`, the opened story dropped by `refuse_teaser_caption`, which
+ *   does not count toward the 5 a day; no answer from the model: 503 `unavailable`, nothing kept). A 422 carries
+ *   `why`: `contact` (a link, an email, a phone number or an @name) or `words` (the rest), so the app can say what to
+ *   change; never a category of the screening. With a caption the `AI` binding is needed (503 `not-configured`);
+ * - THE LIMITS: 5 stories that were not refused in 24 hours (429 `limit`), and 15 uploads whatever became of them (429
+ *   `tries`; `open_teaser` tells them apart by its hint).
+ *
  * `DELETE /api/teasers/<id>`: the caller deletes one of their own teasers, whatever it stands at (`delete_teaser`): its
  * made video and poster (`teasers/<caller>/...`, never another creator's: the key must be under the caller's id) and its
  * sealed pieces leave the bucket. Answers 200 `{deleted: n}` (the files deleted); 401 `session`, 404 `not-found`, 405, 503.
@@ -68,12 +87,20 @@ async function callerOf(request: Request, supabase: SupabaseTarget): Promise<Cal
 
 const FIELDS = new Set<string>(TEASER_FORM_FIELDS);
 
-interface Piece { name: TeaserPieceName; type: string; bytes: Uint8Array }
+/** A piece as it is sealed: a video piece (`clip`, `face`) or a photo story's one picture (`photo`). */
+type PieceName = TeaserPieceName | typeof TEASER_PHOTO_PIECE;
+interface Piece { name: PieceName; type: string; bytes: Uint8Array }
+const isPieceName = (name: string): name is PieceName => TEASER_PIECE_NAME.test(name) || name === TEASER_PHOTO_PIECE;
+/** Which of the word check's flags are about contact details (the rest are about the words themselves). */
+const CONTACT_FLAGS = new Set<string>(['link', 'email', 'phone', 'handle']);
+const captionRefused = (flags: readonly string[]): Response =>
+  json(422, { error: 'caption', why: flags.length > 0 && flags.every((flag) => CONTACT_FLAGS.has(flag)) ? 'contact' : 'words' });
 
 async function upload(request: Request, env: Env, deps: Deps): Promise<Response> {
   const supabase = target(env, deps);
   if (!supabase || !env.MEDIA || !env.PHOTO_CHECK_SECRET) return problem(503, 'not-configured');
   const { MEDIA, PHOTO_CHECK_SECRET: secret } = env;
+  const log = deps.log ?? ((line: string) => console.log(line));
   if (!bearer(request)) return problem(401, 'session');
   const declared = Number(request.headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > TEASER_UPLOAD_MAX_BYTES) return problem(413, 'too-big');
@@ -92,20 +119,23 @@ async function upload(request: Request, env: Env, deps: Deps): Promise<Response>
     } catch {
       return problem(400, 'shape');
     }
-    const files = new Map<TeaserPieceName, File>();
+    const files = new Map<PieceName, File>();
     const seen = new Set<string>();
     for (const [name, value] of form.entries()) {
-      if (TEASER_PIECE_NAME.test(name) && typeof value !== 'string' && !files.has(name as TeaserPieceName)) files.set(name as TeaserPieceName, value);
+      if (isPieceName(name) && typeof value !== 'string' && !files.has(name)) files.set(name, value);
       else if (FIELDS.has(name) && typeof value === 'string' && !seen.has(name)) seen.add(name);
       else return problem(400, 'shape');
     }
-    const clip = files.get('clip');
-    if (!clip) return problem(400, 'media-missing');
     const fields = parseTeaserFields((name) => {
       const value = form.get(name);
       return typeof value === 'string' ? value : null;
     });
     if (!fields) return problem(400, 'shape');
+    // Stories: a photo story is its one picture and nothing else; a video story (a run or a video from the phone) has
+    // its clip, maybe a face, and never a picture.
+    const isPhoto = fields.source === 'photo';
+    if (isPhoto ? files.has('clip') || files.has('face') : files.has(TEASER_PHOTO_PIECE)) return problem(400, 'shape');
+    if (!files.has(isPhoto ? TEASER_PHOTO_PIECE : 'clip')) return problem(400, 'media-missing');
     const face = files.get('face');
 
     // 3. The age rule: a face (and its voice) only from 16 and over, with consent, in a corner.
@@ -113,20 +143,40 @@ async function upload(request: Request, env: Env, deps: Deps): Promise<Response>
     if (face && !fields.corner) return problem(400, 'shape');
     // Part 3: an imported video's own sound only from 16 (under 16 the app takes it out: the video and the music only).
     if (fields.source === 'import' && fields.sound && profile.band !== 'adult') return problem(403, 'age');
+    // Stories: a caption only from 16 (as comments are), at most 80 characters, and through the comments' word list and
+    // patterns here, before anything else is read: what they refuse costs no model call and opens nothing.
+    const caption = fields.caption;
+    if (caption !== null) {
+      if (profile.band !== 'adult') return problem(403, 'age');
+      if (teaserCaptionProblem(caption)) return problem(400, 'caption-long');
+      if (!env.AI) return problem(503, 'not-configured');
+      const words = screenWords(caption);
+      if (words.flags.length) {
+        log(JSON.stringify({ caption: 'words', flagged: words.flags }));
+        return captionRefused(words.flags);
+      }
+    }
 
     // 4. The caps.
     let total = 0;
     for (const [name, file] of files) {
       if (file.size === 0) return problem(400, 'media-missing');
-      if (file.size > TEASER_MEDIA_RULES[name].maxBytes) return problem(413, 'too-big');
+      if (file.size > (name === TEASER_PHOTO_PIECE ? TEASER_PHOTO_RULES.maxBytes : TEASER_MEDIA_RULES[name].maxBytes)) return problem(413, 'too-big');
       total += file.size;
     }
     if (total > TEASER_UPLOAD_MAX_BYTES - TEASER_FORM_OVERHEAD_BYTES) return problem(413, 'too-big');
 
-    // 5. The real container of each piece.
+    // 5. The real container of each piece; a photo's real type and size, from its own bytes (never the declared type).
     const pieces: Piece[] = [];
     for (const [name, file] of files) {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (name === TEASER_PHOTO_PIECE) {
+        const info = teaserPhotoInfo(bytes);
+        const declaredType = mimeBase(file.type);
+        if (teaserPhotoProblem(bytes) || !info || (declaredType !== '' && declaredType !== 'application/octet-stream' && declaredType !== info.type)) return problem(400, 'media-type');
+        pieces.push({ name, type: info.type, bytes });
+        continue;
+      }
       const type = sniffedType(file.type, bytes);
       if (!type || !TEASER_MEDIA_RULES[name].types.includes(type)) return problem(400, 'media-type');
       pieces.push({ name, type, bytes });
@@ -138,7 +188,7 @@ async function upload(request: Request, env: Env, deps: Deps): Promise<Response>
       if (ms < TEASER_MEDIA_RULES[name].minMs || ms > TEASER_MEDIA_RULES[name].maxMs) return problem(400, 'media-length');
     }
 
-    // 7. Opened (the account, the creator's own game, the daily limit) before anything is stored.
+    // 7. Opened (the account, the tagged game if any, the two daily limits) before anything is stored.
     const seal = newSealKey();
     const personal = Boolean(face);
     const opened = await rpcAs(supabase, caller, 'open_teaser', {
@@ -148,10 +198,14 @@ async function upload(request: Request, env: Env, deps: Deps): Promise<Response>
         pieces: pieces.map((p) => ({ name: p.name, type: p.type, bytes: p.bytes.length })), bytes: total, seal,
         // Part 3: only an import says where it came from and whether its sound is kept (a run says neither, as before).
         ...(fields.source === 'import' ? { source: 'import', sound: fields.sound } : {}),
+        // Stories: a photo says so (it has no sound of its own); a caption only when there is one.
+        ...(isPhoto ? { source: 'photo', sound: false } : {}),
+        ...(caption !== null ? { caption } : {}),
       },
     });
     if ('refused' in opened) {
-      if (opened.code === '23514') return problem(429, 'limit');
+      // Stories: 15 uploads in 24 hours whatever became of them (`tries`), beside the 5 stories a day (`limit`).
+      if (opened.code === '23514') return problem(429, opened.hint === 'tries' ? 'tries' : 'limit');
       if (opened.code === 'P0002') return problem(404, 'not-found');
       if (opened.code === '22023') return problem(400, 'shape');
       return problem(403, opened.hint === 'age' || opened.hint === 'consent' ? 'age' : 'not-allowed');
@@ -161,6 +215,29 @@ async function upload(request: Request, env: Env, deps: Deps): Promise<Response>
     const keys = Array.isArray(answer?.pieces) ? (answer.pieces as Array<{ name?: unknown; key?: unknown }>) : [];
     if (!id || keys.length !== pieces.length || pieces.some((p) => !keys.some((k) => k.name === p.name && k.key === teaserPieceKey(caller.id, id, p.name)))) {
       throw new Unavailable('open_teaser: an unexpected answer');
+    }
+
+    // Stories: the caption through the comments' model, now that the upload is opened under its limits (so nobody can
+    // spend the checking allowance on captions) and before any piece is stored. Only the caption goes to the model.
+    // Anything but a clean pass is refused: the opened story is dropped and does not count toward the 5 a day.
+    if (caption !== null && env.AI) {
+      let verdict;
+      let tokens: unknown;
+      try {
+        const output = await env.AI.run(COMMENT_MODEL, commentScreeningInput(caption));
+        verdict = readCommentVerdict(output);
+        tokens = (output as { usage?: { input_tokens?: unknown } } | null)?.usage?.input_tokens;
+      } catch {
+        await rpcAs(supabase, caller, 'close_teaser', { p_secret: secret, p_id: id, p_stored: false }).catch(() => undefined);
+        return problem(503, 'unavailable');
+      }
+      // Numbers only (what the owner tunes and pays by): no player, no text.
+      log(JSON.stringify({ caption: COMMENT_MODEL, passed: verdict.passed, flagged: verdict.flags, scores: verdict.scores, tokens: typeof tokens === 'number' ? tokens : null }));
+      if (!verdict.passed) {
+        const dropped = await rpcAs(supabase, caller, 'refuse_teaser_caption', { p_secret: secret, p_id: id });
+        if ('refused' in dropped) return problem(503, 'unavailable');
+        return captionRefused(verdict.flags);
+      }
     }
 
     // 8. Sealed and stored, then queued (a store that fails drops the upload and what it stored; it does not count).

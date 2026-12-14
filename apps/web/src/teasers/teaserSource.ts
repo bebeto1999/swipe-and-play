@@ -1,16 +1,19 @@
 import {
   TEASER_ID,
+  TEASER_PHOTO_PIECE,
   TEASER_STATUSES,
   TEASERS_PATH,
-  parseHomeTeasers,
-  parseTeaserStatus,
+  TEASERS_PER_DAY,
+  parseHomeStories,
+  parseStoryStatus,
   teaserPath,
-  type HomeTeasers,
+  type HomeStories,
+  type StoryStatusAnswer,
   type TeaserCorner,
+  type TeaserKind,
   type TeaserSource,
   type TeaserSticker,
   type TeaserStatus,
-  type TeaserStatusAnswer,
 } from '@sap/shared/teasers';
 import { appCloud } from '../supabase/cloud';
 import { timeoutSignal } from '../supabase/photosApi';
@@ -23,31 +26,43 @@ import { timeoutSignal } from '../supabase/photosApi';
  * (`@sap/shared/teasers`' parsers): a teaser that does not read is dropped; a photo or a name only for 16 and over.
  * Part 3 (20261210120000_teasers_more.sql): the circles may carry suggested creators (a new player's, 16 and over only),
  * and an upload may be a video from the phone (`source` `import`, its own sound only from 16).
+ *
+ * Stories (docs/stories.md, 2026-12-11; the table, the calls and these names stay "teaser"): the reads are read as stories
+ * (`parseHomeStories`, `parseStoryStatus`: a story may have no game, and may be a photo); an upload may be a photo (the
+ * file `photo`), may carry a caption (16 and over) and may tag no game (a video or a photo).
  */
 
-/** What the maker sends. A face only from 16 and over (the server checks the band in the database anyway). */
+/** What the maker sends. A face, a caption and a video's own sound only from 16 and over (the server checks the band anyway). */
 export interface TeaserUpload {
-  game: string;
+  /** The tagged game: a run's own game (required); for a video or a photo any published game, or null (none). */
+  game: string | null;
   sticker: TeaserSticker | null;
+  /** One of our tracks, or none. Never with a photo. */
   music: string | null;
-  clip: Blob;
-  clipMs: number;
+  /** A run or a video: the clip and the device's timer. */
+  clip?: Blob;
+  clipMs?: number;
+  /** Stories: a photo (`source` `photo`): the picture the app already made small (`storyPhoto.ts`). */
+  photo?: Blob;
   face?: { blob: Blob; ms: number; corner: TeaserCorner; mirror: boolean };
-  /** Part 3: a video from the phone (`import`); none: a run. */
+  /** Part 3: a video from the camera or the gallery (`import`); stories: a photo (`photo`); none: a run. */
   source?: TeaserSource;
   /** Part 3: an imported video's own sound kept (16 and over only; the server checks the band). */
   sound?: boolean;
+  /** Stories: the caption (16 and over only), or none. */
+  caption?: string | null;
 }
 
-export type TeaserPostAnswer = { ok: true; id: string; status: TeaserStatus } | { ok: false; error: string };
+/** `why`: only with the error `caption` (422): `contact` (a link, an email, a phone number or an @name) or `words`. */
+export type TeaserPostAnswer = { ok: true; id: string; status: TeaserStatus } | { ok: false; error: string; why?: string };
 
 export interface TeasersSource {
-  /** The circles' read: the caller's own live teasers and the creators with one. Null when it cannot be read. */
-  home(): Promise<HomeTeasers | null>;
-  /** Whether the caller may post, on which games, today's count, the recent teasers (an account only). */
-  status(): Promise<TeaserStatusAnswer | null>;
+  /** The circles' read: the caller's own live stories and the people with one. Null when it cannot be read. */
+  home(): Promise<HomeStories | null>;
+  /** Whether the caller may post, the handy tags, today's counts, the recent stories (an account only). */
+  status(): Promise<StoryStatusAnswer | null>;
   post(upload: TeaserUpload): Promise<TeaserPostAnswer>;
-  /** The creator's own teaser goes (the files too). */
+  /** The author's own story goes (the files too). */
   remove(id: string): Promise<boolean>;
 }
 
@@ -58,16 +73,32 @@ export const TEASER_POST_TIMEOUT_MS = 60_000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The upload's form: the pieces and the fields `apps/api/src/teasers.ts` reads (nothing else: it refuses a stranger). */
+/** What an upload is: a photo, a video from the camera or the gallery, or a run. */
+export const uploadSource = (upload: Pick<TeaserUpload, 'source' | 'photo'>): TeaserSource => (upload.source === 'photo' || (upload.photo && !upload.source) ? 'photo' : upload.source === 'import' ? 'import' : 'run');
+
+/**
+ * The upload's form: the pieces and the fields `apps/api/src/teasers.ts` reads (nothing else: it refuses a stranger), as
+ * docs/stories.md 2.3 lists them per source. A run says neither its source nor its sound (as before stories); a video says
+ * both; a photo says its source only, and carries no track, no length and no face.
+ */
 export function teaserForm(upload: TeaserUpload): FormData {
   const form = new FormData();
-  form.set('game', upload.game);
+  const source = uploadSource(upload);
+  // A video or a photo with no game sends no `game` at all.
+  if (upload.game) form.set('game', upload.game);
   form.set('sticker', upload.sticker ?? '');
+  const caption = upload.caption?.trim();
+  if (caption) form.set('caption', caption);
+  if (source === 'photo') {
+    form.set('source', 'photo');
+    if (upload.photo) form.set(TEASER_PHOTO_PIECE, upload.photo, upload.photo.type.includes('webp') ? 'photo.webp' : upload.photo.type.includes('png') ? 'photo.png' : 'photo.jpg');
+    return form;
+  }
   form.set('music', upload.music ?? '');
-  form.set('clipMs', String(Math.round(upload.clipMs)));
-  form.set('clip', upload.clip, upload.clip.type.includes('mp4') ? 'clip.mp4' : 'clip.webm');
+  form.set('clipMs', String(Math.round(upload.clipMs ?? 0)));
+  if (upload.clip) form.set('clip', upload.clip, upload.clip.type.includes('mp4') ? 'clip.mp4' : 'clip.webm');
   // Part 3: only an import says where it came from and whether its sound is kept (a run says neither, as before).
-  if (upload.source === 'import') {
+  if (source === 'import') {
     form.set('source', 'import');
     form.set('sound', upload.sound ? 'yes' : 'no');
   }
@@ -97,14 +128,14 @@ export function teasersSourceOf({ rpc, token, fetchImpl = (input, init) => fetch
     async home() {
       try {
         const value = await rpc(HOME_TEASERS_RPC, {});
-        return isRecord(value) ? parseHomeTeasers(value) : null;
+        return isRecord(value) ? parseHomeStories(value) : null;
       } catch {
         return null;
       }
     },
     async status() {
       try {
-        return parseTeaserStatus(await rpc(MY_TEASER_STATUS_RPC, {}));
+        return parseStoryStatus(await rpc(MY_TEASER_STATUS_RPC, {}));
       } catch {
         return null;
       }
@@ -119,7 +150,9 @@ export function teasersSourceOf({ rpc, token, fetchImpl = (input, init) => fetch
           const status = (TEASER_STATUSES as readonly unknown[]).includes(body.teaser.status) ? (body.teaser.status as TeaserStatus) : 'queued';
           return { ok: true, id: body.teaser.id, status };
         }
-        return { ok: false, error: isRecord(body) && typeof body.error === 'string' ? body.error : 'unavailable' };
+        const error = isRecord(body) && typeof body.error === 'string' ? body.error : 'unavailable';
+        // A caption that did not pass (422) also says why: `contact` or `words`.
+        return { ok: false, error, ...(isRecord(body) && typeof body.why === 'string' ? { why: body.why } : {}) };
       } catch {
         return { ok: false, error: 'unavailable' };
       }
@@ -138,39 +171,124 @@ export function teasersSourceOf({ rpc, token, fetchImpl = (input, init) => fetch
   };
 }
 
+/** The two daily limits as the maker says them (docs/stories.md 2.2 and 2.3: `today >= limit`, `opens >= opensLimit`). */
+export const storyLimitText = (limit: number = TEASERS_PER_DAY): string => `You have shared ${limit} ${limit === 1 ? 'story' : 'stories'} today.`;
+export const STORY_TRIES_TEXT = 'Too many tries today. Come back tomorrow.';
+
+/** Which daily limit an account has reached, by the status it read: the stories that count first, then the uploads. */
+export function storyLimitReached(status: Pick<StoryStatusAnswer, 'today' | 'limit' | 'opens' | 'opensLimit'> | null | undefined): 'limit' | 'tries' | null {
+  if (!status) return null;
+  if (status.today >= status.limit) return 'limit';
+  if (status.opens >= status.opensLimit) return 'tries';
+  return null;
+}
+
 /**
- * What the maker says when the upload was refused (the function's codes, `TEASER_UPLOAD_ERRORS`). `source`: an imported
- * video's pieces are its own (Part 3), so its line says to try another video.
+ * What the maker says when the upload was refused: every code of `TEASER_UPLOAD_ERRORS` with the line docs/stories.md 2.3
+ * gives it. `kind`: what was sent (a photo's and a video's words differ where the file is named). `why`: the caption's
+ * refusal (`contact` or `words`). `limit`: the day's number, from the status.
  */
-export function teaserPostProblemText(error: string, source: TeaserSource = 'run'): string {
+export function storyPostProblemText(error: string, options: { kind?: TeaserKind; why?: string | undefined; limit?: number | undefined } = {}): string {
   switch (error) {
     case 'limit':
-      return 'You have shared 3 teasers today. Try again tomorrow.';
+      return storyLimitText(options.limit);
+    case 'tries':
+      return STORY_TRIES_TEXT;
+    case 'caption':
+      return options.why === 'contact' ? 'A caption can’t have links, emails, phone numbers or @names.' : 'Some words in the caption aren’t allowed.';
+    case 'caption-long':
+      return 'The caption is too long.';
     case 'not-found':
-      return 'This game is not published right now. Pick another one.';
+      return 'This game can’t be tagged.';
     case 'age':
-      return 'Faces and voices are for creators 16 and over.';
+      return 'Faces, voices and captions are for 16 and over.';
     case 'too-big':
+      return 'The file is too big.';
     case 'media-type':
-    case 'media-missing':
+      return 'This file can’t be used.';
     case 'media-length':
-      return source === 'import' ? 'This video could not be sent. Try another one.' : 'This clip could not be sent. Play again and use the new run.';
+      return 'The video is too short or too long.';
     case 'session':
+      return 'Sign in again to share a story.';
     case 'not-allowed':
-      return 'Sign in again to share a teaser.';
+      return 'Stories need an account with a name.';
+    case 'unavailable':
+    case 'not-configured':
+      return 'Try again in a moment.';
     default:
-      return 'This could not be sent right now. Try again.';
+      // `shape`, `media-missing`, `method`, or a code this app does not know: a fault of the app.
+      return 'Something went wrong.';
   }
+}
+
+/** The keys a stand-in may write the app's way (`opensLimit`, `atMs`, a creator's `stories`) beside the database's. */
+function asDatabaseJson(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  const out: Record<string, unknown> = { ...value };
+  if (out.opens_limit === undefined && out.opensLimit !== undefined) out.opens_limit = out.opensLimit;
+  if (Array.isArray(out.recent)) out.recent = out.recent.map((row) => (isRecord(row) && row.at_ms === undefined && row.atMs !== undefined ? { ...row, at_ms: row.atMs } : row));
+  if (Array.isArray(out.creators)) out.creators = out.creators.map((entry) => (isRecord(entry) && entry.teasers === undefined && Array.isArray(entry.stories) ? { ...entry, teasers: entry.stories } : entry));
+  return out;
+}
+
+/**
+ * The dev stand-in (`window.__sapTeasers`: the end-to-end specs' and a local run's server). Its `home()` and `status()`
+ * answer what the two RPCs answer (the database's JSON of docs/stories.md 2.2; the app's own key names are taken too), and
+ * are read here by the same parsers as the server's answers, so a stand-in can hand out a photo story, a story with no game
+ * or a refusal's detail and the app reads it exactly as it would in production. `post` gets the upload as the maker made it
+ * (the pieces as Blobs: a spec records what was sent) and answers as the upload function does (`{ ok: false, error, why }`
+ * for a refusal).
+ */
+export interface TeasersStandIn {
+  home(): Promise<unknown>;
+  status(): Promise<unknown>;
+  post(upload: TeaserUpload): Promise<TeaserPostAnswer>;
+  remove(id: string): Promise<boolean>;
+}
+
+export function standInTeasers(standIn: TeasersStandIn): TeasersSource {
+  return {
+    async home() {
+      try {
+        const value = asDatabaseJson(await standIn.home());
+        return isRecord(value) ? parseHomeStories(value) : null;
+      } catch {
+        return null;
+      }
+    },
+    async status() {
+      try {
+        return parseStoryStatus(asDatabaseJson(await standIn.status()));
+      } catch {
+        return null;
+      }
+    },
+    async post(upload) {
+      try {
+        const answer = await standIn.post(upload);
+        return isRecord(answer) && typeof answer.ok === 'boolean' ? answer : { ok: false, error: 'unavailable' };
+      } catch {
+        return { ok: false, error: 'unavailable' };
+      }
+    },
+    async remove(id) {
+      try {
+        return (await standIn.remove(id)) === true;
+      } catch {
+        return false;
+      }
+    },
+  };
 }
 
 declare global {
   interface Window {
-    /** Dev builds only: the end-to-end specs' stand-in for the teasers' server calls (Part 2). */
-    __sapTeasers?: TeasersSource;
+    /** Dev builds only: the end-to-end specs' stand-in for the stories' server calls (`TeasersStandIn`). */
+    __sapTeasers?: TeasersStandIn;
   }
 }
 
-/** The app's source: the cloud's, else the dev stand-in (dev builds), else null (no teasers: no circles, no offer). */
+/** The app's source: the cloud's, else the dev stand-in (dev builds), else null (no stories: no circles, no offer). */
 export function appTeasers(): TeasersSource | null {
   const cloud = appCloud();
   if (cloud) {
@@ -191,6 +309,6 @@ export function appTeasers(): TeasersSource | null {
     });
   }
   if (typeof window === 'undefined') return null;
-  if (import.meta.env.DEV && window.__sapTeasers) return window.__sapTeasers;
+  if (import.meta.env.DEV && window.__sapTeasers) return standInTeasers(window.__sapTeasers);
   return null;
 }

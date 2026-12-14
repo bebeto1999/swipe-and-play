@@ -68,9 +68,16 @@ describe('part 6: reading moments', () => {
         { id: ID, game: 'paint-grab', title: 'Paint Grab', status: 'gone', at: '2026-12-10T08:00:00Z' },
       ],
     });
-    expect(status).toEqual({ today: 1, limit: 3, claim: { kind: 'crown', caption: "took this week's crown on Paint Grab" }, recent: [{ id: ID, game: 'paint-grab', title: 'Paint Grab', status: 'refused', reason: 'words', at: Date.parse('2026-12-10T08:00:00Z') }] });
+    expect(status).toEqual({ today: 1, limit: 3, claim: { kind: 'crown', caption: "took this week's crown on Paint Grab" }, recent: [{ id: ID, game: 'paint-grab', title: 'Paint Grab', status: 'refused', reason: 'words', at: Date.parse('2026-12-10T08:00:00Z'), rule: null, atMs: null, score: null }] });
     expect(parseMomentStatus({ today: 0, limit: 3, claim: null, recent: [] })?.claim).toBeNull();
     expect(parseMomentStatus({ limit: 3 })).toBeNull();
+  });
+
+  it('my_moment_status: why and where a refused moment was refused (docs/stories.md 2.6), read field by field', () => {
+    const row = { id: ID, game: 'paint-grab', title: 'Paint Grab', status: 'refused', reason: 'picture', at: '2026-12-11T08:00:00Z' };
+    const status = parseMomentStatus({ today: 0, limit: 3, claim: null, recent: [{ ...row, rule: 'violence', at_ms: 4200, score: 0.62 }, { ...row, rule: 'NOT A RULE!', at_ms: -5, score: 7 }] });
+    expect(status?.recent[0]).toMatchObject({ reason: 'picture', rule: 'violence', atMs: 4200, score: 0.62 });
+    expect(status?.recent[1]).toMatchObject({ reason: 'picture', rule: null, atMs: null, score: null });
   });
 });
 

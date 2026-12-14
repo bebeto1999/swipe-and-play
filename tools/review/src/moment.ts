@@ -13,9 +13,12 @@
  *    clip (all of it when shorter), full frame (cover); the face in the bubble in the chosen corner from its start,
  *    mirrored when the player saw themself so; the game's sound mixed with the voice; the last 400 ms faded; at most
  *    `MOMENT_OUTPUT.maxBytes` (a second pass at a lower rate). A WebP poster from the gameplay alone (never the face).
- * 4. Screened, fail closed, as previews are: the poster and the frames of the FINAL video (one a second, two more inside
- *    the face part) through the photo check (under 16 a real person shown refuses too); the voice through Workers AI
- *    Whisper and the word filter.
+ * 4. Screened, as previews are: the poster and the frames of the FINAL video (one a second, two more inside the face
+ *    part) through the picture check; the voice through Workers AI Whisper and the word filter. Since 2026-12-11
+ *    (storyScreen.ts, docs/stories.md) by the STORY rules: a frame's own context (cartoon game action is not violence),
+ *    refused at 0.5 on one frame or at 0.25 in the same category on two; under 16 any real person still refuses; an
+ *    answer of the model that cannot be read waits and is tried again instead of refusing; an "@name" or a link heard
+ *    by Whisper no longer refuses; a refusal names its rule, its frame and the number, in the log and on the row.
  * 5. Passed: the video and the poster go up at `moments/<user>/<id>.<hash8>.mp4` and `.webp` (what DELETE /api/photos
  *    clears), then `finish_moment` makes it live; the database reads the player and the game again (a face whose player is
  *    no longer 16 and over, a held account, a game no longer published: refused, and the files are taken back).
@@ -33,16 +36,16 @@ import {
   MOMENT_CORNERS, MOMENT_MEDIA_RULES, MOMENT_OUTPUT, momentPieceKey, momentPosterKey, momentVideoKey, type MomentCorner, type MomentRefusal,
 } from '@sap/shared/moments';
 import { PREVIEW_CANVAS, sniffedType, unsealPiece, type PreviewEdit } from '@sap/shared/preview';
-import { screenWords } from '@sap/api/src/commentFilter';
-import { QUALITY, frameTimes, framesArgs, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
-import type { ScreenPhoto } from './review';
+import { QUALITY, frameMoments, frameTimes, framesArgs, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
 import { MomentGone, type Bucket, type MadeMoment, type MomentJobs, type Transcribe } from './services';
+import { screenStoryPictures, transcriptRefusal, type RefusalDetail, type ScreenStory, type StoryPicture } from './storyScreen';
 import { isTemporary } from './temporary';
 
 export interface MomentDeps {
   jobs: MomentJobs;
   bucket: Bucket;
-  screen: ScreenPhoto;
+  /** The frames' check by the story rules (2026-12-11; services.ts `workersAiStoryScreen`). */
+  screen: ScreenStory;
   transcribe: Transcribe;
   ffmpeg: Ffmpeg;
   /** Where a moment is worked on (a fresh folder each time, removed after); the system's temp folder by default. */
@@ -58,7 +61,8 @@ export const MOMENT_GAME_VOLUME = { withFace: 0.6, alone: 1 } as const;
 const EXT: Record<string, string> = { 'video/webm': 'webm', 'video/mp4': 'mp4' };
 
 class Refused extends Error {
-  constructor(readonly reason: MomentRefusal, note: string) {
+  /** `detail`: which rule fired, where in the video and the number (a picture or a word refusal), kept on the row. */
+  constructor(readonly reason: MomentRefusal, note: string, readonly detail: RefusalDetail | null = null) {
     super(note);
   }
 }
@@ -122,10 +126,10 @@ export async function momentOne(deps: MomentDeps): Promise<MomentResult> {
     deps.log(`moment ${job.id}: gone (deleted while it was made)`);
     return { idle: false, id: job.id, verdict: 'gone', reason: null };
   };
-  const close = async (verdict: 'refused' | 'error', reason: MomentRefusal, note: string): Promise<MomentResult> => {
+  const close = async (verdict: 'refused' | 'error', reason: MomentRefusal, note: string, detail: RefusalDetail | null = null): Promise<MomentResult> => {
     await takeBack();
     try {
-      await deps.jobs.finish(job.id, verdict, reason, null);
+      await deps.jobs.finish(job.id, verdict, reason, null, detail);
     } catch (error) {
       if (error instanceof MomentGone) return await gone();
       throw error;
@@ -235,18 +239,20 @@ export async function momentOne(deps: MomentDeps): Promise<MomentResult> {
     await deps.ffmpeg(framesArgs(out, frameTimes(edit), at('frame-%03d.webp'), edit.durationMs));
     const frames = readdirSync(work).filter((name) => /^frame-\d{3}\.webp$/.test(name)).sort();
     if (frames.length === 0) return await close('error', 'check', 'no frame to screen');
-    const pictures = [{ file: 'poster.webp', bytes: poster }, ...frames.map((name) => ({ file: name, bytes: new Uint8Array(readFileSync(at(name))) }))];
-    for (const picture of pictures) {
-      const verdict = await deps.screen({ file: picture.file, sha256: sha256(picture.bytes), mime: 'image/webp', bytes: picture.bytes, use: 'image' });
-      if (!verdict.approved) throw new Refused('picture', picture.file);
-      if (band !== 'adult' && verdict.person) throw new Refused('picture', `${picture.file} shows a person`);
-    }
+    // The story rules (storyScreen.ts): the poster shows a moment the frames cover, so it is never "a second frame".
+    const moments = frameMoments(frameTimes(edit), edit.durationMs);
+    const pictures: StoryPicture[] = [
+      { file: 'poster.webp', bytes: poster, atMs: Math.round(edit.durationMs / 2), repeats: false },
+      ...frames.map((name, i) => ({ file: name, bytes: new Uint8Array(readFileSync(at(name))), atMs: moments[i] ?? null })),
+    ];
+    const flagged = await screenStoryPictures(deps.screen, pictures, band === 'adult');
+    if (flagged) throw new Refused('picture', flagged.note, flagged.detail);
     const speech = speechArgs(edit, files, at('speech.wav'));
     if (speech) {
       await deps.ffmpeg(speech);
       const said = await deps.transcribe(new Uint8Array(readFileSync(at('speech.wav'))));
-      const flags = screenWords(said).flags;
-      if (flags.length) throw new Refused('words', flags.join(', '));
+      const words = transcriptRefusal(said);
+      if (words) throw new Refused('words', words.note, words.detail);
     }
 
     // 5. Up, then live (finish_moment reads the player and the game again).
@@ -274,7 +280,7 @@ export async function momentOne(deps: MomentDeps): Promise<MomentResult> {
     deps.log(`moment ${job.id}: live (${job.game}, ${video.length} bytes${face ? ', with a face' : ''})`);
     return { idle: false, id: job.id, verdict: 'live', reason: null };
   } catch (error) {
-    if (error instanceof Refused) return await close('refused', error.reason, error.message).catch(() => ({ idle: false as const, id: job.id, verdict: 'error' as const, reason: 'check' }));
+    if (error instanceof Refused) return await close('refused', error.reason, error.message, error.detail).catch(() => ({ idle: false as const, id: job.id, verdict: 'error' as const, reason: 'check' }));
     const message = error instanceof Error ? error.message : String(error);
     if (isTemporary(error)) {
       return await later(message).catch((failed: unknown) => {

@@ -31,7 +31,7 @@ import { ReportSheet, reportedNote } from './moderation/ReportSheet';
 import { momentReportTarget } from '@sap/shared/moments';
 import { appMoments, type MomentView } from './moments/momentSource';
 import { MomentsContext, type MomentActions } from './moments/offer';
-import { teaserReportTarget, type TeaserCreator, type TeaserRow } from '@sap/shared/teasers';
+import { teaserReportTarget, type StoryCreator, type StoryRow } from '@sap/shared/teasers';
 import { appTeasers } from './teasers/teaserSource';
 import { shownTeasers } from './teasers/useTeasers';
 import { TeasersContext, teaserSeenStore, type TeaserAccount, type TeaserActions, type TeaserMakeRequest, type TeaserViewRequest } from './teasers/teaserState';
@@ -46,6 +46,7 @@ import { SettingsContext, useSettings } from './settings/useSettings';
 import { appHistory, type HistoryStore } from './profile/history';
 import { BACK_TO_PROFILE, PROFILE_SEED_PARAM, Profile } from './profile/Profile';
 import { appProfile } from './profile/profileData';
+import { useMyProfile } from './profile/useMyProfile';
 import { SAVED_SEED_PARAM, Saved } from './saved/Saved';
 import { CHALLENGE_PARAM, readChallengeLink, trackChallengeArrival, type ChallengeArrival } from './social/challengeLink';
 import { appChallenges, type ChallengesStore } from './social/challenges';
@@ -89,8 +90,8 @@ const RecordPage = import.meta.env.DEV ? lazy(() => import('./record/RecordPage'
 // The results page is its own chunk (and stylesheet), loaded only on `/?results=1`.
 const ResultsPage = lazy(() => import('./abtest/ResultsPage').then((module) => ({ default: module.ResultsPage })));
 // Step 35: the Create screens are their own chunk (branch app-without-engine: the root and Submit a game; the makers went with the engine).
-// Part 2, "Teasers": the maker and the viewer load when first opened.
-const TeaserMaker = lazy(() => import('./teasers/TeaserMaker').then((module) => ({ default: module.TeaserMaker })));
+// Part 2, "Teasers" (stories since 2026-12-11): the maker and the viewer load when first opened.
+const StoryMaker = lazy(() => import('./teasers/StoryMaker').then((module) => ({ default: module.StoryMaker })));
 const TeaserViewer = lazy(() => import('./teasers/TeaserViewer').then((module) => ({ default: module.TeaserViewer })));
 const CreatePage = lazy(() => import('./create/Create').then((module) => ({ default: module.Create })));
 
@@ -846,51 +847,62 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     setReportNote(reportedNote(`@${moment.player.handle}’s moment`));
   };
 
-  // Part 2 of docs/home-b-and-teasers.md, "Teasers" (2026-12-10, not live): creators' 24-hour teasers. Home's circles row
-  // reads them (`teasers/useTeasers.ts`); the maker (a creator's "Your teaser" circle, a result's "Use for my teaser") and
-  // the viewer are held here like the other sheets. A face and voice only for 16 and over (the device's band here; the
-  // server reads the database's). Report on a teaser opens the app's report sheet (the target `teaser:<id>`).
+  // Part 2 of docs/home-b-and-teasers.md, "Teasers", and docs/stories.md (2026-12-11): 24-hour STORIES, a photo or a video
+  // about anything, from every account with a handle (the names in the code stay "teaser"). Home's circles row reads them
+  // (`teasers/useTeasers.ts`); the maker (the "Your story" circle, a result's "Share to my story") and the viewer are held
+  // here like the other sheets. A face, a voice and a caption only for 16 and over (the device's band here; the server
+  // reads the database's). Report on a story opens the app's report sheet (the target `teaser:<id>`).
   const [teasersSource] = useState(() => (devRoute ? null : appTeasers()));
   const [teaserSeen] = useState(() => teaserSeenStore());
   const [teaserMake, setTeaserMake] = useState<TeaserMakeRequest | null>(null);
   const [teaserView, setTeaserView] = useState<TeaserViewRequest | null>(null);
-  const [reportingTeaser, setReportingTeaser] = useState<{ teaser: TeaserRow; creator: TeaserCreator } | null>(null);
+  const [reportingTeaser, setReportingTeaser] = useState<{ teaser: StoryRow; creator: StoryCreator } | null>(null);
   const [teasersVersion, setTeasersVersion] = useState(0);
   const ownAvatar = view.kind === 'account' ? view.avatar : undefined;
-  // The games the account may tease (its own, and the house games when the owner allowed it): read once signed in, and
-  // again after a teaser was posted or deleted.
-  const [teaserGames, setTeaserGames] = useState<readonly string[]>([]);
+  // The player's own screened photo (the owner's 2026-12-11 feedback: it was missing from the Profile tab and the "Your
+  // teaser" circle). Only the server's word that they are 16 or over lets it show; it is read again after every save.
+  const myProfile = useMyProfile(devRoute ? null : appProfile(), view.kind === 'account' ? view.id : null);
+  const ownPhoto = myProfile?.adult ? myProfile.photo : null;
+  // Whether the server lets this account post a story (`my_teaser_status().can`: a handle, 13 and over, not held; no game
+  // needed): read once signed in. Until it is read (and where it cannot be) a result still offers "Share to my story" to
+  // an account with a handle; the maker reads it again and the server has the last word.
+  const [teaserCan, setTeaserCan] = useState<boolean | undefined>(undefined);
   useEffect(() => {
     if (!teasersSource || !signedIn) {
-      setTeaserGames([]);
+      setTeaserCan(undefined);
       return;
     }
     let on = true;
-    void teasersSource.status().then((answer) => {
-      if (on) setTeaserGames(answer?.can ? answer.games.map((game) => game.id) : []);
-    });
+    void teasersSource.status().then(
+      (answer) => {
+        if (on) setTeaserCan(answer ? answer.can : undefined);
+      },
+      () => undefined,
+    );
     return () => {
       on = false;
     };
-  }, [teasersSource, signedIn, teasersVersion]);
+  }, [teasersSource, signedIn]);
   const teaserAccount = useCallback(
     (): TeaserAccount | null =>
-      signedIn && ownHandle ? { handle: ownHandle, adult: momentBand === 'adult', games: teaserGames, ...(ownAvatar ? { avatar: ownAvatar } : {}) } : null,
-    [signedIn, ownHandle, momentBand, ownAvatar, teaserGames],
+      signedIn && ownHandle
+        ? { handle: ownHandle, adult: momentBand === 'adult', ...(teaserCan === undefined ? {} : { can: teaserCan }), ...(ownAvatar ? { avatar: ownAvatar } : {}), ...(ownPhoto ? { photo: ownPhoto } : {}) }
+        : null,
+    [signedIn, ownHandle, momentBand, ownAvatar, ownPhoto, teaserCan],
   );
   const teaserActions = useMemo<TeaserActions | null>(
     () => (teasersSource ? { source: teasersSource, account: teaserAccount, make: (request) => setTeaserMake(request ?? {}), view: setTeaserView, seen: teaserSeen, version: teasersVersion } : null),
     [teasersSource, teaserAccount, teaserSeen, teasersVersion],
   );
-  const teaserWho = (creator: TeaserCreator) => (creator.person.house ? HOUSE_NAME : `@${creator.person.handle}`);
+  const teaserWho = (creator: StoryCreator) => (creator.person.house ? HOUSE_NAME : `@${creator.person.handle}`);
   const submitTeaserReport = (reason: ReportReason, note: string) => {
     const reported = reportingTeaser;
     if (!reported) return;
     reports.report(teaserReportTarget(reported.teaser.id), reason, note);
     setReportingTeaser(null);
-    setReportNote(reportedNote(`${teaserWho(reported.creator)}’s teaser`));
+    setReportNote(reportedNote(`${teaserWho(reported.creator)}’s story`));
   };
-  const removeTeaser = async (teaser: TeaserRow): Promise<boolean> => {
+  const removeTeaser = async (teaser: StoryRow): Promise<boolean> => {
     if (!teasersSource) return false;
     const gone = await teasersSource.remove(teaser.id);
     if (gone) setTeasersVersion((n) => n + 1);
@@ -912,7 +924,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     // At load only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teasersSource]);
-  // A teaser's game: the loaded catalog's, else a Studio game read by id (a creator's game older than the newest read).
+  // A story's tagged game: the loaded catalog's, else a Studio game read by id (a creator's game older than the newest read).
   const teaserGame = async (game: string): Promise<CatalogEntry | null> => {
     const known = catalog?.find((entry) => entry.id === game);
     if (known) return known;
@@ -926,8 +938,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       return null;
     }
   };
-  // Play <game> and swipe up in the viewer, and the maker's "Play to record": the game in the Feed. On the Feed already
-  // (the maker opened from a result), the card is right there: the maker only closes.
+  // Play <game> and swipe up in the viewer: the game in the Feed. On the Feed already (only the dev seed opens the viewer
+  // there), the viewer only closes.
   const playTeaserGame = (game: string) => {
     setTeaserView(null);
     setTeaserMake(null);
@@ -1111,7 +1123,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       </main>
       {tabsShown ? (
         // v1.1 step 2: the bottom tab bar; over a game card translucent, faded and inert while a game plays.
-        <TabBar current={route.tab} hrefOf={(tab) => tabHref(tab, window.location.href, home)} onSelect={selectTab} variant={immersive ? 'overlay' : 'solid'} hidden={playing.size > 0} inert={held} avatar={view.kind === 'account' ? view.avatar : undefined} />
+        <TabBar current={route.tab} hrefOf={(tab) => tabHref(tab, window.location.href, home)} onSelect={selectTab} variant={immersive ? 'overlay' : 'solid'} hidden={playing.size > 0} inert={held} avatar={view.kind === 'account' ? view.avatar : undefined} photo={view.kind === 'account' ? ownPhoto : null} />
 
       ) : null}
       {/* Step 32: the report's thanks, a white note under the top bar (a polite live region, empty at rest). */}
@@ -1130,7 +1142,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       {reporting ? <ReportSheet title={reporting.title} onReport={submitReport} onCancel={() => setReporting(null)} /> : null}
       {reportingCreator ? <ReportSheet target="creator" title={creatorLabel(reportingCreator)} onReport={submitCreatorReport} onCancel={() => setReportingCreator(null)} /> : null}
       {reportingMoment ? <ReportSheet target="moment" title={`@${reportingMoment.player.handle}’s moment`} onReport={submitMomentReport} onCancel={() => setReportingMoment(null)} /> : null}
-      {reportingTeaser ? <ReportSheet target="teaser" title={`${teaserWho(reportingTeaser.creator)}’s teaser`} onReport={submitTeaserReport} onCancel={() => setReportingTeaser(null)} /> : null}
+      {reportingTeaser ? <ReportSheet target="teaser" title={`${teaserWho(reportingTeaser.creator)}’s story`} onReport={submitTeaserReport} onCancel={() => setReportingTeaser(null)} /> : null}
       {teaserView && teaserActions ? (
         <Suspense fallback={null}>
           <SettingsContext.Provider value={settingsStore}>
@@ -1158,13 +1170,15 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       ) : null}
       {teaserMake && teaserActions && teaserAccount() ? (
         <Suspense fallback={null}>
-          <TeaserMaker
+          <StoryMaker
             source={teaserActions.source}
             account={teaserAccount() as TeaserAccount}
             {...(teaserMake.game ? { game: teaserMake.game } : {})}
+            {...(teaserMake.title ? { title: teaserMake.title } : {})}
             {...(teaserMake.clip ? { clip: teaserMake.clip } : {})}
+            // Tag a game searches the catalog the app holds (the index: in the HTTP cache once a screen read it).
+            games={() => (catalog ? Promise.resolve(catalog) : loadCatalogIndex().then((index) => index.games))}
             onClose={() => setTeaserMake(null)}
-            onPlayToRecord={playTeaserGame}
             onPosted={() => setTeasersVersion((n) => n + 1)}
           />
         </Suspense>

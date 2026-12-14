@@ -22,6 +22,11 @@
  *   node review-worker.mjs           reviews until stopped (SIGTERM / SIGINT finish the review under way)
  *   node review-worker.mjs --once    reviews what is queued now, then stops
  *   node review-worker.mjs --check   checks the settings, the two sites, the bucket, ffmpeg and the music; claims nothing
+ *   node review-worker.mjs --screen-story <file> [--photo-check]
+ *                                    the diagnostic of the story checks (storyCheck.ts, 2026-12-11): screens ONE local
+ *                                    picture or video as a story's pictures are and prints every question's number and
+ *                                    what the rules decide. No upload, no database, no queue: it needs only CF_ACCOUNT_ID,
+ *                                    CF_AI_TOKEN and ffmpeg (PREVIEW_FFMPEG). Ends 0 on a pass, 1 otherwise.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -32,7 +37,8 @@ import { momentOne } from './moment';
 import { previewOne } from './preview';
 import { teaserOne, teaserSweep } from './teaser';
 import { ffmpegAt, type Ffmpeg } from './previewMedia';
-import { r2Bucket, supabaseJobs, supabaseMomentJobs, supabasePreviewJobs, supabaseTeaserJobs, workersAiScreen, workersAiTranscribe } from './services';
+import { r2Bucket, supabaseJobs, supabaseMomentJobs, supabasePreviewJobs, supabaseTeaserJobs, workersAiScreen, workersAiStoryScreen, workersAiTranscribe } from './services';
+import { storyCheck } from './storyCheck';
 import { reviewOne, run, type WorkerDeps } from './worker';
 
 const NAMES = ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'REVIEW_JOB_SECRET', 'R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'CF_ACCOUNT_ID', 'CF_AI_TOKEN', 'SAP_WEB_ORIGIN', 'SAP_GAMES_ORIGIN'] as const;
@@ -72,7 +78,9 @@ export function depsFrom(settings: Settings, log: (line: string) => void, previe
   const jobOptions = { url: settings.SUPABASE_URL, key: settings.SUPABASE_PUBLISHABLE_KEY, secret: settings.REVIEW_JOB_SECRET };
   const ai = { account: settings.CF_ACCOUNT_ID, token: settings.CF_AI_TOKEN };
   const bucket = r2Bucket({ endpoint: settings.R2_ENDPOINT, bucket: settings.R2_BUCKET, accessKeyId: settings.R2_ACCESS_KEY_ID, secretAccessKey: settings.R2_SECRET_ACCESS_KEY });
+  // Game sprites keep the photo check as it was; video frames and story photos have the story rules (storyScreen.ts).
   const screen = workersAiScreen(ai);
+  const story = workersAiStoryScreen(ai);
   const transcribe = workersAiTranscribe(ai);
   return {
     jobs: supabaseJobs(jobOptions),
@@ -81,11 +89,11 @@ export function depsFrom(settings: Settings, log: (line: string) => void, previe
     screen,
     log,
     ...(previews.on
-      ? { previews: { jobs: supabasePreviewJobs(jobOptions), bucket, screen, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), musicDir: previews.musicDir, log } }
+      ? { previews: { jobs: supabasePreviewJobs(jobOptions), bucket, screen: story, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), musicDir: previews.musicDir, log } }
       : {}),
-    ...(previews.moments ? { moments: { jobs: supabaseMomentJobs(jobOptions), bucket, screen, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), log } } : {}),
+    ...(previews.moments ? { moments: { jobs: supabaseMomentJobs(jobOptions), bucket, screen: story, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), log } } : {}),
     ...(previews.teasers
-      ? { teasers: { jobs: supabaseTeaserJobs(jobOptions), bucket, screen, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), musicDir: previews.musicDir, log } }
+      ? { teasers: { jobs: supabaseTeaserJobs(jobOptions), bucket, screen: story, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), musicDir: previews.musicDir, log } }
       : {}),
   };
 }
@@ -113,7 +121,33 @@ export async function checkPreviewTools(ffmpeg: Ffmpeg, musicDir: string): Promi
 
 const log = (line: string) => console.log(`${new Date().toISOString()} ${line}`);
 
+/**
+ * `--screen-story <file>`: the story checks on one local file (storyCheck.ts). Before the other settings are asked for:
+ * it needs Workers AI and ffmpeg only, and touches neither the bucket nor the database.
+ */
+export async function screenStoryCommand(argv: readonly string[], env: NodeJS.ProcessEnv, print: (line: string) => void = (line) => console.log(line), fetcher?: typeof fetch): Promise<number> {
+  const file = argv[argv.indexOf('--screen-story') + 1];
+  if (!file || file.startsWith('--')) {
+    print('review: --screen-story needs a file: node review-worker.mjs --screen-story <a picture or a video> [--photo-check]');
+    return 2;
+  }
+  const missing = (['CF_ACCOUNT_ID', 'CF_AI_TOKEN'] as const).filter((name) => !env[name]?.trim());
+  if (missing.length) {
+    print(`review: missing settings: ${missing.join(', ')}`);
+    return 2;
+  }
+  const ai = { account: (env.CF_ACCOUNT_ID ?? '').trim(), token: (env.CF_AI_TOKEN ?? '').trim(), ...(fetcher ? { fetch: fetcher } : {}) };
+  const verdict = await storyCheck(file, {
+    screen: workersAiStoryScreen(ai),
+    ffmpeg: ffmpegAt(readPreviewSettings(env).ffmpeg),
+    print,
+    ...(argv.includes('--photo-check') ? { photo: workersAiScreen(ai) } : {}),
+  });
+  return verdict === 'pass' ? 0 : 1;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
+  if (argv.includes('--screen-story')) return screenStoryCommand(argv, process.env);
   const settings = readSettings(process.env);
   if ('missing' in settings) {
     console.error(`review: missing settings: ${settings.missing.join(', ')}`);

@@ -40,12 +40,13 @@ import { PlayingContext } from './playing';
 import { useTapIntent, type TapPoint } from './tapIntent';
 import { appTutorial, useTutorial, type TipId, type TipPlace, type TutorialStore } from './tutorial';
 import { TutorialTip } from './TutorialTip';
+import { useTall } from './useTall';
 import type { TakenClip } from '../game/clip';
 import { noteKeepSlow, useKeepClips } from '../moments/keepClip';
 import { KEEP_SLOW_EVENT } from '@sap/shared/moments';
 import { MOMENT_COPY, MomentComposer } from '../moments/MomentComposer';
 import { MomentsContext, useMomentOffer } from '../moments/offer';
-import { keepRun, teaserClipOk, TeasersContext, USE_FOR_TEASER } from '../teasers/teaserState';
+import { keepRun, SHARE_TO_STORY, teaserClipOk, TeasersContext } from '../teasers/teaserState';
 
 /** The rail's actions (moved to `social/ActionRail.tsx` in step 29; still exported here). */
 export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
@@ -526,17 +527,18 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const momentActions = useContext(MomentsContext);
   const keepAllowed = useKeepClips();
   const momentAccount = momentActions?.account() ?? null;
-  // Part 2, "Teasers": a run of the creator's OWN game is kept too (the maker's "My last run"), and its result offers
-  // "Use for my teaser" next to the moment's offer.
+  // Stories (docs/stories.md, 2026-12-11; it was "Use for my teaser", on one's own games only): a run of ANY game is kept
+  // for the maker's "My last run", and its result offers "Share to my story" next to the moment's offer, to every
+  // signed-in account with a handle (unless the server said this account cannot post: under 13, held).
   const teaserActions = useContext(TeasersContext);
   const teaserAccount = teaserActions?.account() ?? null;
-  // Its own game, or one it may tease (the house games for an account the owner allowed: `account.games`).
-  const ownTeaser =
-    teaserAccount !== null && ((!!entry.creatorHandle && entry.creatorHandle === teaserAccount.handle) || (teaserAccount.games?.includes(entry.id) ?? false));
-  const keepClips = keepAllowed && (momentAccount !== null || ownTeaser);
+  const storyAccount = teaserAccount !== null && teaserAccount.can !== false;
+  const keepClips = keepAllowed && (momentAccount !== null || storyAccount);
   const [runClip, setRunClip] = useState<TakenClip | null>(null);
   const clipAsk = useRef(0);
   const [composing, setComposing] = useState(false);
+  // 2026-12-11: the result panel never runs under the end card: on a short phone it keeps to its row and scrolls.
+  const [resultRef, resultTall] = useTall<HTMLDivElement>();
   const [postedMoment, setPostedMoment] = useState<string | null>(null);
   const forgetClip = () => {
     clipAsk.current += 1;
@@ -549,7 +551,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     if (!active) setComposing(false);
   }, [active]);
   const momentOffer = useMomentOffer({ actions: momentActions, game: entry.id, score: result?.score ?? null, outcome: best.outcome, clip: runClip });
-  const teaserOffer = ownTeaser && teaserClipOk(runClip);
+  const teaserOffer = storyAccount && teaserClipOk(runClip);
   // The design lint's seeded result (`?continue=seed` with `?record=seed`): what the best says of the seeded score.
   useEffect(() => {
     if (!seedOver || !best.record || best.outcome) return;
@@ -1255,7 +1257,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
                 const ask = (clipAsk.current += 1);
                 void host.current?.takeClip().then((taken) => {
                   if (clipAsk.current === ask) setRunClip(taken);
-                  if (ownTeaser && taken) keepRun(entry.id, taken);
+                  if (storyAccount && taken) keepRun(entry.id, taken, entry.title);
                 });
               }
               setBeaten(outcome?.newBest && outcome.prev !== undefined ? outcome.prev : null);
@@ -1340,8 +1342,11 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
           </div>
         ) : null}
         {phase === 'paused' ? (
-          // The game dimmed under the pause; in the grace, the cue that a swipe back resumes it.
-          <div className="card__dim" aria-hidden="true" data-testid="dim">
+          // The game dimmed under the pause; in the grace, the cue that a swipe back resumes it. 2026-12-11 (the owner's
+          // feedback: "on pause the user can swipe to another game"): the dim is the app's own layer over the game's frame and
+          // takes the finger (feed.css), so a swipe on a stopped game is the feed's. Before, the touch fell through to the
+          // frame, and a game that needs vertical swipes (handle mode, the only games a phone can pause) kept it.
+          <div className="card__dim card__dim--paused" aria-hidden="true" data-testid="dim">
             {inGrace ? <p className="card__note card__paused">{PAUSED_CUE}</p> : null}
           </div>
         ) : null}
@@ -1508,16 +1513,16 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
                         </button>
                       )
                     ) : null}
-                    {/* Part 2: a run of one's own game, for a teaser (the coral action unless Share my run is beside it). */}
+                    {/* Stories: this run, for a story (the coral action unless Share my run is beside it). */}
                     {teaserOffer && runClip && teaserActions ? (
                       <button
                         type="button"
                         className={momentOffer && !postedMoment ? 'btn btn--ghost card__share-run card__teaser-run' : 'btn btn--primary card__share-run card__teaser-run'}
-                        data-testid="use-for-teaser"
+                        data-testid="share-to-story"
                         aria-haspopup="dialog"
-                        onClick={() => teaserActions.make({ game: entry.id, clip: runClip })}
+                        onClick={() => teaserActions.make({ game: entry.id, title: entry.title, clip: runClip })}
                       >
-                        {USE_FOR_TEASER}
+                        {SHARE_TO_STORY}
                       </button>
                     ) : null}
                   </>
@@ -1552,7 +1557,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
               </div>
             </div>
           ) : phase === 'over' && result ? (
-            <div className="card__result diecut" role="status" data-testid="over" data-dare={goal ? 'true' : undefined}>
+            <div className="card__result diecut" role="status" data-testid="over" data-dare={goal ? 'true' : undefined} data-tall={resultTall ? 'true' : undefined} ref={resultRef}>
               {/* Afterglow (AfterglowResult): the game's name over the head, for the eye (the card's heading names it already). */}
               <p className="card__result-game" aria-hidden="true">
                 {goal ? `${entry.title} · ${DARE_RESULT}` : entry.title}

@@ -83,9 +83,10 @@ describe('the report sheet (step 32)', () => {
     opener.remove();
   });
 
-  it('Part 2: on a teaser it reads "Report this teaser"', () => {
-    render(<ReportSheet target="teaser" title="@ana’s teaser" onReport={vi.fn()} onCancel={vi.fn()} />);
+  it('Part 2: on a story (a teaser before 2026-12-11) it reads "Report this story"', () => {
+    render(<ReportSheet target="teaser" title="@ana’s story" onReport={vi.fn()} onCancel={vi.fn()} />);
+    expect(REPORT_TEASER_TITLE).toBe('Report this story');
     const dialog = screen.getByRole('dialog', { name: REPORT_TEASER_TITLE });
-    expect(within(dialog).getByText(reportLead('@ana’s teaser'))).toBeDefined();
+    expect(within(dialog).getByText(reportLead('@ana’s story'))).toBeDefined();
   });
 });

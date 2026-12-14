@@ -1,10 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TEASERS_PATH, teaserPath } from '@sap/shared/teasers';
-import { HOME_TEASERS_RPC, MY_TEASER_STATUS_RPC, teaserForm, teaserPostProblemText, teasersSourceOf, type TeaserUpload } from './teaserSource';
+import { TEASER_UPLOAD_ERRORS, TEASERS_PATH, teaserPath } from '@sap/shared/teasers';
+import {
+  HOME_TEASERS_RPC,
+  MY_TEASER_STATUS_RPC,
+  STORY_TRIES_TEXT,
+  standInTeasers,
+  storyLimitReached,
+  storyLimitText,
+  storyPostProblemText,
+  teaserForm,
+  teasersSourceOf,
+  uploadSource,
+  type TeaserUpload,
+} from './teaserSource';
 
 const ID = '11111111-2222-4333-8444-555555555555';
+const PHOTO_ID = '11111111-2222-4333-8444-666666666666';
 const USER = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
-const key = (ext: string) => `teasers/${USER}/${ID}.0123abcd.${ext}`;
+const key = (ext: string, id = ID) => `teasers/${USER}/${id}.0123abcd.${ext}`;
 
 const upload = (extra: Partial<TeaserUpload> = {}): TeaserUpload => ({
   game: 'sg-meldrop',
@@ -48,15 +61,15 @@ describe('the teasers’ calls (Part 2)', () => {
           ],
         };
       }
-      if (fn === MY_TEASER_STATUS_RPC) return { can: true, adult: true, today: 1, limit: 3, games: [{ id: 'sg-meldrop', title: 'Meldrop' }], recent: [] };
+      if (fn === MY_TEASER_STATUS_RPC) return { can: true, adult: true, today: 1, limit: 5, opens: 2, opens_limit: 15, games: [{ id: 'sg-meldrop', title: 'Meldrop' }], recent: [] };
       throw new Error('no');
     });
     const source = teasersSourceOf({ rpc, token: async () => 'token' });
     const home = await source.home();
     expect(home?.creators[0]?.person.photo, 'never a teen’s photo').toBeNull();
-    expect(home?.creators[0]?.teasers[0]?.best).toBe(1535);
+    expect(home?.creators[0]?.stories[0]).toMatchObject({ kind: 'video', source: 'run', game: 'sg-meldrop', best: 1535, caption: null, picture: null });
     const status = await source.status();
-    expect(status).toMatchObject({ can: true, today: 1, limit: 3 });
+    expect(status).toMatchObject({ can: true, today: 1, limit: 5, opens: 2, opensLimit: 15 });
     const broken = teasersSourceOf({ rpc: async () => Promise.reject(new Error('down')), token: async () => null });
     expect(await broken.home()).toBeNull();
     expect(await broken.status()).toBeNull();
@@ -88,14 +101,6 @@ describe('the teasers’ calls (Part 2)', () => {
     expect(path).toBe(teaserPath(ID));
     expect(init.method).toBe('DELETE');
   });
-
-  it('says each refusal calmly', () => {
-    expect(teaserPostProblemText('limit')).toMatch(/3 teasers today/);
-    expect(teaserPostProblemText('age')).toMatch(/16 and over/);
-    expect(teaserPostProblemText('media-length')).toMatch(/Play again/);
-    expect(teaserPostProblemText('session')).toMatch(/Sign in/);
-    expect(teaserPostProblemText('whatever')).toMatch(/Try again/);
-  });
 });
 
 describe('suggested and imported teasers (Part 3)', () => {
@@ -126,10 +131,143 @@ describe('suggested and imported teasers (Part 3)', () => {
     const home = await source.home();
     expect(home?.creators.map((c) => [c.person.handle, c.suggested])).toEqual([['ada', true]]);
   });
+});
 
-  it('an imported video that could not be sent: try another one', () => {
-    expect(teaserPostProblemText('media-type', 'import')).toBe('This video could not be sent. Try another one.');
-    expect(teaserPostProblemText('too-big', 'import')).toMatch(/another one/);
-    expect(teaserPostProblemText('media-type')).toMatch(/Play again/);
+describe('stories (docs/stories.md, 2026-12-11)', () => {
+  it('a video with no game sends no game; a caption goes only when there is one', () => {
+    const free = teaserForm(upload({ game: null, source: 'import', sound: false, caption: '  day 3 of my platformer ' }));
+    expect(free.has('game')).toBe(false);
+    expect(free.get('caption')).toBe('day 3 of my platformer');
+    expect(free.get('source')).toBe('import');
+    expect(teaserForm(upload({ caption: '   ' })).has('caption')).toBe(false);
+    expect(teaserForm(upload({ caption: null })).has('caption')).toBe(false);
+  });
+
+  it('a photo: its source and the file `photo`; no track, no length, no sound, no face', () => {
+    const photo = new Blob(['jpeg'], { type: 'image/jpeg' });
+    const form = teaserForm({ game: null, sticker: 'devlog', music: 'chill', photo, source: 'photo', caption: 'hello', face: { blob: new Blob(['f'], { type: 'video/webm' }), ms: 5000, corner: 'top-left', mirror: true } });
+    expect([...form.keys()].sort()).toEqual(['caption', 'photo', 'source', 'sticker']);
+    expect(form.get('source')).toBe('photo');
+    expect((form.get('photo') as File).name).toBe('photo.jpg');
+    expect((form.get('photo') as File).type).toBe('image/jpeg');
+    const tagged = teaserForm({ game: 'sg-meldrop', sticker: null, music: null, photo: new Blob(['webp'], { type: 'image/webp' }), source: 'photo' });
+    expect(tagged.get('game')).toBe('sg-meldrop');
+    expect((tagged.get('photo') as File).name).toBe('photo.webp');
+    expect(uploadSource({ photo })).toBe('photo');
+    expect(uploadSource({ source: 'import' })).toBe('import');
+    expect(uploadSource({})).toBe('run');
+  });
+
+  it('reads a photo story and a story with no game; a caption only from 16 and over', async () => {
+    const at = { at: '2026-12-11T10:00:00Z', until: '2026-12-12T10:00:00Z' };
+    const rows = [
+      { id: ID, kind: 'video', source: 'import', game: null, title: null, sticker: 'beat-my-score', best: 12, caption: 'no game here', video: key('mp4'), poster: key('webp'), face: false, ...at },
+      { id: PHOTO_ID, kind: 'photo', source: 'photo', game: 'sg-meldrop', title: 'Meldrop', sticker: 'devlog', caption: 'my desk', video: null, poster: key('webp', PHOTO_ID), picture: key('webp', PHOTO_ID), face: true, ...at },
+    ];
+    const source = teasersSourceOf({
+      rpc: async () => ({
+        mine: [{ ...rows[1], mine: true }],
+        creators: [
+          { person: { handle: 'ada', adult: true }, followed: true, rising: false, teasers: rows },
+          { person: { handle: 'tia', adult: false }, followed: true, rising: false, teasers: rows },
+        ],
+      }),
+      token: async () => 'token',
+    });
+    const home = await source.home();
+    const [video, photo] = home?.creators[0]?.stories ?? [];
+    expect(video).toMatchObject({ kind: 'video', source: 'import', game: null, title: null, caption: 'no game here' });
+    expect(video?.sticker, 'a score sticker with no game is not drawn').toBeNull();
+    expect(photo).toMatchObject({ kind: 'photo', source: 'photo', game: 'sg-meldrop', title: 'Meldrop', sticker: 'devlog', caption: 'my desk', video: null, picture: key('webp', PHOTO_ID), face: false });
+    expect(home?.creators[1]?.stories.map((story) => story.caption), 'never a caption from under 16').toEqual([null, null]);
+    expect(home?.mine[0]).toMatchObject({ kind: 'photo', mine: true });
+  });
+
+  it('reads the status: the two counts, the handy games, and why a recent one was refused', async () => {
+    const source = teasersSourceOf({
+      rpc: async () => ({
+        can: true,
+        adult: false,
+        today: 5,
+        limit: 5,
+        opens: 7,
+        opens_limit: 15,
+        games: [],
+        recent: [
+          { id: ID, kind: 'video', game: null, title: null, caption: null, status: 'refused', reason: 'picture', at: '2026-12-11T10:00:00Z', rule: 'violence', at_ms: 4200, score: 0.62 },
+          { id: PHOTO_ID, kind: 'photo', game: 'sg-meldrop', title: 'Meldrop', caption: 'my desk', status: 'live', reason: null, at: '2026-12-11T11:00:00Z' },
+        ],
+      }),
+      token: async () => 'token',
+    });
+    const status = await source.status();
+    expect(status).toMatchObject({ can: true, adult: false, today: 5, limit: 5, opens: 7, opensLimit: 15, games: [] });
+    expect(status?.recent[0]).toMatchObject({ kind: 'video', game: null, title: null, status: 'refused', reason: 'picture', rule: 'violence', atMs: 4200, score: 0.62 });
+    expect(status?.recent[1]).toMatchObject({ kind: 'photo', game: 'sg-meldrop', caption: 'my desk', status: 'live', rule: null, atMs: null });
+  });
+
+  it('a caption that did not pass keeps its why', async () => {
+    const refused = teasersSourceOf({ rpc: async () => null, token: async () => 'token', fetchImpl: async () => json(422, { error: 'caption', why: 'contact' }) });
+    expect(await refused.post(upload({ caption: 'call me' }))).toEqual({ ok: false, error: 'caption', why: 'contact' });
+  });
+
+  it('says which daily limit is reached', () => {
+    expect(storyLimitReached({ today: 4, limit: 5, opens: 14, opensLimit: 15 })).toBeNull();
+    expect(storyLimitReached({ today: 5, limit: 5, opens: 5, opensLimit: 15 })).toBe('limit');
+    expect(storyLimitReached({ today: 2, limit: 5, opens: 15, opensLimit: 15 })).toBe('tries');
+    expect(storyLimitReached({ today: 5, limit: 5, opens: 15, opensLimit: 15 }), 'the stories that count first').toBe('limit');
+    expect(storyLimitReached(null)).toBeNull();
+    expect(storyLimitText()).toBe('You have shared 5 stories today.');
+    expect(storyLimitText(1)).toBe('You have shared 1 story today.');
+    expect(STORY_TRIES_TEXT).toBe('Too many tries today. Come back tomorrow.');
+  });
+
+  it('says every refusal of the upload with the contract’s line', () => {
+    const lines: Record<string, string> = {
+      shape: 'Something went wrong.',
+      'media-missing': 'Something went wrong.',
+      'media-type': 'This file can’t be used.',
+      'media-length': 'The video is too short or too long.',
+      'caption-long': 'The caption is too long.',
+      session: 'Sign in again to share a story.',
+      'not-allowed': 'Stories need an account with a name.',
+      age: 'Faces, voices and captions are for 16 and over.',
+      'not-found': 'This game can’t be tagged.',
+      'too-big': 'The file is too big.',
+      caption: 'Some words in the caption aren’t allowed.',
+      limit: 'You have shared 5 stories today.',
+      tries: 'Too many tries today. Come back tomorrow.',
+      unavailable: 'Try again in a moment.',
+      'not-configured': 'Try again in a moment.',
+      method: 'Something went wrong.',
+    };
+    for (const error of TEASER_UPLOAD_ERRORS) expect(storyPostProblemText(error), error).toBe(lines[error]);
+    expect(storyPostProblemText('caption', { why: 'contact' })).toBe('A caption can’t have links, emails, phone numbers or @names.');
+    expect(storyPostProblemText('caption', { why: 'words' })).toBe('Some words in the caption aren’t allowed.');
+    expect(storyPostProblemText('limit', { limit: 3 })).toBe('You have shared 3 stories today.');
+    expect(storyPostProblemText('whatever')).toBe('Something went wrong.');
+  });
+
+  it('the dev stand-in is read by the same parsers, in the database’s keys or the app’s', async () => {
+    const at = { at: '2026-12-11T10:00:00Z', until: '2026-12-12T10:00:00Z' };
+    const post = vi.fn(async () => ({ ok: false as const, error: 'caption', why: 'words' }));
+    const source = standInTeasers({
+      home: async () => ({ mine: [], creators: [{ person: { handle: 'ada', adult: true }, followed: false, rising: false, stories: [{ id: PHOTO_ID, kind: 'photo', poster: key('webp', PHOTO_ID), ...at }, { id: 'nope', kind: 'photo', ...at }] }] }),
+      status: async () => ({ can: true, adult: true, today: 0, limit: 5, opens: 15, opensLimit: 15, games: [], recent: [{ id: ID, status: 'refused', reason: 'picture', at: at.at, rule: 'person', atMs: 1000 }] }),
+      post,
+      remove: async () => true,
+    });
+    const home = await source.home();
+    expect(home?.creators[0]?.stories.map((story) => [story.id, story.kind, story.game]), 'a row that does not read is dropped').toEqual([[PHOTO_ID, 'photo', null]]);
+    const status = await source.status();
+    expect(status).toMatchObject({ opens: 15, opensLimit: 15 });
+    expect(status?.recent[0]).toMatchObject({ rule: 'person', atMs: 1000 });
+    expect(await source.post(upload())).toEqual({ ok: false, error: 'caption', why: 'words' });
+    expect(await source.remove(ID)).toBe(true);
+    const broken = standInTeasers({ home: async () => Promise.reject(new Error('x')), status: async () => 'oops', post: async () => Promise.reject(new Error('x')), remove: async () => Promise.reject(new Error('x')) });
+    expect(await broken.home()).toBeNull();
+    expect(await broken.status()).toBeNull();
+    expect(await broken.post(upload())).toEqual({ ok: false, error: 'unavailable' });
+    expect(await broken.remove(ID)).toBe(false);
   });
 });

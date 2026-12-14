@@ -13,9 +13,9 @@
 -- held creator (Hal), adult players (Ben, who follows Ana, Tia and Hal; Lou, who reports), an account without a handle (Nia)
 -- and a guest (Gus, an anonymous session); then checks, AS those players (the "authenticated" role with their JWT claims,
 -- as PostgREST does) and as a caller without a session ("anon"): only the upload function opens, closes and deletes a
--- teaser, for an account with a published, visible game of its own and only on such a game; the shape (no free text: the
--- fixed stickers and tracks) and caps; a face only 16 and over, with consent and a corner; the 4th of a day refused (23514
--- teasers_daily_limit), a deleted one still counted, a never-stored one not; the job's claim and finish (this teaser's own
+-- teaser, for an account with a handle that is not held, on a published, visible game; the shape (the fixed stickers and
+-- tracks, no key that is not ours) and caps; a face only 16 and over, with consent and a corner; the 6th of a day refused
+-- (23514 teasers_daily_limit), a deleted one still counted, a never-stored one not; the job's claim and finish (this teaser's own
 -- keys, 24 hours from passing, the seal forgotten; refused; retry and the 48 hours from the posting: dropped, reason time;
 -- past 48 hours queued: ending time; left uploading an hour: ending check); my_teaser_status; home_teasers (followed
 -- creators first, newest first, then Rising ones; the teen rule on the face; never a held creator's, an unpublished game's,
@@ -23,6 +23,13 @@
 -- "Beat my score" with the creator's best); a report pulling a teaser into review at once, the owner's restore and remove;
 -- the daily sweep; delete_teaser; delete_my_data's count. The block ALWAYS ends with an error on purpose, so nothing it made
 -- or changed is kept: the message starts with "PASS" when every check held, or "FAIL" with the first one that did not.
+--
+-- STORIES (20261211010000_stories.sql) changed four rules on purpose, and this test with them (it passes on top of that
+-- migration; it no longer passes without it): (1) an account without a game of its own may post, about any published,
+-- visible game (check 1: Ben posts about Ana's game; check 5: Fay and Ben may post, with no game of their own in the
+-- shortlist); (2) a caption is a field of its own now (check 2: refused are a key that is not ours and a caption over 80
+-- characters); (3) 5 stories a day count, not 3 (check 4: the 6th is refused; check 5: limit 5); (4) a refused story no
+-- longer counts toward the day (check 10: today is 4, not 5: Ana's refused one is out). A deleted one still counts, as before.
 --
 -- Mind the order: a call that writes is its own statement before any IF that reads the tables it wrote.
 
@@ -192,8 +199,9 @@ begin
   -- Ana's best on sqltz-ana (the "Beat my score" sticker).
   insert into public.game_bests (game, user_id, best, at) values ('sqltz-ana', u_ana, 1535, now()) on conflict (game, user_id) do update set best = excluded.best;
 
-  -- 1. Only the upload function opens a teaser, for a signed-in account with a published, visible game of its own, and only
-  --    on such a game; no client reads the tables.
+  -- 1. Only the upload function opens a teaser, for a signed-in account of 13 and over with a handle that is not held, on a
+  --    published, visible game (stories: the caller's own or not; Ben has no game and posts about Ana's); no client reads
+  --    the tables.
   v_result := pg_temp.anon(v_admin, format('select public.open_teaser(%L, %L::jsonb)', v_secret, pg_temp.upload('sqltz-ana', null, null, v_clip, false, null)));
   if v_result ->> 'code' is distinct from '42501' then
     raise exception 'FAIL 1: anon opened a teaser: %', v_result;
@@ -208,13 +216,23 @@ begin
       raise exception 'FAIL 1: % opened a teaser: %', v_case.what, v_result;
     end if;
   end loop;
-  for v_case in select * from (values (u_fay, 'sqltz-fay', 'Fay on her game in review'), (u_ben, 'sqltz-ana', 'Ben on Ana''s game'), (u_fay, 'sqltz-ana', 'Fay on Ana''s game'),
+  for v_case in select * from (values (u_fay, 'sqltz-fay', 'Fay on her game in review'),
     (u_hal, 'sqltz-hal', 'Hal on his hidden game'), (u_ana, 'sqltz-none', 'Ana on no game')) as q(who, game, what) loop
     v_result := pg_temp.open(v_admin, v_case.who, v_secret, pg_temp.upload(v_case.game, null, null, v_clip, false, null));
     if coalesce(v_result ->> 'code', '') not in ('P0002', '42501') or (v_case.who <> u_hal and v_result ->> 'code' is distinct from 'P0002') then
       raise exception 'FAIL 1: % was not refused: %', v_case.what, v_result;
     end if;
   end loop;
+  -- Stories: Ben, who has no game, opens a story about Ana's game (its store then fails: dropped, nothing counted).
+  v_result := pg_temp.open(v_admin, u_ben, v_secret, pg_temp.upload('sqltz-ana', null, null, v_clip, false, null));
+  v_gone := (v_result ->> 'id')::uuid;
+  if v_gone is null or v_result ->> 'status' is distinct from 'uploading' then
+    raise exception 'FAIL 1: Ben could not open a story about Ana''s game: %', v_result;
+  end if;
+  v_result := pg_temp.close(v_admin, u_ben, v_secret, v_gone, false);
+  if v_result ->> 'status' is distinct from 'gone' then
+    raise exception 'FAIL 1: Ben''s dropped upload answered %', v_result;
+  end if;
   for v_case in select * from (values ('select to_jsonb(count(*)) from public.teasers'), ('select to_jsonb(count(*)) from private.teaser_jobs'),
     ('select to_jsonb(count(*)) from private.teaser_opens')) as q(stmt) loop
     v_result := pg_temp.call(v_admin, u_ben, false, v_case.stmt);
@@ -226,16 +244,20 @@ begin
       raise exception 'FAIL 1: anon read the teasers'' tables (%): %', v_case.stmt, v_result;
     end if;
   end loop;
-  if exists (select 1 from public.teasers x where x.user_id in (u_ana, u_ben, u_fay, u_hal, u_nia, u_gus)) then
-    raise exception 'FAIL 1: a refused upload left a row';
+  if exists (select 1 from public.teasers x where x.user_id in (u_ana, u_ben, u_fay, u_hal, u_nia, u_gus))
+    or exists (select 1 from private.teaser_opens o where o.user_id in (u_ana, u_ben, u_fay, u_hal, u_nia, u_gus)) then
+    raise exception 'FAIL 1: a refused or dropped upload left a row or an open';
   end if;
-  passed := passed || 'only the upload function opens a teaser, for an account with a published visible game of its own and on such a game only; no client reads the tables'::text;
+  passed := passed || 'only the upload function opens a teaser, for an account with a handle that is not held, on a published visible game (its own or not); no client reads the tables'::text;
 
-  -- 2. The shape: no free text (the fixed stickers and tracks), the pieces and their caps.
+  -- 2. The shape: the fixed stickers and tracks, no key that is not ours, a caption of at most 80 characters (stories), the
+  --    pieces and their caps.
   for v_case in select * from (values
       (pg_temp.upload('sqltz-ana', 'Play my game!', null, v_clip, false, null), 'a free-text sticker'),
       (pg_temp.upload('sqltz-ana', null, 'my-song', v_clip, false, null), 'a track not ours'),
-      (pg_temp.upload('sqltz-ana', null, null, v_clip, false, null) || jsonb_build_object('caption', 'hi'::text), 'a caption'),
+      (pg_temp.upload('sqltz-ana', null, null, v_clip, false, null) || jsonb_build_object('title', 'hi'::text), 'a key that is not ours'),
+      (pg_temp.upload('sqltz-ana', null, null, v_clip, false, null) || jsonb_build_object('caption', repeat('a', 81)), 'a caption over 80 characters'),
+      (pg_temp.upload('sqltz-ana', null, null, v_clip, false, null) || jsonb_build_object('caption', ' hi'::text), 'a caption not trimmed'),
       (pg_temp.upload('sqltz-ana', null, null, '[{"name":"clip","type":"video/webm","bytes":6291457}]'::jsonb, false, null), 'a clip over 6 MB'),
       (pg_temp.upload('sqltz-ana', null, null, '[{"name":"face","type":"video/webm","bytes":1000}]'::jsonb, true, 'top-left'), 'no clip'),
       (pg_temp.upload('sqltz-ana', null, null, '[{"name":"clip","type":"image/png","bytes":1000}]'::jsonb, false, null), 'a picture'),
@@ -245,7 +267,7 @@ begin
       raise exception 'FAIL 2: % was not refused as a shape: %', v_case.what, v_result;
     end if;
   end loop;
-  passed := passed || 'the stickers and tracks from the fixed lists only, no caption, the pieces and their caps'::text;
+  passed := passed || 'the stickers and tracks from the fixed lists only, no key that is not ours, a caption of at most 80 characters, the pieces and their caps'::text;
 
   -- 3. The age rule: a face (and its voice) only 16 and over, with consent, in a corner.
   v_result := pg_temp.open(v_admin, u_tia, v_secret, pg_temp.upload('sqltz-tia', null, null, v_face, true, 'top-left'));
@@ -266,7 +288,7 @@ begin
   passed := passed || 'a face only from 16 and over, with consent and a corner'::text;
 
   -- 4. Opened and closed: the pieces' keys, the seal kept, the corner and consent with the face; a store that failed drops
-  --    the upload and does not count; a deleted one still counts; the 4th of the day is refused.
+  --    the upload and does not count; a deleted one still counts; the 6th of the day is refused (stories: 5 a day, was 3).
   v_result := pg_temp.open(v_admin, u_ana, v_secret, pg_temp.upload('sqltz-ana', 'beat-my-score', 'chill', v_face, true, 'top-right'));
   v_t1 := (v_result ->> 'id')::uuid;
   if v_t1 is null or v_result ->> 'status' is distinct from 'uploading'
@@ -298,9 +320,24 @@ begin
   v_result := pg_temp.open(v_admin, u_ana, v_secret, pg_temp.upload('sqltz-ana2', 'update', null, v_clip, false, null));
   v_t3 := (v_result ->> 'id')::uuid;
   v_result := pg_temp.close(v_admin, u_ana, v_secret, v_t3, true);
+  -- Stories: the 4th and the 5th of the day, each deleted at once (they still count).
+  v_result := pg_temp.open(v_admin, u_ana, v_secret, pg_temp.upload('sqltz-ana2', null, null, v_clip, false, null));
+  v_gone := (v_result ->> 'id')::uuid;
+  v_result := pg_temp.close(v_admin, u_ana, v_secret, v_gone, true);
+  v_result := pg_temp.call(v_admin, u_ana, false, format('select public.delete_teaser(%L, %L::uuid)', v_secret, v_gone));
+  if v_gone is null or v_result ->> 'id' is distinct from v_gone::text then
+    raise exception 'FAIL 4: the 4th story of the day could not be opened and deleted: %', v_result;
+  end if;
+  v_result := pg_temp.open(v_admin, u_ana, v_secret, pg_temp.upload('sqltz-ana2', null, null, v_clip, false, null));
+  v_gone := (v_result ->> 'id')::uuid;
+  v_result := pg_temp.close(v_admin, u_ana, v_secret, v_gone, true);
+  v_result := pg_temp.call(v_admin, u_ana, false, format('select public.delete_teaser(%L, %L::uuid)', v_secret, v_gone));
+  if v_gone is null or v_result ->> 'id' is distinct from v_gone::text then
+    raise exception 'FAIL 4: the 5th story of the day could not be opened and deleted: %', v_result;
+  end if;
   v_result := pg_temp.open(v_admin, u_ana, v_secret, pg_temp.upload('sqltz-ana', 'new-game', null, v_clip, false, null));
   if v_result ->> 'code' is distinct from '23514' or v_result ->> 'constraint' is distinct from 'teasers_daily_limit' then
-    raise exception 'FAIL 4: the 4th teaser of the day was not refused (the deleted one counts): %', v_result;
+    raise exception 'FAIL 4: the 6th story of the day was not refused (the deleted ones count): %', v_result;
   end if;
   v_result := pg_temp.open(v_admin, u_tia, v_secret, pg_temp.upload('sqltz-tia', null, 'retro', v_clip, false, null));
   v_tt := (v_result ->> 'id')::uuid;
@@ -308,12 +345,13 @@ begin
   if v_tt is null or not exists (select 1 from public.teasers x where x.id = v_tt and x.status = 'queued' and not x.has_face and x.music = 'retro' and x.sticker is null) then
     raise exception 'FAIL 4: Tia''s game-and-music teaser: %', v_result;
   end if;
-  passed := passed || 'opened with its pieces'' keys and the seal, the face with its corner and consent; a failed store not kept nor counted; a deleted one counted; the 4th of a day refused (teasers_daily_limit); a teen''s game and music'::text;
+  passed := passed || 'opened with its pieces'' keys and the seal, the face with its corner and consent; a failed store not kept nor counted; a deleted one counted; the 6th of a day refused (teasers_daily_limit); a teen''s game and music'::text;
 
-  -- 5. my_teaser_status: may post, on which games, today's count.
+  -- 5. my_teaser_status: may post, the caller's own games (a shortlist), today's count. Stories: 5 a day; an account
+  --    without a published game of its own may post (Fay, Ben), a held one or one without a handle may not (Hal, Nia).
   v_result := pg_temp.call(v_admin, u_ana, false, 'select public.my_teaser_status()');
-  if v_result ->> 'can' is distinct from 'true' or v_result ->> 'adult' is distinct from 'true' or (v_result ->> 'today')::integer is distinct from 3
-    or (v_result ->> 'limit')::integer is distinct from 3
+  if v_result ->> 'can' is distinct from 'true' or v_result ->> 'adult' is distinct from 'true' or (v_result ->> 'today')::integer is distinct from 5
+    or (v_result ->> 'limit')::integer is distinct from 5
     or (select array_agg(e.v ->> 'id' order by e.v ->> 'id') from jsonb_array_elements(v_result -> 'games') as e(v)) is distinct from array['sqltz-ana', 'sqltz-ana2', 'sqltz-off'] then
     raise exception 'FAIL 5: Ana''s status: %', v_result;
   end if;
@@ -321,17 +359,17 @@ begin
   if v_result ->> 'can' is distinct from 'true' or v_result ->> 'adult' is distinct from 'false' or (v_result ->> 'today')::integer is distinct from 1 then
     raise exception 'FAIL 5: Tia''s status: %', v_result;
   end if;
-  for v_case in select * from (values (u_fay, 'Fay'), (u_ben, 'Ben'), (u_hal, 'Hal'), (u_nia, 'Nia')) as q(who, what) loop
+  for v_case in select * from (values (u_fay, 'Fay', true), (u_ben, 'Ben', true), (u_hal, 'Hal', false), (u_nia, 'Nia', false)) as q(who, what, can) loop
     v_result := pg_temp.call(v_admin, v_case.who, false, 'select public.my_teaser_status()');
-    if v_result ->> 'can' is distinct from 'false' or jsonb_array_length(v_result -> 'games') <> 0 then
-      raise exception 'FAIL 5: % may post: %', v_case.what, v_result;
+    if (v_result ->> 'can')::boolean is distinct from v_case.can or jsonb_array_length(v_result -> 'games') <> 0 then
+      raise exception 'FAIL 5: % may post (wanted %): %', v_case.what, v_case.can, v_result;
     end if;
   end loop;
   v_result := pg_temp.anon(v_admin, 'select public.my_teaser_status()');
   if v_result ->> 'code' is distinct from '42501' then
     raise exception 'FAIL 5: anon read a status: %', v_result;
   end if;
-  passed := passed || 'my_teaser_status: a creator with published games may post, on those; the others may not; today''s count'::text;
+  passed := passed || 'my_teaser_status: an account with a handle may post, with or without a game of its own; a held one or one without a handle may not; the caller''s own games; today''s count of 5'::text;
 
   -- 6. The job: only with its secret; live with this teaser's own keys, 24 hours from passing, the seal forgotten; refused;
   --    retry and the 48 hours from the posting (dropped: time); queued past 48 hours: ending time; left uploading: check.
@@ -589,7 +627,8 @@ begin
   end if;
   passed := passed || 'the daily sweep lists the teasers ended more than a day ago (the job''s secret only) and forgets their keys'::text;
 
-  -- 10. delete_teaser: only the creator's own; answers the made keys; the open still counts.
+  -- 10. delete_teaser: only the creator's own; answers the made keys; the open still counts (stories: today is 4 of the 5
+  --     Ana opened: the refused one of check 6 no longer counts, the three deleted ones and this one do).
   v_result := pg_temp.call(v_admin, u_ben, false, format('select public.delete_teaser(%L, %L::uuid)', v_secret, v_t1));
   if v_result ->> 'code' is distinct from 'P0002' or not exists (select 1 from public.teasers x where x.id = v_t1) then
     raise exception 'FAIL 10: Ben deleted Ana''s teaser: %', v_result;
@@ -605,7 +644,7 @@ begin
     raise exception 'FAIL 10: delete_teaser answered %', v_result;
   end if;
   v_result := pg_temp.call(v_admin, u_ana, false, 'select public.my_teaser_status()');
-  if exists (select 1 from public.teasers x where x.id = v_t1) or exists (select 1 from private.teaser_jobs j where j.id = v_t1) or (v_result ->> 'today')::integer is distinct from 3 then
+  if exists (select 1 from public.teasers x where x.id = v_t1) or exists (select 1 from private.teaser_jobs j where j.id = v_t1) or (v_result ->> 'today')::integer is distinct from 4 then
     raise exception 'FAIL 10: the deleted teaser: % (today %)', (select to_jsonb(x) from public.teasers x where x.id = v_t1), v_result ->> 'today';
   end if;
   passed := passed || 'delete_teaser: the creator''s own only, with the service''s secret; it answers the made keys; the open still counts'::text;

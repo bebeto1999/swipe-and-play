@@ -241,8 +241,9 @@ export function CreatorIdentitySheet({ accounts: accountsProp, social, onClose, 
   const type = (next: string) => {
     setHandle(next);
     setStatus('idle');
-    // A problem shows once the field has enough to judge (a too-short handle is not wrong while typing).
-    const problem = handleProblem(next);
+    // A problem shows once the field has enough to judge (a too-short handle is not wrong while typing). The handle the
+    // account already holds is never judged again (the house account's is a reserved word on purpose).
+    const problem = next === account?.handle ? null : handleProblem(next);
     setShown(problem && problem !== 'short' ? problem : null);
   };
 
@@ -266,7 +267,7 @@ export function CreatorIdentitySheet({ accounts: accountsProp, social, onClose, 
 
   const save = async () => {
     if (saving || !account) return;
-    const rule = handleProblem(handle);
+    const rule = handle === account.handle ? null : handleProblem(handle);
     if (rule) {
       setShown(rule);
       input.current?.focus();

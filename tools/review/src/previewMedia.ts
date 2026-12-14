@@ -262,6 +262,39 @@ export function framesArgs(video: string, timesMs: readonly number[], pattern: s
   ];
 }
 
+/**
+ * Where each of those frame files is in the final video (ms), in the files' order (`frame-001`, `frame-002`...): the same
+ * frame numbers `framesArgs` selects, so a refusal can say "the frame at 0:04" (stories, 2026-12-11).
+ */
+export function frameMoments(timesMs: readonly number[], totalMs: number): number[] {
+  const last = Math.max(0, Math.floor((totalMs * FPS) / 1000) - 1);
+  const indexes = [...new Set(timesMs.map((t) => Math.min(last, Math.round((t * FPS) / 1000))))].sort((a, b) => a - b);
+  return indexes.map((n) => Math.round((n * 1000) / FPS));
+}
+
+/** ffmpeg's decoder for each type a story photo may be (the type is the one read from the bytes, never the declared one). */
+export const PHOTO_DECODERS: Readonly<Record<string, string>> = { 'image/jpeg': 'mjpeg', 'image/png': 'png', 'image/webp': 'webp' };
+
+/**
+ * Stories (2026-12-11): a photo story's picture, made from the photo the app sent. Read as ONE still picture by the
+ * decoder of its sniffed type only (`-f image2 -c:v <decoder>`: ffmpeg never guesses another format from the bytes),
+ * re-encoded as WebP at `width` x `height` (the caller's fit inside 720x1280: the aspect kept, no crop, never bigger),
+ * with EVERY metadata field left behind (`-map_metadata -1`: the place it was taken, the phone, the time; a re-encode
+ * carries no EXIF or XMP block over), one frame only (an animated picture's first), no sound. The pixels are taken as
+ * stored (`-noautorotate`): the app draws the photo upright on a canvas before sending it.
+ */
+export function photoArgs(input: string, type: string, out: string, size: { width: number; height: number }, quality = 80): string[] {
+  const decoder = PHOTO_DECODERS[type];
+  if (!decoder) throw new Error(`no decoder for a photo of type ${type}`);
+  return [
+    '-hide_banner', '-nostdin', '-y', '-noautorotate', '-f', 'image2', '-pattern_type', 'none', '-c:v', decoder, '-i', input,
+    '-frames:v', '1', '-an', '-sn', '-dn',
+    '-vf', `scale=${size.width}:${size.height}:flags=lanczos,setsar=1,format=yuv420p`,
+    '-map_metadata', '-1', '-map_chapters', '-1', '-bitexact',
+    '-c:v', 'libwebp', '-quality', String(quality), '-f', 'image2', out,
+  ];
+}
+
 /** Where the poster is taken (ms of the final video): the middle of the game band's longest stretch without a face on it. */
 export function posterTime(edit: PreviewEdit): number {
   const start = edit.game.atMs;

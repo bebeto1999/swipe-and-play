@@ -244,7 +244,12 @@ export interface MomentStatusAnswer {
   limit: number;
   /** The claim for that game and score as the server would write it, or null (not true or not fresh). */
   claim: { kind: MomentKind; caption: string } | null;
-  recent: Array<{ id: string; game: string; title: string; status: MomentStatus; reason: string | null; at: string }>;
+  /**
+   * 2026-12-11 (20261211010000_stories.sql): a refused moment also says which rule fired, where in the video (ms from its
+   * start) and the number (`rule`, `at_ms`, `score` in the database's JSON; `@sap/shared/teasers` `parseRefusalDetail`
+   * reads them, `teaserRefusalDetailText` says them). Optional: older parsers leave them out.
+   */
+  recent: Array<{ id: string; game: string; title: string; status: MomentStatus; reason: string | null; at: string; rule?: string | null; atMs?: number | null; score?: number | null }>;
 }
 
 /** The report target of a moment on the device's report store (`moderation/reports.ts`), stored in `reports.moment`. */

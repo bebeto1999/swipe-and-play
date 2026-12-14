@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMMENT_FLAG_AT, COMMENT_MODEL, COMMENT_QUESTIONS, commentScreeningInput, foldedWords, readCommentVerdict, screenWords } from './commentFilter';
+import { COMMENT_FLAG_AT, COMMENT_MODEL, COMMENT_QUESTIONS, TRANSCRIPT_IGNORED_FLAGS, commentScreeningInput, foldedWords, readCommentVerdict, screenTranscript, screenWords } from './commentFilter';
 import { cleanCommentAnswer } from './testing';
 
 const flagsOf = (text: string) => screenWords(text).flags;
@@ -76,5 +76,25 @@ describe('the comment filter: the model (v1.1 step 6)', () => {
       expect(verdict.passed, JSON.stringify(output)).toBe(false);
       expect(verdict.flags).toContain('uncertain');
     }
+  });
+});
+
+describe('what was said in a video (docs/stories.md, 2026-12-11)', () => {
+  it('an @name or a link Whisper heard no longer refuses a transcript; written text keeps both flags', () => {
+    expect(TRANSCRIPT_IGNORED_FLAGS).toEqual(['link', 'handle']);
+    for (const said of ['@beatcube', 'thanks for watching @some_name', 'go to www.example.com', 'add me on snapchat']) {
+      expect(screenWords(said).flags.length, said).toBeGreaterThan(0);
+      expect(screenTranscript(said).flags, said).toEqual([]);
+    }
+  });
+
+  it('an email, a phone number and every listed word still refuse a transcript', () => {
+    expect(screenTranscript('write to someone@example.com').flags).toEqual(['email']);
+    expect(screenTranscript('call me 0612345678 tonight').flags).toContain('phone');
+    expect(screenTranscript('you are a bitch').flags).toEqual(['word']);
+    expect(screenTranscript('kill yourself').flags).toEqual(['word']);
+    // Both at once: only the ones that still count are named.
+    expect(screenTranscript('shit, add me @name').flags).toEqual(['word']);
+    expect(screenTranscript('nice run, that was close').flags).toEqual([]);
   });
 });

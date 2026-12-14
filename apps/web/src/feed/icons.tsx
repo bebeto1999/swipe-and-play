@@ -507,3 +507,80 @@ export function ClipIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Stories: the camera (the maker's fallback "Take a photo", the camera that could not open). */
+export function CameraIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </Icon>
+  );
+}
+
+/** Stories: the gallery (a picture: a frame, a sun, a hill). */
+export function GalleryIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="3" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M4 18l5-4.5 3.5 3L16 13l5 4.5" />
+    </Icon>
+  );
+}
+
+/** Stories: flip the camera (two arrows turning round). */
+export function FlipIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5" />
+      <path d="M20 4v4.5h-4.5" />
+      <path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5" />
+      <path d="M4 20v-4.5h4.5" />
+    </Icon>
+  );
+}
+
+/** Stories: the caption tool (two letters). */
+export function TextIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 18 7.5 6 12 18" />
+      <path d="M4.7 14h5.6" />
+      <path d="M21 18v-7" />
+      <circle cx="17.8" cy="14.5" r="3.2" />
+    </Icon>
+  );
+}
+
+/** Stories: tag a game (a label with its hole). */
+export function TagIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 4h8l10 10-7 7L4 11z" />
+      <path d="M8 8h.01" />
+    </Icon>
+  );
+}
+
+/** Stories: the Devlog sticker's mark (code's two brackets and its slash). */
+export function CodeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8 7l-5 5 5 5" />
+      <path d="M16 7l5 5-5 5" />
+      <path d="M13.5 5l-3 14" />
+    </Icon>
+  );
+}
+
+/** Stories: the Behind the scenes sticker's mark (a clapperboard). */
+export function ClapperIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 10h16v10H4z" />
+      <path d="M4 10l1-4 15.5-2 .5 3.5z" />
+      <path d="M9 5.4l2 3.6M14 4.8l2 3.6" />
+    </Icon>
+  );
+}

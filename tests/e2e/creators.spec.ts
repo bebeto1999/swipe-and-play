@@ -184,6 +184,8 @@ test('2026-12-09, the Instagram-style profile: the photo, three counts, the name
   await expect(profile.getByTestId('profile-name')).toContainText('Robin');
   await expect(profile.getByTestId('profile-name').getByTestId('verified')).toHaveCount(1);
   await expect(profile.locator('[data-face="photo"]')).toHaveCount(1);
+  // 2026-12-11 owner feedback: the Profile tab wears the photo too.
+  await expect(page.getByTestId('tab-avatar').locator('[data-face="photo"]')).toHaveCount(1);
   await expect(profile.getByTestId('profile-stats').locator('dd')).toHaveText([String(HOUSE_GAMES.length), '1.2K', '8']);
   await expect(profile.getByTestId('profile-bio')).toHaveText('I make tiny games.');
   await expect(profile.getByTestId('profile-trophies').locator('[data-trophy]')).toHaveCount(4);

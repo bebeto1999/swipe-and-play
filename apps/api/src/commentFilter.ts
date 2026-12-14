@@ -117,6 +117,22 @@ export function screenWords(body: string): WordScreen {
   return { flags: COMMENT_FLAG_ORDER.filter((flag) => flags.has(flag)) };
 }
 
+/**
+ * Speech (docs/stories.md, 2026-12-11): the contact flags a TRANSCRIPT is no longer refused for. Whisper invents an
+ * "@name" or a web address from a sound track with no speech at all (a refusal `words: handle` on a silent game clip), and
+ * a spoken address cannot be tapped. Written text (comments, captions, names, bios) keeps every flag.
+ */
+export const TRANSCRIPT_IGNORED_FLAGS: readonly CommentFlag[] = ['link', 'handle'];
+
+/**
+ * What was SAID in a video (the review job's transcript of a voice or of an imported video's own sound), through the
+ * word list and the patterns: an email, a phone number and every listed word, stem and phrase still refuse; `link` and
+ * `handle` do not (`TRANSCRIPT_IGNORED_FLAGS`).
+ */
+export function screenTranscript(said: string): WordScreen {
+  return { flags: screenWords(said).flags.filter((flag) => !TRANSCRIPT_IGNORED_FLAGS.includes(flag)) };
+}
+
 // ---------------------------------------------------------------------------------------------
 // 2. The model.
 // ---------------------------------------------------------------------------------------------

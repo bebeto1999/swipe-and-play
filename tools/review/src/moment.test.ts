@@ -13,7 +13,8 @@ import { MOMENT_OUTPUT, momentPieceKey } from '@sap/shared/moments';
 import { newSealKey, sealPiece } from '@sap/shared/preview';
 import { MOMENT_FILE_CACHE_CONTROL, momentEdit, momentOne, type MomentDeps } from './moment';
 import { ffmpegAt, probe, renderArgs } from './previewMedia';
-import type { PhotoScreen } from './review';
+import type { StoryScores } from '@sap/api/src/screen';
+import type { RefusalDetail } from './storyScreen';
 import { MomentGone, readMomentJob, supabaseMomentJobs, type MadeMoment, type MomentJob } from './services';
 import { TemporaryError } from './temporary';
 import { momentTurn, run, type WorkerDeps } from './worker';
@@ -39,9 +40,12 @@ afterAll(() => {
   if (dir) rmSync(dir, { recursive: true, force: true });
 });
 
-interface Finished { id: string; verdict: string; reason: string | null; media: MadeMoment | null }
+interface Finished { id: string; verdict: string; reason: string | null; media: MadeMoment | null; detail: RefusalDetail | null }
 
-async function fakes(over: Partial<MomentJob> = {}, options: { screen?: (n: number) => PhotoScreen | Promise<PhotoScreen>; said?: string | Error; finishAs?: { status: string; reason?: string }; gone?: boolean; withFace?: boolean } = {}) {
+/** A clean frame's numbers (nothing flagged, nobody in it); a test overrides the ones it is about. */
+const CLEAN: StoryScores = { sexual: 0.01, violence: 0.02, hate: 0.01, child: 0.03, person: 0.03, several: 0.01 };
+
+async function fakes(over: Partial<MomentJob> = {}, options: { screen?: (n: number) => Partial<StoryScores> | Promise<Partial<StoryScores>>; said?: string | Error; finishAs?: { status: string; reason?: string }; gone?: boolean; withFace?: boolean } = {}) {
   const seal = newSealKey();
   const names = options.withFace === false ? ['clip'] : ['clip', 'face'];
   const objects = new Map<string, Uint8Array>();
@@ -68,8 +72,8 @@ async function fakes(over: Partial<MomentJob> = {}, options: { screen?: (n: numb
           corner: names.includes('face') ? 'top-right' : null, mirror: true, pieces, seal, consentAt: names.includes('face') ? '2026-12-10T08:00:00Z' : null, ending: null, ...over,
         };
       },
-      async finish(id, verdict, reason, media) {
-        finished.push({ id, verdict, reason, media });
+      async finish(id, verdict, reason, media, detail) {
+        finished.push({ id, verdict, reason, media, detail: detail ?? null });
         if (options.gone) throw new MomentGone('finish_moment: the moment is gone');
         if (verdict === 'retry') return { status: 'waiting', next: '2026-12-11T00:05:00Z' };
         if (verdict === 'live' && options.finishAs) return { status: options.finishAs.status, reason: options.finishAs.reason ?? null };
@@ -84,12 +88,13 @@ async function fakes(over: Partial<MomentJob> = {}, options: { screen?: (n: numb
     screen: async (photo) => {
       screened.push(photo.file);
       expect(photo.mime).toBe('image/webp');
-      return options.screen?.(screened.length) ?? { approved: true, person: false };
+      return { ...CLEAN, ...(await options.screen?.(screened.length)) };
     },
     transcribe: async (wav) => {
       heard.push(wav);
       if (options.said instanceof Error) throw options.said;
-      return options.said ?? 'No way, I beat it!';
+      // 2026-12-11: an "@name" in what was heard (Whisper invents one over a silent track) refuses nothing.
+      return options.said ?? 'No way, I beat it! @arrowhero';
     },
     ffmpeg,
     log: (line) => logs.push(line),
@@ -158,17 +163,35 @@ describe('the review job makes a moment (part 6)', () => {
     expect((await crop(face)).equals(await crop(out))).toBe(false);
   }, 180_000);
 
-  it('a flagged frame: refused (picture), nothing goes up, the pieces deleted', async () => {
-    const f = await fakes({}, { screen: (n) => ({ approved: n !== 4, person: false }) });
+  it('a flagged frame: refused (picture), nothing goes up, the pieces deleted; the log and the row say which rule and where', async () => {
+    // The fourth picture is frame-003, at 2.5 s of the video.
+    const f = await fakes({}, { screen: (n) => (n === 4 ? { violence: 0.62 } : {}) });
     expect(await momentOne(f.deps)).toEqual({ idle: false, id: MOMENT, verdict: 'refused', reason: 'picture' });
-    expect(f.finished.map((x) => [x.verdict, x.reason])).toEqual([['refused', 'picture']]);
+    expect(f.finished).toEqual([{ id: MOMENT, verdict: 'refused', reason: 'picture', media: null, detail: { rule: 'violence', atMs: 2500, score: 0.62 } }]);
+    expect(f.logs.at(-1)).toBe(`moment ${MOMENT}: refused (picture: frame-003.webp violence 0.62)`);
     expect(f.puts).toEqual([]);
     expect(f.deleted.sort()).toEqual([...f.pieceKeys].sort());
+  }, 180_000);
+
+  it('2026-12-11, game frames by the story rules: one frame at 0.3 passes (what refused an Arrow Hero run); an unreadable answer waits instead of refusing', async () => {
+    const once = await fakes({}, { withFace: false, screen: (n) => (n === 2 ? { violence: 0.3 } : {}) });
+    expect(await momentOne(once.deps)).toMatchObject({ verdict: 'live' });
+    const unsure = await fakes({}, { withFace: false, screen: (n) => { if (n === 2) throw new TemporaryError('the picture check gave no readable answer for frame-001.webp (uncertain)'); return {}; } });
+    expect(await momentOne(unsure.deps)).toEqual({ idle: false, id: MOMENT, verdict: 'waiting', reason: null });
+    expect(unsure.finished.map((x) => [x.verdict, x.reason])).toEqual([['retry', null]]);
+    expect(unsure.deleted).toEqual([]);
+    expect(unsure.logs.at(-1)).toBe(`moment ${MOMENT}: waiting (the picture check gave no readable answer for frame-001.webp (uncertain); next try 2026-12-11T00:05:00Z)`);
+    // Under 16 a real person in a frame still refuses.
+    const teen = await fakes({ band: 'teen' }, { withFace: false, screen: (n) => (n === 2 ? { person: 0.3 } : {}) });
+    expect(await momentOne(teen.deps)).toEqual({ idle: false, id: MOMENT, verdict: 'refused', reason: 'picture' });
+    expect(teen.finished[0]!.detail).toMatchObject({ rule: 'person', score: 0.3 });
   }, 180_000);
 
   it('a flagged transcript: refused (words) through the word filter', async () => {
     const f = await fakes({}, { said: 'you are an idiot, fuck off' });
     expect(await momentOne(f.deps)).toEqual({ idle: false, id: MOMENT, verdict: 'refused', reason: 'words' });
+    expect(f.finished[0]!.detail).toEqual({ rule: 'word', atMs: null, score: null });
+    expect(f.logs.at(-1)).toBe(`moment ${MOMENT}: refused (words: word)`);
     expect(f.puts).toEqual([]);
     expect(f.deleted.sort()).toEqual([...f.pieceKeys].sort());
   }, 180_000);
@@ -240,11 +263,16 @@ describe('the moments queue (part 6)', () => {
     const media = { video: 'v', poster: 'p', videoBytes: 1, posterBytes: 1, durationMs: 10_000 };
     expect(await jobs.finish(MOMENT, 'live', 'ignored', media)).toEqual({ status: 'live', reason: null, next: null });
     await jobs.finish(MOMENT, 'refused', 'picture', media);
+    // 2026-12-11: a refusal carries which rule fired and where (p_detail); a call without one is as before.
+    await jobs.finish(MOMENT, 'refused', 'picture', null, { rule: 'violence', atMs: 2500, score: 0.62 });
     expect(sent.map((s) => [s.url.replace('https://ref.supabase.test', ''), s.body.p_verdict ?? null, s.body.p_reason ?? null, s.body.p_media ?? null])).toEqual([
       ['/rest/v1/rpc/claim_moment', null, null, null],
       ['/rest/v1/rpc/finish_moment', 'live', null, media],
       ['/rest/v1/rpc/finish_moment', 'refused', 'picture', null],
+      ['/rest/v1/rpc/finish_moment', 'refused', 'picture', null],
     ]);
+    expect(sent[2]!.body).toEqual({ p_secret: 'job-secret', p_id: MOMENT, p_verdict: 'refused', p_reason: 'picture', p_media: null });
+    expect(sent[3]!.body.p_detail).toEqual({ rule: 'violence', at_ms: 2500, score: 0.62 });
     gone = true;
     await expect(jobs.finish(MOMENT, 'live', null, media)).rejects.toBeInstanceOf(MomentGone);
   });

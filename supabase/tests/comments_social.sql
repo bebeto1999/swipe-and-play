@@ -193,7 +193,9 @@ begin
 
   -- 3. The thread: adults only (a guest, a teen, an unknown band: no rows; a teen's game: none), public columns only.
   v_result := pg_temp.one(v_admin, b, 'sqlcs-ana', r2);
-  if v_result is distinct from jsonb_build_object('id', r2, 'parent', c1, 'handle', 'sqlcs_cy', 'avatar', 'leaf-lime', 'body', '@sqlcs_ben agreed', 'likes', 0, 'liked', false, 'by_creator', false, 'creator_avatar', null, 'pinned', false) then
+  if v_result is distinct from jsonb_build_object('id', r2, 'parent', c1, 'handle', 'sqlcs_cy', 'avatar', 'leaf-lime', 'body', '@sqlcs_ben agreed', 'likes', 0, 'liked', false, 'by_creator', false, 'creator_avatar', null, 'pinned', false,
+      -- (the faces of 20261210080000_milestones.sql: the author's photo and badge, the creator's photo beside a like)
+      'photo', null, 'verified', false, 'creator_photo', null) then
     raise exception 'FAIL 3: Ben read the reply as %', v_result;
   end if;
   if pg_temp.ids(v_admin, b, false, 'sqlcs-ana') is distinct from jsonb_build_array(c1, r1, r2) then

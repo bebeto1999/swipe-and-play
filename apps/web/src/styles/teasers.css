@@ -1,8 +1,9 @@
-/* Part 2 of docs/home-b-and-teasers.md, "Teasers" (2026-12-10): the "Your teaser" circle's plus, the sticker, the maker
-   (the board StoryMake.dc.html) and the viewer (StoryView.dc.html). Afterglow's tokens only; the maker's Share teaser and
-   the viewer's Play <game> are each screen's one coral action. Home's circles keep their own look (home.css `.circle`). */
+/* Part 2 of docs/home-b-and-teasers.md, "Teasers" (2026-12-10), stories since docs/stories.md (2026-12-11): the "Your
+   story" circle's plus, the sticker, the story maker and the viewer (the board StoryView.dc.html). Afterglow's tokens
+   only; the maker's Share story and the viewer's Play <game> are each screen's one coral action. Home's circles keep
+   their own look (home.css `.circle`). */
 
-/* ---------- The circles: "Your teaser" carries a small plus while there is none live ---------- */
+/* ---------- The circles: "Your story" carries a small plus while there is none live ---------- */
 .circle--yours .circle__ring {
   position: relative;
 }
@@ -68,47 +69,77 @@
   rotate: 3deg;
 }
 
-/* ---------- The maker: a full-screen sheet on phones, a tall centred panel from 40rem ---------- */
-.teaser-sheet {
+/* Stories: "Devlog" on the avatars' violet, "Behind the scenes" in cyan on the raised ground (a hairline keeps both
+   apart from a dark picture). The longest words run a size smaller so they fit a narrow phone. */
+.teaser-sticker[data-sticker="devlog"] {
+  border: var(--rule-hair) solid var(--color-line-3);
+  background: var(--color-tone-violet);
+  color: var(--color-text);
+  rotate: -4deg;
+}
+
+.teaser-sticker[data-sticker="behind-the-scenes"] {
+  border: var(--rule-hair) solid var(--color-line-3);
+  background: var(--color-raised);
+  color: var(--color-info);
+  rotate: 3deg;
+}
+
+.teaser-sticker--lg[data-sticker="behind-the-scenes"] {
+  font-size: var(--text-md);
+}
+
+/* ---------- The story maker (docs/stories.md, 2026-12-11): full screen on phones, a tall centred panel from 40rem ----------
+   Three rows: the head, the stage (it takes what is left and gives way first), the dock (the tools and Share story).
+   The dock is never taller than the screen can spare: its open tool scrolls inside a capped box, so Share story stays
+   on screen at 320x568 and above a phone's keyboard (`--sheet-height`, shell/keyboard.ts). */
+.story-sheet {
   align-content: stretch;
 }
 
-.teaser-make {
+.story-make {
   position: relative;
   display: grid;
-  grid-auto-rows: max-content;
-  gap: var(--space-sm);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-xs);
   width: 100%;
   max-width: 30rem;
   height: var(--sheet-height, 100dvh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: calc(var(--space-sm) + env(safe-area-inset-top, 0px)) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  padding: calc(var(--space-xs) + env(safe-area-inset-top, 0px)) var(--space-sm) calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
   background: var(--color-bg);
   color: var(--color-text);
 }
 
 @media (min-width: 40rem) {
-  .teaser-sheet {
+  .story-sheet {
     align-content: center;
   }
 
-  .teaser-make {
-    height: min(52rem, calc(100dvh - var(--space-xl)));
+  .story-make {
+    height: min(52rem, calc(var(--sheet-height, 100dvh) - var(--space-xl)));
     border: var(--rule-hair) solid var(--color-line);
     border-radius: var(--radius-sheet);
     box-shadow: var(--shadow-sheet);
   }
 }
 
-.teaser-make__head {
+.story-make__head {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(44px, auto);
   align-items: center;
   gap: var(--space-xs);
 }
 
-.teaser-make__close {
+.story-make__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.story-make__icon {
   display: grid;
   place-items: center;
   width: 44px;
@@ -119,39 +150,17 @@
   background: transparent;
   color: var(--color-text);
   cursor: pointer;
+  touch-action: manipulation;
 }
 
-.teaser-make__close:hover:not(:disabled) {
+.story-make__icon:hover:not(:disabled) {
   background: var(--color-glass-2);
 }
 
-.teaser-make__close:focus-visible,
-.teaser-make__tool:focus-visible,
-.teaser-make__game select:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.teaser-make__close:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.teaser-make__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-/* The game picker: a glass pill (a native select, so the phone's own list opens). */
-.teaser-make__game select,
-.teaser-make__game--one {
-  max-width: 11rem;
+/* Change: back to the camera, a glass pill at the head's right. */
+.story-make__change {
   min-height: 40px;
   padding: 0 var(--space-sm);
-  overflow: hidden;
   border: var(--rule-hair) solid var(--color-line-2);
   border-radius: var(--radius-pill);
   background: var(--color-glass-2);
@@ -159,34 +168,330 @@
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
-.teaser-make__game--one {
-  display: inline-flex;
-  align-items: center;
+.story-make__change:hover:not(:disabled) {
+  background: var(--color-glass-3);
 }
 
-.teaser-make__game select option {
-  background: var(--color-sheet);
-  color: var(--color-text);
+.story-make__icon:focus-visible,
+.story-make__change:focus-visible,
+.story-make__tool:focus-visible,
+.story-make__way:focus-visible,
+.story-make__shutter:focus-visible,
+.story-make__link:focus-visible,
+.story-make__clear:focus-visible,
+.story-make__input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
-/* The stage: a fixed 9:16 from its height, as the moment composer's. */
-.teaser-make__stage {
+.story-make__icon:disabled,
+.story-make__change:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Loading, no account, a daily limit: one calm line in the stage's place. */
+.story-make__note {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-md);
+  margin: 0;
+  padding: var(--space-md);
+  color: var(--color-text-2);
+  font-size: var(--text-md);
+  line-height: 1.45;
+  text-align: center;
+}
+
+.story-make__note-line {
+  margin: 0;
+}
+
+.story-make__wide {
+  width: 100%;
+  min-height: 48px;
+}
+
+/* ---------- The stage ---------- */
+.story-make__stage {
   position: relative;
-  justify-self: center;
-  height: min(46dvh, 26rem);
-  width: auto;
-  max-width: 100%;
-  aspect-ratio: 9 / 16;
+  min-height: 0;
   overflow: hidden;
   border-radius: var(--radius-panel);
   background: var(--color-raised);
 }
 
-.teaser-make__clip {
+/* Capture: the camera fills the stage; over it, top to bottom: a note, the middle (a panel or a line), the ways in. */
+.story-make__stage--capture {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+}
+
+.story-make__camera {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The front lens reads as a mirror (the photo and the video are kept as the lens saw them). */
+.story-make__camera[data-facing="user"] {
+  scale: -1 1;
+}
+
+/* A video being re-recorded plays here (importVideo.ts puts it in): the 9:16 it is cut to. */
+.story-make__import-host {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  display: none;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  translate: -50% 0;
+  background: var(--color-raised);
+}
+
+.story-make__import-host[data-on] {
+  display: block;
+}
+
+.teaser-make__import-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.story-make__teen-pill {
+  position: relative;
+  grid-row: 1;
+  z-index: 2;
+  margin: var(--space-xs) var(--space-xs) 0;
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--color-dim);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.story-make__rec {
+  font-variant-numeric: tabular-nums;
+}
+
+.story-make__busy {
+  position: relative;
+  grid-row: 2;
+  z-index: 2;
+  align-self: center;
+  margin: 0 var(--space-sm);
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: var(--color-dim);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* The camera's own states (ask, off, one more tap): a glass panel in the middle of the stage. */
+.story-make__panel {
+  position: relative;
+  grid-row: 2;
+  z-index: 2;
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-sm);
+  width: calc(100% - 2 * var(--space-md));
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--space-md);
+  border: var(--rule-hair) solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-dim);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.story-make__panel-line {
+  margin: 0;
+  color: var(--color-text-2);
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+
+.story-make__panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs);
+  width: 100%;
+}
+
+.story-make__panel-row > .btn {
+  flex: 1 1 8rem;
+  min-height: 48px;
+}
+
+.story-make__link {
+  min-height: 44px;
+  padding: 0 var(--space-xs);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* The ways in, on the stage's foot: Gallery, the shutter, My last run, over a fade so they read on any picture. */
+.story-make__ways {
+  position: relative;
+  grid-row: 3;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  padding: var(--space-lg) var(--space-sm) var(--space-sm);
+  background: linear-gradient(to top, var(--color-dim), var(--color-bg-clear));
+}
+
+.story-make__way {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3xs);
+  min-width: 72px;
+  max-width: 100%;
+  min-height: 56px;
+  padding: var(--space-2xs) var(--space-xs);
+  border: var(--rule-hair) solid var(--color-line-2);
+  border-radius: var(--radius-tile);
+  background: var(--color-dim);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.story-make__way:hover:not(:disabled) {
+  background: var(--color-glass-3);
+}
+
+.story-make__way:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.story-make__way--none {
+  visibility: hidden;
+}
+
+/* The shutter: a light ring around a light disc; held, the disc turns to the recording's red square. */
+.story-make__shutter {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border: 4px solid var(--color-text);
+  border-radius: 50%;
+  background: var(--color-glass-2);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.story-make__shutter-dot {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-text);
+  transition:
+    width var(--dur-micro) var(--ease-out),
+    height var(--dur-micro) var(--ease-out),
+    border-radius var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out);
+}
+
+.story-make__shutter:active:not(:disabled) .story-make__shutter-dot {
+  width: 48px;
+  height: 48px;
+}
+
+.story-make__shutter[data-recording="true"] .story-make__shutter-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-control);
+  background: var(--color-error);
+}
+
+.story-make__shutter:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.story-make__shutter-gap {
+  width: 76px;
+  height: 76px;
+}
+
+/* Preview: what was chosen. A photo fills the stage, whole; a clip keeps its 9:16 box (the bubble's corners are the video's). */
+.story-make__stage--preview {
+  background: transparent;
+}
+
+.story-make__frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--color-raised);
+}
+
+.story-make__frame[data-kind="video"],
+.story-make__frame[data-kind="run"] {
+  inset: 0 auto;
+  left: 50%;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  translate: -50% 0;
+}
+
+.story-make__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+
+.story-make__clip {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -195,7 +500,7 @@
 }
 
 /* The sticker sits where the viewer draws it (about a quarter down), clear of a face bubble in a top corner. */
-.teaser-make__sticker {
+.story-make__sticker {
   position: absolute;
   top: 28%;
   left: 0;
@@ -207,7 +512,7 @@
 }
 
 /* The length: top centre, clear of a face bubble in any corner. */
-.teaser-make__length {
+.story-make__length {
   position: absolute;
   top: var(--space-xs);
   left: 50%;
@@ -222,100 +527,89 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Part 3, "From my phone": the chosen video plays over the stage while it is re-recorded (importVideo.ts puts it here). */
-.teaser-make__import-host {
+/* The caption and the game's Play, at the foot as the viewer draws them (above a clip's sound button). */
+.story-make__over {
   position: absolute;
-  inset: 0;
-  display: none;
-  background: var(--color-raised);
+  right: var(--space-xs);
+  bottom: calc(44px + 2 * var(--space-xs));
+  left: var(--space-xs);
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2xs);
+  pointer-events: none;
 }
 
-.teaser-make__import-host[data-on] {
-  display: block;
+.story-make__frame[data-kind="photo"] .story-make__over {
+  bottom: var(--space-xs);
 }
 
-.teaser-make__import-video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.teaser-make__importing {
-  position: absolute;
-  left: 50%;
-  bottom: var(--space-sm);
-  translate: -50% 0;
-  z-index: 3;
-  margin: 0;
-  padding: var(--space-3xs) var(--space-sm);
+.story-make__play {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  max-width: 100%;
+  padding: var(--space-2xs) var(--space-sm);
   border-radius: var(--radius-pill);
-  background: var(--color-dim);
-  color: var(--color-text);
-  font-size: var(--text-sm);
-  font-weight: 700;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: var(--text-xs);
+  font-weight: 800;
+}
+
+.story-make__play > svg {
+  flex: none;
+}
+
+.story-make__play-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* One more tap (Safari): the line and the button in the middle of the stage. */
-.teaser-make__importing--tap {
-  top: 50%;
-  bottom: auto;
-  translate: -50% -50%;
-  display: grid;
-  justify-items: center;
-  gap: var(--space-xs);
-  width: calc(100% - 2 * var(--space-sm));
-  padding: var(--space-sm);
-  border-radius: var(--radius-panel);
-  white-space: normal;
-  text-align: center;
-}
-
-.teaser-make__ways {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-xs);
-}
-
-.teaser-make__empty {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: var(--space-sm);
-  height: 100%;
-  padding: var(--space-md);
-  text-align: center;
-}
-
-.teaser-make__empty-line,
-.teaser-make__line,
-.teaser-make__note {
+/* A caption over a story: the author's words as plain text in a dim pill (the maker's preview and the viewer). */
+.story-caption {
+  max-width: 100%;
   margin: 0;
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-  line-height: 1.45;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-control);
+  background: var(--color-dim);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.teaser-make__note {
-  padding: var(--space-md) 0;
-  font-size: var(--text-base);
+.story-caption--sm {
+  padding: var(--space-2xs) var(--space-xs);
+  font-size: var(--text-xs);
 }
 
-/* The four tools: tiles of glass, the picked one light (as a picked chip). */
-.teaser-make__tools {
+/* ---------- The dock: the tools, the open tool, then the rules and Share story ---------- */
+.story-make__dock,
+.story-make__done {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-xs);
+  min-height: 0;
 }
 
-.teaser-make__tool {
+.story-make__tools {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-2xs);
+}
+
+/* The icons line up along the top whatever the words under them need ("Tag a game" takes two lines among five tools). */
+.story-make__tool {
   display: grid;
   justify-items: center;
-  align-content: center;
+  align-content: start;
   gap: var(--space-3xs);
-  min-height: 64px;
-  padding: var(--space-xs) var(--space-3xs);
+  min-height: 56px;
+  padding: var(--space-xs) var(--space-3xs) var(--space-2xs);
   border: var(--rule-hair) solid var(--color-line);
   border-radius: var(--radius-tile);
   background: var(--color-glass-1);
@@ -323,83 +617,204 @@
   font: inherit;
   font-size: var(--text-xs);
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.15;
   text-align: center;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.teaser-make__tool:hover:not(:disabled):not([aria-selected="true"]) {
+.story-make__tool:hover:not(:disabled):not([aria-expanded="true"]) {
   background: var(--color-glass-3);
 }
 
-.teaser-make__tool:active:not(:disabled):not([aria-selected="true"]) {
-  background: var(--color-glass-4);
+/* A tool that holds something (a caption, a sticker, a tagged game): a light hairline and a cyan mark. */
+.story-make__tool[data-set="true"] {
+  border-color: var(--color-line-3);
 }
 
-.teaser-make__tool[aria-selected="true"] {
+.story-make__tool[data-set="true"] > svg {
+  color: var(--color-info);
+}
+
+.story-make__tool[aria-expanded="true"] {
   border-color: var(--color-picked);
   background: var(--color-picked);
   color: var(--color-picked-ink);
 }
 
-.teaser-make__tool:disabled {
-  background: transparent;
+.story-make__tool[aria-expanded="true"] > svg {
+  color: inherit;
+}
+
+.story-make__tool:disabled {
   color: var(--color-muted);
   cursor: not-allowed;
 }
 
-/* Under 16: "Face from 16", greyed on a dashed line (the board's teen state). */
-.teaser-make__tool--off,
-.teaser-make__tool--off:disabled {
-  border-style: dashed;
-  border-color: var(--color-line-2);
-  background: transparent;
-  color: var(--color-muted);
-  cursor: not-allowed;
-}
-
-.teaser-make__options {
-  min-height: 56px;
-}
-
-.teaser-make__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
-.teaser-make__run {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-xs);
-}
-
-.teaser-make__foot {
+/* The open tool: never more than about a third of what the screen shows; it scrolls inside. */
+.story-make__options {
   display: grid;
   gap: var(--space-xs);
-  padding-top: var(--space-3xs);
+  max-height: calc(var(--sheet-height, 100dvh) * 0.32);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3xs);
 }
 
-.teaser-make__rules {
+.story-make__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+/* A short phone (640px and under): the chips in one row that scrolls sideways, so the picture keeps its room. */
+@media (max-height: 40rem) {
+  .story-make__chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .story-make__chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .story-make__chips > .chip {
+    flex: none;
+  }
+}
+
+.story-make__tag {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.story-make__line {
   margin: 0;
   color: var(--color-muted);
   font-size: var(--text-sm);
   line-height: 1.45;
 }
 
-.teaser-make__teen {
-  display: block;
-  margin-bottom: var(--space-3xs);
+/* A field (the caption, the game search): glass, 16px type (no zoom on a phone), its counter and its clear at the right. */
+.story-make__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  min-height: 48px;
+  margin: 0;
+  padding: 0 var(--space-2xs) 0 var(--space-sm);
+  border: var(--rule-hair) solid var(--color-line-2);
+  border-radius: var(--radius-control);
+  background: var(--color-glass-1);
+}
+
+.story-make__field:focus-within {
+  border-color: var(--color-line-3);
+  background: var(--color-glass-2);
+}
+
+.story-make__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.story-make__input::placeholder {
+  color: var(--color-quiet);
+}
+
+.story-make__field .story-make__input:focus-visible {
+  outline: 0;
+}
+
+.story-make__count {
+  flex: none;
+  padding-inline: var(--space-2xs);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.story-make__count[data-full="true"] {
+  color: var(--color-error);
+}
+
+.story-make__clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-2);
+  cursor: pointer;
+}
+
+.story-make__foot {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.story-make__foot--capture {
+  min-height: 40px;
+  align-content: center;
+}
+
+.story-make__hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.story-make__foot--capture .moment__problem {
+  text-align: center;
+}
+
+.story-make__rules {
+  display: grid;
+  gap: var(--space-3xs);
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.story-make__teen {
   color: var(--color-text);
   font-weight: 800;
 }
 
-.teaser-make__share {
+.story-make__share {
   width: 100%;
   min-height: 56px;
+}
+
+/* A phone's keyboard is up: the field and Share story right above it; the tools and the rules wait under it. */
+.story-sheet[data-keyboard="open"] .story-make {
+  padding-bottom: var(--space-xs);
+}
+
+.story-sheet[data-keyboard="open"] .story-make__tools,
+.story-sheet[data-keyboard="open"] .story-make__rules {
+  display: none;
+}
+
+.story-sheet[data-keyboard="open"] .story-make__share {
+  min-height: 48px;
 }
 
 /* ---------- The viewer: full screen over the app, the video under everything ---------- */
@@ -432,6 +847,12 @@
   object-fit: cover;
   background: var(--color-raised);
   -webkit-user-drag: none;
+}
+
+/* A photo story: whole, never cropped; the bands around it are the screen's own ground. */
+.teaser-view__video--photo {
+  object-fit: contain;
+  background: var(--color-bg);
 }
 
 .teaser-view__sticker {
@@ -575,7 +996,8 @@
   color: var(--color-accent);
 }
 
-/* The foot: the fade back up from the bottom, Swipe up to play, the one coral Play, then Follow, Like, Share, More. */
+/* The foot: the fade back up from the bottom, the caption, then (with a tagged game) Swipe up to play and the one coral
+   Play, then Follow, (the game's) Like and Share, More. */
 .teaser-view__foot {
   position: relative;
   z-index: 1;
@@ -589,6 +1011,12 @@
 
 .teaser-view__foot > * {
   pointer-events: auto;
+}
+
+/* The author's caption, over the foot's fade: text only; a tap on it is the picture's (it moves on). */
+.teaser-view__foot > .teaser-view__caption {
+  justify-self: center;
+  pointer-events: none;
 }
 
 .teaser-view__swipe {

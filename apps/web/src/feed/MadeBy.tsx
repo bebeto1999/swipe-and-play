@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HOUSE_AVATAR, HOUSE_HANDLE } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { Face } from '../identity/Face';
+import { ChevronRightIcon } from './icons';
 import { VerifiedBadge } from '../identity/VerifiedBadge';
 import { useCreatorFace, type FacesStore } from '../social/faces';
 import { FollowPill, creatorLabel, useFollows, type CreatorActions } from '../social/CreatorLine';
@@ -17,9 +18,11 @@ import { FollowPill, creatorLabel, useFollows, type CreatorActions } from '../so
  *   house's games (the 81 catalog games are the team's: an intro on each would be noise; the end card still names the team)
  *   nor on a game without a creator's handle.
  * - The end card: when the game reports game over (`sap:over`, the card's end state), under the result panel, never over it:
- *   the Face, "Made by @handle" with the badge, Follow (or Following; never on one's own game nor the house's), "More from
- *   @handle" (their page) and Play again (for the eye: the result's quiet Play again stays the keyboard's and a screen
- *   reader's, so there is one Play again to hear). The house's games: "Made by Swipe And Play" with its mark, no Follow.
+ *   one row with the Face, "Made by @handle" with the badge and a chevron, which is the button to their page ("More from
+ *   @handle" to a screen reader), then Follow (or Following; never on one's own game nor the house's); under it one row of
+ *   actions side by side: Play again (for the eye: the result's quiet Play again stays the keyboard's and a screen reader's,
+ *   so there is one Play again to hear), or what the card puts in its place. The house's games: "Made by Swipe And Play"
+ *   with its mark, no Follow. Compact on purpose (the owner's 2026-12-11 feedback: it ran under the result panel).
  *
  * Teen rules hold through the face (`faces.ts`: the server sends a photo for 16 and over only; a teen is the handle and the
  * drawn avatar), and neither card shows a count.
@@ -98,7 +101,7 @@ export interface MadeByEndProps {
   lead?: ReactNode;
 }
 
-/** The end card under the result: who made it, Follow, More from them, Play again. Nothing for a game without a handle. */
+/** The end card under the result: who made it (the row opens their page), Follow, then Play again or the card's offers. Nothing for a game without a handle. */
 export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead }: MadeByEndProps) {
   const handle = entry.creatorHandle;
   const house = handle === HOUSE_HANDLE;
@@ -107,25 +110,33 @@ export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead }: MadeByEn
   if (!handle || !face) return lead ? <div className="made-by-end__lead">{lead}</div> : null;
   const label = creatorLabel(handle);
   const own = actions?.account?.handle === handle;
+  const who = (
+    <>
+      <Face id={house ? HOUSE_AVATAR : face.avatar} photo={house ? null : face.photo} adult={!house && Boolean(face.photo)} size="md" className="made-by__face" />
+      <span className="made-by-end__words">
+        <span className="made-by__lead">Made by</span>
+        <span className="made-by__name">
+          {label}
+          {face.verified ? <VerifiedBadge className="made-by__verified" /> : null}
+        </span>
+      </span>
+    </>
+  );
   return (
     <section className="made-by-end diecut" aria-label={MADE_BY(label)} data-testid="made-by-end" data-creator={handle}>
       <div className="made-by-end__who">
-        <Face id={house ? HOUSE_AVATAR : face.avatar} photo={house ? null : face.photo} adult={!house && Boolean(face.photo)} size="md" className="made-by__face" />
-        <p className="made-by-end__words">
-          <span className="made-by__lead">Made by</span>
-          <span className="made-by__name">
-            {label}
-            {face.verified ? <VerifiedBadge className="made-by__verified" /> : null}
-          </span>
-        </p>
+        {actions ? (
+          // The whole row opens their page (it was a pill of its own, "More from @handle", until 2026-12-11).
+          <button type="button" className="made-by-end__open" data-testid="made-by-more" aria-label={MORE_FROM(label)} onClick={() => actions.open(handle)}>
+            {who}
+            <ChevronRightIcon className="made-by-end__chevron" width={18} height={18} />
+          </button>
+        ) : (
+          <div className="made-by-end__open">{who}</div>
+        )}
         {actions && !own && !house ? <FollowPill handle={handle} actions={actions} className="made-by-end__follow" /> : null}
       </div>
       <div className="made-by-end__actions">
-        {actions ? (
-          <button type="button" className="btn btn--ghost made-by-end__more" data-testid="made-by-more" onClick={() => actions.open(handle)}>
-            <span className="made-by-end__label">{MORE_FROM(label)}</span>
-          </button>
-        ) : null}
         {/* For the eye: the result's quiet Play again is the keyboard's and a screen reader's (one Play again to hear). */}
         {lead ?? (
           <button type="button" className="btn btn--ghost made-by-end__again" data-testid="made-by-again" aria-hidden="true" tabIndex={-1} onClick={onPlayAgain}>

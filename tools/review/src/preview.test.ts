@@ -14,7 +14,7 @@ import { checkPreviewTools, readPreviewSettings } from './main';
 import { PREVIEW_FILE_CACHE_CONTROL, previewOne, type PreviewDeps } from './preview';
 import { ffmpegAt } from './previewMedia';
 import { TemporaryError, aiSaysLater, isTemporary } from './temporary';
-import type { PhotoScreen } from './review';
+import type { StoryScores } from '@sap/api/src/screen';
 import { SPEECH_MODEL, r2Bucket, readPreviewJob, supabasePreviewJobs, workersAiScreen, workersAiTranscribe, type MadePreview, type PreviewJob } from './services';
 import { previewTurn, run, type WorkerDeps } from './worker';
 
@@ -55,7 +55,10 @@ function edit(): PreviewEdit {
 
 interface Finished { id: string; verdict: string; reason: string | null; media: MadePreview | null }
 
-async function fakes(over: Partial<PreviewJob> = {}, options: { screen?: (n: number) => PhotoScreen | Promise<PhotoScreen>; said?: string | Error; finishAs?: string; retryAs?: 'waiting' | 'error'; musicDir?: string } = {}) {
+/** A clean frame's numbers (nothing flagged, nobody in it); a test overrides the ones it is about. */
+const CLEAN: StoryScores = { sexual: 0.01, violence: 0.02, hate: 0.01, child: 0.03, person: 0.03, several: 0.01 };
+
+async function fakes(over: Partial<PreviewJob> = {}, options: { screen?: (n: number) => Partial<StoryScores> | Promise<Partial<StoryScores>>; said?: string | Error; finishAs?: string; retryAs?: 'waiting' | 'error'; musicDir?: string } = {}) {
   const seal = newSealKey();
   const names = ['game', 'face-0', 'voice'];
   const types: Record<string, string> = { game: 'video/webm', 'face-0': 'video/webm', voice: 'audio/ogg' };
@@ -95,12 +98,13 @@ async function fakes(over: Partial<PreviewJob> = {}, options: { screen?: (n: num
     screen: async (photo) => {
       screened.push(photo.file);
       expect(photo.mime).toBe('image/webp');
-      return options.screen?.(screened.length) ?? { approved: true, person: false };
+      return { ...CLEAN, ...(await options.screen?.(screened.length)) };
     },
     transcribe: async (wav) => {
       heard.push(wav);
       if (options.said instanceof Error) throw options.said;
-      return options.said ?? 'Hi! Watch me beat level three.';
+      // 2026-12-11: "add me on Snapchat" or an "@name" heard in a video refuses nothing (Whisper invents them over silence).
+      return options.said ?? 'Hi! Watch me beat level three. Add me on Snapchat @maker';
     },
     ffmpeg,
     musicDir: options.musicDir ?? MUSIC_DIR,
@@ -133,9 +137,12 @@ describe('the review job makes a preview (part 5b)', () => {
   }, 120_000);
 
   it('a flagged frame: no preview (picture), nothing left under creator/, the pieces deleted, the speech never sent', async () => {
-    const f = await fakes({}, { screen: (n) => ({ approved: n !== 4, person: true }) });
+    // 16 and over: people in every frame are fine (the creator's face is the point); the fourth picture is flagged.
+    const f = await fakes({}, { screen: (n) => (n === 4 ? { violence: 0.62, person: 0.9, several: 0.8 } : { person: 0.9, several: 0.8 }) });
     expect(await previewOne(f.deps)).toEqual({ idle: false, id: JOB, verdict: 'refused', reason: 'picture' });
     expect(f.finished.map((x) => [x.verdict, x.reason, x.media])).toEqual([['refused', 'picture', null]]);
+    // 2026-12-11: the log names the rule and the number.
+    expect(f.logs.at(-1)).toMatch(new RegExp(`^preview ${JOB}: refused \\(picture: frame-003\\.webp violence 0\\.62\\)$`));
     expect(f.screened).toHaveLength(4);
     expect(f.heard).toHaveLength(0);
     expect(f.puts).toEqual([]);
@@ -143,8 +150,9 @@ describe('the review job makes a preview (part 5b)', () => {
   }, 120_000);
 
   it('a flagged transcript: no preview (words), final; a speech check that refuses the request for good: no preview (error, check)', async () => {
-    const flagged = await fakes({}, { said: 'Add me on Snapchat after you play' });
+    const flagged = await fakes({}, { said: 'this game is shit, write to someone@example.com' });
     expect(await previewOne(flagged.deps)).toEqual({ idle: false, id: JOB, verdict: 'refused', reason: 'words' });
+    expect(flagged.logs.at(-1)).toBe(`preview ${JOB}: refused (words: word, email)`);
     expect(flagged.finished.map((x) => x.verdict)).toEqual(['refused']);
     expect(flagged.puts).toEqual([]);
     expect(flagged.logs.join('\n')).toMatch(/refused \(words: /);
@@ -156,7 +164,7 @@ describe('the review job makes a preview (part 5b)', () => {
 
   it('a check of the moment that fails (the daily allowance, no answer, 5xx) is not an end: the preview waits with its pieces; nothing left under creator/', async () => {
     // Workers AI's daily allowance runs out half-way through the frames.
-    const spent = await fakes({}, { screen: (n) => (n < 3 ? { approved: true, person: false } : Promise.reject(new TemporaryError('Workers AI answered 429: you have used up your daily free allocation of 10,000 neurons'))) });
+    const spent = await fakes({}, { screen: (n) => (n < 3 ? {} : Promise.reject(new TemporaryError('Workers AI answered 429: you have used up your daily free allocation of 10,000 neurons'))) });
     expect(await previewOne(spent.deps)).toEqual({ idle: false, id: JOB, verdict: 'waiting', reason: null });
     expect(spent.finished.map((x) => [x.verdict, x.reason, x.media])).toEqual([['retry', null, null]]);
     for (const key of spent.pieceKeys) expect(spent.objects.has(key)).toBe(true);
@@ -199,7 +207,7 @@ describe('the review job makes a preview (part 5b)', () => {
     expect(teen.screened).toEqual([]);
     const noConsent = await fakes({ consentAt: null });
     expect(await previewOne(noConsent.deps)).toEqual({ idle: false, id: JOB, verdict: 'refused', reason: 'age' });
-    const gameOnly = await fakes({ band: 'teen', edit: { ...edit(), durationMs: 5_000, game: { ...edit().game, atMs: 0 }, face: [], voiceOver: null } }, { screen: () => ({ approved: true, person: true }) });
+    const gameOnly = await fakes({ band: 'teen', edit: { ...edit(), durationMs: 5_000, game: { ...edit().game, atMs: 0 }, face: [], voiceOver: null } }, { screen: () => ({ person: 0.9 }) });
     const claim = gameOnly.deps.jobs.claim;
     gameOnly.deps.jobs.claim = async () => {
       const job = await claim();

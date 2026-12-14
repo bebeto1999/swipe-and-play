@@ -61,8 +61,8 @@ export interface CirclesRowProps {
   onOpen: (circle: Circle) => void;
   actions: CreatorActions | null;
   /**
-   * Part 2, "Teasers": the teasers' circles (`teasers/TeaserCircles.tsx` `useTeaserCircles`: "Your teaser", then the
-   * creators with a live teaser), each an `li`, first in the row; today's circles come after them.
+   * Part 2, "Teasers" (stories since 2026-12-11): their circles (`teasers/TeaserCircles.tsx` `useTeaserCircles`: "Your
+   * story", then the people with a live story), each an `li`, first in the row; today's circles come after them.
    */
   teasers?: readonly ReactNode[];
 }

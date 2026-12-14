@@ -11,6 +11,7 @@ import {
   type MomentKind,
   type MomentStatus,
 } from '@sap/shared/moments';
+import { parseRefusalDetail } from '@sap/shared/teasers';
 import type { HomePerson } from '../home/homeSource';
 import { appCloud } from '../supabase/cloud';
 import { timeoutSignal } from '../supabase/photosApi';
@@ -59,6 +60,10 @@ export interface MomentRecent {
   status: MomentStatus;
   reason: string | null;
   at: number;
+  /** Why and where it was refused (docs/stories.md 2.6: `parseRefusalDetail`), for Activity's second line. */
+  rule?: string | null;
+  atMs?: number | null;
+  score?: number | null;
 }
 
 /** `my_moment_status`, read. */
@@ -172,7 +177,7 @@ export function parseMomentStatus(value: unknown): MomentStatusView | null {
     if (!(MOMENT_STATUSES as readonly unknown[]).includes(item.status)) continue;
     const at = timeOf(item.at);
     if (!Number.isFinite(at)) continue;
-    recent.push({ id: item.id, game: item.game, title: item.title.slice(0, 80), status: item.status as MomentStatus, reason: typeof item.reason === 'string' ? item.reason : null, at });
+    recent.push({ id: item.id, game: item.game, title: item.title.slice(0, 80), status: item.status as MomentStatus, reason: typeof item.reason === 'string' ? item.reason : null, at, ...parseRefusalDetail(item) });
   }
   return { today, limit, claim, recent };
 }

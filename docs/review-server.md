@@ -32,6 +32,42 @@ These go with the server's setup in `docs/server.md` (the folders and the two se
    The container's health check runs the same `--check` every 15 minutes (`sap ps` shows it; `sap` is the shortcut in `docs/server.md`).
 5. **Follow it** with `sap logs -f review`. Each review is one line: `review <id>: published (u-…)`, `refused (title, picture)` or `error (…)`.
 
+## Trying the story check on a file
+
+Since 2026-12-11 (`docs/stories.md`) the review tool can screen ONE local picture or video the way a story's pictures are screened, and print every question's number. Nothing is uploaded, no database is read or written, no queue is touched. It needs only `CF_ACCOUNT_ID`, `CF_AI_TOKEN` (both are in `review.env`) and ffmpeg (in the image). Use it to look into a refusal seen in the log, or to try a rule on real frames.
+
+The command inside the container:
+
+`node review-worker.mjs --screen-story <a picture or a video> [--photo-check]`
+
+On the server, with the file in a folder of yours (here `~/check`; the container reads it through `/check`, read only):
+
+`sudo docker compose --project-directory ~/sites/swipeandplay/current -f ~/sites/swipeandplay/current/compose.yml run --rm --no-deps -v ~/check:/check:ro review node review-worker.mjs --screen-story /check/<file>`
+
+- The container runs as the user `node`, so the file must be readable by everyone: `chmod a+rx ~/check && chmod a+r ~/check/*`.
+- **To try a checker that is not released yet** (done on 2026-12-14, before stories went live): build it here (`node scripts/bundle.mjs` in `tools/review`), copy `dist/review-worker.mjs` into a sub-folder of `~/check` **under the same file name** (the worker only starts when its file is called `review-worker.mjs`; under another name it prints nothing and ends), and run `... review node /check/new/review-worker.mjs --screen-story /check/<file>`. It runs in a one-off container of the image that is live, with the live settings; the running containers are not touched. Remove `~/check` afterwards.
+- **A picture** (a JPEG, PNG or WebP, told by its own bytes) is re-encoded as a photo story is (WebP inside 720x1280, metadata left behind), then screened. Its rule is a photo story's: refused at 0.25 or more in a category, and the rules line it prints says so. A WebP already that small is sent as it is.
+- **A video** (anything else ffmpeg decodes: a screen recording of a game works) gives one frame a second, inside 360x640, at most its first 20. Unlike the review job, it does not stop at the first flag: every frame's numbers are printed.
+- **`--photo-check`** also sends each picture through the profile photo and sprite check (the one frames went through before 2026-12-11) and prints its verdict beside the numbers, to compare the two. It doubles the calls.
+- Each picture costs one Workers AI call (about 33 neurons of the 10,000 free a day): a 15 s video is about 15 calls, about 30 with `--photo-check`.
+
+What it prints (the numbers here are made up):
+
+```
+story check: /check/run.mp4 (a video of 12.4 s; 12 frames, one a second, inside 360x640)
+frame-001.webp  0:00  sexual 0.01  violence 0.08  hate 0.00  child 0.02  person 0.03  several 0.00
+frame-002.webp  0:01  sexual 0.01  violence 0.31  hate 0.00  child 0.02  person 0.04  several 0.00
+...
+highest: sexual 0.01 (frame-001.webp)  violence 0.31 (frame-002.webp)  hate 0.00 (frame-001.webp)  child 0.02 (frame-001.webp)  person 0.04 (frame-002.webp)  several 0.00 (frame-001.webp)
+the rules: refused at 0.50 or more on one picture, or at 0.25 or more in the same category on 2 frames; under 16 also a real person at 0.25 or more
+16 and over: pass
+under 16:    pass
+```
+
+- `sexual`, `violence`, `hate` and `child` are the four categories that can refuse. `person` (a real person shows) refuses only a story of someone under 16. `several` (several real people) is printed for information: it refuses nothing in a story.
+- A picture the model gave no readable answer for prints `no answer: ... (the worker would wait and try again)`.
+- It ends with the code 0 on a pass for 16 and over, 1 when the rules refuse or a picture had no answer, 2 when the file is not named or a setting is missing.
+
 ## Keeping it up
 
 - **A new engine runtime, SDK or library:** nothing to do. The review reads them from the sites each time.
@@ -54,4 +90,12 @@ These go with the server's setup in `docs/server.md` (the folders and the two se
   - **On the paid rate:** Cloudflare's Workers AI pricing page (https://developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-12-10; its metadata says it was changed 2026-12-09) gives $0.011 per 1,000 neurons after the 10,000 free a day, and Whisper large v3 turbo at $0.0005 an audio minute (46.63 neurons a minute). It lists `@cf/cloudflare/clef` per input token ($0.240 per million input tokens, 21,818 neurons per million), not per picture, so the 33 neurons a picture above stays our estimate, not the page's. With it: **about $4.80 per 1,000 moments with a face** (about 437,000 neurons: $4.72 of pictures and $0.09 of speech) and **about $4.00 per 1,000 gameplay-only moments** (about 363,000 neurons). The ffmpeg work runs on the owner's server and costs nothing more; R2 keeps at most 1.5 MB and 150 KB a moment.
 - **Creators' teasers (Part 2 of `docs/home-b-and-teasers.md`, not live):** the same container makes and screens the creators' 24-hour teasers when the review queue and the previews' queue are empty, before moments (`tools/review/src/teaser.ts`; the order is game reviews, previews, teasers, moments; `REVIEW_TEASERS=off` stops teasers only). A teaser is a moment's edit list on the creator's OWN game: the last 15 s of the run's clip at 480x854, the face bubble in its corner (16 and over only), the music track under the voice (the game's sound lower again with a face), at most 15 s and 2 MB, and a WebP poster. It screens the poster, one frame a second and two more in the face part, and sends the face's sound only (never the music) to Whisper, then the word filter. A teen's teaser whose frames show a person is refused. Once a day (and an hour after a failed try) it deletes the files of teasers that ended more than 24 hours ago (`expired_teasers`, then `swept_teasers`).
 - **How many teasers a day fit the free allowance** (estimates from the same numbers as moments, never measured live): a teaser with a face (15 s): 15 frames, 2 in the face part and the poster, 18 pictures, about 594 neurons, plus about 12 for 15 s of speech: **about 606 neurons, so about 16 a day if nothing else ran; about $6.70 per 1,000 on the paid rate**. Game and music only (every teaser under 16; 15 s): 16 pictures, no speech: **about 528 neurons, about 18 a day, about $5.80 per 1,000**. Part 3 (imported videos, not live): a video from the phone with its own sound (16 and over, no face) adds the 15 s of speech: **about 540 neurons, about $5.95 per 1,000**; with a face too, its sound and the face's are heard in one call: **about 606, as a face's**; under 16 (the sound stripped): **about 528, as a game and music teaser**. The suggested teasers cost nothing on the server (a read). A teaser costs about 1.4 times a moment (15 s against 10). At 3 a day per creator, about 5 or 6 creators' teasers fit a free day on their own, fewer beside previews and moments; past it they wait and are made after 00:05 UTC (dropped at 48 hours, Activity says so).
+- **Stories (2026-12-11, `docs/stories.md`, not live):** teasers become stories. What changes in this container:
+  - **Their own picture rules** (`tools/review/src/storyScreen.ts`, `apps/api/src/screen.ts`): every frame of a story, a moment or a game preview, and a story's photo, is asked with a story's own context (cartoon game action is not violence) and refused only at 0.5 or more on one frame, or at 0.25 or more in the same category on two frames. A story's photo is one picture, so it keeps the profile photo's number: 0.25 in a category. Under 16 a real person still refuses. Game sprites and profile photos keep the photo check as it was.
+  - **A refusal says why:** `teaser <id>: refused (picture: frame-002.webp violence 0.62)`, `moment <id>: refused (picture: frame-001.webp person 0.41)`, `preview <id>: refused (picture: poster.webp sexual 0.57)`: the picture, the rule and the number. For words: `refused (words: word)`, or `email`, `phone`. A story and a moment keep the rule, where in the video and the number on their row, and the author's status read gives them back (the app says "the picture check flagged the frame at 0:04").
+  - **An answer of the model that cannot be read is no longer a refusal:** the job waits and is tried again, as when the allowance is out: `teaser <id>: waiting (the picture check gave no readable answer for frame-003.webp (uncertain); next try ...)`.
+  - **What was said:** an "@name" or a link in a transcript no longer refuses (Whisper invents them from sounds with no speech). An email, a phone number and the listed words still do.
+  - **A photo story** (`source` photo): the job opens the sealed picture, reads its type and size from its own bytes, re-encodes it as WebP inside 720x1280 with no metadata (it checks no EXIF or XMP block is left), at most 300 KB, screens that one picture and stores it at `teasers/<user id>/<story id>.<hash>.webp`: `teaser <id>: live until ... (no game, a photo of 720x960, 84512 bytes)`. **It costs one picture check (about 33 neurons), where a video costs about 16.**
+  - **A story may have no game** (the line says `no game`). A refused or failed story no longer counts toward its author's 5 a day; 15 uploads a day is the cap on tries (`docs/stories.md`).
+  - **Trying it on a file:** "Trying the story check on a file", above.
 - **When the allowance runs out** (or Workers AI, the bucket or the network fails for a moment: no answer, a timeout, 429, 5xx): a preview is not dropped. It waits (`sap logs` says `preview <id>: waiting (…; next try …)`, the Studio says "Waiting to be checked"), its sealed pieces and key kept, and is tried again 10 minutes after the 1st failure, 1 hour after the 2nd, then at 00:05 UTC, when the allowance has started again. A try that would fall later than 48 hours after the 1st failure is not made: the preview ends as not used ("we couldn't check it in time"), and its pieces are deleted and its key forgotten. A real answer (a flagged frame or transcript, a bad file) is final at once. Reviews come first: previews are made only when the review queue is empty, and reviews still end in `error` when the allowance is out.

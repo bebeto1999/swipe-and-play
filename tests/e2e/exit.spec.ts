@@ -480,3 +480,41 @@ test('handle mode: the game keeps vertical swipes (the scroller is locked, the c
   expect((await lastSample(page, 'play-exit'))?.exit).toMatchObject({ reason: 'next', replayed: false });
   expect(await samplesOf(page, 'play-exit')).toHaveLength(1);
 });
+
+// The owner's feedback, 2026-12-11 ("on pause the user can swipe to another game"): a phone pauses with the edge handle, which
+// only the handle-mode games have, and there the paused game's frame kept the swipe (its canvas takes vertical touches), so
+// the only way on was the sticker's Next. The Paused dim is now the app's own layer over the frame and lets the browser pan
+// vertically, so a swipe on a stopped game is the feed's.
+test('handle mode: once paused with the handle, a swipe over the stopped game pages on (the dim takes the finger, the scroller is unlocked), and the run closes once, after its grace, as the handle’s', async ({ page }) => {
+  test.setTimeout(90_000);
+  await record(page);
+  await page.goto(`/?g=${handleGame.id}&debug=1`);
+  const card = active(page);
+  await expect(card).toHaveAttribute('data-handle', 'true');
+  await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
+  await play(page);
+  await expect(feed(page)).toHaveAttribute('data-lock', 'true');
+  await card.getByTestId('handle').click();
+  await expect(card).toHaveAttribute('data-phase', 'paused');
+  await expect(feed(page)).not.toHaveAttribute('data-lock', 'true');
+  const dim = card.getByTestId('dim');
+  expect(await dim.evaluate((el) => [getComputedStyle(el).pointerEvents, getComputedStyle(el).touchAction])).toEqual(['auto', 'pan-y pinch-zoom']);
+
+  // A finger beside the Paused sticker, over the game: it lands on the dim (the app's document), not on the frame.
+  const box = await card.boundingBox();
+  if (!box) throw new Error('the card has no box');
+  const from = { x: Math.round(box.x + 24), y: Math.round(box.y + box.height * 0.85) };
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('data-testid'), from)).toBe('dim');
+  // A drag that rests before the lift (`restMs`): the headless shell leaves a flick's fling hanging over a still page (the
+  // game is stopped, nothing draws; `helpers/gestures.ts`), and the snap that ends the swipe then never runs. A phone flings.
+  await swipe(page, 'up', { from, distance: Math.round(box.height * 0.6), steps: 16, durationMs: 240, restMs: 200 });
+  // The handle-mode game is the last one: the swipe lands on the closing card, and the paused run closes (once).
+  await expect(page.getByTestId('feed-end').locator('..')).toHaveAttribute('data-active', 'true');
+  await expect(cardAt(page, games.indexOf(handleGame))).toHaveAttribute('data-active', 'false');
+  await expect(feed(page)).not.toHaveAttribute('data-lock', 'true');
+  // The card that left keeps its stopped run for the grace (a swipe back would find it paused still); then the run closes
+  // once, by the route that stopped it: the handle.
+  await expect.poll(() => lastSample(page, 'play-exit').then((sample) => sample?.gameId), { timeout: GRACE_MS + 8_000 }).toBe(handleGame.id);
+  expect((await lastSample(page, 'play-exit'))?.exit).toMatchObject({ reason: 'handle' });
+  expect(await samplesOf(page, 'play-exit')).toHaveLength(1);
+});

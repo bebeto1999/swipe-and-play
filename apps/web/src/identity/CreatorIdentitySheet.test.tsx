@@ -99,6 +99,31 @@ describe('Save', () => {
     expect(accounts.view()).toMatchObject({ handle: 'mia_plays', avatar: AVATARS[1] });
   });
 
+  it('the handle the account already holds is not judged again: the house account can still change its avatar', async () => {
+    const { accounts } = signedIn();
+    // Given by the owner on the server (never typed here): a reserved word, which nobody else can take.
+    accounts.setCreatorIdentity('swipeandplay', AVATARS[0]!);
+    const server = social();
+    const onClose = vi.fn();
+    render(<CreatorIdentitySheet accounts={accounts} social={server} onClose={onClose} />);
+    const input = screen.getByTestId('handle-input') as HTMLInputElement;
+    expect(input.value).toBe('swipeandplay');
+    fireEvent.click(screen.getAllByRole('radio')[2]!);
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('identity-save'));
+    });
+    expect(screen.getByTestId('handle-problem').textContent).not.toBe(HANDLE_PROBLEM_WORDS.reserved);
+    expect(server.setIdentity).toHaveBeenCalledWith('swipeandplay', AVATARS[2]);
+    expect(server.checkHandle).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+    // Typed away and back, it is still theirs; another reserved word is refused as for anyone.
+    fireEvent.change(input, { target: { value: 'admin' } });
+    expect(screen.getByTestId('handle-problem').textContent).toBe(HANDLE_PROBLEM_WORDS.reserved);
+    fireEvent.change(input, { target: { value: 'swipeandplay' } });
+    expect(screen.getByTestId('handle-problem').textContent).not.toBe(HANDLE_PROBLEM_WORDS.reserved);
+    expect(input.getAttribute('aria-invalid')).not.toBe('true');
+  });
+
   it('a handle taken meanwhile stays on the sheet with the server’s word; a failure says so', async () => {
     const { accounts, guest } = signedIn();
     const server = social({ setIdentity: vi.fn().mockResolvedValueOnce({ ok: false, problem: 'taken' }).mockResolvedValueOnce({ ok: false, problem: 'failed' }) });

@@ -4,7 +4,7 @@ import { loadCatalogIndex, pictureUrls, type CatalogEntry } from '../catalog/cat
 import type { StudioCatalog } from '../catalog/studioGames';
 import { useStudioGames } from '../catalog/useStudioGames';
 import { appEvents } from '../events/app';
-import { CrownIcon, FlagIcon, PlaneIcon, PlayIcon, StarIcon } from '../feed/icons';
+import { ClipIcon, CrownIcon, FlagIcon, GalleryIcon, PlaneIcon, PlayIcon, StarIcon } from '../feed/icons';
 import type { Tracker } from '../events/track';
 import { GamePlayer } from '../grid/GamePlayer';
 import { useOpenGame } from '../grid/openGame';
@@ -34,7 +34,7 @@ import type { MilestonePictureData } from './milestonePicture';
 import { momentLiveText, momentRefusedText } from '@sap/shared/moments';
 import type { MomentRecent } from '../moments/momentSource';
 import { MomentsContext } from '../moments/offer';
-import { teaserDroppedText, teaserLiveText, teaserRefusedText, type TeaserStatusAnswer } from '@sap/shared/teasers';
+import { teaserRefusalDetailText, teaserRefusalText, type StoryRecent } from '@sap/shared/teasers';
 import { TeasersContext } from '../teasers/teaserState';
 
 /**
@@ -59,9 +59,13 @@ import { TeasersContext } from '../teasers/teaserState';
  * Part 6 (2026-12-10): "Your moments" first for a signed-in player: each moment of the last 14 days and what became of it
  * (`my_moment_status`): "Your moment on Paint Grab is live", or "couldn't be used:" and the calm reason, or still being
  * checked; the row opens the game.
- * Part 2, "Teasers" (2026-12-10, not live): "Your teasers" first for a creator: each teaser of the last 14 days and what
- * became of it (`my_teaser_status`): live, ended, being checked, "couldn't be used:" with the calm reason, or dropped when
- * it was not checked within 48 hours; the row opens the game.
+ * Part 2, "Teasers" (2026-12-10), stories since docs/stories.md (2026-12-11): "Your stories" first for a signed-in
+ * player: each story of the last 14 days and what became of it (`my_teaser_status`): "Your story is live", "was live for
+ * 24 hours", "is being checked", "couldn't be used:" with the calm reason and then, on its own line, WHY and where ("The
+ * picture check flagged the frame at 0:04.", `teaserRefusalDetailText`), or dropped when it was not checked within 48
+ * hours. A story needs no game: with a tagged game the row is the game's (its poster, its title, and it opens the game);
+ * without one it is a plain row (a drawn tile, the caption or "Photo story" / "Video story") that opens nothing.
+ * A refused moment says its why on a second line the same way (`parseRefusalDetail` on `my_moment_status`).
  */
 export const ACTIVITY_TITLE = 'Activity';
 export const ACTIVITY_LINE = 'What happened with your challenges, newest first. Kept on this device.';
@@ -78,12 +82,27 @@ export const ACTIVITY_MOMENTS = 'Your moments';
 export const ACTIVITY_MOMENTS_LINE = 'Your moments, crowns and challenges, newest first.';
 /** A moment still on its way through the checks. */
 export const momentCheckingText = (title: string): string => `Checking your moment on ${title}…`;
-/** Part 2: the group of the creator's teasers, and the head's line while it shows. */
-export const ACTIVITY_TEASERS = 'Your teasers';
-export const ACTIVITY_TEASERS_LINE = 'Your teasers, moments, crowns and challenges, newest first.';
-/** A teaser still on its way through the checks, and one whose 24 hours are over. */
-export const teaserCheckingText = (title: string): string => `Checking your teaser for ${title}…`;
-export const teaserEndedText = (title: string): string => `Your teaser for ${title} was live for 24 hours`;
+/** Stories: the group of the player's stories, and the head's line while it shows. */
+export const ACTIVITY_TEASERS = 'Your stories';
+export const ACTIVITY_TEASERS_LINE = 'Your stories, moments, crowns and challenges, newest first.';
+/** A story's lines (no game in them: a story needs none). The shared `teaserLiveText(title)` family is the teasers' of before. */
+export const STORY_LIVE_TEXT = 'Your story is live';
+export const STORY_CHECKING_TEXT = 'Your story is being checked';
+export const STORY_ENDED_TEXT = 'Your story was live for 24 hours';
+/**
+ * Why a story was not used, in a story's words. The shared `teaserRefusalText` is the teasers' of before: it says "the
+ * video" (a photo story has none) and "creators" (everyone with a name shares stories now); the rest is said as it says it.
+ */
+export function storyRefusalText(reason: string | null | undefined, kind: StoryRecent['kind'] = 'video'): string {
+  if (reason === 'media' && kind === 'photo') return 'the photo could not be read.';
+  if (reason === 'age') return 'faces and voices are for people 16 and over.';
+  return teaserRefusalText(reason);
+}
+export const storyRefusedText = (reason: string | null | undefined, kind: StoryRecent['kind'] = 'video'): string => `Your story couldn’t be used: ${storyRefusalText(reason, kind)}`;
+export const STORY_DROPPED_TEXT = `Your story was dropped: ${teaserRefusalText('time')}`;
+/** A story with no game: its row's title when it has no caption. */
+export const STORY_PHOTO_TITLE = 'Photo story';
+export const STORY_VIDEO_TITLE = 'Video story';
 /** Part 4b: the group of the creator's milestones (100, 1,000, 10,000 plays or followers), and the head's line while it shows. */
 export const ACTIVITY_MILESTONES = 'Milestones';
 export const ACTIVITY_MILESTONES_LINE = 'Your milestones, crowns and challenges, newest first.';
@@ -208,9 +227,9 @@ export function Activity({ games, studio, social, profile: profileProp, accounts
   // Part 6: the player's moments of the last 14 days and what became of them (none for a guest or without the server).
   const momentActions = useContext(MomentsContext);
   const [moments, setMoments] = useState<MomentRecent[]>([]);
-  // Part 2: the creator's teasers of the last 14 days (none for a guest, a player with no game, or without the server).
+  // Stories: the player's stories of the last 14 days (none for a guest or without the server).
   const teaserActions = useContext(TeasersContext);
-  const [teasers, setTeasers] = useState<TeaserStatusAnswer['recent']>([]);
+  const [teasers, setTeasers] = useState<StoryRecent[]>([]);
   // Part 4b: the player's own page, for a milestone's picture (a guest, or no server: none).
   const accounts = useAccount(accountsProp ?? appAccounts());
   const view = accounts.view();
@@ -275,7 +294,7 @@ export function Activity({ games, studio, social, profile: profileProp, accounts
   }, [teaserActions, signedIn]);
   // The merge with mMiner: a challenge (or a lost crown) on a Studio game older than the newest the catalog carries still lists it.
   const challenges = useChallenges(rest.challenges ?? appChallenges());
-  const named = [...challenges.list().map((record) => record.game), ...crowns.map((alert) => alert.game), ...milestones.flatMap((m) => (m.game ? [m.game] : [])), ...moments.map((m) => m.game), ...teasers.map((t) => t.game)];
+  const named = [...challenges.list().map((record) => record.game), ...crowns.map((alert) => alert.game), ...milestones.flatMap((m) => (m.game ? [m.game] : [])), ...moments.map((m) => m.game), ...teasers.flatMap((t) => (t.game ? [t.game] : []))];
   const listed = useStudioGames(lookup.status === 'found' ? lookup.games : null, named, studio);
 
   useEffect(() => {
@@ -312,8 +331,8 @@ export interface ActivityViewProps extends Omit<ActivityProps, 'games' | 'studio
   milestones?: readonly Milestone[];
   /** Part 6: the player's moments (the server's), newest first. */
   moments?: readonly MomentRecent[];
-  /** Part 2: the creator's teasers (the server's), newest first. */
-  teasers?: TeaserStatusAnswer['recent'];
+  /** Stories: the player's stories (the server's), newest first. */
+  teasers?: StoryRecent[];
   /** Part 4b: who the player is, for a milestone's Share (none: a guest; no Share). */
   me?: MilestoneMe | undefined;
 }
@@ -322,6 +341,8 @@ export interface MomentItem {
   entry: CatalogEntry;
   moment: MomentRecent;
   line: string;
+  /** Why and where it was refused ("The picture check flagged the frame at 0:04."), when the server said. */
+  detail: string | null;
 }
 
 /** Part 6: the moments to list, newest first, each with its line (only while its game is listed). */
@@ -330,45 +351,71 @@ export function momentItems(moments: readonly MomentRecent[], games: readonly Ca
   return moments.flatMap((moment) => {
     const entry = byId.get(moment.game);
     if (!entry) return [];
-    const line = moment.status === 'live' ? momentLiveText(entry.title) : moment.status === 'refused' || moment.status === 'error' ? momentRefusedText(entry.title, moment.reason) : momentCheckingText(entry.title);
-    return [{ entry, moment, line }];
+    const refused = moment.status === 'refused' || moment.status === 'error';
+    const line = moment.status === 'live' ? momentLiveText(entry.title) : refused ? momentRefusedText(entry.title, moment.reason) : momentCheckingText(entry.title);
+    // A moment is a video: the frame's clock when the picture check said where.
+    return [{ entry, moment, line, detail: refused ? teaserRefusalDetailText(moment.reason, moment, 'video') : null }];
   });
 }
 
 export interface TeaserItem {
-  entry: CatalogEntry;
-  teaser: TeaserStatusAnswer['recent'][number];
+  /** The tagged game while it is listed here; null for a story with no game (or one whose game is not listed). */
+  entry: CatalogEntry | null;
+  teaser: StoryRecent;
+  /** The row's title without a game: the caption, else "Photo story" / "Video story". */
+  title: string;
   /** When it was made (ms). */
   at: number;
   line: string;
+  /** Why and where it was refused, on its own line (`teaserRefusalDetailText`); null when there is no more to say. */
+  detail: string | null;
 }
 
-/** Part 2: the line of a teaser: live, ended, refused (the calm reason), dropped (not checked within 48 h), or checking. */
-export function teaserLine(teaser: Pick<TeaserStatusAnswer['recent'][number], 'status' | 'reason'>, title: string): string {
+/** A story's line: live, ended, refused (the calm reason), dropped (not checked within 48 h), or being checked. */
+export function teaserLine(teaser: Pick<StoryRecent, 'status' | 'reason'> & Partial<Pick<StoryRecent, 'kind'>>): string {
   switch (teaser.status) {
     case 'live':
-      return teaserLiveText(title);
+      return STORY_LIVE_TEXT;
     case 'ended':
-      return teaserEndedText(title);
+      return STORY_ENDED_TEXT;
     case 'refused':
-      return teaserRefusedText(title, teaser.reason);
+      return storyRefusedText(teaser.reason, teaser.kind);
     case 'error':
-      return teaser.reason === 'time' ? teaserDroppedText(title) : teaserRefusedText(title, teaser.reason);
+      return teaser.reason === 'time' ? STORY_DROPPED_TEXT : storyRefusedText(teaser.reason, teaser.kind);
     default:
-      return teaserCheckingText(title);
+      return STORY_CHECKING_TEXT;
   }
 }
 
-/** Part 2: the teasers to list, newest first, each with its line (only while its game is listed). */
-export function teaserItems(teasers: TeaserStatusAnswer['recent'], games: readonly CatalogEntry[]): TeaserItem[] {
+/** The stories to list, newest first, each with its line: every one, with or without a game. */
+export function teaserItems(teasers: readonly StoryRecent[], games: readonly CatalogEntry[]): TeaserItem[] {
   const byId = new Map(games.map((entry) => [entry.id, entry]));
-  return teasers.flatMap((teaser) => {
-    const entry = byId.get(teaser.game);
-    if (!entry) return [];
+  return teasers.map((teaser) => {
     const at = Date.parse(teaser.at);
-    return [{ entry, teaser, at: Number.isFinite(at) ? at : 0, line: teaserLine(teaser, entry.title) }];
+    const refused = teaser.status === 'refused' || teaser.status === 'error';
+    return {
+      entry: (teaser.game ? byId.get(teaser.game) : undefined) ?? null,
+      teaser,
+      title: teaser.caption || (teaser.kind === 'photo' ? STORY_PHOTO_TITLE : STORY_VIDEO_TITLE),
+      at: Number.isFinite(at) ? at : 0,
+      line: teaserLine(teaser),
+      detail: refused ? teaserRefusalDetailText(teaser.reason, teaser, teaser.kind) : null,
+    };
   });
 }
+
+/** A row's line with the refusal's detail under it (its own line, so "why" reads apart from "what"). */
+const withDetail = (line: string, detail: string | null): ReactNode =>
+  detail ? (
+    <>
+      {line}
+      <span className="activity__detail" data-testid="activity-detail">
+        {detail}
+      </span>
+    </>
+  ) : (
+    line
+  );
 
 export interface MilestoneItem {
   milestone: Milestone;
@@ -479,21 +526,39 @@ export function ActivityView({ games: published, crowns = [], milestones = [], m
                   {ACTIVITY_TEASERS}
                 </h3>
                 <ol className="profile__history" role="list" aria-labelledby={teasersId}>
-                  {teased.map(({ entry, teaser, at, line }, i) => (
-                    <li key={`teaser:${teaser.id}`} className="profile__row-item" data-game={entry.id} data-kind="teaser" data-status={teaser.status}>
-                      <ProfileRow
-                        entry={entry}
-                        line={line}
-                        at={at}
-                        today={today}
-                        eager={i < 6}
-                        testId="activity-teaser"
-                        badge={<PlayIcon width={12} height={12} strokeWidth={2.6} />}
-                        onOpen={(row) => {
-                          setDare(null);
-                          open(entry.id, row);
-                        }}
-                      />
+                  {teased.map(({ entry, teaser, title, at, line, detail }, i) => (
+                    <li key={`teaser:${teaser.id}`} className="profile__row-item" data-game={entry?.id} data-kind="teaser" data-story={teaser.kind} data-status={teaser.status}>
+                      {entry ? (
+                        <ProfileRow
+                          entry={entry}
+                          line={withDetail(line, detail)}
+                          at={at}
+                          today={today}
+                          eager={i < 6}
+                          testId="activity-teaser"
+                          badge={<PlayIcon width={12} height={12} strokeWidth={2.6} />}
+                          onOpen={(row) => {
+                            setDare(null);
+                            open(entry.id, row);
+                          }}
+                        />
+                      ) : (
+                        // No game: nothing to open. The same row, drawn plain (a tile for a photo or a video).
+                        <div className="profile__row activity__story" data-testid="activity-teaser">
+                          <span className="profile__thumb-box">
+                            <span className="profile__thumb activity__story-tile" aria-hidden="true">
+                              {teaser.kind === 'photo' ? <GalleryIcon width={22} height={22} /> : <ClipIcon width={22} height={22} />}
+                            </span>
+                          </span>
+                          <span className="profile__row-text">
+                            <span className="profile__row-title">{title}</span>
+                            <span className="profile__row-line">{withDetail(line, detail)}</span>
+                          </span>
+                          <time className="profile__row-when" dateTime={new Date(at).toISOString()}>
+                            {dayLabel(at, today)}
+                          </time>
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ol>
@@ -506,11 +571,11 @@ export function ActivityView({ games: published, crowns = [], milestones = [], m
                   {ACTIVITY_MOMENTS}
                 </h3>
                 <ol className="profile__history" role="list" aria-labelledby={momentsId}>
-                  {posted.map(({ entry, moment, line }, i) => (
+                  {posted.map(({ entry, moment, line, detail }, i) => (
                     <li key={`moment:${moment.id}`} className="profile__row-item" data-game={entry.id} data-kind="moment" data-status={moment.status}>
                       <ProfileRow
                         entry={entry}
-                        line={line}
+                        line={withDetail(line, detail)}
                         at={moment.at}
                         today={today}
                         eager={i < 6}

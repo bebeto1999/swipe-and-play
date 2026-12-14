@@ -137,6 +137,27 @@
   display: none;
 }
 
+/* Stories (2026-12-11): why a story or a moment was refused, on its own line under what happened. */
+.activity__detail {
+  display: block;
+  margin-top: var(--space-3xs);
+  color: var(--color-text-2);
+}
+
+/* A story with no game: the same row, but it opens nothing (no hover, no press), with a drawn tile for the picture. */
+.profile__row.activity__story:hover,
+.profile__row.activity__story:active {
+  background: transparent;
+}
+
+.profile__thumb.activity__story-tile {
+  display: grid;
+  place-items: center;
+  border: var(--rule-hair) solid var(--color-line);
+  background: var(--color-glass-2);
+  color: var(--color-text-2);
+}
+
 /* The milestone's Share sheet: the picture as it will go, then the coral action and the ways out. */
 .milestone-sheet__picture {
   display: grid;

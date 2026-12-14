@@ -62,6 +62,9 @@ describe('the end card', () => {
     render(<MadeByEnd entry={MIA} actions={a} onPlayAgain={again} faces={faces(false)} />);
     const card = screen.getByRole('region', { name: MADE_BY('@mia_plays') });
     expect(within(card).getByTestId('follow').textContent).toBe('Follow @mia_plays');
+    // 2026-12-11: the "Made by" row itself opens their page (no pill of its own), so the end card stays short.
+    expect(within(card).getByTestId('made-by-more').textContent).toBe('Made by@mia_plays');
+    expect(within(card).getAllByRole('button', { hidden: true })).toHaveLength(3);
     fireEvent.click(within(card).getByRole('button', { name: MORE_FROM('@mia_plays') }));
     expect(a.open).toHaveBeenCalledWith('mia_plays');
     const playAgain = within(card).getByTestId('made-by-again');

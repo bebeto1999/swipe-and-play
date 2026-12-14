@@ -11,8 +11,9 @@
  */
 import { AwsClient } from 'aws4fetch';
 import type { PhotoType, ReviewRefusal } from '@sap/shared';
-import { PHOTO_MODEL, readVerdict, screeningInput } from '@sap/api/src/screen';
+import { PHOTO_MODEL, readStoryScores, readVerdict, screeningInput, storyScreeningInput } from '@sap/api/src/screen';
 import type { PhotoScreen, ScreenPhoto } from './review';
+import { detailBody, type RefusalDetail, type ScreenStory } from './storyScreen';
 import { CALL_TIMEOUT_MS, TemporaryError, aiSaysLater, reach, temporaryStatus } from './temporary';
 
 type Fetch = typeof fetch;
@@ -209,6 +210,28 @@ export function workersAiScreen(options: WorkersAiOptions): ScreenPhoto {
   };
 }
 
+/**
+ * Stories (2026-12-11, storyScreen.ts): one video frame or story photo through the same model with a STORY's context and
+ * questions (`storyScreeningInput`), answered as numbers. An answer that cannot be read is neither a pass nor a refusal:
+ * a TemporaryError, so the job waits and is tried again (and its log line says which picture).
+ */
+export function workersAiStoryScreen(options: WorkersAiOptions): ScreenStory {
+  const get = options.fetch ?? fetch;
+  const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(options.account)}/ai/run/${PHOTO_MODEL}`;
+  return async (picture) => {
+    const body = await aiAnswer('Workers AI', () => get(url, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${options.token}`, 'content-type': 'application/json' },
+      body: JSON.stringify(storyScreeningInput(picture.bytes, picture.mime as PhotoType)),
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+    }));
+    if (body.success !== true) throw new Error('Workers AI did not succeed');
+    const scores = readStoryScores(body.result);
+    if (!scores) throw new TemporaryError(`the picture check gave no readable answer for ${picture.file} (uncertain)`);
+    return scores;
+  };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Part 5b: the previews' queue and the speech check.
 // ---------------------------------------------------------------------------------------------
@@ -373,8 +396,12 @@ export class MomentGone extends Error {
 
 export interface MomentJobs {
   claim(): Promise<MomentJob | null>;
-  /** Throws MomentGone when the moment is no longer there. */
-  finish(id: string, verdict: MomentVerdict, reason: string | null, media: MadeMoment | null): Promise<FinishedMoment>;
+  /**
+   * Throws MomentGone when the moment is no longer there. `detail` (2026-12-11): for a refusal, which rule fired, where in
+   * the video and the number (`p_detail`, kept on the row); left out when there is none, so a database from before
+   * 20261211010000_stories.sql still answers.
+   */
+  finish(id: string, verdict: MomentVerdict, reason: string | null, media: MadeMoment | null, detail?: RefusalDetail | null): Promise<FinishedMoment>;
 }
 
 /** One row of `claim_moment` read strictly, or null (nothing to do). */
@@ -424,8 +451,9 @@ export function supabaseMomentJobs(options: SupabaseJobsOptions): MomentJobs {
     async claim() {
       return readMomentJob(await rpc('claim_moment', { p_secret: options.secret }));
     },
-    async finish(id, verdict, reason, media) {
-      const body = await rpc('finish_moment', { p_secret: options.secret, p_id: id, p_verdict: verdict, p_reason: verdict === 'live' || verdict === 'retry' ? null : reason, p_media: verdict === 'live' ? media : null });
+    async finish(id, verdict, reason, media, detail) {
+      const said = verdict === 'refused' ? detailBody(detail) : null;
+      const body = await rpc('finish_moment', { p_secret: options.secret, p_id: id, p_verdict: verdict, p_reason: verdict === 'live' || verdict === 'retry' ? null : reason, p_media: verdict === 'live' ? media : null, ...(said ? { p_detail: said } : {}) });
       const status = isRecord(body) ? body.status : undefined;
       if (typeof status !== 'string') throw new Error('finish_moment answered without a status');
       return {
@@ -448,7 +476,8 @@ export function supabaseMomentJobs(options: SupabaseJobsOptions): MomentJobs {
 export interface TeaserJob {
   id: string;
   user: string;
-  game: string;
+  /** The tagged game; null for a story about no game (stories, 2026-12-11: a video or a photo may have none). */
+  game: string | null;
   /** The creator's `profiles.age_band` read at the claim. */
   band: string | null;
   /** The account may post now (an account, not deleted, a handle, not held). */
@@ -466,8 +495,8 @@ export interface TeaserJob {
    * checked within 48 hours of the posting: dropped). Clear the pieces and finish as error with that reason.
    */
   ending: 'check' | 'time' | null;
-  /** Part 3: where the clip came from (absent before Part 3: a run). */
-  source: 'run' | 'import';
+  /** Part 3: where the clip came from (absent before Part 3: a run). Stories: `photo`, one picture (its piece is `photo`). */
+  source: 'run' | 'import' | 'photo';
   /** Part 3: whether the clip's own sound is kept (a run's always; an import's only from 16); false: stripped. */
   clipSound: boolean;
 }
@@ -479,6 +508,12 @@ export interface MadeTeaser {
   videoBytes: number;
   posterBytes: number;
   durationMs: number;
+}
+
+/** What a photo story's row gets (stories, 2026-12-11): its picture, stored at the poster's key; no video. */
+export interface MadeTeaserPhoto {
+  poster: string;
+  posterBytes: number;
 }
 
 export interface FinishedTeaser {
@@ -507,8 +542,12 @@ export interface ExpiredTeaser {
 
 export interface TeaserJobs {
   claim(): Promise<TeaserJob | null>;
-  /** Throws TeaserGone when the teaser is no longer there. */
-  finish(id: string, verdict: TeaserVerdict, reason: string | null, media: MadeTeaser | null): Promise<FinishedTeaser>;
+  /**
+   * Throws TeaserGone when the teaser is no longer there. `detail` (2026-12-11): for a refusal, which rule fired, where in
+   * the video and the number (`p_detail`, kept on the row); left out when there is none, so a database from before
+   * 20261211010000_stories.sql still answers.
+   */
+  finish(id: string, verdict: TeaserVerdict, reason: string | null, media: MadeTeaser | MadeTeaserPhoto | null, detail?: RefusalDetail | null): Promise<FinishedTeaser>;
   /** The daily sweep's list, oldest first. */
   expired(limit: number): Promise<ExpiredTeaser[]>;
   /** The daily sweep marks the teasers whose files are gone; answers how many it marked. */
@@ -521,15 +560,17 @@ export function readTeaserJob(body: unknown): TeaserJob | null {
   if (row === undefined || row === null) return null;
   if (!isRecord(row)) throw new Error('claim_teaser answered something that is not a row');
   const { id, user_id: user, game, band, account_ok: accountOk, has_face: hasFace, corner, mirror, music, pieces, seal, consent_at: consentAt, ending, source, clip_sound: clipSound } = row;
-  if (typeof id !== 'string' || typeof user !== 'string' || typeof game !== 'string' || !Array.isArray(pieces)) {
-    throw new Error('claim_teaser answered a row without id, user_id, game or pieces');
+  // Stories: the game may be null (a video or a photo about no game); anything else that is not a string is not a row.
+  if (typeof id !== 'string' || typeof user !== 'string' || (game !== null && game !== undefined && typeof game !== 'string') || !Array.isArray(pieces)) {
+    throw new Error('claim_teaser answered a row without id, user_id or pieces, or with a game that is not text');
   }
   const read = pieces.map((piece) => {
     if (!isRecord(piece) || typeof piece.name !== 'string' || typeof piece.type !== 'string' || typeof piece.bytes !== 'number' || typeof piece.key !== 'string') throw new Error('claim_teaser answered a piece without name, type, bytes or key');
     return { name: piece.name, type: piece.type, bytes: piece.bytes, key: piece.key };
   });
   return {
-    id, user, game, pieces: read,
+    id, user, pieces: read,
+    game: typeof game === 'string' ? game : null,
     band: typeof band === 'string' ? band : null,
     accountOk: accountOk === true,
     hasFace: hasFace === true,
@@ -540,8 +581,8 @@ export function readTeaserJob(body: unknown): TeaserJob | null {
     consentAt: typeof consentAt === 'string' ? consentAt : null,
     ending: ending === 'check' || ending === 'time' ? ending : null,
     // Part 3: a run keeps its game's sound; an import's own sound only when the database says so (else stripped).
-    source: source === 'import' ? 'import' : 'run',
-    clipSound: source !== 'import' || clipSound === true,
+    source: source === 'import' || source === 'photo' ? source : 'run',
+    clipSound: source === 'photo' ? false : source !== 'import' || clipSound === true,
   };
 }
 
@@ -565,8 +606,9 @@ export function supabaseTeaserJobs(options: SupabaseJobsOptions): TeaserJobs {
     async claim() {
       return readTeaserJob(await rpc('claim_teaser', { p_secret: options.secret }));
     },
-    async finish(id, verdict, reason, media) {
-      const body = await rpc('finish_teaser', { p_secret: options.secret, p_id: id, p_verdict: verdict, p_reason: verdict === 'live' || verdict === 'retry' ? null : reason, p_media: verdict === 'live' ? media : null });
+    async finish(id, verdict, reason, media, detail) {
+      const said = verdict === 'refused' ? detailBody(detail) : null;
+      const body = await rpc('finish_teaser', { p_secret: options.secret, p_id: id, p_verdict: verdict, p_reason: verdict === 'live' || verdict === 'retry' ? null : reason, p_media: verdict === 'live' ? media : null, ...(said ? { p_detail: said } : {}) });
       const status = isRecord(body) ? body.status : undefined;
       if (typeof status !== 'string') throw new Error('finish_teaser answered without a status');
       return {

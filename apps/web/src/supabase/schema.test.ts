@@ -16,7 +16,7 @@ import { BEST_JUMP_FACTOR, BEST_JUMP_RANK, BEST_MIN_SECONDS, BEST_REPORT_ANSWERS
 import { DESCRIPTION_LINES_MAX, DESCRIPTION_MAX } from '@sap/shared';
 import { PREVIEW_LATE_MINUTES, PREVIEW_LIMIT_CONSTRAINT, PREVIEW_MEDIA_RULES, PREVIEW_OUTPUT, PREVIEW_REFUSALS, PREVIEW_UPLOADS_PER_DAY } from '@sap/shared/preview';
 import { HOME_MOMENT_EVERY, MOMENT_CLAIM_FRESH_MINUTES, MOMENT_CORNERS, MOMENT_KINDS, MOMENT_LIKES_PER_DAY, MOMENT_LIMIT_CONSTRAINT, MOMENT_MEDIA_RULES, MOMENT_OUTPUT, MOMENT_REFUSALS, MOMENT_STATUSES, MOMENT_UPLOAD_MAX_BYTES, MOMENTS_PER_DAY } from '@sap/shared/moments';
-import { TEASER_CHECK_HOURS, TEASER_CORNERS, TEASER_LIMIT_CONSTRAINT, TEASER_LIVE_HOURS, TEASER_MEDIA_RULES, TEASER_MUSIC_IDS, TEASER_OUTPUT, TEASER_REFUSALS, TEASER_SOURCES, TEASER_STICKERS, TEASER_SUGGEST, TEASER_SWEEP_AFTER_HOURS, TEASER_UPLOAD_MAX_BYTES, TEASERS_PER_DAY } from '@sap/shared/teasers';
+import { TEASER_CAPTION_MAX, TEASER_CHECK_HOURS, TEASER_CORNERS, TEASER_LIMIT_CONSTRAINT, TEASER_LIVE_HOURS, TEASER_MEDIA_RULES, TEASER_MUSIC_IDS, TEASER_OPENS_CONSTRAINT, TEASER_OPENS_PER_DAY, TEASER_OUTPUT, TEASER_PHOTO_OUTPUT, TEASER_PHOTO_PIECE, TEASER_PHOTO_RULES, TEASER_REFUSALS, TEASER_SOURCES, TEASER_STICKERS, TEASER_SUGGEST, TEASER_SWEEP_AFTER_HOURS, TEASER_UPLOAD_MAX_BYTES, TEASERS_PER_DAY } from '@sap/shared/teasers';
 import { PROFILE_BIO_LINES_MAX, PROFILE_BIO_MAX, PROFILE_NAME_MAX, PROFILE_TEXTS_PER_DAY, PROFILE_TEXT_FLAGS } from '@sap/shared';
 import { isPermanentError } from './rows';
 import { ADVICE_MIN_PLAYERS } from '../create/reactions';
@@ -79,7 +79,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions', 'public.comment_parent_visible', 'public.like_comment', 'public.unlike_comment', 'public.pin_comment', 'public.unpin_comment', 'public.comment_thread', 'public.player_trophies', 'public.set_profile_photo', 'public.clear_profile_photo', 'public.photo_in_use', 'public.open_profile_text', 'public.close_profile_text', 'public.my_profile', 'public.home_feed', 'public.rising_creators', 'public.player_of_week', 'public.search_players', 'public.open_preview', 'public.close_preview', 'public.my_preview', 'public.claim_preview', 'public.finish_preview', 'public.open_moment', 'public.close_moment', 'public.delete_moment', 'public.claim_moment', 'public.finish_moment', 'public.like_moment', 'public.unlike_moment', 'public.share_moment', 'public.player_moments', 'public.my_moment_status', 'public.home_shelves', 'public.open_teaser', 'public.close_teaser', 'public.delete_teaser', 'public.claim_teaser', 'public.finish_teaser', 'public.expired_teasers', 'public.swept_teasers', 'public.home_teasers', 'public.my_teaser_status']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions', 'public.comment_parent_visible', 'public.like_comment', 'public.unlike_comment', 'public.pin_comment', 'public.unpin_comment', 'public.comment_thread', 'public.player_trophies', 'public.set_profile_photo', 'public.clear_profile_photo', 'public.photo_in_use', 'public.open_profile_text', 'public.close_profile_text', 'public.my_profile', 'public.home_feed', 'public.rising_creators', 'public.player_of_week', 'public.search_players', 'public.open_preview', 'public.close_preview', 'public.my_preview', 'public.claim_preview', 'public.finish_preview', 'public.open_moment', 'public.close_moment', 'public.delete_moment', 'public.claim_moment', 'public.finish_moment', 'public.like_moment', 'public.unlike_moment', 'public.share_moment', 'public.player_moments', 'public.my_moment_status', 'public.home_shelves', 'public.open_teaser', 'public.close_teaser', 'public.delete_teaser', 'public.claim_teaser', 'public.finish_teaser', 'public.expired_teasers', 'public.swept_teasers', 'public.home_teasers', 'public.my_teaser_status', 'public.refuse_teaser_caption']);
     // v2.0 step 30: the creator's activity, for signed-in users only.
     expect(sql).toContain('revoke all on function public.my_creator_activity(integer) from public, anon;');
     expect(sql).toContain('grant execute on function public.my_creator_activity(integer) to authenticated;');
@@ -911,7 +911,9 @@ describe('v1.2 step 3: template variants on the server', () => {
     // the moments (part 6: moderation_setting and delete_my_data again, keeping every line; tested there), and the teasers
     // (Part 2 of home-b-and-teasers: delete_my_data and the reports' pull again, keeping every line; tested there), and Home
     // B's shelves (Part 1: new functions and a new table only), and the teasers' Part 3 (re-makes only teaser functions).
-    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql'].includes(name))).toEqual([]);
+    // The house account (2026-12-11) re-makes the view public.creators with one more condition and no other change
+    // (every column, in order: tested with that file below).
+    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql'].includes(name))).toEqual([]);
     // The shapes: @sap/shared's numbers, in the columns and in the calls' check.
     for (const text of [file, body(file, 'create or replace function private.profile_texts_ok(')]) {
       expect(text).toMatch(new RegExp(`char_length\\((?:p_)?(?:display_)?name\\) between 1 and ${PROFILE_NAME_MAX}`));
@@ -1080,7 +1082,10 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
     expect(files.indexOf('20261210080000_milestones.sql')).toBeGreaterThan(files.indexOf('20261210070000_previews.sql'));
     // 1. Faces. The holder: a photo only while the band is adult, the badge for everyone; dropped first (its answer grows).
-    const holder = body(sql, 'create or replace function private.record_holder(');
+    // The house account (20261211020000_house_account.sql, 2026-12-11) re-makes record_holder and comment_thread with one
+    // more condition on their photo lines (tested with that file): the last ones before it are this file's.
+    const upToHouse = sql.slice(0, sql.indexOf(readFileSync(join(DIR, '20261211020000_house_account.sql'), 'utf8')));
+    const holder = body(upToHouse, 'create or replace function private.record_holder(');
     expect(holder).toBe(body(file, 'create or replace function private.record_holder('));
     expect(holder).toContain('returns table (handle text, avatar text, page boolean, photo text, verified boolean)');
     expect(holder).toContain("case when coalesce(p.age_band, 'teen') = 'adult' then p.photo end, coalesce(p.verified, false)");
@@ -1102,7 +1107,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(week).toContain('left join lateral private.record_holder(b.user_id) h on true');
     // The thread: every rule of comments_social's (adults only, comments on, 50 and 50), the authors' photo by the adult
     // rule and badge, the creator's photo beside a creator's like; dropped first; the same grants.
-    const thread = body(sql, 'create or replace function public.comment_thread(');
+    const thread = body(upToHouse, 'create or replace function public.comment_thread(');
     expect(thread).toBe(body(file, 'create or replace function public.comment_thread('));
     expect(thread).toContain('returns table (id bigint, parent bigint, handle text, avatar text, body text, created_at timestamptz, likes bigint, liked boolean, by_creator boolean, creator_avatar text, pinned boolean, photo text, verified boolean, creator_photo text)');
     expect(thread).toContain("case when coalesce(ap.age_band, 'teen') = 'adult' then ap.photo end as author_photo");
@@ -1359,7 +1364,8 @@ describe('v1.2 step 3: template variants on the server', () => {
       expect(sql, table).not.toMatch(new RegExp(`grant [^;]*on table ${table.replace('.', '\\.')}\\b`));
     }
     // The contract's lists and numbers in the checks.
-    expect(list(/sticker text check \(sticker is null or sticker in \(([^)]*)\)\)/)).toEqual([...TEASER_STICKERS]);
+    // (The first four stickers and 3 a day: 20261211010000_stories.sql adds two stickers and makes it 5, tested there.)
+    expect(list(/sticker text check \(sticker is null or sticker in \(([^)]*)\)\)/)).toEqual(TEASER_STICKERS.slice(0, 4));
     expect(list(/music text check \(music is null or music in \(([^)]*)\)\)/)).toEqual([...TEASER_MUSIC_IDS]);
     expect(list(/reason text check \(reason is null or reason in \(([^)]*)\)\)/)).toEqual([...TEASER_REFUSALS]);
     expect(list(/corner text check \(corner is null or corner in \(([^)]*)\)\)/)).toEqual([...TEASER_CORNERS]);
@@ -1391,11 +1397,11 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(open).toContain("if v_face and v_band <> 'adult' then");
     for (const hint of ["hint = 'age'", "hint = 'consent'"]) expect(open, hint).toContain(hint);
     expect(open).toContain('g.id = v_game and g.submitted_by = v_user and g.status = \'published\' and not g.creator_hidden');
-    expect(open).toContain(`v_limit constant integer := ${TEASERS_PER_DAY};`);
+    expect(open).toContain('v_limit constant integer := 3;');
     expect(open).toContain(`constraint = '${TEASER_LIMIT_CONSTRAINT}'`);
     expect(open).toContain(`v_bytes between 1 and ${TEASER_MEDIA_RULES.clip.maxBytes}`);
     expect(open).toContain(`v_total not between 1 and ${TEASER_UPLOAD_MAX_BYTES}`);
-    expect(open).toContain(`(p_upload ->> 'sticker') not in (${TEASER_STICKERS.map((s) => `'${s}'`).join(', ')})`);
+    expect(open).toContain(`(p_upload ->> 'sticker') not in (${TEASER_STICKERS.slice(0, 4).map((s) => `'${s}'`).join(', ')})`);
     expect(open).toContain(`(p_upload ->> 'music') not in (${TEASER_MUSIC_IDS.map((s) => `'${s}'`).join(', ')})`);
     expect(open).toContain("'reviews/' || v_user::text || '/teasers/' || v_id::text || '/' || (e.value ->> 'name') || '.sealed'");
     expect(open.indexOf('pg_advisory_xact_lock')).toBeLessThan(open.indexOf('from private.teaser_opens o'));
@@ -1432,7 +1438,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(home).toContain("'person', private.home_person(s.handle)");
     expect(home).toContain('where c.followed or c.place is not null');
     expect(body(file, 'create or replace function private.teaser_row(')).toContain("'best', case when t.sticker = 'beat-my-score' then private.teaser_best(t.user_id, t.game) end");
-    expect(body(file, 'create or replace function public.my_teaser_status(')).toContain(`'limit', ${TEASERS_PER_DAY},`);
+    expect(body(file, 'create or replace function public.my_teaser_status(')).toContain("'limit', 3,");
     // 6. Reports on a teaser: one target of four; the players' column grant in force; the pull keeps every line of the
     //    moments' and pulls a live teaser at the first report.
     expect(file).toContain('alter table public.reports add column if not exists teaser uuid references public.teasers (id) on delete cascade;');
@@ -1483,7 +1489,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     // 1. The columns and their checks: @sap/shared's sources; a run keeps its sound.
     expect(file).toContain("alter table public.teasers add column if not exists source text not null default 'run';");
     expect(file).toContain('alter table public.teasers add column if not exists clip_sound boolean not null default true;');
-    expect([...(/add constraint teasers_source_known check \(source in \(([^)]*)\)\)/.exec(file)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...TEASER_SOURCES]);
+    expect([...(/add constraint teasers_source_known check \(source in \(([^)]*)\)\)/.exec(file)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual(TEASER_SOURCES.slice(0, 2));
     expect(file).toContain("add constraint teasers_run_keeps_sound check (source = 'import' or clip_sound);");
     // 2. The numbers: rows of private.rank_config, @sap/shared's first values, never overwritten.
     expect(file).toContain(`('teaser_suggest_until_follows', ${TEASER_SUGGEST.untilFollows}, `);
@@ -1520,8 +1526,9 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(file).toContain('revoke all on function public.claim_teaser(text) from public;');
     expect(file).toContain('grant execute on function public.claim_teaser(text) to anon, authenticated;');
     // 5. The circles: every line of the live read; suggested creators for a new player, 16 and over only, by the numbers.
-    const home = body(sql, 'create or replace function public.home_teasers(');
-    expect(home).toBe(body(file, 'create or replace function public.home_teasers('));
+    // (In force until 20261211010000_stories.sql, which keeps every line of it and adds one rule: tested there.)
+    const home = body(file, 'create or replace function public.home_teasers(');
+    expect(body(files.filter((name) => name < '20261211010000_stories.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n'), 'create or replace function public.home_teasers(')).toBe(home);
     for (const line of lines(body(live, 'create or replace function public.home_teasers('))) expect(home, line).toContain(line);
     expect(home).toContain("not exists (select 1 from public.profiles p where p.id = (select me.id from me) and p.kind = 'account')");
     expect(home).toContain("< private.rank_setting('teaser_suggest_until_follows') as yes");
@@ -1545,7 +1552,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     const allow = readFileSync(join(DIR, '..', 'ops', 'allow-house-teasers.sql'), 'utf8');
     const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
     const lines = (text: string) => text.split('\n').filter((line) => line.trim());
-    expect(files.at(-1)).toBe('20261210130000_house_teasers.sql');
+    expect(files.indexOf('20261210130000_house_teasers.sql')).toBe(files.indexOf('20261210120000_teasers_more.sql') + 1);
     expect(test).toContain("raise exception 'PASS: all % checks of house teasers held");
     // The list: server only, nobody on it until a row is added by hand (the ops script, the owner's account).
     expect(file).toContain('create table if not exists private.house_teaser_posters (');
@@ -1561,12 +1568,14 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(rule).toContain('exists (select 1 from private.house_creators h where h.handle = p_creator_handle)');
     expect(rule).toContain('exists (select 1 from private.house_teaser_posters a where a.user_id = p_user)');
     expect(file).toContain('revoke all on function private.teaser_may_tease(uuid, uuid, text) from public, anon, authenticated;');
-    // The five functions: in force, and the same as the ones they replace but for the ownership line (and the games' order).
+    // The five functions: in force until 20261211010000_stories.sql (which takes the list's gate away again: the next
+    // test), and the same as the ones they replace but for the ownership line (and the games' order).
     const before = files.filter((name) => name < '20261210130000_house_teasers.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
+    const upToHouse = files.filter((name) => name <= '20261210130000_house_teasers.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
     for (const fn of ['private.teaser_can_post', 'private.teaser_visible', 'public.finish_teaser', 'public.open_teaser', 'public.my_teaser_status']) {
       const head = `create or replace function ${fn}(`;
       const made = body(file, head);
-      expect(body(sql, head), fn).toBe(made);
+      expect(body(upToHouse, head), fn).toBe(made);
       expect(made, fn).toContain('private.teaser_may_tease(');
       expect(made, fn).not.toMatch(/g\.submitted_by = (p_user|v_user|t\.user_id|auth\.uid\(\))(?! *,)/);
       const was = lines(body(before, head));
@@ -1577,6 +1586,221 @@ describe('v1.2 step 3: template variants on the server', () => {
       for (const line of changed) expect(line, fn).toMatch(/private\.teaser_may_tease\(|coalesce\(g\.submitted_by = auth\.uid\(\), false\) desc/);
     }
     expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+  });
+
+  it('stories (20261211010000_stories.sql, NOT APPLIED): every account with a handle posts, about any published game or none; a photo and a caption; 5 a day that count and 15 uploads; why a story or a moment was refused; the re-made functions keep every earlier line but the ones the rules change', () => {
+    const file = readFileSync(join(DIR, '20261211010000_stories.sql'), 'utf8');
+    const test = readFileSync(join(DIR, '..', 'tests', 'stories.sql'), 'utf8');
+    const body = (text: string, marker: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const lines = (text: string) => text.split('\n').filter((line) => line.trim());
+    const quoted = (text: string | undefined) => [...(text ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    const before = files.filter((name) => name < '20261211010000_stories.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
+    expect(file).toContain("NOT APPLIED: it goes up with the owner's go.");
+    expect(files.indexOf('20261211010000_stories.sql')).toBe(files.indexOf('20261210130000_house_teasers.sql') + 1);
+    expect(test).toContain("raise exception 'PASS: all % checks of stories held");
+    expect(test).toContain('Mind the order: a call that writes is its own statement before any IF that reads the tables it wrote.');
+    // The older tests say which rule changed under them (they pass on top of this file).
+    expect(readFileSync(join(DIR, '..', 'tests', 'teasers.sql'), 'utf8')).toContain('STORIES (20261211010000_stories.sql) changed four rules on purpose');
+    expect(readFileSync(join(DIR, '..', 'tests', 'house_teasers.sql'), 'utf8')).toContain('REWRITTEN on 2026-12-11 with the stories');
+    // Every function: an empty search_path and security definer; exactly these, each one in force.
+    const heads = [...file.matchAll(/create or replace function ([a-z_.]+)\([\s\S]*?\nas \$\$/g)];
+    expect(heads.map((h) => h[1])).toEqual(['private.teaser_can_post', 'private.teaser_visible', 'private.teaser_row', 'public.open_teaser', 'public.refuse_teaser_caption', 'public.finish_teaser', 'public.my_teaser_status', 'public.home_teasers', 'public.finish_moment', 'public.my_moment_status']);
+    for (const head of heads) {
+      expect(head[0], head[1]).toContain("set search_path = ''");
+      expect(head[0], head[1]).toContain('security definer');
+      expect(body(sql, `create or replace function ${head[1]}(`), head[1]).toBe(body(file, `create or replace function ${head[1]}(`));
+    }
+    // "Re-made from their latest text with only the needed lines changed": how many earlier lines each one no longer has.
+    const dropped: Record<string, number> = { 'private.teaser_can_post': 1, 'private.teaser_visible': 2, 'private.teaser_row': 2, 'public.open_teaser': 20, 'public.finish_teaser': 4, 'public.my_teaser_status': 4, 'public.home_teasers': 0, 'public.finish_moment': 2, 'public.my_moment_status': 1 };
+    for (const [fn, count] of Object.entries(dropped)) {
+      const made = body(file, `create or replace function ${fn}(`);
+      const gone = lines(body(before, `create or replace function ${fn}(`)).filter((line) => !made.includes(line));
+      expect(gone.length, `${fn}: ${gone.join(' | ')}`).toBe(count);
+    }
+    // 1. The table: an optional game that outlives its game's row; the contract's stickers, sources and sizes; a photo is
+    //    one picture; why it was refused; the opens that count. No client grant on any table.
+    expect(file).toContain('alter table public.teasers alter column game drop not null;');
+    expect(file).toContain('alter table public.teasers add constraint teasers_game_fkey foreign key (game) references public.games (id) on delete set null;');
+    expect(quoted(/add constraint teasers_sticker_known check \(sticker is null or sticker in \(([^)]*)\)\)/.exec(file)?.[1])).toEqual([...TEASER_STICKERS]);
+    expect(quoted(/add constraint teasers_source_known check \(source in \(([^)]*)\)\)/.exec(file)?.[1])).toEqual([...TEASER_SOURCES]);
+    expect(file).toContain("add constraint teasers_run_keeps_sound check (source <> 'run' or clip_sound);");
+    expect(file).toContain(`add constraint teasers_caption_shape check (caption is null or (char_length(caption) between 1 and ${TEASER_CAPTION_MAX} and caption = btrim(caption)));`);
+    expect(file).toContain(`poster_bytes between 1 and (case when source = 'photo' then ${TEASER_PHOTO_OUTPUT.maxBytes} else ${TEASER_OUTPUT.posterMaxBytes} end)`);
+    expect(file).toContain("add constraint teasers_photo_is_a_picture check (source <> 'photo' or (video is null and video_bytes is null and duration_ms is null and music is null and not has_face and not clip_sound));");
+    expect(file).toContain("(swept_at is not null or (poster is not null and (video is not null or source = 'photo')))");
+    for (const table of ['public.teasers', 'public.moments']) {
+      for (const column of ['refusal_rule text', 'refusal_at_ms integer', 'refusal_score numeric(3,2)']) expect(file).toContain(`alter table ${table} add column if not exists ${column};`);
+    }
+    expect(file).toContain('alter table private.teaser_opens add column if not exists counted boolean not null default true;');
+    expect(file).not.toMatch(/grant [^;]*on table/);
+    expect(file).not.toMatch(/create table/);
+    // 2. Who may post: no game needed. The read rule: the tagged game published, or no game (never a run without its
+    //    game). The house list gates nothing any more.
+    const can = body(file, 'create or replace function private.teaser_can_post(');
+    expect(can).toContain("p.kind = 'account' and p.deleted_at is null and p.age_band in ('adult', 'teen') and p.handle is not null and p.creator_status = 'visible'");
+    expect(can).not.toContain('public.games');
+    const visible = body(file, 'create or replace function private.teaser_visible(');
+    expect(visible).toContain('left join public.games g on g.id = t.game');
+    expect(visible).toContain("and ((t.game is null and t.source <> 'run') or (g.status = 'published' and not g.creator_hidden))");
+    for (const fn of ['private.teaser_can_post', 'private.teaser_visible', 'private.teaser_row', 'public.open_teaser', 'public.finish_teaser', 'public.home_teasers']) {
+      expect(body(file, `create or replace function ${fn}(`), fn).not.toContain('teaser_may_tease');
+    }
+    // 3. One story as the viewer reads it: every earlier key, then kind, source, caption (16 and over only), picture.
+    const row = body(file, 'create or replace function private.teaser_row(');
+    for (const key of ["'id', t.id, 'game', t.game, 'title', g.title, 'sticker', t.sticker,", "'video', t.video, 'poster', t.poster, 'face', t.has_face,", "'at', t.live_at, 'until', t.ends_at,", "'mine', p_viewer is not null and t.user_id = p_viewer,"]) expect(row, key).toContain(key);
+    expect(row).toContain("'kind', case when t.source = 'photo' then 'photo' else 'video' end,");
+    expect(row).toContain("'caption', case when coalesce(p.age_band, 'teen') = 'adult' then t.caption end,");
+    expect(row).toContain("'picture', case when t.source = 'photo' then t.poster end)");
+    expect(row).toContain('left join public.games g on g.id = t.game');
+    // 4. The open: the same two arguments; the contract's numbers and lists; a photo's one piece; the caption from 16;
+    //    the two limits under the same lock, the tries first.
+    const open = body(file, 'create or replace function public.open_teaser(');
+    expect(open).toContain('create or replace function public.open_teaser(p_secret text, p_upload jsonb)');
+    expect(open).toContain(`v_limit constant integer := ${TEASERS_PER_DAY};`);
+    expect(open).toContain(`v_tries constant integer := ${TEASER_OPENS_PER_DAY};`);
+    expect(open).toContain(`constraint = '${TEASER_LIMIT_CONSTRAINT}'`);
+    expect(open).toContain(`constraint = '${TEASER_OPENS_CONSTRAINT}', hint = 'tries';`);
+    expect(open.indexOf('pg_advisory_xact_lock')).toBeLessThan(open.indexOf('from private.teaser_opens o'));
+    expect(open.indexOf('if v_tried >= v_tries then')).toBeLessThan(open.indexOf('if v_count >= v_limit then'));
+    expect(open.indexOf('if v_count >= v_limit then')).toBeLessThan(open.indexOf('insert into public.teasers'));
+    expect(open).toContain('select count(*), count(*) filter (where o.counted) into v_tried, v_count');
+    expect(open).toContain(`(p_upload ->> 'source') not in (${TEASER_SOURCES.map((s) => `'${s}'`).join(', ')})`);
+    expect(open).toContain(`(p_upload ->> 'sticker') not in (${TEASER_STICKERS.map((s) => `'${s}'`).join(', ')})`);
+    expect(open).toContain("if v_sticker = 'beat-my-score' and v_game is null then");
+    expect(open).toContain("if v_game is null and v_source = 'run' then");
+    expect(open).toContain(`(v_source = 'photo' and v_name = '${TEASER_PHOTO_PIECE}' and v_type in (${TEASER_PHOTO_RULES.types.map((s) => `'${s}'`).join(', ')}) and v_bytes between 1 and ${TEASER_PHOTO_RULES.maxBytes})`);
+    expect(open).toContain(`(v_source <> 'photo' and v_name = 'clip' and v_type in ('video/webm', 'video/mp4') and v_bytes between 1 and ${TEASER_MEDIA_RULES.clip.maxBytes})`);
+    expect(open).toContain("if v_source = 'photo' and v_sound then");
+    expect(open).toContain("if v_source = 'photo' and v_music is not null then");
+    expect(open).toContain(`char_length(v_caption) not between 1 and ${TEASER_CAPTION_MAX} or v_caption <> btrim(v_caption)`);
+    expect(open).toContain("if v_caption is not null and v_band <> 'adult' then");
+    expect(open).toMatch(/a caption is for accounts 16 and over' using errcode = '42501', hint = 'age';/);
+    expect(open).toContain("p_upload := p_upload - 'source' - 'sound' - 'caption';");
+    expect(open).toContain("if v_game is not null and not exists (select 1 from public.games g where g.id = v_game and g.status = 'published' and not g.creator_hidden) then");
+    expect(open).toContain('update public.teasers t set source = v_source, clip_sound = v_sound, caption = v_caption where t.id = v_id;');
+    // The earlier doors stand: the service's secret, the account from the profile, the face and the imported sound from 16.
+    for (const line of ['if not private.photo_check_secret_ok(p_secret) then', "or v_handle is null or v_held is distinct from 'visible' then", "if v_face and v_band <> 'adult' then", "if v_source = 'import' and v_sound and v_band <> 'adult' then", "if v_source = 'run' and not v_sound then"]) expect(open, line).toContain(line);
+    expect(file).toContain('revoke all on function public.open_teaser(text, jsonb) from public, anon;');
+    expect(file).toContain('grant execute on function public.open_teaser(text, jsonb) to authenticated;');
+    // A caption the word check refused: the upload function's call, the caller's own open story only; it stops counting.
+    const refuse = body(file, 'create or replace function public.refuse_teaser_caption(');
+    expect(refuse).toContain('if not private.photo_check_secret_ok(p_secret) then');
+    expect(refuse).toContain("where t.id = p_id and t.user_id = v_user and t.status = 'uploading' and t.caption is not null");
+    expect(refuse).toContain('update private.teaser_opens o set counted = false where o.teaser = v_id and o.counted;');
+    expect(file).toContain('revoke all on function public.refuse_teaser_caption(text, uuid) from public, anon;');
+    expect(file).toContain('grant execute on function public.refuse_teaser_caption(text, uuid) to authenticated;');
+    // 5. The two finishes: dropped and re-made with p_detail last (five arguments still call them); the job's secret; a
+    //    photo's one picture; the refusal kept on the row; a refused or errored story stops counting.
+    for (const [fn, table] of [['finish_teaser', 'teasers t'], ['finish_moment', 'moments m']] as const) {
+      expect(file.indexOf(`drop function if exists public.${fn}(text, uuid, text, text, jsonb);`), fn).toBeGreaterThan(-1);
+      expect(file.indexOf(`drop function if exists public.${fn}(text, uuid, text, text, jsonb);`), fn).toBeLessThan(file.indexOf(`create or replace function public.${fn}(`));
+      const made = body(file, `create or replace function public.${fn}(`);
+      expect(made, fn).toContain(`create or replace function public.${fn}(p_secret text, p_id uuid, p_verdict text, p_reason text default null, p_media jsonb default null, p_detail jsonb default null)`);
+      expect(made, fn).toContain('if not private.review_job_secret_ok(p_secret) then');
+      expect(made, fn).toContain("(p_detail ->> 'rule') ~ '^[a-z][a-z, -]{0,59}$'");
+      expect(made, fn).toContain(`update public.${table} set status = v_verdict, reason = v_reason, refusal_rule = v_rule, refusal_at_ms = v_rule_at, refusal_score = v_rule_score where ${table.slice(-1)}.id = p_id;`);
+      expect(file).toContain(`revoke all on function public.${fn}(text, uuid, text, text, jsonb, jsonb) from public;`);
+      expect(file).toContain(`grant execute on function public.${fn}(text, uuid, text, text, jsonb, jsonb) to anon, authenticated;`);
+    }
+    const finish = body(file, 'create or replace function public.finish_teaser(');
+    expect(finish).toContain("if v_verdict = 'live' and v_source = 'photo' then");
+    expect(finish).toContain(`v_poster_bytes not between 1 and ${TEASER_PHOTO_OUTPUT.maxBytes}`);
+    expect(finish).toContain(`v_poster_bytes not between 1 and ${TEASER_OUTPUT.posterMaxBytes}`);
+    expect(finish.match(/update private\.teaser_opens o set counted = false where o\.teaser = p_id and o\.counted;/g)?.length).toBe(2);
+    expect(finish).toContain("elsif (v_game is null and v_source = 'run')");
+    // 6. The reads: the caller's status with the contract's two limits and the refusal; the circles keep every line and
+    //    suggest only creators with games; the moments' status says the refusal too.
+    const status = body(file, 'create or replace function public.my_teaser_status(');
+    expect(status).toContain(`'limit', ${TEASERS_PER_DAY},`);
+    expect(status).toContain(`'opens_limit', ${TEASER_OPENS_PER_DAY},`);
+    expect(status).toContain("o.user_id = auth.uid() and o.counted and o.at > now() - interval '1 day'");
+    expect(status).toContain("'kind', r.kind, 'caption', r.caption, 'rule', r.rule, 'at_ms', r.at_ms, 'score', r.score)");
+    expect(status).toContain('left join public.games g on g.id = t.game');
+    expect(file).toContain('revoke all on function public.my_teaser_status() from public, anon;');
+    expect(file).toContain('grant execute on function public.my_teaser_status() to authenticated;');
+    const home = body(file, 'create or replace function public.home_teasers(');
+    for (const line of lines(body(before, 'create or replace function public.home_teasers('))) expect(home, line).toContain(line);
+    expect(home).toContain("and (exists (select 1 from public.games o where o.submitted_by = c.user_id and o.status = 'published' and not o.creator_hidden)");
+    expect(home).toContain('or exists (select 1 from private.house_teaser_posters a where a.user_id = c.user_id))');
+    expect(file).toContain('revoke all on function public.home_teasers() from public;');
+    expect(file).toContain('grant execute on function public.home_teasers() to anon, authenticated;');
+    const moment = body(file, 'create or replace function public.my_moment_status(');
+    expect(moment).toContain(`'limit', ${MOMENTS_PER_DAY},`);
+    expect(moment).toContain("'rule', r.rule, 'at_ms', r.at_ms, 'score', r.score)");
+    expect(file).toContain('revoke all on function public.my_moment_status(text, double precision) from public, anon;');
+    expect(file).toContain('grant execute on function public.my_moment_status(text, double precision) to authenticated;');
+    // 7. The private helpers and the owner's queue stay out of every client's reach.
+    for (const fn of ['private.teaser_can_post(uuid)', 'private.teaser_visible(uuid)', 'private.teaser_row(uuid, uuid)']) expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
+    expect(file).toMatch(/create or replace view private\.teaser_review_queue as[\s\S]*?q\.notes,[\s\S]*?t\.caption,\n  t\.source\nfrom public\.teasers t/);
+    expect(file).toContain('revoke all on table private.teaser_review_queue from public, anon, authenticated;');
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+  });
+
+  it('the house account (20261211020000_house_account.sql, NOT APPLIED): an account the owner chose takes the house’s handle, by hand; one row for the handle in the public view and the search; never Rising nor the Player of the week; the four re-made texts add one condition only', () => {
+    const file = readFileSync(join(DIR, '20261211020000_house_account.sql'), 'utf8');
+    const test = readFileSync(join(DIR, '..', 'tests', 'house_account.sql'), 'utf8');
+    const give = readFileSync(join(DIR, '..', 'ops', 'give-house-handle.sql'), 'utf8');
+    const before = sql.slice(0, sql.indexOf(file));
+    const FN = /^[\s\S]*?\n\$\$;/;
+    const body = (text: string, marker: string, end = FN) => end.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const lines = (text: string) => text.split('\n').filter((line) => line.trim()).map((line) => line.replace(/;$/, ''));
+    const CONDITION = 'not exists (select 1 from private.house_creators hc where hc.handle = p.handle)';
+    expect(files.indexOf('20261211020000_house_account.sql')).toBe(files.indexOf('20261211010000_stories.sql') + 1);
+    expect(file).toContain('NOT APPLIED');
+    expect(test).toContain("raise exception 'PASS: all % checks of the house account held");
+    // Each re-made text is the latest one before it plus ONE condition and its comment line: nothing else moved (the
+    // view keeps every column in order, so `create or replace view` holds; the functions keep their signatures and grants).
+    for (const [marker, end] of [
+      ['create or replace view public.creators ', /^[\s\S]*?;\n/],
+      ['create or replace function public.search_players(', FN],
+      ['create or replace function public.rising_creators(', FN],
+      ['create or replace function public.player_of_week(', FN],
+    ] as const) {
+      const mine = lines(body(file, marker, end));
+      const was = lines(body(before, marker, end));
+      expect(was.length, marker).toBeGreaterThan(5);
+      expect(mine.filter((line) => line.includes(CONDITION)), marker).toHaveLength(1);
+      expect(mine.filter((line) => !line.includes(CONDITION) && !line.includes('(20261211020000_house_account.sql)')), marker).toEqual(was);
+    }
+    // No photo of the account under the house's name: the holder of a best score or a crown, a comment's author, the game's
+    // maker. The three changed lines gain one condition each (`and not exists (... house_creators ...)`), nothing else.
+    const HOUSE_PHOTO = / and not exists \(select 1 from private\.house_creators hc where hc\.handle = (p\.handle|g\.creator_handle|c\.author_handle)\)/;
+    for (const [marker, changed] of [['create or replace function private.record_holder(', 1], ['create or replace function public.comment_thread(', 2]] as const) {
+      const mine = lines(body(file, marker)).filter((line) => !line.includes('(20261211020000_house_account.sql)'));
+      const was = lines(body(before, marker));
+      expect(mine.filter((line) => HOUSE_PHOTO.test(line)), marker).toHaveLength(changed);
+      expect(mine.filter((line) => HOUSE_PHOTO.test(line)).every((line) => /then (p|cp|ap)\.photo end/.test(line)), marker).toBe(true);
+      expect(mine.map((line) => line.replace(HOUSE_PHOTO, '')), marker).toEqual(was);
+    }
+    // A handle the account already holds is not judged again (so the house account can change its avatar): ONE line of
+    // set_creator_identity changes; taking a handle still goes through handle_issue.
+    const identity = lines(body(file, 'create or replace function public.set_creator_identity(')).filter((line) => !line.includes('(20261211020000_house_account.sql)'));
+    const KEPT = '  v_issue := case when p_handle is not null and p_handle = v_old then null else private.handle_issue(p_handle) end';
+    expect(identity.filter((line) => line === KEPT)).toHaveLength(1);
+    expect(identity.map((line) => (line === KEPT ? '  v_issue := private.handle_issue(p_handle)' : line))).toEqual(lines(body(before, 'create or replace function public.set_creator_identity(')));
+    expect(file).not.toMatch(/^(grant|revoke) [^\n]*(public\.creators|search_players|rising_creators|player_of_week|record_holder|comment_thread|set_creator_identity)/m);
+    // The owner's tool: server only, a house handle only, a visible account of 16 and over only, one account at a time. It
+    // never goes through handle_issue: the word stays reserved for everybody else.
+    const tool = body(file, 'create or replace function private.give_house_handle(');
+    expect(tool).toContain('security definer');
+    expect(tool).toContain("set search_path = ''");
+    expect(tool).toContain('if p_user is null or p_handle is null or not exists (select 1 from private.house_creators h where h.handle = p_handle) then');
+    expect(tool).toContain("if not found or v_kind <> 'account' or v_deleted is not null or v_status is distinct from 'visible' or v_band is distinct from 'adult' then");
+    expect(tool).toContain('if exists (select 1 from public.profiles p where p.handle = p_handle and p.id <> p_user) then');
+    expect(tool).not.toContain('handle_issue');
+    // As set_creator_identity when a handle changes: its own games' credit and the follows of the old handle; then nobody
+    // follows themself, and the account is on the house posters' list.
+    expect(tool).toContain('update public.games g set creator_handle = p_handle, creator = p_handle, updated_at = pg_catalog.now() where g.submitted_by = p_user;');
+    expect(tool).toContain('where f.creator = v_old and not exists (select 1 from public.follows f2 where f2.user_id = f.user_id and f2.creator = p_handle);');
+    expect(tool).toContain('delete from public.follows f where f.user_id = p_user and f.creator = p_handle;');
+    expect(tool).toContain("insert into private.house_teaser_posters (user_id, note) values (p_user, 'the house account')");
+    expect(file).toContain('revoke all on function private.give_house_handle(uuid, text) from public, anon, authenticated;');
+    expect(file).not.toMatch(/grant execute on function private\.give_house_handle/);
+    // The migration gives the handle to nobody: the ops script does, for the owner's account, with the owner's word.
+    expect(file).not.toMatch(/select private\.give_house_handle\(/);
+    expect(give).toContain("select private.give_house_handle((select p.id from public.profiles p where p.handle = 'swipy' and p.kind = 'account' and p.deleted_at is null));");
+    expect(give).toContain('NOT RUN YET');
+    expect(body(sql, 'create or replace function private.handle_issue(')).toContain("'swipeandplay', 'swipe_and_play'");
   });
 
   it('v2.0 step 22: a remix is checked by remix_issue (the parent up, no "no remix", the chain the parent’s as it reads today); every player reads chains as they read today; a game’s remixes only for its creator', () => {
