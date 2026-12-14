@@ -2,7 +2,8 @@
 -- (reserved for everyone else), so it speaks as "Swipe And Play": its stories show as the house's, the people who follow
 -- Swipe And Play see them, its comments and best scores carry the name, and the first-party games sit on its page. It is
 -- never Rising and never the Player of the week. Run in the SQL editor of project snlqgkthdmxovzfccoko, only with the
--- owner's word, AFTER the migration. NOT RUN YET (written 2026-12-11).
+-- owner's word, AFTER the migration. RUN on 2026-12-14 on the owner's "go live"
+-- (answer: was 'swipy', follows moved 0, dropped 1). Written 2026-12-11.
 --
 -- The account is named by its handle of today: 'swipy' (the owner's account, "Swipe and play", which was @fatima until
 -- 2026-12-11). Look first (the first statement only reads), and stop if it is not the owner's account.
