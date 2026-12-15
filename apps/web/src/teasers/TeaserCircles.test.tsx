@@ -57,6 +57,11 @@ describe('the teasers’ circles (Part 2)', () => {
     expect(ownTeaserCreator({ handle: 'me', adult: true }, [row('m1')]).stories.map((story) => story.id)).toEqual(['m1']);
   });
 
+  it('the house account’s own stories show as the house: its name and mark, never the owner’s photo', () => {
+    const photo = 'photos/00000000-0000-4000-8000-000000000001/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp';
+    expect(ownTeaserCreator({ handle: 'swipeandplay', adult: true, avatar: 'a1', photo }, []).person).toEqual({ handle: 'swipeandplay', avatar: 'mark', house: true, adult: true, verified: false, photo: null, name: 'Swipe And Play' });
+  });
+
   it('a person’s circle keeps its ring until every story of theirs was seen here', () => {
     const seen = teaserSeenStore(null);
     const creator: StoryCreator = { person: { handle: 'ana', avatar: 'a2', house: false, adult: false, verified: false, photo: null, name: null }, followed: true, rising: false, suggested: false, stories: [row('1'), row('2')] };

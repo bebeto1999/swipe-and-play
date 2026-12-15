@@ -855,6 +855,19 @@
   background: var(--color-bg);
 }
 
+/* The story's file did not load (neither the video nor its cover): a plain line where the picture would be. */
+.teaser-view__lost {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 var(--space-lg);
+  text-align: center;
+  color: var(--color-text-2);
+  pointer-events: none;
+}
+
 .teaser-view__sticker {
   position: absolute;
   top: 26%;

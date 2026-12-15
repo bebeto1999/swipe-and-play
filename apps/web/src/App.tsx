@@ -863,6 +863,16 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // teaser" circle). Only the server's word that they are 16 or over lets it show; it is read again after every save.
   const myProfile = useMyProfile(devRoute ? null : appProfile(), view.kind === 'account' ? view.id : null);
   const ownPhoto = myProfile?.adult ? myProfile.photo : null;
+  // The handle and avatar the SERVER has for this account win over the device's copy (found live on 2026-12-15: the house
+  // account's handle was changed on the server and the device kept showing the old one until a new sign-in).
+  const serverHandle = myProfile?.handle ?? null;
+  const serverAvatar = myProfile?.avatar ?? null;
+  const deviceHandle = view.kind === 'account' ? view.handle : undefined;
+  const deviceAvatar = view.kind === 'account' ? view.avatar : undefined;
+  useEffect(() => {
+    if (!serverHandle || !serverAvatar || deviceHandle === undefined) return;
+    if (serverHandle !== deviceHandle || serverAvatar !== deviceAvatar) accounts.setCreatorIdentity(serverHandle, serverAvatar);
+  }, [accounts, serverHandle, serverAvatar, deviceHandle, deviceAvatar]);
   // Whether the server lets this account post a story (`my_teaser_status().can`: a handle, 13 and over, not held; no game
   // needed): read once signed in. Until it is read (and where it cannot be) a result still offers "Share to my story" to
   // an account with a handle; the maker reads it again and the server has the last word.

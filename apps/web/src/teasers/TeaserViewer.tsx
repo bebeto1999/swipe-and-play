@@ -39,6 +39,7 @@ export const TEASER_VIEW_COPY = {
   story: (who: string) => `${who}’s story`,
   photo: (who: string) => `${who}’s photo`,
   close: 'Close',
+  lost: 'This story could not load.',
   rising: 'Rising',
   suggested: 'Suggested',
   swipe: 'Swipe up to play',
@@ -65,6 +66,8 @@ export const TEASER_VIEW_COPY = {
 
 /** A still (Save data, or a video that does not play) shows this long. */
 export const TEASER_STILL_MS = 5000;
+/** A video that has shown nothing after this long (its file refused, a dead line) gives way to its cover: never an empty screen. */
+export const TEASER_STALL_MS = 8000;
 /** A press longer than this holds the story instead of moving on. */
 const HOLD_MS = 250;
 /** A swipe this far (px) up plays the game, down closes. */
@@ -108,6 +111,8 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
   const [menu, setMenu] = useState<'closed' | 'open' | 'ask'>('closed');
   const [note, setNote] = useState<ShareNote | string | null>(null);
   const [stillFailed, setStillFailed] = useState<string | null>(null);
+  // The cover (or the photo) did not load either: a plain line instead of an empty screen.
+  const [lost, setLost] = useState<string | null>(null);
   useReactions(reactions);
   const provided = useContext(SettingsContext);
   const { saveData } = useSettings(provided ?? appSettings());
@@ -191,6 +196,20 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [teaser, still, stillMs, next]);
+
+  // A video that does not start (found live on 2026-12-15: its file was refused and the screen stayed empty, the error
+  // event unheard): its cover instead, at once when the element already says so, else after TEASER_STALL_MS without a
+  // frame.
+  useEffect(() => {
+    if (!teaser || still) return;
+    const id = teaser.id;
+    if (video.current?.error) return setStillFailed(id);
+    const timer = setTimeout(() => {
+      const media = video.current;
+      if (media && (media.error || media.readyState < 2)) setStillFailed(id);
+    }, TEASER_STALL_MS);
+    return () => clearTimeout(timer);
+  }, [teaser, still]);
 
   // Held (a press, the menu): the video waits; the still's clock too.
   useEffect(() => {
@@ -333,9 +352,9 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
       <div className="teaser-view__media" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => ((press.current = null), setHeld(false))} data-testid="teaser-media">
         {photo ? (
           // A photo: whole, never cropped (the bands around it are the screen's own dark).
-          <img key={teaser.id} className="teaser-view__video teaser-view__video--photo" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt={TEASER_VIEW_COPY.photo(who)} draggable={false} data-testid="teaser-photo" />
+          <img key={teaser.id} className="teaser-view__video teaser-view__video--photo" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt={TEASER_VIEW_COPY.photo(who)} draggable={false} onError={() => setLost(teaser.id)} data-testid="teaser-photo" />
         ) : still ? (
-          <img className="teaser-view__video" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt="" draggable={false} data-testid="teaser-poster" />
+          <img key={teaser.id} className="teaser-view__video" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt="" draggable={false} onError={() => setLost(teaser.id)} data-testid="teaser-poster" />
         ) : (
           <video
             key={teaser.id}
@@ -354,6 +373,11 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
             onError={() => setStillFailed(teaser.id)}
           />
         )}
+        {lost === teaser.id ? (
+          <p className="teaser-view__lost" role="status" data-testid="teaser-lost">
+            {TEASER_VIEW_COPY.lost}
+          </p>
+        ) : null}
         <span className="teaser-view__sticker">
           <TeaserStickerArt sticker={teaser.sticker} best={teaser.best} />
         </span>

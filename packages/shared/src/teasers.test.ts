@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createMediaResolver, isTeaserMediaPath } from './media';
 import { MOMENT_MEDIA_RULES } from './moments';
 import { PREVIEW_MUSIC } from './preview';
 import {
@@ -295,5 +296,29 @@ describe('stories (2026-12-11): the contract', () => {
     expect(teaserRefusalDetailText('picture', { rule: 'person', atMs: null }, 'photo')).toBe("The picture check saw a real person in the photo. Under 16, a story can't show one.");
     expect(teaserRefusalDetailText('words', null)).toBe('The word check flagged something said in it.');
     expect(teaserRefusalDetailText('time', null)).toBeNull();
+  });
+});
+
+// Found live on 2026-12-15: the resolver knew photos, creator files and moments, not stories, so a story's video and
+// cover were asked from the page's own origin (which answers the app's page) and the viewer showed nothing.
+describe('a story file loads from the media bucket', () => {
+  const video = teaserVideoKey(USER, ID, '0123abcd');
+  const poster = teaserPosterKey(USER, ID, '89abcdef');
+
+  it('the media resolver\'s own copy of the pattern says what TEASER_FILE_KEY says', () => {
+    for (const key of [video, poster, `teasers/${USER}/${ID}.0123abcd.mov`, `teasers/${USER}/../${ID}.0123abcd.mp4`, `moments/${USER}/${ID}.0123abcd.mp4`, `reviews/${USER}/teasers/${ID}/clip.sealed`]) {
+      expect(isTeaserMediaPath(key)).toBe(TEASER_FILE_KEY.test(key));
+    }
+    expect(isTeaserMediaPath(video) && isTeaserMediaPath(poster)).toBe(true);
+  });
+
+  it('resolves to the media base with no manifest entry, and leaves anything else on the page', () => {
+    const resolver = createMediaResolver({ base: 'https://media.example', origin: 'https://play.example', manifest: { version: 1, objects: {} } });
+    expect(resolver.resolve(`https://play.example/${video}`)).toBe(`https://media.example/${video}`);
+    expect(resolver.resolve(`https://play.example/${poster}`)).toBe(`https://media.example/${poster}`);
+    expect(resolver.resolve(`https://play.example/teasers/${USER}/nope.mp4`)).toBe(`https://play.example/teasers/${USER}/nope.mp4`);
+    // Without a manifest at all (it has not loaded yet) the base alone is enough, as for a moment.
+    const early = createMediaResolver({ base: 'https://media.example', origin: 'https://play.example', manifest: null });
+    expect(early.resolve(`https://play.example/${video}`)).toBe(`https://media.example/${video}`);
   });
 });

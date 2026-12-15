@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import { TEASER_PHOTO_SHOW_MS, type StoryCreator, type StoryRow } from '@sap/shared/teasers';
@@ -7,7 +7,7 @@ import { SettingsContext } from '../settings/useSettings';
 import { createReactionsStore } from '../social/reactions';
 import { createFollowsStore } from '../social/follows';
 import type { CreatorActions } from '../social/CreatorLine';
-import { TEASER_VIEW_COPY, TeaserViewer } from './TeaserViewer';
+import { TEASER_STALL_MS, TEASER_VIEW_COPY, TeaserViewer } from './TeaserViewer';
 import { teaserSeenStore } from './teaserState';
 
 const USER = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
@@ -281,5 +281,55 @@ describe('the viewer on stories (docs/stories.md, 2026-12-11)', () => {
     setup({ creators: own, onMake: vi.fn(), onDelete: vi.fn(async () => true) });
     expect(within(viewer()).queryByTestId('follow')).toBeNull();
     expect(within(viewer()).getByTestId('teaser-new')).toBeTruthy();
+  });
+});
+
+// Found live on 2026-12-15: a story's file was refused and the viewer sat on an empty screen.
+describe('a story that does not load never leaves an empty screen', () => {
+  it('a video that errors gives way to its cover, on the cover\'s 5 second clock', () => {
+    setup();
+    expect(viewer().getAttribute('data-still')).not.toBe('true');
+    fireEvent.error(within(viewer()).getByTestId('teaser-video'));
+    expect(within(viewer()).queryByTestId('teaser-video')).toBeNull();
+    expect(within(viewer()).getByTestId('teaser-poster')).toBeTruthy();
+    expect(within(viewer()).queryByTestId('teaser-lost')).toBeNull();
+  });
+
+  it('a video that shows no frame for TEASER_STALL_MS gives way to its cover too; one that plays stays', () => {
+    vi.useFakeTimers();
+    try {
+      setup();
+      act(() => void vi.advanceTimersByTime(TEASER_STALL_MS - 100));
+      expect(within(viewer()).getByTestId('teaser-video'), 'not before the wait').toBeTruthy();
+      act(() => void vi.advanceTimersByTime(200));
+      expect(within(viewer()).queryByTestId('teaser-video')).toBeNull();
+      expect(within(viewer()).getByTestId('teaser-poster')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+    cleanup();
+    vi.useFakeTimers();
+    try {
+      setup();
+      const playing = within(viewer()).getByTestId('teaser-video') as HTMLVideoElement;
+      Object.defineProperty(playing, 'readyState', { configurable: true, value: 4 });
+      act(() => void vi.advanceTimersByTime(TEASER_STALL_MS + 500));
+      expect(within(viewer()).getByTestId('teaser-video'), 'a video with frames is left alone').toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('when the cover does not load either, a plain line says so; a photo the same', () => {
+    setup();
+    fireEvent.error(within(viewer()).getByTestId('teaser-video'));
+    fireEvent.error(within(viewer()).getByTestId('teaser-poster'));
+    expect(within(viewer()).getByTestId('teaser-lost').textContent).toBe(TEASER_VIEW_COPY.lost);
+    cleanup();
+    const creators: StoryCreator[] = [{ person: person('ada'), followed: false, rising: false, suggested: false, stories: [photo(6)] }];
+    setup({ creators });
+    expect(within(viewer()).queryByTestId('teaser-lost')).toBeNull();
+    fireEvent.error(within(viewer()).getByTestId('teaser-photo'));
+    expect(within(viewer()).getByTestId('teaser-lost').textContent).toBe(TEASER_VIEW_COPY.lost);
   });
 });

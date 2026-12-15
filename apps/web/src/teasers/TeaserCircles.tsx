@@ -1,5 +1,5 @@
 import { useContext, type ReactNode } from 'react';
-import { HOUSE_NAME } from '@sap/shared';
+import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import type { StoryCreator, StoryRow } from '@sap/shared/teasers';
 import { PlusIcon } from '../feed/icons';
 import { Face } from '../identity/Face';
@@ -104,9 +104,17 @@ export function TeaserCircle({ creator, seen: store, onOpen }: TeaserCircleProps
   );
 }
 
-/** The caller's own stories as the viewer shows them (the account's photo at 16 and over, else its drawn avatar). */
+/**
+ * The caller's own stories as the viewer shows them (the account's photo at 16 and over, else its drawn avatar). The house
+ * account (2026-12-15: its own stories read "swipy", the device's old handle, with the owner's face) shows as everyone
+ * else sees it: the house's name and mark, never a photo.
+ */
 export function ownTeaserCreator(account: TeaserAccount, mine: StoryRow[]): StoryCreator {
-  return { person: { handle: account.handle, avatar: account.avatar ?? null, house: false, adult: account.adult || Boolean(account.photo), verified: false, photo: account.photo ?? null, name: null }, followed: false, rising: false, suggested: false, stories: mine };
+  const house = account.handle === HOUSE_HANDLE;
+  const person = house
+    ? { handle: HOUSE_HANDLE, avatar: HOUSE_AVATAR, house: true, adult: true, verified: false, photo: null, name: HOUSE_NAME }
+    : { handle: account.handle, avatar: account.avatar ?? null, house: false, adult: account.adult || Boolean(account.photo), verified: false, photo: account.photo ?? null, name: null };
+  return { person, followed: false, rising: false, suggested: false, stories: mine };
 }
 
 /**
