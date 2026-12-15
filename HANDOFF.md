@@ -601,6 +601,7 @@ The owner's "Yes, go on" (2026-12-08): finish the merge. It is finished in the w
   - **Also.** The device kept the old handle ("swipy") after the server's handle became `swipeandplay`: `App.tsx` now takes the handle and avatar of `my_profile` over the device's copy; `ownTeaserCreator` shows the house account's own stories as the house (name and mark, no photo).
   - **Tests.** `tsc -b` clean; root vitest 236 files, 2,290 passed; `teasers.spec.ts` 13 passed. No database change, no games-site change.
   - **Reproduced on the live site** in a phone-sized Chromium with the service worker on. That run pressed "Play as guest" three times without asking the owner first: three empty anonymous sessions on production (no game played). Told to the owner; ask before any further guest session on the live site.
+  - **LIVE 2026-12-15 ~15:02 UTC.** Commit `f55b42e` pushed; `npm.cmd run deploy:server -- --skip-build` in the owner's terminal: release `20261215-150000-f55b42e` (`/healthz` names it; no password asked). The live bundle holds the stories rule. NOT checked: a story opened in the live viewer (it needs a session; the owner's story of 2026-12-14 ended at 15:23 UTC), a real phone.
   - **Next: picture quality** (the owner: "the best quality even if that will impact storage"). Everything is 480 px wide today (phone recorders, the house clip recorder, the worker's output). To build: 720x1280 at the higher rate, with a migration for the byte limits and the 81 house clips recorded again.
 - **Open owner items.**
   - Four R2/AI tokens (built) or two.
