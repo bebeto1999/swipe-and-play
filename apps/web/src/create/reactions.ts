@@ -264,7 +264,7 @@ export function adviceFor(game: GameReactions, typical: TypicalRates, minPlayers
 export const STATUS_COPY: Readonly<Record<Exclude<ReactionStatus, 'published'>, { tag: string; line: string }>> = {
   review: { tag: 'In review', line: 'Back in review after a report. These are its numbers so far.' },
   hidden: { tag: 'Taken down', line: 'Taken down after a review. These are its numbers from before.' },
-  private: { tag: 'Hidden', line: 'Only you can see it. It’s off the feed, search and your profile until you show it again.' },
+  private: { tag: 'Hidden', line: 'Only you can see it. It’s off the feed, Discover, search and your profile, and its links stop working, until you show it again.' },
 };
 
 /** The section's words. */

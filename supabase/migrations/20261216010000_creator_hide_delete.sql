@@ -44,6 +44,9 @@
 --
 -- NOT APPLIED: it goes up with the owner's go, BEFORE the web deploy (the app's Hide, Show again and Delete call these
 -- functions; before them, the buttons say it did not work and nothing changes). The test: supabase/tests/creator_hide_delete.sql.
+-- TRIAL-RUN on production on 2026-12-16 (this file twice, then the test, as ONE query, rolled back by the test's closing
+-- error): PASS, all 10 checks. A read afterwards found nothing left behind: none of the three functions, the status and
+-- log checks and the preview trigger as before, no private game.
 --
 -- Idempotent. Every UPDATE and DELETE is qualified with WHERE (API requests run under pg_safeupdate).
 

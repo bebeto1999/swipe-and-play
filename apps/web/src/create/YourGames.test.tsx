@@ -202,7 +202,7 @@ describe('YourGames: Hide, Show again and Delete (2026-12-16)', () => {
     const confirm = within(moon).getByTestId('your-game-confirm');
     expect(within(confirm).getByRole('heading', { level: 5 }).textContent).toBe(GAME_ACTIONS_COPY.confirmTitle('Moon Mortar'));
     expect(confirm.textContent).toContain('This can’t be undone.');
-    expect(confirm.textContent).toContain('Your project in the game maker stays.');
+    expect(confirm.textContent).toContain('If you made it in the game maker, your project there stays.');
     expect(document.activeElement).toBe(within(confirm).getByTestId('your-game-keep'));
     expect(calls).toEqual([]);
     fireEvent.click(within(confirm).getByTestId('your-game-keep'));

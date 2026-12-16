@@ -117,7 +117,7 @@ export const GAME_ACTIONS_COPY = {
   showing: 'Showing…',
   delete: 'Delete',
   confirmTitle: (title: string) => `Delete “${title}” for good?`,
-  confirmLine: 'It leaves Swipe And Play for everyone, with its likes, comments and best scores. This can’t be undone. Your project in the game maker stays.',
+  confirmLine: 'It leaves Swipe And Play for everyone, with its likes, comments and best scores. This can’t be undone. If you made it in the game maker, your project there stays.',
   confirmYes: 'Delete for good',
   confirmNo: 'Keep it',
   deleting: 'Deleting…',

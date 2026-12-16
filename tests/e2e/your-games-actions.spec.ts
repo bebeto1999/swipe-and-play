@@ -79,7 +79,7 @@ test('a creator hides a game, shows it again, then deletes it after one plain qu
   await sticky.getByTestId('your-game-hide').click();
   await expect(sticky).toHaveAttribute('data-status', 'private');
   await expect(sticky.getByTestId('your-game-status')).toContainText('Hidden');
-  await expect(sticky).toContainText('Only you can see it. It’s off the feed, search and your profile until you show it again.');
+  await expect(sticky).toContainText('Only you can see it. It’s off the feed, Discover, search and your profile, and its links stop working, until you show it again.');
   await expect(sticky.getByTestId('your-game-actions').getByRole('button')).toHaveText(['Show again', 'Delete']);
   await expect(sticky.getByTestId('your-game-show')).toBeFocused();
 
@@ -93,7 +93,7 @@ test('a creator hides a game, shows it again, then deletes it after one plain qu
   await sticky.getByTestId('your-game-delete').click();
   const confirm = sticky.getByTestId('your-game-confirm');
   await expect(confirm.getByRole('heading')).toHaveText('Delete “Sticky Hop” for good?');
-  await expect(confirm).toContainText('This can’t be undone. Your project in the game maker stays.');
+  await expect(confirm).toContainText('This can’t be undone. If you made it in the game maker, your project there stays.');
   await expect(sticky.getByTestId('your-game-keep')).toBeFocused();
   await sticky.getByTestId('your-game-keep').click();
   await expect(confirm).toHaveCount(0);

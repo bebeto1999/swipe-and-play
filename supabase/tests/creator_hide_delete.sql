@@ -2,7 +2,11 @@
 -- public.show_my_game, public.delete_my_game; games.status 'private'; private.restore_game and private.publish_game
 -- re-made; the preview trigger fires only when a game leaves the feed or its creator's hide for review or hidden. Run in
 -- the SQL editor after the migration, as ONE query: the closing error rolls everything back (a dry run), on any project.
--- Written with the migration. NOT RUN YET.
+-- Written with the migration.
+-- TRIAL-RUN on production on 2026-12-16 (the migration twice, then this test, as ONE query, rolled back by the closing
+-- error): PASS, all 10 checks, on the second run. The first stopped in the setup on comments_body_passed (a comment with
+-- a body needs verdict 'passed'), so Bo's comment now says status 'visible', verdict 'passed'. A read afterwards found
+-- nothing left behind.
 --
 -- One DO block, as the editor's admin. It adds a TEST service secret (a hash only; the real one is never needed) and makes
 -- four adult accounts: Ana (the creator, with five Studio games: g1 hidden and shown again, g2 taken down while hidden, g3
@@ -292,7 +296,7 @@ begin
   insert into public.play_history (user_id, game, first_at, last_at, plays, seconds) values (b, g3, now() - interval '1 day', now(), 3, 42);
   insert into public.game_bests (game, user_id, best, at) values (g3, b, 99, now());
   insert into public.challenges (user_id, kind, id, game, target, at) values (b, 'sent', 'sqlhdchal1', g3, 99, now());
-  insert into public.comments (game_id, author, author_handle, body) values (g3, b, 'sqlhd_bo', 'Nice one');
+  insert into public.comments (game_id, author, author_handle, body, status, verdict) values (g3, b, 'sqlhd_bo', 'Nice one', 'visible', 'passed');
   insert into public.moments (id, user_id, game, kind, score, caption, video, poster, status)
   values (v_moment, b, g3, 'best', 99, 'My best', 'moments/' || b::text || '/' || v_moment::text || '.0123abcd.mp4', 'moments/' || b::text || '/' || v_moment::text || '.0123abcd.webp', 'error');
   insert into public.teasers (user_id, game, source) values (b, g3, 'import') returning id into v_story;
