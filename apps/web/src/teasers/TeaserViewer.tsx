@@ -13,7 +13,7 @@ import type { ReactionsStore } from '../social/reactions';
 import { useReactions } from '../social/useReactions';
 import { browserShareEnv, shareEventData, shareGame, shareNoteFor, type ShareEnv, type ShareNote } from '../social/share';
 import { TeaserStickerArt } from './TeaserStickerArt';
-import { firstUnseen, type TeaserSeenStore } from './teaserState';
+import { firstUnseen, useStoryViewerOpen, type TeaserSeenStore } from './teaserState';
 
 /**
  * Part 2 of docs/home-b-and-teasers.md, "Teasers": the viewer (the board `StoryView.dc.html`), full screen over the app.
@@ -231,9 +231,17 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
   }, [paused, still, teaser]);
 
   // The keys: arrows move, Escape shuts the menu, then the viewer; nothing reaches the app under it.
+  // Stories everywhere (2026-12-16): a sheet under the viewer (the comments) leaves it the keys, and the face or circle
+  // that opened it has the focus back when it closes.
+  // The opener is read as the viewer first renders: once it shows, the app under it is inert and has lost the focus.
+  useStoryViewerOpen();
+  const [opener] = useState(() => (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null));
   useEffect(() => {
     closeButton.current?.focus({ preventScroll: true });
-  }, []);
+    return () => {
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [opener]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {

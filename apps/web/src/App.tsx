@@ -33,6 +33,7 @@ import { appMoments, type MomentView } from './moments/momentSource';
 import { MomentsContext, type MomentActions } from './moments/offer';
 import { teaserReportTarget, type StoryCreator, type StoryRow } from '@sap/shared/teasers';
 import { appTeasers } from './teasers/teaserSource';
+import { storyRingStore } from './teasers/storyRings';
 import { shownTeasers } from './teasers/useTeasers';
 import { TeasersContext, teaserSeenStore, type TeaserAccount, type TeaserActions, type TeaserMakeRequest, type TeaserViewRequest } from './teasers/teaserState';
 import { isStudioGameId } from './catalog/studioGames';
@@ -904,9 +905,22 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
         : null,
     [signedIn, ownHandle, momentBand, ownAvatar, ownPhoto, teaserCan],
   );
+  // Stories everywhere (the owner, 2026-12-16: "clicking a profile will lead you to the profile story no matter where it
+  // is"): who has a live story, for every face in the app (`teasers/storyRings.ts`); read again when a story was posted or
+  // deleted.
+  const [storyRings] = useState(() => (teasersSource?.storiesOf ? storyRingStore((handles) => teasersSource.storiesOf?.(handles) ?? Promise.resolve(null), { reports }) : null));
+  const ringsVersion = useRef(teasersVersion);
+  useEffect(() => {
+    if (ringsVersion.current === teasersVersion) return;
+    ringsVersion.current = teasersVersion;
+    storyRings?.reset();
+  }, [storyRings, teasersVersion]);
   const teaserActions = useMemo<TeaserActions | null>(
-    () => (teasersSource ? { source: teasersSource, account: teaserAccount, make: (request) => setTeaserMake(request ?? {}), view: setTeaserView, seen: teaserSeen, version: teasersVersion } : null),
-    [teasersSource, teaserAccount, teaserSeen, teasersVersion],
+    () =>
+      teasersSource
+        ? { source: teasersSource, account: teaserAccount, make: (request) => setTeaserMake(request ?? {}), view: setTeaserView, seen: teaserSeen, version: teasersVersion, ...(storyRings ? { rings: storyRings } : {}) }
+        : null,
+    [teasersSource, teaserAccount, teaserSeen, teasersVersion, storyRings],
   );
   const teaserWho = (creator: StoryCreator) => (creator.person.house ? HOUSE_NAME : `@${creator.person.handle}`);
   const submitTeaserReport = (reason: ReportReason, note: string) => {
@@ -1159,6 +1173,29 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       {reportingCreator ? <ReportSheet target="creator" title={creatorLabel(reportingCreator)} onReport={submitCreatorReport} onCancel={() => setReportingCreator(null)} /> : null}
       {reportingMoment ? <ReportSheet target="moment" title={`@${reportingMoment.player.handle}’s moment`} onReport={submitMomentReport} onCancel={() => setReportingMoment(null)} /> : null}
       {reportingTeaser ? <ReportSheet target="teaser" title={`${teaserWho(reportingTeaser.creator)}’s story`} onReport={submitTeaserReport} onCancel={() => setReportingTeaser(null)} /> : null}
+      {teaserMake && teaserActions && teaserAccount() ? (
+        <Suspense fallback={null}>
+          <StoryMaker
+            source={teaserActions.source}
+            account={teaserAccount() as TeaserAccount}
+            {...(teaserMake.game ? { game: teaserMake.game } : {})}
+            {...(teaserMake.title ? { title: teaserMake.title } : {})}
+            {...(teaserMake.clip ? { clip: teaserMake.clip } : {})}
+            // Tag a game searches the catalog the app holds (the index: in the HTTP cache once a screen read it).
+            games={() => (catalog ? Promise.resolve(catalog) : loadCatalogIndex().then((index) => index.games))}
+            onClose={() => setTeaserMake(null)}
+            onPosted={() => setTeasersVersion((n) => n + 1)}
+          />
+        </Suspense>
+      ) : null}
+      {identityOpen ? <CreatorIdentitySheet accounts={accounts} social={appSocial()} profile={devRoute ? null : appProfile()} onClose={() => setIdentityOpen(false)} /> : null}
+      {commenting && commentActions ? (
+        // Stories everywhere: the sheet is outside the stage's providers; a commenter's face needs the stories to wear its ring.
+        <TeasersContext.Provider value={teaserActions}>
+          <CommentSheet game={commenting} source={commentActions.source} me={commentActions.me} onClose={() => setCommenting(null)} onChanged={() => setCommentsTick((n) => n + 1)} />
+        </TeasersContext.Provider>
+      ) : null}
+      {/* Stories everywhere (2026-12-16): the viewer after the comment sheet, so a commenter's story opens over the comments. */}
       {teaserView && teaserActions ? (
         <Suspense fallback={null}>
           <SettingsContext.Provider value={settingsStore}>
@@ -1184,23 +1221,6 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
           </SettingsContext.Provider>
         </Suspense>
       ) : null}
-      {teaserMake && teaserActions && teaserAccount() ? (
-        <Suspense fallback={null}>
-          <StoryMaker
-            source={teaserActions.source}
-            account={teaserAccount() as TeaserAccount}
-            {...(teaserMake.game ? { game: teaserMake.game } : {})}
-            {...(teaserMake.title ? { title: teaserMake.title } : {})}
-            {...(teaserMake.clip ? { clip: teaserMake.clip } : {})}
-            // Tag a game searches the catalog the app holds (the index: in the HTTP cache once a screen read it).
-            games={() => (catalog ? Promise.resolve(catalog) : loadCatalogIndex().then((index) => index.games))}
-            onClose={() => setTeaserMake(null)}
-            onPosted={() => setTeasersVersion((n) => n + 1)}
-          />
-        </Suspense>
-      ) : null}
-      {identityOpen ? <CreatorIdentitySheet accounts={accounts} social={appSocial()} profile={devRoute ? null : appProfile()} onClose={() => setIdentityOpen(false)} /> : null}
-      {commenting && commentActions ? <CommentSheet game={commenting} source={commentActions.source} me={commentActions.me} onClose={() => setCommenting(null)} onChanged={() => setCommentsTick((n) => n + 1)} /> : null}
       {sharing ? <ShareSheet request={sharing} onClose={() => setSharing(null)} /> : null}
       {wall ? (
         <RemixWall

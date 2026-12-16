@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HOUSE_AVATAR, HOUSE_HANDLE } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { Face } from '../identity/Face';
+import { StoryFace } from '../teasers/StoryRing';
 import { ChevronRightIcon, RemixIcon } from './icons';
 import { REMIX_WORDS } from '@sap/shared/remix';
 import { VerifiedBadge } from '../identity/VerifiedBadge';
@@ -145,7 +146,9 @@ export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead, onRemix, r
   const own = actions?.account?.handle === handle;
   const who = (
     <>
-      <Face id={house ? HOUSE_AVATAR : face.avatar} photo={house ? null : face.photo} adult={!house && Boolean(face.photo)} size="md" className="made-by__face" />
+      <StoryFace handle={handle} inside={Boolean(actions)}>
+        <Face id={house ? HOUSE_AVATAR : face.avatar} photo={house ? null : face.photo} adult={!house && Boolean(face.photo)} size="md" className="made-by__face" />
+      </StoryFace>
       <span className="made-by-end__words">
         <span className="made-by__lead">Made by</span>
         <span className="made-by__name">

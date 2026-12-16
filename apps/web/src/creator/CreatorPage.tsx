@@ -11,6 +11,7 @@ import { FlagIcon, GridIcon, MoreIcon, PlayIcon, ShareIcon, TrophyIcon } from '.
 import { GameTile, gameHref } from '../grid/GameTile';
 import { useOpenGame } from '../grid/openGame';
 import { Face } from '../identity/Face';
+import { ProfileFace } from '../teasers/StoryRing';
 import { CREATOR_TAG, SHARE_PROFILE, Trophies, VerifiedBadge, pageShareData } from '../profile/ProfileBits';
 import { appReports, creatorReportTarget, type ReportsStore } from '../moderation/reports';
 import { useReports, useVisibleGames } from '../moderation/useReports';
@@ -342,9 +343,9 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
               ) : null}
             </div>
             <div className={page && counts && !hiddenHere ? 'creator__who' : 'creator__who creator__who--bare'}>
-              <span className="creator__face">
+              <ProfileFace handle={hiddenHere ? null : handle} className="creator__face">
                 <Face id={page?.avatar} photo={hiddenHere ? null : page?.photo} adult={pageCounts !== null} size="xl" />
-              </span>
+              </ProfileFace>
               {page && pageCounts && !hiddenHere ? (
                 // 2026-12-09: Instagram's three numbers (a house page: games and followers).
                 <dl className="creator__stats" data-testid="creator-stats" data-stats={figures} data-kind="page">

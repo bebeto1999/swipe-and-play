@@ -4,6 +4,7 @@ import type { CatalogEntry } from '../catalog/catalog';
 import { BinIcon, FlagIcon, HeartIcon, MoreIcon, PlaneIcon } from '../feed/icons';
 import { gameHref } from '../grid/GameTile';
 import { Face } from '../identity/Face';
+import { StoryFace } from '../teasers/StoryRing';
 import { mediaKeyUrl } from '../media/media';
 import { PreviewMedia } from '../media/PreviewMedia';
 import { MomentsContext, type MomentActions } from '../moments/offer';
@@ -194,7 +195,9 @@ export function MomentPost({ moment, entry, now, onPlay, moments: momentsProp, a
     <article className="post post--moment" aria-labelledby={headingId} data-testid="moment-post" data-moment={moment.id} data-game={moment.game}>
       <div className="post__head">
         <a className="post__who" href={creatorHref(person.handle)} onClick={openPlayer} data-testid="moment-player">
-          <Face id={person.avatar} photo={person.photo} adult={person.adult} size="sm" />
+          <StoryFace handle={person.handle} inside>
+            <Face id={person.avatar} photo={person.photo} adult={person.adult} size="sm" />
+          </StoryFace>
           <span className="post__handle">{person.handle}</span>
           {person.verified ? <VerifiedBadge /> : null}
         </a>

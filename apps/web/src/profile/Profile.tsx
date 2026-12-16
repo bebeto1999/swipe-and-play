@@ -28,6 +28,7 @@ import type { Accounts } from '../identity/account';
 import { appAccounts } from '../identity/appAccounts';
 import { useAccount } from '../identity/useAccount';
 import { Face } from '../identity/Face';
+import { ProfileFace } from '../teasers/StoryRing';
 import { CreatorContext, creatorHref } from '../social/CreatorLine';
 import { appSocial, formatCount, type SocialSource } from '../social/creators';
 import { SAVED_HREF, savedGames } from '../saved/Saved';
@@ -526,7 +527,7 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
             {/* The face in its ring, the three numbers beside it, the name and the bio under them, then the profile's buttons.
                 v1.1 step 3: an account's handle and avatar, editable here (the row's test id then). */}
             <div className={empty && !adultCounts ? 'profile__who profile__who--bare' : 'profile__who'} data-testid={identity ? 'profile-identity' : undefined}>
-              <span className="profile__face">
+              <ProfileFace handle={signedIn?.handle} className="profile__face">
                 {signedIn?.avatar || mine?.photo ? (
                   <Face id={signedIn?.avatar} photo={mine?.photo} adult={mine?.adult === true} size="xl" />
                 ) : (
@@ -534,7 +535,7 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
                     <PersonIcon width={36} height={36} />
                   </span>
                 )}
-              </span>
+              </ProfileFace>
               {adultCounts ? (
                 // 2026-12-09: an adult account's page counts, as Instagram's: games, followers, following.
                 <dl className="profile__stats" data-testid="profile-stats" data-kind="page">

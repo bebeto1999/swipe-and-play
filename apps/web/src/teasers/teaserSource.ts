@@ -8,6 +8,7 @@ import {
   parseStoryStatus,
   teaserPath,
   type HomeStories,
+  type StoryCreator,
   type StoryStatusAnswer,
   type TeaserCorner,
   type TeaserKind,
@@ -64,9 +65,19 @@ export interface TeasersSource {
   post(upload: TeaserUpload): Promise<TeaserPostAnswer>;
   /** The author's own story goes (the files too). */
   remove(id: string): Promise<boolean>;
+  /**
+   * Stories everywhere (the owner, 2026-12-16: "clicking a profile will lead you to the profile story no matter where it
+   * is"): the live stories of these people (`stories_of`, at most `STORIES_OF_MAX` handles), the caller's own too. Null
+   * when it cannot be read (no server, or a database without the function yet: then no face has a ring).
+   */
+  storiesOf?(handles: readonly string[]): Promise<StoryCreator[] | null>;
 }
 
 export const HOME_TEASERS_RPC = 'home_teasers';
+/** Stories everywhere (2026-12-16, `20261216030000_stories_of.sql`): the stories of the people asked for by handle. */
+export const STORIES_OF_RPC = 'stories_of';
+/** The most handles one `stories_of` call reads (the database's limit too). */
+export const STORIES_OF_MAX = 50;
 export const MY_TEASER_STATUS_RPC = 'my_teaser_status';
 /** The upload waits this long (two pieces of a few MB on a phone's link). */
 export const TEASER_POST_TIMEOUT_MS = 60_000;
@@ -136,6 +147,16 @@ export function teasersSourceOf({ rpc, token, fetchImpl = (input, init) => fetch
     async status() {
       try {
         return parseStoryStatus(await rpc(MY_TEASER_STATUS_RPC, {}));
+      } catch {
+        return null;
+      }
+    },
+    async storiesOf(handles) {
+      const asked = handles.slice(0, STORIES_OF_MAX);
+      if (asked.length === 0) return [];
+      try {
+        const value = await rpc(STORIES_OF_RPC, { p_handles: asked });
+        return isRecord(value) ? parseHomeStories(value).creators : null;
       } catch {
         return null;
       }
@@ -242,6 +263,8 @@ function asDatabaseJson(value: unknown): unknown {
 export interface TeasersStandIn {
   home(): Promise<unknown>;
   status(): Promise<unknown>;
+  /** Stories everywhere: what `stories_of` answers for these handles (absent: no face has a ring). */
+  storiesOf?(handles: readonly string[]): Promise<unknown>;
   post(upload: TeaserUpload): Promise<TeaserPostAnswer>;
   remove(id: string): Promise<boolean>;
 }
@@ -259,6 +282,15 @@ export function standInTeasers(standIn: TeasersStandIn): TeasersSource {
     async status() {
       try {
         return parseStoryStatus(asDatabaseJson(await standIn.status()));
+      } catch {
+        return null;
+      }
+    },
+    async storiesOf(handles) {
+      if (!standIn.storiesOf) return null;
+      try {
+        const value = asDatabaseJson(await standIn.storiesOf(handles.slice(0, STORIES_OF_MAX)));
+        return isRecord(value) ? parseHomeStories(value).creators : null;
       } catch {
         return null;
       }

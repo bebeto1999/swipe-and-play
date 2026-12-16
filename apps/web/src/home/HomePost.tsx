@@ -7,6 +7,7 @@ import { useTapIntent, type TapPoint } from '../feed/tapIntent';
 import type { GameStats } from '../feed/thompson';
 import { NEW_TAG, NEW_TAG_LABEL, inTrial } from '../feed/trial';
 import { Face } from '../identity/Face';
+import { StoryFace } from '../teasers/StoryRing';
 import { ReportContext } from '../moderation/useReports';
 import { VerifiedBadge } from '../profile/ProfileBits';
 import { COMMENT_COPY, CommentsContext, type CommentCounts, type CommentsActions } from '../social/comments';
@@ -172,7 +173,9 @@ export function HomePost({ item, now, today, stats, reactions, events, onPlay, r
       <div className="post__head">
         {person ? (
           <a className="post__who" href={creatorHref(person.handle)} onClick={openCreator} data-testid="post-creator">
-            <Face id={person.avatar} photo={person.photo} adult={person.adult} size="sm" />
+            <StoryFace handle={person.handle} inside>
+              <Face id={person.avatar} photo={person.photo} adult={person.adult} size="sm" />
+            </StoryFace>
             <span className="post__handle">{personLabel(person)}</span>
             {person.verified ? <VerifiedBadge /> : null}
           </a>

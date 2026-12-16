@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { Face } from '../identity/Face';
+import { StoryFace } from '../teasers/StoryRing';
 import { VerifiedBadge } from '../profile/ProfileBits';
 import { FollowPill, creatorHref, type CreatorActions } from '../social/CreatorLine';
 import type { Circle } from './homeOrder';
@@ -167,7 +168,9 @@ export function WeekPlayerCard({ player, actions }: { player: WeekPlayer; action
         {HOME_PEOPLE_COPY.week}
       </h2>
       <div className="week">
-        <Face id={player.avatar} photo={player.photo} adult={player.adult} size="xl" className="week__face" />
+        <StoryFace handle={player.handle} size="lg" className="week__ring">
+          <Face id={player.avatar} photo={player.photo} adult={player.adult} size="xl" className="week__face" />
+        </StoryFace>
         <div className="week__body">
           <p className="week__handle">
             <span>{personLabel(player)}</span>

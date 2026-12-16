@@ -92,7 +92,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions', 'public.comment_parent_visible', 'public.like_comment', 'public.unlike_comment', 'public.pin_comment', 'public.unpin_comment', 'public.comment_thread', 'public.player_trophies', 'public.set_profile_photo', 'public.clear_profile_photo', 'public.photo_in_use', 'public.open_profile_text', 'public.close_profile_text', 'public.my_profile', 'public.home_feed', 'public.rising_creators', 'public.player_of_week', 'public.search_players', 'public.open_preview', 'public.close_preview', 'public.my_preview', 'public.claim_preview', 'public.finish_preview', 'public.open_moment', 'public.close_moment', 'public.delete_moment', 'public.claim_moment', 'public.finish_moment', 'public.like_moment', 'public.unlike_moment', 'public.share_moment', 'public.player_moments', 'public.my_moment_status', 'public.home_shelves', 'public.open_teaser', 'public.close_teaser', 'public.delete_teaser', 'public.claim_teaser', 'public.finish_teaser', 'public.expired_teasers', 'public.swept_teasers', 'public.home_teasers', 'public.my_teaser_status', 'public.refuse_teaser_caption', 'public.hide_my_game', 'public.show_my_game', 'public.delete_my_game', 'public.game_remixes', 'public.remix_counts']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions', 'public.comment_parent_visible', 'public.like_comment', 'public.unlike_comment', 'public.pin_comment', 'public.unpin_comment', 'public.comment_thread', 'public.player_trophies', 'public.set_profile_photo', 'public.clear_profile_photo', 'public.photo_in_use', 'public.open_profile_text', 'public.close_profile_text', 'public.my_profile', 'public.home_feed', 'public.rising_creators', 'public.player_of_week', 'public.search_players', 'public.open_preview', 'public.close_preview', 'public.my_preview', 'public.claim_preview', 'public.finish_preview', 'public.open_moment', 'public.close_moment', 'public.delete_moment', 'public.claim_moment', 'public.finish_moment', 'public.like_moment', 'public.unlike_moment', 'public.share_moment', 'public.player_moments', 'public.my_moment_status', 'public.home_shelves', 'public.open_teaser', 'public.close_teaser', 'public.delete_teaser', 'public.claim_teaser', 'public.finish_teaser', 'public.expired_teasers', 'public.swept_teasers', 'public.home_teasers', 'public.my_teaser_status', 'public.refuse_teaser_caption', 'public.hide_my_game', 'public.show_my_game', 'public.delete_my_game', 'public.game_remixes', 'public.remix_counts', 'public.stories_of']);
     // v2.0 step 30: the creator's activity, for signed-in users only.
     expect(sql).toContain('revoke all on function public.my_creator_activity(integer) from public, anon;');
     expect(sql).toContain('grant execute on function public.my_creator_activity(integer) to authenticated;');
@@ -936,7 +936,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     // creator's hide and delete (2026-12-16) adds its own three functions and re-makes only the owner's restore_game and
     // publish_game (tested with that file below): nothing of the profile. Remix (2026-12-16) re-makes the reviews' reasons,
     // listing check and finish_review and the creator's activity (tested with that file below): nothing of the profile.
-    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql', '20261214010000_game_updates.sql', '20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql'].includes(name))).toEqual([]);
+    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql', '20261214010000_game_updates.sql', '20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql', '20261216030000_stories_of.sql'].includes(name))).toEqual([]);
     // The shapes: @sap/shared's numbers, in the columns and in the calls' check.
     for (const text of [file, body(file, 'create or replace function private.profile_texts_ok(')]) {
       expect(text).toMatch(new RegExp(`char_length\\((?:p_)?(?:display_)?name\\) between 1 and ${PROFILE_NAME_MAX}`));
@@ -1839,7 +1839,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     // The last word on open_review and my_reviews (and on no other): picture quality and a creator's hide and delete, after
     // it, touch none of them. Remix (2026-12-16) re-makes finish_review, keeping every line of this one's but the new
     // game's insert (tested with that file below).
-    expect(files.filter((name) => name > '20261214010000_game_updates.sql')).toEqual(['20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql']);
+    expect(files.filter((name) => name > '20261214010000_game_updates.sql')).toEqual(['20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql', '20261216030000_stories_of.sql']);
     expect(readFileSync(join(DIR, '20261215010000_picture_quality.sql'), 'utf8')).not.toMatch(/open_review|my_reviews|finish_review/);
     const later = files.filter((name) => name > '20261214010000_game_updates.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
     for (const fn of ['public.open_review', 'public.my_reviews']) expect(later).not.toContain(`create or replace function ${fn}(`);
@@ -2124,6 +2124,50 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(test.trimEnd().endsWith('$test$;')).toBe(true);
     expect(test).toContain("raise exception 'PASS: all % remix checks held");
     expect(test).not.toMatch(/claim_review\(/);
+    expect(test).not.toMatch(/^\s*commit\b/im);
+  });
+
+  it('stories everywhere (20261216030000_stories_of.sql, NOT APPLIED): stories_of(handles) reads the people asked for by home_teasers()’s own rule (live, visible, never one the caller reported), as its creators, at most 50 sorted handles; callable by anyone; one function, nothing else changed', () => {
+    const file = readFileSync(join(DIR, '20261216030000_stories_of.sql'), 'utf8');
+    const test = readFileSync(join(DIR, '..', 'tests', 'stories_of.sql'), 'utf8');
+    const FN = /^[\s\S]*?\n\$\$;/;
+    const body = (text: string, marker: string) => FN.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const code = file.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
+    expect(file).toContain('NOT APPLIED');
+    // One function and its grants: no table, column, trigger or other function is touched.
+    expect([...code.matchAll(/^create or replace function ([a-z_.]+)\(/gm)].map((m) => m[1])).toEqual(['public.stories_of']);
+    expect(code).not.toMatch(/^\s*(alter|drop|create table|create trigger|create index|insert|update|delete)\b/im);
+    const fn = body(file, 'create or replace function public.stories_of(');
+    expect(fn).toContain('security definer');
+    expect(fn).toContain("set search_path = ''");
+    expect(fn).toContain('stable');
+    expect(file).toContain('revoke all on function public.stories_of(text[]) from public;');
+    expect(file).toContain('grant execute on function public.stories_of(text[]) to anon, authenticated;');
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+    // home_teasers()'s live rule, line for line, in its latest version.
+    const home = body(sql, 'create or replace function public.home_teasers(');
+    for (const line of [
+      "where t.status = 'live' and t.removed_at is null and t.swept_at is null and t.ends_at > now()",
+      'and private.teaser_visible(t.id)',
+      'select 1 from public.reports r',
+      "where r.teaser = t.id and r.reporter = (select me.id from me) and r.status <> 'dismissed'",
+    ]) {
+      expect(home, line).toContain(line);
+      expect(fn, line).toContain(line);
+    }
+    // The handles: trimmed and lower-cased, only a handle's shape, sorted, 50 at most (the app's STORIES_OF_MAX).
+    expect(fn).toContain("where a.handle ~ '^[a-z0-9_]{3,20}$'");
+    expect(fn).toContain('order by a.handle');
+    expect(fn).toContain('limit 50');
+    // The answer: home_teasers()'s creators (person, followed, rising, suggested, teasers), each story by teaser_row.
+    expect(fn).toContain("'person', private.home_person(pp.handle)");
+    expect(fn).toContain("'teasers', (select jsonb_agg(private.teaser_row(l.id, (select me.id from me)) order by l.live_at, l.id)");
+    expect(fn).toContain('where private.home_person(pp.handle) is not null');
+
+    // The SQL test: one block that always ends with an error (PASS or FAIL), so nothing it made is kept.
+    expect(test.match(/^do \$test\$/gm)).toHaveLength(1);
+    expect(test.trimEnd().endsWith('$test$;')).toBe(true);
+    expect(test).toContain("raise exception 'PASS: all % stories_of checks held");
     expect(test).not.toMatch(/^\s*commit\b/im);
   });
 

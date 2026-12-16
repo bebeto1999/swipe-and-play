@@ -1147,3 +1147,99 @@
   margin: 0;
   text-align: center;
 }
+
+/* Stories everywhere (2026-12-16, teasers/StoryRing.tsx): a face of a person with a live story wears the circles' ring,
+   coral-to-cyan until every story of theirs was seen here, then grey. As on Instagram the ring is drawn on the face's
+   own edge (the line, then a gap in the page's colour, then the face): the face keeps its place, nothing can cut the
+   ring off, and a tap on the face opens the stories. */
+.story-ring {
+  --story-ring-gap: 2px;
+  --story-ring-line: 2px;
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.story-ring--lg {
+  --story-ring-gap: 3px;
+  --story-ring-line: 3px;
+}
+
+.story-ring::before,
+.story-ring::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* The gap, inside the line. */
+.story-ring::before {
+  inset: var(--story-ring-line);
+  box-shadow: inset 0 0 0 var(--story-ring-gap) var(--story-ring-face, var(--color-bg));
+}
+
+/* The line: the face's outer edge. */
+.story-ring::after {
+  inset: 0;
+  background: linear-gradient(45deg, var(--color-accent), var(--color-info));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--story-ring-line)), #000 calc(100% - var(--story-ring-line) + 0.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--story-ring-line)), #000 calc(100% - var(--story-ring-line) + 0.5px));
+}
+
+.story-ring[data-seen="true"]::after {
+  background: color-mix(in srgb, var(--color-text) 32%, var(--story-ring-face, var(--color-bg)));
+}
+
+.story-ring:focus-visible {
+  outline: var(--rule-bar) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .story-ring:hover::after {
+    filter: brightness(1.08);
+  }
+}
+
+/* In a sheet the gap takes the sheet's colour. */
+.sheet__panel .story-ring {
+  --story-ring-face: var(--color-sheet);
+}
+
+/* A page's big face (teasers/StoryRing.tsx ProfileFace): its coral-to-cyan ring box (creators.css, profile.css) is the
+   story's, as on Instagram: there only with a live story, grey once every story was seen here. */
+.creator__face:not([data-story]),
+.profile__face:not([data-story]) {
+  background: none;
+}
+
+.creator__face[data-story="seen"],
+.profile__face[data-story="seen"] {
+  background: var(--color-line-2);
+}
+
+.profile-story {
+  margin: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.profile-story:focus-visible {
+  outline: var(--rule-bar) solid var(--color-focus);
+  outline-offset: 3px;
+}

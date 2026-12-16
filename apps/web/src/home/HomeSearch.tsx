@@ -3,6 +3,7 @@ import { HOUSE_HANDLE } from '@sap/shared';
 import { pictureUrls, type CatalogEntry } from '../catalog/catalog';
 import { CloseIcon, SearchIcon } from '../feed/icons';
 import { Face } from '../identity/Face';
+import { StoryFace } from '../teasers/StoryRing';
 import { mediaCrossOrigin, mediaKeyUrl } from '../media/media';
 import { VerifiedBadge } from '../profile/ProfileBits';
 import { FollowPill, creatorHref, type CreatorActions } from '../social/CreatorLine';
@@ -187,7 +188,9 @@ export function HomeSearch({ games, trending, toTry, source, actions, onPlay, on
                   {shownPlayers.map((person) => (
                     <li key={person.handle} className="search-row">
                       <a className="search-row__main" href={creatorHref(person.handle)} onClick={(event) => openPlayer(event, person.handle)}>
-                        <Face id={person.avatar} photo={person.photo} adult={person.adult} size="md" />
+                        <StoryFace handle={person.handle} inside>
+                          <Face id={person.avatar} photo={person.photo} adult={person.adult} size="md" />
+                        </StoryFace>
                         <span className="search-row__text">
                           {/* The spaces keep the link's name in words ("mia_plays Verified Mia"); a grid and a flex row draw none. */}
                           <span className="search-row__title">

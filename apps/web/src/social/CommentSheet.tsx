@@ -4,6 +4,8 @@ import { CloseIcon, HeartIcon, MoreIcon } from '../feed/icons';
 import { Face } from '../identity/Face';
 import { VerifiedBadge } from '../identity/VerifiedBadge';
 import { useSheetViewport } from '../shell/keyboard';
+import { StoryFace } from '../teasers/StoryRing';
+import { storyViewerOpen } from '../teasers/teaserState';
 import { creatorLabel } from './CreatorLine';
 import {
   COMMENT_COPY,
@@ -72,6 +74,15 @@ function PersonAvatar({ avatar, photo, className }: { avatar: string; photo?: st
   return <Face id={avatar} photo={photo} adult={Boolean(photo)} size="sm" className={className} />;
 }
 
+/** A commenter's face: in its story ring when they have a live story (a tap opens it over the thread). */
+function CommenterFace({ handle, avatar, photo }: { handle: string; avatar: string; photo?: string | undefined }) {
+  return (
+    <StoryFace handle={handle} className="comment__face">
+      <PersonAvatar avatar={avatar} photo={photo} />
+    </StoryFace>
+  );
+}
+
 /** On a touch screen focus does not go to the field by itself (that would open the keyboard over the thread). */
 const touchScreen = (): boolean => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
@@ -129,6 +140,8 @@ export function CommentSheet({ game, source, me, onClose, onChanged, now = () =>
   // Keys stop at the sheet (the feed does not page under it); Escape closes it.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // A commenter's stories open over the thread: their viewer has the keys (Escape closes it, not the comments).
+      if (storyViewerOpen()) return;
       event.stopPropagation();
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -369,7 +382,7 @@ export function CommentSheet({ game, source, me, onClose, onChanged, now = () =>
             openMenu(row.id);
           }}
         >
-          <PersonAvatar avatar={row.avatar} photo={row.photo} />
+          <CommenterFace handle={row.handle} avatar={row.avatar} photo={row.photo} />
           <div className="comment__body">
             <p className="comment__by">
               <span className="comment__handle">{creatorLabel(row.handle)}</span>

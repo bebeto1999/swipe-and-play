@@ -29,6 +29,7 @@ import { CrownIcon, TrophyIcon } from '../feed/icons';
 import { Face } from '../identity/Face';
 import { VerifiedBadge } from '../identity/VerifiedBadge';
 import type { RecordOutcome } from './useCardRecord';
+import { StoryFace } from '../teasers/StoryRing';
 
 /**
  * v2.0 step 23: the best score's tag (Afterglow: a cyan pill with a trophy), "Best · @sam · 1,300" ("Best · you · 1,340"), and what a tap on it offers: the holder's
@@ -236,7 +237,10 @@ export function WeekBoardView({ week }: { week: WeekBoard }) {
         {week.top.map((place) => (
           <li key={place.place} className="week-board__row" data-mine={place.mine ? 'true' : 'false'} data-testid="week-place" data-place={place.place}>
             <span className="week-board__place">{place.place}</span>
-            <HolderAvatar avatar={!place.mine && place.handle ? place.avatar : undefined} photo={!place.mine && place.handle ? place.photo : undefined} className="week-board__avatar" />
+            {/* Stories everywhere (2026-12-16): a holder with a live story wears the ring; a tap opens it. */}
+            <StoryFace handle={!place.mine && place.handle && (place.avatar || place.photo) ? place.handle : null}>
+              <HolderAvatar avatar={!place.mine && place.handle ? place.avatar : undefined} photo={!place.mine && place.handle ? place.photo : undefined} className="week-board__avatar" />
+            </StoryFace>
             <span className="week-board__name">
               {crownName(place)}
               {!place.mine && place.handle && place.verified ? <VerifiedBadge className="record-tag__verified" /> : null}

@@ -3,6 +3,8 @@ import { TEASER_UPLOAD_ERRORS, TEASERS_PATH, teaserPath } from '@sap/shared/teas
 import {
   HOME_TEASERS_RPC,
   MY_TEASER_STATUS_RPC,
+  STORIES_OF_MAX,
+  STORIES_OF_RPC,
   STORY_TRIES_TEXT,
   standInTeasers,
   storyLimitReached,
@@ -269,5 +271,24 @@ describe('stories (docs/stories.md, 2026-12-11)', () => {
     expect(await broken.status()).toBeNull();
     expect(await broken.post(upload())).toEqual({ ok: false, error: 'unavailable' });
     expect(await broken.remove(ID)).toBe(false);
+  });
+
+  it('stories everywhere (2026-12-16): the stories of the people asked for, read like Home’s (`stories_of`, 50 at most)', async () => {
+    const at = { at: '2026-12-16T10:00:00Z', until: '2026-12-17T10:00:00Z' };
+    const rpc = vi.fn(async (_fn: string, _args: Record<string, unknown>) => ({ creators: [{ person: { handle: 'ada', adult: true }, followed: true, rising: false, suggested: false, teasers: [{ id: ID, kind: 'video', video: key('mp4'), poster: key('webp'), ...at, mine: false }] }] }));
+    const source = teasersSourceOf({ rpc, token: async () => 'token' });
+    const handles = Array.from({ length: STORIES_OF_MAX + 5 }, (_, i) => `p${i}`);
+    const read = await source.storiesOf?.(handles);
+    expect(rpc).toHaveBeenCalledWith(STORIES_OF_RPC, { p_handles: handles.slice(0, STORIES_OF_MAX) });
+    expect(STORIES_OF_RPC).toBe('stories_of');
+    expect(read?.map((creator) => [creator.person.handle, creator.followed, creator.stories.map((story) => story.id)])).toEqual([['ada', true, [ID]]]);
+    expect(await source.storiesOf?.([])).toEqual([]);
+    const down = teasersSourceOf({ rpc: async () => Promise.reject(new Error('no such function')), token: async () => null });
+    expect(await down.storiesOf?.(['ada']), 'a database without the read: no rings').toBeNull();
+    const standIn = standInTeasers({ home: async () => null, status: async () => null, post: async () => ({ ok: false as const, error: 'unavailable' }), remove: async () => true, storiesOf: async (asked) => ({ creators: asked.includes('ada') ? [{ person: { handle: 'ada', adult: true }, followed: false, rising: false, stories: [{ id: PHOTO_ID, kind: 'photo', poster: key('webp', PHOTO_ID), ...at }] }] : [] }) });
+    expect((await standIn.storiesOf?.(['ada']))?.[0]?.stories[0]?.kind).toBe('photo');
+    expect(await standIn.storiesOf?.(['bo'])).toEqual([]);
+    const without = standInTeasers({ home: async () => null, status: async () => null, post: async () => ({ ok: false as const, error: 'unavailable' }), remove: async () => true });
+    expect(await without.storiesOf?.(['ada'])).toBeNull();
   });
 });

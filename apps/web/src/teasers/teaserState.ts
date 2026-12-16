@@ -1,7 +1,8 @@
-import { createContext, useSyncExternalStore } from 'react';
+import { createContext, useEffect, useSyncExternalStore } from 'react';
 import { TEASER_CHECK_HOURS, TEASER_MEDIA_RULES, type StoryCreator, type StoryRow } from '@sap/shared/teasers';
 import type { TakenClip } from '../game/clip';
 import type { TeasersSource } from './teaserSource';
+import type { StoryRingStore } from './storyRings';
 
 /**
  * Part 2 of docs/home-b-and-teasers.md, "Teasers": what the app holds about teasers on this device. The player's last run
@@ -203,7 +204,32 @@ export interface TeaserActions {
   seen: TeaserSeenStore;
   /** Bumped when a teaser was posted or deleted: the circles read again. */
   version: number;
+  /**
+   * Stories everywhere (2026-12-16): who has a live story, for a face anywhere in the app (`StoryRing.tsx`). Absent: no
+   * face wears a ring.
+   */
+  rings?: StoryRingStore;
 }
 
 /** The app's teasers (App.tsx); null: no teasers here (no server, tests). */
 export const TeasersContext = createContext<TeaserActions | null>(null);
+
+// ---------- the viewer over a sheet ----------
+
+let viewersOpen = 0;
+
+/**
+ * Stories everywhere (2026-12-16): a story viewer is open. A sheet under it (the comments: a commenter's face opens their
+ * stories over the thread) leaves the keys to the viewer, so Escape closes the viewer and not the sheet too.
+ */
+export const storyViewerOpen = (): boolean => viewersOpen > 0;
+
+/** The viewer counts itself open while it is on screen. */
+export function useStoryViewerOpen(): void {
+  useEffect(() => {
+    viewersOpen += 1;
+    return () => {
+      viewersOpen -= 1;
+    };
+  }, []);
+}

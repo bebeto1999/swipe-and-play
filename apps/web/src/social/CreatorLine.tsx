@@ -3,6 +3,7 @@ import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { Avatar } from '../identity/Avatar';
 import { Face } from '../identity/Face';
+import { StoryFace } from '../teasers/StoryRing';
 import { VerifiedBadge } from '../identity/VerifiedBadge';
 import { useCreatorFace, type FacesStore } from './faces';
 import type { FollowsStore } from './follows';
@@ -131,7 +132,9 @@ export function CreatorLine({ entry, actions: actionsProp, trailing, faces }: Cr
           actions.open(handle);
         }}
       >
-        <Face id={house ? HOUSE_AVATAR : (face?.avatar ?? entry.creatorAvatar)} photo={house ? null : face?.photo} adult={!house && Boolean(face?.photo)} />
+        <StoryFace handle={handle} inside>
+          <Face id={house ? HOUSE_AVATAR : (face?.avatar ?? entry.creatorAvatar)} photo={house ? null : face?.photo} adult={!house && Boolean(face?.photo)} />
+        </StoryFace>
         <span className="creator-line__name">{creatorLabel(handle)}</span>
         {face?.verified ? <VerifiedBadge /> : null}
       </a>
