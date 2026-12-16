@@ -25,6 +25,13 @@ describe('catalog URLs', () => {
     expect(pictureUrls({ ...entry, preview: { poster: '/same.webp', still: '/same.webp' } }), 'once').toEqual([`${o}/same.webp`]);
     expect(pictureUrls(entry)).toEqual([]);
   });
+
+  it('2026-12-16: a Studio game without a preview still shows its creator’s poster (the bucket key), last', () => {
+    const o = window.location.origin;
+    const key = 'creator/u-0b0f3c529a1e/poster.0a1b2c3d.webp';
+    expect(pictureUrls({ ...entry, poster: key })).toEqual([`${o}/${key}`]);
+    expect(pictureUrls({ ...entry, preview: { still: '/s.webp' }, poster: key })).toEqual([`${o}/s.webp`, `${o}/${key}`]);
+  });
 });
 
 describe('catalog sources (step 21)', () => {

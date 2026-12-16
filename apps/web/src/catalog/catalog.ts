@@ -5,7 +5,7 @@
  * GameHost frames on the game origin.
  */
 import { ENGINE_SOURCE, isThirdPartySource, type GameSource } from '@sap/shared';
-import { loadAppMedia, mediaUrl } from '../media/media';
+import { loadAppMedia, mediaKeyUrl, mediaUrl } from '../media/media';
 import { appStudioCatalog } from '../supabase/studioGamesSource';
 import { linkedStudioGame, withStudioGames, type StudioCatalog } from './studioGames';
 import type { EntryRemix } from './remix';
@@ -189,9 +189,11 @@ export function previewUrl(entry: Pick<CatalogEntry, 'url'>, href: string | unde
  * The pictures a small view of a game shows (Discover's tiles, the profile's rows, the welcome fan), best first: the
  * still (a real frame of the game, the clip's first) and then the poster (for a submitted build, a drawing made from its
  * palette: the same balloons for every game, 2026-12-09 owner: "the game preview should be shown"). A view moves to the
- * next one when a picture fails to load; none left is its empty block.
+ * next one when a picture fails to load; none left is its empty block. 2026-12-16 (the owner: "the game created don't show
+ * picture in the profile"): then a Studio game's own poster (its creator's preview, `preview_poster` in the bucket), which
+ * the card, Activity and search already showed but the grids did not.
  */
-export function pictureUrls(entry: Pick<CatalogEntry, 'url' | 'preview'>): string[] {
-  const urls = [previewUrl(entry, entry.preview?.still), previewUrl(entry, entry.preview?.poster)];
+export function pictureUrls(entry: Pick<CatalogEntry, 'url' | 'preview' | 'poster'>): string[] {
+  const urls = [previewUrl(entry, entry.preview?.still), previewUrl(entry, entry.preview?.poster), entry.poster ? mediaKeyUrl(entry.poster) : undefined];
   return urls.filter((url, i): url is string => Boolean(url) && urls.indexOf(url) === i);
 }

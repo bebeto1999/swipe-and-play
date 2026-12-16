@@ -196,9 +196,10 @@ for (const site of SITES) {
     expectIn(bundle, CONFIG.games.origin, `the ${site.name} bundle (VITE_GAMES_ORIGIN)`);
     if (mediaOrigin) {
       expectIn(headers, `connect-src 'self' ${supabaseOrigin} ${mediaOrigin}`, `${site.dist}/_headers`);
-      expectIn(headers, `img-src 'self' data: ${mediaOrigin};`, `${site.dist}/_headers`);
+      // Remix (2026-12-16): the game origin too, for a remix's face on the face wall and its voices.
+      expectIn(headers, `img-src 'self' data: ${mediaOrigin} ${CONFIG.games.origin};`, `${site.dist}/_headers`);
       // Part 6: `blob:` too, for the moment composer's clip and reaction played back from memory.
-      expectIn(headers, `media-src 'self' blob: ${mediaOrigin};`, `${site.dist}/_headers`);
+      expectIn(headers, `media-src 'self' blob: ${mediaOrigin} ${CONFIG.games.origin};`, `${site.dist}/_headers`);
       expectIn(read(site, 'index.html'), mediaOrigin, `${site.dist}/index.html (its img-src and media-src)`);
       expectIn(read(site, 'sw.js'), 'sap-media', `${site.dist}/sw.js (the media route)`);
       const manifest = JSON.parse(read(site, 'catalog/media.json'));
@@ -215,6 +216,8 @@ for (const site of SITES) {
     read(site, `${STUDIO_PATH}/index.html`);
     read(site, `${STUDIO_PATH}/library/index.json`);
     expectIn(headers, "/studio/*\n  ! Content-Security-Policy\n  ! Permissions-Policy\n  Content-Security-Policy: script-src 'self';", `${site.dist}/_headers`);
+    // Remix (2026-12-16): the remix screen fetches the game's build from the game origin.
+    expectIn(headers, `connect-src 'self' ${supabaseOrigin}${mediaOrigin ? ` ${mediaOrigin}` : ''} ${CONFIG.games.origin} data: blob:`, `${site.dist}/_headers (the studio's connect-src)`);
     const studioBundle = readdirSync(path.join(ROOT, site.dist, STUDIO_PATH, 'assets')).filter((f) => f.endsWith('.js')).map((f) => read(site, `${STUDIO_PATH}/assets/${f}`)).join('\n');
     expectIn(studioBundle, STUDIO_PLAY_URL, 'the studio bundle (VITE_STUDIO_PLAY_URL)');
     expectIn(studioBundle, supabaseOrigin, 'the studio bundle (VITE_SUPABASE_URL: its sign-in)');

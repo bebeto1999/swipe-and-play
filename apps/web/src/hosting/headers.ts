@@ -66,22 +66,32 @@ export function connectSrc(supabaseOrigin: string | null, mediaOrigin: string | 
   return ['connect-src', "'self'", ...(supabaseOrigin ? [supabaseOrigin] : []), ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
 }
 
-/** Step 28: pictures from the feed origin (posters, icons, Vite's inlined `data:` assets) and the media bucket, nothing else. */
-export function imgSrc(mediaOrigin: string | null = null): string {
-  return ['img-src', "'self'", 'data:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
+/**
+ * Step 28: pictures from the feed origin (posters, icons, Vite's inlined `data:` assets) and the media bucket, nothing else.
+ * Remix (2026-12-16): and the game origin, where a remix's own files live (the face wall's faces, `/u/<id>/assets/…`).
+ */
+export function imgSrc(mediaOrigin: string | null = null, gamesOrigin: string | null = null): string {
+  return ['img-src', "'self'", 'data:', ...(mediaOrigin ? [mediaOrigin] : []), ...(gamesOrigin ? [gamesOrigin] : [])].join(' ');
 }
 
 /**
  * Step 28: video and audio (the preview clips) from the feed origin and the media bucket, nothing else. Part 6: and `blob:`,
  * the page's own object URLs: the moment composer plays the kept clip and the reaction from memory before anything is sent.
  */
-export function mediaSrc(mediaOrigin: string | null = null): string {
-  return ['media-src', "'self'", 'blob:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' ');
+export function mediaSrc(mediaOrigin: string | null = null, gamesOrigin: string | null = null): string {
+  return ['media-src', "'self'", 'blob:', ...(mediaOrigin ? [mediaOrigin] : []), ...(gamesOrigin ? [gamesOrigin] : [])].join(' ');
 }
 
-/** The built `index.html`'s `<meta>` policy (for hosts that drop the header): the resource directives of `feedCsp`. */
-export function metaCsp(supabaseOrigin: string | null, mediaOrigin: string | null = null): string {
-  return [connectSrc(supabaseOrigin, mediaOrigin), imgSrc(mediaOrigin), mediaSrc(mediaOrigin)].join('; ');
+/** An origin named by a policy: the URL's origin, or null when there is none. */
+const originOf = (url: string | null | undefined): string | null => (url ? new URL(url).origin : null);
+
+/**
+ * The built `index.html`'s `<meta>` policy (for hosts that drop the header): the resource directives of `feedCsp`. A page
+ * with both obeys both, so the meta names the game origin wherever the header does (Remix, 2026-12-16).
+ */
+export function metaCsp(supabaseOrigin: string | null, mediaOrigin: string | null = null, gamesOrigin: string | null = null): string {
+  const games = originOf(gamesOrigin);
+  return [connectSrc(supabaseOrigin, mediaOrigin), imgSrc(mediaOrigin, games), mediaSrc(mediaOrigin, games)].join('; ');
 }
 
 export interface FeedCspOptions {
@@ -103,11 +113,13 @@ export interface FeedCspOptions {
  * directives as a `<meta>` for hosts that drop the header (`metaCsp`).
  */
 export function feedCsp({ gamesOrigin, supabaseOrigin, mediaOrigin = null }: FeedCspOptions): string {
+  const games = new URL(gamesOrigin).origin;
   return [
     connectSrc(supabaseOrigin, mediaOrigin),
-    imgSrc(mediaOrigin),
-    mediaSrc(mediaOrigin),
-    `frame-src ${new URL(gamesOrigin).origin}`,
+    // Remix (2026-12-16): a remix's face on the face wall and its start and end voices are files of its build on the game origin.
+    imgSrc(mediaOrigin, games),
+    mediaSrc(mediaOrigin, games),
+    `frame-src ${games}`,
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",
@@ -126,18 +138,22 @@ export function feedCsp({ gamesOrigin, supabaseOrigin, mediaOrigin = null }: Fee
  * the mMiner session's `apps/studio/src/studio/account.ts`, `cameraAccess`). Never for a frame (`self` only).
  * Part 5b (the owner's decisions of 2026-12-09): the microphone too, for the preview editor's face clips and voice-over
  * (16 and over only, after the consent step; docs/preview-editor.md). The feed's policy keeps both off.
+ * Remix (2026-12-16): `connect-src` names the game origin too: the remix screen copies a published game by fetching its
+ * build's `game.js` and files from there (`apps/studio/src/studio/remix/source.ts`; the game origin answers them with
+ * `Access-Control-Allow-Origin: *`). Without it every remix ended in "Your copy could not be made".
  */
 export const STUDIO_PATH = '/studio/';
 // Part 6: the feed's policy now gives its own page the camera and microphone too (above), so the two are the same.
 export const STUDIO_PERMISSIONS_POLICY = PERMISSIONS_POLICY;
 
 export function studioCsp({ gamesOrigin, supabaseOrigin, mediaOrigin = null }: FeedCspOptions): string {
+  const games = new URL(gamesOrigin).origin;
   return [
     "script-src 'self'",
-    `${connectSrc(supabaseOrigin, mediaOrigin)} data: blob:`,
+    `${connectSrc(supabaseOrigin, mediaOrigin)} ${games} data: blob:`,
     ['img-src', "'self'", 'data:', 'blob:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' '),
     ['media-src', "'self'", 'data:', 'blob:', ...(mediaOrigin ? [mediaOrigin] : [])].join(' '),
-    `frame-src ${new URL(gamesOrigin).origin}`,
+    `frame-src ${games}`,
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",

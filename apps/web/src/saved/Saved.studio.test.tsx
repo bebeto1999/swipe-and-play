@@ -41,7 +41,7 @@ describe('Saved with Studio games', () => {
   it('lists a saved Studio game the catalog does not carry, fetched by id, with its title', async () => {
     const byIds = vi.fn(async (ids: readonly string[]) => (ids.includes(OLD) ? [old] : []));
     const shown = mount({ newest: vi.fn(async () => []), byIds });
-    await within(screen.getByTestId('saved')).findByText('Old But Gold');
+    await within(screen.getByTestId('saved')).findByText('Old But Gold', { selector: '.tile__title' });
     expect(byIds).toHaveBeenCalledWith([OLD]);
     expect(shown()).toEqual([OLD, 'pop-parade']);
   });

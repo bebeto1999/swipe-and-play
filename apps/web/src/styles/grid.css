@@ -112,6 +112,35 @@
   opacity: 0.72;
 }
 
+/*
+ * 2026-12-16 (the owner: "the game created don't show picture in the profile"): a game with no picture at all (a Studio
+ * game whose creator made no preview yet) shows its name on a cover instead of a blank block; the profile and creator
+ * grids hide the title line, so the cover is where the name shows.
+ */
+.tile__poster--none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-sm);
+  background:
+    radial-gradient(120% 80% at 20% 0%, var(--color-accent-wash), transparent 70%),
+    linear-gradient(160deg, var(--color-raised), var(--color-bg));
+  text-align: center;
+}
+
+.tile__cover-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
 /* v2.0 step 26: a game made by a player in Studio: the cyan tag on the poster's top left corner. */
 .tile__tag {
   position: absolute;

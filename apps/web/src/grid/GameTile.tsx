@@ -73,7 +73,10 @@ export function GameTile({ entry, href, eager = false, onOpen, detail, studio = 
           onError={() => setFailed((n) => n + 1)}
         />
       ) : (
-        <span className="tile__poster tile__poster--none" aria-hidden="true" />
+        // No picture at all (a Studio game whose creator made no preview yet): its name on a cover, never a blank block.
+        <span className="tile__poster tile__poster--none" aria-hidden="true">
+          <span className="tile__cover-title">{entry.title}</span>
+        </span>
       )}
       {studio ? (
         // v2.0 step 26: made in Studio by a player (the cyan tag; its words are part of the link's name).

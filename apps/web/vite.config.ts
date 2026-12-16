@@ -70,7 +70,7 @@ function connectCsp(supabaseOrigin: string | null, gamesOrigin: string, mediaOri
     apply: 'build',
     transformIndexHtml: {
       order: 'pre',
-      handler: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: metaCsp(supabaseOrigin, mediaOrigin) }, injectTo: 'head-prepend' }],
+      handler: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: metaCsp(supabaseOrigin, mediaOrigin, gamesOrigin) }, injectTo: 'head-prepend' }],
     },
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: '_headers', source: feedHeadersFile({ gamesOrigin, supabaseOrigin, mediaOrigin }) });
