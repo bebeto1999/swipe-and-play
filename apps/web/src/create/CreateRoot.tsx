@@ -1,6 +1,7 @@
 import { useId, type MouseEvent } from 'react';
 import { SubBack } from '../shell/SubBack';
 import { ChevronRightIcon, PlusIcon, UploadIcon } from '../feed/icons';
+import type { GameActions } from './gameActions';
 import type { ReactionsSource } from './reactions';
 import { createUrl } from './route';
 import { SUBMIT_COPY } from './submissions';
@@ -47,6 +48,8 @@ export interface CreateRootProps {
   onSignIn?: () => void;
   /** The polish plan, point 4: an account's numbers and advice ("Your games"); none: the section is left out. */
   reactions?: ReactionsSource | null;
+  /** 2026-12-16: Hide, Show again and Delete on each of Your games' cards; none: the cards show no actions. */
+  gameActions?: GameActions | null;
   /** A way back from the root (its name); with `onBack`. The app passes none (the root is the + Create tab's). */
   backLabel?: string;
   onBack?: () => void;
@@ -60,7 +63,7 @@ const inPlace = (event: MouseEvent, act: () => void) => {
   act();
 };
 
-export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSignIn, reactions = null }: CreateRootProps) {
+export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSignIn, reactions = null, gameActions = null }: CreateRootProps) {
   const titleId = useId();
   const submitId = useId();
   const lineId = useId();
@@ -110,7 +113,7 @@ export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSig
           {/* The polish plan, point 4: an account's games, how players react and what to try next. */}
           {/* The polish plan, point 5 (2026-12-09): this week's challenge, for everyone (WeeklyChallenge.tsx). */}
           <WeeklyChallenge />
-          {maker === 'account' && reactions ? <YourGames source={reactions} /> : null}
+          {maker === 'account' && reactions ? <YourGames source={reactions} actions={gameActions} /> : null}
           {/* Step 41: a game made elsewhere (an HTML5 build) is uploaded from Submit a game, which also lists where every submission stands. */}
           <section className="create__elsewhere" aria-labelledby={submitId}>
             <h3 className="create__section-title" id={submitId}>

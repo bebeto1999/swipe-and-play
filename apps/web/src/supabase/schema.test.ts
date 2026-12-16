@@ -20,6 +20,7 @@ import { TEASER_CAPTION_MAX, TEASER_CHECK_HOURS, TEASER_CORNERS, TEASER_LIMIT_CO
 import { PROFILE_BIO_LINES_MAX, PROFILE_BIO_MAX, PROFILE_NAME_MAX, PROFILE_TEXTS_PER_DAY, PROFILE_TEXT_FLAGS } from '@sap/shared';
 import { isPermanentError } from './rows';
 import { ADVICE_MIN_PLAYERS } from '../create/reactions';
+import { HIDE_MY_GAME_RPC, SHOW_MY_GAME_RPC } from '../create/gameActions';
 
 /**
  * The migrations (supabase/migrations/*.sql) spell out the closed lists of @sap/shared in their
@@ -89,14 +90,14 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions', 'public.comment_parent_visible', 'public.like_comment', 'public.unlike_comment', 'public.pin_comment', 'public.unpin_comment', 'public.comment_thread', 'public.player_trophies', 'public.set_profile_photo', 'public.clear_profile_photo', 'public.photo_in_use', 'public.open_profile_text', 'public.close_profile_text', 'public.my_profile', 'public.home_feed', 'public.rising_creators', 'public.player_of_week', 'public.search_players', 'public.open_preview', 'public.close_preview', 'public.my_preview', 'public.claim_preview', 'public.finish_preview', 'public.open_moment', 'public.close_moment', 'public.delete_moment', 'public.claim_moment', 'public.finish_moment', 'public.like_moment', 'public.unlike_moment', 'public.share_moment', 'public.player_moments', 'public.my_moment_status', 'public.home_shelves', 'public.open_teaser', 'public.close_teaser', 'public.delete_teaser', 'public.claim_teaser', 'public.finish_teaser', 'public.expired_teasers', 'public.swept_teasers', 'public.home_teasers', 'public.my_teaser_status', 'public.refuse_teaser_caption']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions', 'public.comment_parent_visible', 'public.like_comment', 'public.unlike_comment', 'public.pin_comment', 'public.unpin_comment', 'public.comment_thread', 'public.player_trophies', 'public.set_profile_photo', 'public.clear_profile_photo', 'public.photo_in_use', 'public.open_profile_text', 'public.close_profile_text', 'public.my_profile', 'public.home_feed', 'public.rising_creators', 'public.player_of_week', 'public.search_players', 'public.open_preview', 'public.close_preview', 'public.my_preview', 'public.claim_preview', 'public.finish_preview', 'public.open_moment', 'public.close_moment', 'public.delete_moment', 'public.claim_moment', 'public.finish_moment', 'public.like_moment', 'public.unlike_moment', 'public.share_moment', 'public.player_moments', 'public.my_moment_status', 'public.home_shelves', 'public.open_teaser', 'public.close_teaser', 'public.delete_teaser', 'public.claim_teaser', 'public.finish_teaser', 'public.expired_teasers', 'public.swept_teasers', 'public.home_teasers', 'public.my_teaser_status', 'public.refuse_teaser_caption', 'public.hide_my_game', 'public.show_my_game', 'public.delete_my_game']);
     // v2.0 step 30: the creator's activity, for signed-in users only.
     expect(sql).toContain('revoke all on function public.my_creator_activity(integer) from public, anon;');
     expect(sql).toContain('grant execute on function public.my_creator_activity(integer) to authenticated;');
     expect(sql).toContain('revoke all on function public.clear_check_reports() from public, anon;');
     expect(sql).toContain('grant execute on function public.clear_check_reports() to authenticated;');
     // Step 24: the account functions, for signed-in users only; step 26: the scoring job's status; step 27: the rollup's; step 37: the picture recorder (secret-gated).
-    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()', 'public.submit_game(jsonb)', 'public.my_games()', 'public.withdraw_game(text)', 'public.record_photo_check(text, text, text, text, text[], text)', 'public.my_game_stats(text)', 'public.my_games_stats()', 'public.open_submission(text, jsonb)', 'public.close_submission(text, bigint, boolean)', 'public.my_submissions()', 'public.my_games_reactions()']) {
+    for (const fn of ['public.push_history(jsonb)', 'public.push_challenges(jsonb)', 'public.delete_my_data()', 'public.ranking_status()', 'public.metrics_status()', 'public.submit_game(jsonb)', 'public.my_games()', 'public.withdraw_game(text)', 'public.record_photo_check(text, text, text, text, text[], text)', 'public.my_game_stats(text)', 'public.my_games_stats()', 'public.open_submission(text, jsonb)', 'public.close_submission(text, bigint, boolean)', 'public.my_submissions()', 'public.my_games_reactions()', 'public.hide_my_game(text)', 'public.show_my_game(text)', 'public.delete_my_game(text)']) {
       expect(sql).toContain(`revoke all on function ${fn} from public, anon;`);
       expect(sql).toContain(`grant execute on function ${fn} to authenticated;`);
     }
@@ -927,8 +928,10 @@ describe('v1.2 step 3: template variants on the server', () => {
     // The house account (2026-12-11) re-makes the view public.creators with one more condition and no other change
     // (every column, in order: tested with that file below). Game updates (2026-12-14) re-make only the reviews'
     // open_review, my_reviews and finish_review (tested with that file below): nothing of the profile. Picture quality
-    // (2026-12-15) changes only size numbers in six media functions and in the media tables' checks (tested below).
-    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql', '20261214010000_game_updates.sql', '20261215010000_picture_quality.sql'].includes(name))).toEqual([]);
+    // (2026-12-15) changes only size numbers in six media functions and in the media tables' checks (tested below). A
+    // creator's hide and delete (2026-12-16) adds its own three functions and re-makes only the owner's restore_game and
+    // publish_game (tested with that file below): nothing of the profile.
+    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql', '20261214010000_game_updates.sql', '20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql'].includes(name))).toEqual([]);
     // The shapes: @sap/shared's numbers, in the columns and in the calls' check.
     for (const text of [file, body(file, 'create or replace function private.profile_texts_ok(')]) {
       expect(text).toMatch(new RegExp(`char_length\\((?:p_)?(?:display_)?name\\) between 1 and ${PROFILE_NAME_MAX}`));
@@ -1828,9 +1831,12 @@ describe('v1.2 step 3: template variants on the server', () => {
     /** The lines of the function as it was before this file that this file's text does not have. */
     const gone = (marker: string) => { const now = new Set(lines(body(file, marker))); return lines(body(before, marker)).filter((line) => !now.has(line)); };
     expect(file).toContain('NOT APPLIED');
-    // The last word on the three functions it re-makes (and on no other): picture quality, after it, touches none of them.
-    expect(files.filter((name) => name > '20261214010000_game_updates.sql')).toEqual(['20261215010000_picture_quality.sql']);
+    // The last word on the three functions it re-makes (and on no other): picture quality and a creator's hide and delete,
+    // after it, touch none of them.
+    expect(files.filter((name) => name > '20261214010000_game_updates.sql')).toEqual(['20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql']);
     expect(readFileSync(join(DIR, '20261215010000_picture_quality.sql'), 'utf8')).not.toMatch(/open_review|my_reviews|finish_review/);
+    const later = files.filter((name) => name > '20261214010000_game_updates.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
+    for (const fn of ['public.open_review', 'public.my_reviews', 'public.finish_review']) expect(later).not.toContain(`create or replace function ${fn}(`);
     expect([...file.matchAll(/^create or replace function ([a-z_.]+)\(/gm)].map((m) => m[1])).toEqual(['public.open_review', 'public.my_reviews', 'public.finish_review']);
     expect(file).not.toMatch(/^create (table|or replace view|trigger|policy)/m);
 
@@ -1910,6 +1916,112 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(test.match(/^do \$test\$/gm)).toHaveLength(1);
     expect(test.trimEnd().endsWith('$test$;')).toBe(true);
     expect(test).toContain("raise exception 'PASS: all % game update checks held");
+    expect(test).not.toMatch(/\bif case when\b/);
+    expect(test).not.toMatch(/claim_review\(/);
+    expect(test).not.toMatch(/^\s*commit\b/im);
+  });
+
+  it('a creator hides or deletes one of their games (20261216010000_creator_hide_delete.sql, NOT APPLIED): its own status private; hide_my_game, show_my_game and delete_my_game for signed-in callers and their own Studio games only; moderation never shows a private game; hide and show again keep the preview', () => {
+    const file = readFileSync(join(DIR, '20261216010000_creator_hide_delete.sql'), 'utf8');
+    const test = readFileSync(join(DIR, '..', 'tests', 'creator_hide_delete.sql'), 'utf8');
+    const before = sql.slice(0, sql.indexOf(file));
+    const FN = /^[\s\S]*?\n\$\$;/;
+    const body = (text: string, marker: string) => FN.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const lines = (text: string) => text.split('\n').map((line) => line.trim());
+    /** The lines of the function as it was before this file that this file's text does not have. */
+    const gone = (marker: string) => { const now = new Set(lines(body(file, marker))); return lines(body(before, marker)).filter((line) => !now.has(line)); };
+    expect(file).toContain('NOT APPLIED');
+    expect([...file.matchAll(/^create or replace function ([a-z_.]+)\(/gm)].map((m) => m[1])).toEqual(['public.hide_my_game', 'public.show_my_game', 'public.delete_my_game', 'private.restore_game', 'private.publish_game']);
+    // The last word on the two it re-makes, and on the games' status list.
+    const later = files.filter((name) => name > '20261216010000_creator_hide_delete.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
+    for (const fn of ['public.hide_my_game', 'public.show_my_game', 'public.delete_my_game', 'private.restore_game', 'private.publish_game']) expect(later).not.toContain(`create or replace function ${fn}(`);
+    expect(later).not.toContain('games_status_check');
+
+    // 1. The status: the three before and private, its own (never moderation's 'hidden').
+    expect(file).toContain("alter table public.games add constraint games_status_check check (status in ('published', 'hidden', 'review', 'private'));");
+    expect(before).toContain("status text not null default 'review' check (status in ('published', 'hidden', 'review')),");
+    expect(file).toContain("check (action in ('pull', 'restore', 'remove', 'publish', 'withdraw', 'hide', 'show', 'delete'))");
+
+    // 2. The three calls: signed-in callers (42501 without a session), their own Studio games only (P0002 for any other).
+    for (const name of ['hide_my_game', 'show_my_game', 'delete_my_game']) {
+      const fn = body(file, `create or replace function public.${name}(`);
+      expect(fn).toContain('security definer');
+      expect(fn).toContain("set search_path = ''");
+      expect(fn).toContain('v_user uuid := auth.uid();');
+      expect(fn).toMatch(/if v_user is null then\n\s+raise exception '[a-z_]+ needs a signed-in user' using errcode = '42501';/);
+      expect(fn).toContain("where g.id = p_game and g.source = 'submitted' and g.submitted_by = v_user\n  for update;");
+      expect(fn).toContain("using errcode = 'P0002';");
+      expect(fn).toContain("'creator');");
+      expect(file).toContain(`revoke all on function public.${name}(text) from public, anon;`);
+      expect(file).toContain(`grant execute on function public.${name}(text) to authenticated;`);
+    }
+    // Hide only from the feed, show again only from the creator's own hide: neither undoes a report's hold or a take-down.
+    const hide = body(file, 'create or replace function public.hide_my_game(');
+    expect(hide).toContain("if v_status <> 'published' then");
+    expect(hide).toContain("using errcode = '55000', hint = 'held';");
+    expect(hide).toContain("update public.games g set status = 'private', updated_at = pg_catalog.now()\n  where g.id = p_game and g.status = 'published';");
+    const show = body(file, 'create or replace function public.show_my_game(');
+    expect(show).toContain("if v_status <> 'private' then");
+    expect(show).toContain("using errcode = '55000', hint = 'held';");
+    expect(show).toContain("where g.id = p_game and g.status = 'private';");
+    // Reports that came while it was hidden: back to review, by the pull's own count and threshold.
+    const pull = body(sql, 'create or replace function private.pull_reported_game(');
+    expect(pull).toContain("select count(distinct coalesce(r.reporter::text, 'report:' || r.id)) into v_open");
+    expect(show).toContain("select count(distinct coalesce(r.reporter::text, 'report:' || r.id)) into v_open");
+    expect(show).toContain("if v_open >= private.pull_threshold(p_game) then\n    v_to := 'review';");
+    // The pull itself never takes a private game (it reads published only).
+    expect(pull).toContain("where g.id = new.game and g.status = 'published' and v_open >= private.pull_threshold(new.game);");
+    // Delete: as supabase/ops/remove-game.sql, the rows that name the game as text, its reviews, then the row.
+    const del = body(file, 'create or replace function public.delete_my_game(');
+    const ops = readFileSync(join(DIR, '..', 'ops', 'remove-game.sql'), 'utf8');
+    for (const table of ['likes', 'saves', 'play_history']) {
+      expect(ops).toContain(`delete from public.${table} where game =`);
+      expect(del).toContain(`delete from public.${table} x where x.game = p_game;`);
+    }
+    for (const table of ['game_bests', 'challenges']) expect(del).toContain(`delete from public.${table} x where x.game = p_game;`);
+    expect(del).toContain("and ((r.status = 'published' and r.game = p_game) or (r.status in ('uploading', 'queued') and r.replaces = p_game))");
+    expect(del).toContain("delete from public.games g where g.id = p_game and g.source = 'submitted' and g.submitted_by = v_user;");
+    expect(del.indexOf('select coalesce(jsonb_agg(k.key order by k.key)')).toBeLessThan(del.indexOf('delete from public.likes'));
+    expect(del).toContain("return jsonb_build_object('game', p_game, 'deleted', true, 'builds', v_builds, 'media', v_moments || v_zips);");
+    // Every other table that names a game holds it by a foreign key that cascades or, for a story, sets null.
+    const references = [...sql.matchAll(/references public\.games \(id\)( on delete (?:cascade|set null))?/g)];
+    expect(references.length).toBeGreaterThanOrEqual(10);
+    for (const ref of references) expect(ref[1], ref[0]).toBeTruthy();
+
+    // 3. The owner's restore leaves a private game private, and brings one taken down while private back private;
+    // publish_game refuses one. Nothing else of the two changes.
+    expect(gone('create or replace function private.restore_game(')).toEqual([
+      "update public.games g set status = 'published', updated_at = pg_catalog.now() where g.id = p_game;",
+      "values (p_game, 'restore', v_from, 'published', v_reports, nullif(btrim(p_note), ''), session_user);",
+      "return jsonb_build_object('game', p_game, 'action', 'restore', 'from', v_from, 'to', 'published', 'reports_dismissed', v_reports);",
+    ]);
+    const restore = body(file, 'create or replace function private.restore_game(');
+    expect(restore).toContain("if v_from = 'private' or (v_from = 'hidden' and (");
+    expect(restore).toContain("where l.game = p_game and l.action = 'remove'");
+    expect(gone('create or replace function private.publish_game(')).toEqual([]);
+    expect(body(file, 'create or replace function private.publish_game(')).toContain("if v_from = 'private' then");
+    for (const fn of ['private.restore_game(text, text)', 'private.publish_game(text, text)']) expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
+
+    // 4. Publish again takes no update for a private game: open_review and finish_review (game updates', unchanged here)
+    // refuse any game that is not published.
+    expect(body(sql, 'create or replace function public.open_review(')).toContain("if v_live_status <> 'published' then");
+    expect(body(sql, 'create or replace function public.finish_review(')).toContain("if v_live_status is not null and v_live_status <> 'published' then");
+
+    // 5. The preview: cleared only when a game leaves the feed or its creator's hide for review or hidden.
+    expect(file).toContain("for each row when (old.status in ('published', 'private') and new.status not in ('published', 'private'))\n  execute function private.games_preview_hide();");
+    expect(file.indexOf('drop trigger if exists games_preview_hide on public.games;')).toBeLessThan(file.indexOf('create trigger games_preview_hide'));
+    expect(file).not.toContain('create or replace function private.games_preview_hide(');
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+
+    // The app's names are these.
+    expect(file).toContain(`function public.${HIDE_MY_GAME_RPC}(p_game text)`);
+    expect(file).toContain(`function public.${SHOW_MY_GAME_RPC}(p_game text)`);
+    expect(file).toContain('DELETE /api/games/<id> (apps/api/src/gameDelete.ts)');
+
+    // The SQL test: one block that always ends with an error (PASS or FAIL), so nothing it made is kept.
+    expect(test.match(/^do \$test\$/gm)).toHaveLength(1);
+    expect(test.trimEnd().endsWith('$test$;')).toBe(true);
+    expect(test).toContain("raise exception 'PASS: all % creator hide and delete checks held");
     expect(test).not.toMatch(/\bif case when\b/);
     expect(test).not.toMatch(/claim_review\(/);
     expect(test).not.toMatch(/^\s*commit\b/im);

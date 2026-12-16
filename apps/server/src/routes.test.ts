@@ -14,6 +14,7 @@ describe('apps/api/functions routed as Pages routes them', () => {
       'api/ai/v1/messages.ts': '/api/ai/v1/messages',
       'api/comments/[id].ts': '/api/comments/:id',
       'api/comments/index.ts': '/api/comments',
+      'api/games/[id].ts': '/api/games/:id',
       'api/moments/[id].ts': '/api/moments/:id',
       'api/moments/index.ts': '/api/moments',
       'api/photos/[name].ts': '/api/photos/:name',

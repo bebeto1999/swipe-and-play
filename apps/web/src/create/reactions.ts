@@ -17,7 +17,8 @@ export const ADVICE_MIN_PLAYERS = 30;
 /** At most this many advice lines a game. */
 export const ADVICE_MAX_LINES = 3;
 
-export type ReactionStatus = 'published' | 'review' | 'hidden';
+/** published: in the feed; review: a report holds it; hidden: the owner took it down; private: its creator hid it (2026-12-16). */
+export type ReactionStatus = 'published' | 'review' | 'hidden' | 'private';
 
 /** A game's rates (0 to 1), each null under the minimum of its base (seen for `start`, plays for the rest). */
 export interface ReactionRates {
@@ -73,7 +74,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const count = (value: unknown): number | null => (typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null);
 /** A rate: 0 to 1, or null; undefined when it is neither. */
 const rate = (value: unknown): number | null | undefined => (value === null || value === undefined ? null : typeof value === 'number' && value >= 0 && value <= 1 ? value : undefined);
-const isStatus = (value: unknown): value is ReactionStatus => value === 'published' || value === 'review' || value === 'hidden';
+const isStatus = (value: unknown): value is ReactionStatus => value === 'published' || value === 'review' || value === 'hidden' || value === 'private';
 
 function readGame(row: unknown): GameReactions | null {
   if (!isRecord(row) || typeof row.game !== 'string' || !row.game || !isStatus(row.status)) return null;
@@ -263,6 +264,7 @@ export function adviceFor(game: GameReactions, typical: TypicalRates, minPlayers
 export const STATUS_COPY: Readonly<Record<Exclude<ReactionStatus, 'published'>, { tag: string; line: string }>> = {
   review: { tag: 'In review', line: 'Back in review after a report. These are its numbers so far.' },
   hidden: { tag: 'Taken down', line: 'Taken down after a review. These are its numbers from before.' },
+  private: { tag: 'Hidden', line: 'Only you can see it. It’s off the feed, search and your profile until you show it again.' },
 };
 
 /** The section's words. */

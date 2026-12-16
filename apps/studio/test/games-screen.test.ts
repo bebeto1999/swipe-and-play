@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { EXAMPLES } from '@sap/mminer/examples';
 import { EXAMPLE_IMAGES } from '@sap/mminer/examples/images';
 import { SECTIONS } from '@sap/mminer/examples/types';
-import { categoriesOf, filterCounts, filterExamples, groupBySection, sectionOf, initials, inkOn, ago, searchProjects } from '@/studio/screens/games/model';
+import { categoriesOf, filterCounts, filterExamples, groupBySection, sectionOf, initials, inkOn, ago, searchProjects, deleteProjectQuestion } from '@/studio/screens/games/model';
 import { copyOfProject } from '@sap/mminer/storage/db';
 import { newProject } from '@sap/mminer/core/defaults';
 import { toThumb, THUMB_W, THUMB_H } from '../scripts/capture-thumbs-server.mjs';
@@ -77,6 +77,13 @@ describe('first screen: helpers', () => {
     expect(c.name).toBe('Mine copy');
     expect(c.assets[0].blobKey).toBe(`${c.id}/a1`);
     expect(p.assets[0].blobKey).toBe(`${p.id}/a1`);
+  });
+});
+
+describe('My projects: Delete', () => {
+  it('asks once; a project with a game on Swipe & Play says the game stays', () => {
+    expect(deleteProjectQuestion('Sky Runner', false)).toBe('Delete "Sky Runner"? This cannot be undone.');
+    expect(deleteProjectQuestion('Sky Runner', true)).toBe('Delete "Sky Runner"? This cannot be undone. Your game on Swipe & Play stays: hide or delete it from Your games there.');
   });
 });
 

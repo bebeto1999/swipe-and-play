@@ -7,7 +7,8 @@ import { go } from '../../router';
 import { Button, IconButton, TopBar, Empty } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { Picture } from './Picture';
-import { SEARCH_FROM, ago, searchProjects } from './model';
+import { SEARCH_FROM, ago, deleteProjectQuestion, searchProjects } from './model';
+import { projectGame } from '../../publish';
 import { goCreateWithAI, loadProjectCards, openSaved, type ProjectCardData } from './actions';
 
 export function ProjectList() {
@@ -20,7 +21,7 @@ export function ProjectList() {
   useEffect(() => { void refresh(); }, []);
 
   const remove = async (s: ProjectCardData) => {
-    if (!confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
+    if (!confirm(deleteProjectQuestion(s.name, projectGame(s.id) !== null))) return;
     await deleteProject(s.id);
     await forgetAiRecord(s.id);
     await forgetPreview(s.id);

@@ -82,3 +82,12 @@ export function searchProjects<T extends { name: string }>(list: T[], q: string)
 
 /** Show the search field once the list is longer than a phone screen. */
 export const SEARCH_FROM = 6;
+
+/**
+ * My projects' Delete question. The project lives on this device only; a game it published lives on Swipe & Play,
+ * and deleting the one never touches the other (2026-12-16: a creator hides or deletes a game from Your games there).
+ */
+export function deleteProjectQuestion(name: string, hasGame: boolean): string {
+  const base = `Delete "${name}"? This cannot be undone.`;
+  return hasGame ? `${base} Your game on Swipe & Play stays: hide or delete it from Your games there.` : base;
+}
